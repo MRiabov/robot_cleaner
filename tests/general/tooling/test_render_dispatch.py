@@ -29,6 +29,7 @@ from scripts.development.render_dispatch import (
     dispatch_render,
     ensure_remote_ready,
     local_recipe_command,
+    local_render_environment,
     validate_render_recipe,
 )
 
@@ -133,6 +134,58 @@ def test_local_command_uses_locked_just_tool_without_shell_parsing() -> None:
         "path with spaces",
         "$(touch /tmp/not-run)",
     )
+
+
+def test_local_render_environment_recovers_missing_desktop_session(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    authority = tmp_path / "xauthority"
+    authority.touch()
+
+    def fake_run(
+        command: tuple[str, ...], **kwargs: object
+    ) -> subprocess.CompletedProcess[str]:
+        assert command == ("systemctl", "--user", "show-environment")
+        query_environment = kwargs["env"]
+        assert isinstance(query_environment, dict)
+        assert query_environment["DBUS_SESSION_BUS_ADDRESS"] == (
+            f"unix:path={tmp_path}/bus"
+        )
+        return subprocess.CompletedProcess(
+            command,
+            0,
+            stdout=(
+                f"XDG_RUNTIME_DIR={tmp_path}\n"
+                "DISPLAY=:0\n"
+                f"XAUTHORITY={authority}\n"
+                "WAYLAND_DISPLAY=wayland-0\n"
+            ),
+        )
+
+    monkeypatch.setattr(render_dispatch.subprocess, "run", fake_run)
+
+    environment = local_render_environment({"XDG_RUNTIME_DIR": str(tmp_path)})
+
+    assert environment["DISPLAY"] == ":0"
+    assert environment["XAUTHORITY"] == str(authority)
+    assert environment["WAYLAND_DISPLAY"] == "wayland-0"
+    assert environment["DBUS_SESSION_BUS_ADDRESS"] == f"unix:path={tmp_path}/bus"
+
+
+def test_local_render_environment_preserves_explicit_display_configuration(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        render_dispatch.subprocess,
+        "run",
+        lambda *args, **kwargs: pytest.fail("discovery must not run"),
+    )
+
+    environment = local_render_environment(
+        {"DISPLAY": ":7", "XAUTHORITY": "/custom/auth"}
+    )
+
+    assert environment == {"DISPLAY": ":7", "XAUTHORITY": "/custom/auth"}
 
 
 def test_slot_pool_exposes_exact_configured_capacity(tmp_path: Path) -> None:

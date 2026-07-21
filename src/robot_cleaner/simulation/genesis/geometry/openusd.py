@@ -19,7 +19,8 @@ from robot_cleaner.scene.model.residential.environment import (
 )
 from robot_cleaner.simulation.genesis.geometry.static_aggregate import (
     STATIC_COLLIDABLE_AGGREGATE_NAME,
-    write_static_collidable_aggregate_urdf,
+    STATIC_COLLIDABLE_AGGREGATE_PRIM_PATH,
+    write_static_collidable_aggregate_usd,
 )
 from robot_cleaner.simulation.genesis.geometry.terrain_proxy import (
     write_ci_heightfield_mesh,
@@ -119,21 +120,15 @@ def _runtime_texture_surface(gs: Any, texture_path: Path) -> Any:
 def _static_aggregate_morph(
     gs: Any, aggregate_path: Path, *, visualization: bool = True
 ) -> Any:
-    """Keep one authored collision geometry per aggregate sidecar root."""
-    return gs.morphs.URDF(
+    """Load static collision shapes without per-semantic solver topology."""
+    return gs.morphs.USD(
         file=str(aggregate_path),
+        prim_path=STATIC_COLLIDABLE_AGGREGATE_PRIM_PATH,
         fixed=True,
-        # The aggregate remains one entity, but each semantic member keeps one
-        # fixed link and one independently addressable, independently sampled
-        # collision geometry. Merging the links collapses the entire site into
-        # one scene-scale SDF and erases semantic subgeometry ownership.
-        merge_fixed_links=False,
         visualization=visualization,
         collision=True,
-        # Genesis otherwise convex-decomposes non-convex URDF meshes into an
-        # implementation-dependent number of geometries, destroying the
-        # one-root/one-locator contract. These low-resolution source meshes
-        # already carry the collision representation accepted by the compiler.
+        # These low-resolution source meshes already carry the collision
+        # representation accepted by the compiler.
         convexify=False,
         watertighten=0,
     )
@@ -173,6 +168,7 @@ def build_usd_fixture_scene(
     freeze_runtime_entities: bool = False,
     visual_only: bool = False,
     selected_semantic_ids: frozenset[str] | None = None,
+    excluded_visual_semantic_ids: frozenset[str] = frozenset(),
     custom_vertex_semantic_ids: frozenset[str] = frozenset(),
     terrain_bound_semantic_ids: frozenset[str] = frozenset(),
     aggregate_static_collidables: bool = False,
@@ -211,6 +207,22 @@ def build_usd_fixture_scene(
             raise ValueError(
                 "GENESIS_SELECTED_SEMANTIC_IDS_UNKNOWN:" + ",".join(sorted(unknown_ids))
             )
+    if unknown_excluded_ids := excluded_visual_semantic_ids.difference(available_ids):
+        raise ValueError(
+            "GENESIS_EXCLUDED_VISUAL_IDS_UNKNOWN:"
+            + ",".join(sorted(unknown_excluded_ids))
+        )
+    invalid_visual_exclusions = {
+        entry.semantic_id
+        for entry in sidecar.entries
+        if entry.semantic_id in excluded_visual_semantic_ids
+        and entry.interaction_role is not InteractionRole.KINEMATIC_VISUAL
+    }
+    if invalid_visual_exclusions:
+        raise ValueError(
+            "GENESIS_VISUAL_EXCLUSION_ROLE_MISMATCH:"
+            + ",".join(sorted(invalid_visual_exclusions))
+        )
     if custom_vertex_semantic_ids and not visual_only:
         raise ValueError("GENESIS_CUSTOM_VISUAL_VERTICES_REQUIRE_VISUAL_ONLY")
     if unknown_custom_ids := custom_vertex_semantic_ids.difference(available_ids):
@@ -422,7 +434,7 @@ def build_usd_fixture_scene(
             )
         )
         if aggregate_entries:
-            aggregate_path, aggregate_locators = write_static_collidable_aggregate_urdf(
+            aggregate_path = write_static_collidable_aggregate_usd(
                 stage,
                 aggregate_entries,
                 runtime_meshes=runtime_meshes,
@@ -449,7 +461,7 @@ def build_usd_fixture_scene(
             for entry in aggregate_entries:
                 if runtime_entities is not None:
                     runtime_entities[entry.semantic_id] = aggregate_entity
-                mapping[entry.semantic_id] = aggregate_locators[entry.semantic_id]
+                mapping[entry.semantic_id] = static_aggregate_name
         visual_batches = (
             add_static_visual_batches(
                 gs,
@@ -459,7 +471,9 @@ def build_usd_fixture_scene(
                 aggregate_semantic_ids=frozenset(
                     entry.semantic_id for entry in aggregate_entries
                 ),
-                excluded_semantic_ids=terrain_bound_semantic_ids,
+                excluded_semantic_ids=(
+                    terrain_bound_semantic_ids | excluded_visual_semantic_ids
+                ),
                 selected_semantic_ids=selected_semantic_ids,
                 batch_key_resolver=visual_batch_key_resolver,
                 surface_resolver=surface_resolver,
@@ -494,6 +508,8 @@ def build_usd_fixture_scene(
                 if runtime_entities is not None:
                     runtime_entities[entry.semantic_id] = terrain_entity
                 mapping[entry.semantic_id] = native_terrain_semantic_id
+                continue
+            if entry.semantic_id in excluded_visual_semantic_ids:
                 continue
             if (
                 visual_batches is not None

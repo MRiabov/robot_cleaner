@@ -108,11 +108,9 @@ Current source evidence:
 - immutable registration validates the neutral manifest, exact OpenUSD stage,
   sidecar, asset closure, revisions, and manifest-owned default qualified
   spawn before backend initialization;
-- the latest rigid rerun retains one aggregate entity but no longer merges its
-  semantic member links: the prior merged-link form collapsed the complete
-  property into one scene-scale 16-cubed SDF and could not preserve the
-  per-root runtime locators required by `LOAD-1`; the corrected run validated
-  493 independently sampled member geometries before reset;
+- the latest rigid rerun uses one static aggregate entity without semantic
+  member links or per-root Genesis locators; the accepted sidecar owns semantic
+  identity and all static roots map to the shared collision body;
 - the visual-only preview binds 496 semantics over 494 environment
   `KinematicEntity` objects, one kinematic robot, zero rigid entities, and no
   collision;

@@ -94,8 +94,12 @@ control-m8-final-scene seed="811" profile="dublin-street-close" grade="3" runtim
     PYOPENGL_PLATFORM="${PYOPENGL_PLATFORM:-glx}" uv run --locked python -m scripts.robot.control_final_scene --seed {{quote(seed)}} --profile {{quote(profile)}} --frontage-grade-deg {{quote(grade)}} --runtime-dir {{quote(runtime_dir)}}
 
 # Measure one fresh-process full-scene visualizer mode on the local viewer host.
-benchmark-m8-final-scene mode seed="811" profile="dublin-street-close" grade="3" warmup_steps="30" steps="100" output_dir="artifacts/performance/m9-integrated-viewer" execution_profile="development" loop_mode="full-runtime":
-    PYOPENGL_PLATFORM="${PYOPENGL_PLATFORM:-glx}" uv run --locked python -m scripts.robot.benchmark_final_scene --visualizer-updates {{quote(mode)}} --seed {{quote(seed)}} --profile {{quote(profile)}} --frontage-grade-deg {{quote(grade)}} --warmup-steps {{quote(warmup_steps)}} --steps {{quote(steps)}} --output-dir {{quote(output_dir)}} --execution-profile {{quote(execution_profile)}} --loop-mode {{quote(loop_mode)}}
+benchmark-m8-final-scene mode seed="811" profile="dublin-street-close" grade="3" warmup_steps="30" steps="100" output_dir="artifacts/performance/m9-integrated-viewer" execution_profile="development" loop_mode="full-runtime" include_occluded_vegetation="false":
+    PYOPENGL_PLATFORM={{quote(if mode == "camera-scheduled" { "egl" } else { "glx" })}} uv run --locked python -m scripts.robot.benchmark_final_scene --visualizer-updates {{quote(mode)}} --seed {{quote(seed)}} --profile {{quote(profile)}} --frontage-grade-deg {{quote(grade)}} --warmup-steps {{quote(warmup_steps)}} --steps {{quote(steps)}} --output-dir {{quote(output_dir)}} --execution-profile {{quote(execution_profile)}} --loop-mode {{quote(loop_mode)}} {{if include_occluded_vegetation == "true" { "--include-occluded-vegetation-visuals" } else { "" }}}
+
+# Invoke this visualizer benchmark only through `just render-dispatch`.
+render-benchmark-m8-final-scene mode seed="811" profile="dublin-street-close" grade="3" warmup_steps="30" steps="100" output_dir="artifacts/performance/m9-integrated-viewer" execution_profile="development" loop_mode="full-runtime" include_occluded_vegetation="false":
+    just benchmark-m8-final-scene {{quote(mode)}} {{quote(seed)}} {{quote(profile)}} {{quote(grade)}} {{quote(warmup_steps)}} {{quote(steps)}} {{quote(output_dir)}} {{quote(execution_profile)}} {{quote(loop_mode)}} {{quote(include_occluded_vegetation)}}
 
 # Build, reset, drive, and stop the integrated scene without a viewer.
 render-m8-final-runtime-smoke seed="811" profile="dublin-street-close" grade="3" runtime_dir="artifacts/milestone-8/final-runtime-control":

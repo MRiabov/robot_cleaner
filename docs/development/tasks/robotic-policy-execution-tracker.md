@@ -378,19 +378,18 @@ does not close the every-accepted-scene or `M8-FINAL` evidence requirements.
 The dependent [residential materialization batch](m9-load1-residential-materialization.md)
 implements `LOAD-1A`: exact O1--O6 stage/terrain/robot assembly, initial-state
 application, and runtime mapping. Static batching preserves 425 semantic
-bindings and 424 non-terrain rigid geometries while reducing the environment
-from 425 unique rigid entities to one static aggregate plus the native terrain.
-Each semantic member remains an independently sampled fixed link/geometry;
-merging those links would collapse the site to one scene-scale SDF and erase
-the per-root runtime locator contract.
+bindings while reducing the environment from 425 unique rigid entities to one
+static collision aggregate plus the native terrain. Static semantic roots map
+to that shared entity; Genesis link and geometry identities are deliberately
+not part of the runtime contract.
 Cache-available runs measured 51.35--75.19 seconds; the separately measured
 205.08-second isolated-cache benchmark is not governed by the ordinary
 180-second warm atlas deadline. `LOAD-1` remains `[-]` pending accepted upstream
 sources and controller-backed `LOAD-1B` evidence.
 
 Those rigid counts and timings belong to the pre-PR-164 development source. A
-current full rigid rerun validates 493 independently sampled aggregate member
-geometries and reaches reset; final every-source counts and timings remain open.
+current full rigid rerun reaches reset with the shared static aggregate; final
+every-source counts and timings remain open.
 
 The dependent [admitted residential visual preview](m9-residential-visual-preview.md)
 provides a reproducible `FAST_VISUAL_ONLY` review path over that same verified
