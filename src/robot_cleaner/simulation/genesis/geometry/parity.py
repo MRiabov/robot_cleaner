@@ -31,7 +31,6 @@ from robot_cleaner.simulation.genesis.geometry.openusd import (
     build_usd_fixture_scene,
 )
 from robot_cleaner.simulation.genesis.runtime.adapter import (
-    GenesisSceneProtocol,
     get_genesis_module,
     robot_description_path,
 )
@@ -39,6 +38,7 @@ from robot_cleaner.simulation.genesis.runtime.lifecycle import (
     build_genesis_scene,
     create_genesis_scene,
 )
+from robot_cleaner.simulation.genesis.runtime.protocols import GenesisSceneProtocol
 from robot_cleaner.simulation.openusd.stage import (
     UsdStageSidecar,
     export_fixture_stage,

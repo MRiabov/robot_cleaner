@@ -22,14 +22,12 @@ from robot_cleaner.scene.model.geometry import (
     Vec3,
     world_bounds,
 )
-from robot_cleaner.simulation.genesis.runtime.adapter import (
-    GenesisSceneProtocol,
-    get_genesis_module,
-)
+from robot_cleaner.simulation.genesis.runtime.adapter import get_genesis_module
 from robot_cleaner.simulation.genesis.runtime.lifecycle import (
     build_genesis_scene,
     create_genesis_scene,
 )
+from robot_cleaner.simulation.genesis.runtime.protocols import GenesisSceneProtocol
 
 
 class _Camera(Protocol):
