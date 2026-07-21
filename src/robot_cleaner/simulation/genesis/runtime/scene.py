@@ -1,6 +1,6 @@
 """Materialize the Genesis scene owned by the runtime adapter."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from robot_cleaner.simulation.genesis.robot.cleaning.runtime import add_runtime_brush
 from robot_cleaner.simulation.genesis.runtime.assets import robot_description_path
@@ -32,6 +32,7 @@ class GenesisPrebuiltAssembly:
     time_step_s: float
     solver_substeps: int
     reset_settle_time_s: float
+    runtime_entities: dict[str, object] = field(default_factory=dict)
     show_viewer: bool = False
     viewer_presentation_deferred: bool = False
 

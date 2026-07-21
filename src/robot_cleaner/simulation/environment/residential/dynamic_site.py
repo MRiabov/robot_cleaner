@@ -1,0 +1,191 @@
+"""Deterministic occupied-site mutation and route-invalidation contracts."""
+
+from __future__ import annotations
+
+from math import hypot
+
+from robot_cleaner.contracts.jobs.navigation import Point2D, Polygon2D
+from robot_cleaner.scene.model.residential.access import (
+    ResidentialAccessPlan,
+    ResidentialAccessRoute,
+)
+from robot_cleaner.scene.model.residential.environment import (
+    DynamicSiteChange,
+    DynamicSiteMutationKind,
+    DynamicSiteResponse,
+    InteractionRole,
+    ResidentialSceneSpec,
+    SceneObject,
+    SceneObjectKind,
+)
+from robot_cleaner.simulation.environment.residential.generation.site.access_geometry import (
+    point_in_polygon,
+)
+from robot_cleaner.simulation.environment.residential.generation.site.route_planning import (
+    plan_clear_route,
+)
+from robot_cleaner.simulation.environment.residential.generation.site.spawn_sampling import (
+    RESET_ENVELOPE_RADIUS_M,
+)
+
+DYNAMIC_SITE_CONTRACT_REVISION = "m8-dynamic-site-v1"
+_BOUNDARY_MARGIN_M = 0.12
+_ROUTE_CLEARANCE_M = RESET_ENVELOPE_RADIUS_M + _BOUNDARY_MARGIN_M
+_MINIMUM_MUTATED_LEG_M = 1.5
+_MOVABLE_KINDS = frozenset(
+    {
+        SceneObjectKind.BICYCLE,
+        SceneObjectKind.CLUTTER,
+    }
+)
+
+
+def compile_dynamic_site_changes(
+    seed: int,
+    objects: tuple[SceneObject, ...],
+    access_plan: ResidentialAccessPlan,
+    stay_region: Polygon2D,
+    no_go_regions: tuple[Polygon2D, ...],
+) -> tuple[DynamicSiteChange, ...]:
+    """Author one solvable fixed-seed route mutation when geometry permits it."""
+    candidates = tuple(
+        sorted(
+            (
+                item
+                for item in objects
+                if item.interaction_role is InteractionRole.DYNAMIC_RIGID
+                and item.kind in _MOVABLE_KINDS
+                and not item.protected
+            ),
+            key=lambda item: item.semantic_id,
+        )
+    )
+    routes = tuple(
+        sorted(
+            (route for route in access_plan.routes if route.executable),
+            key=lambda route: route.route_id,
+        )
+    )
+    for route in routes:
+        for candidate in candidates:
+            for start, end in zip(route.points, route.points[1:]):
+                if hypot(end.x_m - start.x_m, end.y_m - start.y_m) < (
+                    _MINIMUM_MUTATED_LEG_M
+                ):
+                    continue
+                target = Point2D(
+                    x_m=(start.x_m + end.x_m) / 2.0,
+                    y_m=(start.y_m + end.y_m) / 2.0,
+                )
+                obstacle = translated_object_footprint(candidate, target)
+                if not _placement_is_inside_site(obstacle, stay_region, no_go_regions):
+                    continue
+                replanned = replan_route_after_dynamic_change(
+                    route,
+                    stay_region,
+                    no_go_regions,
+                    obstacle,
+                )
+                if replanned is None or replanned.points == route.points:
+                    continue
+                return (
+                    DynamicSiteChange(
+                        event_id=f"occupied-site-change-{seed}",
+                        trigger_time_s=5.0 + float(seed % 7),
+                        affected_object_ids=(candidate.semantic_id,),
+                        invalidates=("route", "base-pose", "target-observation"),
+                        invalidated_route_ids=(route.route_id,),
+                        mutation_kind=DynamicSiteMutationKind.TRANSLATE,
+                        target_position=target,
+                        expected_response=DynamicSiteResponse.REPLAN,
+                    ),
+                )
+    return ()
+
+
+def replan_route_after_dynamic_change(
+    route: ResidentialAccessRoute,
+    stay_region: Polygon2D,
+    no_go_regions: tuple[Polygon2D, ...],
+    obstacle: Polygon2D,
+) -> ResidentialAccessRoute | None:
+    """Invalidate the stale centerline and deterministically route around a change."""
+    points = plan_clear_route(
+        route.points,
+        stay_region,
+        (*no_go_regions, obstacle),
+        center_clearance_m=_ROUTE_CLEARANCE_M,
+    )
+    if points is None or points == route.points:
+        return None
+    return route.model_copy(update={"points": points})
+
+
+def translated_object_footprint(item: SceneObject, target: Point2D) -> Polygon2D:
+    """Translate one neutral object's measured XY bounds to a target centre."""
+    bounds = item.geometry.world_bounds
+    half_width_m = (bounds.maximum.x_m - bounds.minimum.x_m) / 2.0
+    half_depth_m = (bounds.maximum.y_m - bounds.minimum.y_m) / 2.0
+    return _rectangle(
+        target.x_m - half_width_m,
+        target.y_m - half_depth_m,
+        target.x_m + half_width_m,
+        target.y_m + half_depth_m,
+    )
+
+
+def measured_aabb_footprint(
+    minimum_xyz: tuple[float, float, float],
+    maximum_xyz: tuple[float, float, float],
+) -> Polygon2D:
+    """Convert a measured runtime AABB into simulator-neutral route geometry."""
+    return _rectangle(
+        minimum_xyz[0],
+        minimum_xyz[1],
+        maximum_xyz[0],
+        maximum_xyz[1],
+    )
+
+
+def _placement_is_inside_site(
+    obstacle: Polygon2D,
+    stay_region: Polygon2D,
+    no_go_regions: tuple[Polygon2D, ...],
+) -> bool:
+    return all(
+        point_in_polygon(point, stay_region) for point in obstacle.vertices
+    ) and not any(
+        point_in_polygon(point, region)
+        for point in obstacle.vertices
+        for region in no_go_regions
+    )
+
+
+def _rectangle(
+    minimum_x_m: float,
+    minimum_y_m: float,
+    maximum_x_m: float,
+    maximum_y_m: float,
+) -> Polygon2D:
+    return Polygon2D(
+        vertices=(
+            Point2D(x_m=minimum_x_m, y_m=minimum_y_m),
+            Point2D(x_m=maximum_x_m, y_m=minimum_y_m),
+            Point2D(x_m=maximum_x_m, y_m=maximum_y_m),
+            Point2D(x_m=minimum_x_m, y_m=maximum_y_m),
+        )
+    )
+
+
+def dynamic_change_for_route(
+    specification: ResidentialSceneSpec, route_id: str
+) -> DynamicSiteChange | None:
+    """Resolve the single authored change that invalidates one route."""
+    matches = tuple(
+        event
+        for event in specification.task_truth.dynamic_site_changes
+        if route_id in event.invalidated_route_ids
+    )
+    if len(matches) > 1:
+        raise ValueError(f"DYNAMIC_ROUTE_EVENT_AMBIGUOUS:{route_id}")
+    return matches[0] if matches else None

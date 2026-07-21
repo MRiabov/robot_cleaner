@@ -13,6 +13,7 @@ from typing import Callable, Protocol, cast
 
 from robot_cleaner.evaluation.data.synthesis_corpus import scene_manifest_digest
 from robot_cleaner.evaluation.evidence.environment_qualification import (
+    M8DynamicSiteChangeEvidence,
     M8ExecutionStage,
     M8ExecutionStatus,
     M8PerformanceBudget,
@@ -64,6 +65,8 @@ _OVERVIEW_RESOLUTION = (320, 240)
 class _RouteQualificationRun(Protocol):
     revision: str
     route_executions: tuple[M8RouteExecutionEvidence, ...]
+    dynamic_site_change_revision: str
+    dynamic_site_changes: tuple[M8DynamicSiteChangeEvidence, ...]
     final_observation: SimulationObservation
     simulation_step_count: int
 
@@ -220,6 +223,10 @@ def execute_m8_genesis_scene(
                 M8ExecutionStage.STEP, "M8_RUNTIME_SIMULATION_TIME_DID_NOT_ADVANCE"
             )
         _validate_route_accounting(materialized, route_run.route_executions)
+        _validate_dynamic_site_accounting(
+            materialized,
+            route_run.dynamic_site_changes,
+        )
         terrain_mapping_is_exact = (
             loaded.runtime_entities.get(materialized.terrain.semantic_id)
             is loaded.terrain
@@ -254,6 +261,8 @@ def execute_m8_genesis_scene(
                 simulation_step_count=route_run.simulation_step_count,
                 route_execution_revision=route_run.revision,
                 route_executions=route_run.route_executions,
+                dynamic_site_change_revision=(route_run.dynamic_site_change_revision),
+                dynamic_site_changes=route_run.dynamic_site_changes,
             )
         except ValueError as error:
             raise M8StageFailure(
@@ -354,6 +363,36 @@ def _validate_route_accounting(
             raise M8StageFailure(
                 M8ExecutionStage.IDENTITY,
                 f"M8_ROUTE_EVIDENCE_TRUTH_MISMATCH:{route.route_id}",
+            )
+
+
+def _validate_dynamic_site_accounting(
+    scene: ResidentialSceneSpec,
+    evidence: tuple[M8DynamicSiteChangeEvidence, ...],
+) -> None:
+    expected = tuple(
+        sorted(scene.task_truth.dynamic_site_changes, key=lambda item: item.event_id)
+    )
+    observed = tuple(sorted(evidence, key=lambda item: item.event_id))
+    if tuple(item.event_id for item in observed) != tuple(
+        item.event_id for item in expected
+    ):
+        raise M8StageFailure(
+            M8ExecutionStage.IDENTITY,
+            "M8_DYNAMIC_EVENT_EVIDENCE_SET_MISMATCH",
+        )
+    for event, result in zip(expected, observed, strict=True):
+        if (
+            result.affected_object_ids != tuple(sorted(event.affected_object_ids))
+            or result.mutation_kind != event.mutation_kind.value
+            or result.invalidated_evidence != event.invalidates
+            or result.invalidated_route_ids
+            != tuple(sorted(event.invalidated_route_ids))
+            or result.expected_response != event.expected_response.value
+        ):
+            raise M8StageFailure(
+                M8ExecutionStage.IDENTITY,
+                f"M8_DYNAMIC_EVENT_EVIDENCE_TRUTH_MISMATCH:{event.event_id}",
             )
 
 

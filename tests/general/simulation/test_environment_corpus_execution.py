@@ -11,6 +11,7 @@ from robot_cleaner.evaluation.data.synthesis_corpus import (
     SynthesisPlanEntry,
 )
 from robot_cleaner.evaluation.evidence.environment_qualification import (
+    M8DynamicSiteChangeEvidence,
     M8ExecutionStage,
     M8ExecutionStatus,
     M8PerformanceBudget,
@@ -279,3 +280,24 @@ def test_runtime_evidence_accepts_an_honest_all_blocked_scene() -> None:
     )
 
     assert evidence.simulation_step_count == 0
+
+
+def test_dynamic_evidence_rejects_unchanged_stale_route_digest() -> None:
+    with pytest.raises(ValueError, match="M8_DYNAMIC_ROUTE_NOT_REPLANNED"):
+        M8DynamicSiteChangeEvidence(
+            event_id="change-1",
+            trigger_time_s=5.0,
+            observed_time_s=5.0,
+            affected_object_ids=("front.clutter.bicycle",),
+            mutation_kind="TRANSLATE",
+            target_position_xy_m=(4.0, 5.0),
+            invalidated_evidence=("route",),
+            invalidated_route_ids=("route.front.nominal",),
+            original_route_digest="a" * 64,
+            replanned_route_digest="a" * 64,
+            measured_aabb_digest="b" * 64,
+            expected_response="REPLAN",
+            actual_response="REPLAN",
+            semantic_identity_retained=True,
+            stale_route_rejected=True,
+        )

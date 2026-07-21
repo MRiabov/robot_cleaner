@@ -160,6 +160,7 @@ class GenesisEnvironment(GenesisBenchmarkDiagnostics):
     _review_cameras: dict[str, _CameraProtocol] = field(
         default_factory=dict, init=False
     )
+    _runtime_entities: dict[str, object] = field(default_factory=dict, init=False)
 
     def __post_init__(self) -> None:
         if self.seed < 0:
@@ -236,8 +237,41 @@ class GenesisEnvironment(GenesisBenchmarkDiagnostics):
         self._scene = assembly.scene
         self._ground = assembly.ground
         self._robot = assembly.robot
+        self._runtime_entities = dict(assembly.runtime_entities)
         self._viewer_presentation_deferred = assembly.viewer_presentation_deferred
         self._initialize_runtime(None)
+
+    def relocate_runtime_entity(
+        self, semantic_id: str, target_xy_m: tuple[float, float]
+    ) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
+        """Move one retained runtime entity without changing semantic identity."""
+        entity = self._runtime_entities.get(semantic_id)
+        if entity is None:
+            raise KeyError(f"GENESIS_RUNTIME_ENTITY_UNKNOWN:{semantic_id}")
+        get_pos = getattr(entity, "get_pos", None)
+        set_pos = getattr(entity, "set_pos", None)
+        get_bounds = getattr(entity, "get_AABB", None)
+        if get_pos is None or set_pos is None or get_bounds is None:
+            raise TypeError(f"GENESIS_RUNTIME_ENTITY_NOT_MOVABLE:{semantic_id}")
+        original_name = str(getattr(entity, "name", ""))
+        position = _float_list(get_pos())
+        if len(position) < 3:
+            raise RuntimeError(f"GENESIS_RUNTIME_ENTITY_POSITION_INVALID:{semantic_id}")
+        set_pos(
+            (target_xy_m[0], target_xy_m[1], position[2]),
+            zero_velocity=True,
+            relative=False,
+        )
+        if str(getattr(entity, "name", "")) != original_name:
+            raise RuntimeError(f"GENESIS_RUNTIME_ENTITY_IDENTITY_CHANGED:{semantic_id}")
+        bounds = _float_matrix(get_bounds())
+        if len(bounds) != 2 or any(len(row) < 3 for row in bounds):
+            raise RuntimeError(f"GENESIS_RUNTIME_ENTITY_AABB_INVALID:{semantic_id}")
+        self._observation_cache = None
+        return (
+            (bounds[0][0], bounds[0][1], bounds[0][2]),
+            (bounds[1][0], bounds[1][1], bounds[1][2]),
+        )
 
     def _initialize_runtime(self, brush_entity: object | None) -> None:
         from robot_cleaner.simulation.genesis.robot.actuation.mechanisms import (

@@ -301,6 +301,7 @@ def bind_loaded_residential_runtime(
                 time_step_s=RESIDENTIAL_TIME_STEP_S,
                 solver_substeps=RESIDENTIAL_SOLVER_SUBSTEPS,
                 reset_settle_time_s=RESIDENTIAL_RESET_SETTLE_TIME_S,
+                runtime_entities=cast(dict[str, object], result.runtime_entities),
             ),
         )
     except BaseException:

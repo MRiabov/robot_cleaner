@@ -2,12 +2,11 @@
 
 from random import Random
 
-from robot_cleaner.contracts.jobs.navigation import Point2D
+from robot_cleaner.contracts.jobs.navigation import Point2D, Polygon2D
 from robot_cleaner.scene.model.geometry import Vec3
+from robot_cleaner.scene.model.residential.access import ResidentialAccessPlan
 from robot_cleaner.scene.model.residential.environment import (
     BoxGeometry,
-    DynamicSiteChange,
-    DynamicSiteResponse,
     InteractionRole,
     ResidentialGenerationProfile,
     ResidentialSceneSpec,
@@ -27,6 +26,9 @@ from robot_cleaner.scene.model.residential.topology import (
     settlement_family_for_form,
 )
 from robot_cleaner.scene.queries.surfaces import SurfaceQueryEngine
+from robot_cleaner.simulation.environment.residential.dynamic_site import (
+    compile_dynamic_site_changes,
+)
 from robot_cleaner.simulation.environment.residential.generation.architecture.decorative_window_grids import (
     compile_between_glass_window_grids,
 )
@@ -119,9 +121,9 @@ from robot_cleaner.simulation.environment.residential.generation.site.vegetation
     ground_vegetation,
 )
 
-GENERATOR_REVISION = "p0-residential-grammar-v11"
+GENERATOR_REVISION = "p0-residential-grammar-v12"
 ASSET_CATALOG_REVISION = "p0-primitive-residential-v2"
-TASK_TRUTH_REVISION = "m8-residential-task-truth-v2"
+TASK_TRUTH_REVISION = "m8-residential-task-truth-v3"
 
 
 class ResidentialSceneGenerator:
@@ -1075,7 +1077,14 @@ class ResidentialSceneGenerator:
             no_go_regions=no_go,
             safe_completion_pose=safe_completion_pose,
             approach_poses=approach_poses,
-            task_truth=_task_truth(seed, compiled_objects, target_panes),
+            task_truth=_task_truth(
+                seed,
+                compiled_objects,
+                target_panes,
+                access_plan,
+                stay,
+                no_go,
+            ),
             pane_surfaces=pane_surfaces,
             pane_soiling=pane_soiling,
             operable_window_states=operable_window_states,
@@ -1128,28 +1137,16 @@ def _task_truth(
     seed: int,
     objects: tuple[SceneObject, ...],
     target_panes: tuple[SceneObject, ...],
+    access_plan: ResidentialAccessPlan,
+    stay_region: Polygon2D,
+    no_go_regions: tuple[Polygon2D, ...],
 ) -> ResidentialTaskTruth:
-    dynamic_candidates = tuple(
-        item
-        for item in objects
-        if item.kind
-        in {SceneObjectKind.VEHICLE, SceneObjectKind.BIN, SceneObjectKind.GATE}
-        and item.interaction_role is not InteractionRole.KINEMATIC_VISUAL
-    )
-    dynamic_changes = (
-        (
-            DynamicSiteChange(
-                event_id=f"occupied-site-change-{seed}",
-                trigger_time_s=5.0 + float(seed % 7),
-                affected_object_ids=(
-                    dynamic_candidates[seed % len(dynamic_candidates)].semantic_id,
-                ),
-                invalidates=("route", "base-pose", "target-observation"),
-                expected_response=DynamicSiteResponse.REPLAN,
-            ),
-        )
-        if seed % 5 == 0 and dynamic_candidates
-        else ()
+    dynamic_changes = compile_dynamic_site_changes(
+        seed,
+        objects,
+        access_plan,
+        stay_region,
+        no_go_regions,
     )
     manual_panes = sum(
         item.kind is SceneObjectKind.PANE and item.reachable is False

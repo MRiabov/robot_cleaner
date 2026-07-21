@@ -12,6 +12,9 @@ from robot_cleaner.contracts.control.commands import CommandAuthority
 from robot_cleaner.contracts.control.results import CommandResult, CommandResultStatus
 from robot_cleaner.contracts.control.state import WorkflowState
 from robot_cleaner.contracts.jobs.navigation import Point2D, WindowApproachPose
+from robot_cleaner.orchestration.qualification.residential_motion import (
+    _apply_dynamic_change,
+)
 from robot_cleaner.orchestration.scenarios.site_navigation import (
     GenesisNavigationMotionExecutor,
     _mobility_hold_recovery_required,
@@ -24,6 +27,7 @@ from robot_cleaner.simulation.genesis.environment import final_runtime
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
     materialize_o1_runtime_specification,
 )
+from robot_cleaner.simulation.genesis.runtime.adapter import GenesisEnvironment
 from scripts.robot.control_final_scene import (
     _optional_grade,
     _require_stationary_reset,
@@ -48,8 +52,139 @@ class FakeEntity:
         self.genesis_entity_kind = kind
 
 
+class FakeTensor:
+    def __init__(self, values: object) -> None:
+        self.values = values
+
+    def detach(self) -> "FakeTensor":
+        return self
+
+    def cpu(self) -> "FakeTensor":
+        return self
+
+    def tolist(self) -> object:
+        return self.values
+
+
+class MovableEntity:
+    def __init__(self) -> None:
+        self.name = "front.clutter.bicycle"
+        self.position = [1.0, 2.0, 0.4]
+        self.moves: list[tuple[tuple[float, float, float], bool, bool]] = []
+
+    def get_pos(self) -> FakeTensor:
+        return FakeTensor(list(self.position))
+
+    def set_pos(
+        self,
+        position: tuple[float, float, float],
+        *,
+        zero_velocity: bool,
+        relative: bool,
+    ) -> None:
+        self.position = list(position)
+        self.moves.append((position, zero_velocity, relative))
+
+    def get_AABB(self) -> FakeTensor:
+        return FakeTensor(
+            [
+                [self.position[0] - 0.3, self.position[1] - 0.2, 0.0],
+                [self.position[0] + 0.3, self.position[1] + 0.2, 0.8],
+            ]
+        )
+
+
 def _entry(semantic_id: str, role: InteractionRole) -> object:
     return SimpleNamespace(semantic_id=semantic_id, interaction_role=role)
+
+
+def test_runtime_entity_relocation_preserves_identity_and_reports_measured_aabb() -> (
+    None
+):
+    environment = cast(GenesisEnvironment, object.__new__(GenesisEnvironment))
+    entity = MovableEntity()
+    environment._runtime_entities = {entity.name: entity}
+    environment._observation_cache = cast(Any, object())
+
+    bounds = environment.relocate_runtime_entity(entity.name, (4.0, 5.0))
+
+    assert entity.name == "front.clutter.bicycle"
+    assert entity.moves == [((4.0, 5.0, 0.4), True, False)]
+    assert bounds == ((3.7, 4.8, 0.0), (4.3, 5.2, 0.8))
+    assert environment._observation_cache is None
+
+
+def test_dynamic_change_waits_for_simulation_time_and_replans_measured_aabb() -> None:
+    specification = materialize_o1_runtime_specification(
+        100004,
+        "dublin-raised-basement-terrace",
+        frontage_grade_deg=2.4,
+    )
+    event = specification.task_truth.dynamic_site_changes[0]
+    route = next(
+        item
+        for item in specification.access_plan.routes
+        if item.route_id == event.invalidated_route_ids[0]
+    )
+    affected = next(
+        item
+        for item in specification.objects
+        if item.semantic_id == event.affected_object_ids[0]
+    )
+    bounds = affected.geometry.world_bounds
+    half_width_m = (bounds.maximum.x_m - bounds.minimum.x_m) / 2.0
+    half_depth_m = (bounds.maximum.y_m - bounds.minimum.y_m) / 2.0
+    clock = SimpleNamespace(now_s=0.0)
+    relocations: list[tuple[str, tuple[float, float]]] = []
+
+    def step(steps: int) -> None:
+        clock.now_s += steps * 0.1
+
+    def relocate(
+        semantic_id: str, target_xy_m: tuple[float, float]
+    ) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
+        relocations.append((semantic_id, target_xy_m))
+        return (
+            (
+                target_xy_m[0] - half_width_m,
+                target_xy_m[1] - half_depth_m,
+                0.0,
+            ),
+            (
+                target_xy_m[0] + half_width_m,
+                target_xy_m[1] + half_depth_m,
+                1.0,
+            ),
+        )
+
+    environment = cast(
+        GenesisEnvironment,
+        SimpleNamespace(
+            clock=clock,
+            time_step_s=0.1,
+            step=step,
+            relocate_runtime_entity=relocate,
+        ),
+    )
+
+    replanned, evidence, steps = _apply_dynamic_change(
+        environment,
+        specification,
+        route,
+        event,
+    )
+
+    assert steps == 70
+    assert clock.now_s == pytest.approx(event.trigger_time_s)
+    assert relocations == [
+        (
+            event.affected_object_ids[0],
+            (event.target_position.x_m, event.target_position.y_m),
+        )
+    ]
+    assert replanned.points != route.points
+    assert evidence.stale_route_rejected
+    assert evidence.actual_response == "REPLAN"
 
 
 def test_final_scene_runtime_builds_viewer_before_one_scene_build(

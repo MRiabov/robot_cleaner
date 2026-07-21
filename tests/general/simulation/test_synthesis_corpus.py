@@ -212,17 +212,28 @@ def test_checked_in_plan_preregisters_exactly_one_thousand_unique_seeds() -> Non
 
 def test_generated_task_truth_supplies_both_water_modes_and_replayable_change() -> None:
     generator = ResidentialSceneGenerator()
-    dynamic = generator.generate(100_000, "dublin-raised-basement-terrace")
-    alternate_water = generator.generate(100_001, "dublin-raised-basement-terrace")
+    dynamic = generator.generate(100_004, "dublin-raised-basement-terrace")
+    alternate_water = generator.generate(100_005, "dublin-raised-basement-terrace")
 
     assert dynamic.task_truth.water_supply_mode != (
         alternate_water.task_truth.water_supply_mode
     )
     assert dynamic.task_truth.dynamic_site_changes
     event = dynamic.task_truth.dynamic_site_changes[0]
-    assert event.affected_object_ids[0] in {
-        item.semantic_id for item in dynamic.objects
-    }
+    affected = next(
+        item
+        for item in dynamic.objects
+        if item.semantic_id == event.affected_object_ids[0]
+    )
+    invalidated_route = next(
+        route
+        for route in dynamic.access_plan.routes
+        if route.route_id == event.invalidated_route_ids[0]
+    )
+    assert affected.interaction_role.value == "DYNAMIC_RIGID"
+    assert invalidated_route.executable
+    assert event.mutation_kind.value == "TRANSLATE"
+    assert event.expected_response.value == "REPLAN"
     assert dynamic.task_truth.required_pane_count == len(
         dynamic.task_truth.target_pane_ids
     )

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from math import hypot
+from math import ceil, hypot
 
 from robot_cleaner.contracts.control.commands import CommandAuthority
 from robot_cleaner.contracts.control.observations import SafetyInputs
@@ -16,6 +16,7 @@ from robot_cleaner.contracts.jobs.navigation import (
     WindowApproachPose,
 )
 from robot_cleaner.evaluation.evidence.environment_qualification import (
+    M8DynamicSiteChangeEvidence,
     M8RouteExecutionEvidence,
     M8RouteExecutionStatus,
     canonical_digest,
@@ -36,6 +37,12 @@ from robot_cleaner.scene.model.residential.environment import ResidentialSceneSp
 from robot_cleaner.simulation.environment.contracts import (
     SensorId,
     SimulationObservation,
+)
+from robot_cleaner.simulation.environment.residential.dynamic_site import (
+    DYNAMIC_SITE_CONTRACT_REVISION,
+    dynamic_change_for_route,
+    measured_aabb_footprint,
+    replan_route_after_dynamic_change,
 )
 from robot_cleaner.simulation.genesis.runtime.adapter import GenesisEnvironment
 
@@ -67,6 +74,8 @@ class M8RouteQualificationRun:
 
     revision: str
     route_executions: tuple[M8RouteExecutionEvidence, ...]
+    dynamic_site_change_revision: str
+    dynamic_site_changes: tuple[M8DynamicSiteChangeEvidence, ...]
     final_observation: SimulationObservation
     simulation_step_count: int
 
@@ -100,6 +109,7 @@ def execute_residential_routes(
         sorted(specification.access_plan.routes, key=lambda item: item.route_id)
     )
     evidence: list[M8RouteExecutionEvidence] = []
+    dynamic_evidence: list[M8DynamicSiteChangeEvidence] = []
     final_observation = baseline_observation
     total_steps = 0
     for route in routes:
@@ -127,16 +137,20 @@ def execute_residential_routes(
                 )
             )
             continue
-        route_evidence, final_observation = _execute_route(
+        route_evidence, route_dynamic_evidence, final_observation = _execute_route(
             environment, specification, route
         )
         evidence.append(route_evidence)
+        if route_dynamic_evidence is not None:
+            dynamic_evidence.append(route_dynamic_evidence)
         total_steps += route_evidence.simulation_step_count
     if not evidence:
         raise RuntimeError("M8_ROUTE_EVIDENCE_MISSING")
     return M8RouteQualificationRun(
         revision=M8_ROUTE_EXECUTION_REVISION,
         route_executions=tuple(evidence),
+        dynamic_site_change_revision=DYNAMIC_SITE_CONTRACT_REVISION,
+        dynamic_site_changes=tuple(dynamic_evidence),
         final_observation=final_observation,
         simulation_step_count=total_steps,
     )
@@ -146,7 +160,11 @@ def _execute_route(
     environment: GenesisEnvironment,
     specification: ResidentialSceneSpec,
     route: ResidentialAccessRoute,
-) -> tuple[M8RouteExecutionEvidence, SimulationObservation]:
+) -> tuple[
+    M8RouteExecutionEvidence,
+    M8DynamicSiteChangeEvidence | None,
+    SimulationObservation,
+]:
     initial = environment.reset(specification.seed)
     initial, settlement_steps = _settle_stationary(environment, initial)
     start = route.points[0]
@@ -158,6 +176,17 @@ def _execute_route(
         raise RuntimeError(
             f"M8_ROUTE_RESET_POSE_MISMATCH:{route.route_id}:{start_error_m:.9f}"
         )
+    executed_route = route
+    dynamic_evidence = None
+    dynamic_steps = 0
+    event = dynamic_change_for_route(specification, route.route_id)
+    if event is not None:
+        executed_route, dynamic_evidence, dynamic_steps = _apply_dynamic_change(
+            environment,
+            specification,
+            route,
+            event,
+        )
     runtime = _autonomy_mobility_runtime(environment, specification.seed)
     gate = DeterministicNavigationGate(
         NavigationPolicyConfig(boundary_buffer_m=_ROUTE_BOUNDARY_BUFFER_M)
@@ -168,7 +197,7 @@ def _execute_route(
         control_steps=_ROUTE_CONTROL_STEPS,
         automatic_segment_reverse=True,
         curved_path_tracking=True,
-        reverse_motion=route.mode
+        reverse_motion=executed_route.mode
         in {AccessRouteMode.REVERSE_ONLY, AccessRouteMode.NO_TURNAROUND},
     )
     navigation = SiteNavigationWorkflow(
@@ -189,15 +218,17 @@ def _execute_route(
         item.window_id: item.position for item in specification.approach_poses
     }
     reached_approaches: list[str] = []
-    for index, point in enumerate(route.points[1:], start=1):
+    for index, point in enumerate(executed_route.points[1:], start=1):
         if not navigation.navigate_to(
             WindowApproachPose(
-                window_id=f"{route.route_id}:waypoint:{index}",
+                window_id=f"{executed_route.route_id}:waypoint:{index}",
                 position=point,
             )
         ):
-            raise RuntimeError(f"M8_ROUTE_NAVIGATION_REJECTED:{route.route_id}:{index}")
-        for window_id in route.approach_window_ids:
+            raise RuntimeError(
+                f"M8_ROUTE_NAVIGATION_REJECTED:{executed_route.route_id}:{index}"
+            )
+        for window_id in executed_route.approach_window_ids:
             approach = approaches[window_id]
             if (
                 window_id not in reached_approaches
@@ -217,7 +248,7 @@ def _execute_route(
         raise RuntimeError(
             f"M8_ROUTE_WHEEL_SUPPORT_INCOMPLETE:{route.route_id}:{contacted_wheels}"
         )
-    step_count = settlement_steps + executor.simulation_step_count
+    step_count = settlement_steps + dynamic_steps + executor.simulation_step_count
     return (
         M8RouteExecutionEvidence(
             route_id=route.route_id,
@@ -225,9 +256,9 @@ def _execute_route(
             route_mode=route.mode.value,
             route_reason=route.reason.value,
             status=M8RouteExecutionStatus.COMPLETED_SAFE_RETREAT,
-            commanded_waypoint_count=len(route.points) - 1,
-            reached_waypoint_count=len(route.points) - 1,
-            required_approach_window_ids=route.approach_window_ids,
+            commanded_waypoint_count=len(executed_route.points) - 1,
+            reached_waypoint_count=len(executed_route.points) - 1,
+            required_approach_window_ids=executed_route.approach_window_ids,
             reached_approach_window_ids=tuple(reached_approaches),
             safe_retreat_completed=final_error_m <= executor.position_tolerance_m,
             simulation_step_count=step_count,
@@ -238,8 +269,63 @@ def _execute_route(
             initial_observation_digest=canonical_digest(initial),
             final_observation_digest=canonical_digest(final),
         ),
+        dynamic_evidence,
         final,
     )
+
+
+def _apply_dynamic_change(
+    environment: GenesisEnvironment,
+    specification: ResidentialSceneSpec,
+    route: ResidentialAccessRoute,
+    event: object,
+) -> tuple[ResidentialAccessRoute, M8DynamicSiteChangeEvidence, int]:
+    from robot_cleaner.scene.model.residential.environment import DynamicSiteChange
+
+    if not isinstance(event, DynamicSiteChange):
+        raise TypeError("M8_DYNAMIC_EVENT_TYPE_INVALID")
+    if len(event.affected_object_ids) != 1:
+        raise RuntimeError(f"M8_DYNAMIC_EVENT_OBJECT_COUNT:{event.event_id}")
+    remaining_s = max(event.trigger_time_s - environment.clock.now_s, 0.0)
+    wait_steps = ceil(remaining_s / environment.time_step_s)
+    if wait_steps:
+        environment.step(wait_steps)
+    semantic_id = event.affected_object_ids[0]
+    minimum_xyz, maximum_xyz = environment.relocate_runtime_entity(
+        semantic_id,
+        (event.target_position.x_m, event.target_position.y_m),
+    )
+    obstacle = measured_aabb_footprint(minimum_xyz, maximum_xyz)
+    replanned = replan_route_after_dynamic_change(
+        route,
+        specification.stay_region,
+        specification.no_go_regions,
+        obstacle,
+    )
+    if replanned is None:
+        raise RuntimeError(f"M8_DYNAMIC_REPLAN_UNAVAILABLE:{event.event_id}")
+    observed_time_s = environment.clock.now_s
+    evidence = M8DynamicSiteChangeEvidence(
+        event_id=event.event_id,
+        trigger_time_s=event.trigger_time_s,
+        observed_time_s=observed_time_s,
+        affected_object_ids=tuple(sorted(event.affected_object_ids)),
+        mutation_kind=event.mutation_kind.value,
+        target_position_xy_m=(
+            event.target_position.x_m,
+            event.target_position.y_m,
+        ),
+        invalidated_evidence=event.invalidates,
+        invalidated_route_ids=tuple(sorted(event.invalidated_route_ids)),
+        original_route_digest=canonical_digest(route),
+        replanned_route_digest=canonical_digest(replanned),
+        measured_aabb_digest=canonical_digest((minimum_xyz, maximum_xyz)),
+        expected_response=event.expected_response.value,
+        actual_response="REPLAN",
+        semantic_identity_retained=True,
+        stale_route_rejected=True,
+    )
+    return replanned, evidence, wait_steps
 
 
 def _autonomy_mobility_runtime(

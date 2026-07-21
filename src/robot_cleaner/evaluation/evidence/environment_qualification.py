@@ -103,6 +103,48 @@ class M8RouteExecutionEvidence(BaseModel):
         return self
 
 
+class M8DynamicSiteChangeEvidence(BaseModel):
+    """Measured mutation, stale-evidence rejection, and bounded replan result."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    event_id: Annotated[str, Field(min_length=1)]
+    trigger_time_s: Annotated[float, Field(gt=0.0)]
+    observed_time_s: Annotated[float, Field(gt=0.0)]
+    affected_object_ids: Annotated[tuple[str, ...], Field(min_length=1)]
+    mutation_kind: Annotated[str, Field(min_length=1)]
+    target_position_xy_m: tuple[float, float]
+    invalidated_evidence: Annotated[tuple[str, ...], Field(min_length=1)]
+    invalidated_route_ids: Annotated[tuple[str, ...], Field(min_length=1)]
+    original_route_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+    replanned_route_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+    measured_aabb_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+    expected_response: Annotated[str, Field(min_length=1)]
+    actual_response: Annotated[str, Field(min_length=1)]
+    semantic_identity_retained: bool
+    stale_route_rejected: bool
+
+    @model_validator(mode="after")
+    def require_observed_invalidation_and_response(
+        self,
+    ) -> "M8DynamicSiteChangeEvidence":
+        if self.observed_time_s + 1.0e-9 < self.trigger_time_s:
+            raise ValueError("M8_DYNAMIC_EVENT_APPLIED_BEFORE_TRIGGER")
+        if self.affected_object_ids != tuple(sorted(set(self.affected_object_ids))):
+            raise ValueError("M8_DYNAMIC_OBJECT_IDS_NONCANONICAL")
+        if self.invalidated_route_ids != tuple(sorted(set(self.invalidated_route_ids))):
+            raise ValueError("M8_DYNAMIC_ROUTE_IDS_NONCANONICAL")
+        if self.original_route_digest == self.replanned_route_digest:
+            raise ValueError("M8_DYNAMIC_ROUTE_NOT_REPLANNED")
+        if self.actual_response != self.expected_response:
+            raise ValueError("M8_DYNAMIC_RESPONSE_MISMATCH")
+        if not self.semantic_identity_retained:
+            raise ValueError("M8_DYNAMIC_SEMANTIC_IDENTITY_LOST")
+        if not self.stale_route_rejected:
+            raise ValueError("M8_DYNAMIC_STALE_ROUTE_ACCEPTED")
+        return self
+
+
 class M8PerformanceMetrics(BaseModel):
     """Measured per-scene costs used by checked-in qualification budgets."""
 
@@ -181,6 +223,10 @@ class M8RuntimeEvidence(BaseModel):
     route_executions: Annotated[
         tuple[M8RouteExecutionEvidence, ...], Field(min_length=1)
     ]
+    dynamic_site_change_revision: Annotated[str, Field(min_length=1)] = (
+        "m8-dynamic-site-v1"
+    )
+    dynamic_site_changes: tuple[M8DynamicSiteChangeEvidence, ...] = ()
 
     @model_validator(mode="after")
     def require_runtime_invariants(self) -> "M8RuntimeEvidence":
@@ -200,6 +246,9 @@ class M8RuntimeEvidence(BaseModel):
         route_steps = sum(item.simulation_step_count for item in self.route_executions)
         if route_steps != self.simulation_step_count:
             raise ValueError("M8_RUNTIME_ROUTE_STEP_COUNT_MISMATCH")
+        dynamic_ids = tuple(item.event_id for item in self.dynamic_site_changes)
+        if dynamic_ids != tuple(sorted(set(dynamic_ids))):
+            raise ValueError("M8_RUNTIME_DYNAMIC_EVIDENCE_NONCANONICAL")
         return self
 
 
@@ -298,7 +347,7 @@ class M8CorpusExecutionReport(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    report_revision: str = "m8-env012-genesis-execution-v2"
+    report_revision: str = "m8-env012-genesis-execution-v3"
     neutral_report_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
     budget_revision: Annotated[str, Field(min_length=1)]
     requested_unit_ids: Annotated[tuple[str, ...], Field(min_length=1)]

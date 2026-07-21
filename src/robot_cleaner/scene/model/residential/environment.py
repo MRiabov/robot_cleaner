@@ -553,6 +553,12 @@ class DynamicSiteResponse(StrEnum):
     INTERVENTION = "INTERVENTION"
 
 
+class DynamicSiteMutationKind(StrEnum):
+    """Supported deterministic mutation applied to one retained site object."""
+
+    TRANSLATE = "TRANSLATE"
+
+
 class DynamicSiteChange(BaseModel):
     """Replayable simulation-time event tied to compiled semantic objects."""
 
@@ -560,8 +566,11 @@ class DynamicSiteChange(BaseModel):
 
     event_id: Annotated[str, Field(min_length=1)]
     trigger_time_s: Annotated[float, Field(gt=0.0)]
-    affected_object_ids: Annotated[tuple[str, ...], Field(min_length=1)]
+    affected_object_ids: Annotated[tuple[str, ...], Field(min_length=1, max_length=1)]
     invalidates: Annotated[tuple[str, ...], Field(min_length=1)]
+    invalidated_route_ids: Annotated[tuple[str, ...], Field(min_length=1)]
+    mutation_kind: DynamicSiteMutationKind
+    target_position: Point2D
     expected_response: DynamicSiteResponse
 
 
@@ -741,6 +750,26 @@ class ResidentialSceneSpec(BaseModel):
             for event in self.task_truth.dynamic_site_changes
         ):
             raise ValueError("dynamic task truth references an unknown object")
+        if any(
+            objects_by_id[semantic_id].interaction_role
+            is not InteractionRole.DYNAMIC_RIGID
+            for event in self.task_truth.dynamic_site_changes
+            for semantic_id in event.affected_object_ids
+        ):
+            raise ValueError("dynamic task truth requires a dynamic rigid object")
+        route_ids = {route.route_id for route in self.access_plan.routes}
+        if any(
+            set(event.invalidated_route_ids) - route_ids
+            for event in self.task_truth.dynamic_site_changes
+        ):
+            raise ValueError("dynamic task truth references an unknown route")
+        routes_by_id = {route.route_id: route for route in self.access_plan.routes}
+        if any(
+            not routes_by_id[route_id].executable
+            for event in self.task_truth.dynamic_site_changes
+            for route_id in event.invalidated_route_ids
+        ):
+            raise ValueError("dynamic task truth cannot replan a blocked route")
         return self
 
 

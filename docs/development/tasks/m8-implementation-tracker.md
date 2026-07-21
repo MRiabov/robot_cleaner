@@ -55,7 +55,7 @@ does not replace Genesis execution or independent visual review.
 | `O7` | Grounded tree-member semantics, root-driven route effects, imported foliage and reachable-versus-distant interaction roles are implemented and tested. | Prove current Genesis collision/protected-object behavior for reachable vegetation and independently review the isolated and integrated portfolios. |
 | `O8` | Generic acquisition/preparation/catalog/stage paths, role-aware placement, budgets, development distribution lock and all 13 acceptance-selected imported CC0 source families exist. Van and wheelie-bin are optional development fixtures. | Publish/use the accepted 13-family `M8_REVIEW` selection, inspect exact runtime assets and prove movable-object dynamics. |
 | `BG-1` | Level-aware visual-only interior dressing is merged. | Produce controlled current Genesis evidence and independent review. |
-| `O9` | Bounded seeded neighbourhoods, source-profile axes, full-bounds interaction-envelope classification and enforced `KinematicEntity` loading are implemented and tested. | Complete realistic accepted asset/LOD review, execute dynamic changes and recovery, measure equivalent all-rigid versus tiered runtime cost/outcome parity, and independently close the street checklists. |
+| `O9` | Bounded seeded neighbourhoods, source-profile axes, full-bounds interaction-envelope classification and enforced `KinematicEntity` loading are implemented and tested. A replayable movable-object mutation contract now authors only geometrically solvable replans and binds stale-route rejection to measured runtime AABBs. | Obtain current-revision Genesis mutation evidence; add gate/door, vehicle and vegetation event families; complete realistic accepted asset/LOD review; measure equivalent all-rigid versus tiered runtime cost/outcome parity; and independently close the street checklists. |
 | `ENV-012` / `M8-FINAL` | Exact-denominator execution, coverage analysis, review selection/closure, population reservation and fail-closed evaluation machinery are implemented. | Materialize and inspect the accepted `M8_REVIEW` selection, execute the full 1,000-scene run twice as required, close the 100-scene review sample, publish sealed disjoint populations and pass the final evaluator. |
 
 Two cross-cutting implementation gaps are not owned adequately by the old
@@ -81,8 +81,11 @@ object checklists:
    zero recovery attempts. Its corpus unit remains failed because the obsolete
    one-step `maximum_step_s=5` budget rejects the measured `107.86 s` route cost;
    multiple route types must be benchmarked before replacing that contract.
-   Independent O5/O6 review must also pass. Applying authored dynamic-site
-   changes, invalidating evidence, replanning and bounded recovery remain open.
+   Independent O5/O6 review must also pass. The next slice now gives movable
+   clutter/bicycle events an explicit translation, simulation-time trigger,
+   exact invalidated route, measured-AABB replan and stale-route rejection
+   evidence. Current-revision Genesis execution is still required, and fixed
+   gate/door, vehicle and vegetation event families remain open.
 2. The scope-owning M8 task requires a bounded Genesis rigid-terrain versus
    supported MPM/FEM/PBD soft-ground decision experiment. The repository has
    rigid height-field behavior and conservative soft-ground semantics, but no
@@ -1712,11 +1715,12 @@ required but cannot substitute for structural-signature uniqueness.
 
 Current neutral-stage evidence (2026-07-21): the exact first 1,000 registered
 entries were consumed once by
-`just synthesize-m8-neutral-corpus 1000 artifacts/milestone-8/route-smoke-neutral-v8-1000-r3`.
+`just synthesize-m8-neutral-corpus 1000 artifacts/milestone-8/dynamic-neutral-v12-1000-r1`.
 It produced 1,000 valid manifests and 1,000 distinct structural signatures with
-no replacement, retry or filtering; all checked neutral stratum minima passed.
+no replacement, retry or filtering; all checked neutral stratum minima passed,
+including 273 geometrically solvable dynamic-site changes.
 The data-source catalog binds report digest
-`a938d9beb0d7f4674fe4e28d8b212b8185b48e401f88acd1f2fb7c82c41c853f`.
+`f336ba31553b626bbf5925e1e812b51e089d6c0a3d52261dc451308462036979`.
 This is one neutral generation pass only: it does not claim Genesis execution,
 visual review, second-run determinism, complete axis coverage or M8 acceptance.
 
