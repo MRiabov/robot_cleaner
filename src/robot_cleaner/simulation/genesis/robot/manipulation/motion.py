@@ -11,10 +11,8 @@ from robot_cleaner.simulation.genesis.robot.manipulation.elastic_runtime import 
     GenesisRuntimeElasticMast,
 )
 from robot_cleaner.simulation.genesis.runtime.adapter import (
-    _ArrayLike,
     _float_list,
     _float_matrix,
-    _TensorLike,
     get_genesis_module,
     robot_description_path,
 )
@@ -22,6 +20,7 @@ from robot_cleaner.simulation.genesis.runtime.lifecycle import (
     build_genesis_scene,
     create_genesis_scene,
 )
+from robot_cleaner.simulation.genesis.runtime.protocols import _ArrayLike, _TensorLike
 
 EXTENSION_JOINT_NAMES = (
     "mast_extension",

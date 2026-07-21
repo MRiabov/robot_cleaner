@@ -29,7 +29,6 @@ from robot_cleaner.simulation.genesis.robot.manipulation.motion import (
 from robot_cleaner.simulation.genesis.runtime.adapter import (
     _float_list,
     _float_matrix,
-    _TensorLike,
     get_genesis_module,
     robot_description_path,
 )
@@ -37,6 +36,7 @@ from robot_cleaner.simulation.genesis.runtime.lifecycle import (
     build_genesis_scene,
     create_genesis_scene,
 )
+from robot_cleaner.simulation.genesis.runtime.protocols import _TensorLike
 from robot_cleaner.simulation.robot.brush import BrushCapabilityMode, BrushParameters
 
 

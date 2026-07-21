@@ -25,15 +25,13 @@ from robot_cleaner.simulation.genesis.geometry.terrain_proxy import (
     write_ci_heightfield_mesh,
 )
 from robot_cleaner.simulation.genesis.geometry.usd_meshes import runtime_mesh_path
-from robot_cleaner.simulation.genesis.runtime.adapter import (
-    GenesisSceneProtocol,
-    get_genesis_module,
-)
+from robot_cleaner.simulation.genesis.runtime.adapter import get_genesis_module
 from robot_cleaner.simulation.genesis.runtime.lifecycle import (
     build_genesis_scene,
     create_genesis_scene,
     genesis_ci_terrain_grid_size,
 )
+from robot_cleaner.simulation.genesis.runtime.protocols import GenesisSceneProtocol
 from robot_cleaner.simulation.openusd.stage import (
     UsdStageSidecar,
     validate_fixture_stage,
