@@ -129,10 +129,13 @@ partitioned into visual-only, non-colliding spatial cells. A cell consumes at
 most one treatment pass from each successfully confirmed planned glass stroke
 whose swept `350 mm` brush footprint intersects it; frame strokes, failed or
 unconfirmed motion, the wrong pane, and untouched or unreachable glass consume
-nothing. Each M8 `extra_pass_count` is additional to the initial pass, so the
-cell remains visible until `1 + extra_pass_count` distinct strokes have crossed
-it. This is deterministic execution-coupled review evidence, not simulated
-fluid/dirt physics or a claim of real cleaning quality.
+nothing. Film cells remain visible until `1 + extra_pass_count` distinct normal
+coverage strokes have crossed them. Irregular adhered-spot cells ignore normal
+coverage entirely and consume one pass only after a complete confirmed
+localized scrub cycle; all internal strokes in that cycle share one treatment
+pass identity, so waypoint or pattern subdivision cannot impersonate repeated
+scrubbing. This is deterministic execution-coupled review evidence, not
+simulated fluid/dirt physics or a claim of real cleaning quality.
 
 For ordinary rectangular windows, the versioned deterministic normal-cleaning
 pattern is window-level and top-first. The cleanable denominator is the union

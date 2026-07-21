@@ -11,9 +11,12 @@ from robot_cleaner.contracts.control.observations import SafetyInputs
 from robot_cleaner.contracts.control.results import ActuatorCommandResult
 from robot_cleaner.contracts.control.state import PhysicalMode, WorkflowState
 from robot_cleaner.contracts.jobs.cleaning import (
+    AdditionalCleaningRequest,
     CleaningStrokePhase,
+    CleaningTreatmentMode,
     ExteriorMemberInterval,
     MastTargetPose,
+    PaneLocalCleaningBox,
     PanePoint,
     WindowGeometry,
     WindowPanelGeometry,
@@ -381,7 +384,9 @@ class RecordingRegionClearanceGate(SafeMeasuredContactGate):
         )
 
 
-def make_workflow() -> tuple[WindowCleaningWorkflow, FakeEnvironment]:
+def make_workflow(
+    additional_cleaning_request: AdditionalCleaningRequest | None = None,
+) -> tuple[WindowCleaningWorkflow, FakeEnvironment]:
     clock = FakeSimulationClock()
     environment = FakeEnvironment(clock=clock, command_duration_s=0.01)
     runtime = RuntimeController(
@@ -441,9 +446,55 @@ def make_workflow() -> tuple[WindowCleaningWorkflow, FakeEnvironment]:
         safety_gate=FakeCleaningSafetyGate(),
         planner=TopFirstWindowPlanner(brush_width_m=0.35, brush_height_m=0.12),
         clearance_gate=FakeMountedClearanceGate(),
+        additional_cleaning_request=additional_cleaning_request,
     )
     workflow.start(geometry.window_id)
     return workflow, environment
+
+
+def test_window_appends_authorized_scrub_after_normal_pattern() -> None:
+    request = AdditionalCleaningRequest(
+        request_id="proposal-1",
+        pane_id="left",
+        region=PaneLocalCleaningBox(
+            lower_x_m=0.30,
+            upper_x_m=0.45,
+            lower_y_m=0.50,
+            upper_y_m=0.65,
+        ),
+        repeat_count=2,
+        extra_scrub_required=True,
+        confidence=0.95,
+        observed_at_s=0.0,
+        valid_until_s=5.0,
+        evidence_revision="model-evidence-v1",
+    )
+
+    workflow, _environment = make_workflow(request)
+    assert workflow.plan is not None
+    scrub_strokes = tuple(
+        stroke
+        for stroke in workflow.plan.strokes
+        if stroke.phase is CleaningStrokePhase.LOCALIZED_SCRUB
+    )
+
+    assert len(scrub_strokes) == 8
+    assert workflow.plan.strokes[-8:] == scrub_strokes
+    assert {stroke.treatment_mode for stroke in scrub_strokes} == {
+        CleaningTreatmentMode.SCRUB
+    }
+    for _ in range(900):
+        if workflow.phase is WindowCleaningPhase.COMPLETED:
+            break
+        current = workflow.runtime.safety_inputs
+        assert current is not None
+        workflow.runtime.update_safety_inputs(
+            current.model_copy(update={"observed_at_s": workflow.runtime.clock.now_s})
+        )
+        workflow.advance()
+
+    assert workflow.phase is WindowCleaningPhase.COMPLETED
+    assert workflow.result().confirmed_stroke_count == len(workflow.plan.strokes)
 
 
 def test_window_executes_all_window_wide_top_first_strokes() -> None:

@@ -7,6 +7,7 @@ from math import isfinite
 from robot_cleaner.contracts.jobs.cleaning import (
     CleaningStroke,
     CleaningStrokeSurface,
+    CleaningTreatmentMode,
     PanePoint,
 )
 
@@ -22,6 +23,7 @@ class SoilingVisualCell:
     lower_y_m: float
     upper_y_m: float
     required_passes: int = 1
+    required_treatment: CleaningTreatmentMode = CleaningTreatmentMode.NORMAL
 
     def __post_init__(self) -> None:
         values = (
@@ -81,16 +83,24 @@ class ConfirmedSoilingRemovalTracker:
         self, stroke: CleaningStroke, start: PanePoint, end: PanePoint
     ) -> None:
         """Apply one water-on measured segment; commands alone remove nothing."""
-        if (
-            not stroke.coverage_credit
-            or stroke.surface is not CleaningStrokeSurface.GLASS
-        ):
+        if stroke.surface is not CleaningStrokeSurface.GLASS:
             return
         for cell in self.cells:
+            credit_index = (
+                stroke.stroke_index
+                if cell.required_treatment is CleaningTreatmentMode.NORMAL
+                else stroke.treatment_pass_index
+            )
             if (
                 cell.panel_id != stroke.contact_region_id
                 or cell.asset_name not in self._remaining_asset_names
-                or (cell.asset_name, stroke.stroke_index) in self._credited_strokes
+                or stroke.treatment_mode is not cell.required_treatment
+                or (
+                    cell.required_treatment is CleaningTreatmentMode.NORMAL
+                    and not stroke.coverage_credit
+                )
+                or credit_index is None
+                or (cell.asset_name, credit_index) in self._credited_strokes
                 or not _segment_intersects_expanded_cell(
                     start,
                     end,
@@ -100,7 +110,7 @@ class ConfirmedSoilingRemovalTracker:
                 )
             ):
                 continue
-            self._credited_strokes.add((cell.asset_name, stroke.stroke_index))
+            self._credited_strokes.add((cell.asset_name, credit_index))
             remaining = self._remaining_passes[cell.asset_name] - 1
             self._remaining_passes[cell.asset_name] = remaining
             if remaining == 0:

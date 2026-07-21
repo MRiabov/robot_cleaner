@@ -5,7 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from robot_cleaner.contracts.jobs.cleaning import CleaningStrokePhase
+from robot_cleaner.contracts.jobs.cleaning import (
+    CleaningStrokePhase,
+    CleaningTreatmentMode,
+)
 from robot_cleaner.orchestration.jobs.pane_cleaning import WaterState
 from robot_cleaner.orchestration.jobs.window_cleaning_contracts import (
     WindowCleaningResult,
@@ -121,6 +124,29 @@ def test_heavy_m8_soiling_requires_three_confirmed_brush_passes() -> None:
         PaneSoilingClass.HEAVY_FILM
     }
     assert {cell.required_passes for cell in review.soiling_visual_cells} == {3}
+
+
+def test_adhered_m8_soiling_uses_irregular_scrub_only_cells() -> None:
+    review = build_m5_residential_review_scene(
+        701,
+        "dublin-zero-setback-bay",
+        "house.window.rear.upper.west.pane",
+    )
+
+    assert {item.soiling_class for item in review.target_soiling} == {
+        PaneSoilingClass.ADHERED_SPOT
+    }
+    assert review.soiling_visual_cells
+    assert {cell.required_treatment for cell in review.soiling_visual_cells} == {
+        CleaningTreatmentMode.SCRUB
+    }
+    assert {cell.required_passes for cell in review.soiling_visual_cells} == {2}
+    assert all(not asset.collision for asset in review.assets if asset.runtime_mutable)
+    assert all(
+        0.0 <= cell.lower_x_m < cell.upper_x_m <= review.target.geometry.width_m
+        and 0.0 <= cell.lower_y_m < cell.upper_y_m <= review.target.geometry.height_m
+        for cell in review.soiling_visual_cells
+    )
 
 
 def test_review_scene_fails_when_requested_pane_is_not_cleanable() -> None:

@@ -9,7 +9,10 @@ from pydantic import BaseModel, ConfigDict, Field
 from robot_cleaner.contracts.control.events import RuntimeEvent
 from robot_cleaner.contracts.control.observations import SafetyInputs
 from robot_cleaner.contracts.control.state import PhysicalMode, WorkflowState
-from robot_cleaner.contracts.jobs.cleaning import WindowTarget
+from robot_cleaner.contracts.jobs.cleaning import (
+    AdditionalCleaningRequest,
+    WindowTarget,
+)
 from robot_cleaner.orchestration.jobs.window_cleaning import (
     WindowCleaningPhase,
     WindowCleaningResult,
@@ -67,6 +70,7 @@ class WindowCleaningScenarioManifest(BaseModel):
     top_sweep_count: int = Field(ge=4, le=6)
     minimum_coverage_ratio: float = Field(ge=0.8, le=1.0)
     episode_step_budget: int = Field(ge=1)
+    additional_cleaning_request: AdditionalCleaningRequest | None = None
 
 
 @dataclass(frozen=True)
@@ -97,6 +101,7 @@ def run_window_cleaning_genesis_scenario(
     clearance_parameters: MountedClearanceParameters = MountedClearanceParameters(),
     reachable_lower_y_m: float = 0.0,
     soiling_visual_cells: tuple[SoilingVisualCell, ...] = (),
+    additional_cleaning_request: AdditionalCleaningRequest | None = None,
 ) -> WindowCleaningScenarioRun:
     """Run the real runtime/controller path and retain measured terminal evidence."""
     stability_parameters = load_stability_parameters(stability_parameter_path())
@@ -104,6 +109,16 @@ def run_window_cleaning_genesis_scenario(
         target.geometry,
         reachable_lower_y_m=reachable_lower_y_m,
     )
+    if additional_cleaning_request is not None:
+        additional_strokes = planner.plan_localized_scrub(
+            target.geometry,
+            additional_cleaning_request,
+            at_s=additional_cleaning_request.observed_at_s,
+            first_stroke_index=len(planned_path.strokes),
+        )
+        planned_path = planned_path.model_copy(
+            update={"strokes": (*planned_path.strokes, *additional_strokes)}
+        )
     workflow_step_budget = episode_step_budget(
         planned_path,
         stroke_waypoint_spacing_m=0.25,
@@ -119,6 +134,7 @@ def run_window_cleaning_genesis_scenario(
         top_sweep_count=planner.top_sweep_count,
         minimum_coverage_ratio=planner.minimum_coverage_ratio,
         episode_step_budget=workflow_step_budget,
+        additional_cleaning_request=additional_cleaning_request,
     )
     brush_parameters = BrushParameters(seed=seed)
     environment = GenesisEnvironment(
@@ -189,6 +205,7 @@ def run_window_cleaning_genesis_scenario(
                 if removal_tracker is None
                 else removal_tracker.record_confirmed_waypoint
             ),
+            additional_cleaning_request=additional_cleaning_request,
         )
         workflow.start(manifest.window_id)
         environment.start_video_recording()

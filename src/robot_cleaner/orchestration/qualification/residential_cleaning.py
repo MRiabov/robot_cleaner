@@ -12,6 +12,8 @@ from pathlib import Path
 from time import perf_counter
 
 from robot_cleaner.contracts.jobs.cleaning import (
+    AdditionalCleaningRequest,
+    CleaningTreatmentMode,
     ExteriorMemberInterval,
     MastTargetPose,
     PanePoint,
@@ -56,6 +58,7 @@ from robot_cleaner.scene.model.geometry import (
 from robot_cleaner.scene.model.materials import SurfaceMaterial
 from robot_cleaner.scene.model.residential.environment import (
     BoxGeometry,
+    PolygonPaneGeometry,
     ResidentialSceneSpec,
     SceneObject,
     SceneObjectKind,
@@ -86,7 +89,7 @@ from robot_cleaner.simulation.genesis.runtime.types import (
 )
 from robot_cleaner.simulation.robot.brush import BrushParameters
 
-M5_RESIDENTIAL_REVIEW_REVISION = "m5-residential-soiling-removal-review-v25"
+M5_RESIDENTIAL_REVIEW_REVISION = "m5-residential-adhered-scrub-review-v26"
 M5_EXACT_SCENE_CLEARANCE_PARAMETERS = MountedClearanceParameters(
     revision="m5-mounted-clearance-exact-m8-review-v2",
     base_pose_error_bound_m=0.0005,
@@ -109,6 +112,7 @@ _REVIEW_PANE_CENTER_Z_M = 2.50
 # shorter exact-M8 window is selected.
 _REVIEW_MINIMUM_REACHABLE_Z_M = 2.50 - 1.43 / 2.0 + 0.286
 _SOILING_CELL_TARGET_SIZE_M = 0.12
+_ADHERED_CELL_TARGET_SIZE_M = 0.03
 
 
 @dataclass(frozen=True)
@@ -137,6 +141,7 @@ def render_m5_residential_cleaning_review(
     resolution: tuple[int, int] = (1200, 720),
     frames_per_second: int = 10,
     capture_stride_steps: int = 50,
+    additional_cleaning_request: AdditionalCleaningRequest | None = None,
 ) -> Path:
     """Record the real M5 workflow against one exact generated M8 pane."""
     review = build_m5_residential_review_scene(seed, profile_id, pane_id)
@@ -169,6 +174,7 @@ def render_m5_residential_cleaning_review(
             clearance_parameters=M5_EXACT_SCENE_CLEARANCE_PARAMETERS,
             reachable_lower_y_m=_reachable_lower_y_m(review.target.geometry),
             soiling_visual_cells=review.soiling_visual_cells,
+            additional_cleaning_request=additional_cleaning_request,
         )
         _validate_soiling_removal(review, run)
     except RuntimeError as error:
@@ -183,6 +189,7 @@ def render_m5_residential_cleaning_review(
             frames_per_second=frames_per_second,
             capture_stride_steps=capture_stride_steps,
             render_duration_s=render_duration_s,
+            additional_cleaning_request=additional_cleaning_request,
         )
         manifest_path = output_dir / "m5-residential-cleaning-manifest.json"
         manifest_path.write_text(
@@ -338,7 +345,7 @@ def build_m5_residential_review_scene(
         for item in specification.objects
         if (
             isinstance(item.geometry, BoxGeometry)
-            and _is_review_context(item)
+            and _is_review_context(item, window_id=window_id)
             and item.semantic_id not in target_soiling_visual_ids
         )
     )
@@ -403,22 +410,27 @@ def build_m5_residential_review_scene(
     )
 
 
-def _is_review_context(item: SceneObject) -> bool:
+def _is_review_context(item: SceneObject, *, window_id: str) -> bool:
     semantic_id = item.semantic_id
+    facade = "rear" if ".rear." in window_id else "front"
     return semantic_id.startswith(
         (
-            "house.facade.front.",
-            "house.window.front.",
-            "house.door.front",
+            f"house.facade.{facade}.",
+            f"house.window.{facade}.",
+            f"house.door.{facade}",
             "house.porch.",
             "house.roof.",
-            "house.gutter.front",
-            "house.downpipe.front",
+            f"house.gutter.{facade}",
+            f"house.downpipe.{facade}",
         )
     ) or (
         isinstance(item.geometry, VegetationGeometry)
         and semantic_id.startswith(
-            ("tree.front.", "garden.planter.front.", "boundary.front-wall")
+            (
+                f"tree.{facade}.",
+                f"garden.planter.{facade}.",
+                f"boundary.{facade}-wall",
+            )
         )
     )
 
@@ -480,66 +492,158 @@ def _soiling_cell_assets(
             raise RuntimeError(f"M5_REVIEW_SOILING_PANEL_MISSING:{assignment.pane_id}")
         for visual_id in assignment.visual_object_ids:
             visual = objects_by_id.get(visual_id)
-            if visual is None or not isinstance(visual.geometry, BoxGeometry):
-                raise RuntimeError(f"M5_REVIEW_BOX_SOILING_REQUIRED:{visual_id}")
-            geometry = visual.geometry
-            column_count = max(1, ceil(geometry.size_x_m / _SOILING_CELL_TARGET_SIZE_M))
-            row_count = max(1, ceil(geometry.size_z_m / _SOILING_CELL_TARGET_SIZE_M))
-            cell_width_m = geometry.size_x_m / column_count
-            cell_height_m = geometry.size_z_m / row_count
-            for row in range(row_count):
-                for column in range(column_count):
-                    semantic_id = f"{visual_id}.cleaning-cell.{row}.{column}"
-                    cell_geometry = geometry.model_copy(
-                        update={
-                            "center_x_m": (
-                                geometry.center_x_m
-                                - geometry.size_x_m / 2.0
-                                + (column + 0.5) * cell_width_m
-                            ),
-                            "center_z_m": (
-                                geometry.center_z_m
-                                - geometry.size_z_m / 2.0
-                                + (row + 0.5) * cell_height_m
-                            ),
-                            "size_x_m": cell_width_m,
-                            "size_z_m": cell_height_m,
-                        }
-                    )
-                    cell_object = visual.model_copy(
-                        update={"semantic_id": semantic_id, "geometry": cell_geometry}
-                    )
-                    asset = replace(
-                        _transformed_asset(
-                            cell_object,
-                            source_anchor=source_anchor,
-                            target_center=target_center,
-                            collision=False,
+            if visual is None:
+                raise RuntimeError(f"M5_REVIEW_SOILING_VISUAL_MISSING:{visual_id}")
+            cell_geometries = _soiling_visual_cell_geometries(visual)
+            for semantic_id, cell_geometry in cell_geometries:
+                cell_object = visual.model_copy(
+                    update={"semantic_id": semantic_id, "geometry": cell_geometry}
+                )
+                asset = replace(
+                    _transformed_asset(
+                        cell_object,
+                        source_anchor=source_anchor,
+                        target_center=target_center,
+                        collision=False,
+                    ),
+                    runtime_mutable=True,
+                )
+                anchor_lower_x_m = (
+                    source_anchor.center_x_m - source_anchor.size_x_m / 2.0
+                )
+                anchor_lower_z_m = (
+                    source_anchor.center_z_m - source_anchor.size_z_m / 2.0
+                )
+                local_lower_x_m = (
+                    cell_geometry.center_x_m
+                    - cell_geometry.size_x_m / 2.0
+                    - anchor_lower_x_m
+                )
+                local_lower_y_m = (
+                    cell_geometry.center_z_m
+                    - cell_geometry.size_z_m / 2.0
+                    - anchor_lower_z_m
+                )
+                assets.append(asset)
+                cells.append(
+                    SoilingVisualCell(
+                        asset_name=asset.name,
+                        panel_id=assignment.pane_id,
+                        lower_x_m=local_lower_x_m,
+                        upper_x_m=local_lower_x_m + cell_geometry.size_x_m,
+                        lower_y_m=local_lower_y_m,
+                        upper_y_m=local_lower_y_m + cell_geometry.size_z_m,
+                        required_passes=(
+                            assignment.extra_pass_count
+                            if assignment.extra_scrub_required
+                            else 1 + assignment.extra_pass_count
                         ),
-                        runtime_mutable=True,
+                        required_treatment=(
+                            CleaningTreatmentMode.SCRUB
+                            if assignment.extra_scrub_required
+                            else CleaningTreatmentMode.NORMAL
+                        ),
                     )
-                    local_lower_x_m = (
-                        panel.lower_x_m + column * panel.width_m / column_count
-                    )
-                    local_lower_y_m = panel.lower_y_m + row * panel.height_m / row_count
-                    assets.append(asset)
-                    cells.append(
-                        SoilingVisualCell(
-                            asset_name=asset.name,
-                            panel_id=assignment.pane_id,
-                            lower_x_m=local_lower_x_m,
-                            upper_x_m=(
-                                panel.lower_x_m
-                                + (column + 1) * panel.width_m / column_count
-                            ),
-                            lower_y_m=local_lower_y_m,
-                            upper_y_m=(
-                                panel.lower_y_m + (row + 1) * panel.height_m / row_count
-                            ),
-                            required_passes=1 + assignment.extra_pass_count,
-                        )
-                    )
+                )
     return tuple(assets), tuple(cells)
+
+
+def _soiling_visual_cell_geometries(
+    visual: SceneObject,
+) -> tuple[tuple[str, BoxGeometry], ...]:
+    geometry = visual.geometry
+    if isinstance(geometry, BoxGeometry):
+        return _box_soiling_cell_geometries(visual.semantic_id, geometry)
+    if isinstance(geometry, PolygonPaneGeometry):
+        return _polygon_soiling_cell_geometries(visual.semantic_id, geometry)
+    raise RuntimeError(f"M5_REVIEW_SOILING_GEOMETRY_UNSUPPORTED:{visual.semantic_id}")
+
+
+def _box_soiling_cell_geometries(
+    visual_id: str, geometry: BoxGeometry
+) -> tuple[tuple[str, BoxGeometry], ...]:
+    column_count = max(1, ceil(geometry.size_x_m / _SOILING_CELL_TARGET_SIZE_M))
+    row_count = max(1, ceil(geometry.size_z_m / _SOILING_CELL_TARGET_SIZE_M))
+    cell_width_m = geometry.size_x_m / column_count
+    cell_height_m = geometry.size_z_m / row_count
+    return tuple(
+        (
+            f"{visual_id}.cleaning-cell.{row}.{column}",
+            geometry.model_copy(
+                update={
+                    "center_x_m": (
+                        geometry.center_x_m
+                        - geometry.size_x_m / 2.0
+                        + (column + 0.5) * cell_width_m
+                    ),
+                    "center_z_m": (
+                        geometry.center_z_m
+                        - geometry.size_z_m / 2.0
+                        + (row + 0.5) * cell_height_m
+                    ),
+                    "size_x_m": cell_width_m,
+                    "size_z_m": cell_height_m,
+                }
+            ),
+        )
+        for row in range(row_count)
+        for column in range(column_count)
+    )
+
+
+def _polygon_soiling_cell_geometries(
+    visual_id: str, geometry: PolygonPaneGeometry
+) -> tuple[tuple[str, BoxGeometry], ...]:
+    lower_x_m = min(point[0] for point in geometry.vertices_xz_m)
+    upper_x_m = max(point[0] for point in geometry.vertices_xz_m)
+    lower_z_m = min(point[1] for point in geometry.vertices_xz_m)
+    upper_z_m = max(point[1] for point in geometry.vertices_xz_m)
+    column_count = max(1, ceil((upper_x_m - lower_x_m) / _ADHERED_CELL_TARGET_SIZE_M))
+    row_count = max(1, ceil((upper_z_m - lower_z_m) / _ADHERED_CELL_TARGET_SIZE_M))
+    cell_width_m = (upper_x_m - lower_x_m) / column_count
+    cell_height_m = (upper_z_m - lower_z_m) / row_count
+    cells: list[tuple[str, BoxGeometry]] = []
+    for row in range(row_count):
+        for column in range(column_count):
+            local_x_m = lower_x_m + (column + 0.5) * cell_width_m
+            local_z_m = lower_z_m + (row + 0.5) * cell_height_m
+            if not _point_in_polygon(local_x_m, local_z_m, geometry.vertices_xz_m):
+                continue
+            cells.append(
+                (
+                    f"{visual_id}.cleaning-cell.{row}.{column}",
+                    BoxGeometry(
+                        center_x_m=geometry.center_x_m + local_x_m,
+                        center_y_m=geometry.center_y_m,
+                        center_z_m=geometry.center_z_m + local_z_m,
+                        size_x_m=cell_width_m,
+                        size_y_m=geometry.thickness_m,
+                        size_z_m=cell_height_m,
+                        yaw_deg=geometry.yaw_deg,
+                    ),
+                )
+            )
+    if not cells:
+        raise RuntimeError(f"M5_REVIEW_ADHERED_SOILING_EMPTY:{visual_id}")
+    return tuple(cells)
+
+
+def _point_in_polygon(
+    x_m: float, y_m: float, vertices: tuple[tuple[float, float], ...]
+) -> bool:
+    inside = False
+    previous_x_m, previous_y_m = vertices[-1]
+    for current_x_m, current_y_m in vertices:
+        if (current_y_m > y_m) != (previous_y_m > y_m):
+            intersection_x_m = current_x_m + (
+                (y_m - current_y_m)
+                * (previous_x_m - current_x_m)
+                / (previous_y_m - current_y_m)
+            )
+            if x_m < intersection_x_m:
+                inside = not inside
+        previous_x_m, previous_y_m = current_x_m, current_y_m
+    return inside
 
 
 def _review_colour(item: SceneObject) -> tuple[float, float, float]:
@@ -722,10 +826,10 @@ def _review_manifest(
             "facade/roof context is exact transformed visual geometry. M8 vegetation "
             "uses its source conservative bounds; only bounds entering the mounted "
             "envelope participate in collision. The recording supports M5 motion/"
-            "contact review. Dirt tiles disappear only after the required number "
-            "of confirmed swept-brush intersections; this is an execution-coupled "
-            "visual proxy and does not prove physical dirt removal, water transport "
-            "or real cleaning quality."
+            "contact review. Film tiles debit confirmed normal swept-brush passes; "
+            "adhered-spot tiles debit only confirmed localized scrub cycles. This "
+            "is an execution-coupled visual proxy and does not prove physical dirt "
+            "removal, water transport or real cleaning quality."
         ),
         "seed": run.manifest.seed,
         "profile_id": review.specification.profile_id,
@@ -741,6 +845,11 @@ def _review_manifest(
         "target_window_source_geometry": source_geometry.model_dump(mode="json"),
         "target_soiling": tuple(
             item.model_dump(mode="json") for item in review.target_soiling
+        ),
+        "additional_cleaning_request": (
+            None
+            if run.manifest.additional_cleaning_request is None
+            else run.manifest.additional_cleaning_request.model_dump(mode="json")
         ),
         "removed_soiling_visual_asset_names": (run.removed_soiling_visual_asset_names),
         "remaining_soiling_visual_asset_names": (
@@ -828,6 +937,7 @@ def _failed_review_manifest(
     frames_per_second: int,
     capture_stride_steps: int,
     render_duration_s: float,
+    additional_cleaning_request: AdditionalCleaningRequest | None,
 ) -> dict[str, object]:
     source_geometry = review.source_window_anchor
     parameters = BrushParameters(seed=review.specification.seed)
@@ -857,6 +967,11 @@ def _failed_review_manifest(
         "target_window_source_geometry": source_geometry.model_dump(mode="json"),
         "target_soiling": tuple(
             item.model_dump(mode="json") for item in review.target_soiling
+        ),
+        "additional_cleaning_request": (
+            None
+            if additional_cleaning_request is None
+            else additional_cleaning_request.model_dump(mode="json")
         ),
         "soiling_visual_cell_count": len(review.soiling_visual_cells),
         "task_local_transform": _task_local_transform(review, source_geometry),

@@ -18,6 +18,7 @@ from robot_cleaner.contracts.control.results import (
 )
 from robot_cleaner.contracts.control.state import PhysicalMode, WorkflowState
 from robot_cleaner.contracts.jobs.cleaning import (
+    AdditionalCleaningRequest,
     CleaningStroke,
     CleaningStrokePhase,
     MastTargetPose,
@@ -74,6 +75,7 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
     confirmed_waypoint_observer: (
         Callable[[CleaningStroke, PanePoint, PanePoint], None] | None
     ) = None
+    additional_cleaning_request: AdditionalCleaningRequest | None = None
     minimum_contact_compression_m: float = MINIMUM_CONTACT_COMPRESSION_M
     target_contact_compression_m: float = TARGET_CONTACT_COMPRESSION_M
     maximum_contact_compression_m: float = MAXIMUM_CONTACT_COMPRESSION_M
@@ -150,9 +152,22 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
         self._last_desired_head_m = self.window_provider.head_target_for_pose(
             self.target.retracted_pose
         )
-        self.plan = self.planner.plan(
+        normal_plan = self.planner.plan(
             self.target.geometry,
             reachable_lower_y_m=self.reachable_lower_y_m,
+        )
+        additional_strokes = (
+            ()
+            if self.additional_cleaning_request is None
+            else self.planner.plan_localized_scrub(
+                self.target.geometry,
+                self.additional_cleaning_request,
+                at_s=self.runtime.clock.now_s,
+                first_stroke_index=len(normal_plan.strokes),
+            )
+        )
+        self.plan = normal_plan.model_copy(
+            update={"strokes": (*normal_plan.strokes, *additional_strokes)}
         )
         self.runtime.select_control_source(CommandAuthority.AUTONOMY)
         self._transition(WindowCleaningPhase.STABILIZING)

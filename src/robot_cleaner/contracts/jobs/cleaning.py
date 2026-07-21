@@ -182,6 +182,7 @@ class CleaningStrokePhase(StrEnum):
     UPPER_BOX = "UPPER_BOX"
     MIDDLE_BOX = "MIDDLE_BOX"
     LOWER_BOX = "LOWER_BOX"
+    LOCALIZED_SCRUB = "LOCALIZED_SCRUB"
 
 
 class CleaningStrokeSurface(StrEnum):
@@ -189,6 +190,56 @@ class CleaningStrokeSurface(StrEnum):
 
     FRAME_TOP = "FRAME_TOP"
     GLASS = "GLASS"
+
+
+class CleaningTreatmentMode(StrEnum):
+    """Deterministic treatment intent; it never grants motion authority."""
+
+    NORMAL = "NORMAL"
+    SCRUB = "SCRUB"
+
+
+class PaneLocalCleaningBox(BaseModel):
+    """One axis-aligned treatment request in a pane's lower-left frame."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    lower_x_m: Annotated[float, Field(ge=0.0)]
+    upper_x_m: Annotated[float, Field(gt=0.0)]
+    lower_y_m: Annotated[float, Field(ge=0.0)]
+    upper_y_m: Annotated[float, Field(gt=0.0)]
+
+    @model_validator(mode="after")
+    def validate_bounds(self) -> "PaneLocalCleaningBox":
+        if self.upper_x_m <= self.lower_x_m or self.upper_y_m <= self.lower_y_m:
+            raise ValueError("ADDITIONAL_CLEANING_BOX_DEGENERATE")
+        return self
+
+    @property
+    def area_m2(self) -> float:
+        return (self.upper_x_m - self.lower_x_m) * (self.upper_y_m - self.lower_y_m)
+
+
+class AdditionalCleaningRequest(BaseModel):
+    """Bounded uncertain evidence requesting deterministic localized treatment."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    request_id: Annotated[str, Field(min_length=1)]
+    pane_id: Annotated[str, Field(min_length=1)]
+    region: PaneLocalCleaningBox
+    repeat_count: Annotated[int, Field(ge=1, le=2)]
+    extra_scrub_required: bool
+    confidence: Annotated[float, Field(ge=0.0, le=1.0)]
+    observed_at_s: Annotated[float, Field(ge=0.0)]
+    valid_until_s: Annotated[float, Field(gt=0.0)]
+    evidence_revision: Annotated[str, Field(min_length=1)]
+
+    @model_validator(mode="after")
+    def validate_horizon(self) -> "AdditionalCleaningRequest":
+        if self.valid_until_s <= self.observed_at_s:
+            raise ValueError("ADDITIONAL_CLEANING_VALIDITY_INVALID")
+        return self
 
 
 class CleaningStroke(BaseModel):
@@ -206,6 +257,16 @@ class CleaningStroke(BaseModel):
     surface: CleaningStrokeSurface = CleaningStrokeSurface.GLASS
     intersected_member_ids: tuple[str, ...] = ()
     pane_edge_anchor_ids: tuple[str, ...] = ()
+    treatment_mode: CleaningTreatmentMode = CleaningTreatmentMode.NORMAL
+    treatment_pass_index: Annotated[int | None, Field(ge=0)] = None
+
+    @model_validator(mode="after")
+    def validate_treatment(self) -> "CleaningStroke":
+        if (self.treatment_mode is CleaningTreatmentMode.SCRUB) != (
+            self.treatment_pass_index is not None
+        ):
+            raise ValueError("CLEANING_STROKE_TREATMENT_PASS_MISMATCH")
+        return self
 
 
 class WindowCleaningPathPlan(BaseModel):

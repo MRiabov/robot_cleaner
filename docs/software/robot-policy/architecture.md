@@ -520,6 +520,15 @@ the pane attempt. The executor, not the model, owns internal scrub-cycle
 structure, speed, overlap, contact/force envelope, and water timing, and also
 enforces time, water, battery, and recovery budgets.
 
+The M5 deterministic boundary accepts at most one already-bounded request per
+window attempt. It revalidates pane identity, confidence, observation horizon,
+pane-local containment, the 25% area ceiling, scrub intent, and the one-or-two
+repeat bound before selecting control authority. The current review executor
+places the localized scrub cycles after the normal pattern, which is its
+declared safe checkpoint; later model-backed orchestration may submit the same
+contract at another supported checkpoint without changing the scrub geometry
+or giving the model trajectory authority.
+
 ### 7.3 Deterministic Planning And Control
 
 Deterministic algorithms may produce route candidates, base poses, mast

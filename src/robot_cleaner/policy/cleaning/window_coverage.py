@@ -6,9 +6,11 @@ from dataclasses import dataclass
 from math import ceil, hypot, radians, tan
 
 from robot_cleaner.contracts.jobs.cleaning import (
+    AdditionalCleaningRequest,
     CleaningStroke,
     CleaningStrokePhase,
     CleaningStrokeSurface,
+    CleaningTreatmentMode,
     PanePoint,
     WindowCleaningPathPlan,
     WindowGeometry,
@@ -29,6 +31,7 @@ class TopFirstWindowPlanner:
     minimum_body_stroke_m: float = 0.50
     maximum_body_stroke_m: float = 0.75
     minimum_coverage_ratio: float = 0.80
+    minimum_additional_cleaning_confidence: float = 0.80
 
     def __post_init__(self) -> None:
         if self.brush_width_m <= 0.0 or self.brush_height_m <= 0.0:
@@ -45,6 +48,8 @@ class TopFirstWindowPlanner:
             raise ValueError("body strokes must remain in the 0.50-0.75 m range")
         if not 0.80 <= self.minimum_coverage_ratio <= 1.0:
             raise ValueError("minimum coverage must be at least 80 percent")
+        if not 0.0 <= self.minimum_additional_cleaning_confidence <= 1.0:
+            raise ValueError("additional-cleaning confidence must be in [0, 1]")
 
     def plan(
         self,
@@ -109,6 +114,99 @@ class TopFirstWindowPlanner:
             reachable_lower_y_m=reachable_lower_y_m,
             path_within_window=path_within_window,
         )
+
+    def plan_localized_scrub(
+        self,
+        window: WindowGeometry,
+        request: AdditionalCleaningRequest,
+        *,
+        at_s: float,
+        first_stroke_index: int,
+    ) -> tuple[CleaningStroke, ...]:
+        """Validate one uncertain request and generate bounded scrub cycles."""
+        panel = next(
+            (item for item in window.panels if item.panel_id == request.pane_id), None
+        )
+        if panel is None:
+            raise ValueError("ADDITIONAL_CLEANING_PANE_UNKNOWN")
+        if not request.extra_scrub_required:
+            raise ValueError("ADDITIONAL_CLEANING_SCRUB_INTENT_REQUIRED")
+        if request.confidence < self.minimum_additional_cleaning_confidence:
+            raise ValueError("ADDITIONAL_CLEANING_CONFIDENCE_LOW")
+        if at_s < request.observed_at_s or at_s > request.valid_until_s:
+            raise ValueError("ADDITIONAL_CLEANING_EVIDENCE_STALE")
+        region = request.region
+        if region.upper_x_m > panel.width_m or region.upper_y_m > panel.height_m:
+            raise ValueError("ADDITIONAL_CLEANING_BOX_OUTSIDE_PANE")
+        if region.area_m2 > panel.area_m2 * 0.25 + 1.0e-12:
+            raise ValueError("ADDITIONAL_CLEANING_BOX_TOO_LARGE")
+
+        centre_x_m = panel.lower_x_m + (region.lower_x_m + region.upper_x_m) / 2.0
+        centre_y_m = panel.lower_y_m + (region.lower_y_m + region.upper_y_m) / 2.0
+        safe_lower_x_m, safe_upper_x_m = self._panel_center_bounds(window, panel)
+        safe_lower_y_m = panel.lower_y_m + self.brush_height_m / 2.0
+        safe_upper_y_m = panel.upper_y_m - self.brush_height_m / 2.0
+        centre_x_m = min(max(centre_x_m, safe_lower_x_m), safe_upper_x_m)
+        centre_y_m = min(max(centre_y_m, safe_lower_y_m), safe_upper_y_m)
+        requested_half_span_x_m = min(
+            max((region.upper_x_m - region.lower_x_m) / 2.0, 0.025), 0.10
+        )
+        requested_half_span_y_m = min(
+            max((region.upper_y_m - region.lower_y_m) / 2.0, 0.025), 0.10
+        )
+        path_lower_x_m = max(safe_lower_x_m, centre_x_m - requested_half_span_x_m)
+        path_upper_x_m = min(safe_upper_x_m, centre_x_m + requested_half_span_x_m)
+        path_lower_y_m = max(safe_lower_y_m, centre_y_m - requested_half_span_y_m)
+        path_upper_y_m = min(safe_upper_y_m, centre_y_m + requested_half_span_y_m)
+        if (
+            path_upper_x_m - path_lower_x_m < 0.025
+            or path_upper_y_m - path_lower_y_m < 0.025
+        ):
+            raise ValueError("ADDITIONAL_CLEANING_SCRUB_PATH_DEGENERATE")
+        cycle = (
+            PanePoint(
+                x_m=path_lower_x_m,
+                y_m=path_lower_y_m,
+            ),
+            PanePoint(
+                x_m=path_upper_x_m,
+                y_m=path_upper_y_m,
+            ),
+            PanePoint(
+                x_m=path_lower_x_m,
+                y_m=path_upper_y_m,
+            ),
+            PanePoint(
+                x_m=path_upper_x_m,
+                y_m=path_lower_y_m,
+            ),
+            PanePoint(
+                x_m=path_lower_x_m,
+                y_m=path_lower_y_m,
+            ),
+        )
+        strokes: list[CleaningStroke] = []
+        for treatment_pass_index in range(request.repeat_count):
+            points = cycle if treatment_pass_index % 2 == 0 else tuple(reversed(cycle))
+            for start, end in zip(points, points[1:]):
+                strokes.append(
+                    CleaningStroke(
+                        stroke_index=first_stroke_index + len(strokes),
+                        phase=CleaningStrokePhase.LOCALIZED_SCRUB,
+                        contact_region_id=panel.panel_id,
+                        start=start,
+                        end=end,
+                        nominal_scale_m=hypot(end.x_m - start.x_m, end.y_m - start.y_m),
+                        coverage_credit=False,
+                        surface=CleaningStrokeSurface.GLASS,
+                        intersected_member_ids=self._intersected_member_ids(
+                            window, start, end
+                        ),
+                        treatment_mode=CleaningTreatmentMode.SCRUB,
+                        treatment_pass_index=treatment_pass_index,
+                    )
+                )
+        return tuple(strokes)
 
     def _validate_window(
         self, window: WindowGeometry, reachable_lower_y_m: float
