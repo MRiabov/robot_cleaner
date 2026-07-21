@@ -1334,9 +1334,12 @@ Loose lightweight families are `DYNAMIC_RIGID`, not fixed decoration. The
 bicycle, wheelie bin, shovel, tyre, patio chair, toy ball, storage crate,
 watering can, planter pot and garden gloves therefore remain physically
 pushable inside the interaction region. Furniture and mounted objects remain
-static colliders. O8 is still **Not accepted** pending the two gap imports,
-accepted imported isolated/integrated renders, Genesis dynamics evidence,
-accepted-pack publication and independent review.
+static colliders. Their Genesis stage instances start above neutral support by
+the greater of `0.005 m` or one percent of prepared asset height, avoiding
+zero-clearance collision-mesh initialization without changing neutral
+task-clearance geometry or lifting static objects. O8 is still **Not accepted**
+pending the two gap imports, accepted imported isolated/integrated renders,
+Genesis dynamics evidence, accepted-pack publication and independent review.
 
 Professional-surface implementation progress (2026-07-18): a separately
 hash-pinned Poly Haven CC0 catalog now covers nineteen architectural and terrain

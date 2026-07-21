@@ -32,7 +32,9 @@ from robot_cleaner.simulation.openusd.stage import (
 )
 from robot_cleaner.simulation.openusd.vegetation import export_o7_vegetation_stage
 
-O8_ASSET_CATALOG_REVISION = "m8-o8-imported-assets-v2"
+O8_ASSET_CATALOG_REVISION = "m8-o8-imported-assets-v3"
+O8_DYNAMIC_SPAWN_CLEARANCE_MINIMUM_M = 0.005
+O8_DYNAMIC_SPAWN_CLEARANCE_HEIGHT_RATIO = 0.01
 O8_ASSET_MANIFESTS = {
     family.value: f"{family.value}.catalog.json" for family in O8AssetFamily
 }
@@ -228,10 +230,21 @@ def _add_catalog_reference(
     source_semantic_id: str,
 ) -> UsdSidecarEntry:
     prepared = asset.prepared
+    asset_height_m = prepared.bounds_max_m[2] - prepared.bounds_min_m[2]
+    dynamic_spawn_clearance_m = (
+        max(
+            O8_DYNAMIC_SPAWN_CLEARANCE_MINIMUM_M,
+            asset_height_m * O8_DYNAMIC_SPAWN_CLEARANCE_HEIGHT_RATIO,
+        )
+        if role is InteractionRole.DYNAMIC_RIGID
+        else 0.0
+    )
     path = f"/M8/s_{identifier.encode().hex()}"
     instance = UsdGeom.Xform.Define(stage, path)
     instance.GetPrim().GetReferences().AddReference(str(prepared.usd_layer), "/Asset")
-    instance.AddTranslateOp().Set(translate)
+    instance.AddTranslateOp().Set(
+        (translate[0], translate[1], translate[2] + dynamic_spawn_clearance_m)
+    )
     prim = instance.GetPrim()
     prim.SetCustomDataByKey("m8:runtime_glb_sha256", prepared.runtime_glb_sha256)
     prim.SetCustomDataByKey("m8:asset_id", prepared.asset_id)
@@ -241,6 +254,7 @@ def _add_catalog_reference(
     prim.SetCustomDataByKey("m8:source_uri", prepared.source_uri)
     prim.SetCustomDataByKey("m8:asset_origin", asset.origin.value)
     prim.SetCustomDataByKey("m8:catalog_profile", catalog_profile.value)
+    prim.SetCustomDataByKey("m8:dynamic_spawn_clearance_m", dynamic_spawn_clearance_m)
     geometry_name = "mesh" if len(prepared.components) == 1 else "mesh_000"
     return UsdSidecarEntry(
         semantic_id=identifier,

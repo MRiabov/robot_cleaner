@@ -65,6 +65,11 @@ explicit non-acceptance CI, quick-pipeline and synthetic-training profiles.
   `ENV_012` reject them with `O8_IMPORTED_CATALOG_REQUIRED`.
 - Reachable or protected objects retain static/dynamic collision truth; an
   object proven outside the task region may be collision-free visual context.
+- Genesis composition raises each `DYNAMIC_RIGID` asset by the greater of
+  `0.005 m` or one percent of its prepared height. This bounded initial
+  clearance prevents a runtime collision mesh from starting interpenetrated
+  because of SDF discretization while leaving neutral placement, task-clearance
+  truth, and every static collider exactly grounded.
 - Missing files, hashes, family IDs, geometry, support or role decisions fail
   closed with stable O8 reasons before Genesis build.
 
@@ -83,6 +88,13 @@ explicit non-acceptance CI, quick-pipeline and synthetic-training profiles.
 - When the vehicle, bicycle, bin and hose-reel bounds are compiled.
 - Then at least one route or base-clearance outcome changes while nominal access
   remains available.
+
+### Scenario: movable asset starts clear of support
+
+- Given a loose O8 asset classified as `DYNAMIC_RIGID`.
+- When its referenced stage instance is composed for Genesis.
+- Then its prepared lower bound starts at the declared bounded clearance above
+  neutral support, while equivalent static colliders retain zero clearance.
 
 ### Scenario: inadmissible asset fails closed
 
