@@ -1,10 +1,12 @@
 # M8 Procedural Residential Environment Delivery Plan
 
-Status: Recovery in progress; `P1`-`P4` and the corrected current `O1`-`O2`
-revisions are accepted; `O3`-`O9` and `M8-FINAL` remain unaccepted
+Status: Recovery in progress; `P1`-`P4` remain accepted foundation plumbing;
+no `O1`-`O9` 3D object batch is currently accepted against the complete
+current-revision evidence contract; `M8-FINAL` remains unaccepted
 Owner: Maksym Riabov
 Scope owner: [M8 procedural residential environment task](./p0-procedural-environments.md)
-Audited code revision: `64cff1a3f5622c90a5bf461712da2b789b92e3ac` (current O1/O2 acceptance evidence)
+Audited code revision: `71032fefd9ad26873cc392f875f5393e3fb4bcf7`
+(2026-07-21 implementation audit)
 
 ## Outcome
 
@@ -27,6 +29,47 @@ still does not become executable robot-motion or cleaning-contact evidence
 merely because its geometry is valid; every O5+ scene must run the required
 robot support, stability, contact, boundary, clearance, route and retreat
 checks against the accepted robot revision.
+
+## Current Implementation Audit — 2026-07-21
+
+This audit separates implementation maturity from acceptance. A capability may
+be merged and covered by deterministic tests while its current Genesis evidence,
+motion-backed proof, performance measurement or independent review remains
+open. Historical product-owner verdicts are retained below as provenance, but
+they do not make an object batch currently accepted after later integrated
+scene, material, asset, terrain and runtime changes.
+
+The audit inspected merged code, tests, checked-in catalogs and local retained
+evidence at `71032fefd9ad26873cc392f875f5393e3fb4bcf7`. A focused set of 119
+simulator-neutral O3-O7, O9, corpus-analysis and qualification-orchestration
+tests passed. That verification establishes deterministic contract behavior; it
+does not replace Genesis execution or independent visual review.
+
+| Area | Verified merged implementation | Remaining work before acceptance |
+| --- | --- | --- |
+| `O1`-`O2` | Terrain/street base and structural-house implementations retain their historical reviewed slices. | Regenerate and independently review current-revision integrated evidence; do not inherit the 2026-07-17 verdict across subsequent scene/material/runtime changes. |
+| `O3` | Doors/base windows, weighted subdivisions, exact pane truth, clean/light/moderate/heavy/adhered soiling, policy/evaluator separation, textured Genesis comparison views and progressive-removal views are implemented and tested. | Run and independently inspect the complete current-revision Genesis portfolio and bind the verdict to its exact digests. |
+| `O4` | Shaped/projected/multi-plane glazing, canted/bow/conservatory forms, operable sections, exact pane boundaries, member-aware cleaning paths and unsupported-form rejection are implemented and tested. | Regenerate the complete shape/subdivision/projection/cleaning-head review matrix and obtain one batch-level independent verdict. |
+| `O5` | Front-garden/access assemblies, complete reset-state spawn contracts, deterministic default selection, two-approach geometric routing and safe-return truth are implemented and tested. | Execute current-revision robot motion through the route and retreat, not only reset/settle or geometric preflight, then independently review the integrated portfolio. |
+| `O6` | Side/rear access, backyard object families, water exclusions, ownership/support validation and narrow/blocked/recovery truth are implemented and tested. | Prove route/retreat and relevant object-clearance outcomes with the represented robot in Genesis and independently review the current portfolio. |
+| `O7` | Grounded tree-member semantics, root-driven route effects, imported foliage and reachable-versus-distant interaction roles are implemented and tested. | Prove current Genesis collision/protected-object behavior for reachable vegetation and independently review the isolated and integrated portfolios. |
+| `O8` | Generic acquisition/preparation/catalog/stage paths, role-aware placement, budgets, development distribution lock and 13 imported CC0 source families exist. | Supply imported CC0 van and wheelie-bin families, publish a complete accepted `M8_REVIEW` lock, inspect exact runtime assets and prove movable-object dynamics. |
+| `BG-1` | Level-aware visual-only interior dressing is merged. | Produce controlled current Genesis evidence and independent review. |
+| `O9` | Bounded seeded neighbourhoods, source-profile axes, full-bounds interaction-envelope classification and enforced `KinematicEntity` loading are implemented and tested. | Complete realistic accepted asset/LOD review, execute dynamic changes and recovery, measure equivalent all-rigid versus tiered runtime cost/outcome parity, and independently close the street checklists. |
+| `ENV-012` / `M8-FINAL` | Exact-denominator execution, coverage analysis, review selection/closure, population reservation and fail-closed evaluation machinery are implemented. | Unblock `M8_REVIEW`, execute the full 1,000-scene run twice as required, close the 100-scene review sample, publish sealed disjoint populations and pass the final evaluator. |
+
+Two cross-cutting implementation gaps are not owned adequately by the old
+object checklists:
+
+1. The full corpus executor currently resets the robot and advances simulation
+   time, but does not drive each scene's declared approach route and retreat or
+   apply its authored dynamic-site-change event. Motion-backed route execution,
+   evidence invalidation, replanning and recovery therefore remain open.
+2. The scope-owning M8 task requires a bounded Genesis rigid-terrain versus
+   supported MPM/FEM/PBD soft-ground decision experiment. The repository has
+   rigid height-field behavior and conservative soft-ground semantics, but no
+   such measured environment experiment or approved deferral. This decision
+   gate must be implemented or explicitly deferred before `M8-FINAL`.
 
 ## Visual Review Log
 
@@ -234,16 +277,16 @@ visual acceptance reviews.
 | `P2` | OpenUSD scene export, sidecar validation and Genesis stage import | `P1` | Accepted (2026-07-14) |
 | `P3` | Actual Genesis runtime-mesh review and diagnostic renders | `P2` | Accepted (2026-07-14) |
 | `P4` | Shared GLB-to-USD runtime asset, material, catalog and preparation path | `P3` | Accepted (2026-07-14) |
-| `O1` | Terrain, active lot, road, footpath, verge, kerb, drains, foundation | `P1`-`P4` | Accepted by product owner (2026-07-17) at corrected terrain-material review v9 |
-| `O2` | House walls, facade apertures, roofs, gables, chimneys, gutters, downpipes, extensions | `O1` | Accepted by product owner (2026-07-17) at integrated structural review v9 |
-| `O3` | Doors, thresholds, rectangular windows, frames, panes, sills, reveals, bays, porches | `O2` | Not accepted; canted-bay feature accepted by product owner (2026-07-17) |
-| `O4` | Shaped/projected/open windows, conservatory glazing, decorative members | `O3` | Not accepted; canted-bay feature and operable-window corrective slice accepted by product owner (2026-07-17) |
-| `O5` | Front lawns/beds, paths/drives, walls/fences/hedges, gates, steps/stairs, railings, retaining/lightwell objects | `O1`-`O4` | Not accepted |
-| `O6` | Side/rear access, patios/decks, sheds, greenhouses, pergolas, raised beds, clotheslines, storage/compost, utilities, water exclusions | `O5` | Not accepted |
-| `O7` | Trees, roots, canopies, shrubs, topiary, hedges, plants and pots | `O5`, `O6` | Not accepted |
-| `O8` | Cars/vans, bicycles, bins, shovels, tyres, benches, tools, toys, furniture, hoses/cables and clutter | `O5`-`O7` | Not accepted |
+| `O1` | Terrain, active lot, road, footpath, verge, kerb, drains, foundation | `P1`-`P4` | Implemented; historical 2026-07-17 owner verdict retained; current integrated re-review pending |
+| `O2` | House walls, facade apertures, roofs, gables, chimneys, gutters, downpipes, extensions | `O1` | Implemented; historical 2026-07-17 owner verdict retained; current integrated re-review pending |
+| `O3` | Doors, thresholds, rectangular windows, frames, panes, sills, reveals, bays, porches | `O2` | Implemented and tested; current Genesis portfolio and independent batch review pending |
+| `O4` | Shaped/projected/open windows, conservatory glazing, decorative members | `O3` | Implemented and tested; complete current review matrix and independent batch review pending |
+| `O5` | Front lawns/beds, paths/drives, walls/fences/hedges, gates, steps/stairs, railings, retaining/lightwell objects | `O1`-`O4` | Implemented and tested; motion-backed route/retreat evidence and independent review pending |
+| `O6` | Side/rear access, patios/decks, sheds, greenhouses, pergolas, raised beds, clotheslines, storage/compost, utilities, water exclusions | `O5` | Implemented and tested; motion/clearance evidence and independent review pending |
+| `O7` | Trees, roots, canopies, shrubs, topiary, hedges, plants and pots | `O5`, `O6` | Implemented and tested; reachable-vegetation Genesis behavior and independent review pending |
+| `O8` | Cars/vans, bicycles, bins, shovels, tyres, benches, tools, toys, furniture, hoses/cables and clutter | `O5`-`O7` | Partially implemented; two imported families, accepted lock, dynamics evidence and independent review pending |
 | `BG-1` | Camera-visible basic rooms: curtains, floors/ceilings, partitions, lamps and furniture | `P4`, `O3`, `O4`, professional textures | Implemented; evidence delta and independent review pending |
-| `O9` | Adjacent/rear houses and lots, neighbourhood roads, street furniture, poles, lights, signs and distant context | `O1`-`O8` | Not accepted |
+| `O9` | Adjacent/rear houses and lots, neighbourhood roads, street furniture, poles, lights, signs and distant context | `O1`-`O8` | Substantially implemented; accepted assets, dynamic execution, tiering benchmark and independent review pending |
 
 Task truth, collision roles, materials, placement validation, and performance
 measurement are added with the objects that need them. They are not separate
@@ -573,30 +616,30 @@ unconditioned default sample.
 
 Batch-specific acceptance:
 
-- [x] Every fixed and generated scene manifest contains one scene-base height-
+- [-] Every fixed and generated scene manifest contains one scene-base height-
   map ID/digest and materializes exactly one native Genesis `Terrain`. Mutation
   cases adding a second terrain, per-region terrain, ground plane, supporting
   box, incomplete map coverage, or overlapping support fail with stable reasons.
-- [x] Fixed ordinary seeds prove the bounded centre-biased signed-offset
+- [-] Fixed ordinary seeds prove the bounded centre-biased signed-offset
   distribution, exact road/house-pad endpoints, smooth interpolation and
   physically distinct deterministic concrete, grass, gravel and dirt relief in
   the same final height map.
-- [x] Flat, sloped, cross-sloped, uneven grass, gravel/dirt, cambered drive and
+- [-] Flat, sloped, cross-sloped, uneven grass, gravel/dirt, cambered drive and
   mixed-edge fixed cases render as actual 3D ground and provide matching height,
   normal, grade, roughness, ownership, and support evidence.
-- [x] Fixed `-30`, `-12`, `-3`, `3`, `12`, and requested-`30-degree` frontage
+- [-] Fixed `-30`, `-12`, `-3`, `3`, `12`, and requested-`30-degree` frontage
   cases pass the terrain checklist. Actual Genesis road-facing and
   side-elevation reviews show all declared datums, realized signed macro/local
   grades, the `|1.5 m|` steep-rise cap, and joins; the requested-`30-degree`
   case uses coherent stepped, terraced or retained geometry and never a
   fabricated traversable planar ramp.
-- [x] Foundation and public/customer ground joins have no visible crack, false
+- [-] Foundation and public/customer ground joins have no visible crack, false
   ramp, unexplained overlap, or floating edge beyond recorded tolerance.
-- [x] Full bounds keep customer and public ground ownership distinct.
-- [x] One terrain case changes a drive or mast-support decision relative to a
+- [-] Full bounds keep customer and public ground ownership distinct.
+- [-] One terrain case changes a drive or mast-support decision relative to a
   flat approximation.
 
-### O1 independent acceptance — 2026-07-17
+### O1 historical independent acceptance — 2026-07-17
 
 Verdict: `PASS`. The accepted implementation is merged revision
 `2ca30a829313f3a2810b113ef2566e81574757b7` from
@@ -680,18 +723,19 @@ recording a different label beside the same shell.
 
 Batch-specific acceptance:
 
-- [x] Four fixed settlement forms are recognisable in actual Genesis renders
+- [-] Four fixed settlement forms are recognisable in actual Genesis renders
   from front, rear and oblique views.
-- [x] Walls are not solid behind declared apertures, roofs cover their owning
+- [-] Walls are not solid behind declared apertures, roofs cover their owning
   walls, gables are watertight, extensions attach to the house, and drainage
   members follow valid roof/facade edges.
-- [x] Lot width, depth, setback, corner condition, house form and placement each
+- [-] Lot width, depth, setback, corner condition, house form and placement each
   cause the intended physical geometry change.
-- [x] Complete house bounds remain coherent with the O1 lot and foundation.
+- [-] Complete house bounds remain coherent with the O1 lot and foundation.
 
-### O1/O2 current-revision product-owner acceptance — 2026-07-17
+### O1/O2 historical product-owner acceptance — 2026-07-17
 
-Verdict: `PASS` for O1 and O2. The product owner explicitly accepted both
+Historical verdict: `PASS` for O1 and O2 at the audited revision. The product
+owner explicitly accepted both
 batches as-is after reviewing the corrected structural-house evidence. The
 accepted implementation head is
 `64cff1a3f5622c90a5bf461712da2b789b92e3ac`, which includes the final v9 terrain
@@ -700,10 +744,13 @@ verdict restores O1 acceptance after the intervening road, reference-ground,
 corner-road, and raster-axis corrections, and accepts the integrated O2
 structural implementation recorded in the linked review.
 
-The acceptance is deliberately narrow. It does not accept O3 window/door
+The historical acceptance was deliberately narrow. It did not accept O3 window/door
 surface realism or articulation, O4 projected glazing, O5-O9 site contents,
 motion-dependent spawn/task evidence, or `M8-FINAL`. Those remain subject to
-their own implementation and acceptance gates.
+their own implementation and acceptance gates. It also does not establish
+current integrated O1/O2 acceptance after later terrain, material, scene,
+asset, adapter and runtime changes; the current-revision re-review recorded in
+the implementation audit remains open.
 
 ## O3 — Doors And Base Window Objects
 
@@ -770,11 +817,11 @@ Batch-specific acceptance:
 - [-] At least two target windows and four cleanable panes can be selected from
   a nominal integrated house without using hand-authored reachability booleans
   as authority.
-- [ ] Controlled actual-Genesis comparisons visibly distinguish ordinary,
+- [-] Controlled actual-Genesis comparisons visibly distinguish ordinary,
   moderate and heavy abnormal-soiling cases, including a localized adhered
   case, while unchanged pane geometry, camera calibration and unrelated scene
   truth remain stable.
-- [ ] Soiling truth round-trips with stable pane identity, pane-frame boxes,
+- [-] Soiling truth round-trips with stable pane identity, pane-frame boxes,
   severity and expected treatment; mutations reject off-pane/non-finite boxes,
   policy-visible records do not receive those privileged fields, and the
   evidence makes no real dirt-removal or cleaning-quality claim.
@@ -835,7 +882,8 @@ The implementation and reviewed Kinematic Genesis evidence are recorded in
 [the canted-bay task](m8-canted-bay-windows.md). This feature verdict does not
 accept O3 or O4 as complete batches: their remaining door, window-form,
 articulation, cleaning-clearance, negative-path and integrated acceptance gates
-remain open. O1 and O2 remain accepted as recorded above.
+remain open. The historical O1/O2 verdict remains recorded above, while their
+current integrated re-review remains open.
 
 ### O4 operable-window corrective-slice acceptance — 2026-07-17
 
@@ -949,11 +997,11 @@ Batch-specific acceptance:
   configuration changes alter physical geometry and route evidence.
 - [-] Full bounds/support checks reject objects outside their region, floating
   planters, disconnected paths, blocked nominal access and incoherent stairs.
-- [ ] The nominal scene has at least one stable-ID spawn whose
+- [-] The nominal scene has at least one stable-ID spawn whose
   `T_site_chassis`, robot revision and complete initial state pass full-robot
   support, stability, unintended-contact, boundary and route/retreat checks;
   deterministic selection names one default.
-- [ ] A nominal route from O1 entry through a gate/path to two O3/O4 approach
+- [-] A nominal route from O1 entry through a gate/path to two O3/O4 approach
   poses and back to a safe pose begins at that qualified spawn and is
   geometrically valid.
 
@@ -1202,9 +1250,9 @@ Batch-specific acceptance:
   hedges/shrubs and non-repetitive placement in integrated front and rear sites.
 - [-] Trunks, branches/canopy and roots have distinct task semantics and do not
   float, intersect buildings unintentionally or silently block nominal access.
-- [ ] At least one root/branch case changes support, route, base-pose or mast
+- [-] At least one root/branch case changes support, route, base-pose or mast
   clearance evidence.
-- [ ] Distant vegetation renders without collision; reachable vegetation retains
+- [-] Distant vegetation renders without collision; reachable vegetation retains
   the required collision/protected-object behavior.
 
 Implementation handoff (2026-07-18): branch
@@ -1528,9 +1576,9 @@ Batch-specific acceptance:
 - [-] Visual-only Genesis entities retain render/semantic identity and add no
   collision, contact, constraint or rigid state; runtime type/solver evidence
   proves they are not `RigidEntity` objects, and ray behavior is recorded.
-- [ ] A mutation that replaces a visual-only `KinematicEntity` with a fixed,
+- [-] A mutation that replaces a visual-only `KinematicEntity` with a fixed,
   collision-disabled `RigidEntity` fails even when rendered pixels match.
-- [ ] Objects just outside, touching, inside and crossing each interaction
+- [-] Objects just outside, touching, inside and crossing each interaction
   envelope are classified, rejected or promoted correctly.
 - [ ] Equivalent all-rigid and tiered scenes preserve task-relevant outcomes and
   demonstrate measured build/compile/step/render/memory improvement; the tiered
@@ -1538,7 +1586,7 @@ Batch-specific acceptance:
   geometries.
 - [ ] Fixed gate/door, vehicle/bin and vegetation/clutter events use simulation
   time and produce deterministic evidence invalidation and recovery outcomes.
-- [ ] Fixed Dublin and Tralee neighbourhood profiles collectively realize the
+- [-] Fixed Dublin and Tralee neighbourhood profiles collectively realize the
   required street-reference axes, and every reference checklist item maps to a
   compiled capability, deterministic test and independently reviewed actual-3D
   artifact or to an approved scope decision.
@@ -1790,7 +1838,7 @@ The gate requires:
   candidates, one deterministic default spawn, safe completion pose, target
   panes, routes and base/approach poses, support/stability/mast evidence,
   protected objects, water mode, expected outcomes and metric denominators.
-- [ ] Every spawn has a stable ID; `T_site_chassis` XYZ metres and normalized
+- [-] Every spawn has a stable ID; `T_site_chassis` XYZ metres and normalized
   XYZW quaternion; a bound robot-description revision; zero initial
   linear/angular base velocity; and stable-actuator-ID-keyed initial
   mast/joint/stabilizer values in declared SI units plus operating mode.
@@ -1798,14 +1846,29 @@ The gate requires:
   valid intended support contacts, is stable, is inside the task region/site
   boundary, and is connected to the profile-required route or retreat; mutation
   tests reject every violation with structured reasons.
+- [ ] O5+ qualification scenes execute their declared approach route and safe
+  retreat with the represented robot in Genesis. Reset/settle, one simulation
+  step and simulator-neutral geometric preflight do not satisfy this gate.
+- [ ] Authored gate/door, vehicle/bin and vegetation/clutter changes are applied
+  at their declared simulation times and produce deterministic observation or
+  evidence invalidation, replanning and safe recovery outcomes.
+- [ ] Equivalent O9 all-rigid and tiered-context scenes preserve task-relevant
+  outcomes while the measured build, compile, step, render and peak-memory
+  report proves the tiered path's benefit and zero external-context rigid-solver
+  participation.
+- [ ] The bounded Genesis soft-ground decision experiment compares the rigid
+  `Terrain` baseline with a supported localized MPM/FEM/PBD composition across
+  coupling, support/stability outcome, determinism and cost, then records either
+  adoption or an approved rigid-terrain limitation without custom ground
+  physics.
 - [-] Nominal jobs contain at least two target windows, four cleanable panes,
   two justified bases/approaches, a complete in-region route and multiple target
   height bands except declared bungalows.
-- [ ] The corpus contains declared, seeded abnormal-soiling coverage across
+- [-] The corpus contains declared, seeded abnormal-soiling coverage across
   multiple severity bands, pane sizes/heights, window families, lighting and
   viewpoints, with localized adhered-contamination cases and clean controls;
   the synthesis report counts materially rendered variants rather than tags.
-- [ ] Validation, future-qualification and challenge reservations preserve
+- [-] Validation, future-qualification and challenge reservations preserve
   disjoint abnormal-soiling cases and their pane-local truth so M9 and later
   completion/supervision evaluation can measure missed/false reclean requests,
   box localization, repeat count and extra-scrub intent without policy access
@@ -1813,7 +1876,7 @@ The gate requires:
 - [-] At least 12 immutable business handoff scenes collectively cover every
   named house, window, garden, terrain, access, vegetation, asset,
   neighbourhood, water and occupied-site family.
-- [ ] Every Dublin and Tralee frontage/street, backyard, window, terrain and
+- [-] Every Dublin and Tralee frontage/street, backyard, window, terrain and
   rendering checklist item links to a capability, test, integrated actual-3D
   artifact and scene ID, or an approved scope decision.
 - [-] Validation and future-qualification reservations meet `ENV-011`; model or
@@ -1840,7 +1903,7 @@ delivery order and proof quality; it removes no named business requirement.
 
 ## Final Decision
 
-M8 is accepted only when the three foundation batches, all nine 3D object
+M8 is accepted only when the four foundation batches, all nine 3D object
 batches, their independent visual reviews, the 1,000-environment synthesis
 corpus and the final qualification gate pass. Intermediate schemas, debug
 drawings, prototype generators, individual attractive renders and green unit
