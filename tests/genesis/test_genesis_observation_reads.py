@@ -2,6 +2,8 @@
 
 from typing import cast
 
+import pytest
+
 from robot_cleaner.simulation.brush import BrushCapabilityMode, BrushParameters
 from robot_cleaner.simulation.contracts import ActuatorId, SensorId
 from robot_cleaner.simulation.elastic_mast import RuntimeElasticMastObservation
@@ -10,6 +12,11 @@ from robot_cleaner.simulation.genesis.runtime.types import (
     GenesisSimulationClock,
     JointBinding,
 )
+
+pytestmark = [
+    pytest.mark.genesis,
+    pytest.mark.xdist_group(name="genesis"),
+]
 
 
 class _Tensor:
