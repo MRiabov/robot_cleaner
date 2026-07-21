@@ -1,0 +1,29 @@
+steps:
+  - name: gcr.io/cloud-builders/docker
+    entrypoint: bash
+    secretEnv: [GHCR_TOKEN]
+    args:
+      - -ceu
+      - |
+        printf '%s' "$$GHCR_TOKEN" | docker login ghcr.io -u MRiabov --password-stdin
+        repository="$${_IMAGE%:*}"
+        cache="$${repository}:runner-build-cache"
+        docker pull "$$cache" || true
+        docker build --cache-from "$$cache" -f deploy/ci-salad-runner/Dockerfile \
+          -t "$${_IMAGE}" -t "$$cache" .
+        docker push "$${_IMAGE}" | tee /workspace/push.log
+        digest=$$(sed -n 's/^.*digest: \(sha256:[0-9a-f]\{64\}\).*$/\1/p' /workspace/push.log | tail -1)
+        test -n "$$digest"
+        printf '%s@%s\n' "$$repository" "$$digest" > /workspace/runner-coordinate.txt
+        docker push "$$cache"
+availableSecrets:
+  secretManager:
+    - versionName: projects/$PROJECT_ID/secrets/robot-cleaner-ghcr-packages-write/versions/latest
+      env: GHCR_TOKEN
+artifacts:
+  objects:
+    location: gs://${PROJECT_ID}_cloudbuild/salad-runner-results/by-input/${_INPUT_DIGEST}/
+    paths: [runner-coordinate.txt]
+options:
+  logging: CLOUD_LOGGING_ONLY
+timeout: 3600s

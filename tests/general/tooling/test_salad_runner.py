@@ -1,0 +1,157 @@
+from __future__ import annotations
+
+import json
+import subprocess
+from pathlib import Path
+from urllib.request import Request
+
+import pytest
+
+from scripts.development.compute import salad_runner
+
+
+class Response:
+    def __enter__(self) -> Response:
+        return self
+
+    def __exit__(self, *exc_info: object) -> None:
+        return None
+
+    def read(self) -> bytes:
+        return json.dumps({"token": "short-registration"}).encode()
+
+
+class Process:
+    def __init__(self, polls: list[int | None]) -> None:
+        self.polls = iter(polls)
+        self.returncode = 0
+        self.terminated = False
+
+    def poll(self) -> int | None:
+        return next(self.polls, 0)
+
+    def terminate(self) -> None:
+        self.terminated = True
+        self.returncode = 143
+
+    def wait(self, timeout: int) -> int:
+        del timeout
+        return self.returncode
+
+    def kill(self) -> None:
+        self.returncode = 137
+
+    def send_signal(self, signal_number: int) -> None:
+        del signal_number
+        self.terminate()
+
+
+def configure_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    values = {
+        "GITHUB_REPOSITORY": "owner/repository",
+        "SALAD_RUNNER_SLOT": "a",
+        "SALAD_RUNNER_ROLE": "core",
+        "SALAD_INSTANCE_ID": "instance-123",
+        "SALAD_RUNNER_BROKER_URL": "https://broker.example.test",
+        "SALAD_RUNNER_BOOTSTRAP_TOKEN": "narrow-bootstrap",
+    }
+    for key, value in values.items():
+        monkeypatch.setenv(key, value)
+
+
+def test_runner_registers_once_without_ephemeral_or_admin_credentials(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    configure_environment(monkeypatch)
+    root = tmp_path / "runner"
+    root.mkdir()
+    monkeypatch.setattr(salad_runner, "_ROOT", root)
+    monkeypatch.setattr(salad_runner, "_UNHEALTHY", tmp_path / "unhealthy")
+    requests: list[Request] = []
+    commands: list[tuple[str, ...]] = []
+
+    def open_request(request: Request, timeout: int) -> Response:
+        assert timeout == 30
+        requests.append(request)
+        return Response()
+
+    def run(
+        command: tuple[str, ...], **kwargs: object
+    ) -> subprocess.CompletedProcess[bytes]:
+        del kwargs
+        commands.append(command)
+        (root / ".runner").write_text("configured", encoding="utf-8")
+        return subprocess.CompletedProcess(command, 0)
+
+    process = Process([0])
+    monkeypatch.setattr(salad_runner, "urlopen", open_request)
+    monkeypatch.setattr(salad_runner.subprocess, "run", run)
+    monkeypatch.setattr(
+        salad_runner.subprocess, "Popen", lambda *args, **kwargs: process
+    )
+
+    supervisor = salad_runner.Supervisor()
+    assert supervisor.run() == 0
+
+    assert len(requests) == 1
+    assert requests[0].get_header("Authorization") == "Bearer narrow-bootstrap"
+    config = commands[0]
+    assert "--disableupdate" in config
+    assert "--ephemeral" not in config
+    assert "short-registration" in config
+    assert "SALAD_RUNNER_BOOTSTRAP_TOKEN" not in salad_runner.os.environ
+
+
+def test_existing_registration_runs_when_broker_is_unavailable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    configure_environment(monkeypatch)
+    root = tmp_path / "runner"
+    root.mkdir()
+    (root / ".runner").write_text("persistent", encoding="utf-8")
+    monkeypatch.setattr(salad_runner, "_ROOT", root)
+    monkeypatch.setattr(salad_runner, "_UNHEALTHY", tmp_path / "unhealthy")
+    monkeypatch.setattr(
+        salad_runner,
+        "urlopen",
+        lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("broker called")),
+    )
+    process = Process([0])
+    monkeypatch.setattr(
+        salad_runner.subprocess, "Popen", lambda *args, **kwargs: process
+    )
+
+    assert salad_runner.Supervisor().run() == 0
+
+
+def test_cleanup_failure_quarantines_and_terminates_runner(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    configure_environment(monkeypatch)
+    root = tmp_path / "runner"
+    root.mkdir()
+    (root / ".runner").write_text("persistent", encoding="utf-8")
+    unhealthy = tmp_path / "unhealthy"
+    unhealthy.write_text("failed", encoding="utf-8")
+    monkeypatch.setattr(salad_runner, "_ROOT", root)
+    monkeypatch.setattr(salad_runner, "_UNHEALTHY", unhealthy)
+    process = Process([None, None])
+    monkeypatch.setattr(
+        salad_runner.subprocess, "Popen", lambda *args, **kwargs: process
+    )
+    monkeypatch.setattr(
+        salad_runner.time, "sleep", lambda _: unhealthy.write_text("failed")
+    )
+
+    assert salad_runner.Supervisor().run() == 70
+    assert process.terminated is True
+
+
+def test_runner_rejects_missing_bootstrap_authority(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    configure_environment(monkeypatch)
+    monkeypatch.delenv("SALAD_RUNNER_BOOTSTRAP_TOKEN")
+
+    with pytest.raises(RuntimeError, match="CONFIGURATION_INVALID"):
+        salad_runner.Supervisor()

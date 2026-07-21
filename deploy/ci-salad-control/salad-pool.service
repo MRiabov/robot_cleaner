@@ -1,0 +1,24 @@
+[Unit]
+Description=Robot CI Salad runner pool reconciler
+After=network-online.target
+[Service]
+Type=simple
+User=github-runner
+WorkingDirectory=/srv/robot-cleaner
+EnvironmentFile=/etc/robot-ci/salad-pool.env
+Environment=PYTHONPATH=src:.
+Environment=SALAD_POOL_SALAD_CREDENTIAL_PATH=%d/salad-api-key
+Environment=SALAD_POOL_REGISTRY_CREDENTIAL_PATH=%d/ghcr-read-token
+Environment=SALAD_POOL_BOOTSTRAP_CREDENTIAL_PATH=%d/bootstrap-token
+Environment=SALAD_POOL_GITHUB_PRIVATE_KEY_PATH=%d/github-app.pem
+LoadCredential=salad-api-key:/etc/robot-ci/secrets/salad-api-key
+LoadCredential=ghcr-read-token:/etc/robot-ci/secrets/ghcr-read-token
+LoadCredential=bootstrap-token:/etc/robot-ci/secrets/bootstrap-token
+LoadCredential=github-app.pem:/etc/robot-ci/secrets/github-app.pem
+ExecStart=/srv/robot-cleaner/.venv/bin/python -m scripts.development.compute.salad_pool reconcile-loop
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+[Install]
+WantedBy=multi-user.target

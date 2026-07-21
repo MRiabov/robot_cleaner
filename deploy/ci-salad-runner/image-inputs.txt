@@ -1,0 +1,8 @@
+.gcloudignore
+README.md
+deploy/ci-salad-runner/Dockerfile
+deploy/ci-salad-runner/bounded-clean
+deploy/ci-salad-runner/clean
+pyproject.toml
+scripts/development/compute/salad_runner.py
+uv.lock

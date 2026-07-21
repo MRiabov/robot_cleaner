@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd /
+find /opt/actions-runner/_work -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +
+find /tmp -mindepth 1 -maxdepth 1 -user 10001 -exec rm -rf -- {} +
