@@ -17,6 +17,9 @@ from genesis import __version__ as genesis_version
 from genesis.ext.pyrender.viewer import ViewerPlugin
 from pydantic import BaseModel, ConfigDict
 
+from robot_cleaner.evaluation.evidence.environment_qualification import (
+    canonical_digest,
+)
 from robot_cleaner.simulation.genesis.environment.final_runtime import (
     M8_FINAL_RUNTIME_REVISION,
     load_m8_final_runtime_scene,
@@ -32,8 +35,9 @@ from scripts.qualification.final_scene_assets import (
 from scripts.robot.control_final_scene import _settle_stationary_reset
 
 MIB_IN_KIB = 1024.0
-SCHEMA_REVISION = "m9-integrated-viewer-benchmark-v2"
+SCHEMA_REVISION = "m8-o9-context-tier-benchmark-v1"
 VISUALIZER_MODES = ("enabled", "disabled", "scheduled")
+CONTEXT_MATERIALIZATION_MODES = ("tiered", "all-rigid")
 
 
 class FinalSceneBenchmarkResult(BaseModel):
@@ -48,6 +52,7 @@ class FinalSceneBenchmarkResult(BaseModel):
     seed: int
     profile_id: str
     frontage_grade_deg: float | None
+    context_materialization: str
     visualizer_updates: str
     opengl_platform: str | None
     viewer_resolution: tuple[int, int]
@@ -68,6 +73,7 @@ class FinalSceneBenchmarkResult(BaseModel):
     viewer_frames_per_s: float
     idle_viewer_frame_count: int
     idle_viewer_frames_per_s: float
+    first_viewer_frame_latency_s: float | None
     median_viewer_frame_interval_s: float | None
     p95_viewer_frame_interval_s: float | None
     peak_rss_mib: float
@@ -75,6 +81,13 @@ class FinalSceneBenchmarkResult(BaseModel):
     kinematic_semantic_count: int
     rigid_entity_count: int
     kinematic_entity_count: int
+    visual_context_rigid_semantic_count: int
+    visual_context_kinematic_semantic_count: int
+    semantic_mapping_digest: str
+    semantic_ids_digest: str
+    reset_observation_digest: str
+    final_observation_digest: str
+    fault_codes: tuple[str, ...]
     final_sequence_id: int
 
 
@@ -121,6 +134,7 @@ def main() -> None:
         o7_asset_root=assets.o7_asset_root,
         o8_asset_root=assets.o8_asset_root,
         show_viewer=True,
+        context_materialization=arguments.context_materialization,
     )
     scene_build_duration_s = perf_counter() - build_started
     environment = loaded.environment
@@ -133,6 +147,7 @@ def main() -> None:
         frame_counter = _FrameCounter()
         environment.add_viewer_plugin(frame_counter)
         frame_counter.begin()
+        idle_viewer_started_s = perf_counter()
         idle_viewer_duration_s = 2.0
         sleep(idle_viewer_duration_s)
         idle_frame_timestamps_s = frame_counter.finish()
@@ -173,6 +188,7 @@ def main() -> None:
             seed=arguments.seed,
             profile_id=arguments.profile,
             frontage_grade_deg=arguments.frontage_grade_deg,
+            context_materialization=arguments.context_materialization,
             visualizer_updates=arguments.visualizer_updates,
             opengl_platform=os.environ.get("PYOPENGL_PLATFORM"),
             viewer_resolution=MANUAL_VIEWER_RESOLUTION,
@@ -203,6 +219,11 @@ def main() -> None:
             idle_viewer_frames_per_s=(
                 len(idle_frame_timestamps_s) / idle_viewer_duration_s
             ),
+            first_viewer_frame_latency_s=(
+                idle_frame_timestamps_s[0] - idle_viewer_started_s
+                if idle_frame_timestamps_s
+                else None
+            ),
             median_viewer_frame_interval_s=(
                 median(frame_intervals_s) if frame_intervals_s else None
             ),
@@ -214,12 +235,25 @@ def main() -> None:
             kinematic_semantic_count=loaded.kinematic_semantic_count,
             rigid_entity_count=loaded.rigid_entity_count,
             kinematic_entity_count=loaded.kinematic_entity_count,
+            visual_context_rigid_semantic_count=(
+                loaded.visual_context_rigid_semantic_count
+            ),
+            visual_context_kinematic_semantic_count=(
+                loaded.visual_context_kinematic_semantic_count
+            ),
+            semantic_mapping_digest=canonical_digest(loaded.semantic_mapping),
+            semantic_ids_digest=canonical_digest(
+                tuple(sorted(loaded.semantic_mapping))
+            ),
+            reset_observation_digest=canonical_digest(settlement.observation),
+            final_observation_digest=canonical_digest(final_observation),
+            fault_codes=tuple(sorted(fault.code.value for fault in environment.faults)),
             final_sequence_id=final_observation.sequence_id,
         )
         arguments.output_dir.mkdir(parents=True, exist_ok=True)
-        output_path = (
-            arguments.output_dir
-            / f"benchmark-visualizer-{arguments.visualizer_updates}.json"
+        output_path = arguments.output_dir / (
+            f"benchmark-{arguments.context_materialization}-"
+            f"visualizer-{arguments.visualizer_updates}.json"
         )
         output_path.write_text(
             result.model_dump_json(indent=2) + "\n", encoding="utf-8"
@@ -246,6 +280,11 @@ def _parser() -> ArgumentParser:
         "--visualizer-updates",
         choices=VISUALIZER_MODES,
         required=True,
+    )
+    parser.add_argument(
+        "--context-materialization",
+        choices=CONTEXT_MATERIALIZATION_MODES,
+        default="tiered",
     )
     parser.add_argument("--warmup-steps", type=int, default=30)
     parser.add_argument("--steps", type=int, default=100)

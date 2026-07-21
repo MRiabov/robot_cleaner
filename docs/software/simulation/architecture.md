@@ -1167,6 +1167,17 @@ supports a qualitative improvement,
 not an unmeasured exponential guarantee; acceptance thresholds come from that
 all-rigid-versus-tiered benchmark.
 
+[ADR 0017](../../decisions/0017-benchmark-o9-context-tiers-in-fresh-processes.md)
+defines the executable comparison. Each mode runs the same integrated scene in
+a fresh process. The benchmark-only all-rigid mode converts source
+`KINEMATIC_VISUAL` objects into fixed, collision-disabled `RigidEntity` objects
+and disables kinematic visual batching; accepted runtime defaults remain
+tiered. The separate comparator requires configuration, semantic-ID and exact
+task-outcome parity, zero tiered external-context rigid semantics, a positive
+all-rigid external-context rigid count, and at least a five-percent improvement
+in one declared build, reset, first-render, render-throughput, step or peak-RSS
+metric. Both raw records remain evidence even when comparison fails.
+
 The local integrated-scene manual-control path deliberately composes two
 representations for static collidable members before the sole scene build. One
 invisible fixed aggregate retains the exact per-semantic collision members and

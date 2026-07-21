@@ -94,8 +94,12 @@ control-m8-final-scene seed="811" profile="dublin-street-close" grade="3" runtim
     PYOPENGL_PLATFORM="${PYOPENGL_PLATFORM:-glx}" uv run --locked python -m scripts.robot.control_final_scene --seed {{quote(seed)}} --profile {{quote(profile)}} --frontage-grade-deg {{quote(grade)}} --runtime-dir {{quote(runtime_dir)}}
 
 # Measure one fresh-process full-scene visualizer mode on the local viewer host.
-benchmark-m8-final-scene mode seed="811" profile="dublin-street-close" grade="3" warmup_steps="30" steps="100" output_dir="artifacts/performance/m9-integrated-viewer":
-    PYOPENGL_PLATFORM="${PYOPENGL_PLATFORM:-glx}" uv run --locked python -m scripts.robot.benchmark_final_scene --visualizer-updates {{quote(mode)}} --seed {{quote(seed)}} --profile {{quote(profile)}} --frontage-grade-deg {{quote(grade)}} --warmup-steps {{quote(warmup_steps)}} --steps {{quote(steps)}} --output-dir {{quote(output_dir)}}
+benchmark-m8-final-scene mode seed="811" profile="dublin-street-close" grade="3" warmup_steps="30" steps="100" output_dir="artifacts/performance/m9-integrated-viewer" context="tiered":
+    PYOPENGL_PLATFORM="${PYOPENGL_PLATFORM:-glx}" uv run --locked python -m scripts.robot.benchmark_final_scene --visualizer-updates {{quote(mode)}} --context-materialization {{quote(context)}} --seed {{quote(seed)}} --profile {{quote(profile)}} --frontage-grade-deg {{quote(grade)}} --warmup-steps {{quote(warmup_steps)}} --steps {{quote(steps)}} --output-dir {{quote(output_dir)}}
+
+# Compare equivalent fresh-process O9 tiered and all-rigid benchmark records.
+compare-m8-o9-context-tiers tiered all_rigid output="artifacts/performance/m8-o9-context-tiers/comparison.json":
+    uv run --locked python -m scripts.qualification.compare_o9_context_tiers --tiered {{quote(tiered)}} --all-rigid {{quote(all_rigid)}} --output {{quote(output)}}
 
 # Build, reset, drive, and stop the integrated scene without a viewer.
 render-m8-final-runtime-smoke seed="811" profile="dublin-street-close" grade="3" runtime_dir="artifacts/milestone-8/final-runtime-control":

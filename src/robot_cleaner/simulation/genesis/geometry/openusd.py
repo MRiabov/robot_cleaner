@@ -178,6 +178,7 @@ def build_usd_fixture_scene(
     aggregate_static_collidables: bool = False,
     static_collidable_visuals: bool = False,
     visual_batch_key_resolver: Callable[[str], str | None] | None = None,
+    visual_context_as_rigid: bool = False,
     static_aggregate_name: str = STATIC_COLLIDABLE_AGGREGATE_NAME,
     review_reference_position: tuple[float, float, float] | None = None,
     review_cleaning_head_position: tuple[float, float, float] | None = None,
@@ -263,6 +264,10 @@ def build_usd_fixture_scene(
         raise ValueError("GENESIS_TERRAIN_BOUND_SURFACES_REQUIRE_HEIGHT_FIELD")
     if static_collidable_visuals and not aggregate_static_collidables:
         raise ValueError("GENESIS_STATIC_VISUALS_REQUIRE_COLLIDER_AGGREGATE")
+    if visual_context_as_rigid and visual_only:
+        raise ValueError("GENESIS_ALL_RIGID_CONTEXT_CONFLICTS_WITH_VISUAL_ONLY")
+    if visual_context_as_rigid and visual_batch_key_resolver is not None:
+        raise ValueError("GENESIS_ALL_RIGID_CONTEXT_CANNOT_USE_KINEMATIC_BATCHES")
     if manual_viewer_controls and not show_viewer:
         raise ValueError("GENESIS_MANUAL_VIEWER_CONTROLS_REQUIRE_VIEWER")
     if realtime_manual_viewer and not manual_viewer_controls:
@@ -513,9 +518,12 @@ def build_usd_fixture_scene(
             )
             material = (
                 gs.materials.Kinematic()
-                if is_static_visual
-                or visual_only
-                or entry.interaction_role is InteractionRole.KINEMATIC_VISUAL
+                if (
+                    is_static_visual
+                    or visual_only
+                    or entry.interaction_role is InteractionRole.KINEMATIC_VISUAL
+                )
+                and not visual_context_as_rigid
                 else (
                     gs.materials.Rigid(
                         sdf_min_res=rigid_sdf_resolution,

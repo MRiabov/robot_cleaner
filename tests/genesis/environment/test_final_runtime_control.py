@@ -98,6 +98,34 @@ def _entry(semantic_id: str, role: InteractionRole) -> object:
     return SimpleNamespace(semantic_id=semantic_id, interaction_role=role)
 
 
+def test_o9_context_role_validation_distinguishes_tiered_and_all_rigid() -> None:
+    entries = (
+        _entry("house.main", InteractionRole.STATIC_COLLIDABLE),
+        _entry("context.house", InteractionRole.KINEMATIC_VISUAL),
+    )
+    tiered = {
+        "house.main": FakeEntity("RigidEntity"),
+        "context.house": FakeEntity("KinematicEntity"),
+    }
+    all_rigid = {
+        "house.main": FakeEntity("RigidEntity"),
+        "context.house": FakeEntity("RigidEntity"),
+    }
+
+    assert final_runtime._validate_runtime_roles(
+        entries,
+        cast(Any, tiered),
+        frozenset(),
+        context_materialization="tiered",
+    ) == (1, 1, 0, 1)
+    assert final_runtime._validate_runtime_roles(
+        entries,
+        cast(Any, all_rigid),
+        frozenset(),
+        context_materialization="all-rigid",
+    ) == (2, 0, 1, 0)
+
+
 def test_runtime_entity_relocation_preserves_identity_and_reports_measured_aabb() -> (
     None
 ):

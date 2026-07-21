@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from math import atan2, cos, sin
 from pathlib import Path
-from typing import Any, Protocol, cast
+from typing import Any, Literal, Protocol, cast
 
 import numpy as np
 
@@ -72,6 +72,7 @@ from robot_cleaner.simulation.openusd.vegetation_assets import (
 )
 
 M8_FINAL_RUNTIME_REVISION = "m8-final-o1-o9-manual-runtime-v1"
+M8ContextMaterializationMode = Literal["tiered", "all-rigid"]
 _TERRAIN_SDF_RESOLUTION = 16
 _RIGID_SDF_RESOLUTION = 16
 
@@ -94,6 +95,8 @@ class M8FinalRuntimeScene:
     kinematic_semantic_count: int
     rigid_entity_count: int
     kinematic_entity_count: int
+    visual_context_rigid_semantic_count: int
+    visual_context_kinematic_semantic_count: int
 
 
 def load_m8_final_runtime_scene(
@@ -107,10 +110,13 @@ def load_m8_final_runtime_scene(
     o8_asset_root: Path,
     show_viewer: bool,
     defer_viewer_presentation: bool = False,
+    context_materialization: M8ContextMaterializationMode = "tiered",
 ) -> M8FinalRuntimeScene:
     """Build the dressed O1--O9 scene with physical terrain, colliders and robot."""
     if defer_viewer_presentation and not show_viewer:
         raise ValueError("M8_FINAL_RUNTIME_DEFERRED_VIEWER_REQUIRES_VIEWER")
+    if context_materialization not in {"tiered", "all-rigid"}:
+        raise ValueError("M8_FINAL_RUNTIME_CONTEXT_MATERIALIZATION_INVALID")
     specification = materialize_o1_runtime_specification(
         seed, profile_id, frontage_grade_deg
     )
@@ -178,9 +184,12 @@ def load_m8_final_runtime_scene(
         runtime_textures=runtime_textures,
         aggregate_static_collidables=True,
         static_collidable_visuals=True,
-        visual_batch_key_resolver=genesis_review_visual_batch_key_resolver(
-            specification, texture_catalog
+        visual_batch_key_resolver=(
+            genesis_review_visual_batch_key_resolver(specification, texture_catalog)
+            if context_materialization == "tiered"
+            else None
         ),
+        visual_context_as_rigid=context_materialization == "all-rigid",
         review_lighting=True,
         review_shadows=False,
         show_viewer=show_viewer,
@@ -200,10 +209,16 @@ def load_m8_final_runtime_scene(
                 typed_scene.viewer,
                 visible=False,
             )
-        rigid_count, kinematic_count = _validate_runtime_roles(
+        (
+            rigid_count,
+            kinematic_count,
+            visual_context_rigid_count,
+            visual_context_kinematic_count,
+        ) = _validate_runtime_roles(
             sidecar.entries,
             runtime_entities,
             frozenset(terrain_bound_ids),
+            context_materialization=context_materialization,
         )
         if _runtime_kind(robot) != "RigidEntity":
             raise RuntimeError("M8_FINAL_RUNTIME_ROBOT_NOT_RIGID")
@@ -227,6 +242,7 @@ def load_m8_final_runtime_scene(
                 time_step_s=RESIDENTIAL_TIME_STEP_S,
                 solver_substeps=RESIDENTIAL_SOLVER_SUBSTEPS,
                 reset_settle_time_s=RESIDENTIAL_RESET_SETTLE_TIME_S,
+                runtime_entities=cast(dict[str, object], runtime_entities),
                 show_viewer=show_viewer,
                 viewer_presentation_deferred=defer_viewer_presentation,
             ),
@@ -244,6 +260,8 @@ def load_m8_final_runtime_scene(
         kinematic_semantic_count=kinematic_count,
         rigid_entity_count=rigid_entity_count,
         kinematic_entity_count=kinematic_entity_count,
+        visual_context_rigid_semantic_count=visual_context_rigid_count,
+        visual_context_kinematic_semantic_count=visual_context_kinematic_count,
     )
 
 
@@ -288,16 +306,21 @@ def _validate_runtime_roles(
     entries: tuple[object, ...],
     entities: dict[str, RuntimeEntityProtocol],
     terrain_bound_ids: frozenset[str],
-) -> tuple[int, int]:
+    *,
+    context_materialization: M8ContextMaterializationMode,
+) -> tuple[int, int, int, int]:
     rigid_count = 0
     kinematic_count = 0
+    visual_context_rigid_count = 0
+    visual_context_kinematic_count = 0
     for untyped_entry in entries:
         entry = cast(object, untyped_entry)
         semantic_id = cast(str, getattr(entry, "semantic_id"))
         role = cast(InteractionRole, getattr(entry, "interaction_role"))
         expected = (
             "RigidEntity"
-            if semantic_id in terrain_bound_ids
+            if context_materialization == "all-rigid"
+            or semantic_id in terrain_bound_ids
             or role is not InteractionRole.KINEMATIC_VISUAL
             else "KinematicEntity"
         )
@@ -310,7 +333,17 @@ def _validate_runtime_roles(
             rigid_count += 1
         else:
             kinematic_count += 1
-    return rigid_count, kinematic_count
+        if role is InteractionRole.KINEMATIC_VISUAL:
+            if actual == "RigidEntity":
+                visual_context_rigid_count += 1
+            else:
+                visual_context_kinematic_count += 1
+    return (
+        rigid_count,
+        kinematic_count,
+        visual_context_rigid_count,
+        visual_context_kinematic_count,
+    )
 
 
 def _runtime_kind(entity: object) -> str:
