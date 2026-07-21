@@ -110,7 +110,7 @@ def acquire_auto_slot(
 
 
 def local_recipe_command(recipe: str, arguments: Sequence[str]) -> tuple[str, ...]:
-    """Build the same locked Just invocation used by the remote runner."""
+    """Bootstrap pinned Just on a local host that may not install it."""
     return (
         "uv",
         "tool",
@@ -121,6 +121,11 @@ def local_recipe_command(recipe: str, arguments: Sequence[str]) -> tuple[str, ..
         validate_render_recipe(recipe),
         *arguments,
     )
+
+
+def remote_recipe_command(recipe: str, arguments: Sequence[str]) -> tuple[str, ...]:
+    """Use the pinned Just binary baked into the Salad worker image."""
+    return ("just", validate_render_recipe(recipe), *arguments)
 
 
 def artifact_size(root: Path, relative_path: str) -> int | None:
@@ -169,7 +174,7 @@ def run_remote(
     lease: SlotLease | None = None,
 ) -> None:
     """Execute through Salad and restore the requested artifact."""
-    command = local_recipe_command(recipe, arguments)
+    command = remote_recipe_command(recipe, arguments)
     if isinstance(settings, RenderDispatchRecord):
         selected_record = settings
         provider = record

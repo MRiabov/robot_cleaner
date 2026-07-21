@@ -115,6 +115,12 @@ the image or upload an archive. Dirty or unpushed development dispatch uploads
 only a deterministic patch and safe-untracked overlay. A lockfile change must
 never run on an older baked environment.
 
+The coordinator may use `uv tool run --from rust-just==1.56.0 just` only as an
+outer bootstrap on a host that does not install Just. Salad job envelopes send
+bare `just ...` commands. The worker image pins and installs Just 1.56.0, so a
+render never installs a tool at job time, needs a writable uv tool directory,
+or depends on package-network access before its recipe can start.
+
 ## CI Lifecycle
 
 Ordinary PR and `main` pushes run `.github/workflows/ci.yml`:

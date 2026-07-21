@@ -147,6 +147,10 @@ artifacts, JUnit, and sanitized stdout/stderr are uploaded even when the command
 fails. Source and runtime state are removed after every attempt; L1 data is
 evicted before free disk falls below 5 GB.
 
+Worker commands use the tools baked into the immutable image. In particular,
+render envelopes invoke bare `just render-*`; `uv tool run` is a coordinator or
+developer-host bootstrap only and never performs a job-time tool installation.
+
 The worker service writes ordinary Python exception logs to container stderr.
 SaladCloud container logs therefore retain the complete traceback and native
 validation message for request parsing, source preparation, and worker-service
