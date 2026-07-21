@@ -5,6 +5,9 @@ from typing import cast
 import pytest
 
 from robot_cleaner.simulation.environment.contracts import ActuatorId, SensorId
+from robot_cleaner.simulation.genesis.robot.actuation.mechanisms import (
+    GenesisMechanismObservation,
+)
 from robot_cleaner.simulation.genesis.runtime.adapter import GenesisEnvironment
 from robot_cleaner.simulation.genesis.runtime.types import (
     GenesisSimulationClock,
@@ -57,13 +60,18 @@ class _Robot:
 class _Mechanisms:
     elastic_fault_confirmation_s = 0.01
 
+    def __init__(self, robot: _Robot) -> None:
+        self._robot = robot
+
     def prepare_step(self) -> None:
         pass
 
-    def observe_elastic_mast(
-        self, *, simulation_time_s: float
-    ) -> RuntimeElasticMastObservation:
-        return RuntimeElasticMastObservation(
+    def observe_state(self, *, simulation_time_s: float) -> GenesisMechanismObservation:
+        positions = self._robot.get_dofs_position().tolist()
+        velocities = self._robot.get_dofs_velocity().tolist()
+        assert isinstance(positions[0], float)
+        assert isinstance(velocities[0], float)
+        elastic_mast = RuntimeElasticMastObservation(
             revision="test",
             simulation_time_s=simulation_time_s,
             extension_m=0.4,
@@ -72,6 +80,11 @@ class _Mechanisms:
             maximum_reduced_curvature_rad_m=0.0,
             estimated_head_speed_m_s=0.0,
             state_valid=True,
+        )
+        return GenesisMechanismObservation(
+            dof_positions=tuple(cast(list[float], positions)),
+            dof_velocities=tuple(cast(list[float], velocities)),
+            elastic_mast=elastic_mast,
         )
 
 
@@ -84,13 +97,14 @@ def _environment() -> tuple[GenesisEnvironment, _Robot]:
     environment = cast(GenesisEnvironment, object.__new__(GenesisEnvironment))
     robot = _Robot()
     environment._robot = cast(object, robot)  # type: ignore[assignment]
-    environment._mechanisms = cast(object, _Mechanisms())  # type: ignore[assignment]
+    environment._mechanisms = cast(object, _Mechanisms(robot))  # type: ignore[assignment]
     environment._scene = cast(object, _Scene())  # type: ignore[assignment]
     environment.clock = GenesisSimulationClock(0.01)
     environment.time_step_s = 0.01
     environment._sequence_id = 0
     environment._water_enabled = False
     environment._observation_cache = None
+    environment._mechanism_observation_cache = None
     environment._brush = None
     environment.brush_capability_mode = BrushCapabilityMode.VISUAL_ONLY
     environment.brush_parameters = BrushParameters()
@@ -112,11 +126,18 @@ def test_full_observation_is_materialized_once_per_step() -> None:
     first = environment.observe()
     repeated = environment.observe()
     environment._step_once()
+    reads_after_step = dict(robot.reads)
     advanced = environment.observe()
 
     assert repeated == first
     assert repeated is not first
     assert advanced.sequence_id == first.sequence_id + 1
+    assert reads_after_step == {
+        "qpos": 1,
+        "position": 2,
+        "velocity": 2,
+        "contact": 1,
+    }
     assert robot.reads == {"qpos": 2, "position": 2, "velocity": 2, "contact": 2}
 
 

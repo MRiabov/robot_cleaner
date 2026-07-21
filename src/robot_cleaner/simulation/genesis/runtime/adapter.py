@@ -3,8 +3,7 @@
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from math import ceil
-from pathlib import Path
-from typing import TYPE_CHECKING, Protocol, cast
+from typing import TYPE_CHECKING, cast
 
 import structlog
 
@@ -29,19 +28,48 @@ from robot_cleaner.simulation.environment.contracts import (
     SimulationFaultCode,
     SimulationObservation,
 )
-from robot_cleaner.simulation.genesis.robot.cleaning.runtime import (
-    GenesisRuntimeBrush,
-    add_runtime_brush,
+from robot_cleaner.simulation.genesis.robot.cleaning.runtime import GenesisRuntimeBrush
+from robot_cleaner.simulation.genesis.runtime.assets import (
+    robot_description_path,
+)
+from robot_cleaner.simulation.genesis.runtime.assets import (
+    single_pane_description_path as single_pane_description_path,
+)
+from robot_cleaner.simulation.genesis.runtime.bindings import (
+    MAST_EXTENSION_JOINTS as MAST_EXTENSION_JOINTS,
+)
+from robot_cleaner.simulation.genesis.runtime.bindings import (
+    resolve_contact_link_indices,
+    resolve_joint_bindings,
+)
+from robot_cleaner.simulation.genesis.runtime.conversions import (
+    float_list as _float_list,
+)
+from robot_cleaner.simulation.genesis.runtime.conversions import (
+    float_matrix as _float_matrix,
+)
+from robot_cleaner.simulation.genesis.runtime.conversions import (
+    has_contact as _has_contact,
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import (
     GENESIS_CONTROL_TIME_STEP_S,
     GENESIS_SOLVER_SUBSTEPS,
-    build_genesis_scene,
-    create_genesis_scene,
     release_genesis_runtime,
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import (
     get_genesis_module as _get_genesis_module,
+)
+from robot_cleaner.simulation.genesis.runtime.protocols import (
+    GenesisCameraProtocol,
+    GenesisEntityProtocol,
+    GenesisSceneProtocol,
+    _CameraProtocol,
+    _GenesisModule,
+)
+from robot_cleaner.simulation.genesis.runtime.scene import (
+    GenesisPrebuiltAssembly,
+    GenesisRuntimeSceneConfig,
+    build_runtime_scene,
 )
 from robot_cleaner.simulation.genesis.runtime.types import (
     GenesisSimulationClock,
@@ -57,269 +85,11 @@ from robot_cleaner.simulation.robot.elastic_mast import (
 
 if TYPE_CHECKING:
     from robot_cleaner.simulation.genesis.robot.actuation.mechanisms import (
+        GenesisMechanismObservation,
         GenesisRuntimeMechanisms,
     )
 
 logger = structlog.get_logger(__name__)
-
-MAST_EXTENSION_JOINTS: tuple[str, ...] = (
-    "mast_extension",
-    "mast_extension_stage_2",
-    "mast_extension_stage_3",
-    "mast_extension_stage_4",
-)
-
-
-class _ArrayLike(Protocol):
-    def tolist(self) -> object: ...
-
-
-class _TensorLike(Protocol):
-    def detach(self) -> "_TensorLike": ...
-
-    def cpu(self) -> "_TensorLike": ...
-
-    def tolist(self) -> object: ...
-
-
-class _GenesisJoint(Protocol):
-    name: str
-    dofs_idx_local: Sequence[int]
-    dofs_limit: _ArrayLike
-
-
-class _GenesisLink(Protocol):
-    name: str
-    idx_local: int
-
-
-class GenesisEntityProtocol(Protocol):
-    n_dofs: int
-    joints: Sequence[_GenesisJoint]
-    links: Sequence[_GenesisLink]
-
-    def get_qpos(self) -> _TensorLike: ...
-
-    def get_dofs_position(self) -> _TensorLike: ...
-
-    def get_dofs_velocity(self) -> _TensorLike: ...
-
-    def get_links_net_contact_force(self) -> _TensorLike: ...
-
-    def set_dofs_velocity(
-        self, velocity: Sequence[float], dofs_idx_local: Sequence[int]
-    ) -> None: ...
-
-
-class GenesisCameraProtocol(Protocol):
-    def render(
-        self, *, rgb: bool, force_render: bool
-    ) -> tuple[object | None, object | None, object | None, object | None]: ...
-
-    def set_dofs_position(
-        self,
-        position: Sequence[float],
-        dofs_idx_local: Sequence[int],
-        *,
-        zero_velocity: bool = False,
-    ) -> None: ...
-
-
-class GenesisViewerProtocol(Protocol):
-    def register_keybinds(self, *keybinds: object, overwrite: bool) -> None: ...
-
-
-class GenesisSceneProtocol(Protocol):
-    viewer: GenesisViewerProtocol
-
-    def add_entity(
-        self,
-        morph: object,
-        material: object | None = None,
-        surface: object | None = None,
-        name: str | None = None,
-    ) -> GenesisEntityProtocol: ...
-
-    def add_camera(
-        self,
-        *,
-        res: tuple[int, int],
-        pos: tuple[float, float, float],
-        lookat: tuple[float, float, float],
-        up: tuple[float, float, float],
-        fov: float,
-        GUI: bool,
-    ) -> GenesisCameraProtocol: ...
-
-    def build(self) -> None: ...
-
-    def step(self) -> None: ...
-
-    def reset(self) -> None: ...
-
-    def destroy(self) -> None: ...
-
-
-class _CameraProtocol(Protocol):
-    def render(
-        self, *, rgb: bool, force_render: bool
-    ) -> tuple[object | None, object | None, object | None, object | None]: ...
-
-
-class _OptionsNamespace(Protocol):
-    def ViewerOptions(
-        self, *, enable_help_text: bool, enable_default_keybinds: bool
-    ) -> object: ...
-
-    def SimOptions(
-        self,
-        *,
-        dt: float,
-        substeps: int = 1,
-        gravity: tuple[float, float, float],
-    ) -> object: ...
-
-    def VisOptions(
-        self,
-        *,
-        background_color: tuple[float, float, float],
-        ambient_light: tuple[float, float, float],
-        shadow: bool,
-        plane_reflection: bool,
-        show_cameras: bool = False,
-        segmentation_level: str = "entity",
-    ) -> object: ...
-
-    def PBDOptions(
-        self,
-        *,
-        dt: float,
-        gravity: tuple[float, float, float],
-        particle_size: float,
-        max_stretch_solver_iterations: int,
-        max_bending_solver_iterations: int,
-        max_volume_solver_iterations: int,
-        lower_bound: tuple[float, float, float],
-        upper_bound: tuple[float, float, float],
-    ) -> object: ...
-
-
-class _MorphsNamespace(Protocol):
-    def Plane(self) -> object: ...
-
-    def Box(
-        self,
-        *,
-        pos: tuple[float, float, float],
-        size: tuple[float, float, float],
-        euler: tuple[float, float, float] | None = None,
-        fixed: bool = False,
-        collision: bool = True,
-    ) -> object: ...
-
-    def Terrain(
-        self,
-        *,
-        height_field: object,
-        horizontal_scale: float,
-        vertical_scale: float,
-        pos: tuple[float, float, float],
-    ) -> object: ...
-
-    def Mesh(
-        self,
-        *,
-        file: str,
-        fixed: bool,
-        collision: bool,
-        visualization: bool = True,
-        pos: tuple[float, float, float] = (0.0, 0.0, 0.0),
-        euler: tuple[float, float, float] | None = None,
-    ) -> object: ...
-
-    def USD(
-        self, *, file: str, fixed: bool, collision: bool, prim_path: str | None = None
-    ) -> object: ...
-
-    def URDF(
-        self,
-        *,
-        file: str,
-        pos: tuple[float, float, float],
-        fixed: bool,
-        merge_fixed_links: bool,
-        collision: bool = True,
-    ) -> object: ...
-
-
-class _PBDMaterialsNamespace(Protocol):
-    def Elastic(self, **kwargs: float) -> object: ...
-
-
-class _MaterialsNamespace(Protocol):
-    PBD: _PBDMaterialsNamespace
-
-    def Kinematic(self) -> object: ...
-
-    def Rigid(
-        self,
-        *,
-        sdf_min_res: int = 32,
-        sdf_max_res: int = 128,
-    ) -> object: ...
-
-
-class _SurfacesNamespace(Protocol):
-    def Default(
-        self,
-        *,
-        color: tuple[float, float, float],
-        opacity: float | None = None,
-        double_sided: bool | None = None,
-    ) -> object: ...
-
-    def Rough(
-        self,
-        *,
-        color: tuple[float, float, float],
-        vis_mode: str | None = None,
-    ) -> object: ...
-
-
-class _IntegratorNamespace(Protocol):
-    implicitfast: object
-
-
-class _GenesisModule(Protocol):
-    cpu: object
-    integrator: _IntegratorNamespace
-    options: _OptionsNamespace
-    morphs: _MorphsNamespace
-    materials: _MaterialsNamespace
-    surfaces: _SurfacesNamespace
-
-    def init(
-        self,
-        *,
-        backend: object,
-        seed: int,
-        logging_level: str,
-        performance_mode: bool,
-    ) -> None: ...
-
-    def set_random_seed(self, seed: int) -> None: ...
-
-    def destroy(self) -> None: ...
-
-    def Scene(
-        self,
-        *,
-        sim_options: object,
-        pbd_options: object | None = None,
-        vis_options: object | None = None,
-        viewer_options: object | None = None,
-        show_viewer: bool,
-    ) -> GenesisSceneProtocol: ...
 
 
 def get_genesis_module(seed: int) -> _GenesisModule:
@@ -335,18 +105,6 @@ def release_genesis_review_runtime() -> None:
     resources before starting the next independent diagnostic pass.
     """
     release_genesis_runtime()
-
-
-@dataclass(frozen=True)
-class GenesisPrebuiltAssembly:
-    """One already-built scene transferred into the runtime adapter."""
-
-    scene: GenesisSceneProtocol
-    ground: GenesisEntityProtocol
-    robot: GenesisEntityProtocol
-    time_step_s: float
-    solver_substeps: int
-    reset_settle_time_s: float
 
 
 @dataclass
@@ -385,6 +143,9 @@ class GenesisEnvironment:
     _sequence_id: int = field(default=0, init=False)
     _water_enabled: bool = field(default=False, init=False)
     _observation_cache: SimulationObservation | None = field(default=None, init=False)
+    _mechanism_observation_cache: "GenesisMechanismObservation | None" = field(
+        default=None, init=False
+    )
     _review_cameras: dict[str, _CameraProtocol] = field(
         default_factory=dict, init=False
     )
@@ -413,129 +174,27 @@ class GenesisEnvironment:
         if self.prebuilt_assembly is not None:
             self._initialize_prebuilt_assembly()
             return
-        gs = get_genesis_module(self.seed)
-        self._scene = create_genesis_scene(
-            gs,
-            sim_options=gs.options.SimOptions(
-                dt=self.time_step_s,
-                substeps=self.solver_substeps,
-                gravity=(0.0, 0.0, -9.81),
+        built = build_runtime_scene(
+            get_genesis_module(self.seed),
+            GenesisRuntimeSceneConfig(
+                time_step_s=self.time_step_s,
+                solver_substeps=self.solver_substeps,
+                static_urdf_assets=self.static_urdf_assets,
+                camera_resolution=self.camera_resolution,
+                brush_capability_mode=self.brush_capability_mode,
+                brush_parameters=self.brush_parameters,
+                include_r4_contact_fixture=self.include_r4_contact_fixture,
+                render_review_frames=self.render_review_frames,
+                show_viewer=self.show_viewer,
+                manual_viewer_controls=self.manual_viewer_controls,
             ),
-            rigid_options=gs.options.RigidOptions(
-                enable_collision=True,
-                enable_self_collision=False,
-                **(
-                    {}
-                    if self.brush_capability_mode is BrushCapabilityMode.SOFT_CONTACT
-                    else {"integrator": gs.integrator.implicitfast}
-                ),
-            ),
-            pbd_options=(
-                gs.options.PBDOptions(
-                    dt=self.time_step_s / self.solver_substeps,
-                    gravity=(0.0, 0.0, -9.81),
-                    particle_size=self.brush_parameters.particle_size_m,
-                    max_stretch_solver_iterations=(
-                        self.brush_parameters.stretch_iterations
-                    ),
-                    max_bending_solver_iterations=(
-                        self.brush_parameters.bending_iterations
-                    ),
-                    max_volume_solver_iterations=(
-                        self.brush_parameters.volume_iterations
-                    ),
-                    lower_bound=(-20.0, -20.0, 0.0),
-                    upper_bound=(20.0, 20.0, 12.0),
-                )
-                if self.brush_capability_mode is BrushCapabilityMode.SOFT_CONTACT
-                else None
-            ),
-            vis_options=gs.options.VisOptions(
-                background_color=(0.82, 0.88, 0.94),
-                ambient_light=(0.60, 0.60, 0.60),
-                shadow=False,
-                plane_reflection=False,
-            ),
-            viewer_options=(
-                gs.options.ViewerOptions(
-                    enable_help_text=False,
-                    enable_default_keybinds=False,
-                )
-                if self.manual_viewer_controls
-                else None
-            ),
-            show_viewer=self.show_viewer,
         )
-        self._ground = self._scene.add_entity(
-            gs.morphs.Box(
-                pos=(0.0, 0.0, -0.01),
-                size=(20.0, 20.0, 0.02),
-                fixed=True,
-                collision=True,
-            ),
-            surface=gs.surfaces.Rough(color=(0.34, 0.40, 0.47)),
-            name="ground",
-        )
-        for asset in self.static_urdf_assets:
-            self._scene.add_entity(
-                gs.morphs.URDF(
-                    file=str(asset.path),
-                    pos=asset.position_m,
-                    fixed=True,
-                    merge_fixed_links=True,
-                    collision=asset.collision,
-                ),
-                material=None if asset.collision else gs.materials.Kinematic(),
-                name=asset.name,
-            )
-        self._robot = self._scene.add_entity(
-            gs.morphs.URDF(
-                file=str(robot_description_path()),
-                pos=(0.0, 0.0, 0.155),
-                fixed=False,
-                merge_fixed_links=False,
-            ),
-            name="p0_robot",
-        )
-        brush_entity = (
-            add_runtime_brush(
-                gs,
-                self._scene,
-                self.brush_parameters,
-                include_contact_fixture=self.include_r4_contact_fixture,
-            )
-            if self.brush_capability_mode is BrushCapabilityMode.SOFT_CONTACT
-            else None
-        )
-        if self.camera_resolution is not None:
-            self._camera = self._scene.add_camera(
-                res=self.camera_resolution,
-                pos=(3.2, -3.2, 2.4),
-                lookat=(0.0, 0.0, 1.0),
-                up=(0.0, 0.0, 1.0),
-                fov=42.0,
-                GUI=False,
-            )
-        if self.render_review_frames:
-            camera_specs = {
-                "overview": ((3.0, -4.0, 2.4), (0.3, 0.0, 0.9), 38.0),
-                "mast_base": ((2.0, -2.2, 1.2), (0.2, 0.0, 0.45), 36.0),
-                "full_reach": ((8.0, -10.0, 6.5), (1.0, 0.0, 3.2), 50.0),
-                "contact": ((-0.2, -1.25, 2.08), (-0.03, 0.0, 1.96), 34.0),
-            }
-            self._review_cameras = {
-                name: self._scene.add_camera(
-                    res=(960, 720),
-                    pos=position,
-                    lookat=lookat,
-                    up=(0.0, 0.0, 1.0),
-                    fov=fov,
-                    GUI=False,
-                )
-                for name, (position, lookat, fov) in camera_specs.items()
-            }
-        build_genesis_scene(self._scene)
-        self._initialize_runtime(brush_entity)
+        self._scene = built.scene
+        self._ground = built.ground
+        self._robot = built.robot
+        self._camera = built.camera
+        self._review_cameras = built.review_cameras
+        self._initialize_runtime(built.brush_entity)
 
     def _initialize_prebuilt_assembly(self) -> None:
         if (
@@ -580,8 +239,8 @@ class GenesisEnvironment:
             self._brush = GenesisRuntimeBrush(
                 brush_entity, self._robot, self.brush_parameters
             )
-        self._bindings = self._resolve_bindings()
-        self._link_indices = self._resolve_link_indices()
+        self._bindings = resolve_joint_bindings(self._robot)
+        self._link_indices = resolve_contact_link_indices(self._robot)
         self._settle_reset_fixture()
         self._record_brush_rest_depth()
         logger.info(
@@ -627,6 +286,7 @@ class GenesisEnvironment:
         """Apply a bounded R5E evidence load without assigning elastic state."""
         self._mechanisms.set_elastic_reference_load(load_case)
         self._observation_cache = None
+        self._mechanism_observation_cache = None
 
     def capture_review_frame(self, view: str) -> object:
         """Render one configured R5E evidence camera at the current physics state."""
@@ -663,6 +323,7 @@ class GenesisEnvironment:
         self._sequence_id = 0
         self._water_enabled = False
         self._observation_cache = None
+        self._mechanism_observation_cache = None
         self._faults.clear()
         self._elastic_faults_seen.clear()
         self._elastic_fault_counts.clear()
@@ -698,12 +359,11 @@ class GenesisEnvironment:
         if self._observation_cache is not None:
             return self._observation_cache.model_copy(deep=True)
         qpos = _float_list(self._robot.get_qpos())
-        dof_position = _float_list(self._robot.get_dofs_position())
-        dof_velocity = _float_list(self._robot.get_dofs_velocity())
+        mechanism_observation = self._mechanism_observation()
+        dof_position = mechanism_observation.dof_positions
+        dof_velocity = mechanism_observation.dof_velocities
         contact_forces = _float_matrix(self._robot.get_links_net_contact_force())
-        elastic_mast = self._mechanisms.observe_elastic_mast(
-            simulation_time_s=self.clock.now_s
-        )
+        elastic_mast = mechanism_observation.elastic_mast
         observation = SimulationObservation(
             sequence_id=self._sequence_id,
             simulation_time_s=self.clock.now_s,
@@ -747,6 +407,10 @@ class GenesisEnvironment:
         """Read semantic joint positions without materializing unrelated sensors."""
         if self._observation_cache is not None:
             return dict(self._observation_cache.joint_positions)
+        if self._mechanism_observation_cache is not None:
+            return self._semantic_joint_positions(
+                self._mechanism_observation_cache.dof_positions
+            )
         return self._semantic_joint_positions(
             _float_list(self._robot.get_dofs_position())
         )
@@ -776,6 +440,10 @@ class GenesisEnvironment:
         """Read compliant-brush compression without collecting a full snapshot."""
         if self._observation_cache is not None:
             return self._observation_cache.brush_compression_m
+        if self._mechanism_observation_cache is not None:
+            return self._brush_compression_m(
+                self._mechanism_observation_cache.dof_positions
+            )
         return self._brush_compression_m(_float_list(self._robot.get_dofs_position()))
 
     def execute_drive(self, command: DriveVelocityCommand) -> CommandResult:
@@ -899,9 +567,7 @@ class GenesisEnvironment:
 
     def execute_water(self, command: WaterSetCommand) -> ActuatorCommandResult:
         """Represent the simulator water contract without detailed fluid physics."""
-        elastic_mast = self._mechanisms.observe_elastic_mast(
-            simulation_time_s=self.clock.now_s
-        )
+        elastic_mast = self._mechanism_observation().elastic_mast
         if command.enabled and not elastic_mast.state_valid:
             self._reconcile_elastic_mast(elastic_mast)
             self._mechanisms.halt()
@@ -944,13 +610,23 @@ class GenesisEnvironment:
 
     def _step_once(self) -> None:
         self._observation_cache = None
+        self._mechanism_observation_cache = None
         self._mechanisms.prepare_step()
         self._scene.step()
         self.clock.advanced()
         self._sequence_id += 1
-        self._reconcile_elastic_mast(
-            self._mechanisms.observe_elastic_mast(simulation_time_s=self.clock.now_s)
+        mechanism_observation = self._mechanisms.observe_state(
+            simulation_time_s=self.clock.now_s
         )
+        self._mechanism_observation_cache = mechanism_observation
+        self._reconcile_elastic_mast(mechanism_observation.elastic_mast)
+
+    def _mechanism_observation(self) -> "GenesisMechanismObservation":
+        if self._mechanism_observation_cache is None:
+            self._mechanism_observation_cache = self._mechanisms.observe_state(
+                simulation_time_s=self.clock.now_s
+            )
+        return self._mechanism_observation_cache
 
     def _settle_reset_fixture(self) -> None:
         """Settle the allowed reset fixture before episode time starts."""
@@ -964,11 +640,11 @@ class GenesisEnvironment:
         for _ in range(settle_steps):
             self._mechanisms.prepare_step()
             self._scene.step()
-            self._reconcile_elastic_mast(
-                self._mechanisms.observe_elastic_mast(
-                    simulation_time_s=self.clock.now_s
-                )
+            mechanism_observation = self._mechanisms.observe_state(
+                simulation_time_s=self.clock.now_s
             )
+            self._mechanism_observation_cache = mechanism_observation
+            self._reconcile_elastic_mast(mechanism_observation.elastic_mast)
 
     def _reconcile_elastic_mast(
         self, observation: RuntimeElasticMastObservation
@@ -1030,7 +706,7 @@ class GenesisEnvironment:
         )
         self._brush.record_rest_depth(elevation)
 
-    def _brush_compression_m(self, dof_positions: list[float]) -> float | None:
+    def _brush_compression_m(self, dof_positions: Sequence[float]) -> float | None:
         if self._brush is None:
             return None
         elevation = sum(
@@ -1040,69 +716,11 @@ class GenesisEnvironment:
         return self._brush.compression_m(elevation)
 
     def _semantic_joint_positions(
-        self, dof_positions: list[float]
+        self, dof_positions: Sequence[float]
     ) -> dict[ActuatorId, float]:
         return {
             semantic_id: sum(dof_positions[index] for index in binding.dof_indices)
             for semantic_id, binding in self._bindings.items()
-        }
-
-    def _resolve_bindings(self) -> dict[ActuatorId, JointBinding]:
-        joint_names = {
-            ActuatorId.MAST_YAW: ("mast_yaw",),
-            ActuatorId.MAST_ELEVATION: ("mast_elevation",),
-            ActuatorId.MAST_EXTENSION: MAST_EXTENSION_JOINTS,
-            ActuatorId.STABILIZER_LEFT: ("stabilizer_left",),
-            ActuatorId.STABILIZER_RIGHT: ("stabilizer_right",),
-            ActuatorId.CAMERA_ELEVATED_EXTENSION: ("elevated_camera_extension",),
-        }
-        joints = {joint.name: joint for joint in self._robot.joints}
-        bindings: dict[ActuatorId, JointBinding] = {}
-        for semantic_id, physical_joint_names in joint_names.items():
-            physical_joints = tuple(joints.get(name) for name in physical_joint_names)
-            if any(
-                joint is None or len(joint.dofs_idx_local) != 1
-                for joint in physical_joints
-            ):
-                raise ValueError(
-                    "Genesis model contract missing single-DOF joint(s) "
-                    + ",".join(physical_joint_names)
-                )
-            resolved_joints = cast(tuple[_GenesisJoint, ...], physical_joints)
-            bindings[semantic_id] = JointBinding(
-                dof_indices=tuple(joint.dofs_idx_local[0] for joint in resolved_joints),
-                component_limits=tuple(
-                    (
-                        _float_matrix(joint.dofs_limit)[0][0],
-                        _float_matrix(joint.dofs_limit)[0][1],
-                    )
-                    for joint in resolved_joints
-                ),
-            )
-        return bindings
-
-    def _resolve_link_indices(self) -> dict[SensorId, int]:
-        links = {link.name: link.idx_local for link in self._robot.links}
-        required_frames = {
-            SensorId.CAMERA_FRONT_FRAME: "front_chassis_camera",
-            SensorId.CAMERA_REAR_FRAME: "rear_chassis_camera",
-            SensorId.CAMERA_ELEVATED_FRAME: "elevated_camera",
-            SensorId.CAMERA_CLEANING_HEAD_FRAME: "cleaning_head_camera",
-        }
-        required = {
-            SensorId.STABILIZER_LEFT_CONTACT: "stabilizer_left_foot",
-            SensorId.STABILIZER_RIGHT_CONTACT: "stabilizer_right_foot",
-            SensorId.WHEEL_FRONT_LEFT_CONTACT: "wheel_front_left",
-            SensorId.WHEEL_REAR_LEFT_CONTACT: "wheel_rear_left",
-            SensorId.WHEEL_FRONT_RIGHT_CONTACT: "wheel_front_right",
-            SensorId.WHEEL_REAR_RIGHT_CONTACT: "wheel_rear_right",
-            SensorId.CHASSIS_CONTACT: "chassis",
-        }
-        model_links = {*required.values(), *required_frames.values()}
-        if any(link_name not in links for link_name in model_links):
-            raise ValueError("Genesis model contract missing required semantic links")
-        return {
-            sensor_id: links[link_name] for sensor_id, link_name in required.items()
         }
 
     def _first_limit_failure(
@@ -1151,41 +769,3 @@ def run_fixed_seed_smoke(
         final_observation=environment.observe(),
         faults=environment.faults,
     )
-
-
-def robot_description_path() -> Path:
-    return Path(__file__).resolve().parents[1] / "assets" / "p0_robot.urdf"
-
-
-def single_pane_description_path() -> Path:
-    """Return M5's fixed rectangular-pane Genesis asset."""
-    return Path(__file__).resolve().parents[1] / "assets" / "single_pane.urdf"
-
-
-def _float_list(value: _TensorLike) -> list[float]:
-    raw = value.detach().cpu().tolist()
-    if not isinstance(raw, list):
-        raise TypeError("Genesis tensor did not produce a list")
-    return [_as_float(item) for item in cast(list[object], raw)]
-
-
-def _float_matrix(value: _TensorLike | _ArrayLike) -> list[list[float]]:
-    raw = value.tolist()
-    if not isinstance(raw, list):
-        raise TypeError("Genesis array did not produce a matrix")
-    matrix: list[list[float]] = []
-    for row in cast(list[object], raw):
-        if not isinstance(row, list):
-            raise TypeError("Genesis array row is not a list")
-        matrix.append([_as_float(item) for item in cast(list[object], row)])
-    return matrix
-
-
-def _as_float(value: object) -> float:
-    if not isinstance(value, (int, float)) or isinstance(value, bool):
-        raise TypeError("Genesis numeric output contains a non-number")
-    return float(value)
-
-
-def _has_contact(force: Sequence[float]) -> bool:
-    return sum(component * component for component in force) > 1.0e-8

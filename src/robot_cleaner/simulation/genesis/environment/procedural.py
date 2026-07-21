@@ -25,14 +25,12 @@ from robot_cleaner.simulation.environment.residential.generation.site.validation
 from robot_cleaner.simulation.genesis.environment.soiling_texture import (
     film_opacity_textures,
 )
-from robot_cleaner.simulation.genesis.runtime.adapter import (
-    GenesisSceneProtocol,
-    get_genesis_module,
-)
+from robot_cleaner.simulation.genesis.runtime.adapter import get_genesis_module
 from robot_cleaner.simulation.genesis.runtime.lifecycle import (
     build_genesis_scene,
     create_genesis_scene,
 )
+from robot_cleaner.simulation.genesis.runtime.protocols import GenesisSceneProtocol
 
 _SKY_DOME_TEXTURE = (
     Path(__file__).resolve().parents[5]

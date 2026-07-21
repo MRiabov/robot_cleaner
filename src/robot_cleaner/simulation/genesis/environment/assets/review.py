@@ -12,14 +12,12 @@ import numpy as np
 import trimesh
 from PIL import Image, ImageDraw
 
-from robot_cleaner.simulation.genesis.runtime.adapter import (
-    GenesisSceneProtocol,
-    get_genesis_module,
-)
+from robot_cleaner.simulation.genesis.runtime.adapter import get_genesis_module
 from robot_cleaner.simulation.genesis.runtime.lifecycle import (
     build_genesis_scene,
     create_genesis_scene,
 )
+from robot_cleaner.simulation.genesis.runtime.protocols import GenesisSceneProtocol
 from robot_cleaner.simulation.openusd.assets import (
     PreparedRuntimeAsset,
     compose_asset_reference,

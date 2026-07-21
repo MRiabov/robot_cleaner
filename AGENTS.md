@@ -137,6 +137,45 @@ P0 still models the contracts and failure semantics needed to represent later ph
 
 ## CI And Genesis Performance Requirements
 
+### Runtime Hot-Loop Policy
+
+- Treat every per-physics-step, per-control-tick, per-frame, per-particle, and
+  per-entity loop as high-performance computing code. The Genesis
+  step/control/observation loop is the primary P0 hot loop and must remain a
+  thin, bounded mechanism-state path; convenience and architectural layering
+  do not justify adding complex work to it.
+- A hot-loop iteration may apply changed actuator targets, advance the owning
+  clock/solver, and collect the minimum coherent measurement required for
+  same-tick control or deterministic safety. Batch simulator reads and writes,
+  transfer each required tensor to the CPU at most once, and reuse one
+  sequence-scoped sample across safety reconciliation and observation building.
+  Do not resend unchanged persistent targets.
+- Do not run policy/workflow planning, scene-graph traversal, geometry
+  reconstruction, broad observation materialization, Pydantic model creation,
+  diagnostic aggregation, formatted logging, rendering, frame encoding,
+  filesystem/network I/O, or repeated device/host conversion in a hot loop.
+  Move such work before or after the stepped action, cache immutable results,
+  or sample it at an explicitly justified lower cadence with defined freshness
+  and invalidation semantics.
+- Deterministic safety remains mandatory; performance work must not delete,
+  defer without a bound, or weaken a safety gate. If a required safety signal is
+  expensive, define a narrow measured/estimated input and a bounded reducer for
+  the hot loop, then perform richer diagnosis outside it. Exact simulator-only
+  state must remain qualification/diagnostic truth unless a physically credible
+  runtime observation contract exposes an estimate; do not make application
+  safety depend on a Genesis oracle merely because it is available.
+- Any new operation proposed for a hot loop needs profile or benchmark evidence
+  for its frequency, wall time, synchronization/device-transfer count, and
+  allocation behavior. Add focused regression coverage that counts expensive
+  simulator reads/writes or bounds representative step time when practical.
+  Measure scene build, reset/settle, stepped workflow, rendering/encoding, and
+  total wall time separately so setup or I/O cannot hide a loop regression.
+- Prefer a two-rate design: a minimal fixed-rate mechanism/safety loop and
+  slower event-driven policy, telemetry, diagnostics, and evidence paths.
+  Cross-rate data must carry simulation sequence/time, validity, freshness, and
+  fail-closed semantics. Wall-clock timing must not determine simulation or
+  policy behavior.
+
 - Development renders have a Salad CPU offload path. Agents must invoke
   existing `render-*` recipes through the `just render-dispatch` wrapper instead
   of starting the render recipe directly on the laptop. The default `auto` policy

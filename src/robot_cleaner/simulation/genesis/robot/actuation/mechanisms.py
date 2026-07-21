@@ -99,6 +99,15 @@ class MastExecutionOutcome:
     failure_reason: str | None = None
 
 
+@dataclass(frozen=True)
+class GenesisMechanismObservation:
+    """One coherent post-step DOF sample shared by safety and observation."""
+
+    dof_positions: tuple[float, ...]
+    dof_velocities: tuple[float, ...]
+    elastic_mast: RuntimeElasticMastObservation
+
+
 class GenesisRuntimeMechanisms:
     """Own persistent wheel targets and bounded articulation servo trajectories."""
 
@@ -134,6 +143,8 @@ class GenesisRuntimeMechanisms:
         }
         self._current_wheel_targets = (0.0, 0.0, 0.0, 0.0)
         self._desired_wheel_targets = (0.0, 0.0, 0.0, 0.0)
+        self._applied_wheel_targets: tuple[float, float, float, float] | None = None
+        self._applied_axis_targets: tuple[float, ...] | None = None
         self._mast_velocities = {axis.name: 0.0 for axis in self._mast_axes}
         self._configure_controllers(ground)
         self._elastic_mast = GenesisRuntimeElasticMast(robot)
@@ -198,6 +209,7 @@ class GenesisRuntimeMechanisms:
                     targets, dofs_idx_local=indices, zero_velocity=True
                 )
             self._robot.control_dofs_position(targets, dofs_idx_local=indices)
+        self._applied_axis_targets = self._axis_target_snapshot()
         camera_index = self._single_dof_index("elevated_camera_extension")
         if cleaning_pose:
             self._robot.set_dofs_position(
@@ -207,7 +219,7 @@ class GenesisRuntimeMechanisms:
         self._current_wheel_targets = (0.0, 0.0, 0.0, 0.0)
         self._desired_wheel_targets = (0.0, 0.0, 0.0, 0.0)
         self._mast_velocities = {axis.name: 0.0 for axis in self._mast_axes}
-        self._command_wheels(self._current_wheel_targets)
+        self._command_wheels(self._current_wheel_targets, force=True)
         self._elastic_mast.set_reference_load(None)
         self._elastic_mast.prepare_step(
             self._semantic_position(self.articulation_parameters.extension)
@@ -222,6 +234,7 @@ class GenesisRuntimeMechanisms:
         self._robot.control_dofs_position(
             self._mobility_hold_targets, dofs_idx_local=self._mobility_hold_indices
         )
+        self._applied_axis_targets = None
         self._desired_wheel_targets = self._wheel_targets(
             linear_velocity_mps, angular_velocity_rad_s
         )
@@ -248,7 +261,7 @@ class GenesisRuntimeMechanisms:
                 )
         self._desired_wheel_targets = (0.0, 0.0, 0.0, 0.0)
         self._current_wheel_targets = (0.0, 0.0, 0.0, 0.0)
-        self._command_wheels(self._current_wheel_targets)
+        self._command_wheels(self._current_wheel_targets, force=True)
         self._configure_articulation_controllers()
         self._axis_targets["stabilizers"] = (
             self.articulation_parameters.stabilizer_support_target_m
@@ -280,9 +293,26 @@ class GenesisRuntimeMechanisms:
         self, *, simulation_time_s: float
     ) -> RuntimeElasticMastObservation:
         """Expose aggregate passive mechanics without Genesis-local indexes."""
-        return self._elastic_mast.observe(
+        return self.observe_state(simulation_time_s=simulation_time_s).elastic_mast
+
+    def observe_state(self, *, simulation_time_s: float) -> GenesisMechanismObservation:
+        """Read each DOF tensor once for safety and downstream observation reuse."""
+        positions = tuple(_float_list(self._robot.get_dofs_position()))
+        velocities = tuple(_float_list(self._robot.get_dofs_velocity()))
+        extension_axis = self.articulation_parameters.extension
+        extension_m = extension_axis.semantic_position(
+            tuple(positions[index] for index in self._axis_indices[extension_axis.name])
+        )
+        elastic_mast = self._elastic_mast.observe_from_state(
             simulation_time_s=simulation_time_s,
-            extension_m=self._semantic_position(self.articulation_parameters.extension),
+            extension_m=extension_m,
+            positions=positions,
+            velocities=velocities,
+        )
+        return GenesisMechanismObservation(
+            dof_positions=positions,
+            dof_velocities=velocities,
+            elastic_mast=elastic_mast,
         )
 
     def set_elastic_reference_load(self, load_case: ElasticMastLoadCase | None) -> None:
@@ -301,7 +331,7 @@ class GenesisRuntimeMechanisms:
         self._desired_wheel_targets = (0.0, 0.0, 0.0, 0.0)
         self._current_wheel_targets = (0.0, 0.0, 0.0, 0.0)
         self._mast_velocities = {axis.name: 0.0 for axis in self._mast_axes}
-        self._command_wheels(self._current_wheel_targets)
+        self._command_wheels(self._current_wheel_targets, force=True)
         self._configure_articulation_controllers()
         if self._is_mobility_hold(yaw_rad, elevation_rad, extension_m):
             requests = (
@@ -360,13 +390,14 @@ class GenesisRuntimeMechanisms:
         self._desired_wheel_targets = (0.0, 0.0, 0.0, 0.0)
         self._current_wheel_targets = (0.0, 0.0, 0.0, 0.0)
         self._mast_velocities = {axis.name: 0.0 for axis in self._mast_axes}
-        self._command_wheels(self._current_wheel_targets)
+        self._command_wheels(self._current_wheel_targets, force=True)
         positions = _float_list(self._robot.get_dofs_position())
         for axis in self.articulation_parameters.axes:
             indices = self._axis_indices[axis.name]
             measured = tuple(positions[index] for index in indices)
             self._axis_targets[axis.name] = axis.semantic_position(measured)
             self._robot.control_dofs_position(list(measured), dofs_idx_local=indices)
+        self._applied_axis_targets = self._axis_target_snapshot()
 
     @property
     def _mast_axes(self) -> tuple[AxisParameters, AxisParameters, AxisParameters]:
@@ -410,7 +441,6 @@ class GenesisRuntimeMechanisms:
                 axis.maximum_velocity * self.articulation_parameters.timestep_s,
             )
             self._axis_targets[axis.name] = setpoint
-            self._command_all_axes()
             step_once()
             if (
                 setpoint == target
@@ -488,16 +518,36 @@ class GenesisRuntimeMechanisms:
             if abs(positions[index] - target) > MOBILITY_HOLD_TOLERANCES[name]:
                 raise ValueError(f"drive requires measured mobility hold at {name}")
 
-    def _command_all_axes(self) -> None:
+    def _command_all_axes(self, *, force: bool = False) -> None:
+        """Write changed targets once; Genesis retains them across later steps."""
+        snapshot = self._axis_target_snapshot()
+        if not force and snapshot == self._applied_axis_targets:
+            return
+        targets: list[float] = []
+        indices: list[int] = []
         for axis in self.articulation_parameters.axes:
-            self._robot.control_dofs_position(
-                list(axis.physical_targets(self._axis_targets[axis.name])),
-                dofs_idx_local=self._axis_indices[axis.name],
-            )
+            targets.extend(axis.physical_targets(self._axis_targets[axis.name]))
+            indices.extend(self._axis_indices[axis.name])
+        self._robot.control_dofs_position(targets, dofs_idx_local=indices)
+        self._applied_axis_targets = snapshot
 
-    def _command_wheels(self, targets: tuple[float, float, float, float]) -> None:
+    def _command_wheels(
+        self,
+        targets: tuple[float, float, float, float],
+        *,
+        force: bool = False,
+    ) -> None:
+        """Write changed targets once; Genesis retains them across later steps."""
+        if not force and targets == self._applied_wheel_targets:
+            return
         self._robot.control_dofs_velocity(
             list(targets), dofs_idx_local=self._wheel_indices
+        )
+        self._applied_wheel_targets = targets
+
+    def _axis_target_snapshot(self) -> tuple[float, ...]:
+        return tuple(
+            self._axis_targets[axis.name] for axis in self.articulation_parameters.axes
         )
 
     def _wheel_targets(
