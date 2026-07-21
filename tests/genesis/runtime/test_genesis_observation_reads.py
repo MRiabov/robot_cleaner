@@ -89,8 +89,11 @@ class _Mechanisms:
 
 
 class _Scene:
-    def step(self) -> None:
-        pass
+    def __init__(self) -> None:
+        self.step_options: list[dict[str, bool]] = []
+
+    def step(self, **kwargs: bool) -> None:
+        self.step_options.append(kwargs)
 
 
 def _environment() -> tuple[GenesisEnvironment, _Robot]:
@@ -139,6 +142,20 @@ def test_full_observation_is_materialized_once_per_step() -> None:
         "contact": 1,
     }
     assert robot.reads == {"qpos": 2, "position": 2, "velocity": 2, "contact": 2}
+
+
+def test_benchmark_step_can_isolate_visualizer_without_skipping_safety_reads() -> None:
+    environment, robot = _environment()
+    scene = cast(_Scene, environment._scene)  # noqa: SLF001
+
+    environment.step_for_benchmark(2, update_visualizer=False)
+
+    assert scene.step_options == [
+        {"update_visualizer": False, "refresh_visualizer": False},
+        {"update_visualizer": False, "refresh_visualizer": False},
+    ]
+    assert environment.clock.now_s == pytest.approx(0.02)
+    assert robot.reads == {"qpos": 0, "position": 2, "velocity": 2, "contact": 0}
 
 
 def test_mast_pose_read_does_not_materialize_a_broad_observation() -> None:

@@ -35,6 +35,9 @@ from robot_cleaner.simulation.genesis.runtime.assets import (
 from robot_cleaner.simulation.genesis.runtime.assets import (
     single_pane_description_path as single_pane_description_path,
 )
+from robot_cleaner.simulation.genesis.runtime.benchmarking import (
+    GenesisBenchmarkDiagnostics,
+)
 from robot_cleaner.simulation.genesis.runtime.bindings import (
     MAST_EXTENSION_JOINTS as MAST_EXTENSION_JOINTS,
 )
@@ -111,7 +114,7 @@ def release_genesis_review_runtime() -> None:
 
 
 @dataclass
-class GenesisEnvironment:
+class GenesisEnvironment(GenesisBenchmarkDiagnostics):
     """CPU Genesis environment implementing runtime command contracts."""
 
     seed: int = 0
@@ -617,11 +620,17 @@ class GenesisEnvironment:
             simulation_time_s=self.clock.now_s,
         )
 
-    def _step_once(self) -> None:
+    def _step_once(self, *, update_visualizer: bool = True) -> None:
         self._observation_cache = None
         self._mechanism_observation_cache = None
         self._mechanisms.prepare_step()
-        self._scene.step()
+        if update_visualizer:
+            self._scene.step()
+        else:
+            self._scene.step(
+                update_visualizer=False,
+                refresh_visualizer=False,
+            )
         self.clock.advanced()
         self._sequence_id += 1
         mechanism_observation = self._mechanisms.observe_state(
