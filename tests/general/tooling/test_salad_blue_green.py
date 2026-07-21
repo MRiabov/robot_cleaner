@@ -280,7 +280,7 @@ def test_reconcile_preserves_active_work_and_stops_each_idle_slot(
     assert client.updates == []
 
 
-def test_reconcile_returns_four_to_two_only_after_five_idle_minutes(
+def test_reconcile_returns_four_to_two_only_after_ten_idle_minutes(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     settings = _settings(tmp_path)
@@ -289,7 +289,10 @@ def test_reconcile_returns_four_to_two_only_after_five_idle_minutes(
     now = datetime(2026, 7, 21, 9, tzinfo=UTC)
     slot_a = _Manager(
         settings.group_name,
-        _state(desired=4, last_activity=now - timedelta(minutes=5)),
+        _state(
+            desired=4,
+            last_activity=now - timedelta(minutes=9, seconds=59),
+        ),
     )
     slot_b = _Manager(settings.group_name_b, _state(desired=0))
     manager = SaladBlueGreenManager(
@@ -304,6 +307,14 @@ def test_reconcile_returns_four_to_two_only_after_five_idle_minutes(
         lambda slot, **_kwargs: slot_a if slot is SaladSlot.A else slot_b,
     )
 
+    manager.reconcile(now)
+
+    assert client.updates == []
+
+    slot_a.state = _state(
+        desired=4,
+        last_activity=now - timedelta(minutes=10),
+    )
     manager.reconcile(now)
 
     assert client.updates == [(settings.group_name, 2)]

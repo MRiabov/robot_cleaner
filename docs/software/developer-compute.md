@@ -84,7 +84,7 @@ changes the route.
 The normal rollout overlap is two old plus two new workers. Across both slots,
 desired replicas are capped at six. A busy four-worker old slot is never scaled
 down; the new slot remains at two until the old queue drains. Once safe, the old
-slot returns to two only after five observed idle minutes, while an explicitly
+slot returns to two only after ten observed idle minutes, while an explicitly
 large render or batch workload may then grow the active slot to four. Ordinary
 CI remains on the two-worker warm floor; its
 four general shards may complete in two waves rather than paying a speculative

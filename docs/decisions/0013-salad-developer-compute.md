@@ -54,7 +54,7 @@ prove them with a real canary, and atomically switch a minimal R2 route record;
 never update the group serving active work. Preserve the prior slot until its
 queue drains and the 25-minute idle window expires. Desired replicas across
 both slots must not exceed six: a four-worker busy old slot limits the new slot
-to two, while an old slot may return to two after five observed idle minutes so
+to two, while an old slot may return to two after ten observed idle minutes so
 explicit large work can grow the active slot to four.
 
 ## Consequences

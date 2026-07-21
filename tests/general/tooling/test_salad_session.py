@@ -254,7 +254,7 @@ def test_salad_session_only_scales_up_on_explicit_start(tmp_path: Path) -> None:
     assert client.lifecycle == ["start"]
 
 
-def test_salad_session_retries_scale_during_new_group_consistency_window(
+def test_salad_session_preserves_create_consistency_retry_across_rollout_boundary(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     client = _CreateRaceClient()
@@ -271,7 +271,11 @@ def test_salad_session_retries_scale_during_new_group_consistency_window(
         "scripts.development.compute.salad_session.time.sleep", lambda _: None
     )
 
-    state = manager.start(datetime(2026, 7, 19, 10, tzinfo=UTC))
+    created = manager.ensure()
+    state = manager.start(
+        datetime(2026, 7, 19, 10, tzinfo=UTC),
+        created=created,
+    )
 
     assert state.desired_replicas == 4
     assert client.scale_attempts == 2

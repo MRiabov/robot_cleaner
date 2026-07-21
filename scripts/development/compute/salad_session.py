@@ -81,7 +81,7 @@ class SaladSettings(SaladDispatchSettings):
     replicas: int = Field(default=4, ge=1, le=4)
     warm_replicas: int = Field(default=2, ge=1, le=2)
     rollout_replica_budget: int = Field(default=6, ge=4, le=8)
-    warm_downscale_minutes: int = Field(default=5, ge=1, le=15)
+    warm_downscale_minutes: int = Field(default=10, ge=1, le=20)
     cpu: int = Field(default=8, ge=1, le=16)
     memory_mb: int = Field(default=16_384, ge=1024, le=61_440)
     storage_bytes: int = Field(default=25 * 1024**3, ge=1024**3)
@@ -222,10 +222,16 @@ class SaladSessionManager:
             created = True
         return created
 
-    def start(self, now: datetime | None = None) -> SaladSessionState:
+    def start(
+        self,
+        now: datetime | None = None,
+        *,
+        created: bool | None = None,
+    ) -> SaladSessionState:
         """Explicitly request all four workers after enforcing the spend stop."""
         timestamp = now or datetime.now(tz=UTC)
-        created = self.ensure()
+        created_now = self.ensure()
+        created = created_now if created is None else created or created_now
         group = self.client.get_container_group(self.settings.group_name)
         state = self.status(timestamp)
         if self.estimated_cost(state, timestamp) >= self.settings.stop_usd:
@@ -271,7 +277,7 @@ class SaladSessionManager:
         minimum_ready: int = 1,
     ) -> SaladSessionState:
         """Reuse the requested image or replace stale queue consumers safely."""
-        self.ensure()
+        created = self.ensure()
         deadline = time.monotonic() + timeout_seconds
         group = self.client.get_container_group(self.settings.group_name)
         state = self.status()
@@ -288,7 +294,7 @@ class SaladSessionManager:
             }:
                 if state.active_jobs:
                     raise RuntimeError("SALAD_SESSION_HAS_ACTIVE_JOBS")
-                self.start()
+                self.start(created=created)
             print(
                 f"Reusing Salad worker image at version {group.version}.",
                 flush=True,

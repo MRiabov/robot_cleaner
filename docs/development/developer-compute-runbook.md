@@ -173,7 +173,7 @@ rollback canary leaves routing unchanged.
 The five-minute `salad-reconcile.yml` workflow derives recent activity for
 both slots from provider instances and each complete paginated queue history,
 refuses to scale down active work, returns a four-worker slot to two only after
-five observed idle minutes, and stops either slot after 25 observed idle
+ten observed idle minutes, and stops either slot after 25 observed idle
 minutes. Reading only
 the first queue-history page is forbidden because older queues can place current
 active work on a later provider page. The reconciler uses the Salad API key plus
