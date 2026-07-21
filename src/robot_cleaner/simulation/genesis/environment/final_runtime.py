@@ -50,6 +50,7 @@ from robot_cleaner.simulation.genesis.runtime.safety_schedule import (
     GenesisExecutionProfile,
 )
 from robot_cleaner.simulation.genesis.runtime.viewer_controls import (
+    MANUAL_VIEWER_RESOLUTION,
     set_manual_viewer_visible,
 )
 from robot_cleaner.simulation.openusd.front_garden_access import (
@@ -83,6 +84,8 @@ _RIGID_SDF_RESOLUTION = 16
 class _Scene(Protocol):
     viewer: object
 
+    def add_camera(self, **kwargs: object) -> object: ...
+
     def destroy(self) -> None: ...
 
 
@@ -99,6 +102,7 @@ class M8FinalRuntimeScene:
     rigid_entity_count: int
     kinematic_entity_count: int
     omitted_visual_semantic_count: int
+    benchmark_camera: object | None
 
 
 def load_m8_final_runtime_scene(
@@ -114,6 +118,7 @@ def load_m8_final_runtime_scene(
     defer_viewer_presentation: bool = False,
     execution_profile: GenesisExecutionProfile = GenesisExecutionProfile.DEVELOPMENT,
     include_occluded_vegetation_visuals: bool | None = None,
+    add_benchmark_camera: bool = False,
 ) -> M8FinalRuntimeScene:
     """Build the dressed O1--O9 scene with physical terrain, colliders and robot."""
     if defer_viewer_presentation and not show_viewer:
@@ -207,6 +212,19 @@ def load_m8_final_runtime_scene(
         robot = add_residential_runtime_robot(
             cast(object, typed_scene), specification, candidate
         )
+        benchmark_camera = (
+            typed_scene.add_camera(
+                res=MANUAL_VIEWER_RESOLUTION,
+                pos=viewer_position,
+                lookat=viewer_lookat,
+                up=(0.0, 0.0, 1.0),
+                fov=58.0,
+                GUI=False,
+                far=220.0,
+            )
+            if add_benchmark_camera
+            else None
+        )
         build_genesis_scene(typed_scene)
         if defer_viewer_presentation:
             set_manual_viewer_visible(
@@ -264,6 +282,7 @@ def load_m8_final_runtime_scene(
         rigid_entity_count=rigid_entity_count,
         kinematic_entity_count=kinematic_entity_count,
         omitted_visual_semantic_count=len(excluded_visual_ids),
+        benchmark_camera=benchmark_camera,
     )
 
 

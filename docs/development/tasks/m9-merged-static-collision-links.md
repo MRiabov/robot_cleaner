@@ -1,6 +1,6 @@
 # Agent Task: Remove Genesis Static-Collision Link Topology
 
-Status: Implemented; runtime verification pending
+Status: Implemented and runtime verified
 Owner: Simulation
 Branch: `perf/m9-merge-static-collision-links`
 Base: `origin/perf/m9-dev-safety-cadence-profiling`
@@ -115,6 +115,20 @@ totalling 22,050 alpha-cutout triangles behind three opaque foliage cores.
 Development omits only those buried shells; production, final visual evidence,
 cores, proxies, interior plants, trees, and exposed vines remain unchanged.
 
+A fixed-camera 30 Hz EGL A/B measured the full 100 Hz runtime loop for 1,000
+ticks. It deliberately avoided interactive viewer movement:
+
+| Development visuals | Visual entities / semantics | Sim/wall | Step p50 | Step p95 | Build | Reset | Camera render | Non-Genesis | Peak RSS |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Buried foliage included | 37 / 1,645 | 0.810x | 8.64 ms | 22.65 ms | 92.2 s | 1.50 s | 4.16 s | 4.34 s | 7,483 MiB |
+| Buried foliage omitted | 35 / 1,627 | 0.669x | 11.09 ms | 28.53 ms | 104.6 s | 1.81 s | 4.68 s | 4.90 s | 7,684 MiB |
+
+The expected materialization reduction is present, but this single pair does
+not show a performance benefit: every wall-time and memory measure moved in the
+opposite direction. Treat the result as host/run noise and retain the omission
+only as a development visual simplification. It is not evidence of a speedup,
+and further vegetation tuning should use repeated interleaved trials.
+
 ## Documentation Impact
 
 LOAD-1 mapping revision v2 records entity-level ownership for static collision.
@@ -126,5 +140,5 @@ The architecture and trackers no longer require per-semantic solver topology.
 - [x] The aggregate adapter uses one USD rigid body with no fixed joints.
 - [x] Entity-level mapping and focused contract tests are updated.
 - [x] Buried imported foliage is isolated behind a development-only visual LOD.
-- [ ] The retained USD path passes an actual Genesis contact smoke.
-- [ ] The final implementation has a fresh warm-step measurement.
+- [x] The retained USD path passes the integrated Genesis reset/drive/contact smoke.
+- [x] The final implementation has a fresh warm-step and fixed-camera measurement.

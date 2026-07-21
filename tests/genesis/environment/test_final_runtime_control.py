@@ -16,6 +16,7 @@ from robot_cleaner.simulation.genesis.environment.review.street_base import (
 from robot_cleaner.simulation.genesis.runtime.safety_schedule import (
     GenesisExecutionProfile,
 )
+from scripts.robot.benchmark_final_scene import _scheduled_camera_render
 from scripts.robot.control_final_scene import (
     _optional_grade,
     _require_stationary_reset,
@@ -30,6 +31,11 @@ class FakeScene:
         self.viewer = SimpleNamespace(
             _pyrender_viewer=SimpleNamespace(set_visible=lambda visible: None)
         )
+        self.cameras: list[dict[str, object]] = []
+
+    def add_camera(self, **kwargs: object) -> object:
+        self.cameras.append(kwargs)
+        return self.cameras[-1]
 
     def destroy(self) -> None:
         self.destroyed = True
@@ -140,6 +146,7 @@ def test_final_scene_runtime_builds_viewer_before_one_scene_build(
         o8_asset_root=tmp_path / "o8",
         show_viewer=True,
         defer_viewer_presentation=True,
+        add_benchmark_camera=True,
     )
 
     builder_options = cast(dict[str, Any], captured["kwargs"])
@@ -163,6 +170,8 @@ def test_final_scene_runtime_builds_viewer_before_one_scene_build(
     assert result.rigid_entity_count == 3
     assert result.kinematic_entity_count == 1
     assert result.omitted_visual_semantic_count == 1
+    assert result.benchmark_camera is scene.cameras[0]
+    assert scene.cameras[0]["GUI"] is False
     environment_options = cast(dict[str, Any], captured["environment"])
     assert environment_options["show_viewer"] is True
     assert environment_options["manual_viewer_controls"] is True
@@ -215,6 +224,13 @@ def test_occluded_foliage_is_development_only() -> None:
         GenesisExecutionProfile.DEVELOPMENT,
         True,
     )
+
+
+def test_offscreen_camera_schedule_is_exactly_thirty_of_one_hundred() -> None:
+    selected = tuple(tick for tick in range(100) if _scheduled_camera_render(tick))
+
+    assert len(selected) == 30
+    assert selected == tuple(sorted(set(selected)))
 
 
 def test_final_scene_runtime_destroys_role_mismatch(
