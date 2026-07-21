@@ -1126,12 +1126,15 @@ all-rigid-versus-tiered benchmark.
 
 The local integrated-scene manual-control path deliberately composes two
 representations for static collidable members before the sole scene build. One
-invisible fixed aggregate retains the exact per-semantic collision members and
-runtime locators used by `LOAD-1`; separate collision-disabled
+invisible fixed USD aggregate owns collision as a single rigid body without
+semantic link topology; separate collision-disabled
 `KinematicEntity` visuals retain the final O1--O9 renderer's materials, UVs,
 imported meshes, and visible composition. This is not duplicate collision:
 only the aggregate enters the rigid solver. The native terrain and articulated
 robot remain rigid, while unreachable O7--O9 context remains kinematic. The
+accepted sidecar, rather than Genesis links or geometries, retains semantic
+identity. `LOAD-1` maps each collidable semantic root to the shared aggregate
+entity and does not promise per-object contact attribution.
 prebuilt assembly records whether its scene owns a viewer, and the runtime
 adapter must match that ownership before attaching the manual-control viewer
 plugin. The plugin is added after build to Pyglet's active handler stack so the

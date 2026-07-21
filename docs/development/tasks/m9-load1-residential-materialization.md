@@ -39,14 +39,14 @@ Merge order: O5/O6, `ENVF-1`, this `LOAD-1A` batch, then `LOAD-1B`.
 - Materialize one native terrain and alias terrain-bound road/drive semantics to
   it without adding duplicate rigid geometry.
 - Batch static collidable semantic roots into one fixed rigid entity while
-  retaining one fixed member link and one independently sampled box/mesh
-  geometry per root. Deterministic per-link geometry locators, rather than the
-  shared entity identity, own the semantic mapping contract.
+  keeping semantic identity in the accepted sidecar rather than rigid links.
+  All static roots map to the shared aggregate entity; LOAD-1 does not expose
+  per-object Genesis collision locators.
 - Preserve rigid versus true kinematic-solver entity families before build.
 - Add one articulated robot at the admitted spawn and apply the declared
   actuator/base initial state.
 - Emit stable semantic-root, geometry-prim, source-locator, runtime-entity,
-  runtime-kind, and resolved-geometry mappings.
+  runtime-kind, and entity-level runtime mappings.
 - Measure the complete development assembly cost and retain the claim boundary.
 
 ## Out Of Scope
@@ -124,14 +124,13 @@ robot, and a 193.45-second first build. Inspection proved that the admitted
 asset closure was empty and the stage contained 422 native boxes and only three
 procedural meshes; imported O7/O8 assets were not loaded.
 
-On the source merged through PR #164, a current full rigid rerun exposed that
-Genesis collapsed the original single-link aggregate to one scene-scale
-collision geometry and one 16-cubed SDF. That invalidated the claimed per-root
-geometry locators and made the geometry-count gate fail. The corrected contract
-still uses two unique environment entities—one native terrain and one fixed
-static aggregate—but retains 493 independently sampled fixed member links and
-geometries in the current run. It reaches the reset gate without weakening any
-collider; controller evidence remains blocked by the measured reset velocity.
+On the source merged through PR #164, a full rigid rerun exposed that Genesis
+consolidates a one-link static body internally. LOAD-1 no longer treats that
+implementation detail as a failure: no runtime behavior needs per-root contact
+ownership. The retained contract uses two unique environment entities—one
+native terrain and one fixed USD static aggregate—and keeps source semantics in
+the sidecar. It reaches the reset gate without weakening any collider;
+controller evidence remains blocked by the measured reset velocity.
 The prior source reduced its 425 bindings and 424 non-terrain static rigid
 geometries to the same two-entity boundary.
 Its cache-available development runs measured 51.35--75.19 seconds. A

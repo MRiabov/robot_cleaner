@@ -6,10 +6,9 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Callable, Never, cast
-from xml.etree import ElementTree
 
 import pytest
-from pxr import Usd
+from pxr import Usd, UsdPhysics
 
 from robot_cleaner.contracts.control.policy_observation import CameraCalibration
 from robot_cleaner.scene.model.residential.environment import (
@@ -29,11 +28,9 @@ from robot_cleaner.simulation.evaluation.artifact_contracts import (
 from robot_cleaner.simulation.genesis.environment import loading
 from robot_cleaner.simulation.genesis.geometry import openusd as genesis_openusd
 from robot_cleaner.simulation.genesis.geometry.static_aggregate import (
-    STATIC_COLLIDABLE_AGGREGATE_BASE_LINK,
     STATIC_COLLIDABLE_AGGREGATE_NAME,
-    static_aggregate_member_link_name,
-    static_aggregate_member_locator,
-    write_static_collidable_aggregate_urdf,
+    STATIC_COLLIDABLE_AGGREGATE_PRIM_PATH,
+    write_static_collidable_aggregate_usd,
 )
 from robot_cleaner.simulation.genesis.runtime import adapter as genesis_adapter
 from robot_cleaner.simulation.openusd.backyard_access import (
@@ -50,7 +47,6 @@ from scripts.environment.ablate_residential_reset import select_reset_ablation_m
 class FakeEntity:
     name: str
     genesis_entity_kind: str
-    links: tuple[object, ...] = ()
 
 
 @dataclass
@@ -163,38 +159,13 @@ def _fake_stage_builder(
         terrain_bound = O6_TERRAIN_BOUND_SURFACE_IDS.intersection(
             entry.semantic_id for entry in sidecar.entries
         )
-        static_entries = tuple(
-            entry
-            for entry in sidecar.entries
-            if entry.interaction_role is InteractionRole.STATIC_COLLIDABLE
-            and entry.semantic_id not in terrain_bound
-            and (
-                kwargs.get("selected_semantic_ids") is None
-                or entry.semantic_id
-                in cast(frozenset[str], kwargs["selected_semantic_ids"])
-            )
-        )
         aggregate = FakeEntity(
             "wrong.runtime.name"
             if corrupt_entity_name
             else STATIC_COLLIDABLE_AGGREGATE_NAME,
             "RigidEntity",
-            links=(
-                SimpleNamespace(
-                    name=STATIC_COLLIDABLE_AGGREGATE_BASE_LINK,
-                    geoms=(),
-                ),
-                *(
-                    SimpleNamespace(
-                        name=static_aggregate_member_link_name(index),
-                        geoms=(object(),),
-                    )
-                    for index, _entry in enumerate(static_entries)
-                ),
-            ),
         )
         mapping: dict[str, str] = {}
-        static_index = 0
         for entry in sidecar.entries:
             if kwargs.get(
                 "selected_semantic_ids"
@@ -208,10 +179,7 @@ def _fake_stage_builder(
                 continue
             if entry.interaction_role is InteractionRole.STATIC_COLLIDABLE:
                 entities[entry.semantic_id] = aggregate
-                mapping[entry.semantic_id] = static_aggregate_member_locator(
-                    static_index
-                )
-                static_index += 1
+                mapping[entry.semantic_id] = STATIC_COLLIDABLE_AGGREGATE_NAME
                 continue
             kind = (
                 "KinematicEntity"
@@ -294,7 +262,7 @@ def test_admitted_o5_o6_bundle_assembles_one_terrain_robot_and_role_mapping(
         item.runtime_entity_kind
         == (
             "RigidEntity"
-            if item.runtime_geometry_locator == specification.terrain.semantic_id
+            if item.runtime_locator == specification.terrain.semantic_id
             else "KinematicEntity"
             if item.interaction_role is InteractionRole.KINEMATIC_VISUAL
             else "RigidEntity"
@@ -326,7 +294,7 @@ def test_admitted_o5_o6_bundle_assembles_one_terrain_robot_and_role_mapping(
     terrain_aliases = tuple(
         item
         for item in result.bindings
-        if item.runtime_geometry_locator == specification.terrain.semantic_id
+        if item.runtime_locator == specification.terrain.semantic_id
     )
     assert terrain_aliases
     assert all(
@@ -460,7 +428,7 @@ def test_reset_ablation_selection_rejects_invalid_prefix_contract() -> None:
         )
 
 
-def test_static_collidables_compile_to_ordered_exact_aggregate_members(
+def test_static_collidables_compile_to_one_usd_rigid_body(
     tmp_path: Path,
 ) -> None:
     registration_path, _ = _source(tmp_path)
@@ -481,49 +449,29 @@ def test_static_collidables_compile_to_ordered_exact_aggregate_members(
         and entry.semantic_id not in terrain_ids
     )
 
-    path, locators = write_static_collidable_aggregate_urdf(
+    path = write_static_collidable_aggregate_usd(
         stage,
         entries,
         runtime_meshes=None,
     )
 
-    root = ElementTree.parse(path).getroot()
-    links = root.findall("./link")
-    assert links[0].get("name") == STATIC_COLLIDABLE_AGGREGATE_BASE_LINK
-    assert len(links) == len(entries) + 1
-    collisions = root.findall("./link/collision")
-    assert len(collisions) == len(entries)
-    assert [item.get("name") for item in collisions] == [
-        entry.semantic_id for entry in entries
-    ]
-    box_count = len(root.findall("./link/collision/geometry/box"))
-    mesh_count = len(root.findall("./link/collision/geometry/mesh"))
-    assert box_count + mesh_count == len(entries)
-    assert box_count > 0
-    assert mesh_count > 0
-    joints = root.findall("./joint")
-    assert len(joints) == len(entries)
-    for index, (link, joint) in enumerate(zip(links[1:], joints, strict=True)):
-        expected_name = static_aggregate_member_link_name(index)
-        parent = joint.find("./parent")
-        child = joint.find("./child")
-        assert parent is not None
-        assert child is not None
-        assert link.get("name") == expected_name
-        assert parent.get("link") == STATIC_COLLIDABLE_AGGREGATE_BASE_LINK
-        assert child.get("link") == expected_name
-    assert locators[entries[0].semantic_id] == static_aggregate_member_locator(0)
-    assert locators[entries[-1].semantic_id] == static_aggregate_member_locator(
-        len(entries) - 1
-    )
+    aggregate_stage = Usd.Stage.Open(str(path))
+    assert aggregate_stage is not None
+    aggregate = aggregate_stage.GetPrimAtPath(STATIC_COLLIDABLE_AGGREGATE_PRIM_PATH)
+    assert aggregate.HasAPI(UsdPhysics.RigidBodyAPI)
+    children = tuple(aggregate.GetChildren())
+    assert len(children) == len(entries)
+    assert all(child.GetTypeName() == "Xform" for child in children)
+    assert all(child.GetMetadata("references") for child in children)
+    assert not any(prim.IsA(UsdPhysics.Joint) for prim in aggregate_stage.Traverse())
 
 
-def test_static_aggregate_disables_runtime_mesh_recomposition() -> None:
-    source = Path("/tmp/static-aggregate.urdf")
+def test_static_aggregate_loads_as_one_fixed_usd_entity() -> None:
+    source = Path("/tmp/static-aggregate.usda")
     captured: dict[str, object] = {}
 
     class Morphs:
-        def URDF(self, **kwargs: object) -> object:
+        def USD(self, **kwargs: object) -> object:
             captured.update(kwargs)
             return kwargs
 
@@ -533,10 +481,10 @@ def test_static_aggregate_disables_runtime_mesh_recomposition() -> None:
     )
 
     assert cast(dict[str, object], morph)["file"] == str(source)
+    assert captured["prim_path"] == STATIC_COLLIDABLE_AGGREGATE_PRIM_PATH
     assert captured["fixed"] is True
     assert captured["collision"] is True
     assert captured["visualization"] is True
-    assert captured["merge_fixed_links"] is False
     assert captured["convexify"] is False
     assert captured["watertighten"] == 0
 

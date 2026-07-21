@@ -19,7 +19,8 @@ from robot_cleaner.scene.model.residential.environment import (
 )
 from robot_cleaner.simulation.genesis.geometry.static_aggregate import (
     STATIC_COLLIDABLE_AGGREGATE_NAME,
-    write_static_collidable_aggregate_urdf,
+    STATIC_COLLIDABLE_AGGREGATE_PRIM_PATH,
+    write_static_collidable_aggregate_usd,
 )
 from robot_cleaner.simulation.genesis.geometry.terrain_proxy import (
     write_ci_heightfield_mesh,
@@ -119,21 +120,15 @@ def _runtime_texture_surface(gs: Any, texture_path: Path) -> Any:
 def _static_aggregate_morph(
     gs: Any, aggregate_path: Path, *, visualization: bool = True
 ) -> Any:
-    """Keep one authored collision geometry per aggregate sidecar root."""
-    return gs.morphs.URDF(
+    """Load static collision shapes without per-semantic solver topology."""
+    return gs.morphs.USD(
         file=str(aggregate_path),
+        prim_path=STATIC_COLLIDABLE_AGGREGATE_PRIM_PATH,
         fixed=True,
-        # Each semantic member keeps one fixed link and independently sampled
-        # collision geometry. Genesis 1.2.2 otherwise consolidates the merged
-        # link's hundreds of collisions into one runtime geometry, destroying
-        # per-semantic ownership and the collision-resolution contract.
-        merge_fixed_links=False,
         visualization=visualization,
         collision=True,
-        # Genesis otherwise convex-decomposes non-convex URDF meshes into an
-        # implementation-dependent number of geometries, destroying the
-        # one-root/one-locator contract. These low-resolution source meshes
-        # already carry the collision representation accepted by the compiler.
+        # These low-resolution source meshes already carry the collision
+        # representation accepted by the compiler.
         convexify=False,
         watertighten=0,
     )
@@ -422,7 +417,7 @@ def build_usd_fixture_scene(
             )
         )
         if aggregate_entries:
-            aggregate_path, aggregate_locators = write_static_collidable_aggregate_urdf(
+            aggregate_path = write_static_collidable_aggregate_usd(
                 stage,
                 aggregate_entries,
                 runtime_meshes=runtime_meshes,
@@ -449,7 +444,7 @@ def build_usd_fixture_scene(
             for entry in aggregate_entries:
                 if runtime_entities is not None:
                     runtime_entities[entry.semantic_id] = aggregate_entity
-                mapping[entry.semantic_id] = aggregate_locators[entry.semantic_id]
+                mapping[entry.semantic_id] = static_aggregate_name
         visual_batches = (
             add_static_visual_batches(
                 gs,
