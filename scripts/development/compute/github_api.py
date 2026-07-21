@@ -51,6 +51,17 @@ class GitHubRateLimit:
         return 5.0
 
 
+@dataclass(frozen=True)
+class GitHubRunner:
+    """Repository runner facts used by the Salad lifecycle controller."""
+
+    runner_id: int
+    name: str
+    status: str
+    busy: bool
+    labels: tuple[str, ...]
+
+
 class GitHubApiError(RuntimeError):
     """Stable controller fault without credential-bearing request details."""
 
@@ -125,6 +136,57 @@ class GitHubClient:
             ),
         )
         return tuple(cast(list[dict[str, object]], payload["jobs"]))
+
+    def repository_runners(self) -> tuple[GitHubRunner, ...]:
+        """List every repository runner; lifecycle decisions must not truncate."""
+        runners: list[GitHubRunner] = []
+        page = 1
+        while True:
+            payload = cast(
+                dict[str, object],
+                self._get_json(
+                    f"/repos/{self.repository}/actions/runners?per_page=100&page={page}"
+                ),
+            )
+            raw = cast(list[dict[str, object]], payload.get("runners", []))
+            runners.extend(_runner(item) for item in raw)
+            if len(raw) < 100:
+                return tuple(runners)
+            page += 1
+
+    def delete_repository_runner(self, runner_id: int) -> None:
+        """Delete one stale offline ephemeral registration by exact identifier."""
+        self._request_json(
+            "DELETE",
+            f"/repos/{self.repository}/actions/runners/{runner_id}",
+            None,
+            conditional=False,
+        )
+
+    def active_jobs_for_label(self, label: str) -> tuple[dict[str, object], ...]:
+        """Find queued/running jobs targeting a slot before removing capacity."""
+        matches: list[dict[str, object]] = []
+        for status in ("queued", "in_progress"):
+            query = urlencode({"status": status, "per_page": 100})
+            payload = cast(
+                dict[str, object],
+                self._get_json(f"/repos/{self.repository}/actions/runs?{query}"),
+            )
+            for run in cast(list[dict[str, object]], payload.get("workflow_runs", [])):
+                run_id = run.get("id")
+                if not isinstance(run_id, int):
+                    continue
+                for job in self.workflow_jobs(run_id):
+                    labels = job.get("labels", [])
+                    job_status = str(job.get("status", "")).casefold()
+                    if (
+                        isinstance(labels, list)
+                        and label in labels
+                        and job_status
+                        in {"queued", "in_progress", "waiting", "pending"}
+                    ):
+                        matches.append(job)
+        return tuple(matches)
 
     def open_issues(self, label: str) -> tuple[dict[str, object], ...]:
         """Find currently open CI-health incidents."""
@@ -300,3 +362,18 @@ class GitHubClient:
 
 def _optional_int(value: str | None) -> int | None:
     return int(value) if value and value.isdigit() else None
+
+
+def _runner(payload: dict[str, object]) -> GitHubRunner:
+    labels = payload.get("labels", [])
+    return GitHubRunner(
+        runner_id=int(payload["id"]),
+        name=str(payload["name"]),
+        status=str(payload.get("status", "offline")),
+        busy=bool(payload.get("busy", False)),
+        labels=tuple(
+            str(item["name"])
+            for item in labels
+            if isinstance(item, dict) and isinstance(item.get("name"), str)
+        ),
+    )
