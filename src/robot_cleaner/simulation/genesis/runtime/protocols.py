@@ -137,6 +137,14 @@ class _OptionsNamespace(Protocol):
         upper_bound: tuple[float, float, float],
     ) -> object: ...
 
+    def RigidOptions(
+        self,
+        *,
+        enable_collision: bool,
+        enable_self_collision: bool,
+        integrator: object | None = None,
+    ) -> object: ...
+
 
 class _MorphsNamespace(Protocol):
     def Plane(self) -> object: ...

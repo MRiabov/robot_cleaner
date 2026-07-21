@@ -1,0 +1,201 @@
+"""Materialize the Genesis scene owned by the runtime adapter."""
+
+from dataclasses import dataclass
+
+from robot_cleaner.simulation.genesis.robot.cleaning.runtime import add_runtime_brush
+from robot_cleaner.simulation.genesis.runtime.assets import robot_description_path
+from robot_cleaner.simulation.genesis.runtime.lifecycle import (
+    build_genesis_scene,
+    create_genesis_scene,
+)
+from robot_cleaner.simulation.genesis.runtime.protocols import (
+    GenesisCameraProtocol,
+    GenesisEntityProtocol,
+    GenesisSceneProtocol,
+    _CameraProtocol,
+    _GenesisModule,
+)
+from robot_cleaner.simulation.genesis.runtime.types import GenesisStaticUrdfAsset
+from robot_cleaner.simulation.robot.brush import BrushCapabilityMode, BrushParameters
+
+
+@dataclass(frozen=True)
+class GenesisPrebuiltAssembly:
+    """One already-built scene transferred into the runtime adapter."""
+
+    scene: GenesisSceneProtocol
+    ground: GenesisEntityProtocol
+    robot: GenesisEntityProtocol
+    time_step_s: float
+    solver_substeps: int
+    reset_settle_time_s: float
+
+
+@dataclass(frozen=True)
+class GenesisRuntimeSceneConfig:
+    """Immutable inputs required to materialize one owned runtime scene."""
+
+    time_step_s: float
+    solver_substeps: int
+    static_urdf_assets: tuple[GenesisStaticUrdfAsset, ...]
+    camera_resolution: tuple[int, int] | None
+    brush_capability_mode: BrushCapabilityMode
+    brush_parameters: BrushParameters
+    include_r4_contact_fixture: bool
+    render_review_frames: bool
+    show_viewer: bool
+    manual_viewer_controls: bool
+
+
+@dataclass(frozen=True)
+class GenesisBuiltRuntimeScene:
+    """Entities and cameras returned after the owned scene is built."""
+
+    scene: GenesisSceneProtocol
+    ground: GenesisEntityProtocol
+    robot: GenesisEntityProtocol
+    brush_entity: object | None
+    camera: GenesisCameraProtocol | None
+    review_cameras: dict[str, _CameraProtocol]
+
+
+def build_runtime_scene(
+    genesis: _GenesisModule, config: GenesisRuntimeSceneConfig
+) -> GenesisBuiltRuntimeScene:
+    """Build one complete runtime scene without binding command behavior."""
+    scene = create_genesis_scene(
+        genesis,
+        sim_options=genesis.options.SimOptions(
+            dt=config.time_step_s,
+            substeps=config.solver_substeps,
+            gravity=(0.0, 0.0, -9.81),
+        ),
+        rigid_options=genesis.options.RigidOptions(
+            enable_collision=True,
+            enable_self_collision=False,
+            **(
+                {}
+                if config.brush_capability_mode is BrushCapabilityMode.SOFT_CONTACT
+                else {"integrator": genesis.integrator.implicitfast}
+            ),
+        ),
+        pbd_options=(
+            genesis.options.PBDOptions(
+                dt=config.time_step_s / config.solver_substeps,
+                gravity=(0.0, 0.0, -9.81),
+                particle_size=config.brush_parameters.particle_size_m,
+                max_stretch_solver_iterations=config.brush_parameters.stretch_iterations,
+                max_bending_solver_iterations=config.brush_parameters.bending_iterations,
+                max_volume_solver_iterations=config.brush_parameters.volume_iterations,
+                lower_bound=(-20.0, -20.0, 0.0),
+                upper_bound=(20.0, 20.0, 12.0),
+            )
+            if config.brush_capability_mode is BrushCapabilityMode.SOFT_CONTACT
+            else None
+        ),
+        vis_options=genesis.options.VisOptions(
+            background_color=(0.82, 0.88, 0.94),
+            ambient_light=(0.60, 0.60, 0.60),
+            shadow=False,
+            plane_reflection=False,
+        ),
+        viewer_options=(
+            genesis.options.ViewerOptions(
+                enable_help_text=False,
+                enable_default_keybinds=False,
+            )
+            if config.manual_viewer_controls
+            else None
+        ),
+        show_viewer=config.show_viewer,
+    )
+    ground = scene.add_entity(
+        genesis.morphs.Box(
+            pos=(0.0, 0.0, -0.01),
+            size=(20.0, 20.0, 0.02),
+            fixed=True,
+            collision=True,
+        ),
+        surface=genesis.surfaces.Rough(color=(0.34, 0.40, 0.47)),
+        name="ground",
+    )
+    for asset in config.static_urdf_assets:
+        scene.add_entity(
+            genesis.morphs.URDF(
+                file=str(asset.path),
+                pos=asset.position_m,
+                fixed=True,
+                merge_fixed_links=True,
+                collision=asset.collision,
+            ),
+            material=None if asset.collision else genesis.materials.Kinematic(),
+            name=asset.name,
+        )
+    robot = scene.add_entity(
+        genesis.morphs.URDF(
+            file=str(robot_description_path()),
+            pos=(0.0, 0.0, 0.155),
+            fixed=False,
+            merge_fixed_links=False,
+        ),
+        name="p0_robot",
+    )
+    brush_entity = (
+        add_runtime_brush(
+            genesis,
+            scene,
+            config.brush_parameters,
+            include_contact_fixture=config.include_r4_contact_fixture,
+        )
+        if config.brush_capability_mode is BrushCapabilityMode.SOFT_CONTACT
+        else None
+    )
+    camera = _add_shared_camera(scene, config.camera_resolution)
+    review_cameras = _add_review_cameras(scene) if config.render_review_frames else {}
+    build_genesis_scene(scene)
+    return GenesisBuiltRuntimeScene(
+        scene=scene,
+        ground=ground,
+        robot=robot,
+        brush_entity=brush_entity,
+        camera=camera,
+        review_cameras=review_cameras,
+    )
+
+
+def _add_shared_camera(
+    scene: GenesisSceneProtocol,
+    resolution: tuple[int, int] | None,
+) -> GenesisCameraProtocol | None:
+    if resolution is None:
+        return None
+    return scene.add_camera(
+        res=resolution,
+        pos=(3.2, -3.2, 2.4),
+        lookat=(0.0, 0.0, 1.0),
+        up=(0.0, 0.0, 1.0),
+        fov=42.0,
+        GUI=False,
+    )
+
+
+def _add_review_cameras(
+    scene: GenesisSceneProtocol,
+) -> dict[str, _CameraProtocol]:
+    camera_specs = {
+        "overview": ((3.0, -4.0, 2.4), (0.3, 0.0, 0.9), 38.0),
+        "mast_base": ((2.0, -2.2, 1.2), (0.2, 0.0, 0.45), 36.0),
+        "full_reach": ((8.0, -10.0, 6.5), (1.0, 0.0, 3.2), 50.0),
+        "contact": ((-0.2, -1.25, 2.08), (-0.03, 0.0, 1.96), 34.0),
+    }
+    return {
+        name: scene.add_camera(
+            res=(960, 720),
+            pos=position,
+            lookat=lookat,
+            up=(0.0, 0.0, 1.0),
+            fov=fov,
+            GUI=False,
+        )
+        for name, (position, lookat, fov) in camera_specs.items()
+    }
