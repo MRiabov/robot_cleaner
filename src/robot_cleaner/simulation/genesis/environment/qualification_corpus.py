@@ -11,7 +11,8 @@ from resource import RUSAGE_SELF, getrusage
 from time import perf_counter
 from typing import cast
 
-from robot_cleaner.domain.m8_final import (
+from robot_cleaner.evaluation.data.synthesis_corpus import scene_manifest_digest
+from robot_cleaner.evaluation.evidence.environment_qualification import (
     M8ExecutionStage,
     M8ExecutionStatus,
     M8PerformanceBudget,
@@ -21,14 +22,13 @@ from robot_cleaner.domain.m8_final import (
     M8SceneExecutionResult,
     canonical_digest,
 )
-from robot_cleaner.domain.procedural_environment import ResidentialSceneSpec
-from robot_cleaner.domain.scene_geometry import TriangleMeshGeometry
-from robot_cleaner.domain.synthesis_corpus import scene_manifest_digest
-from robot_cleaner.simulation.environment.corpus_analysis import audit_task_oracle
-from robot_cleaner.simulation.environment.corpus_execution import M8StageFailure
-from robot_cleaner.simulation.environment.residential_texture_catalog import (
+from robot_cleaner.scene.model.geometry import TriangleMeshGeometry
+from robot_cleaner.scene.model.residential.environment import ResidentialSceneSpec
+from robot_cleaner.simulation.environment.residential.textures import (
     PreparedResidentialTextureCatalog,
 )
+from robot_cleaner.simulation.evaluation.corpus_analysis import audit_task_oracle
+from robot_cleaner.simulation.evaluation.corpus_execution import M8StageFailure
 from robot_cleaner.simulation.genesis.environment.loading import (
     bind_loaded_residential_runtime,
     load_registered_residential_bundle,

@@ -110,7 +110,7 @@ any downstream DQA gate is accepted.
 
 ```bash
 just check
-PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/genesis/test_corpus_capture.py -q --timeout=180
+PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/genesis/environment/test_corpus_capture.py -q --timeout=180
 just capture-m8-genesis-corpus 2 2 /tmp/robot-cleaner-m8-synthesis-1000-discriminated /tmp/robot-cleaner-m8-capture
 ```
 

@@ -9,14 +9,14 @@ import numpy as np
 from PIL import Image
 from pydantic import BaseModel, ConfigDict
 
-from robot_cleaner.simulation.elastic_mast import (
-    ElasticMastLoadCase,
-    ElasticMastParameters,
-)
 from robot_cleaner.simulation.genesis.robot.manipulation.elastic_evaluation import (
     ElasticMastEvaluation,
     GenesisElasticMastEvaluator,
     validate_load,
+)
+from robot_cleaner.simulation.robot.elastic_mast import (
+    ElasticMastLoadCase,
+    ElasticMastParameters,
 )
 
 

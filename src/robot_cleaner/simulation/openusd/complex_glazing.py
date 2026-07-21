@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from robot_cleaner.domain.procedural_environment import ResidentialSceneSpec
+from robot_cleaner.scene.model.residential.environment import ResidentialSceneSpec
 from robot_cleaner.simulation.openusd.opening_assemblies import (
     export_o3_doors_windows_stage,
 )

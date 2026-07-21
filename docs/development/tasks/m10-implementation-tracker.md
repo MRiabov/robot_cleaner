@@ -403,12 +403,12 @@ parts:
    escalation result; and
 5. `job` records success, failure, incomplete, or unevaluated job effect.
 
-The [generator](../../../scripts/generate_m10_evid1_fixture.py) writes a
+The [generator](../../../scripts/qualification/generate_probe_fixture.py) writes a
 canonical example in which a model returns the wrong target, changes the policy
 decision, is rejected by the site-boundary authorization check, and leaves the
 job incomplete. The checked-in
 [record](../../../tests/fixtures/m10/evid1-model-boundary-rejection.json) and
-[contract tests](../../../tests/general/test_policy_evidence.py) prove stable
+[contract tests](../../../tests/general/evaluation/test_policy_evidence.py) prove stable
 serialization, explicit timeout handling, strict unknown-field rejection, and
 model/oracle non-substitutability.
 
@@ -468,9 +468,9 @@ synchronized RGB and depth, camera calibration, policy-safe localization,
 separately stored spatial truth, matching stable identities, compatible frames
 and units, and an authorized development split.
 
-The [audit command](../../../scripts/audit_m10_probe_data.py),
-[contracts](../../../src/robot_cleaner/domain/m10_data_adequacy.py), and
-[tests](../../../tests/general/test_m10_data_adequacy.py) cover:
+The [audit command](../../../scripts/qualification/audit_probe_data.py),
+[contracts](../../../src/robot_cleaner/evaluation/data/probe_adequacy.py), and
+[tests](../../../tests/general/evaluation/test_probe_data_adequacy.py) cover:
 
 - exact source revision and evidence-digest matching against DQA-9 manifests;
 - accepted source maturity rather than code or fixture existence;

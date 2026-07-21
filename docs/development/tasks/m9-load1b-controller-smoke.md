@@ -80,7 +80,7 @@ warm deadline.
 
 ```bash
 just check
-uv run --locked pytest -n 0 -q tests/genesis/test_m9_residential_load_contract.py
+uv run --locked pytest -n 0 -q tests/genesis/environment/test_residential_load_contract.py
 just check-genesis-lifecycle
 just smoke-m9-residential-runtime
 ```

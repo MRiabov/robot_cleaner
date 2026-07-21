@@ -117,6 +117,15 @@ Every policy implementation preserves these invariants:
    freshness gates remain deterministic and authoritative.
 7. Missing, stale, low-confidence, or safety-relevant uncertain evidence fails
    closed according to the owning runtime contract.
+
+Policy implementation is organized by decision responsibility beneath
+`robot_cleaner.policy`; it consumes shared contracts and neutral scene/query
+interfaces but does not import runtime implementations or simulated environment
+construction. Complete use cases that coordinate policy decisions with runtime
+authority and an execution adapter live in `robot_cleaner.orchestration`.
+Consequently, simulation is one way to execute policy rather than the owner of
+the world representation or the policy workflow. See
+[decision 0014](../../decisions/0014-python-package-ownership-boundaries.md).
 8. Semantic site-boundary inference remains separate from boundary
    enforcement. Prompt compliance is not a motion constraint.
 9. Persistent job truth is reconstructed from append-only structured job

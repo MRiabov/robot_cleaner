@@ -122,7 +122,7 @@ contracts; no model is trained, prompted, evaluated, or given policy authority.
 just check
 just file-size
 just check-genesis-lifecycle
-uv run --locked pytest -q tests/general/test_residential_texture_catalog.py
+uv run --locked pytest -q tests/general/simulation/test_residential_texture_catalog.py
 just prepare-m8-residential-textures
 just render-dispatch render-m8-textured-environment artifacts/milestone-8/residential-textures
 ```

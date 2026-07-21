@@ -12,11 +12,11 @@ from typing import cast
 import numpy as np
 from PIL import Image, ImageDraw
 
-from robot_cleaner.domain.procedural_environment import (
+from robot_cleaner.scene.model.geometry import Bounds3D
+from robot_cleaner.scene.model.residential.environment import (
     ResidentialSceneSpec,
 )
-from robot_cleaner.domain.scene_geometry import Bounds3D
-from robot_cleaner.simulation.artifact_contracts import UsdStageSidecar
+from robot_cleaner.simulation.evaluation.artifact_contracts import UsdStageSidecar
 from robot_cleaner.simulation.genesis.environment.review.front_garden_access import (
     _collision_colour,
     _semantic_colours,

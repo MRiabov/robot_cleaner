@@ -9,7 +9,8 @@ from typing import Any, Protocol, TypeGuard, cast
 import numpy as np
 from PIL import Image, ImageOps
 
-from robot_cleaner.domain.procedural_environment import (
+from robot_cleaner.scene.model.geometry import world_vertices
+from robot_cleaner.scene.model.residential.environment import (
     BoxGeometry,
     GablePrismGeometry,
     InteractionRole,
@@ -18,8 +19,9 @@ from robot_cleaner.domain.procedural_environment import (
     SceneObject,
     SurfaceMaterial,
 )
-from robot_cleaner.domain.scene_geometry import world_vertices
-from robot_cleaner.simulation.environment.site.residential import SceneValidator
+from robot_cleaner.simulation.environment.residential.generation.site.validation import (
+    SceneValidator,
+)
 from robot_cleaner.simulation.genesis.environment.soiling_texture import (
     film_opacity_textures,
 )

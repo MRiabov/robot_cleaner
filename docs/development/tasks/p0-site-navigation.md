@@ -64,7 +64,7 @@ inside the configured boundary buffer.
 
 ```bash
 just check
-PYOPENGL_PLATFORM=egl uv run --locked pytest tests/rendering/test_genesis_robot_render.py -q
+PYOPENGL_PLATFORM=egl uv run --locked pytest tests/rendering/robot/test_genesis_robot_render.py -q
 PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner site-navigation-demo \
   --seed 23 --environment genesis --artifact-dir /tmp/site-navigation
 ```

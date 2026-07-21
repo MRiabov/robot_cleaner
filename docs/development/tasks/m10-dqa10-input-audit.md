@@ -144,7 +144,7 @@ terminal outcome.
 ## Required Verification
 
 ```bash
-just development-dispatch 'uv run --locked pytest -q tests/general/test_m10_data_adequacy.py'
+just development-dispatch 'uv run --locked pytest -q tests/general/evaluation/test_probe_data_adequacy.py'
 just development-dispatch 'just check'
 ```
 
@@ -155,7 +155,7 @@ mutations must exercise each failure family.
 ## Demonstration Or Evaluation Artifacts
 
 ```bash
-uv run --locked python scripts/audit_m10_probe_data.py \
+uv run --locked python scripts/qualification/audit_probe_data.py \
   --sources tests/fixtures/m10/dqa10-current-source-catalog.json \
   --program tests/fixtures/m10/dqa10-current-probe-program.json \
   --output <path> --acceptance

@@ -6,13 +6,13 @@ from typing import Any
 import numpy as np
 from PIL import Image
 
-from robot_cleaner.domain.procedural_environment import (
+from robot_cleaner.scene.model.materials import SurfaceMaterial
+from robot_cleaner.scene.model.residential.environment import (
     ResidentialSceneSpec,
     SceneObject,
     SceneObjectKind,
 )
-from robot_cleaner.domain.surface_material import SurfaceMaterial
-from robot_cleaner.simulation.environment.residential_texture_catalog import (
+from robot_cleaner.simulation.environment.residential.textures import (
     PreparedResidentialTextureCatalog,
     PreparedTextureSet,
     TextureChannel,

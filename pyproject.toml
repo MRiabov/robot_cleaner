@@ -22,7 +22,7 @@ dependencies = [
 ]
 
 [project.scripts]
-robot-cleaner = "robot_cleaner.cli:main"
+robot-cleaner = "robot_cleaner.orchestration.cli.main:main"
 
 [tool.uv]
 package = true

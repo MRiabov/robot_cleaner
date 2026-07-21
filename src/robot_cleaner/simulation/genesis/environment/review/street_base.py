@@ -13,19 +13,19 @@ from typing import Any, Protocol, cast
 import numpy as np
 from PIL import Image, ImageDraw
 
-from robot_cleaner.domain.procedural_environment import (
+from robot_cleaner.scene.model.residential.environment import (
     HeightFieldTerrain,
     InteractionRole,
     ResidentialSceneSpec,
     SceneObject,
 )
-from robot_cleaner.simulation.environment.site.residential import (
-    ResidentialSceneGenerator,
-)
-from robot_cleaner.simulation.environment.site.residential.access_plan import (
+from robot_cleaner.simulation.environment.residential.generation.site.access_plan import (
     compile_residential_access_plan,
 )
-from robot_cleaner.simulation.environment.site.residential.vegetation import (
+from robot_cleaner.simulation.environment.residential.generation.site.generation import (
+    ResidentialSceneGenerator,
+)
+from robot_cleaner.simulation.environment.residential.generation.site.vegetation import (
     tree_assembly_id,
     tree_assembly_lifts,
 )

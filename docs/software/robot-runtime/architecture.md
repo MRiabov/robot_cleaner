@@ -60,6 +60,15 @@ The software-only reference target is end-to-end autonomous operation inside a v
 
 These responsibilities remain separate Python modules with typed observation, proposal, command, result, and fault contracts. The policy runner and Genesis environment are logically decoupled, but they do not communicate through a network or microservice boundary in the MVP.
 
+Runtime implementation is organized beneath `robot_cleaner.runtime`: command
+authority and state transitions live in `runtime.control`, deterministic gates
+live in `runtime.safety`, hardware/executor-facing protocols live in
+`runtime.ports`, and structured runtime logging lives in `runtime.telemetry`.
+Runtime depends on shared `contracts` and narrowly required neutral `scene`
+interfaces; it does not import policy, simulated environment construction,
+orchestration, or Genesis. Simulation and a future physical deployment both
+implement the same runtime ports. See [decision 0014](../../decisions/0014-python-package-ownership-boundaries.md).
+
 Separately deployed GPU inference workers are outside the monolith. During software-only validation, firmware, devices, sensors, and actuators are represented by Python contracts and simulator adapters rather than Raspberry Pi or MCU deployments. Future physical MCU firmware is outside the monolith and may use the language best supported by the selected hardware. Native C/C++ robotics libraries may be consumed through Python bindings without changing the Python application boundary.
 
 Python remains the default application language until profiling, hardware support, safety requirements, or deployment constraints provide a concrete reason to move a bounded component to another language.

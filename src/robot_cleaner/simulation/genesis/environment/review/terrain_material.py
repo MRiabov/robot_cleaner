@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from robot_cleaner.domain.procedural_environment import ResidentialSceneSpec
-from robot_cleaner.domain.surface_material import SurfaceMaterial
+from robot_cleaner.scene.model.materials import SurfaceMaterial
+from robot_cleaner.scene.model.residential.environment import ResidentialSceneSpec
 
 _MATERIAL_COLOURS: dict[SurfaceMaterial, tuple[int, int, int]] = {
     SurfaceMaterial.GRASS: (53, 106, 43),

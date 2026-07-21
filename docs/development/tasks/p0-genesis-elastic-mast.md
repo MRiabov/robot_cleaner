@@ -187,7 +187,7 @@ measures `0.097455 m` combined head displacement against the independent
 The direct evidence command is:
 
 ```bash
-PYTHONPATH=src .venv/bin/python scripts/evaluate_genesis_elastic_mast.py \
+PYTHONPATH=src .venv/bin/python scripts/robot/evaluate_genesis_elastic_mast.py \
   --output-dir /tmp/m3-r3e-elastic-mast
 ```
 

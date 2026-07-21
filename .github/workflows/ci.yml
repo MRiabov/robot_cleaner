@@ -37,7 +37,7 @@ jobs:
           fetch-depth: 0
 
       - name: Enforce Genesis lifecycle and test-tier boundaries
-        run: python3 scripts/check_genesis_lifecycle.py
+        run: python3 scripts/development/check_genesis_lifecycle.py
 
       - id: plan
         name: Detect affected tiers and worker-image inputs
@@ -76,8 +76,8 @@ jobs:
             esac
             case "$path" in
               tests/general/*.py | \
-              scripts/developer_compute/salad_api.py | \
-              scripts/developer_compute/salad_session.py)
+              scripts/development/compute/salad_api.py | \
+              scripts/development/compute/salad_session.py)
                 ;;
               *.py | Justfile | pyproject.toml | uv.lock)
                 genesis=true
@@ -99,13 +99,13 @@ jobs:
               deploy/developer-compute-salad/cloudbuild.publish.yaml | \
               deploy/developer-compute-salad/image-inputs.txt | \
               deploy/developer-compute-salad/start-worker | \
-              scripts/source_safety.py | \
-              scripts/developer_compute/command_policy.py | \
-              scripts/developer_compute/contracts.py | \
-              scripts/developer_compute/salad_contracts.py | \
-              scripts/developer_compute/salad_source.py | \
-              scripts/developer_compute/salad_worker.py | \
-              scripts/developer_compute/salad_worker_server.py)
+              scripts/development/source_safety.py | \
+              scripts/development/compute/command_policy.py | \
+              scripts/development/compute/contracts.py | \
+              scripts/development/compute/salad_contracts.py | \
+              scripts/development/compute/salad_source.py | \
+              scripts/development/compute/salad_worker.py | \
+              scripts/development/compute/salad_worker_server.py)
                 worker_image=true
                 ;;
             esac
@@ -277,11 +277,11 @@ jobs:
 
       - name: Restore monthly accounting ledger
         if: steps.current.outputs.value == 'true'
-        run: uv run --no-sync python -m scripts.developer_compute.salad_state pull
+        run: uv run --no-sync python -m scripts.development.compute.salad_state pull
 
       - name: Reuse or replace authenticated Salad workers
         if: steps.current.outputs.value == 'true'
-        run: uv run --no-sync python -m scripts.developer_compute.salad_session rollout-image
+        run: uv run --no-sync python -m scripts.development.compute.salad_session rollout-image
 
       - name: Remove lifecycle credentials
         if: always()
@@ -336,13 +336,13 @@ jobs:
           printf '%s' "$SALAD_API_KEY" > "$SALAD_CREDENTIAL_PATH"
 
       - name: Restore monthly accounting ledger
-        run: uv run --no-sync python -m scripts.developer_compute.salad_state pull
+        run: uv run --no-sync python -m scripts.development.compute.salad_state pull
 
       - id: quality
         name: Run static quality on Salad
         continue-on-error: true
         run: >-
-          uv run --no-sync python -m scripts.developer_compute.salad_ci
+          uv run --no-sync python -m scripts.development.compute.salad_ci
           quality --origin "$CI_ORIGIN"
 
       - id: general
@@ -355,7 +355,7 @@ jobs:
           arguments=(general --origin "$CI_ORIGIN")
           [[ "$FULL" == "true" ]] && arguments+=(--full --shard-count 4)
           [[ "$FORCE_FAILURE" == "true" ]] && arguments+=(--force-failure)
-          uv run --no-sync python -m scripts.developer_compute.salad_ci "${arguments[@]}"
+          uv run --no-sync python -m scripts.development.compute.salad_ci "${arguments[@]}"
 
       - id: genesis
         name: Run sequential Genesis tests on Salad
@@ -368,15 +368,15 @@ jobs:
         run: |
           arguments=(genesis --origin "$CI_ORIGIN")
           [[ "$FULL" == "true" ]] && arguments+=(--full)
-          uv run --no-sync python -m scripts.developer_compute.salad_ci "${arguments[@]}"
+          uv run --no-sync python -m scripts.development.compute.salad_ci "${arguments[@]}"
 
       - name: Build authoritative tier results
         if: always() && inputs.authoritative_full
         run: |
-          uv run --no-sync python -m scripts.developer_compute.tier_result \
+          uv run --no-sync python -m scripts.development.compute.tier_result \
             --tier general --junit artifacts/ci/general-*-junit.xml \
             --output artifacts/ci/general-tier-result.json
-          uv run --no-sync python -m scripts.developer_compute.tier_result \
+          uv run --no-sync python -m scripts.development.compute.tier_result \
             --tier genesis --junit artifacts/ci/genesis-junit.xml \
             --output artifacts/ci/genesis-tier-result.json
 

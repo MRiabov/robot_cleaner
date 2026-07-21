@@ -9,19 +9,22 @@ from typing import Protocol, cast
 
 import numpy as np
 
-from robot_cleaner.domain.policy_observation import CameraCalibration
-from robot_cleaner.domain.procedural_environment import ResidentialSceneSpec
-from robot_cleaner.domain.robot_sensor_rig import (
+from robot_cleaner.contracts.control.policy_observation import CameraCalibration
+from robot_cleaner.evaluation.data.robot_sensor_rig import (
     CameraRole,
     RobotMountedCameraSpec,
     RobotMountedSensorCaptureManifest,
     RobotMountedSensorRig,
 )
-from robot_cleaner.simulation.artifact_contracts import (
+from robot_cleaner.scene.model.residential.environment import ResidentialSceneSpec
+from robot_cleaner.simulation.environment.factory import EnvironmentFactoryRequest
+from robot_cleaner.simulation.environment.residential.source import (
+    load_residential_registration_manifest,
+)
+from robot_cleaner.simulation.evaluation.artifact_contracts import (
     UsdStageSidecar,
     canonical_json_sha256,
 )
-from robot_cleaner.simulation.factory import EnvironmentFactoryRequest
 from robot_cleaner.simulation.genesis.environment.residential_preview import (
     _add_robot,
     _default_candidate,
@@ -42,9 +45,6 @@ from robot_cleaner.simulation.genesis.runtime.adapter import (
 from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
 from robot_cleaner.simulation.openusd.street_base import (
     O1_TERRAIN_BOUND_SURFACE_IDS,
-)
-from robot_cleaner.simulation.residential_source import (
-    load_residential_registration_manifest,
 )
 
 M9_SENSOR_RIG_REVISION = "m9-sensor-rig-development-v1"

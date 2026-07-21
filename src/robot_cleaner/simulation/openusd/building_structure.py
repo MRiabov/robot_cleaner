@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from robot_cleaner.domain.procedural_environment import (
+from robot_cleaner.scene.model.geometry import Bounds3D
+from robot_cleaner.scene.model.residential.environment import (
     ResidentialSceneSpec,
     SceneObject,
     SceneObjectKind,
 )
-from robot_cleaner.domain.scene_geometry import Bounds3D
-from robot_cleaner.simulation.environment.architecture.residential.interior_background import (
+from robot_cleaner.simulation.environment.residential.generation.architecture.interior_background import (
     validate_interior_background,
 )
 from robot_cleaner.simulation.openusd.stage import (

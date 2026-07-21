@@ -1,0 +1,176 @@
+"""Deterministic lot, settlement, street, and neighbourhood topology sampling."""
+
+from __future__ import annotations
+
+from enum import StrEnum
+from random import Random
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from robot_cleaner.contracts.jobs.navigation import Point2D, Polygon2D
+
+
+class SettlementFamily(StrEnum):
+    """Supported residential topology families, independent from reference portfolios."""
+
+    TERRACE = "TERRACE"
+    SEMI_DETACHED = "SEMI_DETACHED"
+    DETACHED = "DETACHED"
+    BUNGALOW = "BUNGALOW"
+
+
+class StreetContextVariant(StrEnum):
+    """Bounded mostly-fixed O9 neighbourhood arrangements from Irish references."""
+
+    DUBLIN_CLOSE = "DUBLIN_CLOSE"
+    DUBLIN_DISTRIBUTOR = "DUBLIN_DISTRIBUTOR"
+    DUBLIN_INNER_URBAN = "DUBLIN_INNER_URBAN"
+    DUBLIN_GREEN_EDGE = "DUBLIN_GREEN_EDGE"
+    TRALEE_ESTATE_COURT = "TRALEE_ESTATE_COURT"
+    TRALEE_GREEN_EDGE = "TRALEE_GREEN_EDGE"
+    TRALEE_BUNGALOW_ESTATE = "TRALEE_BUNGALOW_ESTATE"
+    TRALEE_TREE_AVENUE = "TRALEE_TREE_AVENUE"
+
+
+class ResidentialSiteTopology(BaseModel):
+    """One sampled site topology in site-frame metres with ownership-safe context."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    settlement_family: SettlementFamily
+    house_form: str
+    lot_width_m: float = Field(gt=0.0)
+    lot_depth_m: float = Field(gt=0.0)
+    lot_origin: Point2D
+    house_translation: Point2D
+    front_setback_m: float = Field(ge=0.0)
+    corner_condition: bool
+    road_width_m: float = Field(gt=0.0)
+    footpath_width_m: float = Field(gt=0.0)
+    verge_width_m: float = Field(ge=0.0)
+    kerb_width_m: float = Field(gt=0.0)
+    neighbour_west_offset_m: float
+    neighbour_east_offset_m: float
+    boundary_variant: str
+    drive_variant: str
+    gate_variant: str
+
+    @property
+    def active_lot(self) -> Polygon2D:
+        return _rectangle(
+            self.lot_origin.x_m,
+            self.lot_origin.y_m,
+            self.lot_origin.x_m + self.lot_width_m,
+            self.lot_origin.y_m + self.lot_depth_m,
+        )
+
+    @property
+    def stay_region(self) -> Polygon2D:
+        """Inset the complete customer lot, including side and rear access.
+
+        The former fixed 12.2 m rear cutoff predated O6 and excluded the entire
+        backyard of ordinary 19--22 m lots. It made any claimed rear route
+        leave the autonomous region by construction.
+        """
+        return _rectangle(
+            self.lot_origin.x_m + 0.6,
+            self.lot_origin.y_m + 0.6,
+            self.lot_origin.x_m + self.lot_width_m - 0.6,
+            self.lot_origin.y_m + self.lot_depth_m - 0.6,
+        )
+
+    @property
+    def no_go_regions(self) -> tuple[Polygon2D, ...]:
+        """Return public and neighbour areas that autonomy must never enter."""
+        road_limit = self.lot_origin.y_m - (
+            self.kerb_width_m + self.verge_width_m + self.footpath_width_m
+        )
+        return (
+            _rectangle(
+                self.lot_origin.x_m - 10.0,
+                road_limit - self.road_width_m,
+                self.lot_origin.x_m + self.lot_width_m + 10.0,
+                self.lot_origin.y_m,
+            ),
+            _rectangle(
+                self.lot_origin.x_m - 8.0,
+                self.lot_origin.y_m,
+                self.lot_origin.x_m,
+                self.lot_origin.y_m + self.lot_depth_m,
+            ),
+            _rectangle(
+                self.lot_origin.x_m + self.lot_width_m,
+                self.lot_origin.y_m,
+                self.lot_origin.x_m + self.lot_width_m + 8.0,
+                self.lot_origin.y_m + self.lot_depth_m,
+            ),
+        )
+
+
+def sample_residential_topology(
+    seed: int, family: SettlementFamily, house_form: str
+) -> ResidentialSiteTopology:
+    """Return a reproducible independent topology sample for one settlement family."""
+    random = Random(f"m8-site-topology:{family}:{seed}:{house_form}")
+    front_setback_m = random.choice((6.8, 7.2, 7.6, 8.0))
+    width_base = {
+        SettlementFamily.TERRACE: 14.2,
+        SettlementFamily.SEMI_DETACHED: 14.8,
+        SettlementFamily.DETACHED: 15.4,
+        SettlementFamily.BUNGALOW: 15.0,
+    }[family]
+    lot_width_m = width_base + random.choice((-0.8, -0.4, 0.0, 0.4, 0.8))
+    lot_depth_m = 19.0 + random.choice((0.0, 1.0, 2.0, 3.0))
+    lot_origin = Point2D(x_m=random.choice((-1.6, -1.2, -0.8, -0.4)), y_m=0.0)
+    return ResidentialSiteTopology(
+        settlement_family=family,
+        house_form=house_form,
+        lot_width_m=lot_width_m,
+        lot_depth_m=lot_depth_m,
+        lot_origin=lot_origin,
+        house_translation=Point2D(
+            x_m=random.choice((-0.3, -0.15, 0.0, 0.15, 0.3)),
+            y_m=front_setback_m - 7.6,
+        ),
+        front_setback_m=front_setback_m,
+        corner_condition=random.choice((False, False, True)),
+        road_width_m=random.choice((4.5, 5.0, 5.5)),
+        footpath_width_m=random.choice((1.0, 1.2, 1.5)),
+        verge_width_m=random.choice((0.0, 0.3, 0.6)),
+        kerb_width_m=random.choice((0.12, 0.18, 0.24)),
+        neighbour_west_offset_m=lot_origin.x_m - random.choice((4.8, 5.3, 5.8)),
+        neighbour_east_offset_m=lot_origin.x_m
+        + lot_width_m
+        + random.choice((4.8, 5.3, 5.8)),
+        boundary_variant=random.choice(("LOW_WALL", "HEDGE", "MIXED")),
+        drive_variant=random.choice(("SINGLE", "SHARED", "NONE")),
+        gate_variant=random.choice(("SIDE", "FRONT", "WIDE")),
+    )
+
+
+def settlement_family_for_form(house_form: str) -> SettlementFamily:
+    """Map current architectural grammar forms to topology families."""
+    if "bungalow" in house_form:
+        return SettlementFamily.BUNGALOW
+    if house_form in {
+        "terrace",
+        "end-terrace",
+        "linked-porch",
+        "linked-projection",
+        "raised-basement-terrace",
+    }:
+        return SettlementFamily.TERRACE
+    if house_form in {"semi-detached", "large-semi", "compact-semi", "paired-terrace"}:
+        return SettlementFamily.SEMI_DETACHED
+    return SettlementFamily.DETACHED
+
+
+def _rectangle(left: float, bottom: float, right: float, top: float) -> Polygon2D:
+    return Polygon2D(
+        vertices=(
+            Point2D(x_m=left, y_m=bottom),
+            Point2D(x_m=right, y_m=bottom),
+            Point2D(x_m=right, y_m=top),
+            Point2D(x_m=left, y_m=top),
+        )
+    )

@@ -11,13 +11,16 @@ from typing import Any, Protocol, cast
 import numpy as np
 from PIL import Image, ImageDraw
 
-from robot_cleaner.domain.procedural_environment import ResidentialSceneSpec
-from robot_cleaner.domain.residential_access import RobotSpawnCandidate
-from robot_cleaner.simulation.artifact_contracts import (
+from robot_cleaner.scene.model.residential.access import RobotSpawnCandidate
+from robot_cleaner.scene.model.residential.environment import ResidentialSceneSpec
+from robot_cleaner.simulation.environment.factory import canonical_model_digest
+from robot_cleaner.simulation.environment.residential.source import (
+    load_residential_registration_manifest,
+)
+from robot_cleaner.simulation.evaluation.artifact_contracts import (
     UsdStageSidecar,
     canonical_json_sha256,
 )
-from robot_cleaner.simulation.factory import canonical_model_digest
 from robot_cleaner.simulation.genesis.geometry.openusd import (
     RuntimeEntityProtocol,
     build_usd_fixture_scene,
@@ -34,9 +37,6 @@ from robot_cleaner.simulation.genesis.runtime.adapter import (
 from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
 from robot_cleaner.simulation.openusd.street_base import (
     O1_TERRAIN_BOUND_SURFACE_IDS,
-)
-from robot_cleaner.simulation.residential_source import (
-    load_residential_registration_manifest,
 )
 
 M9_RESIDENTIAL_PREVIEW_REVISION = "m9-residential-admitted-preview-v2"

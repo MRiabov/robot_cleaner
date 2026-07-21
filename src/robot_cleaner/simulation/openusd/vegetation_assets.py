@@ -18,7 +18,7 @@ import trimesh
 from PIL import Image
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from robot_cleaner.domain.procedural_environment import BoxGeometry
+from robot_cleaner.scene.model.residential.environment import BoxGeometry
 from robot_cleaner.simulation.openusd.assets import (
     PreparedRuntimeAsset,
     RuntimeAssetRequest,

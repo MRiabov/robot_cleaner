@@ -379,7 +379,7 @@ path that calls free-base or direct joint-state setters after reset.
 The executable review command is:
 
 ```bash
-uv run python scripts/evaluate_genesis_wheel_motion.py \
+uv run python scripts/robot/evaluate_genesis_wheel_motion.py \
   --output-dir /tmp/m3-r2-wheel-motion
 ```
 
@@ -502,7 +502,7 @@ The executable review command is:
 
 ```bash
 PYOPENGL_PLATFORM=egl uv run python \
-  scripts/evaluate_genesis_articulation_motion.py \
+  scripts/robot/evaluate_genesis_articulation_motion.py \
   --output-dir /tmp/m3-r3-articulation-motion
 ```
 
@@ -766,7 +766,7 @@ two raw benchmark results, and the paired benchmark manifest in one invocation:
 
 ```bash
 PYOPENGL_PLATFORM=egl uv run python \
-  scripts/demonstrate_genesis_robot_brush.py \
+  scripts/robot/demonstrate_genesis_robot_brush.py \
   --output-dir /tmp/m3-r4-brush
 ```
 
@@ -1064,13 +1064,13 @@ behavior may not be replaced by mocks):
 
 ```bash
 just check
-PYOPENGL_PLATFORM=egl uv run python scripts/render_genesis_robot.py \
+PYOPENGL_PLATFORM=egl uv run python scripts/robot/render_genesis_robot.py \
   --output /tmp/m3-r1/robot.png
 PYOPENGL_PLATFORM=egl uv run python scripts/demonstrate_genesis_robot_drive.py \
   --seed 41 --output-dir /tmp/m3-r1/drive
-PYOPENGL_PLATFORM=egl uv run python scripts/evaluate_genesis_articulation_motion.py \
+PYOPENGL_PLATFORM=egl uv run python scripts/robot/evaluate_genesis_articulation_motion.py \
   --output-dir /tmp/m3-r3-articulation-motion
-PYOPENGL_PLATFORM=egl uv run python scripts/demonstrate_genesis_robot_brush.py \
+PYOPENGL_PLATFORM=egl uv run python scripts/robot/demonstrate_genesis_robot_brush.py \
   --seed 41 --output-dir /tmp/m3-r1/brush
 ```
 

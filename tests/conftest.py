@@ -52,7 +52,7 @@ def genesis_scene_session(
         GenesisSceneSession,
         genesis_lifecycle_metrics,
     )
-    from tests.genesis.scene_catalog import genesis_scene_blueprint
+    from tests.genesis.support.scene_catalog import genesis_scene_blueprint
 
     session = GenesisSceneSession()
     catalog_root = tmp_path_factory.mktemp("genesis-scene-catalog")

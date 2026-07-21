@@ -13,14 +13,14 @@ from math import atan2, cos, degrees, radians, sqrt
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from robot_cleaner.domain.procedural_environment import (
+from robot_cleaner.scene.model.geometry import Bounds3D, Vec3
+from robot_cleaner.scene.model.residential.environment import (
     HeightFieldTerrain,
     ResidentialSceneSpec,
     SceneObject,
     SceneObjectKind,
 )
-from robot_cleaner.domain.scene_geometry import Bounds3D, Vec3
-from robot_cleaner.domain.surface_queries import SurfaceQueryEngine, SurfaceReason
+from robot_cleaner.scene.queries.surfaces import SurfaceQueryEngine, SurfaceReason
 
 O1_EVIDENCE_REVISION = "m8-o1-terrain-evidence-v1"
 # Two materialized vertical samples: the 5 mm Genesis terrain quantization plus
