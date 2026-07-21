@@ -250,6 +250,7 @@ class PoolController:
             self.salad.update_container_group(name, container=container, replicas=2)
         else:
             self._scale(slot, role, 2)
+            return
         self.salad.start_container_group(name)
 
     def _scale(self, slot: str, role: str, replicas: int) -> None:

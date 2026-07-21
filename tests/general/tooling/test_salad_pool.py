@@ -283,6 +283,16 @@ def test_prepare_retries_new_group_provider_consistency_window(
     assert ("replicas", configured.group("a", "core"), 2) in salad.events
 
 
+def test_prepare_starts_existing_compatible_group_exactly_once(tmp_path: Path) -> None:
+    pool, salad, github, configured = controller(tmp_path)
+    set_group(salad, configured, "a", "core", configured.worker_image, 0)
+    github.runners = [runner("a", "core", 0), runner("a", "core", 1)]
+
+    pool.prepare(configured.worker_image, timeout_seconds=1)
+
+    assert salad.events.count(("start", configured.group("a", "core"))) == 1
+
+
 def test_prepare_never_mutates_busy_candidate(tmp_path: Path) -> None:
     pool, salad, github, configured = controller(tmp_path)
     RouteStore(configured.state_path).activate(0, "a", "old")
