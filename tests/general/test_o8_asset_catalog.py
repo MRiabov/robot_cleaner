@@ -12,6 +12,8 @@ from robot_cleaner.simulation.environment.site.residential import (
     SceneValidator,
 )
 from robot_cleaner.simulation.openusd.imported_assets import (
+    O8_DYNAMIC_SPAWN_CLEARANCE_HEIGHT_RATIO,
+    O8_DYNAMIC_SPAWN_CLEARANCE_MINIMUM_M,
     export_o8_catalog_stage,
     export_o8_imported_assets_stage,
     load_o8_runtime_meshes,
@@ -31,6 +33,7 @@ from robot_cleaner.simulation.openusd.ordinary_asset_catalog import (
     prepare_o8_imported_asset_catalog,
     prepare_o8_local_fixture_catalog,
 )
+from robot_cleaner.simulation.openusd.stage import stage_geometry_bounds
 
 
 def test_only_m8_review_catalog_profile_is_acceptance_eligible() -> None:
@@ -133,6 +136,49 @@ def test_o8_integrated_stage_replaces_boxes_with_exact_catalog_glbs(
         assert root.GetCustomDataByKey("m8:catalog_profile") == (
             O8CatalogProfile.CI_FIXTURE.value
         )
+
+
+def test_o8_dynamic_assets_start_clear_of_support_while_static_assets_stay_grounded(
+    tmp_path: Path,
+) -> None:
+    scene = ResidentialSceneGenerator().generate(202, "rear-family-clutter")
+    stage_dir = tmp_path / "stage"
+    sidecar = export_o8_imported_assets_stage(
+        scene, stage_dir, catalog_profile=O8CatalogProfile.CI_FIXTURE
+    )
+    stage_path = stage_dir / "o8-imported-assets.usda"
+    stage = Usd.Stage.Open(str(stage_path))
+    assert stage is not None
+    bounds_by_id = stage_geometry_bounds(stage_path, sidecar)
+    objects_by_id = {item.semantic_id: item for item in scene.objects}
+
+    checked_roles: set[str] = set()
+    for entry in sidecar.entries:
+        if not entry.semantic_id.startswith("asset."):
+            continue
+        root = stage.GetPrimAtPath(entry.prim_path)
+        source_id = root.GetCustomDataByKey("m8:source_semantic_id")
+        source = objects_by_id[source_id]
+        minimum, maximum = bounds_by_id[entry.semantic_id]
+        height_m = maximum[2] - minimum[2]
+        expected_clearance_m = (
+            max(
+                O8_DYNAMIC_SPAWN_CLEARANCE_MINIMUM_M,
+                height_m * O8_DYNAMIC_SPAWN_CLEARANCE_HEIGHT_RATIO,
+            )
+            if entry.interaction_role.value == "DYNAMIC_RIGID"
+            else 0.0
+        )
+
+        assert root.GetCustomDataByKey("m8:dynamic_spawn_clearance_m") == pytest.approx(
+            expected_clearance_m
+        )
+        assert minimum[2] == pytest.approx(
+            source.geometry.world_bounds.minimum.z_m + expected_clearance_m
+        )
+        checked_roles.add(entry.interaction_role.value)
+
+    assert checked_roles >= {"DYNAMIC_RIGID", "STATIC_COLLIDABLE"}
 
 
 def test_o9_stage_layers_neighbourhood_over_o1_through_o8_assets(
