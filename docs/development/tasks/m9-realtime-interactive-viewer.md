@@ -4,6 +4,7 @@ Status: Measured optimization complete; target remains hardware-limited
 Owner: Software and simulation
 Branch: `perf/m9-realtime-interactive-viewer`
 Base: `origin/feature/m9-residential-manual-control`
+Pull request: #212
 
 ## Outcome
 
@@ -177,4 +178,4 @@ viewer scheduling boundary not already described there.
 - [ ] Structured faults and rejection reasons are used where applicable.
 - [x] Canonical documentation remains accurate.
 - [x] No unrelated refactoring or deferred P2 work is included.
-- [ ] PR description identifies validation, artifacts, deferred work, and reviewer focus.
+- [x] PR description identifies validation, artifacts, deferred work, and reviewer focus.
