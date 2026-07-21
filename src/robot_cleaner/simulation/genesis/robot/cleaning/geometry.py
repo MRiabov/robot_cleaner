@@ -2,7 +2,7 @@
 
 from math import cos, sin
 
-from robot_cleaner.simulation.brush import BrushParameters
+from robot_cleaner.simulation.robot.brush import BrushParameters
 
 
 def head_origin(elevation: float) -> tuple[float, float]:

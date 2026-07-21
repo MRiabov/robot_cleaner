@@ -56,7 +56,7 @@ jobs:
       - name: Aggregate and notify
         run: >-
           uv run --no-project --with pydantic==2.13.4
-          python -m scripts.developer_compute.main_health report
+          python -m scripts.development.compute.main_health report
           --run-id "${{ github.run_id }}"
           --overall-result "${{ needs.full-ci.result }}"
           --output "${RUNNER_TEMP}/main-health/main-health-result.json"

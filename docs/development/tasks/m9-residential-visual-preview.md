@@ -60,7 +60,7 @@ just render-dispatch render-m9-residential-preview \
   artifacts/milestone-9/residential-preview \
   "artifacts/milestone-9/environment-source/environment-registration.json artifacts/milestone-9/residential-preview"
 uv run --locked pytest -n 0 -q \
-  tests/genesis/test_m9_residential_preview_contract.py
+  tests/genesis/environment/test_residential_preview_contract.py
 just check-genesis-lifecycle
 just check
 ```

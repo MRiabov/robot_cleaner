@@ -5,9 +5,21 @@ from __future__ import annotations
 from pathlib import Path
 from typing import cast
 
-from robot_cleaner.domain.robot_sensor_rig import CameraRole, RobotMountedSensorRig
-from robot_cleaner.simulation.contracts import SimulationObservation
-from robot_cleaner.simulation.factory import (
+from robot_cleaner.evaluation.data.robot_sensor_rig import (
+    CameraRole,
+    RobotMountedSensorRig,
+)
+from robot_cleaner.simulation.bindings.sensor_sequence import (
+    ControllerCaptureAction,
+    ControllerSensorEnvironment,
+    ControllerSensorFrame,
+    ControllerSensorSequenceManifest,
+    execute_capture_action,
+    validate_runtime_alignment,
+    write_json_artifact,
+)
+from robot_cleaner.simulation.environment.contracts import SimulationObservation
+from robot_cleaner.simulation.environment.factory import (
     EnvironmentCommand,
     EnvironmentCommandResult,
 )
@@ -18,15 +30,6 @@ from robot_cleaner.simulation.genesis.environment.sensor_artifacts import (
     capture_all_camera_channels,
 )
 from robot_cleaner.simulation.genesis.geometry.openusd import RuntimeEntityProtocol
-from robot_cleaner.simulation.sensor_sequence import (
-    ControllerCaptureAction,
-    ControllerSensorEnvironment,
-    ControllerSensorFrame,
-    ControllerSensorSequenceManifest,
-    execute_capture_action,
-    validate_runtime_alignment,
-    write_json_artifact,
-)
 
 
 def capture_controller_sensor_sequence(

@@ -1,0 +1,19 @@
+"""Declarative surface boundaries shared by policy and execution routes."""
+
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from robot_cleaner.contracts.jobs.cleaning import PanePoint
+from robot_cleaner.scene.model.geometry import Transform3D, Vec3
+
+
+class PaneSurfaceBoundary(BaseModel):
+    """Exact pane outline and pose delivered to simulator-neutral cleaning policy."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    pane_id: Annotated[str, Field(min_length=1)]
+    vertices: Annotated[tuple[PanePoint, ...], Field(min_length=3)]
+    transform: Transform3D
+    outward_normal: Vec3

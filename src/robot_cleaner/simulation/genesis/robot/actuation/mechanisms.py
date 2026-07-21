@@ -5,10 +5,6 @@ from dataclasses import dataclass
 from math import ceil
 from typing import Protocol, cast
 
-from robot_cleaner.simulation.elastic_mast import (
-    ElasticMastLoadCase,
-    RuntimeElasticMastObservation,
-)
 from robot_cleaner.simulation.genesis.robot.locomotion.motion import (
     MOBILITY_HOLD_TARGETS,
     WHEEL_JOINT_NAMES,
@@ -21,6 +17,10 @@ from robot_cleaner.simulation.genesis.robot.manipulation.motion import (
     ArticulationParameters,
     AxisParameters,
     move_towards,
+)
+from robot_cleaner.simulation.robot.elastic_mast import (
+    ElasticMastLoadCase,
+    RuntimeElasticMastObservation,
 )
 
 MOBILITY_HOLD_TOLERANCES = {

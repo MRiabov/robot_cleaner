@@ -7,9 +7,9 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from robot_cleaner.domain.procedural_environment import ResidentialSceneSpec
-from robot_cleaner.domain.residential_openings import PaneSoilingClass
-from robot_cleaner.simulation.environment.site.residential.soiling import (
+from robot_cleaner.scene.model.residential.environment import ResidentialSceneSpec
+from robot_cleaner.scene.model.residential.openings import PaneSoilingClass
+from robot_cleaner.simulation.environment.residential.generation.site.soiling import (
     FILM_INSTANCE_COUNT,
 )
 

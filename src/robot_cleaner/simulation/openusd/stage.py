@@ -12,15 +12,15 @@ from typing import Mapping
 from pxr import Usd, UsdGeom
 from pydantic import BaseModel, ConfigDict, Field
 
-from robot_cleaner.domain.procedural_environment import InteractionRole
-from robot_cleaner.domain.scene_geometry import (
+from robot_cleaner.scene.model.geometry import (
     ExtrudedPolygon,
     OrientedBox,
     SceneGeometry,
     TriangleMeshGeometry,
     TriangleMeshReference,
 )
-from robot_cleaner.simulation.artifact_contracts import (
+from robot_cleaner.scene.model.residential.environment import InteractionRole
+from robot_cleaner.simulation.evaluation.artifact_contracts import (
     UsdSidecarEntry,
     UsdStageSidecar,
 )

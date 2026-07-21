@@ -11,8 +11,8 @@ from typing import Any, Protocol, cast
 import numpy as np
 from PIL import Image, ImageDraw
 
-from robot_cleaner.domain.procedural_environment import InteractionRole
-from robot_cleaner.domain.scene_geometry import Bounds3D, SceneGeometry, world_bounds
+from robot_cleaner.scene.model.geometry import Bounds3D, SceneGeometry, world_bounds
+from robot_cleaner.scene.model.residential.environment import InteractionRole
 from robot_cleaner.simulation.genesis.environment.review.contracts import (
     RuntimeReviewEvidence,
     RuntimeReviewEvidenceKind,

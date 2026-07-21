@@ -9,7 +9,10 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from robot_cleaner.domain.visual_review import ReviewCriterion, ReviewVerdict
+from robot_cleaner.evaluation.evidence.visual_review import (
+    ReviewCriterion,
+    ReviewVerdict,
+)
 
 
 class RuntimeReviewEvidenceKind(StrEnum):

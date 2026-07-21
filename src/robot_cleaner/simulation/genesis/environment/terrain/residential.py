@@ -7,7 +7,7 @@ from typing import Any, Sequence
 
 import numpy as np
 
-from robot_cleaner.domain.procedural_environment import (
+from robot_cleaner.scene.model.residential.environment import (
     BoxGeometry,
     HeightFieldTerrain,
     ResidentialTerrainProfile,

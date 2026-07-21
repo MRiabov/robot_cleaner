@@ -8,14 +8,14 @@ import numpy as np
 import trimesh
 from pxr import Usd, UsdGeom
 
-from robot_cleaner.domain.procedural_environment import (
+from robot_cleaner.scene.model.residential.environment import (
     BoxGeometry,
     InteractionRole,
     ResidentialSceneSpec,
     SceneObject,
     SceneObjectKind,
 )
-from robot_cleaner.simulation.artifact_contracts import UsdSidecarEntry
+from robot_cleaner.simulation.evaluation.artifact_contracts import UsdSidecarEntry
 from robot_cleaner.simulation.openusd.backyard_access import (
     export_o6_backyard_access_stage,
 )

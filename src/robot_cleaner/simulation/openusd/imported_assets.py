@@ -9,7 +9,7 @@ from pathlib import Path
 
 from pxr import Usd, UsdGeom
 
-from robot_cleaner.domain.procedural_environment import (
+from robot_cleaner.scene.model.residential.environment import (
     BoxGeometry,
     InteractionRole,
     ResidentialSceneSpec,

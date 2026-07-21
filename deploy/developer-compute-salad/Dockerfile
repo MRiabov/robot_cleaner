@@ -49,13 +49,13 @@ RUN UV_CACHE_DIR=/opt/uv-cache uv sync --locked --all-groups --no-install-projec
     && rm -rf /opt/uv-cache /opt/build
 
 WORKDIR /opt/worker
-COPY scripts/source_safety.py scripts/source_safety.py
-COPY scripts/developer_compute/command_policy.py scripts/developer_compute/command_policy.py
-COPY scripts/developer_compute/contracts.py scripts/developer_compute/contracts.py
-COPY scripts/developer_compute/salad_contracts.py scripts/developer_compute/salad_contracts.py
-COPY scripts/developer_compute/salad_source.py scripts/developer_compute/salad_source.py
-COPY scripts/developer_compute/salad_worker.py scripts/developer_compute/salad_worker.py
-COPY scripts/developer_compute/salad_worker_server.py scripts/developer_compute/salad_worker_server.py
+COPY scripts/development/source_safety.py scripts/development/source_safety.py
+COPY scripts/development/compute/command_policy.py scripts/development/compute/command_policy.py
+COPY scripts/development/compute/contracts.py scripts/development/compute/contracts.py
+COPY scripts/development/compute/salad_contracts.py scripts/development/compute/salad_contracts.py
+COPY scripts/development/compute/salad_source.py scripts/development/compute/salad_source.py
+COPY scripts/development/compute/salad_worker.py scripts/development/compute/salad_worker.py
+COPY scripts/development/compute/salad_worker_server.py scripts/development/compute/salad_worker_server.py
 COPY deploy/developer-compute-salad/start-worker /usr/local/bin/start-salad-worker
 
 RUN install -d -o 10001 -g 10001 /cache /work/jobs \

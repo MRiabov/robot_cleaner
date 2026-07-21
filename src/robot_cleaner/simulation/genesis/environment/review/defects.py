@@ -12,7 +12,10 @@ from typing import Any, Protocol, cast
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field
 
-from robot_cleaner.domain.visual_review import ReviewCriterion, ReviewVerdict
+from robot_cleaner.evaluation.evidence.visual_review import (
+    ReviewCriterion,
+    ReviewVerdict,
+)
 from robot_cleaner.simulation.genesis.environment.review.contracts import (
     RuntimeReviewEvidenceKind,
 )

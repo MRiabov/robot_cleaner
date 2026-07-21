@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from robot_cleaner.domain.procedural_environment import ResidentialSceneSpec
-from robot_cleaner.domain.scene_geometry import Bounds3D, Vec3
-from robot_cleaner.simulation.artifact_contracts import UsdStageSidecar
+from robot_cleaner.scene.model.geometry import Bounds3D, Vec3
+from robot_cleaner.scene.model.residential.environment import ResidentialSceneSpec
+from robot_cleaner.simulation.evaluation.artifact_contracts import UsdStageSidecar
 from robot_cleaner.simulation.genesis.environment.review.outdoor_portfolio import (
     CameraPose,
     render_outdoor_portfolio,

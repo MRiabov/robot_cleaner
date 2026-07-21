@@ -35,5 +35,5 @@ jobs:
       - name: Verify checked-in M8 qualification evidence
         run: >-
           uv run --locked pytest -n 0
-          tests/qualification/test_m8_checked_in_evidence.py
+          tests/qualification/environment/test_environment_checked_in_evidence.py
           --timeout=30

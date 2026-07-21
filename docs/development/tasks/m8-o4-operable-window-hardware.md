@@ -97,11 +97,11 @@ review evidence; it makes no model-backed policy or qualification claim.
 ```bash
 just check
 just check-genesis-lifecycle
-uv run --locked pytest -n 0 -q tests/general/test_operable_windows.py \
-  tests/general/test_decorative_window_grids.py \
-  tests/general/test_procedural_environment.py \
-  tests/general/test_window_assemblies.py tests/general/test_complex_glazing.py
-uv run --locked pytest -n 0 -q tests/genesis/test_complex_glazing_review.py
+uv run --locked pytest -n 0 -q tests/general/simulation/test_operable_windows.py \
+  tests/general/simulation/test_decorative_window_grids.py \
+  tests/general/simulation/test_procedural_environment.py \
+  tests/general/simulation/test_window_assemblies.py tests/general/simulation/test_complex_glazing.py
+uv run --locked pytest -n 0 -q tests/genesis/environment/test_complex_glazing_review.py
 ```
 
 ## Demonstration Or Evaluation Artifacts

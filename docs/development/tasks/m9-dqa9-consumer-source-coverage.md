@@ -77,8 +77,8 @@ the earliest owner. This batch does not declare current M8/M9 data adequate.
 
 ```bash
 just check
-uv run --locked pytest tests/general/test_data_adequacy.py -q
-uv run --locked python scripts/audit_downstream_data_supply.py \
+uv run --locked pytest tests/general/evaluation/test_data_adequacy.py -q
+uv run --locked python scripts/qualification/audit_downstream_data_supply.py \
   --sources <catalog.json> --output <report.json> --acceptance
 just test-general
 just ci
@@ -88,7 +88,7 @@ Completed on 2026-07-17:
 
 - `just check`
 - `just file-size`
-- `uv run --locked pytest tests/general/test_data_adequacy.py tests/general/test_environment_data_supply.py -q` (`16 passed`)
+- `uv run --locked pytest tests/general/evaluation/test_data_adequacy.py tests/general/simulation/test_environment_data_supply.py -q` (`16 passed`)
 - `just test-general` (`479 passed`)
 - `just ci` (`479` general tests and `66` Genesis/rendering CI tests passed)
 

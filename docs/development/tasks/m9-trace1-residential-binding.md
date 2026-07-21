@@ -65,9 +65,9 @@ a record.
 ```bash
 just check
 uv run --locked pytest -n 0 -q \
-  tests/general/test_raw_trace.py \
-  tests/general/test_residential_trace_binding.py \
-  tests/general/test_residential_truth_binding.py
+  tests/general/evaluation/test_raw_trace.py \
+  tests/general/simulation/test_residential_trace_binding.py \
+  tests/general/simulation/test_residential_truth_binding.py
 just file-size
 ```
 

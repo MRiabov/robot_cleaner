@@ -125,7 +125,7 @@ autonomy capability.
 
 ```bash
 just development-dispatch 'just check'
-just development-dispatch 'uv run --locked pytest -q tests/general/test_policy_evidence.py'
+just development-dispatch 'uv run --locked pytest -q tests/general/evaluation/test_policy_evidence.py'
 ```
 
 Additional verification:
@@ -136,7 +136,7 @@ Additional verification:
 
 ## Demonstration Or Evaluation Artifacts
 
-`uv run --locked python scripts/generate_m10_evid1_fixture.py --output <path>`
+`uv run --locked python scripts/qualification/generate_probe_fixture.py --output <path>`
 writes a deterministic example JSON record and prints its SHA-256 record digest.
 The checked-in expected output is
 `tests/fixtures/m10/evid1-model-boundary-rejection.json`.

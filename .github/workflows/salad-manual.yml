@@ -76,11 +76,11 @@ jobs:
         run: uv sync --locked --only-group developer-compute --no-install-project
 
       - name: Restore monthly accounting ledger
-        run: uv run --no-sync python -m scripts.developer_compute.salad_state pull
+        run: uv run --no-sync python -m scripts.development.compute.salad_state pull
 
       - name: Replace authenticated Salad workers
         run: >-
-          uv run --no-sync python -m scripts.developer_compute.salad_session
+          uv run --no-sync python -m scripts.development.compute.salad_session
           rollout-image --force
 
       - name: Submit native queue job
@@ -88,7 +88,7 @@ jobs:
         env:
           MANUAL_COMMAND: ${{ inputs.command }}
         run: >-
-          uv run --no-sync python -m scripts.development_dispatch
+          uv run --no-sync python -m scripts.development.development_dispatch
           --arguments "$MANUAL_COMMAND" --remote --local-slots 1 --provider salad
 
       - name: Dispatch four whole-seed render shards
@@ -112,7 +112,7 @@ jobs:
       - name: Validate restored render batch
         if: ${{ inputs.workload == 'dqa-render-acceptance' }}
         run: >-
-          uv run --locked python scripts/validate_dqa_render_acceptance.py
+          uv run --locked python scripts/qualification/validate_dqa_render_acceptance.py
           --root artifacts/dqa/salad-acceptance
           --output artifacts/dqa/salad-acceptance/acceptance-summary.json
 
@@ -129,23 +129,23 @@ jobs:
       - name: Record observed session state
         if: always()
         run: >-
-          uv run --no-sync python -m scripts.developer_compute.salad_session status
+          uv run --no-sync python -m scripts.development.compute.salad_session status
           >> "$GITHUB_STEP_SUMMARY"
 
       - name: Optional explicit stop
         if: ${{ always() && inputs.workload == 'command' && inputs.stop_after }}
         run: >-
-          uv run --no-sync python -m scripts.developer_compute.salad_session stop
+          uv run --no-sync python -m scripts.development.compute.salad_session stop
 
       - name: Stop workers after terminal render jobs
         if: ${{ always() && inputs.workload == 'dqa-render-acceptance' }}
-        run: uv run --no-sync python -m scripts.developer_compute.salad_session stop
+        run: uv run --no-sync python -m scripts.development.compute.salad_session stop
 
       - name: Persist monthly accounting ledger after an explicit stop
         if: >-
           ${{ always() && (inputs.workload == 'dqa-render-acceptance' ||
           inputs.stop_after) }}
-        run: uv run --no-sync python -m scripts.developer_compute.salad_state push
+        run: uv run --no-sync python -m scripts.development.compute.salad_state push
 
       - name: Remove credential files
         if: always()

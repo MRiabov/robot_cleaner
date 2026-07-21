@@ -13,8 +13,8 @@ from typing import cast
 import numpy as np
 from PIL import Image, ImageDraw
 
-from robot_cleaner.domain.procedural_environment import ResidentialSceneSpec
-from robot_cleaner.simulation.environment.residential_texture_catalog import (
+from robot_cleaner.scene.model.residential.environment import ResidentialSceneSpec
+from robot_cleaner.simulation.environment.residential.textures import (
     PreparedResidentialTextureCatalog,
     prepared_catalog_digest,
 )

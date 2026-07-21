@@ -1,0 +1,290 @@
+"""Physically separate M9 policy, training, and evaluator truth bindings."""
+
+from hashlib import sha256
+from math import sqrt
+from pathlib import Path
+
+from robot_cleaner.contracts.control.policy_observation import PolicyObservation
+from robot_cleaner.evaluation.data.robot_sensor_rig import (
+    CameraRole,
+    RobotMountedCameraCapture,
+    RobotMountedSensorCaptureManifest,
+)
+from robot_cleaner.evaluation.evidence.truth import (
+    EvaluatorTruthRecord,
+    ObservationJoinKey,
+    PolicyObservationRecord,
+    TrainingTruthRecord,
+)
+from robot_cleaner.scene.model.residential.environment import ResidentialSceneSpec
+from robot_cleaner.simulation.environment.factory import (
+    EnvironmentFactoryRequest,
+    canonical_model_digest,
+)
+from robot_cleaner.simulation.environment.residential.source import (
+    load_residential_registration_manifest,
+)
+from robot_cleaner.simulation.evaluation.artifact_contracts import UsdStageSidecar
+
+
+def observation_join_key(observation: PolicyObservation) -> ObservationJoinKey:
+    """Derive the sole authorized cross-store identity from a policy frame."""
+    return ObservationJoinKey(
+        environment_configuration_digest=(
+            observation.identity.environment_configuration_digest
+        ),
+        scene_id=observation.identity.scene_id,
+        sensor_id=observation.calibration.sensor_id,
+        sensor_frame_id=observation.calibration.sensor_frame_id,
+        sequence_id=observation.identity.sequence_id,
+        simulation_time_s=observation.identity.simulation_time_s,
+    )
+
+
+def policy_observation_record(
+    observation: PolicyObservation,
+    *,
+    policy_payload_reference: str,
+    localization_reference: str,
+) -> PolicyObservationRecord:
+    """Create the policy storage view without reading any evaluator source."""
+    return PolicyObservationRecord(
+        join_key=observation_join_key(observation),
+        policy_payload_reference=policy_payload_reference,
+        localization_reference=localization_reference,
+    )
+
+
+def residential_evaluator_truth_record(
+    registration_path: Path,
+    join_key: ObservationJoinKey,
+    resolved_spawn_candidate_id: str,
+) -> EvaluatorTruthRecord:
+    """Bind private task truth to an OBS join key without exposing it to policy."""
+    source = load_residential_registration_manifest(registration_path)
+    artifacts = source.registration.artifacts
+    scene = ResidentialSceneSpec.model_validate_json(
+        Path(artifacts.neutral_manifest.location).read_text(encoding="utf-8")
+    )
+    candidates = {
+        candidate.candidate_id for candidate in scene.access_plan.spawn_candidates
+    }
+    if resolved_spawn_candidate_id not in candidates:
+        raise ValueError("TRUTH_RESOLVED_SPAWN_UNKNOWN")
+    expected_configuration = EnvironmentFactoryRequest(
+        request_id="residential-truth-identity",
+        simulation_seed=scene.seed,
+        artifacts=artifacts,
+        revisions=source.revisions,
+        requested_spawn_candidate_id=resolved_spawn_candidate_id,
+    ).environment_configuration_digest
+    if join_key.environment_configuration_digest != expected_configuration:
+        raise ValueError("TRUTH_ENVIRONMENT_CONFIGURATION_MISMATCH")
+    expected_scene_id = f"residential:{artifacts.neutral_manifest.sha256}"
+    if join_key.scene_id != expected_scene_id:
+        raise ValueError("TRUTH_SCENE_ID_MISMATCH")
+    task_truth_reference = _artifact_fragment(
+        artifacts.neutral_manifest.artifact_id,
+        artifacts.neutral_manifest.sha256,
+        "/task_truth",
+    )
+    return EvaluatorTruthRecord(
+        join_key=join_key,
+        spawn_qualified=(
+            resolved_spawn_candidate_id
+            in source.registration.qualified_spawn_candidate_ids
+        ),
+        task_truth_reference=task_truth_reference,
+        expected_outcome_reference=_artifact_fragment(
+            artifacts.neutral_manifest.artifact_id,
+            artifacts.neutral_manifest.sha256,
+            "/task_truth/target_pane_ids",
+        ),
+        completion_denominator_id=canonical_model_digest(scene.task_truth),
+    )
+
+
+def residential_training_truth_record(
+    registration_path: Path,
+    capture_manifest_path: Path,
+    role: CameraRole,
+    join_key: ObservationJoinKey,
+) -> TrainingTruthRecord:
+    """Bind verified private raster/pose truth to an externally supplied frame key."""
+    source = load_residential_registration_manifest(registration_path)
+    artifacts = source.registration.artifacts
+    scene = ResidentialSceneSpec.model_validate_json(
+        Path(artifacts.neutral_manifest.location).read_text(encoding="utf-8")
+    )
+    try:
+        manifest = RobotMountedSensorCaptureManifest.model_validate_json(
+            capture_manifest_path.read_text(encoding="utf-8")
+        )
+    except (OSError, UnicodeError, ValueError) as error:
+        raise ValueError("TRUTH_CAPTURE_MANIFEST_INVALID") from error
+    candidate = next(
+        (
+            item
+            for item in scene.access_plan.spawn_candidates
+            if item.candidate_id == manifest.spawn_candidate_id
+        ),
+        None,
+    )
+    if candidate is None:
+        raise ValueError("TRUTH_CAPTURE_SPAWN_UNKNOWN")
+    expected_configuration = EnvironmentFactoryRequest(
+        request_id="residential-training-truth-identity",
+        simulation_seed=scene.seed,
+        artifacts=artifacts,
+        revisions=source.revisions,
+        requested_spawn_candidate_id=candidate.candidate_id,
+    ).environment_configuration_digest
+    expected_scene_id = f"residential:{artifacts.neutral_manifest.sha256}"
+    sidecar = UsdStageSidecar.model_validate_json(
+        Path(artifacts.sidecar.location).read_text(encoding="utf-8")
+    )
+    expected_identity = {
+        "environment_configuration_digest": expected_configuration,
+        "stage_inventory_digest": artifacts.canonical_stage_inventory_digest,
+        "sidecar_inventory_digest": sidecar.inventory_digest,
+        "sensor_rig_revision": source.revisions.sensor_rig_revision,
+        "robot_revision": source.revisions.robot_revision,
+        "scene_id": expected_scene_id,
+    }
+    for field, expected in expected_identity.items():
+        if getattr(manifest, field) != expected:
+            raise ValueError(f"TRUTH_CAPTURE_{field.upper()}_MISMATCH")
+    capture = _capture_for_role(manifest, role)
+    calibration = capture.calibration
+    if calibration.site_frame_id != scene.frame_id:
+        raise ValueError("TRUTH_CAPTURE_SITE_FRAME_MISMATCH")
+    expected_join = ObservationJoinKey(
+        environment_configuration_digest=expected_configuration,
+        scene_id=expected_scene_id,
+        sensor_id=calibration.sensor_id,
+        sensor_frame_id=calibration.sensor_frame_id,
+        sequence_id=manifest.sequence_id,
+        simulation_time_s=manifest.simulation_time_s,
+    )
+    if join_key != expected_join:
+        raise ValueError("TRUTH_CAPTURE_JOIN_KEY_MISMATCH")
+    _verify_semantic_artifact(
+        capture_manifest_path.parent,
+        capture,
+    )
+    translation, quaternion = _compose_site_from_sensor(
+        (
+            candidate.initial_state.position_site_m.x_m,
+            candidate.initial_state.position_site_m.y_m,
+            candidate.initial_state.position_site_m.z_m,
+        ),
+        _xyzw_to_wxyz(candidate.initial_state.quaternion_xyzw),
+        calibration.robot_from_sensor_translation_m,
+        calibration.robot_from_sensor_quaternion_wxyz,
+    )
+    return TrainingTruthRecord(
+        join_key=join_key,
+        exact_site_from_sensor_translation_m=translation,
+        exact_site_from_sensor_quaternion_wxyz=quaternion,
+        semantic_labels_reference=(
+            f"artifact:m9-training-semantic:sha256:{capture.semantic.digest}"
+        ),
+    )
+
+
+def _capture_for_role(
+    manifest: RobotMountedSensorCaptureManifest,
+    role: CameraRole,
+) -> RobotMountedCameraCapture:
+    return next(capture for capture in manifest.captures if capture.role is role)
+
+
+def _verify_semantic_artifact(
+    root: Path,
+    capture: RobotMountedCameraCapture,
+) -> None:
+    artifact = capture.semantic
+    expected_relative = f"{capture.role.value}/training-truth/semantic.npy"
+    if artifact.relative_path != expected_relative:
+        raise ValueError("TRUTH_SEMANTIC_ARTIFACT_PATH_INVALID")
+    if artifact.media_type != "application/x-npy":
+        raise ValueError("TRUTH_SEMANTIC_ARTIFACT_MEDIA_TYPE_INVALID")
+    path = (root.resolve() / artifact.relative_path).resolve()
+    try:
+        path.relative_to(root.resolve())
+    except ValueError as error:
+        raise ValueError("TRUTH_SEMANTIC_ARTIFACT_PATH_INVALID") from error
+    try:
+        digest = sha256(path.read_bytes()).hexdigest()
+    except OSError as error:
+        raise ValueError("TRUTH_SEMANTIC_ARTIFACT_UNAVAILABLE") from error
+    if digest != artifact.digest:
+        raise ValueError("TRUTH_SEMANTIC_ARTIFACT_DIGEST_MISMATCH")
+
+
+def _compose_site_from_sensor(
+    site_from_robot_translation: tuple[float, float, float],
+    site_from_robot_quaternion: tuple[float, float, float, float],
+    robot_from_sensor_translation: tuple[float, float, float],
+    robot_from_sensor_quaternion: tuple[float, float, float, float],
+) -> tuple[tuple[float, float, float], tuple[float, float, float, float]]:
+    rotated = _rotate_vector(
+        site_from_robot_quaternion,
+        robot_from_sensor_translation,
+    )
+    return (
+        tuple(
+            site_from_robot_translation[index] + rotated[index] for index in range(3)
+        ),
+        _normalize_quaternion(
+            _quaternion_product(
+                site_from_robot_quaternion,
+                robot_from_sensor_quaternion,
+            )
+        ),
+    )
+
+
+def _rotate_vector(
+    quaternion: tuple[float, float, float, float],
+    vector: tuple[float, float, float],
+) -> tuple[float, float, float]:
+    rotated = _quaternion_product(
+        _quaternion_product(quaternion, (0.0, *vector)),
+        (quaternion[0], -quaternion[1], -quaternion[2], -quaternion[3]),
+    )
+    return (rotated[1], rotated[2], rotated[3])
+
+
+def _quaternion_product(
+    left: tuple[float, float, float, float],
+    right: tuple[float, float, float, float],
+) -> tuple[float, float, float, float]:
+    lw, lx, ly, lz = left
+    rw, rx, ry, rz = right
+    return (
+        lw * rw - lx * rx - ly * ry - lz * rz,
+        lw * rx + lx * rw + ly * rz - lz * ry,
+        lw * ry - lx * rz + ly * rw + lz * rx,
+        lw * rz + lx * ry - ly * rx + lz * rw,
+    )
+
+
+def _normalize_quaternion(
+    quaternion: tuple[float, float, float, float],
+) -> tuple[float, float, float, float]:
+    norm = sqrt(sum(component * component for component in quaternion))
+    if norm == 0.0:
+        raise ValueError("TRUTH_SENSOR_QUATERNION_ZERO")
+    return tuple(component / norm for component in quaternion)
+
+
+def _xyzw_to_wxyz(
+    quaternion: tuple[float, float, float, float],
+) -> tuple[float, float, float, float]:
+    x, y, z, w = quaternion
+    return (w, x, y, z)
+
+
+def _artifact_fragment(artifact_id: str, digest: str, pointer: str) -> str:
+    return f"artifact:{artifact_id}:sha256:{digest}#{pointer}"

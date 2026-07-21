@@ -12,17 +12,17 @@ from typing import Protocol, cast
 import numpy as np
 from PIL import Image, ImageDraw
 
-from robot_cleaner.domain.procedural_environment import (
+from robot_cleaner.scene.model.materials import SurfaceMaterial
+from robot_cleaner.scene.model.residential.environment import (
     InteractionRole,
     ResidentialSceneSpec,
     SceneObject,
 )
-from robot_cleaner.domain.surface_material import SurfaceMaterial
-from robot_cleaner.simulation.environment.architecture.residential.interior_background import (
+from robot_cleaner.simulation.environment.residential.generation.architecture.interior_background import (
     INTERIOR_BACKGROUND_TAG,
     interior_background_summary,
 )
-from robot_cleaner.simulation.environment.residential_texture_catalog import (
+from robot_cleaner.simulation.environment.residential.textures import (
     PreparedResidentialTextureCatalog,
     prepared_catalog_digest,
 )

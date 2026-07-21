@@ -17,9 +17,9 @@ from pxr import Sdf, Usd, UsdGeom, UsdShade
 from pydantic import BaseModel, ConfigDict, Field
 from scipy.spatial import cKDTree
 
-from robot_cleaner.domain.procedural_environment import InteractionRole
-from robot_cleaner.domain.visual_rendering import RuntimeRenderProfile
-from robot_cleaner.simulation.artifact_contracts import (
+from robot_cleaner.evaluation.evidence.visual_rendering import RuntimeRenderProfile
+from robot_cleaner.scene.model.residential.environment import InteractionRole
+from robot_cleaner.simulation.evaluation.artifact_contracts import (
     AssetClosure,
     AssetClosureEntry,
     write_asset_closure,

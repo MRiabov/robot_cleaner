@@ -116,13 +116,13 @@ responsibility.
 
 ```bash
 just development-dispatch 'just check'
-just development-dispatch 'uv run --locked pytest -q tests/general/test_base_internal_layout_study.py'
+just development-dispatch 'uv run --locked pytest -q tests/general/tooling/test_base_internal_layout_study.py'
 ```
 
 Additional verification:
 
 - Regenerate all outputs with `uv run --locked python
-  scripts/render_base_internal_layout.py`.
+  scripts/hardware/render_base_internal_layout.py`.
 - Compile the LaTeX report twice with `pdflatex`.
 - Render every PDF page with Poppler and visually inspect it at full resolution.
 

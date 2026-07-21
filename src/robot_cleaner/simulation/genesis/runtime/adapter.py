@@ -8,32 +8,26 @@ from typing import TYPE_CHECKING, Protocol, cast
 
 import structlog
 
-from robot_cleaner.domain.cleaning import MastTargetPose
-from robot_cleaner.domain.commands import (
+from robot_cleaner.contracts.control.commands import (
     DriveVelocityCommand,
     MastPositionCommand,
     MastVelocityCommand,
     WaterSetCommand,
 )
-from robot_cleaner.domain.results import (
+from robot_cleaner.contracts.control.manual import ManualInputEvent
+from robot_cleaner.contracts.control.results import (
     ActuatorCommandResult,
     CommandResult,
     CommandResultStatus,
 )
-from robot_cleaner.runtime.manual_control import ManualInputEvent
-from robot_cleaner.simulation.brush import BrushCapabilityMode, BrushParameters
-from robot_cleaner.simulation.contracts import (
+from robot_cleaner.contracts.jobs.cleaning import MastTargetPose
+from robot_cleaner.simulation.environment.contracts import (
     ActuatorId,
     ReplayResult,
     SensorId,
     SimulationFault,
     SimulationFaultCode,
     SimulationObservation,
-)
-from robot_cleaner.simulation.elastic_mast import (
-    ElasticMastFaultCode,
-    ElasticMastLoadCase,
-    RuntimeElasticMastObservation,
 )
 from robot_cleaner.simulation.genesis.robot.cleaning.runtime import (
     GenesisRuntimeBrush,
@@ -53,6 +47,12 @@ from robot_cleaner.simulation.genesis.runtime.types import (
     GenesisSimulationClock,
     GenesisStaticUrdfAsset,
     JointBinding,
+)
+from robot_cleaner.simulation.robot.brush import BrushCapabilityMode, BrushParameters
+from robot_cleaner.simulation.robot.elastic_mast import (
+    ElasticMastFaultCode,
+    ElasticMastLoadCase,
+    RuntimeElasticMastObservation,
 )
 
 if TYPE_CHECKING:

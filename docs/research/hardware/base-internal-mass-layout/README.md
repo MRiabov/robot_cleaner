@@ -225,7 +225,7 @@ manual-handling assessment.
 Regenerate them with:
 
 ```bash
-uv run --locked python scripts/render_base_internal_layout.py
+uv run --locked python scripts/hardware/render_base_internal_layout.py
 ```
 
 ![Isometric packaging model](generated/layout-isometric.png)

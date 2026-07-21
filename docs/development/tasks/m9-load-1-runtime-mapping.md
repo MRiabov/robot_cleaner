@@ -83,8 +83,8 @@ and owns no model responsibility or policy-quality evidence.
 ```bash
 just check
 just file-size
-uv run --locked pytest tests/genesis/test_m9_load_fixture.py -q
-uv run --locked pytest -n 0 tests/genesis/test_m9_load_fixture.py \
+uv run --locked pytest tests/genesis/environment/test_residential_load_fixture.py -q
+uv run --locked pytest -n 0 tests/genesis/environment/test_residential_load_fixture.py \
   -m genesis_qualification -q
 just test-general
 just ci

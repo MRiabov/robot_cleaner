@@ -5,7 +5,7 @@ These checked-in artifacts are deterministic P0 evaluation evidence, not a produ
 Regenerate the bundle from the versioned feasibility parameters and fixed-seed scenario manifest:
 
 ```bash
-uv run --locked python scripts/render_stability_review.py
+uv run --locked python scripts/robot/render_stability_review.py
 ```
 
 The bundle contains:

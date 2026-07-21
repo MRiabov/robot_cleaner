@@ -12,8 +12,8 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
-from robot_cleaner.domain.procedural_environment import InteractionRole
-from robot_cleaner.simulation.factory import EnvironmentArtifactBundle
+from robot_cleaner.scene.model.residential.environment import InteractionRole
+from robot_cleaner.simulation.environment.factory import EnvironmentArtifactBundle
 from robot_cleaner.simulation.genesis.geometry.openusd import build_usd_fixture_scene
 from robot_cleaner.simulation.openusd.stage import (
     UsdStageSidecar,
