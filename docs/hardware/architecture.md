@@ -391,6 +391,15 @@ Possible cleaning-head sensors:
 - Motor current inference from pole/elevation load.
 - Small camera near the brush.
 
+Actual brush-pose sensing remains an open P2 hardware decision. The leading
+low-cost experiment uses one camera to observe three or four non-collinear
+near-infrared emitters on the cleaning head, while actuator feedback, direct
+contact/force sensing, and optional inertial evidence remain independent
+inputs. The [brush-pose sensing investigation](../development/tasks/p2-brush-pose-sensing-investigation.md)
+owns the candidate architecture, cost hypothesis, failure injections, and
+decision gate. It does not select a production sensor or authorize safety-
+critical motion from optical tracking alone.
+
 ## 6. Water System
 
 ### 6.1 Supply Modes
@@ -967,3 +976,8 @@ The first hardware prototype is ready for integrated software testing when:
     budget? This is the separate
     [elastic-mast task](development/tasks/p0-genesis-elastic-mast.md); the R1
     rigid visual model does not answer it.
+41. Can the proposed low-cost monocular active optical marker channel meet the
+    hazard-derived brush-pose error, latency, availability, and diagnostic
+    bounds outdoors, or must it be upgraded with global shutter, stereo,
+    structural sensing, or another independent channel? See the
+    [brush-pose sensing investigation](../development/tasks/p2-brush-pose-sensing-investigation.md).
