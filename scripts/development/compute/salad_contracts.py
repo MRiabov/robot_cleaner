@@ -41,14 +41,23 @@ class SaladObjectUpload(StrictContract):
     if_none_match: bool = False
 
 
+class SaladObjectRead(StrictContract):
+    """One predetermined object exposed through a short-lived read capability."""
+
+    object_key: str = Field(pattern=r"^[a-z0-9/_.-]+$")
+    download_url: str = Field(pattern=r"^https://")
+    media_type: str = Field(min_length=1)
+
+
 class SaladJobEnvelope(StrictContract):
     """Credential-minimized native-queue request consumed by Salad workers."""
 
-    schema_version: str = Field(default="salad-job-v1", pattern=r"^salad-job-v1$")
+    schema_version: str = Field(default="salad-job-v2", pattern=r"^salad-job-v2$")
     request: RemoteJobRequest
     source: SaladObjectDownload | None = None
     claim: SaladObjectUpload
     result: SaladObjectUpload
+    result_read: SaladObjectRead
     artifacts: SaladObjectUpload | None = None
     expires_at: datetime
 
@@ -57,6 +66,10 @@ class SaladJobEnvelope(StrictContract):
         """Restrict claims, trusted writes, and URL lifetime semantics."""
         if not self.claim.if_none_match:
             raise ValueError("SALAD_JOB_CLAIM_MUST_BE_IMMUTABLE")
+        if not self.result.if_none_match:
+            raise ValueError("SALAD_JOB_RESULT_MUST_BE_IMMUTABLE")
+        if self.result.object_key != self.result_read.object_key:
+            raise ValueError("SALAD_JOB_RESULT_CAPABILITY_MISMATCH")
         if self.request.source_dirty != (self.source is not None):
             raise ValueError("SALAD_JOB_OVERLAY_MISMATCH")
         if self.expires_at <= self.request.created_at:

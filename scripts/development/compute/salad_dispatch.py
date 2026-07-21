@@ -30,6 +30,7 @@ from scripts.development.compute.salad_contracts import (
     SaladJobEnvelope,
     SaladJobResult,
     SaladObjectDownload,
+    SaladObjectRead,
     SaladObjectUpload,
 )
 from scripts.development.compute.salad_session import (
@@ -222,11 +223,14 @@ class SaladDispatcher:
             expires_seconds,
             immutable=True,
         )
+        result_key = f"salad-results/{request.request_id}.json"
         result = self._upload_target(
-            f"salad-results/{request.request_id}.json",
+            result_key,
             "application/json",
             expires_seconds,
+            immutable=True,
         )
+        result_read = self._read_target(result_key, "application/json", expires_seconds)
         artifacts = (
             self._upload_target(
                 f"salad-artifacts/{request.request_id}.tar.gz",
@@ -254,6 +258,7 @@ class SaladDispatcher:
             ),
             claim=claim,
             result=result,
+            result_read=result_read,
             artifacts=artifacts,
             expires_at=request.created_at + timedelta(seconds=expires_seconds),
         )
@@ -281,6 +286,20 @@ class SaladDispatcher:
             ),
             media_type=media_type,
             if_none_match=immutable,
+        )
+
+    def _read_target(
+        self, relative_key: str, media_type: str, expires_seconds: int
+    ) -> SaladObjectRead:
+        key = f"{self.store.prefix}/{relative_key}"
+        return SaladObjectRead(
+            object_key=key,
+            download_url=self.presigner.generate_presigned_url(
+                "get_object",
+                Params={"Bucket": self.store.bucket, "Key": key},
+                ExpiresIn=expires_seconds,
+            ),
+            media_type=media_type,
         )
 
     def _wait(

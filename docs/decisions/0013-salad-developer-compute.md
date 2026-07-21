@@ -35,8 +35,9 @@ exact commit into a warm bare cache. The token is absent from the remote URL,
 queue request, command arguments, and repository command environment. Only
 dirty or unpushed development state uses
 a deterministic patch and safe-untracked overlay plus expiring R2 capabilities. An immutable
-claim is created before execution; redelivery after the claim is terminal
-`SALAD_WORKER_INTERRUPTED`, and command failures are returned as terminal data.
+claim is created before execution. Only its owner may execute or publish the
+immutable terminal result; redelivery joins that result without a competing
+write. Command failures are returned as terminal data.
 
 Build the private worker image in Google Cloud Build only when its locked
 environment or worker runtime changes. Ordinary commits travel in the source

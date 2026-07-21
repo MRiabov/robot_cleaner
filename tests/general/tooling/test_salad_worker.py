@@ -18,7 +18,9 @@ from scripts.development.compute.contracts import (
 )
 from scripts.development.compute.salad_contracts import (
     SaladJobEnvelope,
+    SaladJobResult,
     SaladJobStatus,
+    SaladObjectRead,
     SaladObjectUpload,
 )
 from scripts.development.compute.salad_source import source_tree_digest
@@ -114,7 +116,8 @@ def _envelope(
     return SaladJobEnvelope(
         request=request,
         claim=_upload("claim", immutable=True),
-        result=_upload("result"),
+        result=_upload("result", immutable=True),
+        result_read=_read("result"),
         artifacts=_upload("artifacts", media_type="application/gzip"),
         expires_at=created + timedelta(hours=8),
     ), source_root
@@ -128,6 +131,14 @@ def _upload(
         upload_url=f"https://objects.invalid/{name}",
         media_type=media_type,
         if_none_match=immutable,
+    )
+
+
+def _read(name: str) -> SaladObjectRead:
+    return SaladObjectRead(
+        object_key=f"developer-compute/{name}/object",
+        download_url=f"https://objects.invalid/{name}",
+        media_type="application/json",
     )
 
 
@@ -223,11 +234,26 @@ def test_salad_worker_publishes_claim_result_and_artifact(
     assert not tuple((tmp_path / "work").iterdir())
 
 
-def test_salad_worker_never_reexecutes_an_existing_claim(
+def test_salad_worker_duplicate_joins_claim_owner_without_writing_result(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     transport = _ObjectTransport({}, conflict_claim=True)
     envelope, source = _envelope(tmp_path, transport)
+    now = datetime.now(tz=UTC)
+    owner_result = SaladJobResult(
+        request_id=envelope.request.request_id,
+        status=SaladJobStatus.SUCCEEDED,
+        exit_code=0,
+        started_at=now,
+        finished_at=now,
+        salad_instance_id="claim-owner-instance",
+        salad_machine_id="claim-owner-machine",
+        cpu_model="Claim Owner CPU",
+        cpu_features=("avx2",),
+    )
+    transport.downloads[envelope.result_read.download_url] = (
+        owner_result.model_dump_json().encode()
+    )
 
     def unexpected(*_args: object, **_kwargs: object) -> object:
         raise AssertionError("duplicate claim executed")
@@ -242,9 +268,8 @@ def test_salad_worker_never_reexecutes_an_existing_claim(
         source_preparer=_source_preparer(source),
     ).execute(envelope)
 
-    assert result.status is SaladJobStatus.INTERRUPTED
-    assert result.failure_code == "SALAD_WORKER_INTERRUPTED"
-    assert "https://objects.invalid/result" in transport.uploads
+    assert result == owner_result
+    assert transport.uploads == {}
 
 
 def test_salad_worker_returns_command_failure_as_terminal_data(

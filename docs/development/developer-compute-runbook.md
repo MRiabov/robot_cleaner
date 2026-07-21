@@ -215,7 +215,7 @@ mapping.
 | `SALAD_GITHUB_SOURCE_AUTH_MISSING` | Refresh the full container configuration with a repository-read-only source token. |
 | `SALAD_GIT_FETCH_*` | Use the stable DNS/network/auth/ref suffix to repair the exact HTTPS fetch boundary; never emit raw Git stderr or place the token in a URL or argument. |
 | `SALAD_SOURCE_*` | Repair exact Git identity or the safe overlay; never bypass validation. |
-| `SALAD_WORKER_INTERRUPTED` | Terminal claimed attempt; do not retry it into green. |
+| `SALAD_CLAIM_OWNER_RESULT_TIMEOUT` | A duplicate delivery found an existing immutable claim, but its owner did not publish before the bounded join deadline. Inspect the owner attempt and provider logs; the duplicate intentionally publishes no terminal evidence. |
 | `SALAD_QUEUE_JOB_TIMEOUT` | Cancellation was requested; inspect provider state and evidence. |
 | `SALAD_MONTHLY_SPEND_STOP` | No new session until measured usage is reconciled. |
 

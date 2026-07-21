@@ -91,15 +91,7 @@ class SaladWorker:
                 sort_keys=True,
             ).encode()
             if not self._upload(envelope.claim, claim):
-                result = self._result(
-                    envelope,
-                    started,
-                    SaladJobStatus.INTERRUPTED,
-                    125,
-                    "SALAD_WORKER_INTERRUPTED",
-                )
-                self._publish_result(envelope, result)
-                return result
+                return self._join_claim_owner(envelope)
             result = self._run(envelope, source_root, command, started)
             artifact = self._publish_artifacts(envelope, source_root, directory)
             result = result.model_copy(update={"artifact": artifact})
@@ -368,6 +360,43 @@ class SaladWorker:
         self._upload_required(
             envelope.result, (result.model_dump_json(indent=2) + "\n").encode()
         )
+
+    def _join_claim_owner(self, envelope: SaladJobEnvelope) -> SaladJobResult:
+        """Return the immutable claim owner's result without competing writes."""
+        remaining_capability = max(
+            0.0, (envelope.expires_at - datetime.now(tz=UTC)).total_seconds()
+        )
+        deadline = time.monotonic() + min(
+            remaining_capability,
+            envelope.request.timeout_seconds + 1800,
+        )
+        while time.monotonic() < deadline:
+            result = self._read_claim_owner_result(envelope)
+            if result is not None:
+                return result
+            time.sleep(1.0)
+        raise RuntimeError("SALAD_CLAIM_OWNER_RESULT_TIMEOUT")
+
+    def _read_claim_owner_result(
+        self, envelope: SaladJobEnvelope
+    ) -> SaladJobResult | None:
+        request = Request(envelope.result_read.download_url, method="GET")
+        try:
+            with self.opener(request, timeout=120) as response:  # type: ignore[attr-defined]
+                payload = response.read()  # type: ignore[attr-defined]
+        except HTTPError as error:
+            if error.code == 404:
+                return None
+            raise RuntimeError("SALAD_CLAIM_OWNER_RESULT_READ_FAILED") from error
+        except URLError as error:
+            raise RuntimeError("SALAD_CLAIM_OWNER_RESULT_READ_FAILED") from error
+        try:
+            result = SaladJobResult.model_validate_json(payload)
+        except ValueError as error:
+            raise RuntimeError("SALAD_CLAIM_OWNER_RESULT_INVALID") from error
+        if result.request_id != envelope.request.request_id:
+            raise RuntimeError("SALAD_CLAIM_OWNER_RESULT_REQUEST_MISMATCH")
+        return result
 
     def _environment(self, root: Path) -> dict[str, str]:
         environment = os.environ.copy()

@@ -203,13 +203,24 @@ def test_salad_dispatch_builds_expiring_object_capabilities(tmp_path: Path) -> N
     envelope = dispatcher.build_envelope(request, None)
 
     assert envelope.claim.if_none_match is True
+    assert envelope.result.if_none_match is True
+    assert envelope.result.object_key == envelope.result_read.object_key
     assert envelope.source is None
     assert envelope.redacted_summary()["request_id"] == request.request_id
     assert all(expires == 28_800 for _, _, expires in presigner.calls)
-    claim = next(
-        params for method, params, _ in presigner.calls if params.get("IfNoneMatch")
-    )
-    assert claim["IfNoneMatch"] == "*"
+    immutable_writes = [
+        params
+        for method, params, _ in presigner.calls
+        if method == "put_object" and params.get("IfNoneMatch")
+    ]
+    assert len(immutable_writes) == 2
+    assert all(params["IfNoneMatch"] == "*" for params in immutable_writes)
+    result_reads = [
+        params
+        for method, params, _ in presigner.calls
+        if method == "get_object" and params["Key"] == envelope.result.object_key
+    ]
+    assert result_reads == [{"Bucket": "bucket", "Key": envelope.result.object_key}]
 
 
 def test_salad_dispatch_refuses_to_allocate_or_submit_without_ready_session(

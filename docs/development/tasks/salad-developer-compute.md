@@ -23,9 +23,11 @@ preserve disposable L1 caches, and return complete terminal evidence.
 - Idle capacity scales to zero after 25 minutes with no active or queued work.
 - USD 40 warns and USD 60 stops a new session; neither is expected spend.
 - One worker runs one job in a fresh source directory.
-- The first command execution creates one immutable claim. A duplicate claim is
-  terminal `SALAD_WORKER_INTERRUPTED`; command/test failures use HTTP 200 result
-  data so Salad cannot retry them into green.
+- The first command execution creates one immutable claim. Only that claim
+  owner may execute or publish the immutable terminal result. A duplicate
+  delivery joins and returns the owner's result without executing or writing
+  evidence; command/test failures use HTTP 200 result data so Salad cannot
+  retry them into green.
 - Workers receive the persistent read-only GitHub source PAT through their
   container environment for Git fetches; they have no Salad, GHCR, or durable
   R2 credential, and repository commands do not inherit the token.

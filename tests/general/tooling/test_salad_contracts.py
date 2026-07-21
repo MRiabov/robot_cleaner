@@ -12,6 +12,7 @@ from scripts.development.compute.salad_contracts import (
     SaladJobResult,
     SaladJobStatus,
     SaladObjectDownload,
+    SaladObjectRead,
     SaladObjectUpload,
 )
 
@@ -47,13 +48,22 @@ def _upload(name: str, *, immutable: bool = False) -> SaladObjectUpload:
     )
 
 
+def _read(name: str) -> SaladObjectRead:
+    return SaladObjectRead(
+        object_key=f"developer-compute/{name}/a",
+        download_url=f"https://objects.invalid/{name}?signature=secret",
+        media_type="application/json",
+    )
+
+
 def test_salad_envelope_redacts_every_presigned_url() -> None:
     request = _request()
     envelope = SaladJobEnvelope(
         request=request,
         source=_download(),
         claim=_upload("claim", immutable=True),
-        result=_upload("result"),
+        result=_upload("result", immutable=True),
+        result_read=_read("result"),
         expires_at=request.created_at + timedelta(hours=8),
     )
 
@@ -79,7 +89,30 @@ def test_salad_envelope_rejects_mutable_claim() -> None:
             request=request,
             source=_download(),
             claim=_upload("claim"),
+            result=_upload("result", immutable=True),
+            result_read=_read("result"),
+            expires_at=request.created_at + timedelta(hours=8),
+        )
+
+
+def test_salad_envelope_rejects_mutable_or_mismatched_result_capability() -> None:
+    request = _request()
+    with pytest.raises(ValueError, match="SALAD_JOB_RESULT_MUST_BE_IMMUTABLE"):
+        SaladJobEnvelope(
+            request=request,
+            source=_download(),
+            claim=_upload("claim", immutable=True),
             result=_upload("result"),
+            result_read=_read("result"),
+            expires_at=request.created_at + timedelta(hours=8),
+        )
+    with pytest.raises(ValueError, match="SALAD_JOB_RESULT_CAPABILITY_MISMATCH"):
+        SaladJobEnvelope(
+            request=request,
+            source=_download(),
+            claim=_upload("claim", immutable=True),
+            result=_upload("result", immutable=True),
+            result_read=_read("other-result"),
             expires_at=request.created_at + timedelta(hours=8),
         )
 

@@ -86,10 +86,13 @@ sessions use the same protected persistent read-only source credential.
 `RemoteJobRequest` and `SaladJobEnvelope` bind source identity, origin,
 execution profile, shell-free argv, timeout, artifact paths, immutable claim,
 and expiring R2 capabilities. A worker creates the claim immediately before
-running the command. Redelivery after that point returns terminal
-`SALAD_WORKER_INTERRUPTED`; only failures before execution may be retried.
-Command and test failures are terminal result data and can never be retried
-into green.
+running the command. The claim owner is the only worker authorized to execute
+the command or create the immutable terminal result. A redelivered request that
+finds the claim waits for and returns that owner's result without executing or
+writing result evidence. If the owner never publishes before the bounded join
+deadline, the duplicate fails at the queue boundary without inventing a
+terminal job result. Command and test failures are terminal result data and can
+never be retried into green.
 
 The coordinator enqueues all four general shard requests before waiting and
 then restores every result. Those jobs reuse each worker's warm Git object cache.
