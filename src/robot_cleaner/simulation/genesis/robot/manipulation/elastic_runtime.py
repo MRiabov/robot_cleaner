@@ -81,6 +81,7 @@ class GenesisRuntimeElasticMast:
         ]
         self._load_case: ElasticMastLoadCase | None = None
         self._last_extension_m: float | None = None
+        self._last_generalized_load: tuple[float, ...] | None = None
         self._table = self._build_parameter_table()
         count = len(self._indices)
         robot.set_dofs_force_range(
@@ -118,9 +119,12 @@ class GenesisRuntimeElasticMast:
             )
             self._robot.set_dofs_damping(doubled_damping, dofs_idx_local=self._indices)
             self._last_extension_m = extension_m
-        self._robot.control_dofs_force(
-            self._generalized_load(extension_m), dofs_idx_local=self._indices
-        )
+        generalized_load = tuple(self._generalized_load(extension_m))
+        if generalized_load != self._last_generalized_load:
+            self._robot.control_dofs_force(
+                list(generalized_load), dofs_idx_local=self._indices
+            )
+            self._last_generalized_load = generalized_load
 
     def observe(
         self, *, simulation_time_s: float, extension_m: float
