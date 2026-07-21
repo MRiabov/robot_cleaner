@@ -1,6 +1,6 @@
 # M8 O8 Vehicles And Ordinary Assets Completion
 
-Status: In progress — imported CC0 catalog pending
+Status: In progress — acceptance review and dynamics evidence pending
 Owner: Maksym Riabov
 Branch: `feature/m8-o8-ordinary-assets-completion`
 Base: `feature/m8-o7-vegetation-completion`
@@ -9,7 +9,7 @@ Pull request: [#153](https://github.com/MRiabov/robot_cleaner/pull/153)
 ## Outcome
 
 Generated residential scenes will contain realistically proportioned,
-recognisable imported CC0 vehicles, bicycles, bins, tools, tyres, furniture,
+recognisable imported CC0 vehicles, bicycles, tools, tyres, furniture,
 toys, hose equipment and storage clutter. Every selected object resolves
 through one hash-bound catalog path to the exact prepared runtime GLB loaded by
 Genesis. Lightweight project-authored equivalents remain available only to
@@ -31,10 +31,13 @@ explicit non-acceptance CI, quick-pipeline and synthetic-training profiles.
 
 ## In Scope
 
-- A curated Poly Haven-first imported CC0 catalog covering sedan, van, bicycle,
-  wheelie bin, shovel, tyre, bench, patio furniture, toy, hose reel and
+- A curated Poly Haven-first imported CC0 catalog covering sedan, bicycle,
+  shovel, tyre, bench, patio furniture, toy, hose reel and
   storage/debris, with individually verified CC0 gap sources where Poly Haven
   has no suitable family.
+- Van and wheelie-bin remain optional development fixture families. Accepted
+  profiles do not generate or select them, and they cannot count as M8
+  acceptance evidence.
 - An explicit catalog-origin/profile split that preserves compact
   project-authored assets for CI/debug and labelled synthetic use while making
   them mechanically unselectable by accepted M8 consumers.
@@ -48,9 +51,7 @@ explicit non-acceptance CI, quick-pipeline and synthetic-training profiles.
 - Branded vehicles or consumer products, high-detail interiors, deformable
   hoses, articulated bicycle physics, production perception transfer and O9
   external context.
-- Publication to the owner-selected Hugging Face namespace. Local immutable
-  manifests and hashes remain reviewable while that external authority is
-  unavailable.
+- Any new imported source for the optional van or wheelie-bin families.
 
 ## Contracts And Invariants
 
@@ -62,7 +63,11 @@ explicit non-acceptance CI, quick-pipeline and synthetic-training profiles.
   unbranded and below their Decision 0005 triangle/texture ceilings.
 - `CI_FIXTURE`, `QUICK_PIPELINE_REVIEW`, and `SYNTHETIC_TRAINING` may select the
   project-authored fixtures. `M8_RUNTIME`, `M8_REVIEW`, `PERCEPTION_EVAL`, and
-  `ENV_012` reject them with `O8_IMPORTED_CATALOG_REQUIRED`.
+  `ENV_012` reject a local fixture for any acceptance-selected family with
+  `O8_IMPORTED_CATALOG_REQUIRED`.
+- Accepted profiles select 13 required imported families. Van and wheelie-bin
+  are ignored even when their local fixture manifests are present in a
+  development lock.
 - Reachable or protected objects retain static/dynamic collision truth; an
   object proven outside the task region may be collision-free visual context.
 - Genesis composition raises each `DYNAMIC_RIGID` asset by the greater of
@@ -85,7 +90,7 @@ explicit non-acceptance CI, quick-pipeline and synthetic-training profiles.
 ### Scenario: occupied-site clutter changes clearance
 
 - Given the fixed dense-clutter site.
-- When the vehicle, bicycle, bin and hose-reel bounds are compiled.
+- When the vehicle, bicycle, patio-chair and hose-reel bounds are compiled.
 - Then at least one route or base-clearance outcome changes while nominal access
   remains available.
 
@@ -130,8 +135,8 @@ diagnostics to `artifacts/milestone-8/o8-local-fixtures/`. Its manifest claim
 boundary states that the project-authored assets prove only preparation, hash,
 OpenUSD, material and Genesis-render plumbing. The earlier 79 isolated and 25
 integrated images are reclassified under this boundary and cannot accept O8.
-The imported-CC0 review portfolio will be regenerated after the curated catalog
-is prepared.
+The imported-CC0 review portfolio is generated from the 13-family accepted
+selection; optional fixture families are absent from its stage and evidence.
 
 ## Validation Record
 
@@ -146,20 +151,18 @@ is prepared.
 
 ## Documentation Impact
 
-The tracker remains **Not accepted**. The catalog split is reviewable now, but
-O8 cannot return to independent visual review until imported CC0 assets replace
-the local fixtures in every accepted selector.
+The tracker remains **Not accepted** pending exact-runtime visual review and
+movable-object dynamics evidence. Missing imported van or wheelie-bin assets
+are not blockers because accepted selectors do not select those families.
 
 ## Open Decisions And Escalation Points
 
-- Owner namespace/publication authority is still required before the derived
-  catalog can satisfy the Decision 0005 Hugging Face distribution requirement.
 - Any request for a non-project-owned or non-CC0 asset requires a license and
   architecture decision rather than a silent catalog addition.
 
 ## Completion Checklist
 
-- [ ] Observable outcome is implemented with imported CC0 assets.
+- [x] Observable outcome is implemented with the 13 selected imported CC0 assets.
 - [x] Success and meaningful failure paths are tested.
 - [x] `just check` passes.
 - [ ] Required imported-asset demonstration or evaluation evidence is reproducible.

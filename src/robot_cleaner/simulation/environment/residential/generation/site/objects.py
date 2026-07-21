@@ -63,10 +63,10 @@ _O8_CLUTTER = (
         (4.7, 14.98),
     ),
     (
-        "wheelie-bin",
-        SceneObjectKind.BIN,
+        "patio-chair",
+        SceneObjectKind.CLUTTER,
         InteractionRole.DYNAMIC_RIGID,
-        (0.70, 0.76, 1.10),
+        (0.64, 0.63, 0.88),
         (8.0, 15.25),
     ),
     (
@@ -136,7 +136,7 @@ def build_o8_ordinary_objects(clutter_level: int) -> tuple[SceneObject, ...]:
                 f"asset-family:{family}",
                 *(
                     ("adjacent-support:rear.extension",)
-                    if family in {"hose-reel", "wheelie-bin", "bicycle"}
+                    if family in {"hose-reel", "patio-chair", "bicycle"}
                     else ()
                 ),
             ),
@@ -155,10 +155,10 @@ def build_o8_frontage_objects(
     x_jitter_m = (seed % 3 - 1) * 0.10
     specifications = (
         (
-            "front.clutter.wheelie-bin",
-            "wheelie-bin",
-            SceneObjectKind.BIN,
-            (0.70, 0.76, 1.10),
+            "front.clutter.patio-chair",
+            "patio-chair",
+            SceneObjectKind.CLUTTER,
+            (0.64, 0.63, 0.88),
             (bounds.maximum.x_m - 0.58 + x_jitter_m, bounds.minimum.y_m + 0.40),
             0.0,
             "adjacent-support:boundary.front-wall",

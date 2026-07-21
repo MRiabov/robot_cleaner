@@ -119,8 +119,8 @@ from robot_cleaner.simulation.environment.residential.generation.site.vegetation
     ground_vegetation,
 )
 
-GENERATOR_REVISION = "p0-residential-grammar-v10"
-ASSET_CATALOG_REVISION = "p0-primitive-residential-v1"
+GENERATOR_REVISION = "p0-residential-grammar-v11"
+ASSET_CATALOG_REVISION = "p0-primitive-residential-v2"
 TASK_TRUTH_REVISION = "m8-residential-task-truth-v2"
 
 
@@ -220,9 +220,8 @@ class ResidentialSceneGenerator:
         street_right_x_m = topology.lot_origin.x_m + topology.lot_width_m + 1.0
         crossing_left_x_m = driveway_world_x_m - driveway_width_m / 2.0
         crossing_right_x_m = driveway_world_x_m + driveway_width_m / 2.0
-        # Keep the neutral route proxy equal to the selected sedan-family asset;
-        # the van stays independently reviewable until a fixed scene explicitly
-        # owns its larger envelope.
+        # Keep the neutral route proxy equal to the acceptance-selected sedan
+        # family. Vans are optional development fixtures in the P0 catalog.
         vehicle_family = "sedan"
         vehicle_size = (1.79, 4.38, 1.41)
         add(

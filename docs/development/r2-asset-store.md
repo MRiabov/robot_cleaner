@@ -185,6 +185,7 @@ materialization emitted zero additional `asset_store.object_fetched` events.
 The lock-backed Genesis kinematic review render then succeeded through
 `render-dispatch` in `302.53 s` and returned `12,837,907` artifact bytes. This
 proves reuse of the exact prepared GLB/USD/texture closure without repeating
-decimation. It remains development evidence: the catalog still contains the
-explicit van and wheelie-bin local fixtures and does not accept O8 visual or
-physics quality.
+decimation. The lock still contains optional van and wheelie-bin local fixtures,
+but accepted profiles ignore those families and select the 13 imported CC0
+families. The reuse run remains development evidence and does not itself accept
+O8 visual or physics quality.

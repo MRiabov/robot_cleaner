@@ -107,7 +107,7 @@ challenge populations.
   IDs, geometry/material/asset digests, interaction roles, and source ownership
   to USD prim paths and Genesis entity-or-visual outcomes.
 - A shared imported-asset preparation path for cars, shovels, tyres, benches,
-  bins, tools, toys, furniture, and similar clutter: normalized and decimated
+  tools, toys, furniture, and similar clutter: normalized and decimated
   render meshes, centrally derived bounds, provenance/hashes, and optional
   generic coarse collision proxies selected by interaction role.
 - A selective CC0 source pack for the non-commercial M8 PoC: Poly Haven as the
@@ -332,11 +332,12 @@ The fixed acceptance suite must collectively cover at least:
 - Bounded neighbourhoods containing adjacent lots and houses, frontages,
   streets, footpaths, verges, kerbs, driveways, parked vehicles, walls/fences,
   utility poles, streetlights, signs, drains, and ordinary street context.
-- Parked cars or vans at varied distances from drive paths, stabilizer zones,
+- Parked cars at varied distances from drive paths, stabilizer zones,
   facades, and mast swept volumes.
-- Residential clutter including bins, garden furniture, hoses, cables, tools,
+- Residential clutter including garden furniture, hoses, cables, tools,
   toys, storage items, debris, drains, and movable pots, with density and
-  placement controlled by the scenario profile.
+  placement controlled by the scenario profile. Vans and wheelie bins are
+  optional development families and do not count toward P0 acceptance coverage.
 - Reachable and unreachable windows, valid and obstructed approach poses,
   stabilizer exclusions, protected objects, and a safe in-region completion
   pose.

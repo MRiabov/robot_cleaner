@@ -53,10 +53,10 @@ does not replace Genesis execution or independent visual review.
 | `O5` | Front-garden/access assemblies, complete reset-state spawn contracts, deterministic default selection, two-approach geometric routing and safe-return truth are implemented and tested. | Execute current-revision robot motion through the route and retreat, not only reset/settle or geometric preflight, then independently review the integrated portfolio. |
 | `O6` | Side/rear access, backyard object families, water exclusions, ownership/support validation and narrow/blocked/recovery truth are implemented and tested. | Prove route/retreat and relevant object-clearance outcomes with the represented robot in Genesis and independently review the current portfolio. |
 | `O7` | Grounded tree-member semantics, root-driven route effects, imported foliage and reachable-versus-distant interaction roles are implemented and tested. | Prove current Genesis collision/protected-object behavior for reachable vegetation and independently review the isolated and integrated portfolios. |
-| `O8` | Generic acquisition/preparation/catalog/stage paths, role-aware placement, budgets, development distribution lock and 13 imported CC0 source families exist. | Supply imported CC0 van and wheelie-bin families, publish a complete accepted `M8_REVIEW` lock, inspect exact runtime assets and prove movable-object dynamics. |
+| `O8` | Generic acquisition/preparation/catalog/stage paths, role-aware placement, budgets, development distribution lock and all 13 acceptance-selected imported CC0 source families exist. Van and wheelie-bin are optional development fixtures. | Publish/use the accepted 13-family `M8_REVIEW` selection, inspect exact runtime assets and prove movable-object dynamics. |
 | `BG-1` | Level-aware visual-only interior dressing is merged. | Produce controlled current Genesis evidence and independent review. |
 | `O9` | Bounded seeded neighbourhoods, source-profile axes, full-bounds interaction-envelope classification and enforced `KinematicEntity` loading are implemented and tested. | Complete realistic accepted asset/LOD review, execute dynamic changes and recovery, measure equivalent all-rigid versus tiered runtime cost/outcome parity, and independently close the street checklists. |
-| `ENV-012` / `M8-FINAL` | Exact-denominator execution, coverage analysis, review selection/closure, population reservation and fail-closed evaluation machinery are implemented. | Unblock `M8_REVIEW`, execute the full 1,000-scene run twice as required, close the 100-scene review sample, publish sealed disjoint populations and pass the final evaluator. |
+| `ENV-012` / `M8-FINAL` | Exact-denominator execution, coverage analysis, review selection/closure, population reservation and fail-closed evaluation machinery are implemented. | Materialize and inspect the accepted `M8_REVIEW` selection, execute the full 1,000-scene run twice as required, close the 100-scene review sample, publish sealed disjoint populations and pass the final evaluator. |
 
 Two cross-cutting implementation gaps are not owned adequately by the old
 object checklists:
@@ -284,7 +284,7 @@ visual acceptance reviews.
 | `O5` | Front lawns/beds, paths/drives, walls/fences/hedges, gates, steps/stairs, railings, retaining/lightwell objects | `O1`-`O4` | Implemented and tested; motion-backed route/retreat evidence and independent review pending |
 | `O6` | Side/rear access, patios/decks, sheds, greenhouses, pergolas, raised beds, clotheslines, storage/compost, utilities, water exclusions | `O5` | Implemented and tested; motion/clearance evidence and independent review pending |
 | `O7` | Trees, roots, canopies, shrubs, topiary, hedges, plants and pots | `O5`, `O6` | Implemented and tested; reachable-vegetation Genesis behavior and independent review pending |
-| `O8` | Cars/vans, bicycles, bins, shovels, tyres, benches, tools, toys, furniture, hoses/cables and clutter | `O5`-`O7` | Partially implemented; two imported families, accepted lock, dynamics evidence and independent review pending |
+| `O8` | Cars, bicycles, shovels, tyres, benches, tools, toys, furniture, hoses/cables and clutter; vans/bins optional | `O5`-`O7` | Implemented and tested at the 13-family acceptance boundary; accepted lock consumption, dynamics evidence and independent review pending |
 | `BG-1` | Camera-visible basic rooms: curtains, floors/ceilings, partitions, lamps and furniture | `P4`, `O3`, `O4`, professional textures | Implemented; evidence delta and independent review pending |
 | `O9` | Adjacent/rear houses and lots, neighbourhood roads, street furniture, poles, lights, signs and distant context | `O1`-`O8` | Substantially implemented; accepted assets, dynamic execution, tiering benchmark and independent review pending |
 
@@ -1069,7 +1069,7 @@ the scene datum below their terrain-supported visible height, so graded sites
 cannot expose a floating lower edge. Review revision v5 adds distinct front-
 and side-gate close-ups; revision v6 gives joined west-wall segments one shared
 top datum, while revision v7 adds visible gate hardware mounted in the leaf's
-terrain-shifted frame. Imported wheelie-bin, bicycle and pot families now
+terrain-shifted frame. Imported patio-chair, bicycle and pot families now
 provide baseline front-lawn obstacles through O8; their CI geometry remains the
 lightweight catalog proxy, while imported-catalog review composes the prepared
 runtime meshes. Loose front objects are `DYNAMIC_RIGID`, not fixed scenery.
@@ -1089,7 +1089,7 @@ balanced corner reveals so neither the vehicle nor window assemblies intersect
 the entrance flight.
 
 Revision v9 adds bounded placement dependencies for objects whose ordinary use
-requires a nearby support. Each bicycle, wheelie bin and hose reel declares a
+requires a nearby support. Each bicycle, patio chair and hose reel declares a
 stable `adjacent-support` semantic ID; composition compiles that declaration
 into typed `AdjacencyExpectation` evidence, and validation rejects a missing
 support or more than 0.25 m standoff. The front bicycle is yawed parallel to
@@ -1288,9 +1288,8 @@ independent acceptance state; elastic/deformation behavior remains
 
 Add these 3D runtime assets:
 
-- cars and vans;
+- cars (vans are optional development fixtures);
 - bicycles;
-- bins;
 - shovels, tyres and garden tools;
 - benches, tables and garden furniture;
 - toys, pots and small clutter;
@@ -1315,7 +1314,7 @@ Batch-specific acceptance:
   a measured bounded proxy; outside-context assets have no collision state.
 - [ ] Scale, grounding, material/UV, collision fit and recognition pass both
   isolated actual-3D review and at least one integrated site review.
-- [-] Nearby-car, bicycle, dense-clutter, hose-route and movable-bin cases change
+- [-] Nearby-car, bicycle, dense-clutter, hose-route and movable-object cases change
   clearance/task outcomes without making every nominal route invalid.
 - [-] Decision 0005 triangle/texture budgets and immutable R2 asset-lock
   requirements pass; missing reviewed family manifests remain explicit.
@@ -1329,9 +1328,16 @@ explicit profile: `CI_FIXTURE`, `QUICK_PIPELINE_REVIEW`, and
 `PERCEPTION_EVAL`, and `ENV_012` fail closed unless every selected entry is an
 imported, hash-pinned CC0 asset. `just render-m8-o8-local-fixtures` regenerates
 the former portfolio with an explicit non-acceptance claim boundary. O8 remains
-**Not accepted** while the verified CC0 gap assets, accepted imported review
-portfolio, accepted immutable distribution lock and independent review are
-pending.
+**Not accepted** while the accepted imported review portfolio, accepted
+immutable distribution-lock consumption, dynamics evidence and independent
+review are pending.
+
+Scope decision (2026-07-21): van and wheelie-bin are optional P0 development
+families. Accepted selectors require and load the 13 imported CC0 families and
+ignore those two local fixtures, so they no longer block `M8_REVIEW`,
+`M8_RUNTIME`, `PERCEPTION_EVAL`, or `ENV_012`. Generated occupied scenes use the
+imported patio-chair family in place of wheelie-bin. The optional fixtures do
+not count as accepted visual, diversity, dynamics, or qualification evidence.
 
 Distribution progress (2026-07-18):
 `config/assets/locks/m8-o8-development-v1.json` now binds the complete current
@@ -1340,23 +1346,26 @@ the 15 catalog manifests, their runtime manifests, GLBs, USD layers and textures
 with per-family provenance. A cold consumer materialized it after the producer
 tree was moved away, a second invocation downloaded zero objects, and the
 lock-backed Genesis kinematic review render completed. This proves prepared-mesh
-reuse and the distribution/render plumbing only. The lock uses
-`QUICK_PIPELINE_REVIEW` because van and wheelie-bin are still explicit local
-fixtures; it is not the accepted O8 pack or physics evidence.
+reuse and the distribution/render plumbing only. Accepted selectors now ignore
+the optional van and wheelie-bin fixtures in that closure and select the 13
+imported families; the historical render is still not visual or physics
+acceptance evidence.
 
 Acquisition progress (2026-07-18): the curated Poly Haven preparation manifest
-covers twelve of fifteen ordinary families. The Shed collection is a coherent
+covers twelve of the thirteen acceptance-selected ordinary families. The Shed
+collection is a coherent
 backyard source for garden tools, furniture and small clutter; other Poly Haven
 collections are used when their object identity is a better match. The pinned
 CC0 BlenderKit bicycle supplies the thirteenth imported family. Van and
-wheelie-bin remain explicit CC0 gap families. Poly Haven's realistically
+wheelie-bin remain optional development fixtures. Poly Haven's realistically
 proportioned `covered_car` supplies the first sedan-family obstacle; its cover
 makes it a valid stored/parked-car variant rather than the eventual complete
-sedan variation set. Development preparation overlays local fixtures for the
-two remaining gaps, while accepted profiles continue to fail closed. General
+sedan variation set. Development preparation may overlay the optional local
+fixtures, while accepted profiles ignore them and fail closed on any of the 13
+selected imported families. General
 props are capped at `900` runtime triangles. The topologically simple tiny ball,
 planter-pot and glove families use the stronger `300`-triangle, `128 px` tier.
-Fewer than twenty percent of the fifteen families may use a measured
+Fewer than twenty percent of the thirteen accepted families may use a measured
 complex/large-mesh exception of at most `1,500` triangles; the bicycle is the
 first such exception after the `900`-face attempt failed visual recognition and
 its thin material regions reached their topology floor. The prepared GLB count,
@@ -1375,11 +1384,12 @@ headless `.blend` to GLB conversion. Blender is not a project or CI Python
 dependency. The lock records the Blender version but never the credential or
 temporary signed URL; successful preparation retains both `.blend` and
 converted source GLB in the ignored review cache until the decimated mesh is
-explicitly approved. Van and wheelie-bin remain the external-source gaps after
-this bicycle overlay is materialized and visually reviewed.
+explicitly approved. Van and wheelie-bin are not external-source gaps after the
+2026-07-21 P0 scope decision because accepted selectors do not select them.
 
 Loose lightweight families are `DYNAMIC_RIGID`, not fixed decoration. The
-bicycle, wheelie bin, shovel, tyre, patio chair, toy ball, storage crate,
+bicycle, optional development wheelie bin, shovel, tyre, patio chair, toy ball,
+storage crate,
 watering can, planter pot and garden gloves therefore remain physically
 pushable inside the interaction region. Furniture and mounted objects remain
 static colliders. Their Genesis stage instances start above neutral support by

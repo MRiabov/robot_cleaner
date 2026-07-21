@@ -23,7 +23,9 @@ from robot_cleaner.simulation.openusd.neighbourhood_context import (
     export_o9_neighbourhood_stage,
 )
 from robot_cleaner.simulation.openusd.ordinary_asset_catalog import (
+    O8_ACCEPTANCE_ASSET_FAMILIES,
     O8_ASSET_SPECS,
+    O8_OPTIONAL_ASSET_FAMILIES,
     O8_PROJECT_ASSET_REVISION,
     O8AssetFamily,
     O8AssetOrigin,
@@ -42,6 +44,16 @@ def test_only_m8_review_catalog_profile_is_acceptance_eligible() -> None:
     )
     assert o8_acceptance_status(O8CatalogProfile.QUICK_PIPELINE_REVIEW).startswith(
         "BLOCKED_BY_O8_"
+    )
+
+
+def test_o8_acceptance_excludes_optional_van_and_wheelie_bin_fixtures() -> None:
+    assert O8_OPTIONAL_ASSET_FAMILIES == {
+        O8AssetFamily.VAN,
+        O8AssetFamily.WHEELIE_BIN,
+    }
+    assert set(O8_ACCEPTANCE_ASSET_FAMILIES) == set(O8AssetFamily) - set(
+        O8_OPTIONAL_ASSET_FAMILIES
     )
 
 
@@ -116,7 +128,7 @@ def test_o8_integrated_stage_replaces_boxes_with_exact_catalog_glbs(
         "asset.front.clutter.planter-pot",
         "asset.front.clutter.toy-ball",
         "asset.front.clutter.watering-can",
-        "asset.front.clutter.wheelie-bin",
+        "asset.front.clutter.patio-chair",
     }
     assert {
         entries[f"asset.clutter.{index}"].interaction_role.value
@@ -250,7 +262,43 @@ def test_o8_accepted_runtime_selector_rejects_local_fixture_catalog(
         load_o8_asset_catalog(root, profile=O8CatalogProfile.M8_RUNTIME)
 
 
-def test_o8_imported_catalog_requires_every_family_before_preparation(
+def test_o8_review_ignores_optional_local_van_and_wheelie_bin(
+    tmp_path: Path,
+) -> None:
+    root = tmp_path / "catalog"
+    catalog = prepare_o8_local_fixture_catalog(root)
+    for family in O8_ACCEPTANCE_ASSET_FAMILIES:
+        asset = catalog[family]
+        imported = asset.model_copy(
+            update={
+                "origin": O8AssetOrigin.IMPORTED_CC0,
+                "prepared": asset.prepared.model_copy(
+                    update={
+                        "license_id": "CC0-1.0",
+                        "source_uri": f"https://example.test/{family.value}",
+                    }
+                ),
+            }
+        )
+        (root / f"{family.value}.catalog.json").write_text(
+            imported.model_dump_json(indent=2) + "\n", encoding="utf-8"
+        )
+
+    accepted = load_o8_asset_catalog(root, profile=O8CatalogProfile.M8_REVIEW)
+    runtime = load_o8_runtime_meshes(root, catalog_profile=O8CatalogProfile.M8_REVIEW)
+    sidecar = export_o8_catalog_stage(
+        tmp_path / "review",
+        asset_root=root,
+        catalog_profile=O8CatalogProfile.M8_REVIEW,
+    )
+
+    assert set(accepted) == set(O8_ACCEPTANCE_ASSET_FAMILIES)
+    assert not set(accepted) & set(O8_OPTIONAL_ASSET_FAMILIES)
+    assert len(runtime) == len(O8_ACCEPTANCE_ASSET_FAMILIES)
+    assert len(sidecar.entries) == len(O8_ACCEPTANCE_ASSET_FAMILIES)
+
+
+def test_o8_imported_catalog_requires_every_acceptance_family_before_preparation(
     tmp_path: Path,
 ) -> None:
     with pytest.raises(ValueError, match="O8_IMPORTED_SOURCE_FAMILY_MISSING"):
@@ -277,7 +325,7 @@ def test_o8_dense_clutter_changes_obstacles_without_blocking_nominal_access() ->
         "asset-family:hose-reel",
         "adjacent-support:rear.extension",
     )
-    assert by_id["clutter.2"].kind.value == "BIN"
+    assert by_id["clutter.2"].kind.value == "CLUTTER"
     assert by_id["clutter.2"].interaction_role.value == "DYNAMIC_RIGID"
     assert by_id["clutter.3"].kind.value == "BICYCLE"
     assert by_id["clutter.3"].interaction_role.value == "DYNAMIC_RIGID"
@@ -311,7 +359,7 @@ def test_o8_front_lawn_has_movable_imported_obstacles_outside_access_paths() -> 
         assert {
             "front.clutter.bicycle",
             "front.clutter.planter-pot",
-            "front.clutter.wheelie-bin",
+            "front.clutter.patio-chair",
         } <= {item.semantic_id for item in front_objects}
         assert all(
             item.interaction_role.value == "DYNAMIC_RIGID" for item in front_objects
@@ -367,7 +415,7 @@ def test_o8_wall_dependent_objects_require_their_named_adjacent_support() -> Non
     assert expectations["front.clutter.bicycle"].support_object_id == (
         "boundary.front-wall"
     )
-    assert expectations["front.clutter.wheelie-bin"].support_object_id == (
+    assert expectations["front.clutter.patio-chair"].support_object_id == (
         "boundary.front-wall"
     )
     assert expectations["clutter.1"].support_object_id == "rear.extension"

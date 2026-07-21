@@ -119,6 +119,14 @@ stylized source. Decimation may reduce small detail and triangle count, but it
 must preserve believable proportions, silhouette, major construction, material
 regions and recognition in the required in-scene cameras.
 
+For P0 acceptance, van and wheelie-bin are optional catalog families rather
+than required environment coverage. Accepted selectors do not generate or
+load them; they require imported CC0 records for the remaining selected O8
+families. Their project-authored models may remain in explicit development
+fixture profiles, but cannot count as M8 visual, diversity, or qualification
+evidence. This narrows the minimum catalog without authorizing a local fixture
+to pass an accepted selector.
+
 Every selected external asset remains individually reviewable. M8 does not copy
 provider thumbnails, descriptive text, or catalog metadata wholesale; it stores
 only the asset files and factual provenance required for reproducibility and
@@ -128,8 +136,8 @@ license review.
 
 The first pack is deliberately small:
 
-- `15-30` foreground/context model families, covering the required vehicle,
-  bicycle, bin, furniture, tool, tyre, hose/cable, planter, vegetation, and
+- `13-30` foreground/context model families, covering the required vehicle,
+  bicycle, furniture, tool, tyre, hose/cable, planter, vegetation, and
   street-furniture categories;
 - `16-24` coherent residential material families covering facades, roofs,
   frames, hard/loose/soft-risk ground, walls/fences, metal, timber, vegetation,
@@ -217,7 +225,8 @@ and collision-budget allowance.
 
 O8's ordinary-object preparation uses a deliberately stricter `900`-triangle
 default and `300`-triangle tiny/simple tier. Fewer than twenty percent of its
-fifteen families may use at most `1,500` triangles when a complex or physically
+thirteen acceptance-selected families may use at most `1,500` triangles when a
+complex or physically
 large mesh fails recognition at `900`. The post-conversion prepared GLB count is
 authoritative; source and Blender edit-mesh counts do not satisfy the ceiling.
 

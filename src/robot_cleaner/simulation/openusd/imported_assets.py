@@ -22,6 +22,7 @@ from robot_cleaner.simulation.openusd.ordinary_asset_catalog import (
     O8CatalogAsset,
     O8CatalogProfile,
     load_o8_asset_catalog,
+    o8_catalog_families,
     prepare_o8_local_fixture_catalog,
 )
 from robot_cleaner.simulation.openusd.stage import (
@@ -32,7 +33,7 @@ from robot_cleaner.simulation.openusd.stage import (
 )
 from robot_cleaner.simulation.openusd.vegetation import export_o7_vegetation_stage
 
-O8_ASSET_CATALOG_REVISION = "m8-o8-imported-assets-v3"
+O8_ASSET_CATALOG_REVISION = "m8-o8-imported-assets-v4"
 O8_DYNAMIC_SPAWN_CLEARANCE_MINIMUM_M = 0.005
 O8_DYNAMIC_SPAWN_CLEARANCE_HEIGHT_RATIO = 0.01
 O8_ASSET_MANIFESTS = {
@@ -118,7 +119,7 @@ def export_o8_catalog_stage(
     root = UsdGeom.Xform.Define(stage, "/M8")
     stage.SetDefaultPrim(root.GetPrim())
     entries: list[UsdSidecarEntry] = []
-    for index, family in enumerate(O8AssetFamily):
+    for index, (family, asset) in enumerate(catalog.items()):
         column, row = index % 4, index // 4
         role = (
             InteractionRole.DYNAMIC_RIGID
@@ -130,7 +131,7 @@ def export_o8_catalog_stage(
                 stage,
                 f"catalog.{family.value}",
                 role,
-                catalog[family],
+                asset,
                 catalog_profile,
                 translate=(
                     -15.0 + column * 10.0,
@@ -157,7 +158,10 @@ def load_o8_runtime_meshes(
 def _catalog(
     root: Path, profile: O8CatalogProfile
 ) -> dict[O8AssetFamily, O8CatalogAsset]:
-    if all((root / relative).is_file() for relative in O8_ASSET_MANIFESTS.values()):
+    selected_manifests = tuple(
+        O8_ASSET_MANIFESTS[family.value] for family in o8_catalog_families(profile)
+    )
+    if all((root / relative).is_file() for relative in selected_manifests):
         return load_o8_asset_catalog(root, profile=profile)
     if profile not in LOCAL_FIXTURE_PROFILES:
         raise ValueError(f"O8_IMPORTED_CATALOG_REQUIRED:{profile.value}")
