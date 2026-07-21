@@ -504,7 +504,7 @@ yard owns a rooted containment tree of zones and regions; adjacency, shared
 boundaries, visibility, and ordinary connectivity are derived from compiled
 geometry, while intentional gate/door/step/path connections reference named
 anchors. Vehicles and similar reusable objects are imported catalog leaves, not
-procedural component classes. The same applies to shovels, tyres, benches, bins,
+procedural component classes. The same applies to shovels, tyres, benches,
 tools, toys, garden furniture, and other ordinary clutter.
 
 The house shell starts at its lowest physical floor and declares an ordered
@@ -581,6 +581,13 @@ visual-acceptance portfolio. Synthetic training consumers preserve the local
 fixture origin as a dataset/domain label and cannot use those samples to satisfy
 realistic-scene coverage or sealed evaluation denominators.
 
+The P0 accepted selector contains 13 required imported families. Van and
+wheelie-bin remain optional development families and are not generated or
+loaded by accepted M8 runtime, review, perception-evaluation, or `ENV_012`
+profiles. Their presence as local fixtures in a development lock therefore
+does not block the selected imported catalog, and they never count as accepted
+asset evidence.
+
 Selective upstream acquisition uses a curated, hash-pinned manifest and a
 scoped temporary workspace. Successful preparation records upstream file URLs
 and hashes plus derived runtime hashes, then moves the downloaded source bundle
@@ -650,11 +657,12 @@ property topology. The minimum generator catalog covers:
   traversability and material semantics.
 - Flat regions, longitudinal and cross slopes, local undulation, retaining
   levels, kerbs, steps, stairs, and transitions between elevations.
-- Parked cars or vans near drive routes, stabilizer areas, facades, and mast
+- Parked cars near drive routes, stabilizer areas, facades, and mast
   swept volumes.
-- Bins, pots, garden furniture, hoses, cables, drains, tools, toys, storage
+- Pots, garden furniture, hoses, cables, drains, tools, toys, storage
   items, debris, and other ordinary clutter that affects motion, visibility,
-  cleaning access, or scene credibility.
+  cleaning access, or scene credibility. Vans and wheelie bins are optional
+  development fixtures outside the P0 acceptance-selected family set.
 - A bounded neighbourhood around the customer property: adjacent lots and
   houses, frontages, driveways, walls/fences, streets, footpaths, verges,
   kerbs, parked vehicles, utility poles, streetlights, signs, drains, and other

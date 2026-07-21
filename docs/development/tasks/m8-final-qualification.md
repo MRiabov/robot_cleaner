@@ -75,8 +75,10 @@ submission, and then runs the evaluator even when an upstream stage fails.
 7. Identical inputs produce byte-identical simulator-neutral reports and
    selections; Genesis images and timings use the documented tolerances and
    budgets rather than byte identity.
-8. A development O8 profile remains explicitly blocked, while an imported-only
-   catalog validated under `M8_REVIEW` makes a render acceptance-eligible.
+8. A development O8 profile remains explicitly blocked, while all 13
+   acceptance-selected families are imported and validated under `M8_REVIEW`.
+   Optional local van and wheelie-bin manifests are ignored and do not affect
+   render eligibility.
 9. A review submission with missing units, extra units, stale selection digest,
    or stale render-manifest digest is rejected rather than converted to closure.
 

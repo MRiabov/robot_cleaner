@@ -55,7 +55,7 @@ def test_o8_stage_composes_hash_bound_ordinary_meshes_instead_of_boxes(
         "asset.front.clutter.bicycle",
         "asset.front.clutter.planter-pot",
         "asset.front.clutter.watering-can",
-        "asset.front.clutter.wheelie-bin",
+        "asset.front.clutter.patio-chair",
     }
     stage = Usd.Stage.Open(str(tmp_path / "stage" / "o8-imported-assets.usda"))
     assert stage

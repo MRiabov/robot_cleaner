@@ -44,8 +44,7 @@ def publish_o8_catalog(
     sources: list[AssetFileSource] = []
     with TemporaryDirectory(prefix="robot-cleaner-o8-pack-") as directory:
         temporary_root = Path(directory)
-        for family in O8AssetFamily:
-            asset = catalog[family]
+        for family, asset in catalog.items():
             provenance = _asset_provenance(asset)
             portable = _portable_asset(asset, family)
             catalog_path = temporary_root / f"{family.value}.catalog.json"

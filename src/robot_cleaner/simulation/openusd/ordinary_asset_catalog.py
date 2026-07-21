@@ -70,7 +70,7 @@ def o8_acceptance_status(profile: O8CatalogProfile) -> str:
 
 
 class O8AssetFamily(StrEnum):
-    """Required ordinary-object families with stable catalog identifiers."""
+    """Ordinary-object families with stable catalog identifiers."""
 
     SEDAN = "sedan"
     VAN = "van"
@@ -87,6 +87,21 @@ class O8AssetFamily(StrEnum):
     WATERING_CAN = "watering-can"
     PLANTER_POT = "planter-pot"
     GARDEN_GLOVES = "garden-gloves"
+
+
+O8_OPTIONAL_ASSET_FAMILIES = frozenset({O8AssetFamily.VAN, O8AssetFamily.WHEELIE_BIN})
+O8_ACCEPTANCE_ASSET_FAMILIES = tuple(
+    family for family in O8AssetFamily if family not in O8_OPTIONAL_ASSET_FAMILIES
+)
+
+
+def o8_catalog_families(profile: O8CatalogProfile) -> tuple[O8AssetFamily, ...]:
+    """Return the families selected by one explicit catalog consumer."""
+    return (
+        tuple(O8AssetFamily)
+        if profile in LOCAL_FIXTURE_PROFILES
+        else O8_ACCEPTANCE_ASSET_FAMILIES
+    )
 
 
 class O8AssetSpec(BaseModel):
@@ -268,7 +283,7 @@ def prepare_o8_imported_asset_catalog(
     by_family = {source.family: source for source in sources}
     if len(by_family) != len(sources):
         raise ValueError("O8_IMPORTED_SOURCE_FAMILY_DUPLICATE")
-    missing = set(O8AssetFamily) - set(by_family)
+    missing = set(O8_ACCEPTANCE_ASSET_FAMILIES) - set(by_family)
     if missing:
         family = min(missing, key=str)
         raise ValueError(f"O8_IMPORTED_SOURCE_FAMILY_MISSING:{family.value}")
@@ -363,7 +378,7 @@ def load_o8_asset_catalog(
 ) -> dict[O8AssetFamily, O8CatalogAsset]:
     """Load a complete prepared catalog and enforce its consumer boundary."""
     catalog: dict[O8AssetFamily, O8CatalogAsset] = {}
-    for family in O8_ASSET_SPECS:
+    for family in o8_catalog_families(profile):
         path = output_dir / f"{family.value}.catalog.json"
         if not path.is_file():
             raise ValueError(f"O8_ASSET_CATALOG_ENTRY_MISSING:{family.value}")

@@ -443,7 +443,7 @@ Implement:
   semantic/geometry/interaction mapping; USD never becomes the procedural or
   task authority.
 - A single imported-asset pipeline for cars and ordinary clutter—including
-  shovels, tyres, benches, bins, tools, toys, and garden furniture—that
+  shovels, tyres, benches, tools, toys, and garden furniture—that
   normalizes and decimates render meshes, records provenance and derived hashes,
   derives bounds centrally, and generates or selects optional coarse
   conservative collision proxies from a small shared primitive/convex
@@ -561,10 +561,11 @@ Implement:
   checklist](../research/procedural-environments/realistic-rendering-pipeline-requirements.md).
   `ci_fast` uses cheaper LODs/material settings from the same acceptable
   realistic catalog; it does not replace them with stylized assets.
-- Nearby vehicles and structured clutter such as bins, plant pots, garden
+- Nearby vehicles and structured clutter such as plant pots, garden
   furniture, hoses, cables, drains, downpipes, lights, debris, tools, toys,
   storage items, and other residential obstacles selected from a versioned
-  catalog.
+  catalog. Vans and wheelie bins are optional P0 development families, not
+  required acceptance-selected environment coverage.
 - Stable semantic identities and geometry for buildings, facade elements,
   panes, qualified spawn candidates, approach poses, traversable surfaces,
   stay/no-go regions, steps, drops, obstacles, protected objects, stabilizer
