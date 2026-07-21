@@ -119,6 +119,15 @@ before Genesis starts in the Linux interactive recipes. A 480 by 270 probe
 reached only 7.3 FPS, so pixel fill is not the dominant remaining cost and the
 lower-resolution profile was rejected.
 
+The Genesis `MeshSet` audit found 29 imported-GLB placements backed by only
+9 unique mesh revisions in the final stage. `MeshSet` is not used as the final
+viewer representation because Genesis 1.2.2 materializes each supplied mesh as
+a separate visual geometry, which would reverse the measured draw-unit
+consolidation above. The useful decode-once portion of that design is retained:
+the visual batch builder caches immutable imported templates by path and file
+revision, eliminating 20 redundant decodes before producing the same 37 merged
+render entities.
+
 The acceptance target is not met on this laptop. Physics alone reaches about
 0.74 simulated seconds per wall second, so 0.95 cannot be reached without
 changing the accepted timestep, substeps, solver participation, or safety

@@ -3,10 +3,15 @@
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
+import trimesh
 from pxr import Gf, Usd, UsdGeom
 
 from robot_cleaner.scene.model.residential.environment import InteractionRole
 from robot_cleaner.simulation.evaluation.artifact_contracts import UsdSidecarEntry
+from robot_cleaner.simulation.genesis.geometry import (
+    visual_batch as visual_batch_module,
+)
 from robot_cleaner.simulation.genesis.geometry.visual_batch import (
     VISUAL_BATCH_REVISION,
     add_static_visual_batches,
@@ -131,6 +136,48 @@ def test_authored_meshes_share_one_entity_and_keep_variable_triangle_locators(
     }
     mesh_path = Path(scene.entities[0].morph.file)  # type: ignore[attr-defined]
     assert mesh_path.read_text(encoding="utf-8").count("\nf ") == 3
+
+
+def test_repeated_imported_meshes_decode_one_template_per_file_revision(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    stage = Usd.Stage.CreateNew(str(tmp_path / "imported-batch.usda"))
+    entries = (
+        _mesh(stage, "visual.imported.a", 0.0, ((0, 1, 2),)),
+        _mesh(stage, "visual.imported.b", 2.0, ((0, 1, 2),)),
+    )
+    runtime_path = tmp_path / "repeated.glb"
+    runtime_path.touch()
+    decoded = trimesh.Trimesh(
+        vertices=((0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0)),
+        faces=((0, 1, 2),),
+        process=False,
+    )
+    decode_calls: list[object] = []
+    monkeypatch.setattr(
+        visual_batch_module.trimesh,
+        "load_mesh",
+        lambda path, **options: decode_calls.append((path, options)) or decoded.copy(),
+    )
+    visual_batch_module._runtime_mesh_template.cache_clear()  # noqa: SLF001
+
+    result = add_static_visual_batches(
+        SimpleNamespace(morphs=_Factory(), materials=_Factory()),
+        _Scene(),
+        stage,
+        entries,
+        aggregate_semantic_ids=frozenset(),
+        excluded_semantic_ids=frozenset(),
+        selected_semantic_ids=None,
+        batch_key_resolver=lambda _semantic_id: "imported.green",
+        surface_resolver=None,
+        uv_resolver=None,
+        runtime_meshes={_DIGEST: runtime_path},
+    )
+
+    assert result.batch_count == 1
+    assert decode_calls == [(str(runtime_path), {"process": False})]
 
 
 def _cube(

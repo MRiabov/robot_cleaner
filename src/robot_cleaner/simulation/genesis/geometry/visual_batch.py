@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from functools import lru_cache
 from hashlib import sha256
 from math import cos, radians, sin
 from pathlib import Path
@@ -268,24 +269,44 @@ def _mesh_geometry(
 ):
     del root
     if runtime_mesh is not None:
-        loaded = trimesh.load_mesh(runtime_mesh, process=False)
-        if isinstance(loaded, trimesh.Scene):
-            loaded = loaded.to_geometry()
-        if not isinstance(loaded, trimesh.Trimesh):
-            return None
-        vertices = np.asarray(loaded.vertices, dtype=np.float64)
-        faces = tuple(tuple(int(index) for index in face) for face in loaded.faces)
-        source_uv = getattr(loaded.visual, "uv", None)
-        texture_coordinates = (
-            tuple(tuple(float(value) for value in uv) for uv in source_uv)
-            if source_uv is not None and len(source_uv) == len(vertices)
-            else ((0.0, 0.0),) * len(vertices)
+        template = _runtime_mesh_template(
+            str(runtime_mesh), runtime_mesh.stat().st_mtime_ns
         )
+        if template is None:
+            return None
+        template_vertices, texture_coordinates, faces = template
+        vertices = template_vertices.copy()
     else:
         vertices, texture_coordinates, faces = _usd_mesh_geometry(mesh, mapping)
     vertices *= np.asarray(scale, dtype=np.float64)
     vertices = vertices @ _rotation_matrix(euler_degrees).T
     vertices += np.asarray(position, dtype=np.float64)
+    return vertices, texture_coordinates, faces
+
+
+@lru_cache(maxsize=64)
+def _runtime_mesh_template(
+    path: str, modified_ns: int
+) -> (
+    tuple[np.ndarray, tuple[tuple[float, float], ...], tuple[tuple[int, int, int], ...]]
+    | None
+):
+    """Decode one immutable imported visual template per file revision."""
+    del modified_ns
+    loaded = trimesh.load_mesh(path, process=False)
+    if isinstance(loaded, trimesh.Scene):
+        loaded = loaded.to_geometry()
+    if not isinstance(loaded, trimesh.Trimesh):
+        return None
+    vertices = np.asarray(loaded.vertices, dtype=np.float64).copy()
+    vertices.setflags(write=False)
+    faces = tuple(tuple(int(index) for index in face) for face in loaded.faces)
+    source_uv = getattr(loaded.visual, "uv", None)
+    texture_coordinates = (
+        tuple(tuple(float(value) for value in uv) for uv in source_uv)
+        if source_uv is not None and len(source_uv) == len(vertices)
+        else ((0.0, 0.0),) * len(vertices)
+    )
     return vertices, texture_coordinates, faces
 
 
