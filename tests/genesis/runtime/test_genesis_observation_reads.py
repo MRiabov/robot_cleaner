@@ -9,6 +9,16 @@ from robot_cleaner.simulation.genesis.robot.actuation.mechanisms import (
     GenesisMechanismObservation,
 )
 from robot_cleaner.simulation.genesis.runtime.adapter import GenesisEnvironment
+from robot_cleaner.simulation.genesis.runtime.benchmarking import (
+    GENESIS_STEP_STAGE,
+    MECHANISM_PREPARATION_STAGE,
+    SAFETY_RECONCILIATION_STAGE,
+    SAFETY_STATE_TRANSFER_STAGE,
+)
+from robot_cleaner.simulation.genesis.runtime.safety_schedule import (
+    ElasticSafetySampleScheduler,
+    GenesisExecutionProfile,
+)
 from robot_cleaner.simulation.genesis.runtime.types import (
     GenesisSimulationClock,
     JointBinding,
@@ -99,7 +109,9 @@ class _Scene:
         self.step_options.append(kwargs)
 
 
-def _environment() -> tuple[GenesisEnvironment, _Robot]:
+def _environment(
+    profile: GenesisExecutionProfile = GenesisExecutionProfile.DEVELOPMENT,
+) -> tuple[GenesisEnvironment, _Robot]:
     environment = cast(GenesisEnvironment, object.__new__(GenesisEnvironment))
     robot = _Robot()
     environment._robot = cast(object, robot)  # type: ignore[assignment]
@@ -114,6 +126,11 @@ def _environment() -> tuple[GenesisEnvironment, _Robot]:
     environment._viewer_update_scheduler = ManualViewerUpdateScheduler(
         0.01, 30, enabled=False
     )
+    environment.execution_profile = profile
+    environment._safety_sample_scheduler = ElasticSafetySampleScheduler(  # noqa: SLF001
+        0.01, profile.elastic_safety_rate_hz
+    )
+    environment._step_profiler = None  # noqa: SLF001
     environment._brush = None
     environment.brush_capability_mode = BrushCapabilityMode.VISUAL_ONLY
     environment.brush_parameters = BrushParameters()
@@ -150,7 +167,7 @@ def test_full_observation_is_materialized_once_per_step() -> None:
     assert robot.reads == {"qpos": 2, "position": 2, "velocity": 2, "contact": 2}
 
 
-def test_benchmark_step_can_isolate_visualizer_without_skipping_safety_reads() -> None:
+def test_development_step_isolates_visualizer_and_samples_safety_at_ten_hz() -> None:
     environment, robot = _environment()
     scene = cast(_Scene, environment._scene)  # noqa: SLF001
 
@@ -161,7 +178,48 @@ def test_benchmark_step_can_isolate_visualizer_without_skipping_safety_reads() -
         {"update_visualizer": False, "refresh_visualizer": False},
     ]
     assert environment.clock.now_s == pytest.approx(0.02)
+    assert robot.reads == {"qpos": 0, "position": 1, "velocity": 1, "contact": 0}
+
+
+def test_production_step_retains_every_tick_safety_sampling() -> None:
+    environment, robot = _environment(GenesisExecutionProfile.PRODUCTION)
+
+    environment.step_for_benchmark(2, update_visualizer=False)
+
     assert robot.reads == {"qpos": 0, "position": 2, "velocity": 2, "contact": 0}
+
+
+def test_bare_scene_baseline_executes_no_application_loop_work() -> None:
+    environment, robot = _environment(GenesisExecutionProfile.PRODUCTION)
+    scene = cast(_Scene, environment._scene)  # noqa: SLF001
+
+    environment.step_scene_only_for_benchmark(2)
+
+    assert scene.step_options == [
+        {"update_visualizer": False, "refresh_visualizer": False},
+        {"update_visualizer": False, "refresh_visualizer": False},
+    ]
+    assert environment.clock.now_s == 0.0
+    assert robot.reads == {"qpos": 0, "position": 0, "velocity": 0, "contact": 0}
+
+
+def test_development_profile_samples_ten_of_one_hundred_and_profiles_all_stages() -> (
+    None
+):
+    environment, robot = _environment()
+    environment.begin_step_profiling()
+
+    environment.step_for_benchmark(100, update_visualizer=False)
+    profile = environment.finish_step_profiling()
+
+    assert profile.step_count == 100
+    assert profile.safety_sample_count == 10
+    assert profile.viewer_update_count == 0
+    assert robot.reads == {"qpos": 0, "position": 10, "velocity": 10, "contact": 0}
+    assert len(profile.stage_samples_s[MECHANISM_PREPARATION_STAGE]) == 100
+    assert len(profile.stage_samples_s[GENESIS_STEP_STAGE]) == 100
+    assert len(profile.stage_samples_s[SAFETY_STATE_TRANSFER_STAGE]) == 10
+    assert len(profile.stage_samples_s[SAFETY_RECONCILIATION_STAGE]) == 10
 
 
 def test_mast_pose_read_does_not_materialize_a_broad_observation() -> None:

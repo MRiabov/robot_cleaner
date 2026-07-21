@@ -1,6 +1,56 @@
 """Genesis-only diagnostics for measuring the complete runtime step path."""
 
+from dataclasses import dataclass, field
+from time import perf_counter_ns
+
 from robot_cleaner.simulation.genesis.runtime.protocols import GenesisSceneProtocol
+
+MECHANISM_PREPARATION_STAGE = "mechanism_preparation"
+VIEWER_SCHEDULING_STAGE = "viewer_scheduling"
+GENESIS_STEP_STAGE = "genesis_step"
+GENESIS_STEP_WITH_VISUALIZER_STAGE = "genesis_step_with_visualizer"
+STEP_BOOKKEEPING_STAGE = "step_bookkeeping"
+SAFETY_SCHEDULING_STAGE = "safety_scheduling"
+SAFETY_STATE_TRANSFER_STAGE = "safety_state_transfer"
+SAFETY_RECONCILIATION_STAGE = "safety_reconciliation"
+
+
+@dataclass(frozen=True)
+class GenesisStepProfile:
+    """Immutable per-stage samples collected by an explicit benchmark interval."""
+
+    stage_samples_s: dict[str, tuple[float, ...]]
+    step_count: int
+    safety_sample_count: int
+    viewer_update_count: int
+
+
+@dataclass
+class GenesisStepProfiler:
+    """Accumulate nanosecond stage timings only while diagnostics request it."""
+
+    _samples_ns: dict[str, list[int]] = field(default_factory=dict)
+    step_count: int = 0
+    safety_sample_count: int = 0
+    viewer_update_count: int = 0
+
+    @staticmethod
+    def mark() -> int:
+        return perf_counter_ns()
+
+    def record(self, stage: str, started_ns: int) -> None:
+        self._samples_ns.setdefault(stage, []).append(perf_counter_ns() - started_ns)
+
+    def snapshot(self) -> GenesisStepProfile:
+        return GenesisStepProfile(
+            stage_samples_s={
+                stage: tuple(sample / 1e9 for sample in samples)
+                for stage, samples in self._samples_ns.items()
+            },
+            step_count=self.step_count,
+            safety_sample_count=self.safety_sample_count,
+            viewer_update_count=self.viewer_update_count,
+        )
 
 
 class GenesisBenchmarkDiagnostics:
@@ -8,6 +58,7 @@ class GenesisBenchmarkDiagnostics:
 
     show_viewer: bool
     _scene: GenesisSceneProtocol
+    _step_profiler: GenesisStepProfiler | None
 
     def add_viewer_plugin(self, plugin: object) -> None:
         """Attach a Genesis viewer diagnostic without exposing the owned scene."""
@@ -23,6 +74,27 @@ class GenesisBenchmarkDiagnostics:
             raise ValueError("steps must be positive")
         for _ in range(steps):
             self._step_once(update_visualizer=update_visualizer)
+
+    def step_scene_only_for_benchmark(self, steps: int = 1) -> None:
+        """Advance only Genesis for a same-scene application-overhead baseline."""
+        if steps <= 0:
+            raise ValueError("steps must be positive")
+        for _ in range(steps):
+            self._scene.step(update_visualizer=False, refresh_visualizer=False)
+
+    def begin_step_profiling(self) -> None:
+        """Enable diagnostic stage timing for the next benchmark interval."""
+        if self._step_profiler is not None:
+            raise RuntimeError("GENESIS_STEP_PROFILING_ALREADY_ACTIVE")
+        self._step_profiler = GenesisStepProfiler()
+
+    def finish_step_profiling(self) -> GenesisStepProfile:
+        """Stop timing and return the immutable measured stage samples."""
+        profiler = self._step_profiler
+        if profiler is None:
+            raise RuntimeError("GENESIS_STEP_PROFILING_NOT_ACTIVE")
+        self._step_profiler = None
+        return profiler.snapshot()
 
     def _step_once(self, *, update_visualizer: bool | None = None) -> None:
         raise NotImplementedError

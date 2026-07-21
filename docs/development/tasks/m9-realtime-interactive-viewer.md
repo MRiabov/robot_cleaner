@@ -47,8 +47,11 @@ second. Physics remains at 100 Hz and manual commands retain bounded latency.
 ## Contracts And Invariants
 
 - Genesis remains the sole owner of simulation time at a 0.01-second timestep.
-- Every physics tick retains mechanism preparation, physics stepping, measured
-  mechanism state sampling, and safety reconciliation.
+- Every physics tick retains mechanism preparation and physics stepping. The
+  original PR retained every-tick measured mechanism-state sampling and elastic
+  reconciliation; the subsequent
+  [development cadence follow-up](m9-development-safety-cadence-profiling.md)
+  makes those simulator-only diagnostics profile-dependent.
 - Viewer cadence and wall-clock pacing cannot alter policy or physics results.
 - The manual viewer remains hidden through the mandatory initial reset and
   stationary-settlement gate, then is revealed exactly once before control

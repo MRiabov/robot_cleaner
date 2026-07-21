@@ -13,6 +13,9 @@ from robot_cleaner.simulation.genesis.environment import final_runtime
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
     materialize_o1_runtime_specification,
 )
+from robot_cleaner.simulation.genesis.runtime.safety_schedule import (
+    GenesisExecutionProfile,
+)
 from scripts.robot.control_final_scene import (
     _optional_grade,
     _require_stationary_reset,
@@ -153,6 +156,9 @@ def test_final_scene_runtime_builds_viewer_before_one_scene_build(
     environment_options = cast(dict[str, Any], captured["environment"])
     assert environment_options["show_viewer"] is True
     assert environment_options["manual_viewer_controls"] is True
+    assert (
+        environment_options["execution_profile"] is GenesisExecutionProfile.DEVELOPMENT
+    )
     assembly = environment_options["prebuilt_assembly"]
     assert assembly.scene is scene
     assert assembly.ground is terrain
