@@ -301,6 +301,7 @@ def test_o1_profile_metadata_cannot_reintroduce_terrain_patches(
 
 def test_o1_profile_terrain_without_the_compiled_field_fails_closed(
     tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     specification = ResidentialSceneGenerator().generate(
         202,
@@ -308,6 +309,10 @@ def test_o1_profile_terrain_without_the_compiled_field_fails_closed(
         frontage_grade_deg=30.0,
     )
     sidecar = export_o1_street_base_stage(specification, tmp_path)
+    monkeypatch.setattr(
+        "robot_cleaner.simulation.genesis.geometry.openusd.get_genesis_module",
+        lambda **_kwargs: pytest.fail("invalid terrain input requested Genesis"),
+    )
     with pytest.raises(
         ValueError, match="GENESIS_TERRAIN_PROFILE_REQUIRES_COMPILED_HEIGHT_FIELD"
     ):

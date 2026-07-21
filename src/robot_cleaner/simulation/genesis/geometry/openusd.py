@@ -175,6 +175,11 @@ def build_usd_fixture_scene(
     review_lighting: bool = False,
 ) -> tuple[GenesisSceneProtocol, dict[str, str]]:
     """Build the P2 fixture scene for runtime evidence; caller always destroys it."""
+    # A terrain profile is descriptive metadata for the one compiled O1 field.
+    # Reject an incomplete pair before loading Genesis: invalid input must not
+    # initialize the simulator, compile its kernels, or construct a scene.
+    if terrain_profile is not None and terrain_height_field is None:
+        raise ValueError("GENESIS_TERRAIN_PROFILE_REQUIRES_COMPILED_HEIGHT_FIELD")
     if terrain_sdf_resolution is not None and terrain_sdf_resolution < 16:
         raise ValueError("GENESIS_TERRAIN_SDF_RESOLUTION_TOO_SMALL")
     if solver_substeps <= 0:
@@ -273,8 +278,6 @@ def build_usd_fixture_scene(
         # scene while violating the ownership, collision, and review identity
         # contract.  A profile is descriptive metadata only at this boundary:
         # callers must provide its already compiled height field.
-        if terrain_profile is not None and terrain_height_field is None:
-            raise ValueError("GENESIS_TERRAIN_PROFILE_REQUIRES_COMPILED_HEIGHT_FIELD")
         ci_grid_size = genesis_ci_terrain_grid_size()
         use_ci_mesh = (
             ci_grid_size is not None
