@@ -114,6 +114,9 @@ def test_runner_consumes_admin_pat_before_starting_job_process(
     assert "GITHUB_RUNNER_ADMIN_TOKEN" not in environment
     assert "ACTIONS_RUNNER_HOOK_JOB_STARTED" not in environment
     assert environment["ACTIONS_RUNNER_HOOK_JOB_COMPLETED"].endswith("bounded-clean.sh")
+    assert environment["HOME"] == str(root)
+    assert process_options["user"] == 10001
+    assert process_options["group"] == 10001
 
 
 def test_existing_registration_runs_without_calling_github(

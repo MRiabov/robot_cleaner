@@ -42,6 +42,7 @@ class Supervisor:
             raise RuntimeError("SALAD_RUNNER_CLEANUP_FAILED")
         environment = os.environ.copy()
         environment.update(
+            HOME=str(_ROOT),
             ACTIONS_RUNNER_HOOK_JOB_COMPLETED="/opt/runner-hooks/bounded-clean.sh",
             UV_NO_SYNC="1",
             UV_CACHE_DIR="/cache/uv",
@@ -113,7 +114,10 @@ class Supervisor:
             "--work",
             "_work",
         )
-        if subprocess.run(command, cwd=_ROOT, user=10001, group=10001).returncode:
+        environment = {**os.environ, "HOME": str(_ROOT)}
+        if subprocess.run(
+            command, cwd=_ROOT, env=environment, user=10001, group=10001
+        ).returncode:
             raise RuntimeError("SALAD_RUNNER_CONFIGURATION_FAILED")
 
 
