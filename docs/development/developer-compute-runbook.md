@@ -45,6 +45,70 @@ workflow-dispatch inputs. GitHub stores those inputs; mask each URL before
 transfer and never print the event payload. Revoke/rotate R2 keys immediately
 if a URL appears in logs.
 
+## Clean-Room Deployment
+
+There is no controller daemon, broker, DNS record, SSH installation, or manual
+Salad group creation. A repository agent with the shared ignored `.env`, `gh`,
+and ordinary push access can deploy the pool entirely through the tracked
+workflows.
+
+From the primary checkout, install the three protected environment secrets
+without printing them:
+
+```bash
+set -a
+source .env
+printf %s "$SALAD_API_KEY" | gh secret set SALAD_API_KEY --env salad
+printf %s "$GITHUB_API_KEY_PACKAGES_READ_ONLY" | gh secret set SALAD_GHCR_READ_TOKEN --env salad
+printf %s "$GITHUB_API_KEY_ADMINISTRATION" | gh secret set SALAD_GITHUB_RUNNER_ADMIN_TOKEN --env salad
+set +a
+```
+
+Confirm secret names—not values—and required variables:
+
+```bash
+gh secret list --env salad
+gh variable list --env salad
+```
+
+The environment must contain `SALAD_API_KEY`, `SALAD_GHCR_READ_TOKEN`, and
+`SALAD_GITHUB_RUNNER_ADMIN_TOKEN`. Variables must include
+`SALAD_ORGANIZATION`, `SALAD_PROJECT`, `SALAD_REGISTRY_USERNAME`, and the four
+existing `GCP_*` image-build coordinates. Cloud Build reads its GHCR write
+credential from Secret Manager; it is not a GitHub environment secret.
+
+Push the deployment branch or merge it. `ci.yml` then performs the deployment:
+
+1. Resolve or build the immutable runner image.
+2. Materialize run-specific mode-0600 credentials on `robot-ci-control`.
+3. Create two inactive-slot core instances, never touching a busy slot.
+4. Wait for exact instance-to-runner registration.
+5. Run two concurrent real `just check` canaries.
+6. Activate one generation and run selected CI on that label.
+7. Delete every temporary credential file in `always()`.
+
+Missing secrets fail before provider mutation with
+`SALAD_POOL_API_KEY_MISSING`, `SALAD_POOL_GHCR_TOKEN_MISSING`, or
+`SALAD_POOL_GITHUB_ADMIN_MISSING`. Never rerun those failures until the named
+secret exists. The route database is created automatically at
+`/home/github-runner/.local/state/robot-ci/salad-pool.sqlite3`.
+
+After the first green run, verify:
+
+```bash
+gh api --paginate repos/MRiabov/robot_cleaner/actions/runners \
+  --jq '.runners[] | select(.name | startswith("salad-")) | [.name,.status,.busy,([.labels[].name]|join(","))] | @tsv'
+gh run list --workflow ci.yml --limit 5
+gh run list --workflow salad-reconcile.yml --limit 5
+```
+
+Exactly two active-slot core runners must be online initially. No runner may
+contain the administration PAT in its job environment, workspace, arguments,
+logs, artifacts, or cache. Trigger `salad-manual.yml` once with a clean pushed
+revision, then once through `just render-dispatch` to prove signed download and
+upload. A second agent should need only this section and normal repository
+credentials; any additional host-local step is a deployment defect.
+
 ## Image And Pilot
 
 The CI planner hashes `deploy/ci-salad-runner/image-inputs.txt`. A known digest

@@ -77,7 +77,7 @@ def test_manual_workflow_routes_then_executes_on_the_shared_slot() -> None:
     execute = workflow["jobs"]["execute"]
 
     assert workflow[True] == {"workflow_dispatch": workflow[True]["workflow_dispatch"]}
-    assert workflow["permissions"] == {"contents": "read", "id-token": "write"}
+    assert workflow["permissions"] == {"contents": "read"}
     assert route["runs-on"] == OVH_COORDINATOR
     assert route["environment"] == "salad"
     assert "needs.route.outputs.label" in execute["runs-on"]
@@ -108,6 +108,7 @@ def test_runner_pool_reconciles_every_five_minutes() -> None:
     assert "salad_pool reconcile" in text
     assert "SALAD_GHCR_READ_TOKEN" not in text
     assert "SALAD_GITHUB_RUNNER_ADMIN_TOKEN" in text
+    assert "SALAD_POOL_GITHUB_ADMIN_MISSING" in text
 
 
 def test_main_health_and_watchdog_run_twice_daily_on_ovh() -> None:

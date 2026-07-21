@@ -115,6 +115,9 @@ jobs:
           printf '%s' "$SALAD_API_KEY" > "$SALAD_POOL_SALAD_CREDENTIAL_PATH"
           printf '%s' "$GHCR_READ" > "$SALAD_POOL_REGISTRY_CREDENTIAL_PATH"
           printf '%s' "$GITHUB_ADMIN" > "$SALAD_POOL_GITHUB_CREDENTIAL_PATH"
+          test -s "$SALAD_POOL_SALAD_CREDENTIAL_PATH" || { echo SALAD_POOL_API_KEY_MISSING >&2; exit 1; }
+          test -s "$SALAD_POOL_REGISTRY_CREDENTIAL_PATH" || { echo SALAD_POOL_GHCR_TOKEN_MISSING >&2; exit 1; }
+          test -s "$SALAD_POOL_GITHUB_CREDENTIAL_PATH" || { echo SALAD_POOL_GITHUB_ADMIN_MISSING >&2; exit 1; }
       - id: call
         env: {IMAGE: "${{ needs.image.outputs.coordinate }}"}
         run: |
@@ -165,6 +168,8 @@ jobs:
           umask 077
           printf '%s' "$SALAD_API_KEY" > "$SALAD_POOL_SALAD_CREDENTIAL_PATH"
           printf '%s' "$GITHUB_ADMIN" > "$SALAD_POOL_GITHUB_CREDENTIAL_PATH"
+          test -s "$SALAD_POOL_SALAD_CREDENTIAL_PATH" || { echo SALAD_POOL_API_KEY_MISSING >&2; exit 1; }
+          test -s "$SALAD_POOL_GITHUB_CREDENTIAL_PATH" || { echo SALAD_POOL_GITHUB_ADMIN_MISSING >&2; exit 1; }
       - if: needs.prepare.outputs.rollout == 'true'
         env:
           GENERATION: ${{ needs.prepare.outputs.generation }}

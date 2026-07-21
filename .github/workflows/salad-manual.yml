@@ -12,7 +12,7 @@ on:
       artifact_path: {description: Optional relative artifact path, required: false, type: string}
       artifact_key: {description: Optional immutable R2 result key, required: false, type: string}
       artifact_url: {description: Temporary signed result URL, required: false, type: string}
-permissions: {contents: read, id-token: write}
+permissions: {contents: read}
 jobs:
   route:
     runs-on: [self-hosted, Linux, X64, robot-ci-control]
@@ -40,6 +40,8 @@ jobs:
           umask 077
           printf '%s' "$SALAD_API_KEY" > "$SALAD_POOL_SALAD_CREDENTIAL_PATH"
           printf '%s' "$GITHUB_ADMIN" > "$SALAD_POOL_GITHUB_CREDENTIAL_PATH"
+          test -s "$SALAD_POOL_SALAD_CREDENTIAL_PATH" || { echo SALAD_POOL_API_KEY_MISSING >&2; exit 1; }
+          test -s "$SALAD_POOL_GITHUB_CREDENTIAL_PATH" || { echo SALAD_POOL_GITHUB_ADMIN_MISSING >&2; exit 1; }
       - id: route
         run: |
           response=$(uv run --no-sync python -m scripts.development.compute.salad_pool route)
