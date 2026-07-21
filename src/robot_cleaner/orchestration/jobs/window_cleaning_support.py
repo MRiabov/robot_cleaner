@@ -2,15 +2,19 @@
 
 from math import ceil, hypot
 
-from robot_cleaner.domain.cleaning import (
+from robot_cleaner.contracts.control.stability import StabilityAssessment
+from robot_cleaner.contracts.jobs.cleaning import (
     CleaningStroke,
     MastTargetPose,
     PanePoint,
     WindowCleaningPathPlan,
 )
-from robot_cleaner.domain.stability import StabilityAssessment
-from robot_cleaner.policy.mounted_clearance import MountedClearanceAssessment
-from robot_cleaner.policy.window_cleaning_contracts import CONTACT_TARGET_TOLERANCE_M
+from robot_cleaner.orchestration.jobs.window_cleaning_contracts import (
+    CONTACT_TARGET_TOLERANCE_M,
+)
+from robot_cleaner.policy.cleaning.mounted_clearance import (
+    MountedClearanceAssessment,
+)
 
 
 def clearance_fault_evidence(

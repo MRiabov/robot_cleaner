@@ -2,8 +2,11 @@
 
 import pytest
 
-from robot_cleaner.domain.scene_geometry import Bounds3D, Vec3
-from robot_cleaner.policy.mounted_clearance import (
+from robot_cleaner.contracts.control.observations import (
+    MeasuredMastGeometry,
+    MeasuredToolPose,
+)
+from robot_cleaner.policy.cleaning.mounted_clearance import (
     MountedBlockingComponent,
     MountedClearanceParameters,
     MountedClearanceReason,
@@ -12,7 +15,7 @@ from robot_cleaner.policy.mounted_clearance import (
     _oriented_box_intersects_axis_aligned_box,
     _segment_intersects_inflated_bounds,
 )
-from robot_cleaner.simulation.contracts import MeasuredMastGeometry, MeasuredToolPose
+from robot_cleaner.scene.model.geometry import Bounds3D, Vec3
 
 
 def _pose(

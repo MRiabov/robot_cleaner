@@ -4,8 +4,8 @@ from dataclasses import dataclass
 
 import pytest
 
-from robot_cleaner.simulation.brush import BrushParameters
 from robot_cleaner.simulation.genesis.robot.cleaning.runtime import GenesisRuntimeBrush
+from robot_cleaner.simulation.robot.brush import BrushParameters
 
 
 @dataclass(frozen=True)

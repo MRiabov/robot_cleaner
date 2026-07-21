@@ -1,10 +1,59 @@
-"""Typed runtime state used when authorizing commands."""
+"""Typed measured and runtime state used when authorizing commands."""
 
+from enum import StrEnum
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from robot_cleaner.contracts.control.state import PhysicalMode, WorkflowState
+
+
+class ToolPoseFaultCode(StrEnum):
+    """Reasons a measured tool pose cannot authorize motion."""
+
+    NON_FINITE = "NON_FINITE"
+    INVALID_QUATERNION = "INVALID_QUATERNION"
+
+
+class MeasuredToolPose(BaseModel):
+    """Measured descendant-link pose after articulation and elastic dynamics."""
+
+    model_config = ConfigDict(
+        extra="forbid", frozen=True, strict=True, allow_inf_nan=False
+    )
+
+    reference_frame: str
+    observed_at_s: Annotated[float, Field(ge=0.0)]
+    position_m: tuple[float, float, float] | None
+    quaternion_wxyz: tuple[float, float, float, float] | None
+    linear_velocity_m_s: tuple[float, float, float] | None
+    angular_velocity_rad_s: tuple[float, float, float] | None
+    position_error_bound_m: Annotated[float, Field(ge=0.0)]
+    orientation_error_bound_rad: Annotated[float, Field(ge=0.0)]
+    state_valid: bool
+    faults: tuple[ToolPoseFaultCode, ...] = ()
+
+
+class MastGeometryFaultCode(StrEnum):
+    """Reasons measured flexible mast geometry cannot authorize motion."""
+
+    NON_FINITE = "NON_FINITE"
+    ELASTIC_STATE_INVALID = "ELASTIC_STATE_INVALID"
+
+
+class MeasuredMastGeometry(BaseModel):
+    """Measured world-frame centerline after articulation and elastic dynamics."""
+
+    model_config = ConfigDict(
+        extra="forbid", frozen=True, strict=True, allow_inf_nan=False
+    )
+
+    reference_frame: str
+    observed_at_s: Annotated[float, Field(ge=0.0)]
+    centerline_positions_m: tuple[tuple[float, float, float], ...] | None
+    position_error_bound_m: Annotated[float, Field(ge=0.0)]
+    state_valid: bool
+    faults: tuple[MastGeometryFaultCode, ...] = ()
 
 
 class RuntimeObservation(BaseModel):

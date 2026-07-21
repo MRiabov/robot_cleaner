@@ -1276,7 +1276,7 @@ clearance uses the elastic model's stage-specific outside radii (`25`, `22`,
 inflate the complete tapered pole to the former uniform `70 mm` radius.
 
 Before another Genesis build, the seed-`701` exact M8 review runs the retained
-`scripts/analyze_m5_mounted_clearance.py` analytic preflight. It checks the
+`scripts/robot/analyze_mounted_cleaning_clearance.py` analytic preflight. It checks the
 initial lift, `0.25 m` facade backoff, contact acquisition, every at-most
 `0.20 m` Cartesian transit step and cleaning waypoint, panel transfers, and
 retraction against transformed M8 bounds. The shared

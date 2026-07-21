@@ -6,10 +6,10 @@ from xml.etree import ElementTree
 
 import pytest
 
-from robot_cleaner.simulation.brush import BrushParameters
 from robot_cleaner.simulation.genesis.robot.manipulation.motion import (
     ArticulationParameters,
 )
+from robot_cleaner.simulation.robot.brush import BrushParameters
 
 ROBOT_DESCRIPTION = (
     Path(__file__).parents[3]

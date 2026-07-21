@@ -16,7 +16,7 @@ import numpy as np
 from matplotlib.axes import Axes
 from matplotlib.patches import Rectangle
 
-from robot_cleaner.domain.cleaning import (
+from robot_cleaner.contracts.jobs.cleaning import (
     CleaningStroke,
     CleaningStrokePhase,
     CleaningStrokeSurface,
@@ -24,7 +24,7 @@ from robot_cleaner.domain.cleaning import (
     WindowGeometry,
     WindowPanelGeometry,
 )
-from robot_cleaner.policy.window_coverage import TopFirstWindowPlanner
+from robot_cleaner.policy.cleaning.window_coverage import TopFirstWindowPlanner
 
 BRUSH_WIDTH_M = 0.35
 BRUSH_HEIGHT_M = 0.12

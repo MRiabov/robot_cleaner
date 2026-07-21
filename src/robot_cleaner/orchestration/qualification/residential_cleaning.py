@@ -10,7 +10,7 @@ from os import environ
 from pathlib import Path
 from time import perf_counter
 
-from robot_cleaner.domain.cleaning import (
+from robot_cleaner.contracts.jobs.cleaning import (
     ExteriorMemberInterval,
     MastTargetPose,
     PanePoint,
@@ -18,29 +18,7 @@ from robot_cleaner.domain.cleaning import (
     WindowPanelGeometry,
     WindowTarget,
 )
-from robot_cleaner.domain.procedural_environment import (
-    BoxGeometry,
-    ResidentialSceneSpec,
-    SceneObject,
-    VegetationForm,
-    VegetationGeometry,
-)
-from robot_cleaner.domain.scene_geometry import (
-    OrientedBox,
-    Transform3D,
-    Vec3,
-    world_bounds,
-)
-from robot_cleaner.domain.surface_material import SurfaceMaterial
-from robot_cleaner.policy.mounted_clearance import (
-    MountedClearanceParameters,
-    MountedObstacle,
-)
-from robot_cleaner.policy.oracle import (
-    CartesianPaneMapping,
-    DeterministicCartesianWindowProvider,
-)
-from robot_cleaner.policy.window_cleaning import (
+from robot_cleaner.orchestration.jobs.window_cleaning import (
     CONTACT_APPROACH_WAYPOINT_SPACING_M,
     CONTACT_MOTION_WAYPOINT_SPACING_M,
     CONTACT_REGULATION_MAXIMUM_M,
@@ -52,10 +30,37 @@ from robot_cleaner.policy.window_cleaning import (
     MINIMUM_CONTACT_COMPRESSION_M,
     TARGET_CONTACT_COMPRESSION_M,
 )
-from robot_cleaner.policy.window_cleaning_contracts import CONTACT_TARGET_TOLERANCE_M
-from robot_cleaner.policy.window_coverage import TopFirstWindowPlanner
-from robot_cleaner.simulation.brush import BrushParameters
-from robot_cleaner.simulation.environment.site.residential import (
+from robot_cleaner.orchestration.jobs.window_cleaning_contracts import (
+    CONTACT_TARGET_TOLERANCE_M,
+)
+from robot_cleaner.orchestration.scenarios.window_cleaning import (
+    WindowCleaningScenarioRun,
+    run_window_cleaning_genesis_scenario,
+)
+from robot_cleaner.policy.cleaning.mounted_clearance import (
+    MountedClearanceParameters,
+    MountedObstacle,
+)
+from robot_cleaner.policy.cleaning.window_coverage import TopFirstWindowPlanner
+from robot_cleaner.policy.reference.oracle import (
+    CartesianPaneMapping,
+    DeterministicCartesianWindowProvider,
+)
+from robot_cleaner.scene.model.geometry import (
+    OrientedBox,
+    Transform3D,
+    Vec3,
+    world_bounds,
+)
+from robot_cleaner.scene.model.materials import SurfaceMaterial
+from robot_cleaner.scene.model.residential.environment import (
+    BoxGeometry,
+    ResidentialSceneSpec,
+    SceneObject,
+    VegetationForm,
+    VegetationGeometry,
+)
+from robot_cleaner.simulation.environment.residential.generation.site.generation import (
     GENERATOR_REVISION,
     ResidentialSceneGenerator,
 )
@@ -75,10 +80,7 @@ from robot_cleaner.simulation.genesis.runtime.types import (
     GenesisCameraSpec,
     GenesisStaticBoxAsset,
 )
-from robot_cleaner.orchestration.scenarios.window_cleaning import (
-    WindowCleaningScenarioRun,
-    run_window_cleaning_genesis_scenario,
-)
+from robot_cleaner.simulation.robot.brush import BrushParameters
 
 M5_RESIDENTIAL_REVIEW_REVISION = "m5-residential-window-wide-n-path-review-v24"
 M5_EXACT_SCENE_CLEARANCE_PARAMETERS = MountedClearanceParameters(

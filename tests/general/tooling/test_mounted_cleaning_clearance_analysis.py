@@ -2,14 +2,19 @@
 
 import pytest
 
-from robot_cleaner.policy.mounted_clearance import PredictiveMountedClearanceGate
-from robot_cleaner.simulation.contracts import MeasuredMastGeometry, MeasuredToolPose
-from robot_cleaner.simulation.genesis.robot.cleaning.review import (
+from robot_cleaner.contracts.control.observations import (
+    MeasuredMastGeometry,
+    MeasuredToolPose,
+)
+from robot_cleaner.orchestration.qualification.residential_cleaning import (
     M5_EXACT_SCENE_CLEARANCE_PARAMETERS,
     _mounted_obstacles,
     build_m5_residential_review_scene,
 )
-from scripts.analyze_m5_mounted_clearance import run_preflight
+from robot_cleaner.policy.cleaning.mounted_clearance import (
+    PredictiveMountedClearanceGate,
+)
+from scripts.robot.analyze_mounted_cleaning_clearance import run_preflight
 
 
 def test_exact_m8_window_trajectory_has_no_analytic_clearance_blocker() -> None:
