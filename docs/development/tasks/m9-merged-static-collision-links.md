@@ -31,6 +31,9 @@ Genesis receives one fixed USD rigid body for collision.
 - Replace the misleading per-geometry runtime locator with an entity-level
   runtime locator and revise the mapping digest contract.
 - Measure build, reset, warm step, and memory behavior.
+- Measure and omit development-only imported foliage shells that are hidden
+  inside opaque vegetation cores, without changing collision or production
+  rendering.
 
 ## Out Of Scope
 
@@ -107,6 +110,11 @@ The retained implementation removes the intermediary URDF entirely. A small
 generated USD layer references the accepted source roots beneath one fixed
 rigid body, so the collision adapter does not duplicate geometry or semantics.
 
+The integrated source also contains 18 imported hedge/shrub foliage shells
+totalling 22,050 alpha-cutout triangles behind three opaque foliage cores.
+Development omits only those buried shells; production, final visual evidence,
+cores, proxies, interior plants, trees, and exposed vines remain unchanged.
+
 ## Documentation Impact
 
 LOAD-1 mapping revision v2 records entity-level ownership for static collision.
@@ -117,5 +125,6 @@ The architecture and trackers no longer require per-semantic solver topology.
 - [x] Semantic collision ownership is removed from Genesis topology.
 - [x] The aggregate adapter uses one USD rigid body with no fixed joints.
 - [x] Entity-level mapping and focused contract tests are updated.
+- [x] Buried imported foliage is isolated behind a development-only visual LOD.
 - [ ] The retained USD path passes an actual Genesis contact smoke.
 - [ ] The final implementation has a fresh warm-step measurement.

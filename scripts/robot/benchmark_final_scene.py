@@ -42,7 +42,7 @@ from scripts.qualification.final_scene_assets import (
 from scripts.robot.control_final_scene import _settle_stationary_reset
 
 MIB_IN_KIB = 1024.0
-SCHEMA_REVISION = "m9-integrated-viewer-benchmark-v3"
+SCHEMA_REVISION = "m9-integrated-viewer-benchmark-v4"
 VISUALIZER_MODES = ("enabled", "disabled", "scheduled")
 LOOP_MODES = ("full-runtime", "bare-scene")
 
@@ -98,6 +98,7 @@ class FinalSceneBenchmarkResult(BaseModel):
     kinematic_semantic_count: int
     rigid_entity_count: int
     kinematic_entity_count: int
+    omitted_visual_semantic_count: int
     final_sequence_id: int | None
 
 
@@ -163,6 +164,9 @@ def main() -> None:
         o8_asset_root=assets.o8_asset_root,
         show_viewer=True,
         execution_profile=GenesisExecutionProfile(arguments.execution_profile),
+        include_occluded_vegetation_visuals=(
+            True if arguments.include_occluded_vegetation_visuals else None
+        ),
     )
     scene_build_duration_s = perf_counter() - build_started
     environment = loaded.environment
@@ -316,6 +320,7 @@ def main() -> None:
             kinematic_semantic_count=loaded.kinematic_semantic_count,
             rigid_entity_count=loaded.rigid_entity_count,
             kinematic_entity_count=loaded.kinematic_entity_count,
+            omitted_visual_semantic_count=loaded.omitted_visual_semantic_count,
             final_sequence_id=final_sequence_id,
         )
         arguments.output_dir.mkdir(parents=True, exist_ok=True)
@@ -357,6 +362,11 @@ def _parser() -> ArgumentParser:
         "--execution-profile",
         choices=tuple(profile.value for profile in GenesisExecutionProfile),
         default=GenesisExecutionProfile.DEVELOPMENT.value,
+    )
+    parser.add_argument(
+        "--include-occluded-vegetation-visuals",
+        action="store_true",
+        help="retain imported foliage shells normally omitted in development",
     )
     parser.add_argument("--warmup-steps", type=int, default=30)
     parser.add_argument("--steps", type=int, default=100)

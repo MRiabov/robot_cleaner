@@ -168,6 +168,7 @@ def build_usd_fixture_scene(
     freeze_runtime_entities: bool = False,
     visual_only: bool = False,
     selected_semantic_ids: frozenset[str] | None = None,
+    excluded_visual_semantic_ids: frozenset[str] = frozenset(),
     custom_vertex_semantic_ids: frozenset[str] = frozenset(),
     terrain_bound_semantic_ids: frozenset[str] = frozenset(),
     aggregate_static_collidables: bool = False,
@@ -206,6 +207,22 @@ def build_usd_fixture_scene(
             raise ValueError(
                 "GENESIS_SELECTED_SEMANTIC_IDS_UNKNOWN:" + ",".join(sorted(unknown_ids))
             )
+    if unknown_excluded_ids := excluded_visual_semantic_ids.difference(available_ids):
+        raise ValueError(
+            "GENESIS_EXCLUDED_VISUAL_IDS_UNKNOWN:"
+            + ",".join(sorted(unknown_excluded_ids))
+        )
+    invalid_visual_exclusions = {
+        entry.semantic_id
+        for entry in sidecar.entries
+        if entry.semantic_id in excluded_visual_semantic_ids
+        and entry.interaction_role is not InteractionRole.KINEMATIC_VISUAL
+    }
+    if invalid_visual_exclusions:
+        raise ValueError(
+            "GENESIS_VISUAL_EXCLUSION_ROLE_MISMATCH:"
+            + ",".join(sorted(invalid_visual_exclusions))
+        )
     if custom_vertex_semantic_ids and not visual_only:
         raise ValueError("GENESIS_CUSTOM_VISUAL_VERTICES_REQUIRE_VISUAL_ONLY")
     if unknown_custom_ids := custom_vertex_semantic_ids.difference(available_ids):
@@ -454,7 +471,9 @@ def build_usd_fixture_scene(
                 aggregate_semantic_ids=frozenset(
                     entry.semantic_id for entry in aggregate_entries
                 ),
-                excluded_semantic_ids=terrain_bound_semantic_ids,
+                excluded_semantic_ids=(
+                    terrain_bound_semantic_ids | excluded_visual_semantic_ids
+                ),
                 selected_semantic_ids=selected_semantic_ids,
                 batch_key_resolver=visual_batch_key_resolver,
                 surface_resolver=surface_resolver,
@@ -489,6 +508,8 @@ def build_usd_fixture_scene(
                 if runtime_entities is not None:
                     runtime_entities[entry.semantic_id] = terrain_entity
                 mapping[entry.semantic_id] = native_terrain_semantic_id
+                continue
+            if entry.semantic_id in excluded_visual_semantic_ids:
                 continue
             if (
                 visual_batches is not None

@@ -17,6 +17,7 @@ from robot_cleaner.simulation.openusd.stage import validate_fixture_stage
 from robot_cleaner.simulation.openusd.vegetation import (
     export_o7_vegetation_stage,
     load_o7_runtime_textures,
+    o7_occluded_foliage_visual_ids,
     o7_proxy_semantic_ids,
     o7_visual_semantic_ids,
 )
@@ -171,6 +172,7 @@ def test_o7_imported_foliage_keeps_visual_meshes_separate_from_box_proxies(
     assert stage is not None
     assert UsdGeom.Cube(stage.GetPrimAtPath(proxy.geometry_prim_path))
     visual_ids = o7_visual_semantic_ids(sidecar)
+    occluded_ids = o7_occluded_foliage_visual_ids(sidecar)
     hedge_leaf_ids = tuple(
         identifier
         for identifier in visual_ids
@@ -184,6 +186,9 @@ def test_o7_imported_foliage_keeps_visual_meshes_separate_from_box_proxies(
     )
     assert len(hedge_leaf_ids) == 6
     assert len(hedge_core_ids) == 1
+    assert occluded_ids.issuperset(hedge_leaf_ids)
+    assert occluded_ids.isdisjoint(hedge_core_ids)
+    assert "visual.boundary.east.wall.vine.1" not in occluded_ids
     assert len(hedge_leaf_ids) * prepared.triangle_count <= 8000
     assert "visual.boundary.east.wall.vine.1" in visual_ids
     assert all(

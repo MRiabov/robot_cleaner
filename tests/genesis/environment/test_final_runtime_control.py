@@ -53,11 +53,13 @@ def test_final_scene_runtime_builds_viewer_before_one_scene_build(
     )
     terrain_alias = "site.road"
     static_id = "house.main"
-    visual_id = "vegetation.runtime"
+    visual_id = "visual.hedge.foliage-core"
+    occluded_visual_id = "visual.hedge.foliage.1"
     entries = (
         _entry(terrain_alias, InteractionRole.STATIC_COLLIDABLE),
         _entry(static_id, InteractionRole.STATIC_COLLIDABLE),
         _entry(visual_id, InteractionRole.KINEMATIC_VISUAL),
+        _entry(occluded_visual_id, InteractionRole.KINEMATIC_VISUAL),
     )
     sidecar = SimpleNamespace(entries=entries)
     scene = FakeScene()
@@ -76,8 +78,14 @@ def test_final_scene_runtime_builds_viewer_before_one_scene_build(
         entities[terrain_alias] = terrain
         entities[static_id] = FakeEntity("RigidEntity")
         entities[visual_id] = FakeEntity("KinematicEntity")
+        excluded = cast(frozenset[str], kwargs["excluded_visual_semantic_ids"])
+        assert excluded == {occluded_visual_id}
         scene.entities = [terrain, entities[static_id], entities[visual_id], robot]
-        return scene, {entry.semantic_id: entry.semantic_id for entry in entries}
+        return scene, {
+            entry.semantic_id: entry.semantic_id
+            for entry in entries
+            if entry.semantic_id not in excluded
+        }
 
     monkeypatch.setattr(
         final_runtime,
@@ -138,6 +146,7 @@ def test_final_scene_runtime_builds_viewer_before_one_scene_build(
     assert builder_options["accepted_runtime_rigid_options"] is True
     assert builder_options["aggregate_static_collidables"] is True
     assert builder_options["static_collidable_visuals"] is True
+    assert builder_options["excluded_visual_semantic_ids"] == {occluded_visual_id}
     assert builder_options["visual_batch_key_resolver"] is None
     assert builder_options["show_viewer"] is True
     assert builder_options["manual_viewer_controls"] is True
@@ -153,6 +162,7 @@ def test_final_scene_runtime_builds_viewer_before_one_scene_build(
     assert result.kinematic_semantic_count == 1
     assert result.rigid_entity_count == 3
     assert result.kinematic_entity_count == 1
+    assert result.omitted_visual_semantic_count == 1
     environment_options = cast(dict[str, Any], captured["environment"])
     assert environment_options["show_viewer"] is True
     assert environment_options["manual_viewer_controls"] is True
@@ -182,6 +192,29 @@ def test_final_scene_runtime_rejects_deferred_headless_viewer(tmp_path: Path) ->
             show_viewer=False,
             defer_viewer_presentation=True,
         )
+
+
+def test_occluded_foliage_is_development_only() -> None:
+    buried_id = "visual.hedge.foliage.1"
+    sidecar = SimpleNamespace(
+        entries=(_entry(buried_id, InteractionRole.KINEMATIC_VISUAL),)
+    )
+
+    assert final_runtime._excluded_development_visual_ids(  # noqa: SLF001
+        sidecar,
+        GenesisExecutionProfile.DEVELOPMENT,
+        None,
+    ) == {buried_id}
+    assert not final_runtime._excluded_development_visual_ids(  # noqa: SLF001
+        sidecar,
+        GenesisExecutionProfile.PRODUCTION,
+        None,
+    )
+    assert not final_runtime._excluded_development_visual_ids(  # noqa: SLF001
+        sidecar,
+        GenesisExecutionProfile.DEVELOPMENT,
+        True,
+    )
 
 
 def test_final_scene_runtime_destroys_role_mismatch(
