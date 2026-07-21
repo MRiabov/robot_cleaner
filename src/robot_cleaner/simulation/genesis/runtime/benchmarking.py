@@ -16,7 +16,7 @@ class GenesisBenchmarkDiagnostics:
         self._scene.viewer.add_plugin(plugin)
 
     def step_for_benchmark(
-        self, steps: int = 1, *, update_visualizer: bool = True
+        self, steps: int = 1, *, update_visualizer: bool | None = True
     ) -> None:
         """Advance the full hot path without materializing broad observations."""
         if steps <= 0:
@@ -24,5 +24,5 @@ class GenesisBenchmarkDiagnostics:
         for _ in range(steps):
             self._step_once(update_visualizer=update_visualizer)
 
-    def _step_once(self, *, update_visualizer: bool = True) -> None:
+    def _step_once(self, *, update_visualizer: bool | None = None) -> None:
         raise NotImplementedError

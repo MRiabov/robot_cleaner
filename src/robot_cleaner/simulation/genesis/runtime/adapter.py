@@ -82,6 +82,10 @@ from robot_cleaner.simulation.genesis.runtime.types import (
 from robot_cleaner.simulation.genesis.runtime.viewer_controls import (
     register_environment_manual_viewer_controls,
 )
+from robot_cleaner.simulation.genesis.runtime.viewer_schedule import (
+    MANUAL_VIEWER_REFRESH_RATE_HZ,
+    ManualViewerUpdateScheduler,
+)
 from robot_cleaner.simulation.robot.brush import BrushCapabilityMode, BrushParameters
 from robot_cleaner.simulation.robot.elastic_mast import (
     ElasticMastFaultCode,
@@ -106,9 +110,8 @@ def get_genesis_module(seed: int) -> _GenesisModule:
 def release_genesis_review_runtime() -> None:
     """Release Genesis globals after an isolated render pass has destroyed scenes.
 
-    This is intentionally not a general runtime reset.  It is only for review
-    renderers that have completed a pass and must bound native terrain/SDF
-    resources before starting the next independent diagnostic pass.
+    This is not a general runtime reset. It only bounds native terrain/SDF
+    resources between completed review passes.
     """
     release_genesis_runtime()
 
@@ -176,6 +179,11 @@ class GenesisEnvironment(GenesisBenchmarkDiagnostics):
             raise ValueError("R4 contact fixture requires soft_contact capability")
         if self.manual_viewer_controls and not self.show_viewer:
             raise ValueError("manual viewer controls require show_viewer=True")
+        self._viewer_update_scheduler = ManualViewerUpdateScheduler(
+            time_step_s=self.time_step_s,
+            refresh_rate_hz=MANUAL_VIEWER_REFRESH_RATE_HZ,
+            enabled=self.manual_viewer_controls,
+        )
         self.clock = GenesisSimulationClock(self.time_step_s)
         if self.prebuilt_assembly is not None:
             self._initialize_prebuilt_assembly()
@@ -294,6 +302,7 @@ class GenesisEnvironment(GenesisBenchmarkDiagnostics):
         self._mechanisms.set_elastic_reference_load(load_case)
         self._observation_cache = None
         self._mechanism_observation_cache = None
+        self._viewer_update_scheduler.reset()
 
     def capture_review_frame(self, view: str) -> object:
         """Render one configured R5E evidence camera at the current physics state."""
@@ -620,12 +629,13 @@ class GenesisEnvironment(GenesisBenchmarkDiagnostics):
             simulation_time_s=self.clock.now_s,
         )
 
-    def _step_once(self, *, update_visualizer: bool = True) -> None:
+    def _step_once(self, *, update_visualizer: bool | None = None) -> None:
         self._observation_cache = None
         self._mechanism_observation_cache = None
         self._mechanisms.prepare_step()
-        if update_visualizer:
-            self._scene.step()
+        should_update_viewer = self._viewer_update_scheduler.resolve(update_visualizer)
+        if should_update_viewer:
+            self._scene.step(refresh_visualizer=not self.manual_viewer_controls)
         else:
             self._scene.step(
                 update_visualizer=False,

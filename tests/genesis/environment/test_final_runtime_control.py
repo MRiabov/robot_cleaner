@@ -23,6 +23,7 @@ from scripts.robot.control_final_scene import (
 class FakeScene:
     def __init__(self) -> None:
         self.destroyed = False
+        self.entities: list[object] = []
 
     def destroy(self) -> None:
         self.destroyed = True
@@ -68,6 +69,7 @@ def test_final_scene_runtime_builds_viewer_before_one_scene_build(
         entities[terrain_alias] = terrain
         entities[static_id] = FakeEntity("RigidEntity")
         entities[visual_id] = FakeEntity("KinematicEntity")
+        scene.entities = [terrain, entities[static_id], entities[visual_id], robot]
         return scene, {entry.semantic_id: entry.semantic_id for entry in entries}
 
     monkeypatch.setattr(
@@ -89,6 +91,9 @@ def test_final_scene_runtime_builds_viewer_before_one_scene_build(
         final_runtime, "genesis_review_surface_resolver", lambda *a: object()
     )
     monkeypatch.setattr(final_runtime, "genesis_review_uv_resolver", lambda *a: None)
+    monkeypatch.setattr(
+        final_runtime, "genesis_review_visual_batch_key_resolver", lambda *a: None
+    )
     monkeypatch.setattr(final_runtime, "genesis_terrain_surface", lambda *a: object())
     monkeypatch.setattr(final_runtime, "build_usd_fixture_scene", builder)
     monkeypatch.setattr(
@@ -124,8 +129,11 @@ def test_final_scene_runtime_builds_viewer_before_one_scene_build(
     assert builder_options["accepted_runtime_rigid_options"] is True
     assert builder_options["aggregate_static_collidables"] is True
     assert builder_options["static_collidable_visuals"] is True
+    assert builder_options["visual_batch_key_resolver"] is None
     assert builder_options["show_viewer"] is True
     assert builder_options["manual_viewer_controls"] is True
+    assert builder_options["realtime_manual_viewer"] is True
+    assert builder_options["review_shadows"] is False
     assert builder_options["terrain_sdf_resolution"] == 16
     assert builder_options["rigid_sdf_resolution"] == 16
     assert build_calls == [scene]
@@ -133,6 +141,8 @@ def test_final_scene_runtime_builds_viewer_before_one_scene_build(
     assert result.environment is sentinel_environment
     assert result.rigid_semantic_count == 2
     assert result.kinematic_semantic_count == 1
+    assert result.rigid_entity_count == 3
+    assert result.kinematic_entity_count == 1
     environment_options = cast(dict[str, Any], captured["environment"])
     assert environment_options["show_viewer"] is True
     assert environment_options["manual_viewer_controls"] is True
@@ -181,6 +191,9 @@ def test_final_scene_runtime_destroys_role_mismatch(
         final_runtime, "genesis_review_surface_resolver", lambda *a: object()
     )
     monkeypatch.setattr(final_runtime, "genesis_review_uv_resolver", lambda *a: None)
+    monkeypatch.setattr(
+        final_runtime, "genesis_review_visual_batch_key_resolver", lambda *a: None
+    )
     monkeypatch.setattr(final_runtime, "genesis_terrain_surface", lambda *a: object())
     monkeypatch.setattr(final_runtime, "build_usd_fixture_scene", builder)
     monkeypatch.setattr(

@@ -326,6 +326,7 @@ def _start_controller(
 ) -> subprocess.Popen[bytes]:
     environment = dict(os.environ)
     environment.update(DISPLAY=display_name, PYTHONUNBUFFERED="1")
+    environment.setdefault("PYOPENGL_PLATFORM", "glx")
     command = (
         sys.executable,
         "-m",

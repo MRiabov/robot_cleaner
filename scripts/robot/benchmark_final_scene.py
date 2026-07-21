@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import os
 from argparse import ArgumentParser
 from math import ceil
 from pathlib import Path
@@ -10,8 +11,9 @@ from platform import machine, node, platform, processor
 from resource import RUSAGE_SELF, getrusage
 from statistics import median
 from threading import Lock
-from time import perf_counter, perf_counter_ns
+from time import perf_counter, perf_counter_ns, sleep
 
+from genesis import __version__ as genesis_version
 from genesis.ext.pyrender.viewer import ViewerPlugin
 from pydantic import BaseModel, ConfigDict
 
@@ -20,6 +22,9 @@ from robot_cleaner.simulation.genesis.environment.final_runtime import (
     load_m8_final_runtime_scene,
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import release_genesis_runtime
+from robot_cleaner.simulation.genesis.runtime.viewer_controls import (
+    MANUAL_VIEWER_RESOLUTION,
+)
 from scripts.qualification.final_scene_assets import (
     add_m8_final_asset_arguments,
     materialize_m8_final_scene_assets,
@@ -27,8 +32,8 @@ from scripts.qualification.final_scene_assets import (
 from scripts.robot.control_final_scene import _settle_stationary_reset
 
 MIB_IN_KIB = 1024.0
-SCHEMA_REVISION = "m9-integrated-viewer-benchmark-v1"
-VISUALIZER_MODES = ("enabled", "disabled")
+SCHEMA_REVISION = "m9-integrated-viewer-benchmark-v2"
+VISUALIZER_MODES = ("enabled", "disabled", "scheduled")
 
 
 class FinalSceneBenchmarkResult(BaseModel):
@@ -38,12 +43,16 @@ class FinalSceneBenchmarkResult(BaseModel):
 
     schema_revision: str = SCHEMA_REVISION
     runtime_revision: str = M8_FINAL_RUNTIME_REVISION
+    genesis_version: str
     runner_identity: str
     seed: int
     profile_id: str
     frontage_grade_deg: float | None
     visualizer_updates: str
+    opengl_platform: str | None
+    viewer_resolution: tuple[int, int]
     time_step_s: float
+    solver_substeps: int
     warmup_steps: int
     measured_steps: int
     scene_build_duration_s: float
@@ -57,11 +66,15 @@ class FinalSceneBenchmarkResult(BaseModel):
     p95_step_duration_s: float
     viewer_frame_count: int
     viewer_frames_per_s: float
+    idle_viewer_frame_count: int
+    idle_viewer_frames_per_s: float
     median_viewer_frame_interval_s: float | None
     p95_viewer_frame_interval_s: float | None
     peak_rss_mib: float
     rigid_semantic_count: int
     kinematic_semantic_count: int
+    rigid_entity_count: int
+    kinematic_entity_count: int
     final_sequence_id: int
 
 
@@ -119,7 +132,15 @@ def main() -> None:
 
         frame_counter = _FrameCounter()
         environment.add_viewer_plugin(frame_counter)
-        update_visualizer = arguments.visualizer_updates == "enabled"
+        frame_counter.begin()
+        idle_viewer_duration_s = 2.0
+        sleep(idle_viewer_duration_s)
+        idle_frame_timestamps_s = frame_counter.finish()
+        update_visualizer = {
+            "enabled": True,
+            "disabled": False,
+            "scheduled": None,
+        }[arguments.visualizer_updates]
 
         warmup_started = perf_counter()
         environment.step_for_benchmark(
@@ -147,12 +168,16 @@ def main() -> None:
         )
         simulated_duration_s = arguments.steps * environment.time_step_s
         result = FinalSceneBenchmarkResult(
+            genesis_version=genesis_version,
             runner_identity=_runner_identity(),
             seed=arguments.seed,
             profile_id=arguments.profile,
             frontage_grade_deg=arguments.frontage_grade_deg,
             visualizer_updates=arguments.visualizer_updates,
+            opengl_platform=os.environ.get("PYOPENGL_PLATFORM"),
+            viewer_resolution=MANUAL_VIEWER_RESOLUTION,
             time_step_s=environment.time_step_s,
+            solver_substeps=environment.solver_substeps,
             warmup_steps=arguments.warmup_steps,
             measured_steps=arguments.steps,
             scene_build_duration_s=scene_build_duration_s,
@@ -174,6 +199,10 @@ def main() -> None:
                 if measured_duration_s > 0.0
                 else 0.0
             ),
+            idle_viewer_frame_count=len(idle_frame_timestamps_s),
+            idle_viewer_frames_per_s=(
+                len(idle_frame_timestamps_s) / idle_viewer_duration_s
+            ),
             median_viewer_frame_interval_s=(
                 median(frame_intervals_s) if frame_intervals_s else None
             ),
@@ -183,6 +212,8 @@ def main() -> None:
             peak_rss_mib=getrusage(RUSAGE_SELF).ru_maxrss / MIB_IN_KIB,
             rigid_semantic_count=loaded.rigid_semantic_count,
             kinematic_semantic_count=loaded.kinematic_semantic_count,
+            rigid_entity_count=loaded.rigid_entity_count,
+            kinematic_entity_count=loaded.kinematic_entity_count,
             final_sequence_id=final_observation.sequence_id,
         )
         arguments.output_dir.mkdir(parents=True, exist_ok=True)

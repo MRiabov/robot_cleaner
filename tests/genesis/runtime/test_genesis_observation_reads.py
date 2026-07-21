@@ -13,6 +13,9 @@ from robot_cleaner.simulation.genesis.runtime.types import (
     GenesisSimulationClock,
     JointBinding,
 )
+from robot_cleaner.simulation.genesis.runtime.viewer_schedule import (
+    ManualViewerUpdateScheduler,
+)
 from robot_cleaner.simulation.robot.brush import BrushCapabilityMode, BrushParameters
 from robot_cleaner.simulation.robot.elastic_mast import RuntimeElasticMastObservation
 
@@ -108,6 +111,9 @@ def _environment() -> tuple[GenesisEnvironment, _Robot]:
     environment._water_enabled = False
     environment._observation_cache = None
     environment._mechanism_observation_cache = None
+    environment._viewer_update_scheduler = ManualViewerUpdateScheduler(
+        0.01, 30, enabled=False
+    )
     environment._brush = None
     environment.brush_capability_mode = BrushCapabilityMode.VISUAL_ONLY
     environment.brush_parameters = BrushParameters()

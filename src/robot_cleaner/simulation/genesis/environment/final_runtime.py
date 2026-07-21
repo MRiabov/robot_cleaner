@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from math import atan2, cos, sin
 from pathlib import Path
-from typing import Protocol, cast
+from typing import Any, Protocol, cast
 
 import numpy as np
 
@@ -29,6 +29,7 @@ from robot_cleaner.simulation.genesis.environment.residential_physics import (
 from robot_cleaner.simulation.genesis.environment.residential_textures import (
     genesis_review_surface_resolver,
     genesis_review_uv_resolver,
+    genesis_review_visual_batch_key_resolver,
     genesis_terrain_surface,
 )
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
@@ -86,6 +87,8 @@ class M8FinalRuntimeScene:
     semantic_mapping: dict[str, str]
     rigid_semantic_count: int
     kinematic_semantic_count: int
+    rigid_entity_count: int
+    kinematic_entity_count: int
 
 
 def load_m8_final_runtime_scene(
@@ -167,9 +170,14 @@ def load_m8_final_runtime_scene(
         runtime_textures=runtime_textures,
         aggregate_static_collidables=True,
         static_collidable_visuals=True,
+        visual_batch_key_resolver=genesis_review_visual_batch_key_resolver(
+            specification, texture_catalog
+        ),
         review_lighting=True,
+        review_shadows=False,
         show_viewer=show_viewer,
         manual_viewer_controls=show_viewer,
+        realtime_manual_viewer=show_viewer,
         viewer_camera_position=viewer_position if show_viewer else None,
         viewer_camera_lookat=viewer_lookat if show_viewer else None,
     )
@@ -189,6 +197,7 @@ def load_m8_final_runtime_scene(
         register_initial_robot_state(
             cast(object, typed_scene), cast(object, robot), candidate.initial_state
         )
+        rigid_entity_count, kinematic_entity_count = _runtime_entity_counts(typed_scene)
         environment = GenesisEnvironment(
             seed=seed,
             time_step_s=RESIDENTIAL_TIME_STEP_S,
@@ -219,6 +228,8 @@ def load_m8_final_runtime_scene(
         semantic_mapping=mapping,
         rigid_semantic_count=rigid_count,
         kinematic_semantic_count=kinematic_count,
+        rigid_entity_count=rigid_entity_count,
+        kinematic_entity_count=kinematic_entity_count,
     )
 
 
@@ -299,3 +310,8 @@ def _runtime_kind(entity: object) -> str:
     if isinstance(entity, KinematicEntity):
         return "KinematicEntity"
     raise RuntimeError(f"M8_FINAL_RUNTIME_ENTITY_KIND_UNKNOWN:{type(entity).__name__}")
+
+
+def _runtime_entity_counts(scene: object) -> tuple[int, int]:
+    kinds = tuple(_runtime_kind(entity) for entity in cast(Any, scene).entities)
+    return kinds.count("RigidEntity"), kinds.count("KinematicEntity")

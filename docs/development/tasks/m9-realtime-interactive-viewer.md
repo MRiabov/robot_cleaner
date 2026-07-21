@@ -1,6 +1,6 @@
 # Agent Task: Real-Time Integrated Genesis Manual Control
 
-Status: In progress
+Status: Measured optimization complete; target remains hardware-limited
 Owner: Software and simulation
 Branch: `perf/m9-realtime-interactive-viewer`
 Base: `origin/feature/m9-residential-manual-control`
@@ -23,6 +23,7 @@ second. Physics remains at 100 Hz and manual commands retain bounded latency.
 ## Dependencies
 
 - PR #192 / commit `8d72347aeee541aff640a9f0604a15cffba3e44a` must merge first.
+- PR #211 owns watertight collider derivation and must not be duplicated here.
 - This change is a stacked PR targeting `feature/m9-residential-manual-control`.
 
 ## In Scope
@@ -88,9 +89,50 @@ just development-dispatch 'just check'
 just development-dispatch 'uv run --locked pytest -q tests/general/simulation/test_drive_genesis_robot.py tests/genesis/runtime/test_genesis_observation_reads.py tests/genesis/runtime/test_manual_viewer_controls.py tests/genesis/environment/test_final_runtime_control.py'
 ```
 
-The exact local-laptop benchmark commands and results are recorded below after
-the benchmark harness is committed. Long Genesis and CI validation remains
+The exact local-laptop benchmark commands and results are recorded below. Long Genesis and CI validation remains
 remote; only the explicitly bounded viewer measurement runs locally.
+
+## Measured Result
+
+All rows use seed 811, `dublin-street-close`, grade 3, a 0.01-second timestep,
+three solver substeps, and the complete runtime-faithful O1--O9 scene on the
+named Latitude 5410. Artifacts are local developer diagnostics and are not
+committed or qualification evidence.
+
+| Configuration | Sim/wall | Viewer FPS | Step p50 / p95 | Build | Reset | Peak RSS |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Original viewer update every tick | 0.055 | 0.82 | 0.037 / 1.073 s | 220.6 s | 53.4 s | 7,505 MiB |
+| Visualizer disabled | 0.740 | 0.74 | 0.013 / 0.014 s | 153.1 s | 43.0 s | 7,935 MiB |
+| 30 Hz schedule, automatic OpenGL | 0.126 | 1.01 | 0.013 / 0.947 s | 111.7 s | 27.7 s | 7,811 MiB |
+| 30 Hz schedule, explicit GLX, final 100-step run | 0.780 | 7.02 active / 26.0 idle | 0.012 / 0.016 s | 98.7 s | 4.0 s | 7,819 MiB |
+
+The accepted implementation reduces 1,645 visual semantics from 1,645
+kinematic entities to 37 appearance-preserving kinematic render entities. It
+sets the viewer target to 30 Hz at 960 by 540, disables interactive shadows,
+updates presentation on exactly 30 of every 100 physics ticks, and selects GLX
+before Genesis starts in the Linux interactive recipes. A 480 by 270 probe
+reached only 7.3 FPS, so pixel fill is not the dominant remaining cost and the
+lower-resolution profile was rejected.
+
+The acceptance target is not met on this laptop. Physics alone reaches about
+0.74 simulated seconds per wall second, so 0.95 cannot be reached without
+changing the accepted timestep, substeps, solver participation, or safety
+sampling. The viewer can draw at 26 FPS while physics is idle but falls to
+roughly 6--9 FPS under the CPU physics workload. This identifies shared CPU
+capacity as the stable limiting stage. The implementation therefore preserves
+physics fidelity and reports the measured ceiling rather than weakening the
+scene or safety contract.
+
+Representative commands:
+
+```bash
+DISPLAY=:0 XAUTHORITY=/run/user/1000/.mutter-Xwaylandauth.ELH8R3 \
+  just benchmark-m8-final-scene disabled 811 dublin-street-close 3 30 100 \
+  artifacts/performance/m9-integrated-viewer-baseline
+DISPLAY=:0 XAUTHORITY=/run/user/1000/.mutter-Xwaylandauth.ELH8R3 \
+  just benchmark-m8-final-scene scheduled 811 dublin-street-close 3 30 100 \
+  artifacts/performance/m9-integrated-viewer-glx-v1
+```
 
 ## Demonstration Or Evaluation Artifacts
 
@@ -117,11 +159,11 @@ viewer scheduling boundary not already described there.
 
 ## Completion Checklist
 
-- [ ] Observable outcome is implemented.
-- [ ] Success and meaningful failure paths are tested.
-- [ ] `just check` passes.
+- [x] Observable outcome is implemented and the unmet hardware target is measured.
+- [x] Success and meaningful failure paths are tested.
+- [x] `just check` passes.
 - [ ] Required demonstration or evaluation evidence is reproducible.
 - [ ] Structured faults and rejection reasons are used where applicable.
-- [ ] Canonical documentation remains accurate.
-- [ ] No unrelated refactoring or deferred P2 work is included.
+- [x] Canonical documentation remains accurate.
+- [x] No unrelated refactoring or deferred P2 work is included.
 - [ ] PR description identifies validation, artifacts, deferred work, and reviewer focus.

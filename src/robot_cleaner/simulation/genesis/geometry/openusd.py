@@ -25,6 +25,9 @@ from robot_cleaner.simulation.genesis.geometry.terrain_proxy import (
     write_ci_heightfield_mesh,
 )
 from robot_cleaner.simulation.genesis.geometry.usd_meshes import runtime_mesh_path
+from robot_cleaner.simulation.genesis.geometry.visual_batch import (
+    add_static_visual_batches,
+)
 from robot_cleaner.simulation.genesis.runtime.adapter import get_genesis_module
 from robot_cleaner.simulation.genesis.runtime.lifecycle import (
     build_genesis_scene,
@@ -174,12 +177,15 @@ def build_usd_fixture_scene(
     terrain_bound_semantic_ids: frozenset[str] = frozenset(),
     aggregate_static_collidables: bool = False,
     static_collidable_visuals: bool = False,
+    visual_batch_key_resolver: Callable[[str], str | None] | None = None,
     static_aggregate_name: str = STATIC_COLLIDABLE_AGGREGATE_NAME,
     review_reference_position: tuple[float, float, float] | None = None,
     review_cleaning_head_position: tuple[float, float, float] | None = None,
     review_lighting: bool = False,
+    review_shadows: bool = True,
     show_viewer: bool = False,
     manual_viewer_controls: bool = False,
+    realtime_manual_viewer: bool = False,
     viewer_camera_position: tuple[float, float, float] | None = None,
     viewer_camera_lookat: tuple[float, float, float] | None = None,
 ) -> tuple[GenesisSceneProtocol, dict[str, str]]:
@@ -259,12 +265,16 @@ def build_usd_fixture_scene(
         raise ValueError("GENESIS_STATIC_VISUALS_REQUIRE_COLLIDER_AGGREGATE")
     if manual_viewer_controls and not show_viewer:
         raise ValueError("GENESIS_MANUAL_VIEWER_CONTROLS_REQUIRE_VIEWER")
+    if realtime_manual_viewer and not manual_viewer_controls:
+        raise ValueError("GENESIS_REALTIME_VIEWER_REQUIRES_MANUAL_CONTROLS")
     if (viewer_camera_position is None) != (viewer_camera_lookat is None):
         raise ValueError("GENESIS_VIEWER_CAMERA_POSE_INCOMPLETE")
     gs = get_genesis_module(seed=seed)
     viewer_options: dict[str, object] = {}
     if manual_viewer_controls:
-        viewer_options.update(manual_viewer_options())
+        viewer_options.update(
+            manual_viewer_options(realtime_profile=realtime_manual_viewer)
+        )
     if viewer_camera_position is not None and viewer_camera_lookat is not None:
         viewer_options.update(
             camera_pos=viewer_camera_position,
@@ -282,7 +292,7 @@ def build_usd_fixture_scene(
             gs.options.VisOptions(
                 background_color=(0.72, 0.82, 0.92),
                 ambient_light=(0.62, 0.62, 0.62),
-                shadow=True,
+                shadow=review_shadows,
                 plane_reflection=False,
                 segmentation_level="entity",
             )
@@ -440,6 +450,36 @@ def build_usd_fixture_scene(
                 if runtime_entities is not None:
                     runtime_entities[entry.semantic_id] = aggregate_entity
                 mapping[entry.semantic_id] = aggregate_locators[entry.semantic_id]
+        visual_batches = (
+            add_static_visual_batches(
+                gs,
+                scene,
+                stage,
+                sidecar.entries,
+                aggregate_semantic_ids=frozenset(
+                    entry.semantic_id for entry in aggregate_entries
+                ),
+                excluded_semantic_ids=terrain_bound_semantic_ids,
+                selected_semantic_ids=selected_semantic_ids,
+                batch_key_resolver=visual_batch_key_resolver,
+                surface_resolver=surface_resolver,
+                uv_resolver=review_uv_resolver,
+                runtime_meshes=runtime_meshes,
+                runtime_textures=runtime_textures,
+                runtime_surface_resolver=_runtime_texture_surface,
+            )
+            if visual_batch_key_resolver is not None
+            else None
+        )
+        if visual_batches is not None:
+            aggregate_ids = {entry.semantic_id for entry in aggregate_entries}
+            for semantic_id, entity in visual_batches.entities.items():
+                if semantic_id not in aggregate_ids:
+                    if runtime_entities is not None:
+                        runtime_entities[semantic_id] = cast(
+                            RuntimeEntityProtocol, entity
+                        )
+                    mapping[semantic_id] = visual_batches.locators[semantic_id]
         for entry in sidecar.entries:
             if (
                 selected_semantic_ids is not None
@@ -454,6 +494,11 @@ def build_usd_fixture_scene(
                 if runtime_entities is not None:
                     runtime_entities[entry.semantic_id] = terrain_entity
                 mapping[entry.semantic_id] = native_terrain_semantic_id
+                continue
+            if (
+                visual_batches is not None
+                and entry.semantic_id in visual_batches.semantic_ids
+            ):
                 continue
             is_static_visual = entry in aggregate_entries and static_collidable_visuals
             if entry in aggregate_entries and not is_static_visual:
