@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 
 from scripts.development import development_dispatch
 from scripts.development.compute.contracts import (
@@ -24,7 +25,11 @@ from scripts.development.compute.salad_contracts import (
     SaladJobStatus,
 )
 from scripts.development.compute.salad_dispatch import SaladDispatcher
-from scripts.development.compute.salad_session import SaladSettings
+from scripts.development.compute.salad_session import (
+    SaladDispatchSettings,
+    load_salad_dispatch_settings,
+    load_salad_settings,
+)
 from scripts.development.development_dispatch import (
     DispatchMode,
     RemoteProvider,
@@ -147,14 +152,33 @@ def _result() -> SaladJobResult:
     )
 
 
-def _settings(tmp_path: Path) -> SaladSettings:
-    return SaladSettings(
+def _settings(tmp_path: Path) -> SaladDispatchSettings:
+    return SaladDispatchSettings(
         organization="robot-cleaner",
         project="ci",
-        worker_image="ghcr.io/robot/worker@sha256:" + "a" * 64,
         credential_path=tmp_path / "credential",
-        state_path=tmp_path / "state.json",
     )
+
+
+def test_salad_dispatch_settings_do_not_require_worker_image(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    repository = tmp_path / "repository"
+    repository.mkdir()
+    subprocess.run(("git", "init", "-q"), cwd=repository, check=True)
+    (repository / ".env").write_text(
+        "SALAD_ORGANIZATION=robot-cleaner\nSALAD_PROJECT=ci\n",
+        encoding="utf-8",
+    )
+    monkeypatch.delenv("SALAD_WORKER_IMAGE", raising=False)
+
+    settings = load_salad_dispatch_settings(repository)
+
+    assert settings.organization == "robot-cleaner"
+    assert settings.project == "ci"
+    assert not hasattr(settings, "worker_image")
+    with pytest.raises(ValidationError, match="worker_image"):
+        load_salad_settings(repository)
 
 
 def test_salad_dispatch_builds_expiring_object_capabilities(tmp_path: Path) -> None:

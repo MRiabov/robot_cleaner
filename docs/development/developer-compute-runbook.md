@@ -79,6 +79,9 @@ repository code.
 
 Direct local provider sessions use the same persistent credential through
 `SALAD_SOURCE_CREDENTIAL_PATH`; they must never put it in argv or a Git URL.
+Direct queue submission does not require `SALAD_WORKER_IMAGE` or registry
+configuration. Those values are mandatory only for commands that create or
+replace the worker group.
 
 ## Worker Image
 
