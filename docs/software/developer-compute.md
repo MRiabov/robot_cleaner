@@ -59,6 +59,12 @@ forces one local slot and `--remote` forces Salad. `just render-dispatch` uses
 Salad in `auto` mode. Lightning remains a manual fallback only through its
 explicit recipes.
 
+Queue submission loads only the Salad organization, project, queue/group
+coordinates, and API credential. It does not require or resolve a worker-image
+coordinate. `SALAD_WORKER_IMAGE` and registry configuration belong exclusively
+to worker creation and replacement, so a local dispatcher can submit to an
+already-ready session without carrying lifecycle configuration.
+
 ## Source And Job Boundary
 
 Each worker retains a bare repository at `/cache/git/robot-cleaner.git`, fetches

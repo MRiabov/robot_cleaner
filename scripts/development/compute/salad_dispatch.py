@@ -32,7 +32,10 @@ from scripts.development.compute.salad_contracts import (
     SaladObjectDownload,
     SaladObjectUpload,
 )
-from scripts.development.compute.salad_session import SaladSettings, load_salad_settings
+from scripts.development.compute.salad_session import (
+    SaladDispatchSettings,
+    load_salad_dispatch_settings,
+)
 from scripts.development.compute.salad_source import (
     create_salad_source_overlay,
     source_tree_digest,
@@ -84,7 +87,7 @@ class SaladDispatcher:
         self,
         *,
         salad: SaladClient,
-        settings: SaladSettings,
+        settings: SaladDispatchSettings,
         store: ImmutableObjectStore,
         presigner: PresignClient,
     ) -> None:
@@ -357,7 +360,7 @@ def submit_salad_job(
     timeout_seconds: int = 1800,
 ) -> tuple[RemoteJobRequest, str, SaladJobResult]:
     """Construct the real provider boundary from local ignored credentials."""
-    settings = load_salad_settings(root)
+    settings = load_salad_dispatch_settings(root)
     salad = SaladClient(
         organization=settings.organization,
         project=settings.project,
@@ -396,7 +399,7 @@ def submit_salad_batch(
     source_ref: str | None = None,
 ) -> tuple[tuple[RemoteJobRequest, str, SaladJobResult], ...]:
     """Construct the provider boundary and fan out one source to several jobs."""
-    settings = load_salad_settings(root)
+    settings = load_salad_dispatch_settings(root)
     salad = SaladClient(
         organization=settings.organization,
         project=settings.project,
