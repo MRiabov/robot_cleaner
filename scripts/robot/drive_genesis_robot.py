@@ -12,10 +12,13 @@ import time
 import tty
 from argparse import ArgumentParser
 from collections.abc import Callable
+from dataclasses import dataclass
 from math import atan2
 from pathlib import Path
 from types import TracebackType
 from typing import Protocol, TextIO
+
+import structlog
 
 from robot_cleaner.contracts.control.commands import (
     DriveVelocityCommand,
@@ -34,11 +37,28 @@ from robot_cleaner.contracts.control.results import CommandResultStatus
 from robot_cleaner.contracts.control.state import PhysicalMode
 from robot_cleaner.runtime.control.controller import RuntimeController
 from robot_cleaner.runtime.telemetry.events import configure_logging
-from robot_cleaner.simulation.environment.contracts import ActuatorId
+from robot_cleaner.simulation.environment.contracts import (
+    ActuatorId,
+    SimulationObservation,
+)
 from robot_cleaner.simulation.genesis import GenesisEnvironment
 
 CONTROL_PERIOD_S = 0.05
 SIMULATED_SUPPORT_LOAD_N = 60.0
+logger = structlog.get_logger(__name__)
+
+
+@dataclass(frozen=True)
+class ManualDriveSmokeResult:
+    """Measured stages from the same runtime-authorized targets as held WASD."""
+
+    initial: SimulationObservation
+    idle: SimulationObservation
+    straight: SimulationObservation
+    curved: SimulationObservation
+    stopped: SimulationObservation
+    stopped_speed_samples_mps: tuple[float, ...]
+    command_count: int
 
 
 class RawTerminal:
@@ -90,9 +110,24 @@ class ViewerKeys:
     def __init__(self, environment: ViewerControlEnvironment) -> None:
         self._environment = environment
         self._events: queue.SimpleQueue[ManualInputEvent] = queue.SimpleQueue()
+        self._event_count = 0
 
     def __enter__(self) -> ViewerKeys:
-        self._environment.register_manual_viewer_controls(self._events.put)
+        logger.debug("simulation.manual_viewer_input_registering")
+        try:
+            self._environment.register_manual_viewer_controls(self._on_event)
+        except Exception as error:
+            logger.debug(
+                "simulation.manual_viewer_input_registration_failed",
+                error_type=type(error).__name__,
+                error=str(error),
+            )
+            raise
+        logger.debug("simulation.manual_viewer_input_registered")
+        logger.debug(
+            "simulation.manual_viewer_input_waiting_for_first_event",
+            received_event_count=0,
+        )
         return self
 
     def __exit__(
@@ -101,7 +136,11 @@ class ViewerKeys:
         exc_value: BaseException | None,
         traceback: TracebackType | None,
     ) -> None:
-        return None
+        logger.debug(
+            "simulation.manual_viewer_input_closed",
+            received_event_count=self._event_count,
+            received_any_event=self._event_count > 0,
+        )
 
     def read_available(self) -> tuple[ManualInputEvent, ...]:
         """Drain viewer-thread callbacks without blocking the physics loop."""
@@ -111,6 +150,17 @@ class ViewerKeys:
                 buffered.append(self._events.get_nowait())
             except queue.Empty:
                 return tuple(buffered)
+
+    def _on_event(self, event: ManualInputEvent) -> None:
+        """Record one raw viewer callback before the simulation loop consumes it."""
+        self._event_count += 1
+        logger.debug(
+            "simulation.manual_viewer_input_received",
+            key=event.key,
+            pressed=event.pressed,
+            received_event_count=self._event_count,
+        )
+        self._events.put(event)
 
 
 def main() -> None:
@@ -123,6 +173,20 @@ def main() -> None:
         show_viewer=not arguments.headless,
         manual_viewer_controls=not arguments.headless,
     )
+    control_environment(
+        environment,
+        seed=arguments.seed,
+        viewer_controls=not arguments.headless,
+    )
+
+
+def control_environment(
+    environment: GenesisEnvironment,
+    *,
+    seed: int,
+    viewer_controls: bool = False,
+) -> None:
+    """Run the shared safety-authorized manual loop for one built environment."""
     runtime: RuntimeController | None = None
     sequence_id = 0
     drive_target = DriveTarget()
@@ -131,23 +195,40 @@ def main() -> None:
     pressed_keys: set[str] = set()
     exit_requested = False
     try:
-        runtime = _mobility_runtime(environment, arguments.seed)
-        _print_controls(viewer_controls=not arguments.headless)
+        runtime = _mobility_runtime(environment, seed)
+        _print_controls(viewer_controls=viewer_controls)
         key_source = (
-            RawTerminal(sys.stdin) if arguments.headless else ViewerKeys(environment)
+            ViewerKeys(environment) if viewer_controls else RawTerminal(sys.stdin)
         )
         with key_source as controls:
             while not exit_requested:
                 started_at = time.monotonic()
-                for event in controls.read_available():
+                input_events = controls.read_available()
+                drive_transitions: list[DriveTarget] = []
+                repeated_hold_event_count = 0
+                for event in input_events:
                     key = event.key
                     normalized = key.lower()
+                    held_state_changed = False
                     if controls.continuous:
+                        was_pressed = normalized in pressed_keys
                         if event.pressed:
                             pressed_keys.add(normalized)
                         else:
                             pressed_keys.discard(normalized)
+                        held_state_changed = event.pressed != was_pressed
+                        if event.pressed and not held_state_changed:
+                            repeated_hold_event_count += 1
                     if not event.pressed:
+                        if (
+                            controls.continuous
+                            and held_state_changed
+                            and runtime.physical_mode is PhysicalMode.MOBILITY
+                            and normalized in {"w", "a", "s", "d"}
+                        ):
+                            drive_transitions.append(
+                                DriveTarget.from_pressed(pressed_keys)
+                            )
                         continue
                     if normalized in {"q", "\x1b"}:
                         exit_requested = True
@@ -169,7 +250,19 @@ def main() -> None:
                             continue
                         if controls.continuous:
                             if normalized == "c":
+                                steering_was_active = bool(
+                                    pressed_keys.intersection({"a", "d"})
+                                )
                                 pressed_keys.difference_update({"a", "d"})
+                            else:
+                                steering_was_active = False
+                            if (
+                                normalized in {"w", "a", "s", "d"}
+                                and held_state_changed
+                            ) or (normalized == "c" and steering_was_active):
+                                drive_transitions.append(
+                                    DriveTarget.from_pressed(pressed_keys)
+                                )
                         else:
                             drive_target, _ = drive_target.apply(key)
                         continue
@@ -195,8 +288,6 @@ def main() -> None:
                         mast_target = updated_target
                         sequence_id += 1
                         _require_mast(runtime, environment, sequence_id, mast_target)
-                if exit_requested:
-                    break
                 if controls.continuous:
                     if runtime.physical_mode is PhysicalMode.MOBILITY:
                         drive_target = DriveTarget.from_pressed(pressed_keys)
@@ -204,7 +295,47 @@ def main() -> None:
                         mast_velocity_target = MastVelocityTarget.from_pressed(
                             pressed_keys
                         )
+                if input_events:
+                    logger.debug(
+                        "simulation.manual_input_applied",
+                        source="viewer" if controls.continuous else "terminal",
+                        input_event_count=len(input_events),
+                        repeated_hold_event_count=repeated_hold_event_count,
+                        physical_mode=runtime.physical_mode.value,
+                        pressed_keys=tuple(sorted(pressed_keys)),
+                        drive_linear_mps=drive_target.linear_mps,
+                        drive_angular_radps=drive_target.angular_radps,
+                        mast_yaw_rad=mast_target.yaw_rad,
+                        mast_elevation_rad=mast_target.elevation_rad,
+                        mast_extension_m=mast_target.extension_m,
+                        mast_yaw_radps=mast_velocity_target.yaw_radps,
+                        mast_elevation_radps=mast_velocity_target.elevation_radps,
+                        mast_extension_mps=mast_velocity_target.extension_mps,
+                    )
+                if exit_requested:
+                    break
                 if runtime.physical_mode is PhysicalMode.MOBILITY:
+                    # Genesis physics can take longer than a short key tap. Preserve
+                    # every state transition except the final state, which the normal
+                    # cycle below applies. Otherwise a press and release queued during
+                    # one step collapse to an idle target and the robot never moves.
+                    for transition in drive_transitions[:-1]:
+                        sequence_id += 1
+                        _require_drive(runtime, environment, sequence_id, transition)
+                        transition_remaining_steps = max(
+                            0,
+                            round(CONTROL_PERIOD_S / environment.time_step_s) - 1,
+                        )
+                        if transition_remaining_steps:
+                            environment.step(transition_remaining_steps)
+                        logger.debug(
+                            "simulation.manual_drive_transition_applied",
+                            source="viewer",
+                            command_sequence_id=sequence_id,
+                            drive_linear_mps=transition.linear_mps,
+                            drive_angular_radps=transition.angular_radps,
+                            reason="coalesced_viewer_input",
+                        )
                     sequence_id += 1
                     _require_drive(runtime, environment, sequence_id, drive_target)
                     steps_already_advanced = 1
@@ -244,6 +375,82 @@ def main() -> None:
         print("\nStopped and closed the Genesis scene.")
 
 
+def run_manual_drive_smoke(
+    environment: GenesisEnvironment,
+    *,
+    seed: int,
+    idle_cycles: int = 40,
+    straight_cycles: int = 20,
+    curved_cycles: int = 20,
+    stop_cycles: int = 40,
+) -> ManualDriveSmokeResult:
+    """Exercise sustained idle, W, W+A and release through runtime authority."""
+    if min(idle_cycles, straight_cycles, curved_cycles, stop_cycles) <= 0:
+        raise ValueError("manual drive smoke cycles must be positive")
+    runtime = _mobility_runtime(environment, seed)
+    sequence_id = 0
+    initial = environment.observe()
+    try:
+        sequence_id, idle, _ = _run_drive_cycles(
+            runtime, environment, sequence_id, DriveTarget(), idle_cycles
+        )
+        sequence_id, straight, _ = _run_drive_cycles(
+            runtime,
+            environment,
+            sequence_id,
+            DriveTarget.from_pressed({"w"}),
+            straight_cycles,
+        )
+        sequence_id, curved, _ = _run_drive_cycles(
+            runtime,
+            environment,
+            sequence_id,
+            DriveTarget.from_pressed({"w", "a"}),
+            curved_cycles,
+        )
+        sequence_id, stopped, stop_speeds = _run_drive_cycles(
+            runtime, environment, sequence_id, DriveTarget(), stop_cycles
+        )
+        return ManualDriveSmokeResult(
+            initial=initial,
+            idle=idle,
+            straight=straight,
+            curved=curved,
+            stopped=stopped,
+            stopped_speed_samples_mps=stop_speeds,
+            command_count=sequence_id,
+        )
+    finally:
+        _stop(runtime, environment, sequence_id + 1)
+
+
+def _run_drive_cycles(
+    runtime: RuntimeController,
+    environment: GenesisEnvironment,
+    sequence_id: int,
+    target: DriveTarget,
+    cycles: int,
+) -> tuple[int, SimulationObservation, tuple[float, ...]]:
+    """Advance one deterministic control stage without wall-clock pacing."""
+    speeds_mps: list[float] = []
+    observation = environment.observe()
+    remaining_steps = max(0, round(CONTROL_PERIOD_S / environment.time_step_s) - 1)
+    for _ in range(cycles):
+        sequence_id += 1
+        _require_drive(runtime, environment, sequence_id, target)
+        if remaining_steps:
+            environment.step(remaining_steps)
+        observation = environment.observe()
+        speeds_mps.append(
+            (
+                observation.chassis_velocity[0] ** 2
+                + observation.chassis_velocity[1] ** 2
+            )
+            ** 0.5
+        )
+    return sequence_id, observation, tuple(speeds_mps)
+
+
 def _mobility_runtime(environment: GenesisEnvironment, seed: int) -> RuntimeController:
     runtime = RuntimeController(
         environment=environment,
@@ -275,7 +482,16 @@ def _require_drive(
     if isinstance(result, CommandRejectionReason):
         raise RuntimeError(f"runtime rejected drive command: {result.value}")
     if result.status is not CommandResultStatus.SUCCEEDED:
-        raise RuntimeError(f"Genesis rejected drive command: {result.failure_reason}")
+        detail = _latest_fault_detail(environment)
+        suffix = f": {detail}" if detail is not None else ""
+        raise RuntimeError(
+            f"Genesis rejected drive command: {result.failure_reason}{suffix}"
+        )
+
+
+def _latest_fault_detail(environment: GenesisEnvironment) -> str | None:
+    """Expose the bounded simulator-neutral fault detail to the local operator."""
+    return environment.faults[-1].detail if environment.faults else None
 
 
 def _require_mast(

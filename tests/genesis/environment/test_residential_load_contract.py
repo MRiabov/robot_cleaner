@@ -535,6 +535,7 @@ def test_static_aggregate_disables_runtime_mesh_recomposition() -> None:
     assert cast(dict[str, object], morph)["file"] == str(source)
     assert captured["fixed"] is True
     assert captured["collision"] is True
+    assert captured["visualization"] is True
     assert captured["merge_fixed_links"] is False
     assert captured["convexify"] is False
     assert captured["watertighten"] == 0
@@ -574,6 +575,97 @@ def test_prebuilt_runtime_reuses_scene_without_backend_initialization(
     assert environment._ground is ground  # noqa: SLF001
     assert environment._robot is robot  # noqa: SLF001
     assert initialized == [None]
+
+
+def test_prebuilt_runtime_preserves_existing_manual_viewer(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    scene = cast(Any, SimpleNamespace(viewer=object()))
+    initialized: list[object | None] = []
+    monkeypatch.setattr(
+        genesis_adapter.GenesisEnvironment,
+        "_initialize_runtime",
+        lambda self, brush: initialized.append(brush),
+    )
+
+    environment = genesis_adapter.GenesisEnvironment(
+        seed=2,
+        show_viewer=True,
+        manual_viewer_controls=True,
+        prebuilt_assembly=genesis_adapter.GenesisPrebuiltAssembly(
+            scene=scene,
+            ground=cast(Any, object()),
+            robot=cast(Any, object()),
+            time_step_s=0.01,
+            solver_substeps=2,
+            reset_settle_time_s=1.5,
+            show_viewer=True,
+        ),
+    )
+
+    assert environment._scene is scene  # noqa: SLF001
+    assert initialized == [None]
+
+
+def test_prebuilt_runtime_reveals_deferred_manual_viewer_once(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    visibility: list[bool] = []
+    viewer = SimpleNamespace(
+        _pyrender_viewer=SimpleNamespace(set_visible=visibility.append)
+    )
+    scene = cast(Any, SimpleNamespace(viewer=viewer))
+    monkeypatch.setattr(
+        genesis_adapter.GenesisEnvironment,
+        "_initialize_runtime",
+        lambda self, brush: None,
+    )
+
+    environment = genesis_adapter.GenesisEnvironment(
+        seed=2,
+        show_viewer=True,
+        manual_viewer_controls=True,
+        prebuilt_assembly=genesis_adapter.GenesisPrebuiltAssembly(
+            scene=scene,
+            ground=cast(Any, object()),
+            robot=cast(Any, object()),
+            time_step_s=0.01,
+            solver_substeps=2,
+            reset_settle_time_s=1.5,
+            show_viewer=True,
+            viewer_presentation_deferred=True,
+        ),
+    )
+
+    environment.present_manual_viewer()
+    environment.present_manual_viewer()
+
+    assert visibility == [True]
+
+
+def test_prebuilt_runtime_rejects_viewer_ownership_mismatch(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        genesis_adapter.GenesisEnvironment,
+        "_initialize_runtime",
+        lambda self, brush: None,
+    )
+
+    with pytest.raises(ValueError, match="GENESIS_PREBUILT_ASSEMBLY_VIEWER_MISMATCH"):
+        genesis_adapter.GenesisEnvironment(
+            seed=2,
+            show_viewer=True,
+            prebuilt_assembly=genesis_adapter.GenesisPrebuiltAssembly(
+                scene=cast(Any, object()),
+                ground=cast(Any, object()),
+                robot=cast(Any, object()),
+                time_step_s=0.01,
+                solver_substeps=2,
+                reset_settle_time_s=1.5,
+                show_viewer=False,
+            ),
+        )
 
 
 def test_runtime_mapping_disagreement_is_destroyed_before_build(

@@ -89,6 +89,26 @@ control-genesis:
 # Backward-compatible alias for the original chassis-only command name.
 drive-genesis: control-genesis
 
+# Control the articulated robot in the integrated O1--O9 residential scene.
+control-m8-final-scene seed="811" profile="dublin-street-close" grade="3" runtime_dir="artifacts/milestone-8/final-runtime-control":
+    PYOPENGL_PLATFORM="${PYOPENGL_PLATFORM:-glx}" uv run --locked python -m scripts.robot.control_final_scene --seed {{quote(seed)}} --profile {{quote(profile)}} --frontage-grade-deg {{quote(grade)}} --runtime-dir {{quote(runtime_dir)}}
+
+# Measure one fresh-process full-scene visualizer mode on the local viewer host.
+benchmark-m8-final-scene mode seed="811" profile="dublin-street-close" grade="3" warmup_steps="30" steps="100" output_dir="artifacts/performance/m9-integrated-viewer":
+    PYOPENGL_PLATFORM="${PYOPENGL_PLATFORM:-glx}" uv run --locked python -m scripts.robot.benchmark_final_scene --visualizer-updates {{quote(mode)}} --seed {{quote(seed)}} --profile {{quote(profile)}} --frontage-grade-deg {{quote(grade)}} --warmup-steps {{quote(warmup_steps)}} --steps {{quote(steps)}} --output-dir {{quote(output_dir)}}
+
+# Build, reset, drive, and stop the integrated scene without a viewer.
+render-m8-final-runtime-smoke seed="811" profile="dublin-street-close" grade="3" runtime_dir="artifacts/milestone-8/final-runtime-control":
+    uv run --locked python -m scripts.robot.control_final_scene --headless-smoke --seed {{quote(seed)}} --profile {{quote(profile)}} --frontage-grade-deg {{quote(grade)}} --runtime-dir {{quote(runtime_dir)}}
+
+# Prove the integrated scene can open a viewer and own the robot keybindings.
+render-m8-final-runtime-viewer-smoke seed="811" profile="dublin-street-close" grade="3" runtime_dir="artifacts/milestone-8/final-runtime-control":
+    xvfb-run -a uv run --locked python -m scripts.robot.control_final_scene --viewer-startup-smoke --seed {{quote(seed)}} --profile {{quote(profile)}} --frontage-grade-deg {{quote(grade)}} --runtime-dir {{quote(runtime_dir)}}
+
+# Capture OS-level W hold/release evidence from the integrated Genesis viewer.
+render-m8-final-runtime-keyboard-evidence seed="811" profile="dublin-street-close" grade="3" output_dir="artifacts/milestone-8/final-runtime-keyboard-evidence":
+    uv run --locked python -m scripts.robot.capture_keyboard_evidence --seed {{quote(seed)}} --profile {{quote(profile)}} --frontage-grade-deg {{quote(grade)}} --runtime-dir {{quote(output_dir + "/runtime")}} --output-dir {{quote(output_dir)}}
+
 # Apply Python formatting.
 format:
     uv run --locked ruff format .

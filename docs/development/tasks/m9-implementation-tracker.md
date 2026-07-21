@@ -71,7 +71,7 @@ review.
 | Order | Batch | Delivered development boundary | Required closure | Status |
 | --- | --- | --- | --- | --- |
 | 1 | `ENVF-1` | Immutable request/configuration identities; neutral manifest, OpenUSD stage, canonical inventory, sidecar, asset closure and resolver-context admission; exact O1--O6 development registration and manifest-owned spawn verification | Register and admit every exact accepted M8 bundle, including accepted O7--O9 referenced assets and qualified/default spawn sources | `[-]` |
-| 2 | `LOAD-1` | Exact stage, native terrain, static aggregate, articulated robot and initial-state assembly; semantic/prim/runtime mapping; prebuilt scene transfer to accepted controllers; visual-only canonical preview | Pass stationary reset, bounded drive/stop/mast smoke, and mapping/runtime-kind checks for every accepted compatible M8 bundle | `[-]` |
+| 2 | `LOAD-1` | Exact stage, native terrain, static aggregate, articulated robot and initial-state assembly; semantic/prim/runtime mapping; prebuilt scene transfer to accepted controllers; visual-only canonical preview; developer O1--O9 viewer reusing accepted manual controls | Pass stationary reset, bounded drive/stop/mast smoke, and mapping/runtime-kind checks for every accepted compatible M8 bundle | `[-]` |
 | 3 | `OBS-1` | Versioned policy-safe observation contracts and binding of admitted source, mapping, time, localization estimate and measured robot state; complete four-role robot-mounted development rig; synchronized RGB/depth capture plus physically separate semantic/normal training truth; instantiated optical extrinsics and stable semantic normalization; exact-identity sensor-frame binding with distinct missing/occluded/unsupported/stale/failed states | Repair the rear-camera visibility defect, emit frames from the measured Genesis runtime path, preserve policy-visible abnormal-soiling appearance in RGB with aligned supported channels but without privileged severity/treatment labels, and pass every accepted scene | `[-]` |
 | 4 | `TRUTH-1` | Independent evaluator binding for exact source, scene, spawn, task reference and canonical denominator; verified training-only `T_site_sensor` and semantic-raster binding; policy serialization excludes truth; physically separate typed stores with privileged exact-key joins | Repeat on rear-camera-remediated measured frames; add pane-linked soiling class, severity, pane-local boxes and expected reclean/extra-scrub intent; add richer accepted outcomes where needed; populate authorized joins and cover dynamic/accepted scenes | `[-]` |
 | 5 | `TRACE-1` | Append-only aligned observation, command/result, identity and evaluator-reference contracts with deterministic replay and mixed-identity rejection; physically separate locked hash-chained JSONL storage | Record representative motion-qualified Genesis episodes, including abnormal-soiling evidence, bounded reclean proposals, deterministic acceptance/rejection/execution results, dynamic events, failures and safe-incomplete outcomes, through the separated stores for every accepted scene family | `[-]` |
@@ -89,6 +89,19 @@ The active development source is the exact seed-0 O1--O6 residential bundle
 rebased onto the M8 integration merged through PR #164. It is useful for
 development and defect discovery but is not an accepted M8 corpus and cannot
 close any every-accepted-scene requirement.
+
+The separate `m8-final-o1-o9-manual-runtime-v1` developer command exercises
+the current integrated final-render source rather than changing that admitted
+O1--O6 bundle. It keeps an invisible rigid static aggregate for collision,
+adds collision-disabled kinematic visual twins for the final materials and
+imported assets, inserts the qualified articulated robot before the sole build,
+and transfers the viewer-owning scene into the existing runtime-authorized
+WASD/mast console, whose live post-build viewer plugin captures focused-window
+press/release events ahead of Genesis's window-level dispatcher. Its headless
+smoke records reset, bounded drive, and measured stop only. Neither the
+interactive command nor its smoke admits a source,
+closes every-source `LOAD-1`, or upgrades the quick-review O8 lock to accepted
+M8 evidence.
 
 Current source evidence:
 
@@ -177,7 +190,7 @@ deliberately isolated cold cache.
 | Batch | Foundation evidence | Active real-source evidence | Claim boundary |
 | --- | --- | --- | --- |
 | `ENVF-1` | PRs #63, #68 and #135; [artifact-admission task](./m9-envf-1.md) | [Residential source admission](./m9-envf1-residential-source.md) | Artifact, revision and spawn admission only |
-| `LOAD-1` | PRs #94 and #136; [fixture runtime mapping](./m9-load-1-runtime-mapping.md) | [Residential materialization](./m9-load1-residential-materialization.md), [controller smoke](./m9-load1b-controller-smoke.md), and [visual preview](./m9-residential-visual-preview.md) | Assembly/mapping and visual review are not motion/contact acceptance |
+| `LOAD-1` | PRs #94 and #136; [fixture runtime mapping](./m9-load-1-runtime-mapping.md) | [Residential materialization](./m9-load1-residential-materialization.md), [controller smoke and integrated manual viewer](./m9-load1b-controller-smoke.md), and [visual preview](./m9-residential-visual-preview.md) | Assembly/mapping, developer interaction, and visual review do not complete every-source acceptance |
 | `OBS-1` | PR #95 | [Residential runtime and robot-mounted capture binding](./m9-obs1-residential-binding.md) | Complete development rig/capture and exact-identity failure-state binding exist; rear visibility, measured Genesis frame emission, and accepted-source closure remain open |
 | `TRUTH-1` | PR #96 plus PR #174 | [Residential policy/training/evaluator binding](./m9-truth1-residential-binding.md) and [separated episode storage](./m9-separated-episode-storage.md) | Verified development training transform/label binding, evaluator join, leakage prevention and typed physical separation; measured population and accepted-source closure remain open |
 | `TRACE-1` | PR #97 | [Residential trace binding](./m9-trace1-residential-binding.md) and [separated episode storage](./m9-separated-episode-storage.md) | Raw contract and physically separate append/replay; representative measured episodes remain open |

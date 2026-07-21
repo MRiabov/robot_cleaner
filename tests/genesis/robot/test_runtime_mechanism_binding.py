@@ -25,6 +25,7 @@ from robot_cleaner.runtime.control.controller import RuntimeController
 from robot_cleaner.simulation.environment.contracts import ActuatorId
 from robot_cleaner.simulation.genesis import GenesisEnvironment
 from robot_cleaner.simulation.robot.brush import BrushCapabilityMode
+from scripts.robot.drive_genesis_robot import run_manual_drive_smoke
 
 pytestmark = [
     pytest.mark.genesis,
@@ -75,6 +76,27 @@ def test_runtime_drive_persists_wheel_targets_and_physically_stops(
     assert abs(release.chassis_position_m[1] - start.chassis_position_m[1]) < 0.05
     assert hypot(*settled.chassis_velocity[:2]) < 0.02
     assert visual_environment.desired_wheel_targets_rad_s == (0.0, 0.0, 0.0, 0.0)
+
+
+def test_runtime_accepts_sustained_repeated_manual_drive_commands(
+    visual_environment: GenesisEnvironment,
+) -> None:
+    _step_for_duration(visual_environment, 4.0)
+
+    with _forbid_post_reset_state_writes():
+        result = run_manual_drive_smoke(
+            visual_environment,
+            seed=41,
+            idle_cycles=180,
+            straight_cycles=20,
+            curved_cycles=20,
+            stop_cycles=40,
+        )
+
+    assert result.command_count == 260
+    assert result.curved.chassis_position_m[0] > result.initial.chassis_position_m[0]
+    assert result.stopped_speed_samples_mps[-1] < 0.02
+    assert visual_environment.faults == ()
 
 
 @pytest.mark.parametrize(

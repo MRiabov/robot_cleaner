@@ -36,6 +36,29 @@ MOBILITY_HOLD_TOLERANCES = {
 }
 
 
+class MobilityHoldViolation(ValueError):
+    """Measured parked-assembly state is outside its accepted drive tolerance."""
+
+    def __init__(
+        self,
+        joint_name: str,
+        *,
+        measured: float,
+        target: float,
+        tolerance: float,
+    ) -> None:
+        self.joint_name = joint_name
+        self.measured = measured
+        self.target = target
+        self.tolerance = tolerance
+        error = measured - target
+        super().__init__(
+            "drive requires measured mobility hold: "
+            f"joint={joint_name}, measured={measured:.9f}, target={target:.9f}, "
+            f"error={error:+.9f}, tolerance={tolerance:.9f}"
+        )
+
+
 class _Joint(Protocol):
     name: str
     dofs_idx_local: tuple[int, ...] | list[int]
@@ -498,7 +521,7 @@ class GenesisRuntimeMechanisms:
             )
 
     def _configure_mobility_hold_controller(self) -> None:
-        """Reuse the accepted R2/O5 parked-assembly hold gains."""
+        """Hold parked assemblies with their accepted articulation controllers."""
         self._robot.set_dofs_kp(
             [self.wheel_parameters.hold_position_gain]
             * len(self._mobility_hold_indices),
@@ -509,14 +532,34 @@ class GenesisRuntimeMechanisms:
             * len(self._mobility_hold_indices),
             dofs_idx_local=self._mobility_hold_indices,
         )
+        for axis in self.articulation_parameters.axes:
+            indices = self._axis_indices[axis.name]
+            self._robot.set_dofs_kp(
+                [axis.position_gain] * len(indices), dofs_idx_local=indices
+            )
+            self._robot.set_dofs_kv(
+                [axis.velocity_gain] * len(indices), dofs_idx_local=indices
+            )
+            self._robot.set_dofs_force_range(
+                [-limit for limit in axis.force_limits],
+                list(axis.force_limits),
+                dofs_idx_local=indices,
+            )
 
     def _require_mobility_hold(self) -> None:
         positions = _float_list(self._robot.get_dofs_position())
         for (name, target), index in zip(
             MOBILITY_HOLD_TARGETS, self._mobility_hold_indices, strict=True
         ):
-            if abs(positions[index] - target) > MOBILITY_HOLD_TOLERANCES[name]:
-                raise ValueError(f"drive requires measured mobility hold at {name}")
+            measured = positions[index]
+            tolerance = MOBILITY_HOLD_TOLERANCES[name]
+            if abs(measured - target) > tolerance:
+                raise MobilityHoldViolation(
+                    name,
+                    measured=measured,
+                    target=target,
+                    tolerance=tolerance,
+                )
 
     def _command_all_axes(self, *, force: bool = False) -> None:
         """Write changed targets once; Genesis retains them across later steps."""
