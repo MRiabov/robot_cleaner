@@ -56,6 +56,14 @@ _HELD_CONTROL_KEYS = frozenset(
 )
 
 
+def manual_viewer_options() -> dict[str, bool]:
+    """Keep native control help visible without conflicting Genesis shortcuts."""
+    return {
+        "enable_help_text": True,
+        "enable_default_keybinds": False,
+    }
+
+
 def register_environment_manual_viewer_controls(
     viewer: ViewerKeybindRegistry,
     on_event: Callable[[ManualInputEvent], None],

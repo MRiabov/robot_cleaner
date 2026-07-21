@@ -32,6 +32,9 @@ from robot_cleaner.simulation.genesis.runtime.lifecycle import (
     genesis_ci_terrain_grid_size,
 )
 from robot_cleaner.simulation.genesis.runtime.protocols import GenesisSceneProtocol
+from robot_cleaner.simulation.genesis.runtime.viewer_controls import (
+    manual_viewer_options,
+)
 from robot_cleaner.simulation.openusd.stage import (
     UsdStageSidecar,
     validate_fixture_stage,
@@ -261,10 +264,7 @@ def build_usd_fixture_scene(
     gs = get_genesis_module(seed=seed)
     viewer_options: dict[str, object] = {}
     if manual_viewer_controls:
-        viewer_options.update(
-            enable_help_text=False,
-            enable_default_keybinds=False,
-        )
+        viewer_options.update(manual_viewer_options())
     if viewer_camera_position is not None and viewer_camera_lookat is not None:
         viewer_options.update(
             camera_pos=viewer_camera_position,

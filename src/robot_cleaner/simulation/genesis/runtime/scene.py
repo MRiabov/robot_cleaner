@@ -16,6 +16,9 @@ from robot_cleaner.simulation.genesis.runtime.protocols import (
     _GenesisModule,
 )
 from robot_cleaner.simulation.genesis.runtime.types import GenesisStaticUrdfAsset
+from robot_cleaner.simulation.genesis.runtime.viewer_controls import (
+    manual_viewer_options,
+)
 from robot_cleaner.simulation.robot.brush import BrushCapabilityMode, BrushParameters
 
 
@@ -101,10 +104,7 @@ def build_runtime_scene(
             plane_reflection=False,
         ),
         viewer_options=(
-            genesis.options.ViewerOptions(
-                enable_help_text=False,
-                enable_default_keybinds=False,
-            )
+            genesis.options.ViewerOptions(**manual_viewer_options())
             if config.manual_viewer_controls
             else None
         ),

@@ -80,6 +80,8 @@ build, then the established runtime-authorized WASD and mast loop captures
 press/release events from the focused Genesis window through a live viewer
 binding. The integration registers Genesis-native keybindings after scene build,
 using `HOLD` for continuous drive and mast inputs and `RELEASE` to stop them.
+Genesis's native help overlay remains enabled, so `H` shows or hides the live
+robot key map; conflicting default Genesis shortcuts remain disabled.
 Because Genesis emits `HOLD` on every simulation step, the controller coalesces
 repeated callbacks that do not change the held-key set. This preserves a genuine
 press/release tap without turning every held frame into another physics-command

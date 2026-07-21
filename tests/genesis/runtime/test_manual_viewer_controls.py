@@ -8,6 +8,7 @@ from structlog.testing import capture_logs
 from robot_cleaner.contracts.control.manual import ManualInputEvent
 from robot_cleaner.simulation.genesis.runtime.viewer_controls import (
     MANUAL_VIEWER_CONTROLS,
+    manual_viewer_options,
     register_manual_viewer_controls,
 )
 
@@ -27,6 +28,13 @@ class _ViewerRegistry:
         self.overwrite = overwrite
         for keybind in keybinds:
             self.keybindings.register(keybind, overwrite)
+
+
+def test_manual_viewer_keeps_native_help_without_default_shortcuts() -> None:
+    assert manual_viewer_options() == {
+        "enable_help_text": True,
+        "enable_default_keybinds": False,
+    }
 
 
 class _TestLogger:
