@@ -11,14 +11,14 @@ Tool and library choices are defined in the [Software Stack](./stack.md).
 7. Simulator collision and intersection participation are opt-in capabilities, not defaults for scene entities. Rendering, segmentation, semantic-ID, material, normal, edge, bounds, visibility, and camera-framing evidence must use collision-disabled entities unless the test explicitly exercises physical contact, support, dynamics, navigation clearance, or the runtime collision representation itself. A `KinematicEntity` is only an entity/lifecycle choice; it is not proof that collision, SDF, inertia, convex-hull, or contact preprocessing is disabled. Every collision-enabled CI entity must name the physical assertion that requires it and should use the simplest validated primitive or conservative proxy that satisfies that assertion. Environment-rendering portfolios, including native terrain views, default to collision disabled. Dedicated collision evidence may enable only the colliders needed by its stated claim.
 8. Python implementation modules must live below a named responsibility subpackage rather than directly in an architectural package root. Internal imports name leaf modules instead of relying on package re-exports, and implementation filenames describe stable responsibilities rather than delivery milestones. The static package-layout and dependency tests enforce the inward dependency graph accepted in [decision 0014](../decisions/0014-python-package-ownership-boundaries.md).
 
-Repository CI uses lightweight self-hosted queue coordinators and four Salad Batch workers,
-each with eight vCPU and 16 GB RAM. Coordinators do not execute heavy commands.
-The fixed OVH control runner owns only the serialized worker lifecycle gate;
-planning, content-addressed image resolution, queue submission, and result
-waiting use the independent `robot-ci-queue-coordinator` pool. Workers incrementally fetch the exact Git revision;
-only dirty or unpushed development state uses a deterministic overlay. A CI
-run enqueues up to four duration-balanced general shards before waiting and
-submits Genesis only after general succeeds. Genesis receives one worker because its process-global tests
+Repository CI uses standard ephemeral GitHub Actions runners hosted in separate
+Salad A/B groups, each with eight vCPU and 16 GB RAM. OVH runners perform only
+planning, content-addressed image resolution, lifecycle serialization, and
+health reporting. Static quality and selective general are direct jobs; full
+general is a four-job duration-balanced matrix. Genesis starts only after
+general succeeds. Native Salad queues remain separate and serve dirty/unpushed
+development state and renders through deterministic overlays. Genesis receives
+one runner because its process-global tests
 share a sequential group and a second process would duplicate Torch and Genesis
 memory without parallelizing the gate. Workers use a read-only lockfile-pinned
 environment plus disposable local caches. Caches are not shared between
@@ -74,12 +74,16 @@ with the same content identity; a shared live scene does not justify repeated
 Python terrain generation, stage export, or asset preparation before its sole
 build.
 
-The worker image must provide Ubuntu 24.04, the complete locked Python
-environment, Genesis prerequisites, `just`, and the checksum-pinned native
-queue bridge. It runs as an unprivileged numeric user. Workers receive no
-GitHub or durable provider credential and do not expose a public listener.
+The canonical runner image must provide Ubuntu 24.04, the complete locked
+Python environment, Genesis prerequisites, `just`, and a checksum-pinned GitHub
+runner with updates disabled. It runs as an unprivileged numeric user and
+registers ephemerally for one job. The supervisor removes its repository-scoped
+runner-management PAT before the job process exists; repository jobs receive no
+durable provider credential. Native-queue workers retain their separate pinned
+bridge and read-only Git source contract.
 
-Change-triggered CI targets five minutes with a warm per-worker affected-test
+Change-triggered CI targets one to three minutes for a warm selective change,
+with image rollout reported separately, and uses a per-runner affected-test
 cache. `pytest-testmon` records executed-code dependencies separately for the
 general and Genesis tiers and reruns recorded failures. The database lives in
 the worker's disposable L1 cache and is linked into each fresh worktree. A cold

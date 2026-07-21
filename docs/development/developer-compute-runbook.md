@@ -52,6 +52,8 @@ Variables:
 - `SALAD_ORGANIZATION`
 - `SALAD_PROJECT`
 - `SALAD_WORKER_IMAGE` (immutable `ghcr.io/...@sha256:...` coordinate)
+- `SALAD_ACTIONS_RUNNER_IMAGE` (last accepted immutable runner coordinate;
+  optional first-build cache seed)
 - `SALAD_REGISTRY_USERNAME`
 - `GCP_PROJECT_ID`
 - `GCP_CLOUD_BUILD_REGION`
@@ -63,6 +65,8 @@ Secrets:
 - `SALAD_API_KEY`
 - `SALAD_GHCR_READ_TOKEN` (dedicated package-read credential)
 - `SALAD_GITHUB_SOURCE_TOKEN` (persistent read-only Git source PAT)
+- `SALAD_GITHUB_RUNNER_ADMIN_TOKEN` (fine-grained PAT restricted to this
+  repository with Administration write; runner registration only)
 - `CLOUDFLARE_S3_API_ENDPOINT`
 - `CLOUDFLARE_R2_ACCESS_KEY_ID`
 - `CLOUDFLARE_SECRET_ACCESS_KEY`
@@ -79,6 +83,48 @@ repository code.
 
 Direct local provider sessions use the same persistent credential through
 `SALAD_SOURCE_CREDENTIAL_PATH`; they must never put it in argv or a Git URL.
+
+## Canonical GitHub Actions Runners
+
+Canonical CI uses `robot-ci-salad-a` and `robot-ci-salad-b`; native development
+and render queues never attach to these groups. The lifecycle controller stores
+its credential-free SQLite route at
+`/home/ubuntu/.local/state/robot-ci/salad-actions.sqlite3`. Do not copy that file
+between hosts while a lifecycle job is running. GitHub runner/job state and
+Salad group state remain authoritative; SQLite contains no job records.
+
+Build or resolve the immutable runner image through canonical CI. For explicit
+acceptance after the workflow exists on `main`, dispatch
+`salad-actions-pilot.yml` with that digest. The pilot must produce two
+concurrent `salad-ci-<slot>` jobs, two uploaded artifacts, and a successful
+route activation. Confirm the repository runner page shows ephemeral names
+`salad-<slot>-<instance>` and that no runner auto-updated.
+
+Normal runner capacity is active two/inactive zero. A rollout temporarily uses
+two old plus two new. Full general may request four active runners, but desired
+A+B replicas must remain at or below six. The five-minute
+`salad-actions-reconcile.yml` retains the old slot for ten minutes, returns
+excess active capacity to two after ten idle minutes, and stops idle runner
+capacity after 25 minutes. It must observe both GitHub busy runner state and
+queued/running jobs targeting the slot label before any stop or downscale.
+
+The runner supervisor requests a short-lived registration token with the PAT,
+then removes the PAT from its environment. Repository jobs have no protected
+`salad` environment and must not contain Salad, GHCR, R2, source, or runner
+management credentials. Inspect GitHub logs/artifacts and Salad supervisor logs
+for the PAT name and known value before acceptance; any match blocks rollout.
+Fork PRs are unsupported and fail before lifecycle access.
+
+Cancellation is a GitHub operation. Cancel a pilot job, verify one authoritative
+job conclusion, and observe that the same Salad instance registers a new
+ephemeral runner without retaining `_work` or runner credentials. To test loss,
+stop one idle candidate instance only when GitHub reports it non-busy and no job
+targets its label; verify Salad replaces capacity and stale offline registration
+is removed. Never kill a busy runner as a replacement test.
+
+Rollback remains available by reverting canonical `ci.yml` to the native queue
+coordinator until multiple PR and `main` runs are green. Do not remove native
+CI-only claim/result/evidence plumbing until that rollback window closes.
 Direct queue submission does not require `SALAD_WORKER_IMAGE` or registry
 configuration. Those values are mandatory only for commands that create or
 replace a worker slot. Direct dispatch reads the minimal active-slot route from

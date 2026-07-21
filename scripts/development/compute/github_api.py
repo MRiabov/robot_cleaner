@@ -167,25 +167,31 @@ class GitHubClient:
         """Find queued/running jobs targeting a slot before removing capacity."""
         matches: list[dict[str, object]] = []
         for status in ("queued", "in_progress"):
-            query = urlencode({"status": status, "per_page": 100})
-            payload = cast(
-                dict[str, object],
-                self._get_json(f"/repos/{self.repository}/actions/runs?{query}"),
-            )
-            for run in cast(list[dict[str, object]], payload.get("workflow_runs", [])):
-                run_id = run.get("id")
-                if not isinstance(run_id, int):
-                    continue
-                for job in self.workflow_jobs(run_id):
-                    labels = job.get("labels", [])
-                    job_status = str(job.get("status", "")).casefold()
-                    if (
-                        isinstance(labels, list)
-                        and label in labels
-                        and job_status
-                        in {"queued", "in_progress", "waiting", "pending"}
-                    ):
-                        matches.append(job)
+            page = 1
+            while True:
+                query = urlencode({"status": status, "per_page": 100, "page": page})
+                payload = cast(
+                    dict[str, object],
+                    self._get_json(f"/repos/{self.repository}/actions/runs?{query}"),
+                )
+                runs = cast(list[dict[str, object]], payload.get("workflow_runs", []))
+                for run in runs:
+                    run_id = run.get("id")
+                    if not isinstance(run_id, int):
+                        continue
+                    for job in self.workflow_jobs(run_id):
+                        labels = job.get("labels", [])
+                        job_status = str(job.get("status", "")).casefold()
+                        if (
+                            isinstance(labels, list)
+                            and label in labels
+                            and job_status
+                            in {"queued", "in_progress", "waiting", "pending"}
+                        ):
+                            matches.append(job)
+                if len(runs) < 100:
+                    break
+                page += 1
         return tuple(matches)
 
     def open_issues(self, label: str) -> tuple[dict[str, object], ...]:

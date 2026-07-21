@@ -1,6 +1,6 @@
 # 0013: Salad Native-Queue Developer Compute
 
-Status: Accepted
+Status: Accepted for native development/render queues; canonical CI superseded by [0015](0015-salad-hosted-github-actions-runners.md)
 Date: 2026-07-19
 Owner: Maksym Riabov
 Related architecture: [Developer compute, CI, and main health](../software/developer-compute.md)
@@ -20,14 +20,14 @@ GitHub runner registration.
 
 ## Decision
 
-Use Salad as the sole remote developer-compute and CI provider. Keep one fixed
-OVH machine as a lightweight GitHub Actions coordinator; it never executes the
-CPU-heavy commands. Four Batch
-replicas run one native-queue job each. General CI enqueues up to four shards;
-Genesis remains one sequential job. The group stays warm and scales to zero
-after 25 observed idle minutes only when no queue job is pending or running.
+Use Salad as the sole remote developer-compute provider. The native Job Queue
+remains the transport for dirty/unpushed development work and renders. Its
+worker, source-overlay, claim/result, evidence, and A/B queue contracts remain
+governed by this decision. Canonical PR/main CI moved to standard ephemeral
+GitHub runners hosted on separate Salad groups under [decision
+0015](0015-salad-hosted-github-actions-runners.md).
 
-Do not make Salad containers GitHub self-hosted runners. Workers have no Salad,
+Native queue workers are not GitHub self-hosted runners. They have no Salad,
 registry, or durable object-store credential. The group receives a persistent
 read-only GitHub source PAT through its container environment, and workers use
 Git's non-interactive askpass interface over HTTPS to incrementally fetch an

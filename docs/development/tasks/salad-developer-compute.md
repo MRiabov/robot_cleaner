@@ -1,4 +1,8 @@
-# Agent Task: SaladCloud Developer-Compute And CI
+# Agent Task: SaladCloud Native-Queue Developer Compute
+
+Canonical CI moved to the separate [Salad-hosted GitHub Actions runner
+task](salad-github-actions-runners.md). This completed tracker retains the
+native developer/render queue delivery and its historical CI acceptance.
 
 Status: Live CI accepted; four-shard DQA render acceptance pending
 Owner: Maksym Riabov
@@ -7,7 +11,7 @@ Base: `main`
 
 ## Outcome
 
-Two warm Salad CPU workers, with explicit scale to four, execute developer jobs, PR CI, and authoritative main
+Two warm Salad CPU workers, with explicit scale to four, execute native developer and render jobs; historical PR CI and authoritative main
 health through the native Job Queue. One fixed OVH self-hosted runner coordinates only.
 Workers consume short-lived object capabilities, claim attempts immutably,
 preserve disposable L1 caches, and return complete terminal evidence.
