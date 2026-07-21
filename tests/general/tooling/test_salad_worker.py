@@ -238,7 +238,7 @@ def test_salad_worker_duplicate_joins_claim_owner_without_writing_result(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     transport = _ObjectTransport({}, conflict_claim=True)
-    envelope, source = _envelope(tmp_path, transport)
+    envelope, _ = _envelope(tmp_path, transport)
     now = datetime.now(tz=UTC)
     owner_result = SaladJobResult(
         request_id=envelope.request.request_id,
@@ -265,7 +265,7 @@ def test_salad_worker_duplicate_joins_claim_owner_without_writing_result(
         work_root=tmp_path / "work",
         cache_root=tmp_path / "cache",
         opener=transport,
-        source_preparer=_source_preparer(source),
+        source_preparer=unexpected,
     ).execute(envelope)
 
     assert result == owner_result
@@ -295,21 +295,39 @@ def test_salad_worker_returns_command_failure_as_terminal_data(
     assert "https://objects.invalid/artifacts" in transport.uploads
 
 
-def test_salad_worker_rejects_missing_git_credential_before_claim(
+def test_salad_worker_owns_missing_git_credential_failure_after_claim(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     transport = _ObjectTransport({})
     envelope, _ = _envelope(tmp_path, transport)
     monkeypatch.delenv("SALAD_GITHUB_SOURCE_TOKEN", raising=False)
 
-    with pytest.raises(RuntimeError, match="SALAD_GITHUB_SOURCE_AUTH_MISSING"):
-        SaladWorker(
-            work_root=tmp_path / "work",
-            cache_root=tmp_path / "cache",
-            opener=transport,
-        ).execute(envelope)
+    result = SaladWorker(
+        work_root=tmp_path / "work",
+        cache_root=tmp_path / "cache",
+        opener=transport,
+    ).execute(envelope)
 
-    assert "https://objects.invalid/claim" not in transport.uploads
+    assert result.status is SaladJobStatus.FAILED
+    assert result.failure_code == "SALAD_WORKER_ATTEMPT_FAILED"
+    assert "https://objects.invalid/claim" in transport.uploads
+    published = SaladJobResult.model_validate_json(
+        transport.uploads["https://objects.invalid/result"]
+    )
+    assert published == result
+
+
+def test_salad_worker_bounds_git_operations(monkeypatch: pytest.MonkeyPatch) -> None:
+    def timeout(*args: object, **kwargs: object) -> object:
+        assert kwargs["timeout"] == 120
+        raise subprocess.TimeoutExpired(args[0], kwargs["timeout"])
+
+    monkeypatch.setattr(
+        "scripts.development.compute.salad_worker.subprocess.run", timeout
+    )
+
+    with pytest.raises(RuntimeError, match="SALAD_GIT_FETCH_TIMEOUT"):
+        SaladWorker._git(("fetch", "origin", "main"), env={})
 
 
 def test_salad_worker_fetches_exact_revision_into_warm_bare_cache(

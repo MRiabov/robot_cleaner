@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import platform
 import resource
@@ -48,6 +49,9 @@ case "$1" in
 esac
 """
 
+_GIT_TIMEOUT_SECONDS = 120
+logger = logging.getLogger(__name__)
+
 
 class OpenUrl(Protocol):
     def __call__(self, request: Request, *, timeout: int) -> object: ...
@@ -71,7 +75,7 @@ class SaladWorker:
         self._lock = threading.Lock()
 
     def execute(self, envelope: SaladJobEnvelope) -> SaladJobResult:
-        """Prepare inputs, claim the attempt, execute, and publish evidence."""
+        """Claim the attempt, prepare inputs, execute, and publish evidence."""
         if not self._lock.acquire(blocking=False):
             raise RuntimeError("SALAD_WORKER_BUSY")
         started = datetime.now(tz=UTC)
@@ -79,9 +83,6 @@ class SaladWorker:
         try:
             if started >= envelope.expires_at:
                 raise ValueError("SALAD_JOB_URLS_EXPIRED")
-            source_root = self.source_preparer(envelope, directory)
-            self._link_testmon_cache(source_root, envelope.request.profile)
-            command = validate_validation_command(envelope.request.command)
             claim = json.dumps(
                 {
                     "request_id": envelope.request.request_id,
@@ -92,9 +93,25 @@ class SaladWorker:
             ).encode()
             if not self._upload(envelope.claim, claim):
                 return self._join_claim_owner(envelope)
-            result = self._run(envelope, source_root, command, started)
-            artifact = self._publish_artifacts(envelope, source_root, directory)
-            result = result.model_copy(update={"artifact": artifact})
+            try:
+                source_root = self.source_preparer(envelope, directory)
+                self._link_testmon_cache(source_root, envelope.request.profile)
+                command = validate_validation_command(envelope.request.command)
+                result = self._run(envelope, source_root, command, started)
+                artifact = self._publish_artifacts(envelope, source_root, directory)
+                result = result.model_copy(update={"artifact": artifact})
+            except Exception:
+                logger.exception(
+                    "salad_worker_attempt_failed request_id=%s",
+                    envelope.request.request_id,
+                )
+                result = self._result(
+                    envelope,
+                    started,
+                    SaladJobStatus.FAILED,
+                    1,
+                    "SALAD_WORKER_ATTEMPT_FAILED",
+                )
             self._publish_result(envelope, result)
             return result
         finally:
@@ -216,18 +233,25 @@ class SaladWorker:
     def _git(
         arguments: tuple[str, ...], *, env: dict[str, str], check: bool = True
     ) -> subprocess.CompletedProcess[bytes]:
-        completed = subprocess.run(
-            ("git", *arguments), check=False, capture_output=True, env=env
+        operation = next(
+            (
+                value.upper().replace("-", "_")
+                for value in arguments
+                if value in {"init", "remote", "fetch", "worktree"}
+            ),
+            "COMMAND",
         )
-        if check and completed.returncode != 0:
-            operation = next(
-                (
-                    value.upper().replace("-", "_")
-                    for value in arguments
-                    if value in {"init", "remote", "fetch", "worktree"}
-                ),
-                "COMMAND",
+        try:
+            completed = subprocess.run(
+                ("git", *arguments),
+                check=False,
+                capture_output=True,
+                env=env,
+                timeout=_GIT_TIMEOUT_SECONDS,
             )
+        except subprocess.TimeoutExpired as error:
+            raise RuntimeError(f"SALAD_GIT_{operation}_TIMEOUT") from error
+        if check and completed.returncode != 0:
             raise RuntimeError(
                 f"SALAD_GIT_{operation}_{_git_failure_suffix(completed.stderr)}"
             )

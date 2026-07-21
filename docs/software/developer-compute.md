@@ -148,6 +148,12 @@ artifacts, JUnit, and sanitized stdout/stderr are uploaded even when the command
 fails. Source and runtime state are removed after every attempt; L1 data is
 evicted before free disk falls below 5 GB.
 
+The worker acquires the immutable attempt claim before source preparation. A
+duplicate delivery therefore joins the claim owner's result without fetching
+source, while a claimed source-preparation failure publishes terminal result
+data. Every Git subprocess has a 120-second deadline, so a stalled fetch cannot
+leave a native queue delivery indefinitely running before command execution.
+
 Worker commands use the tools baked into the immutable image. In particular,
 render envelopes invoke bare `just render-*`; `uv tool run` is a coordinator or
 developer-host bootstrap only and never performs a job-time tool installation.

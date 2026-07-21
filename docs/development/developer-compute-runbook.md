@@ -235,7 +235,7 @@ mapping.
 | `SALAD_SESSION_NOT_READY` | Start/reuse the group and wait for one current-version worker. |
 | `SALAD_IMAGE_ROLLOUT_TIMEOUT` | Inspect group version, image, registry auth, and system events. |
 | `SALAD_GITHUB_SOURCE_AUTH_MISSING` | Refresh the full container configuration with a repository-read-only source token. |
-| `SALAD_GIT_FETCH_*` | Use the stable DNS/network/auth/ref suffix to repair the exact HTTPS fetch boundary; never emit raw Git stderr or place the token in a URL or argument. |
+| `SALAD_GIT_FETCH_*` | Use the stable DNS/network/auth/ref/timeout suffix to repair the exact HTTPS fetch boundary; every Git subprocess is bounded to 120 seconds, and raw stderr or tokens must never enter URLs or arguments. |
 | `SALAD_SOURCE_*` | Repair exact Git identity or the safe overlay; never bypass validation. |
 | `SALAD_CLAIM_OWNER_RESULT_TIMEOUT` | A duplicate delivery found an existing immutable claim, but its owner did not publish before the bounded join deadline. Inspect the owner attempt and provider logs; the duplicate intentionally publishes no terminal evidence. |
 | `SALAD_QUEUE_JOB_TIMEOUT` | Cancellation was requested; inspect provider state and evidence. |
