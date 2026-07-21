@@ -56,6 +56,9 @@ from robot_cleaner.simulation.genesis.runtime.adapter import (
     robot_description_path,
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
+from robot_cleaner.simulation.genesis.runtime.safety_schedule import (
+    GenesisExecutionProfile,
+)
 from robot_cleaner.simulation.openusd.backyard_access import (
     O6_TERRAIN_BOUND_SURFACE_IDS,
 )
@@ -291,6 +294,7 @@ def bind_loaded_residential_runtime(
     try:
         return GenesisEnvironment(
             seed=result.seed,
+            execution_profile=GenesisExecutionProfile.PRODUCTION,
             time_step_s=RESIDENTIAL_TIME_STEP_S,
             solver_substeps=RESIDENTIAL_SOLVER_SUBSTEPS,
             mobility_hold_velocity_gain=RESIDENTIAL_MOBILITY_HOLD_VELOCITY_GAIN,

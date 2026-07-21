@@ -113,6 +113,9 @@ from robot_cleaner.simulation.genesis.geometry.parity import (
     verify_p2_fixture_parity,
 )
 from robot_cleaner.simulation.genesis.runtime.adapter import GenesisEnvironment
+from robot_cleaner.simulation.genesis.runtime.safety_schedule import (
+    GenesisExecutionProfile,
+)
 from robot_cleaner.simulation.openusd.assets import (
     PreparedRuntimeAsset,
     RuntimeAssetRequest,
@@ -212,7 +215,10 @@ def genesis_demo(
         msg = "persistent log directory was not configured"
         raise RuntimeError(msg)
     output_path = events_path or context.obj / "genesis-runtime-events.jsonl"
-    environment = GenesisEnvironment(seed=seed)
+    environment = GenesisEnvironment(
+        seed=seed,
+        execution_profile=GenesisExecutionProfile.PRODUCTION,
+    )
     try:
         environment.reset(seed)
         runtime = RuntimeController(

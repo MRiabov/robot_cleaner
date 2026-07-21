@@ -175,6 +175,12 @@ P0 still models the contracts and failure semantics needed to represent later ph
   Cross-rate data must carry simulation sequence/time, validity, freshness, and
   fail-closed semantics. Wall-clock timing must not determine simulation or
   policy behavior.
+- Genesis uses the `development` execution profile by default: physics and
+  controller preparation remain at 100 Hz while the exact simulator-only
+  elastic-mast diagnostic is sampled at 10 Hz. Production, qualification, and
+  elastic-evidence workflows must select the explicit `production` profile to
+  retain every-tick diagnostic sampling. Do not infer this profile from an
+  ambient environment variable.
 
 - Development renders have a Salad CPU offload path. Agents must invoke
   existing `render-*` recipes through the `just render-dispatch` wrapper instead

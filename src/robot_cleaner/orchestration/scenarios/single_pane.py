@@ -49,6 +49,9 @@ from robot_cleaner.simulation.genesis.runtime.adapter import (
     GenesisStaticUrdfAsset,
     single_pane_description_path,
 )
+from robot_cleaner.simulation.genesis.runtime.safety_schedule import (
+    GenesisExecutionProfile,
+)
 from robot_cleaner.simulation.robot.brush import BrushCapabilityMode, BrushParameters
 
 logger = structlog.get_logger(__name__)
@@ -175,6 +178,7 @@ def run_single_pane_genesis_scenario(seed: int) -> SinglePaneScenarioRun:
     scene_build_started_at = perf_counter()
     environment = GenesisEnvironment(
         seed=seed,
+        execution_profile=GenesisExecutionProfile.PRODUCTION,
         solver_substeps=5,
         brush_capability_mode=BrushCapabilityMode.SOFT_CONTACT,
         brush_parameters=brush_parameters,
