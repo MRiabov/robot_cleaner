@@ -188,3 +188,16 @@ def test_cloud_build_context_contains_only_worker_inputs() -> None:
         for pattern in patterns
         if pattern.startswith("!") and Path(pattern.removeprefix("!")).is_file()
     }
+
+
+def test_salad_entrypoints_use_the_nested_development_package() -> None:
+    workflow = CI.read_text(encoding="utf-8")
+    worker = Path("deploy/developer-compute-salad/start-worker").read_text(
+        encoding="utf-8"
+    )
+
+    assert "scripts.development.compute.salad_state" in workflow
+    assert "scripts.development.compute.salad_session" in workflow
+    assert "scripts.development.compute.salad_worker_server" in worker
+    assert "scripts.developer_compute" not in workflow
+    assert "scripts.developer_compute" not in worker

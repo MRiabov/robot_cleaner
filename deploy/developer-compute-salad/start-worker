@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-python -m scripts.developer_compute.salad_worker_server &
+python -m scripts.development.compute.salad_worker_server &
 bridge_pid=$!
 trap 'kill "$bridge_pid" 2>/dev/null || true' EXIT INT TERM
 

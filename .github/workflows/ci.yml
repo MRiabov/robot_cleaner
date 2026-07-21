@@ -277,11 +277,11 @@ jobs:
 
       - name: Restore monthly accounting ledger
         if: steps.current.outputs.value == 'true'
-        run: uv run --no-sync python -m scripts.developer_compute.salad_state pull
+        run: uv run --no-sync python -m scripts.development.compute.salad_state pull
 
       - name: Reuse or replace authenticated Salad workers
         if: steps.current.outputs.value == 'true'
-        run: uv run --no-sync python -m scripts.developer_compute.salad_session rollout-image
+        run: uv run --no-sync python -m scripts.development.compute.salad_session rollout-image
 
       - name: Remove lifecycle credentials
         if: always()
