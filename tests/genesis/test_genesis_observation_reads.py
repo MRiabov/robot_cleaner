@@ -1,0 +1,140 @@
+"""Cheap regression coverage for step-coherent Genesis observation reads."""
+
+from typing import cast
+
+import pytest
+
+from robot_cleaner.simulation.brush import BrushCapabilityMode, BrushParameters
+from robot_cleaner.simulation.contracts import ActuatorId, SensorId
+from robot_cleaner.simulation.elastic_mast import RuntimeElasticMastObservation
+from robot_cleaner.simulation.genesis.runtime.adapter import GenesisEnvironment
+from robot_cleaner.simulation.genesis.runtime.types import (
+    GenesisSimulationClock,
+    JointBinding,
+)
+
+pytestmark = [
+    pytest.mark.genesis,
+    pytest.mark.xdist_group(name="genesis"),
+]
+
+
+class _Tensor:
+    def __init__(self, values: list[float] | list[list[float]]) -> None:
+        self._values = values
+
+    def detach(self) -> "_Tensor":
+        return self
+
+    def cpu(self) -> "_Tensor":
+        return self
+
+    def tolist(self) -> list[float] | list[list[float]]:
+        return self._values
+
+
+class _Robot:
+    def __init__(self) -> None:
+        self.reads = {"qpos": 0, "position": 0, "velocity": 0, "contact": 0}
+
+    def get_qpos(self) -> _Tensor:
+        self.reads["qpos"] += 1
+        return _Tensor([1.0, 2.0, 3.0, 1.0, 0.0, 0.0, 0.0])
+
+    def get_dofs_position(self) -> _Tensor:
+        self.reads["position"] += 1
+        return _Tensor([0.2, 0.3, 0.4])
+
+    def get_dofs_velocity(self) -> _Tensor:
+        self.reads["velocity"] += 1
+        return _Tensor([0.0] * 6)
+
+    def get_links_net_contact_force(self) -> _Tensor:
+        self.reads["contact"] += 1
+        return _Tensor([[0.0, 0.0, 0.0]])
+
+
+class _Mechanisms:
+    elastic_fault_confirmation_s = 0.01
+
+    def prepare_step(self) -> None:
+        pass
+
+    def observe_elastic_mast(
+        self, *, simulation_time_s: float
+    ) -> RuntimeElasticMastObservation:
+        return RuntimeElasticMastObservation(
+            revision="test",
+            simulation_time_s=simulation_time_s,
+            extension_m=0.4,
+            deflection_from_rigid_axis_m=(0.0, 0.0, 0.0),
+            deflection_magnitude_m=0.0,
+            maximum_reduced_curvature_rad_m=0.0,
+            estimated_head_speed_m_s=0.0,
+            state_valid=True,
+        )
+
+
+class _Scene:
+    def step(self) -> None:
+        pass
+
+
+def _environment() -> tuple[GenesisEnvironment, _Robot]:
+    environment = cast(GenesisEnvironment, object.__new__(GenesisEnvironment))
+    robot = _Robot()
+    environment._robot = cast(object, robot)  # type: ignore[assignment]
+    environment._mechanisms = cast(object, _Mechanisms())  # type: ignore[assignment]
+    environment._scene = cast(object, _Scene())  # type: ignore[assignment]
+    environment.clock = GenesisSimulationClock(0.01)
+    environment.time_step_s = 0.01
+    environment._sequence_id = 0
+    environment._water_enabled = False
+    environment._observation_cache = None
+    environment._brush = None
+    environment.brush_capability_mode = BrushCapabilityMode.VISUAL_ONLY
+    environment.brush_parameters = BrushParameters()
+    environment._bindings = {
+        ActuatorId.MAST_YAW: JointBinding((0,), ((-1.0, 1.0),)),
+        ActuatorId.MAST_ELEVATION: JointBinding((1,), ((0.0, 1.0),)),
+        ActuatorId.MAST_EXTENSION: JointBinding((2,), ((0.0, 5.0),)),
+    }
+    environment._link_indices = {SensorId.CHASSIS_CONTACT: 0}
+    environment._faults = []
+    environment._elastic_faults_seen = set()
+    environment._elastic_fault_counts = {}
+    return environment, robot
+
+
+def test_full_observation_is_materialized_once_per_step() -> None:
+    environment, robot = _environment()
+
+    first = environment.observe()
+    repeated = environment.observe()
+    environment._step_once()
+    advanced = environment.observe()
+
+    assert repeated == first
+    assert repeated is not first
+    assert advanced.sequence_id == first.sequence_id + 1
+    assert robot.reads == {"qpos": 2, "position": 2, "velocity": 2, "contact": 2}
+
+
+def test_mast_pose_read_does_not_materialize_a_broad_observation() -> None:
+    environment, robot = _environment()
+
+    pose = environment.observe_mast_pose()
+
+    assert pose.model_dump() == {
+        "yaw_rad": 0.2,
+        "elevation_rad": 0.3,
+        "extension_m": 0.4,
+    }
+    assert robot.reads == {"qpos": 0, "position": 1, "velocity": 0, "contact": 0}
+
+
+def test_brush_compression_read_skips_base_velocity_and_contact_tensors() -> None:
+    environment, robot = _environment()
+
+    assert environment.observe_brush_compression() is None
+    assert robot.reads == {"qpos": 0, "position": 1, "velocity": 0, "contact": 0}

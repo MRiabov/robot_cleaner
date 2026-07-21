@@ -1134,6 +1134,12 @@ This allows verification of safety gating before running high-risk physical test
 - For the MVP, Genesis and the policy runner execute in the same Python CPU application process; they are modules of the runtime monolith, not separate microservices.
 - The policy runner does not depend directly on Genesis APIs. The simulation orchestrator exchanges typed observations, action proposals, validated commands, command results, and faults between the policy, runtime safety gates, and Genesis environment.
 - Genesis owns simulation reset, stepping, and simulation time. Policy code should not assume wall-clock progression.
+- Genesis full observations are immutable, step-coherent snapshots. The adapter
+  may reuse a snapshot until simulator or command state changes, and hot-path
+  consumers should use narrow semantic reads when they need only base pose,
+  mast joints, or brush compression. Every step, reset, or direct command-state
+  mutation invalidates cached data; caching must never extend freshness or
+  bypass measured-state, contact, stability, clearance, or fault checks.
 - Use typed Python interfaces and stable semantic actuator/sensor identifiers where policy code depends on them.
 - P2: consider process or network separation only when deployment constraints require it.
 - P2: map stable identifiers onto the derived URDF/Xacro or MJCF model and physical firmware protocol.
