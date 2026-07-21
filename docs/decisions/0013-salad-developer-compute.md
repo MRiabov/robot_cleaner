@@ -48,12 +48,22 @@ Retire Hetzner, provider adapters, JIT provisioning, and hourly-boundary logic.
 Retain the existing OVH runner only as the event bridge, queue coordinator,
 reconciler, and health reporter. Retain Lightning as a manual emergency fallback.
 
+Use two fixed Salad queue/group slots for image and credential rollout. Keep
+two workers warm on the active slot. Deploy two workers to the inactive slot,
+prove them with a real canary, and atomically switch a minimal R2 route record;
+never update the group serving active work. Preserve the prior slot until its
+queue drains and the 25-minute idle window expires. Desired replicas across
+both slots must not exceed six: a four-worker busy old slot limits the new slot
+to two, while an old slot may return to two after five observed idle minutes so
+explicit large work can grow the active slot to four.
+
 ## Consequences
 
 Positive:
 
 - The heavy path has one provider, one queue contract, and one lifecycle.
-- Four warm workers provide up to 32 vCPU and 64 GB aggregate memory.
+- Two warm workers cover ordinary CI; explicit workloads can use four.
+- Blue/green rollout does not interrupt jobs using the prior worker image.
 - Native queue transport avoids IPv4/IPv6 ingress and GitHub runner credentials.
 - Per-second accounting and a 25-minute idle tail match measured use.
 - An interrupted or failed authoritative attempt cannot be retried into green.
@@ -63,6 +73,7 @@ Negative:
 - Cold allocation can be too slow for interactive work.
 - Batch CPU is interruptible and hardware identity varies.
 - A dependency change requires an image build and rollout before CI execution.
+- Rollout temporarily keeps two slots billable, normally two plus two workers.
 - L1 caches disappear with workers; shared L2 cache promotion is deferred.
 - Main-health reporting shares the OVH failure domain and may be delayed by an
   OVH outage.

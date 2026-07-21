@@ -7,8 +7,8 @@ robot-policy qualification evidence.
 ## Architecture
 
 SaladCloud is the only remote execution provider. The existing OVH host runs
-one GitHub self-hosted coordinator slot: it detects affected tiers, starts or reuses four
-Salad workers, identifies the exact Git source revision, submits
+lightweight GitHub self-hosted coordinators: they detect affected tiers, keep
+two Salad workers warm by default, identify the exact Git source revision, submit
 native Job Queue requests, restores evidence, and reports the result. Salad
 workers are not GitHub self-hosted runners. They receive a persistent read-only
 GitHub source PAT in their container environment for incremental source
@@ -19,9 +19,12 @@ flowchart LR
     DEV["Developer or coding agent"] --> DISPATCH["Local/remote dispatcher"]
     PR["PR, main, or health schedule"] --> OVH["OVH coordinator"]
     DISPATCH -->|"small"| LOCAL["One local slot"]
-    DISPATCH -->|"heavy"| QUEUE["Salad native queue"]
-    OVH --> QUEUE
-    QUEUE --> WORKERS["Zero to four 8-vCPU workers"]
+    DISPATCH -->|"heavy"| ROUTE["Atomic A/B route in R2"]
+    OVH --> ROUTE
+    ROUTE --> QUEUEA["Slot A native queue"]
+    ROUTE --> QUEUEB["Slot B native queue"]
+    QUEUEA --> WORKERS["Zero to four 8-vCPU workers per active slot"]
+    QUEUEB --> WORKERS
     GIT["GitHub exact commit fetch"] --> WORKERS
     R2["R2 overlays and evidence"] <--> WORKERS
     HEALTH["04:17 and 16:17 main health"] --> OVH
@@ -31,8 +34,10 @@ flowchart LR
 OVH does not execute project checks, tests, Genesis, or renders; it only runs
 the lightweight GitHub Actions coordinator and reconciler. There is no Hetzner
 provider, GitHub JIT registration, or public worker endpoint. The five-minute
-OVH reconciler stops the Salad group after 25 observed idle minutes only when
-no queue job is pending or running. The USD 40 warning and USD 60 stop are
+OVH reconciler observes both fixed queue/group slots, returns an idle active
+slot from four replicas to the two-worker warm floor, and stops either slot
+after 25 observed idle minutes only when its complete queue history has no
+pending or running job. The USD 40 warning and USD 60 stop are
 emergency guardrails based on observed instance seconds, not a forecast.
 The small credential-free accounting ledger is persisted in coordinator-only
 R2 state so runner replacement cannot reset the monthly total.
@@ -64,6 +69,26 @@ coordinates, and API credential. It does not require or resolve a worker-image
 coordinate. `SALAD_WORKER_IMAGE` and registry configuration belong exclusively
 to worker creation and replacement, so a local dispatcher can submit to an
 already-ready session without carrying lifecycle configuration.
+
+Two fixed slots provide application-level blue/green rollout because Salad
+container-group updates replace one group's replicas rather than incrementally
+draining them. Slot A retains the original queue/group names; slot B has fixed
+`-b` names. A minimal generation-checked R2 record selects the active slot and
+records only the previous slot and supported envelope schema. A lifecycle run
+updates the inactive slot, waits for two exact-version workers, runs a real
+`just check` canary through its queue, and atomically flips the route. Existing
+jobs remain on the old queue, and stale dispatchers can continue using that
+slot until its 25-minute idle drain completes. A failed rollout or canary never
+changes the route.
+
+The normal rollout overlap is two old plus two new workers. Across both slots,
+desired replicas are capped at six. A busy four-worker old slot is never scaled
+down; the new slot remains at two until the old queue drains. Once safe, the old
+slot returns to two only after five observed idle minutes, while an explicitly
+large render or batch workload may then grow the active slot to four. Ordinary
+CI remains on the two-worker warm floor; its
+four general shards may complete in two waves rather than paying a speculative
+cold scale-up delay.
 
 ## Source And Job Boundary
 
@@ -115,7 +140,7 @@ the image.
 Workers keep disposable dependency, Genesis, Numba, scene, testmon, and Git object L1
 caches. They are intentionally best-effort and disappear with an instance.
 Shared L2 cache promotion is not implemented; R2 carries source overlays,
-results, artifacts, and the small accounting ledger only.
+results, artifacts, the two accounting ledgers, and the tiny A/B route record.
 
 Workers run one command at a time in a fresh source directory. Requested
 artifacts, JUnit, and sanitized stdout/stderr are uploaded even when the command
@@ -173,8 +198,8 @@ closes the issue with run evidence.
   artifacts, or argv.
 - Missing artifacts, malformed queue responses, R2 failures, interrupted jobs,
   timeouts, and notification failures are red.
-- The group is never stopped while an active job exists unless an operator uses
-  the explicit force path.
+- Neither slot is scaled down, replaced, or stopped while its queue has active
+  work unless an operator uses the explicit force path.
 
 See the [operator and agent runbook](../development/developer-compute-runbook.md),
 [provider decision](../decisions/0013-salad-developer-compute.md),

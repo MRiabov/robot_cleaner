@@ -7,7 +7,7 @@ Base: `main`
 
 ## Outcome
 
-Four Salad CPU workers execute developer jobs, PR CI, and authoritative main
+Two warm Salad CPU workers, with explicit scale to four, execute developer jobs, PR CI, and authoritative main
 health through the native Job Queue. One fixed OVH self-hosted runner coordinates only.
 Workers consume short-lived object capabilities, claim attempts immutably,
 preserve disposable L1 caches, and return complete terminal evidence.
@@ -18,8 +18,11 @@ preserve disposable L1 caches, and return complete terminal evidence.
   that required Lightning labels in the active CI workflow now asserts the
   inverse Salad-only boundary; Salad behavior has separate `test_salad_*.py`
   coverage.
-- Development session start is explicit; CI starts or reuses four workers.
-- The group is exactly four Batch replicas at 8 vCPU, 16 GB RAM, and 25 GB disk.
+- Development session start is explicit; CI starts or reuses two warm workers.
+- Each slot supports up to four Batch replicas at 8 vCPU, 16 GB RAM, and 25 GB
+  disk; desired replicas across the two slots never exceed six.
+- Image rollout warms two workers in the inactive slot, passes a real canary,
+  atomically flips routing, and drains the old slot without replacing active work.
 - Idle capacity scales to zero after 25 minutes with no active or queued work.
 - USD 40 warns and USD 60 stops a new session; neither is expected spend.
 - One worker runs one job in a fresh source directory.
@@ -41,6 +44,8 @@ preserve disposable L1 caches, and return complete terminal evidence.
   over an exact Git-fetched commit.
 - `salad_worker.py`: single-slot execution, immutable claim, L1 and artifact handling.
 - `salad_session.py`: explicit start/status/stop and measured instance accounting.
+- `salad_blue_green.py`: bounded two-slot rollout, canary, capacity, and reconcile policy.
+- `salad_routing.py`: atomic generation-checked active-slot route in R2.
 - `salad_dispatch.py`: R2 capabilities, native queue polling, verified restoration.
 - `salad_ci.py`: one-source native-queue fan-out and terminal aggregation.
 - `ci.yml`: OVH coordination, conditional Cloud Build, rollout, and Salad CI.

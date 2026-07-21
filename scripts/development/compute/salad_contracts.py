@@ -13,6 +13,41 @@ from scripts.development.compute.contracts import (
     StrictContract,
 )
 
+SALAD_JOB_SCHEMA_VERSION = "salad-job-v2"
+
+
+class SaladSlot(StrEnum):
+    """Stable container-group and queue identities used for blue/green routing."""
+
+    A = "a"
+    B = "b"
+
+    @property
+    def other(self) -> SaladSlot:
+        """Return the inactive peer slot."""
+        return SaladSlot.B if self is SaladSlot.A else SaladSlot.A
+
+
+class SaladRouteState(StrictContract):
+    """Minimal atomically replaced route shared by every queue submitter."""
+
+    schema_version: str = Field(default="salad-route-v1", pattern=r"^salad-route-v1$")
+    generation: int = Field(default=0, ge=0)
+    active_slot: SaladSlot = SaladSlot.A
+    previous_slot: SaladSlot | None = None
+    envelope_schema: str = Field(
+        default=SALAD_JOB_SCHEMA_VERSION,
+        pattern=rf"^{SALAD_JOB_SCHEMA_VERSION}$",
+    )
+    updated_at: datetime
+
+    @model_validator(mode="after")
+    def validate_slot_history(self) -> Self:
+        """Keep rollback history distinct from the currently active slot."""
+        if self.previous_slot is self.active_slot:
+            raise ValueError("SALAD_ROUTE_PREVIOUS_SLOT_INVALID")
+        return self
+
 
 class SaladJobStatus(StrEnum):
     """Terminal states returned by the native Salad queue worker."""
@@ -52,7 +87,10 @@ class SaladObjectRead(StrictContract):
 class SaladJobEnvelope(StrictContract):
     """Credential-minimized native-queue request consumed by Salad workers."""
 
-    schema_version: str = Field(default="salad-job-v2", pattern=r"^salad-job-v2$")
+    schema_version: str = Field(
+        default=SALAD_JOB_SCHEMA_VERSION,
+        pattern=rf"^{SALAD_JOB_SCHEMA_VERSION}$",
+    )
     request: RemoteJobRequest
     source: SaladObjectDownload | None = None
     claim: SaladObjectUpload

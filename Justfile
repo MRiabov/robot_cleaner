@@ -70,13 +70,13 @@ development-dispatch arguments mode="auto" local_slots="1" provider="salad":
 
 # Explicitly start, inspect, or stop the shared Salad worker session.
 salad-session-start:
-    PYTHONPATH="src:.:${PYTHONPATH:-}" UV_NO_SYNC=1 uv run --locked python -m scripts.development.compute.salad_session start
+    PYTHONPATH="src:.:${PYTHONPATH:-}" UV_NO_SYNC=1 uv run --locked python -m scripts.development.compute.salad_blue_green capacity 2
 
 salad-session-status:
-    PYTHONPATH="src:.:${PYTHONPATH:-}" UV_NO_SYNC=1 uv run --locked python -m scripts.development.compute.salad_session status
+    PYTHONPATH="src:.:${PYTHONPATH:-}" UV_NO_SYNC=1 uv run --locked python -m scripts.development.compute.salad_blue_green status
 
 salad-session-stop force="":
-    PYTHONPATH="src:.:${PYTHONPATH:-}" UV_NO_SYNC=1 uv run --locked python -m scripts.development.compute.salad_session stop {{if force == "--force" { "--force" } else { "" }}}
+    PYTHONPATH="src:.:${PYTHONPATH:-}" UV_NO_SYNC=1 uv run --locked python -m scripts.development.compute.salad_blue_green stop {{if force == "--force" { "--force" } else { "" }}}
 
 # Synchronize all locked dependency groups.
 setup:

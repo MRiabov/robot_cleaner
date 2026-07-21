@@ -12,7 +12,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Sequence
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from scripts.development.compute.salad_api import (
@@ -27,6 +27,7 @@ from scripts.development.compute.salad_contracts import (
     SaladInstanceEpoch,
     SaladJobResult,
     SaladSessionState,
+    SaladSlot,
 )
 
 _ACTIVE_JOB_STATES = {"pending", "running"}
@@ -53,6 +54,19 @@ class SaladDispatchSettings(BaseSettings):
     # either zero-replica contract probe.
     group_name: str = "robot-compute-cpu-v3"
     queue_name: str = "robot-compute-cpu"
+    group_name_b: str = "robot-compute-cpu-v3-b"
+    queue_name_b: str = "robot-compute-cpu-b"
+
+    def for_slot(self, slot: SaladSlot) -> SaladDispatchSettings:
+        """Select one fixed slot without changing shared provider coordinates."""
+        if slot is SaladSlot.A:
+            return self
+        return self.model_copy(
+            update={
+                "group_name": self.group_name_b,
+                "queue_name": self.queue_name_b,
+            }
+        )
 
 
 class SaladSettings(SaladDispatchSettings):
@@ -65,6 +79,9 @@ class SaladSettings(SaladDispatchSettings):
     source_repository: str = "https://github.com/MRiabov/robot_cleaner.git"
     state_path: Path = Field(default_factory=_default_state_path)
     replicas: int = Field(default=4, ge=1, le=4)
+    warm_replicas: int = Field(default=2, ge=1, le=2)
+    rollout_replica_budget: int = Field(default=6, ge=4, le=8)
+    warm_downscale_minutes: int = Field(default=5, ge=1, le=15)
     cpu: int = Field(default=8, ge=1, le=16)
     memory_mb: int = Field(default=16_384, ge=1024, le=61_440)
     storage_bytes: int = Field(default=25 * 1024**3, ge=1024**3)
@@ -72,6 +89,30 @@ class SaladSettings(SaladDispatchSettings):
     warning_usd: float = Field(default=40.0, gt=0.0)
     stop_usd: float = Field(default=60.0, gt=0.0)
     idle_minutes: int = Field(default=25, ge=15, le=720)
+
+    @model_validator(mode="after")
+    def validate_capacity_timing(self) -> SaladSettings:
+        """Keep warm downscale strictly earlier than the stop deadline."""
+        if self.warm_downscale_minutes >= self.idle_minutes:
+            raise ValueError("SALAD_WARM_DOWNSCALE_WINDOW_INVALID")
+        return self
+
+    def for_slot(
+        self, slot: SaladSlot, *, replicas: int | None = None
+    ) -> SaladSettings:
+        """Select one slot and its independent accounting ledger."""
+        selected = super().for_slot(slot)
+        state_path = self.state_path
+        if slot is SaladSlot.B:
+            state_path = state_path.with_name(f"{state_path.stem}-b{state_path.suffix}")
+        return self.model_copy(
+            update={
+                "group_name": selected.group_name,
+                "queue_name": selected.queue_name,
+                "state_path": state_path,
+                "replicas": replicas if replicas is not None else self.replicas,
+            }
+        )
 
 
 def _salad_env_file(start: Path | None = None) -> Path | None:
@@ -223,7 +264,11 @@ class SaladSessionManager:
                 time.sleep(self.client.rate_limit.poll_seconds)
 
     def rollout_image(
-        self, timeout_seconds: int = 2700, *, force: bool = False
+        self,
+        timeout_seconds: int = 2700,
+        *,
+        force: bool = False,
+        minimum_ready: int = 1,
     ) -> SaladSessionState:
         """Reuse the requested image or replace stale queue consumers safely."""
         self.ensure()
@@ -318,7 +363,11 @@ class SaladSessionManager:
                 f"{len(obsolete)} obsolete worker(s), version {group.version}",
                 flush=True,
             )
-            if matching and not obsolete and not group.pending_change:
+            if (
+                len(matching) >= minimum_ready
+                and not obsolete
+                and not group.pending_change
+            ):
                 return self.status()
             if time.monotonic() >= deadline:
                 raise TimeoutError("SALAD_IMAGE_ROLLOUT_TIMEOUT")

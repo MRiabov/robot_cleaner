@@ -32,7 +32,9 @@ from scripts.development.compute.salad_contracts import (
     SaladObjectDownload,
     SaladObjectRead,
     SaladObjectUpload,
+    SaladSlot,
 )
+from scripts.development.compute.salad_routing import route_store
 from scripts.development.compute.salad_session import (
     SaladDispatchSettings,
     load_salad_dispatch_settings,
@@ -377,17 +379,19 @@ def submit_salad_job(
     artifact_paths: tuple[str, ...] = (),
     origin: JobOrigin = JobOrigin.DEVELOPMENT,
     timeout_seconds: int = 1800,
+    slot: SaladSlot | None = None,
 ) -> tuple[RemoteJobRequest, str, SaladJobResult]:
     """Construct the real provider boundary from local ignored credentials."""
-    settings = load_salad_dispatch_settings(root)
+    credentials = R2Credentials(_env_file=credential_files(root))
+    client = make_r2_client(credentials)
+    selected_slot = slot or route_store(root, client).load().state.active_slot
+    settings = load_salad_dispatch_settings(root).for_slot(selected_slot)
     salad = SaladClient(
         organization=settings.organization,
         project=settings.project,
         credential_path=settings.credential_path,
         api_url=settings.api_url,
     )
-    credentials = R2Credentials(_env_file=credential_files(root))
-    client = make_r2_client(credentials)
     store = ImmutableObjectStore(client, r2_bucket(root), prefix="developer-compute/v1")
     return SaladDispatcher(
         salad=salad,
@@ -416,17 +420,19 @@ def submit_salad_batch(
     source_digest: str | None,
     origin: JobOrigin,
     source_ref: str | None = None,
+    slot: SaladSlot | None = None,
 ) -> tuple[tuple[RemoteJobRequest, str, SaladJobResult], ...]:
     """Construct the provider boundary and fan out one source to several jobs."""
-    settings = load_salad_dispatch_settings(root)
+    credentials = R2Credentials(_env_file=credential_files(root))
+    client = make_r2_client(credentials)
+    selected_slot = slot or route_store(root, client).load().state.active_slot
+    settings = load_salad_dispatch_settings(root).for_slot(selected_slot)
     salad = SaladClient(
         organization=settings.organization,
         project=settings.project,
         credential_path=settings.credential_path,
         api_url=settings.api_url,
     )
-    credentials = R2Credentials(_env_file=credential_files(root))
-    client = make_r2_client(credentials)
     store = ImmutableObjectStore(client, r2_bucket(root), prefix="developer-compute/v1")
     return SaladDispatcher(
         salad=salad,

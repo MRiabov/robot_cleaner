@@ -23,6 +23,8 @@ jobs:
       SALAD_ORGANIZATION: ${{ vars.SALAD_ORGANIZATION }}
       SALAD_PROJECT: ${{ vars.SALAD_PROJECT }}
       SALAD_WORKER_IMAGE: ${{ vars.SALAD_WORKER_IMAGE }}
+      SALAD_WARM_REPLICAS: "2"
+      SALAD_ROLLOUT_REPLICA_BUDGET: "6"
       SALAD_CREDENTIAL_PATH: /tmp/robot-cleaner-${{ github.run_id }}-salad-api-key
       SALAD_STATE_PATH: /tmp/robot-cleaner-${{ github.run_id }}-salad-state.json
       CLOUDFLARE_S3_API_ENDPOINT: ${{ secrets.CLOUDFLARE_S3_API_ENDPOINT }}
@@ -51,14 +53,11 @@ jobs:
         run: uv run --no-sync python -m scripts.development.compute.salad_state pull
 
       - name: Stop only after 25 observed idle minutes
-        run: uv run --no-sync python -m scripts.development.compute.salad_session reconcile
+        run: uv run --no-sync python -m scripts.development.compute.salad_blue_green reconcile
 
       - name: Persist monthly accounting ledger
         if: always()
-        run: |
-          if [[ -f "$SALAD_STATE_PATH" ]]; then
-            uv run --no-sync python -m scripts.development.compute.salad_state push
-          fi
+        run: uv run --no-sync python -m scripts.development.compute.salad_state push
 
       - if: always()
         run: rm -f "$SALAD_CREDENTIAL_PATH"

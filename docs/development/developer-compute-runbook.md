@@ -27,9 +27,9 @@ general, Genesis, rendering, or CI tiers locally during ordinary work. A focused
 selection at or below 100 simulator-neutral nodes uses one local slot; broader
 work uses Salad. Genesis remains one sequential remote job.
 
-`just salad-session-start`, `status`, and `stop` are operator controls. CI starts
-or reuses four replicas automatically. Dispatch starts as soon as the first
-current-version worker is ready; other replicas may continue warming. Do not
+`just salad-session-start`, `status`, and `stop` are operator controls. The
+active slot keeps two replicas warm by default. Explicit large render or batch
+work may request four within the six-replica cross-slot budget. Do not
 stop a session another job is using. The scheduled reconciler handles the
 normal 25-minute idle shutdown. Status includes the provider's current Batch
 and on-call availability estimates for this exact CPU/memory/disk profile; they
@@ -81,7 +81,8 @@ Direct local provider sessions use the same persistent credential through
 `SALAD_SOURCE_CREDENTIAL_PATH`; they must never put it in argv or a Git URL.
 Direct queue submission does not require `SALAD_WORKER_IMAGE` or registry
 configuration. Those values are mandatory only for commands that create or
-replace the worker group.
+replace a worker slot. Direct dispatch reads the minimal active-slot route from
+R2 and otherwise has no lifecycle authority.
 
 ## Worker Image
 
@@ -95,16 +96,19 @@ immutable image coordinate; only a cache miss invokes Cloud Build. This image
 decision is independent of PR-diff-based test selection, so a later docs commit
 may rerun required tests without rebuilding the same container. Cloud Build
 pushes a content-digest tag and reports an immutable registry digest. A short,
-serialized lifecycle job reuses a matching ready group without mutation. It
-cold-replaces workers only when the requested immutable digest differs. The
-manual workflow passes `rollout-image --force` when an operator intentionally
-needs to refresh persistent source or registry credentials without changing
-the image digest.
+serialized lifecycle job deploys only the inactive A/B slot. It waits for two
+exact-version workers, runs `just check` through that slot's queue, and
+atomically flips the generation-checked R2 route. The previous slot continues
+draining and remains available for rollback or stale dispatchers until the
+25-minute reconciler stops it. The manual workflow passes `rollout --force`
+when an operator intentionally needs to refresh persistent source or registry
+credentials without changing the image digest.
 
 Salad registry authentication is write-only. Never patch only
 `container.image`; submit the complete container definition and registry
-authentication together. A successful rollout requires the group image to
-match and at least one ready instance to run the current group version.
+authentication together. A successful rollout requires the inactive group
+image to match, two ready instances to run its current version, and a passing
+real canary before route activation.
 
 Ordinary pushed code and test changes are fetched from Git and do not rebuild
 the image or upload an archive. Dirty or unpushed development dispatch uploads
@@ -120,15 +124,17 @@ Ordinary PR and `main` pushes run `.github/workflows/ci.yml`:
 2. A queue coordinator invokes Cloud Build only when the exact image-input
    digest has no recorded immutable coordinate.
 3. The OVH `robot-ci-control` runner briefly acquires the
-   `salad-worker-lifecycle` lock. It reuses a matching ready group or, only
-   after proving the complete queue idle, cold-replaces workers for a different
-   immutable image. Before any provider access, it compares the run's source SHA
-   with the current remote branch head and drops superseded runs.
+   `salad-worker-lifecycle` lock. It proves the inactive slot queue idle,
+   deploys two workers there, runs a real canary, and atomically flips the route.
+   The active slot and its jobs are never replaced. Before provider access, it
+   compares the run's source SHA with the remote branch head and drops
+   superseded runs.
 4. The lifecycle runner deletes its registry and source credentials and
    releases the lock before tests begin.
 5. A queue coordinator submits work independently of the lifecycle
    runner. Multiple stable-image CI runs may enqueue concurrently; Salad owns
-   scheduling across the four workers.
+   scheduling across the active slot's two warm workers. Explicit large
+   workloads can request four without exceeding six replicas across both slots.
 6. Quality runs first. Full general CI enqueues four duration-balanced jobs
    before waiting; affected general CI uses one worker's warm testmon cache.
 7. Genesis is submitted only after general succeeds and uses one worker.
@@ -148,7 +154,8 @@ Runtime, lockfile, task-runner, and Genesis changes retain the broader gates.
 
 The manual `salad-manual.yml` workflow's `dqa-render-acceptance` workload is the
 reproducible render acceptance route. One OVH coordinator refreshes the current
-repository-read token once, replaces stale workers, and dispatches four
+repository-read token once, rolls and activates the inactive slot, requests
+four active-slot workers within the six-replica budget, and dispatches four
 concurrent whole-seed Salad jobs for seeds `0-9` and ten calibrated views per
 seed. It restores the four artifact roots, verifies exact
 100-request/100-capture/zero-failure accounting, deterministic seed ownership,
@@ -157,9 +164,17 @@ the group. Only the compact summary and shard reports are uploaded to GitHub;
 the coordinator performs validation against the fully restored files before
 cleanup.
 
-The five-minute `salad-reconcile.yml` workflow derives recent activity from
-provider instances and the complete paginated queue history, refuses to stop
-active work, and stops the group after 25 observed idle minutes. Reading only
+If a newly active slot later proves unhealthy, an operator may run
+`python -m scripts.development.compute.salad_blue_green rollback`. Rollback
+starts the recorded previous slot if necessary, requires two ready workers,
+runs the same real canary, and only then conditionally flips the route. A failed
+rollback canary leaves routing unchanged.
+
+The five-minute `salad-reconcile.yml` workflow derives recent activity for
+both slots from provider instances and each complete paginated queue history,
+refuses to scale down active work, returns a four-worker slot to two only after
+five observed idle minutes, and stops either slot after 25 observed idle
+minutes. Reading only
 the first queue-history page is forbidden because older queues can place current
 active work on a later provider page. The reconciler uses the Salad API key plus
 the R2 credentials needed to restore and persist the small monthly accounting

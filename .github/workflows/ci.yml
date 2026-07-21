@@ -226,6 +226,8 @@ jobs:
       SALAD_WORKER_IMAGE: ${{ needs.worker-image.outputs.coordinate }}
       SALAD_REGISTRY_USERNAME: ${{ vars.SALAD_REGISTRY_USERNAME }}
       SALAD_REPLICAS: "4"
+      SALAD_WARM_REPLICAS: "2"
+      SALAD_ROLLOUT_REPLICA_BUDGET: "6"
       SALAD_CREDENTIAL_PATH: /tmp/robot-cleaner-${{ github.run_id }}-salad-api-key
       SALAD_REGISTRY_CREDENTIAL_PATH: /tmp/robot-cleaner-${{ github.run_id }}-ghcr-read-token
       SALAD_SOURCE_CREDENTIAL_PATH: /tmp/robot-cleaner-${{ github.run_id }}-github-source-token
@@ -233,6 +235,8 @@ jobs:
       CLOUDFLARE_S3_API_ENDPOINT: ${{ secrets.CLOUDFLARE_S3_API_ENDPOINT }}
       CLOUDFLARE_R2_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID }}
       CLOUDFLARE_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_SECRET_ACCESS_KEY }}
+      CI_SOURCE_REF: ${{ github.ref }}
+      CI_ORIGIN: ${{ inputs.authoritative_full && 'scheduled' || github.event_name == 'pull_request' && 'pull-request' || 'main' }}
 
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
@@ -279,9 +283,9 @@ jobs:
         if: steps.current.outputs.value == 'true'
         run: uv run --no-sync python -m scripts.development.compute.salad_state pull
 
-      - name: Reuse or replace authenticated Salad workers
+      - name: Prove and activate inactive Salad slot
         if: steps.current.outputs.value == 'true'
-        run: uv run --no-sync python -m scripts.development.compute.salad_session rollout-image
+        run: uv run --no-sync python -m scripts.development.compute.salad_blue_green rollout
 
       - name: Remove lifecycle credentials
         if: always()

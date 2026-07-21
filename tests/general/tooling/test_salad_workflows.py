@@ -71,10 +71,12 @@ def test_authoritative_ci_serializes_only_salad_worker_lifecycle() -> None:
     assert ".github/workflows/*.yml" in text
     assert ".gcloudignore | .github/workflows/ci.yml" in text
     assert "Justfile | pyproject.toml | uv.lock | .github/workflows/ci.yml" not in text
-    assert "Reuse or replace authenticated Salad workers" in text
+    assert "Prove and activate inactive Salad slot" in text
     assert "Reject superseded source head before provider access" in text
     assert "needs.salad-lifecycle.outputs.current == 'true'" in text
-    assert "rollout-image" in text
+    assert "salad_blue_green rollout" in text
+    assert 'SALAD_WARM_REPLICAS: "2"' in text
+    assert 'SALAD_ROLLOUT_REPLICA_BUDGET: "6"' in text
     assert "start --no-wait" not in text
     assert "wait-ready" not in text
     assert "SALAD_GITHUB_SOURCE_TOKEN: ${{ secrets.SALAD_GITHUB_SOURCE_TOKEN }}" in text
@@ -99,20 +101,21 @@ def test_manual_workflow_uses_the_ovh_coordinator() -> None:
     text = MANUAL.read_text(encoding="utf-8")
     assert "--only-group developer-compute" in text
     assert "--provider salad" in text
-    assert "scripts.development.compute.salad_session" in text
+    assert "scripts.development.compute.salad_blue_green" in text
     assert "start --no-wait" not in text
     assert "SALAD_GITHUB_SOURCE_TOKEN: ${{ secrets.SALAD_GITHUB_SOURCE_TOKEN }}" in text
     assert "wait-ready" not in text
     assert manual["timeout-minutes"] == 90
     assert manual["env"]["RENDER_DISPATCH_REMOTE_SLOTS"] == "4"
     assert "dqa-render-acceptance" in text
-    assert "rollout-image --force" in text
+    assert "rollout --force" in text
+    assert 'capacity "$SALAD_REPLICAS"' in text
     assert "for shard in 0 1 2 3" in text
     assert "uv tool run --from rust-just==1.56.0 just" in text
     assert "render-dispatch render-dqa-source-batch" in text
     assert "validate_dqa_render_acceptance.py" in text
-    assert "salad_session stop" in text
-    assert "salad_session stop --force" not in text
+    assert "salad_blue_green stop" in text
+    assert "salad_blue_green stop --force" not in text
 
 
 def test_idle_reconciler_uses_ovh_and_never_contains_registry_secret() -> None:
@@ -123,7 +126,7 @@ def test_idle_reconciler_uses_ovh_and_never_contains_registry_secret() -> None:
     assert workflow[True]["schedule"] == [{"cron": "*/5 * * * *"}]
     assert job["runs-on"] == OVH_COORDINATOR
     assert job["environment"] == "salad"
-    assert "salad_session reconcile" in text
+    assert "salad_blue_green reconcile" in text
     assert "SALAD_GHCR_READ_TOKEN" not in text
     assert "salad_state pull" in text
     assert "salad_state push" in text
@@ -197,7 +200,7 @@ def test_salad_entrypoints_use_the_nested_development_package() -> None:
     )
 
     assert "scripts.development.compute.salad_state" in workflow
-    assert "scripts.development.compute.salad_session" in workflow
+    assert "scripts.development.compute.salad_blue_green" in workflow
     assert "scripts.development.compute.salad_worker_server" in worker
     assert "scripts.developer_compute" not in workflow
     assert "scripts.developer_compute" not in worker
