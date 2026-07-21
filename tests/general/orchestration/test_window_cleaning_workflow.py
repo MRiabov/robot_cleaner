@@ -4,7 +4,13 @@ from dataclasses import dataclass, field
 
 import pytest
 
-from robot_cleaner.domain.cleaning import (
+from robot_cleaner.contracts.control.commands import MastPositionCommand
+from robot_cleaner.contracts.control.events import EventName
+from robot_cleaner.contracts.control.faults import CleaningFaultCode
+from robot_cleaner.contracts.control.observations import SafetyInputs
+from robot_cleaner.contracts.control.results import ActuatorCommandResult
+from robot_cleaner.contracts.control.state import PhysicalMode, WorkflowState
+from robot_cleaner.contracts.jobs.cleaning import (
     CleaningStrokePhase,
     ExteriorMemberInterval,
     MastTargetPose,
@@ -13,26 +19,20 @@ from robot_cleaner.domain.cleaning import (
     WindowPanelGeometry,
     WindowTarget,
 )
-from robot_cleaner.domain.commands import MastPositionCommand
-from robot_cleaner.domain.events import EventName
-from robot_cleaner.domain.faults import CleaningFaultCode
-from robot_cleaner.domain.observations import SafetyInputs
-from robot_cleaner.domain.results import ActuatorCommandResult
-from robot_cleaner.domain.state import PhysicalMode, WorkflowState
-from robot_cleaner.policy.cleaning_safety import FakeCleaningSafetyGate
-from robot_cleaner.policy.mounted_clearance import (
+from robot_cleaner.orchestration.jobs.window_cleaning import (
+    WindowCleaningPhase,
+    WindowCleaningWorkflow,
+)
+from robot_cleaner.policy.cleaning.mounted_clearance import (
     FakeMountedClearanceGate,
     MountedClearanceAssessment,
     MountedClearanceReason,
 )
-from robot_cleaner.policy.window_cleaning import (
-    WindowCleaningPhase,
-    WindowCleaningWorkflow,
-)
-from robot_cleaner.policy.window_coverage import TopFirstWindowPlanner
-from robot_cleaner.runtime.controller import RuntimeController
-from robot_cleaner.simulation.clock import FakeSimulationClock
-from robot_cleaner.simulation.fake import FakeEnvironment
+from robot_cleaner.policy.cleaning.safety import FakeCleaningSafetyGate
+from robot_cleaner.policy.cleaning.window_coverage import TopFirstWindowPlanner
+from robot_cleaner.runtime.control.controller import RuntimeController
+from robot_cleaner.simulation.adapters.clock import FakeSimulationClock
+from robot_cleaner.simulation.adapters.fake import FakeEnvironment
 
 
 @dataclass(frozen=True)

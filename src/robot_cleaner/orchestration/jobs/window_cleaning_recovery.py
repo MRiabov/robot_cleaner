@@ -4,15 +4,19 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from robot_cleaner.domain.cleaning import PanePoint
-from robot_cleaner.domain.events import EventName
-from robot_cleaner.domain.faults import CleaningFaultCode
-from robot_cleaner.domain.state import WorkflowState
-from robot_cleaner.policy import window_cleaning_support as cleaning_support
-from robot_cleaner.policy.window_cleaning_contracts import WindowCleaningPhase
+import robot_cleaner.orchestration.jobs.window_cleaning_support as cleaning_support
+from robot_cleaner.contracts.control.events import EventName
+from robot_cleaner.contracts.control.faults import CleaningFaultCode
+from robot_cleaner.contracts.control.state import WorkflowState
+from robot_cleaner.contracts.jobs.cleaning import PanePoint
+from robot_cleaner.orchestration.jobs.window_cleaning_contracts import (
+    WindowCleaningPhase,
+)
 
 if TYPE_CHECKING:
-    from robot_cleaner.policy.window_cleaning import WindowCleaningWorkflow
+    from robot_cleaner.orchestration.jobs.window_cleaning import (
+        WindowCleaningWorkflow,
+    )
 
 
 class WindowContactRecoveryMixin:

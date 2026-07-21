@@ -4,7 +4,7 @@ from math import atan2, degrees, hypot
 
 import pytest
 
-from robot_cleaner.domain.cleaning import (
+from robot_cleaner.contracts.jobs.cleaning import (
     CleaningStroke,
     CleaningStrokePhase,
     CleaningStrokeSurface,
@@ -12,8 +12,10 @@ from robot_cleaner.domain.cleaning import (
     WindowGeometry,
     WindowPanelGeometry,
 )
-from robot_cleaner.policy.window_cleaning_support import episode_step_budget
-from robot_cleaner.policy.window_coverage import TopFirstWindowPlanner
+from robot_cleaner.orchestration.jobs.window_cleaning_support import (
+    episode_step_budget,
+)
+from robot_cleaner.policy.cleaning.window_coverage import TopFirstWindowPlanner
 
 
 def window() -> WindowGeometry:

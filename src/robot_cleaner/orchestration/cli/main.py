@@ -27,6 +27,9 @@ from robot_cleaner.orchestration.qualification.procedural_environment import (
     M8SuiteName,
     evaluate_procedural_environments,
 )
+from robot_cleaner.orchestration.qualification.residential_cleaning import (
+    render_m5_residential_cleaning_review,
+)
 from robot_cleaner.orchestration.scenarios.single_pane import (
     SinglePaneScenarioRun,
     run_single_pane_genesis_scenario,
@@ -111,9 +114,6 @@ from robot_cleaner.simulation.genesis.environment.review.vegetation import (
 from robot_cleaner.simulation.genesis.geometry.fixture import render_p1_fixture
 from robot_cleaner.simulation.genesis.geometry.parity import (
     verify_p2_fixture_parity,
-)
-from robot_cleaner.simulation.genesis.robot.cleaning.review import (
-    render_m5_residential_cleaning_review,
 )
 from robot_cleaner.simulation.genesis.runtime.adapter import GenesisEnvironment
 from robot_cleaner.simulation.openusd.assets import (

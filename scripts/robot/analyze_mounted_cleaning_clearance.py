@@ -9,19 +9,22 @@ from math import ceil, dist, hypot
 from pathlib import Path
 from typing import Iterable
 
-from robot_cleaner.domain.cleaning import CleaningStroke, PanePoint
-from robot_cleaner.policy.mounted_clearance import (
-    MountedClearanceAssessment,
-    PredictiveMountedClearanceGate,
+from robot_cleaner.contracts.control.observations import (
+    MeasuredMastGeometry,
+    MeasuredToolPose,
 )
-from robot_cleaner.policy.window_coverage import TopFirstWindowPlanner
-from robot_cleaner.simulation.brush import BrushParameters
-from robot_cleaner.simulation.contracts import MeasuredMastGeometry, MeasuredToolPose
-from robot_cleaner.simulation.genesis.robot.cleaning.review import (
+from robot_cleaner.contracts.jobs.cleaning import CleaningStroke, PanePoint
+from robot_cleaner.orchestration.qualification.residential_cleaning import (
     M5_EXACT_SCENE_CLEARANCE_PARAMETERS,
     _mounted_obstacles,
     build_m5_residential_review_scene,
 )
+from robot_cleaner.policy.cleaning.mounted_clearance import (
+    MountedClearanceAssessment,
+    PredictiveMountedClearanceGate,
+)
+from robot_cleaner.policy.cleaning.window_coverage import TopFirstWindowPlanner
+from robot_cleaner.simulation.robot.brush import BrushParameters
 
 _REVISION = "m5-mounted-clearance-preflight-v2"
 _MOTION_SPACING_M = 0.20

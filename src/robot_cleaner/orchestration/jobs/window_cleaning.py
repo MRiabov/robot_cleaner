@@ -4,7 +4,20 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from math import ceil, dist, hypot
 
-from robot_cleaner.domain.cleaning import (
+import robot_cleaner.orchestration.jobs.window_cleaning_support as cleaning_support
+from robot_cleaner.contracts.control.commands import (
+    CommandAuthority,
+    MastPositionCommand,
+    WaterSetCommand,
+)
+from robot_cleaner.contracts.control.events import EventName
+from robot_cleaner.contracts.control.faults import CleaningFaultCode
+from robot_cleaner.contracts.control.results import (
+    ActuatorCommandResult,
+    CommandResultStatus,
+)
+from robot_cleaner.contracts.control.state import PhysicalMode, WorkflowState
+from robot_cleaner.contracts.jobs.cleaning import (
     CleaningStroke,
     CleaningStrokePhase,
     MastTargetPose,
@@ -12,25 +25,8 @@ from robot_cleaner.domain.cleaning import (
     WindowCleaningPathPlan,
     WindowTarget,
 )
-from robot_cleaner.domain.commands import (
-    CommandAuthority,
-    MastPositionCommand,
-    WaterSetCommand,
-)
-from robot_cleaner.domain.events import EventName
-from robot_cleaner.domain.faults import CleaningFaultCode
-from robot_cleaner.domain.results import ActuatorCommandResult, CommandResultStatus
-from robot_cleaner.domain.state import PhysicalMode, WorkflowState
-from robot_cleaner.policy import window_cleaning_support as cleaning_support
-from robot_cleaner.policy.cleaning_safety import CleaningSafetyGate
-from robot_cleaner.policy.mounted_clearance import (
-    MountedClearanceAssessment,
-    MountedClearanceGate,
-    MountedClearanceReason,
-)
-from robot_cleaner.policy.oracle import WindowTargetProvider
-from robot_cleaner.policy.pane_cleaning import WaterState
-from robot_cleaner.policy.window_cleaning_contracts import (
+from robot_cleaner.orchestration.jobs.pane_cleaning import WaterState
+from robot_cleaner.orchestration.jobs.window_cleaning_contracts import (
     CONTACT_APPROACH_WAYPOINT_SPACING_M,
     CONTACT_MOTION_WAYPOINT_SPACING_M,
     CONTACT_REGULATION_MAXIMUM_M,
@@ -45,9 +41,18 @@ from robot_cleaner.policy.window_cleaning_contracts import (
     WindowCleaningPhase,
     WindowCleaningResult,
 )
-from robot_cleaner.policy.window_cleaning_recovery import WindowContactRecoveryMixin
-from robot_cleaner.policy.window_coverage import TopFirstWindowPlanner
-from robot_cleaner.runtime.controller import RuntimeController
+from robot_cleaner.orchestration.jobs.window_cleaning_recovery import (
+    WindowContactRecoveryMixin,
+)
+from robot_cleaner.policy.cleaning.mounted_clearance import (
+    MountedClearanceAssessment,
+    MountedClearanceGate,
+    MountedClearanceReason,
+)
+from robot_cleaner.policy.cleaning.safety import CleaningSafetyGate
+from robot_cleaner.policy.cleaning.window_coverage import TopFirstWindowPlanner
+from robot_cleaner.policy.reference.oracle import WindowTargetProvider
+from robot_cleaner.runtime.control.controller import RuntimeController
 
 
 @dataclass

@@ -2,9 +2,9 @@
 
 import pytest
 
-from robot_cleaner.domain.cleaning import CleaningStrokePhase, WindowGeometry
-from robot_cleaner.policy.window_coverage import TopFirstWindowPlanner
-from scripts.analyze_m5_window_path import (
+from robot_cleaner.contracts.jobs.cleaning import CleaningStrokePhase, WindowGeometry
+from robot_cleaner.policy.cleaning.window_coverage import TopFirstWindowPlanner
+from scripts.robot.analyze_window_cleaning_path import (
     BRUSH_HEIGHT_M,
     BRUSH_WIDTH_M,
     _numpy_coverage,

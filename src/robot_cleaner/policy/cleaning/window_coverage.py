@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from math import ceil, hypot, radians, tan
 
-from robot_cleaner.domain.cleaning import (
+from robot_cleaner.contracts.jobs.cleaning import (
     CleaningStroke,
     CleaningStrokePhase,
     CleaningStrokeSurface,
