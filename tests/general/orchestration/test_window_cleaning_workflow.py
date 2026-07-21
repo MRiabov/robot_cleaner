@@ -448,6 +448,10 @@ def make_workflow() -> tuple[WindowCleaningWorkflow, FakeEnvironment]:
 
 def test_window_executes_all_window_wide_top_first_strokes() -> None:
     workflow, environment = make_workflow()
+    confirmed_waypoints = []
+    workflow.confirmed_waypoint_observer = lambda stroke, start, end: (
+        confirmed_waypoints.append((stroke, start, end))
+    )
     mast_water_states: list[tuple[float, bool]] = []
     execute_mast = environment.execute_mast
 
@@ -473,6 +477,10 @@ def test_window_executes_all_window_wide_top_first_strokes() -> None:
     result = workflow.result()
     assert result.measured_executed_coverage_ratio == 1.0
     assert result.confirmed_stroke_count == len(workflow.plan.strokes)  # type: ignore[union-attr]
+    assert {item[0].stroke_index for item in confirmed_waypoints} == {
+        stroke.stroke_index
+        for stroke in workflow.plan.strokes  # type: ignore[union-attr]
+    }
     assert result.confirmed_top_stroke_count > 0
     assert result.panel_transition_count > 0
     assert environment.water_enabled is False

@@ -124,6 +124,14 @@ class GenesisEntityProtocol(Protocol):
 
     def get_links_net_contact_force(self) -> _TensorLike: ...
 
+    def set_pos(
+        self,
+        position: Sequence[float],
+        *,
+        zero_velocity: bool = False,
+        relative: bool = False,
+    ) -> None: ...
+
     def set_dofs_velocity(
         self, velocity: Sequence[float], dofs_idx_local: Sequence[int]
     ) -> None: ...
@@ -418,6 +426,9 @@ class GenesisEnvironment:
         default_factory=dict, init=False
     )
     _recording_active: bool = field(default=False, init=False)
+    _mutable_static_box_entities: dict[str, GenesisEntityProtocol] = field(
+        default_factory=dict, init=False
+    )
 
     def __post_init__(self) -> None:
         if self.seed < 0:
@@ -530,7 +541,7 @@ class GenesisEnvironment:
                 name=asset.name,
             )
         for asset in self.static_box_assets:
-            self._scene.add_entity(
+            entity = self._scene.add_entity(
                 gs.morphs.Box(
                     pos=asset.center_m,
                     size=asset.size_m,
@@ -546,6 +557,8 @@ class GenesisEnvironment:
                 ),
                 name=asset.name,
             )
+            if asset.runtime_mutable:
+                self._mutable_static_box_entities[asset.name] = entity
         self._robot = self._scene.add_entity(
             gs.morphs.URDF(
                 file=str(robot_description_path()),
@@ -741,6 +754,7 @@ class GenesisEnvironment:
             self.seed = seed
             get_genesis_module(seed).set_random_seed(seed)
         self._scene.reset()
+        self._restore_mutable_static_boxes()
         self.clock.reset()
         self._sequence_id = 0
         self._water_enabled = False
@@ -757,6 +771,24 @@ class GenesisEnvironment:
         self._record_brush_rest_depth()
         logger.info("simulation.environment_reset", seed=self.seed)
         return self.observe()
+
+    def set_static_box_visible(self, name: str, visible: bool) -> None:
+        """Toggle one declared visual-only box without changing scene physics."""
+        entity = self._mutable_static_box_entities.get(name)
+        if entity is None:
+            raise ValueError(f"GENESIS_MUTABLE_STATIC_BOX_UNKNOWN:{name}")
+        asset = next(item for item in self.static_box_assets if item.name == name)
+        position = asset.center_m if visible else (0.0, 0.0, -10_000.0)
+        entity.set_pos(position, zero_velocity=True, relative=False)
+
+    def _restore_mutable_static_boxes(self) -> None:
+        for asset in self.static_box_assets:
+            if asset.runtime_mutable:
+                self._mutable_static_box_entities[asset.name].set_pos(
+                    asset.center_m,
+                    zero_velocity=True,
+                    relative=False,
+                )
 
     def step(self, steps: int = 1) -> SimulationObservation:
         """Advance Genesis and simulation time by an explicit number of steps."""

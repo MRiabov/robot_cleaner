@@ -22,6 +22,7 @@ from robot_cleaner.orchestration.scenarios.window_cleaning import (
 )
 from robot_cleaner.policy.cleaning.window_coverage import TopFirstWindowPlanner
 from robot_cleaner.scene.model.residential.environment import BoxGeometry
+from robot_cleaner.scene.model.residential.openings import PaneSoilingClass
 from robot_cleaner.simulation.robot.brush import BrushCapabilityMode
 
 
@@ -78,6 +79,48 @@ def test_review_top_frame_pass_targets_exact_frame_contact_line_above_glass() ->
     assert head[2] > review.window_provider.mapping.pane_center_z_m + (
         review.target.geometry.height_m / 2.0
     )
+
+
+def test_default_review_partitions_m8_soiling_into_mutable_brush_cells() -> None:
+    review = build_m5_residential_review_scene(701, "dublin-zero-setback-bay")
+
+    assert review.target.geometry.window_id == "house.window.front.upper.left"
+    assert len(review.target_soiling) == 2
+    assert {item.soiling_class for item in review.target_soiling} == {
+        PaneSoilingClass.LIGHT_FILM
+    }
+    assert review.soiling_visual_cells
+    assert {cell.panel_id for cell in review.soiling_visual_cells} == {
+        panel.panel_id for panel in review.target.geometry.panels
+    }
+    assert {cell.required_passes for cell in review.soiling_visual_cells} == {2}
+    cell_assets = {
+        asset.name: asset
+        for asset in review.assets
+        if asset.name in {cell.asset_name for cell in review.soiling_visual_cells}
+    }
+    assert len(cell_assets) == len(review.soiling_visual_cells)
+    assert all(asset.runtime_mutable for asset in cell_assets.values())
+    assert not any(asset.collision for asset in cell_assets.values())
+    assert not any(
+        asset.name == f"m8-review::{visual_id}"
+        for assignment in review.target_soiling
+        for visual_id in assignment.visual_object_ids
+        for asset in review.assets
+    )
+
+
+def test_heavy_m8_soiling_requires_three_confirmed_brush_passes() -> None:
+    review = build_m5_residential_review_scene(
+        701,
+        "dublin-zero-setback-bay",
+        "house.window.front.upper.right.pane",
+    )
+
+    assert {item.soiling_class for item in review.target_soiling} == {
+        PaneSoilingClass.HEAVY_FILM
+    }
+    assert {cell.required_passes for cell in review.soiling_visual_cells} == {3}
 
 
 def test_review_scene_fails_when_requested_pane_is_not_cleanable() -> None:
@@ -144,9 +187,13 @@ def test_renderer_separates_planned_measured_and_visual_evidence(
         planner = kwargs["planner"]
         target = kwargs["target"]
         assert kwargs["clearance_parameters"] is M5_EXACT_SCENE_CLEARANCE_PARAMETERS
+        assert kwargs["reachable_lower_y_m"] == pytest.approx(0.136)
         assert isinstance(video_path, Path)
         assert planner.top_sweep_count == 5
         video_path.write_bytes(b"review-video")
+        cells = kwargs["soiling_visual_cells"]
+        removed = (cells[0].asset_name,)
+        remaining = tuple(cell.asset_name for cell in cells[1:])
         return WindowCleaningScenarioRun(
             manifest=WindowCleaningScenarioManifest(
                 seed=701,
@@ -180,6 +227,8 @@ def test_renderer_separates_planned_measured_and_visual_evidence(
                 final_elevation_rad=0.08,
                 final_extension_m=0.0,
             ),
+            removed_soiling_visual_asset_names=removed,
+            remaining_soiling_visual_asset_names=remaining,
         )
 
     monkeypatch.setattr(
@@ -203,8 +252,10 @@ def test_renderer_separates_planned_measured_and_visual_evidence(
         "planned_coverage_ratio": 1.0,
         "visual_completion_status": "PENDING_HUMAN_REVIEW",
         "water_state": "AVAILABLE",
-        "window_id": "house.window.front.left",
+        "window_id": "house.window.front.upper.left",
     }
+    assert manifest["removed_soiling_visual_cell_count"] == 1
+    assert manifest["remaining_soiling_visual_cell_count"] > 0
     assert manifest["executor"]["episode_step_budget"] == 671
     assert manifest["task_local_transform"]["target_window_front_x_m"] == 0.82
     assert manifest["task_local_transform"]["target_window_center_y_m"] == 0.25

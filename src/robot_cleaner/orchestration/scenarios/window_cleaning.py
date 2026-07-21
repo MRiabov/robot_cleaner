@@ -40,6 +40,10 @@ from robot_cleaner.runtime.safety.stability import (
     load_stability_parameters,
 )
 from robot_cleaner.simulation.environment.contracts import ActuatorId
+from robot_cleaner.simulation.evaluation.soiling_progress import (
+    ConfirmedSoilingRemovalTracker,
+    SoilingVisualCell,
+)
 from robot_cleaner.simulation.genesis.runtime.adapter import GenesisEnvironment
 from robot_cleaner.simulation.genesis.runtime.types import (
     GenesisCameraSpec,
@@ -73,6 +77,8 @@ class WindowCleaningScenarioRun:
     result: WindowCleaningResult
     events: tuple[RuntimeEvent, ...]
     motion_evidence: SinglePaneMotionEvidence
+    removed_soiling_visual_asset_names: tuple[str, ...] = ()
+    remaining_soiling_visual_asset_names: tuple[str, ...] = ()
 
 
 def run_window_cleaning_genesis_scenario(
@@ -90,6 +96,7 @@ def run_window_cleaning_genesis_scenario(
     mast_pivot_m: tuple[float, float, float],
     clearance_parameters: MountedClearanceParameters = MountedClearanceParameters(),
     reachable_lower_y_m: float = 0.0,
+    soiling_visual_cells: tuple[SoilingVisualCell, ...] = (),
 ) -> WindowCleaningScenarioRun:
     """Run the real runtime/controller path and retain measured terminal evidence."""
     stability_parameters = load_stability_parameters(stability_parameter_path())
@@ -145,6 +152,16 @@ def run_window_cleaning_genesis_scenario(
         ]:
             return environment.observe_base_pose()
 
+        removal_tracker = (
+            ConfirmedSoilingRemovalTracker(
+                cells=soiling_visual_cells,
+                brush_width_m=brush_parameters.brush_size_m[1],
+                brush_height_m=brush_parameters.brush_size_m[2],
+                set_asset_visible=environment.set_static_box_visible,
+            )
+            if soiling_visual_cells
+            else None
+        )
         workflow = WindowCleaningWorkflow(
             runtime=runtime,
             window_provider=provider,
@@ -166,6 +183,11 @@ def run_window_cleaning_genesis_scenario(
                 obstacles=mounted_obstacles,
                 parameters=clearance_parameters,
                 base_pose_provider=observed_base_pose,
+            ),
+            confirmed_waypoint_observer=(
+                None
+                if removal_tracker is None
+                else removal_tracker.record_confirmed_waypoint
             ),
         )
         workflow.start(manifest.window_id)
@@ -233,6 +255,12 @@ def run_window_cleaning_genesis_scenario(
                 final_extension_m=observation.joint_positions[
                     ActuatorId.MAST_EXTENSION
                 ],
+            ),
+            removed_soiling_visual_asset_names=(
+                () if removal_tracker is None else removal_tracker.removed_asset_names
+            ),
+            remaining_soiling_visual_asset_names=(
+                () if removal_tracker is None else removal_tracker.remaining_asset_names
             ),
         )
     finally:

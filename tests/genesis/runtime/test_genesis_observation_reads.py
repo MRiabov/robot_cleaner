@@ -8,6 +8,7 @@ from robot_cleaner.simulation.environment.contracts import ActuatorId, SensorId
 from robot_cleaner.simulation.genesis.runtime.adapter import GenesisEnvironment
 from robot_cleaner.simulation.genesis.runtime.types import (
     GenesisSimulationClock,
+    GenesisStaticBoxAsset,
     JointBinding,
 )
 from robot_cleaner.simulation.robot.brush import BrushCapabilityMode, BrushParameters
@@ -94,6 +95,22 @@ class _Link:
         return _Tensor([0.0, 0.0, 0.0])
 
 
+class _MutableVisual:
+    def __init__(self) -> None:
+        self.positions: list[tuple[float, float, float]] = []
+
+    def set_pos(
+        self,
+        position: tuple[float, float, float],
+        *,
+        zero_velocity: bool,
+        relative: bool,
+    ) -> None:
+        assert zero_velocity
+        assert not relative
+        self.positions.append(position)
+
+
 def _environment() -> tuple[GenesisEnvironment, _Robot]:
     environment = cast(GenesisEnvironment, object.__new__(GenesisEnvironment))
     robot = _Robot()
@@ -139,6 +156,27 @@ def test_full_observation_is_materialized_once_per_step() -> None:
     assert repeated is not first
     assert advanced.sequence_id == first.sequence_id + 1
     assert robot.reads == {"qpos": 2, "position": 2, "velocity": 2, "contact": 2}
+
+
+def test_mutable_visual_box_hides_off_scene_and_restores_to_authored_pose() -> None:
+    environment = cast(GenesisEnvironment, object.__new__(GenesisEnvironment))
+    asset = GenesisStaticBoxAsset(
+        center_m=(0.8, 0.2, 2.5),
+        size_m=(0.1, 0.004, 0.1),
+        euler_deg=(0.0, 0.0, -90.0),
+        name="dirt.cell",
+        colour=(0.4, 0.3, 0.2),
+        collision=False,
+        runtime_mutable=True,
+    )
+    entity = _MutableVisual()
+    environment.static_box_assets = (asset,)
+    environment._mutable_static_box_entities = {"dirt.cell": cast(object, entity)}  # type: ignore[dict-item]
+
+    environment.set_static_box_visible("dirt.cell", False)
+    environment._restore_mutable_static_boxes()
+
+    assert entity.positions == [(0.0, 0.0, -10_000.0), asset.center_m]
 
 
 def test_mast_pose_read_does_not_materialize_a_broad_observation() -> None:

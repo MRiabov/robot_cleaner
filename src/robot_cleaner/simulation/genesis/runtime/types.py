@@ -44,12 +44,15 @@ class GenesisStaticBoxAsset:
     colour: tuple[float, float, float]
     collision: bool = False
     opacity: float | None = None
+    runtime_mutable: bool = False
 
     def __post_init__(self) -> None:
         if not self.name:
             raise ValueError("GENESIS_STATIC_BOX_NAME_REQUIRED")
         if any(dimension <= 0.0 for dimension in self.size_m):
             raise ValueError("GENESIS_STATIC_BOX_SIZE_INVALID")
+        if self.runtime_mutable and self.collision:
+            raise ValueError("GENESIS_MUTABLE_STATIC_BOX_MUST_BE_VISUAL_ONLY")
 
 
 @dataclass(frozen=True)

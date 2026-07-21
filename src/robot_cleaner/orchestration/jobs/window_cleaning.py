@@ -71,6 +71,9 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
     maximum_contact_recovery_attempts: int = MAXIMUM_CONTACT_RECOVERY_ATTEMPTS
     maximum_contact_release_steps: int = MAXIMUM_CONTACT_RELEASE_STEPS
     contact_compression_provider: Callable[[], float | None] | None = None
+    confirmed_waypoint_observer: (
+        Callable[[CleaningStroke, PanePoint, PanePoint], None] | None
+    ) = None
     minimum_contact_compression_m: float = MINIMUM_CONTACT_COMPRESSION_M
     target_contact_compression_m: float = TARGET_CONTACT_COMPRESSION_M
     maximum_contact_compression_m: float = MAXIMUM_CONTACT_COMPRESSION_M
@@ -265,6 +268,9 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
             desired_head_target_m=desired_head_m,
         ):
             return
+        if self.confirmed_waypoint_observer is not None:
+            previous = waypoints[max(0, self._waypoint_index - 1)]
+            self.confirmed_waypoint_observer(stroke, previous, point)
         self._waypoint_index += 1
         self._contact_recovery_attempts = 0
         if self._waypoint_index < len(waypoints):

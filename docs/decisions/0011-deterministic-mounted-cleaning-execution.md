@@ -124,6 +124,16 @@ confirmations, not from command acceptance alone. Runtime safety and firmware
 remain independently authoritative. Routine human alignment and per-pane
 completion confirmation remain outside nominal P0 operation.
 
+M5 review visualization follows the same distinction. Target-pane soiling is
+partitioned into visual-only, non-colliding spatial cells. A cell consumes at
+most one treatment pass from each successfully confirmed planned glass stroke
+whose swept `350 mm` brush footprint intersects it; frame strokes, failed or
+unconfirmed motion, the wrong pane, and untouched or unreachable glass consume
+nothing. Each M8 `extra_pass_count` is additional to the initial pass, so the
+cell remains visible until `1 + extra_pass_count` distinct strokes have crossed
+it. This is deterministic execution-coupled review evidence, not simulated
+fluid/dirt physics or a claim of real cleaning quality.
+
 For ordinary rectangular windows, the versioned deterministic normal-cleaning
 pattern is window-level and top-first. The cleanable denominator is the union
 of the window's glass panels; exterior frames and sills are not coverage. The

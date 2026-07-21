@@ -1150,6 +1150,14 @@ This allows verification of safety gating before running high-risk physical test
   mast joints, or brush compression. Every step, reset, or direct command-state
   mutation invalidates cached data; caching must never extend freshness or
   bypass measured-state, contact, stability, clearance, or fault checks.
+- M5's dirty-window review materializes M8 target-pane film as brush-scale,
+  non-colliding kinematic cells. The simulator-side evaluator removes a cell
+  from view only after its configured pass budget is exhausted by distinct,
+  confirmed glass strokes whose swept brush footprints intersect that cell.
+  Reset restores every cell. The evaluator never turns commanded motion into
+  progress, and remaining cells—including unreachable bottom cells—stay
+  visible. This supports review of execution/overlay coupling without claiming
+  physical dirt transport or cleaning quality.
 - Use typed Python interfaces and stable semantic actuator/sensor identifiers where policy code depends on them.
 - P2: consider process or network separation only when deployment constraints require it.
 - P2: map stable identifiers onto the derived URDF/Xacro or MJCF model and physical firmware protocol.
