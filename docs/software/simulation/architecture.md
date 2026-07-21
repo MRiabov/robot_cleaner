@@ -1124,6 +1124,23 @@ supports a qualitative improvement,
 not an unmeasured exponential guarantee; acceptance thresholds come from that
 all-rigid-versus-tiered benchmark.
 
+The local integrated-scene manual-control path deliberately composes two
+representations for static collidable members before the sole scene build. One
+invisible fixed aggregate retains the exact per-semantic collision members and
+runtime locators used by `LOAD-1`; separate collision-disabled
+`KinematicEntity` visuals retain the final O1--O9 renderer's materials, UVs,
+imported meshes, and visible composition. This is not duplicate collision:
+only the aggregate enters the rigid solver. The native terrain and articulated
+robot remain rigid, while unreachable O7--O9 context remains kinematic. The
+prebuilt assembly records whether its scene owns a viewer, and the runtime
+adapter must match that ownership before attaching the manual-control viewer
+plugin. The plugin is added after build to Pyglet's active handler stack so the
+focused Genesis window delivers press/release events directly, ahead of the
+window-level keybinding dispatcher. The runtime queue, safety path, and
+articulated actuation remain unchanged. This command is developer interaction
+evidence, not M8/M9 acceptance or policy qualification; its quick-review O8
+asset lock may still contain development-only fixtures.
+
 ## 6. Hardware-In-The-Loop
 
 Hardware-in-the-loop is P2 productionization and is deferred until the Python-only autonomous reference workflow passes its policy gates. Once physical development begins, run hardware-in-the-loop tests with:
@@ -1286,6 +1303,17 @@ Milestone 4 keeps that parameterized mass model outside the URDF in a versioned 
 `src/robot_cleaner/simulation/genesis/` is the explicit production Genesis boundary. Third-party Genesis API imports, Genesis-local indexes, backend initialization, scene ownership, and simulator-owned assets exist inside that package and stop at its adapter leaf modules. Shared contracts, neutral scene models, runtime, and policy remain simulator-neutral. Procedural residential construction lives under `simulation.environment.residential`, while the declarative 3D representation it produces lives under `scene`; this keeps simulation as one execution route alongside a future real-world deployment. The always-on general suite statically rejects invalid cross-layer imports and any direct third-party Genesis import outside the boundary.
 
 The Genesis adapter uses the repository `structlog` pipeline for low-frequency operational boundaries such as initialization, environment reset/close, and typed simulator command rejection. Deterministic runtime events remain owned by the runtime event log and are mirrored through the same pipeline. Per-step observations and commands are not logged directly by the adapter because they are high-rate state, not application lifecycle records.
+
+The integrated manual viewer is presentation, not a simulation-time owner.
+Physics remains at 100 Hz while an integer tick scheduler publishes visual
+state at 30 Hz; keyboard press and release edges reach the control queue from
+the viewer thread independently of that publication cadence. The Linux
+interactive recipes select the measured GLX backend before Python imports
+Genesis, while explicit caller overrides and headless EGL workflows remain
+unchanged. Immutable collision-disabled scene geometry with identical resolved
+appearance may share one kinematic render entity. Every member retains its
+semantic ID and a stable triangle-range runtime locator, and collision roles,
+dynamic entities, and imported meshes with embedded materials remain separate.
 
 ### 7.1 Milestone 3 CI Strategy
 

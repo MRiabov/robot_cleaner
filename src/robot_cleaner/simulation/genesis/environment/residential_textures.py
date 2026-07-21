@@ -1,5 +1,6 @@
 """Poly Haven PBR materials for the existing M8 Genesis review scenes."""
 
+from collections.abc import Callable
 from hashlib import sha256
 from typing import Any
 
@@ -138,6 +139,30 @@ def genesis_review_surface_resolver(
                 colour=_seeded_parameter_colour(specification.seed, item),
             )
         return genesis_surface_for_material(gs, material, catalog)
+
+    return resolve
+
+
+def genesis_review_visual_batch_key_resolver(
+    specification: ResidentialSceneSpec,
+    catalog: PreparedResidentialTextureCatalog | None,
+) -> Callable[[str], str | None]:
+    """Group immutable visual geometry only when appearance is identical."""
+    objects = {item.semantic_id: item for item in specification.objects}
+
+    def resolve(semantic_id: str) -> str | None:
+        item = objects.get(semantic_id)
+        if item is None:
+            return "unresolved"
+        material = item.material
+        if material is SurfaceMaterial.GLASS:
+            return f"glass:privacy={'privacy-glazing' in item.tags}"
+        if material is SurfaceMaterial.UPVC:
+            return "upvc"
+        if catalog is None or material is None or material in _PARAMETER_ONLY_MATERIALS:
+            colour = _seeded_parameter_colour(specification.seed, item)
+            return f"parameter:{material}:{colour!r}"
+        return f"pbr:{material}"
 
     return resolve
 

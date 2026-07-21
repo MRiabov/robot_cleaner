@@ -67,6 +67,91 @@ The bounded smoke passes with `0.035326 m` measured drive displacement,
 `0.000977 m/s` stopped planar speed, mast targets `0.08 rad` yaw,
 `0.08 rad` elevation and `0.05 m` extension, and no faults.
 
+## Integrated O1--O9 Developer Control
+
+`just control-m8-final-scene` fetches the same locked PBR, O7, and O8 inputs as
+the integrated final renderer, exports the same O9-composed stage, and opens a
+viewer around the corrected qualified robot spawn. Static collidable semantics
+retain one invisible rigid aggregate with independently addressable members;
+collision-disabled kinematic visual twins retain final-render UV/material and
+imported-mesh appearance. Native terrain and the articulated robot are rigid.
+The prebuilt scene is transferred without a second initialization, scene, or
+build, then the established runtime-authorized WASD and mast loop captures
+press/release events from the focused Genesis window through a live viewer
+binding. The integration registers Genesis-native keybindings after scene build,
+using `HOLD` for continuous drive and mast inputs and `RELEASE` to stop them.
+Genesis's native help overlay remains enabled, so `H` shows or hides the live
+robot key map; conflicting default Genesis shortcuts remain disabled.
+Because Genesis emits `HOLD` on every simulation step, the controller coalesces
+repeated callbacks that do not change the held-key set. This preserves a genuine
+press/release tap without turning every held frame into another physics-command
+transition. Before enabling that manual authority, the developer
+command may advance at most five additional seconds of simulation in one-second
+increments. It does not assign pose or velocity, and fails closed unless the
+measured planar and angular speeds reach the existing `0.02 m/s` and
+`0.05 rad/s` reset limits.
+
+For a non-interactive physical diagnostic, run:
+
+```bash
+just render-dispatch render-m8-final-runtime-smoke \
+  artifacts/milestone-8/final-runtime-control
+```
+
+The ignored `headless-smoke.json` records the qualified spawn, semantic role
+counts, measured displacement, measured stop, and observations. It does not
+evaluate human interaction, route execution, cleaning contact, policy behavior,
+M8 acceptance, or M9 acceptance. The current `QUICK_PIPELINE_REVIEW` O8 lock
+may contain development-only gap fixtures, so this command is a developer
+integration surface rather than accepted-source evidence.
+
+The companion `render-m8-final-runtime-viewer-smoke` recipe opens the same
+scene under a virtual display, registers the complete manual viewer key set,
+advances one simulation step, and closes cleanly. Its report proves viewer and
+keybinding startup only; the product owner still owns interactive/visual
+acceptance through `just control-m8-final-scene`.
+
+The ignored `logs/m8-final-runtime-control.jsonl` also records the interactive
+input boundary at debug level. Native Genesis keybind setup emits
+`simulation.manual_viewer_keybinds_registered` with
+`implementation=native_keybinds`; continuous drive/mast keys use Genesis's
+simulation-step `HOLD` action and all held controls have a `RELEASE` action.
+Each delivered hold/release or edge-triggered press/release emits
+`simulation.manual_viewer_input_received`; consumed batches emit
+`simulation.manual_input_applied` with the resulting bounded targets; and
+`simulation.manual_viewer_input_closed` records whether any viewer event was
+received. Registration failures retain their exception type and message. This
+distinguishes live viewer delivery failures from runtime or actuator failures
+without treating debug telemetry as acceptance evidence.
+
+The bounded keyboard-evidence recipe drives that same interface through the OS,
+not through a direct controller call. Under an isolated X display it focuses the
+actual Genesis viewer, injects XTest `W` down/up events, requires at least
+`0.10 m` of measured planar displacement, then injects `Q` and records the
+before, moving, and stopped frames plus a contact sheet and hashed JSON report:
+
+```bash
+just render-dispatch render-m8-final-runtime-keyboard-evidence \
+  artifacts/milestone-8/final-runtime-keyboard-evidence \
+  '811 dublin-street-close 3 artifacts/milestone-8/final-runtime-keyboard-evidence' \
+  local 1
+```
+
+The seed-811 run received 83 native `W` HOLD callbacks and one `W` RELEASE,
+coalesced the repeated held state, and measured `0.102956 m` between the initial
+and moving observations. Its result is developer evidence that Genesis-window
+keyboard delivery reaches the runtime-authorized controller and moves the
+integrated robot; it is not M8 acceptance, M9 qualification, route execution,
+cleaning contact, or policy evidence.
+
+The seed-811 `dublin-street-close` grade-3 integrated diagnostic materialized
+509 rigid and 1,645 kinematic semantics. It reached the stationary gate after
+500 additional steps (`0.018303 m/s` planar and `0.031627 rad/s` angular),
+drove `0.052538 m`, and stopped at `0.004075 m/s` after 200 stop-settling
+steps. The dispatched run completed in 228.03 seconds. These are developer
+integration measurements only: the quick-review O8 source is not accepted M8
+evidence, and this result does not close `LOAD-1B` or qualify M9.
+
 ## Performance Boundary
 
 The 180-second atlas construction deadline is a warm/cache-available deadline,
@@ -83,6 +168,14 @@ just check
 uv run --locked pytest -n 0 -q tests/genesis/environment/test_residential_load_contract.py
 just check-genesis-lifecycle
 just smoke-m9-residential-runtime
+just render-dispatch render-m8-final-runtime-smoke \
+  artifacts/milestone-8/final-runtime-control
+just render-dispatch render-m8-final-runtime-viewer-smoke \
+  artifacts/milestone-8/final-runtime-control
+just render-dispatch render-m8-final-runtime-keyboard-evidence \
+  artifacts/milestone-8/final-runtime-keyboard-evidence \
+  '811 dublin-street-close 3 artifacts/milestone-8/final-runtime-keyboard-evidence' \
+  local 1
 ```
 
 The ignored JSON report preserves the exact source and runtime identities and

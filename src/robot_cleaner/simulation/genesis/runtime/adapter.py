@@ -35,6 +35,9 @@ from robot_cleaner.simulation.genesis.runtime.assets import (
 from robot_cleaner.simulation.genesis.runtime.assets import (
     single_pane_description_path as single_pane_description_path,
 )
+from robot_cleaner.simulation.genesis.runtime.benchmarking import (
+    GenesisBenchmarkDiagnostics,
+)
 from robot_cleaner.simulation.genesis.runtime.bindings import (
     MAST_EXTENSION_JOINTS as MAST_EXTENSION_JOINTS,
 )
@@ -76,6 +79,14 @@ from robot_cleaner.simulation.genesis.runtime.types import (
     GenesisStaticUrdfAsset,
     JointBinding,
 )
+from robot_cleaner.simulation.genesis.runtime.viewer_controls import (
+    register_environment_manual_viewer_controls,
+    set_manual_viewer_visible,
+)
+from robot_cleaner.simulation.genesis.runtime.viewer_schedule import (
+    MANUAL_VIEWER_REFRESH_RATE_HZ,
+    ManualViewerUpdateScheduler,
+)
 from robot_cleaner.simulation.robot.brush import BrushCapabilityMode, BrushParameters
 from robot_cleaner.simulation.robot.elastic_mast import (
     ElasticMastFaultCode,
@@ -100,15 +111,14 @@ def get_genesis_module(seed: int) -> _GenesisModule:
 def release_genesis_review_runtime() -> None:
     """Release Genesis globals after an isolated render pass has destroyed scenes.
 
-    This is intentionally not a general runtime reset.  It is only for review
-    renderers that have completed a pass and must bound native terrain/SDF
-    resources before starting the next independent diagnostic pass.
+    This is not a general runtime reset. It only bounds native terrain/SDF
+    resources between completed review passes.
     """
     release_genesis_runtime()
 
 
 @dataclass
-class GenesisEnvironment:
+class GenesisEnvironment(GenesisBenchmarkDiagnostics):
     """CPU Genesis environment implementing runtime command contracts."""
 
     seed: int = 0
@@ -146,6 +156,7 @@ class GenesisEnvironment:
     _mechanism_observation_cache: "GenesisMechanismObservation | None" = field(
         default=None, init=False
     )
+    _viewer_presentation_deferred: bool = field(default=False, init=False)
     _review_cameras: dict[str, _CameraProtocol] = field(
         default_factory=dict, init=False
     )
@@ -170,6 +181,11 @@ class GenesisEnvironment:
             raise ValueError("R4 contact fixture requires soft_contact capability")
         if self.manual_viewer_controls and not self.show_viewer:
             raise ValueError("manual viewer controls require show_viewer=True")
+        self._viewer_update_scheduler = ManualViewerUpdateScheduler(
+            time_step_s=self.time_step_s,
+            refresh_rate_hz=MANUAL_VIEWER_REFRESH_RATE_HZ,
+            enabled=self.manual_viewer_controls,
+        )
         self.clock = GenesisSimulationClock(self.time_step_s)
         if self.prebuilt_assembly is not None:
             self._initialize_prebuilt_assembly()
@@ -203,7 +219,6 @@ class GenesisEnvironment:
             or self.brush_capability_mode is not BrushCapabilityMode.VISUAL_ONLY
             or self.include_r4_contact_fixture
             or self.render_review_frames
-            or self.show_viewer
         ):
             raise ValueError("GENESIS_PREBUILT_ASSEMBLY_OPTION_CONFLICT")
         assembly = self.prebuilt_assembly
@@ -214,9 +229,14 @@ class GenesisEnvironment:
             or assembly.solver_substeps != self.solver_substeps
         ):
             raise ValueError("GENESIS_PREBUILT_ASSEMBLY_TIMING_MISMATCH")
+        if assembly.show_viewer != self.show_viewer:
+            raise ValueError("GENESIS_PREBUILT_ASSEMBLY_VIEWER_MISMATCH")
+        if assembly.viewer_presentation_deferred and not self.manual_viewer_controls:
+            raise ValueError("GENESIS_DEFERRED_VIEWER_REQUIRES_MANUAL_CONTROLS")
         self._scene = assembly.scene
         self._ground = assembly.ground
         self._robot = assembly.robot
+        self._viewer_presentation_deferred = assembly.viewer_presentation_deferred
         self._initialize_runtime(None)
 
     def _initialize_runtime(self, brush_entity: object | None) -> None:
@@ -287,6 +307,7 @@ class GenesisEnvironment:
         self._mechanisms.set_elastic_reference_load(load_case)
         self._observation_cache = None
         self._mechanism_observation_cache = None
+        self._viewer_update_scheduler.reset()
 
     def capture_review_frame(self, view: str) -> object:
         """Render one configured R5E evidence camera at the current physics state."""
@@ -301,15 +322,19 @@ class GenesisEnvironment:
     def register_manual_viewer_controls(
         self, on_event: Callable[[ManualInputEvent], None]
     ) -> None:
-        """Reserve robot keys in the focused viewer and enqueue their actions."""
-        if not self.manual_viewer_controls:
-            raise RuntimeError("environment was not built for manual viewer controls")
-
-        from robot_cleaner.simulation.genesis.runtime.viewer_controls import (
-            register_manual_viewer_controls,
+        register_environment_manual_viewer_controls(
+            self._scene.viewer,
+            on_event,
+            enabled=self.manual_viewer_controls,
+            show_viewer=self.show_viewer,
         )
 
-        register_manual_viewer_controls(self._scene.viewer, on_event)
+    def present_manual_viewer(self) -> None:
+        """Reveal a deferred manual viewer after reset settlement has completed."""
+        if not self._viewer_presentation_deferred:
+            return
+        set_manual_viewer_visible(self._scene.viewer, visible=True)
+        self._viewer_presentation_deferred = False
 
     def reset(self, seed: int | None = None) -> SimulationObservation:
         """Reset Genesis state, simulation time, event revision, water, and faults."""
@@ -462,6 +487,14 @@ class GenesisEnvironment:
                 detail=str(error),
             )
             self._faults.append(failure)
+            logger.warning(
+                "simulation.command_rejected",
+                command_sequence_id=command.sequence_id,
+                command_type="drive",
+                fault_code=failure.code.value,
+                semantic_id=failure.semantic_id.value,
+                detail=failure.detail,
+            )
             return CommandResult(
                 command_sequence_id=command.sequence_id,
                 completed_at_s=self.clock.now_s,
@@ -608,11 +641,18 @@ class GenesisEnvironment:
             simulation_time_s=self.clock.now_s,
         )
 
-    def _step_once(self) -> None:
+    def _step_once(self, *, update_visualizer: bool | None = None) -> None:
         self._observation_cache = None
         self._mechanism_observation_cache = None
         self._mechanisms.prepare_step()
-        self._scene.step()
+        should_update_viewer = self._viewer_update_scheduler.resolve(update_visualizer)
+        if should_update_viewer:
+            self._scene.step(refresh_visualizer=not self.manual_viewer_controls)
+        else:
+            self._scene.step(
+                update_visualizer=False,
+                refresh_visualizer=False,
+            )
         self.clock.advanced()
         self._sequence_id += 1
         mechanism_observation = self._mechanisms.observe_state(
