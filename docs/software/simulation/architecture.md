@@ -1296,6 +1296,17 @@ Milestone 4 keeps that parameterized mass model outside the URDF in a versioned 
 
 The Genesis adapter uses the repository `structlog` pipeline for low-frequency operational boundaries such as initialization, environment reset/close, and typed simulator command rejection. Deterministic runtime events remain owned by the runtime event log and are mirrored through the same pipeline. Per-step observations and commands are not logged directly by the adapter because they are high-rate state, not application lifecycle records.
 
+The integrated manual viewer is presentation, not a simulation-time owner.
+Physics remains at 100 Hz while an integer tick scheduler publishes visual
+state at 30 Hz; keyboard press and release edges reach the control queue from
+the viewer thread independently of that publication cadence. The Linux
+interactive recipes select the measured GLX backend before Python imports
+Genesis, while explicit caller overrides and headless EGL workflows remain
+unchanged. Immutable collision-disabled scene geometry with identical resolved
+appearance may share one kinematic render entity. Every member retains its
+semantic ID and a stable triangle-range runtime locator, and collision roles,
+dynamic entities, and imported meshes with embedded materials remain separate.
+
 ### 7.1 Milestone 3 CI Strategy
 
 Tests are divided by expensive runtime boundary:

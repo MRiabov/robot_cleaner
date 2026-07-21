@@ -62,6 +62,8 @@ class GenesisCameraProtocol(Protocol):
 class GenesisViewerProtocol(Protocol):
     def register_keybinds(self, *keybinds: object, overwrite: bool) -> None: ...
 
+    def add_plugin(self, plugin: object) -> object: ...
+
 
 class GenesisSceneProtocol(Protocol):
     viewer: GenesisViewerProtocol
@@ -87,7 +89,12 @@ class GenesisSceneProtocol(Protocol):
 
     def build(self) -> None: ...
 
-    def step(self) -> None: ...
+    def step(
+        self,
+        *,
+        update_visualizer: bool = True,
+        refresh_visualizer: bool = True,
+    ) -> None: ...
 
     def reset(self) -> None: ...
 

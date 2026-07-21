@@ -9,14 +9,25 @@ import structlog
 from genesis.vis.keybindings import Key, KeyAction, Keybind
 
 from robot_cleaner.contracts.control.manual import ManualInputEvent
+from robot_cleaner.simulation.genesis.runtime.viewer_schedule import (
+    MANUAL_VIEWER_REFRESH_RATE_HZ,
+)
 
 logger = structlog.get_logger(__name__)
+
+MANUAL_VIEWER_RESOLUTION = (960, 540)
 
 
 class ViewerKeybindRegistry(Protocol):
     """The narrow Genesis viewer surface used to reserve keyboard controls."""
 
     def register_keybinds(self, *keybinds: Keybind, overwrite: bool) -> None: ...
+
+
+class _ViewerWindow(Protocol):
+    """Pinned Genesis pyrender window surface used for startup presentation."""
+
+    def set_visible(self, visible: bool) -> None: ...
 
 
 MANUAL_VIEWER_CONTROLS: tuple[tuple[Key, str, str], ...] = (
@@ -40,28 +51,35 @@ MANUAL_VIEWER_CONTROLS: tuple[tuple[Key, str, str], ...] = (
     (Key.ESCAPE, "\x1b", "robot_stop_and_quit_escape"),
 )
 
-_HELD_CONTROL_KEYS = frozenset(
-    {
-        Key.W,
-        Key.S,
-        Key.A,
-        Key.D,
-        Key.LEFT,
-        Key.RIGHT,
-        Key.UP,
-        Key.DOWN,
-        Key.PAGEUP,
-        Key.PAGEDOWN,
-    }
-)
 
-
-def manual_viewer_options() -> dict[str, bool]:
+def manual_viewer_options(*, realtime_profile: bool = False) -> dict[str, object]:
     """Keep native control help visible without conflicting Genesis shortcuts."""
-    return {
+    options: dict[str, object] = {
         "enable_help_text": True,
         "enable_default_keybinds": False,
     }
+    if realtime_profile:
+        options.update(
+            res=MANUAL_VIEWER_RESOLUTION,
+            refresh_rate=MANUAL_VIEWER_REFRESH_RATE_HZ,
+            realtime_factor=None,
+        )
+    return options
+
+
+def set_manual_viewer_visible(viewer: object, *, visible: bool) -> None:
+    """Set OS-window visibility through Genesis 1.2.2's pinned viewer backend.
+
+    Genesis does not yet expose delayed presentation on its public Viewer API.
+    Keep this compatibility bridge at the simulator boundary so callers never
+    depend on the private backend shape. Fail closed if the pinned contract
+    changes instead of presenting an incompletely reset manual scene.
+    """
+    window = getattr(viewer, "_pyrender_viewer", None)
+    if window is None or not hasattr(window, "set_visible"):
+        raise RuntimeError("GENESIS_MANUAL_VIEWER_WINDOW_UNAVAILABLE")
+    cast_window: _ViewerWindow = window
+    cast_window.set_visible(visible)
 
 
 def register_environment_manual_viewer_controls(
@@ -94,11 +112,10 @@ def register_manual_viewer_controls(
 
     Genesis owns focused-window event dispatch. Callbacks only report semantic
     events from its viewer thread; runtime commands remain on the simulation
-    loop. Continuous axes use Genesis's native ``HOLD`` action, which runs from
-    ``scene.step()`` while a key remains down, plus ``RELEASE`` to clear state.
-    Edge-triggered controls use ``PRESS`` and ``RELEASE``. The viewer is created
-    without Genesis's default keybind plugin, while ``overwrite=True`` protects
-    this boundary if another binding is present.
+    loop. Press and release edges update held-key state directly from the viewer
+    thread, so input latency does not depend on visual scene synchronization.
+    The viewer is created without Genesis's default keybind plugin, while
+    ``overwrite=True`` protects this boundary if another binding is present.
     """
     keybinds = tuple(
         Keybind(
@@ -111,10 +128,7 @@ def register_manual_viewer_controls(
         )
         for key, value, name in MANUAL_VIEWER_CONTROLS
         for action, pressed in (
-            (
-                KeyAction.HOLD if key in _HELD_CONTROL_KEYS else KeyAction.PRESS,
-                True,
-            ),
+            (KeyAction.PRESS, True),
             (KeyAction.RELEASE, False),
         )
     )

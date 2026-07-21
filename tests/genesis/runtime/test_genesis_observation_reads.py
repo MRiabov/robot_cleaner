@@ -13,6 +13,9 @@ from robot_cleaner.simulation.genesis.runtime.types import (
     GenesisSimulationClock,
     JointBinding,
 )
+from robot_cleaner.simulation.genesis.runtime.viewer_schedule import (
+    ManualViewerUpdateScheduler,
+)
 from robot_cleaner.simulation.robot.brush import BrushCapabilityMode, BrushParameters
 from robot_cleaner.simulation.robot.elastic_mast import RuntimeElasticMastObservation
 
@@ -89,8 +92,11 @@ class _Mechanisms:
 
 
 class _Scene:
-    def step(self) -> None:
-        pass
+    def __init__(self) -> None:
+        self.step_options: list[dict[str, bool]] = []
+
+    def step(self, **kwargs: bool) -> None:
+        self.step_options.append(kwargs)
 
 
 def _environment() -> tuple[GenesisEnvironment, _Robot]:
@@ -105,6 +111,9 @@ def _environment() -> tuple[GenesisEnvironment, _Robot]:
     environment._water_enabled = False
     environment._observation_cache = None
     environment._mechanism_observation_cache = None
+    environment._viewer_update_scheduler = ManualViewerUpdateScheduler(
+        0.01, 30, enabled=False
+    )
     environment._brush = None
     environment.brush_capability_mode = BrushCapabilityMode.VISUAL_ONLY
     environment.brush_parameters = BrushParameters()
@@ -139,6 +148,20 @@ def test_full_observation_is_materialized_once_per_step() -> None:
         "contact": 1,
     }
     assert robot.reads == {"qpos": 2, "position": 2, "velocity": 2, "contact": 2}
+
+
+def test_benchmark_step_can_isolate_visualizer_without_skipping_safety_reads() -> None:
+    environment, robot = _environment()
+    scene = cast(_Scene, environment._scene)  # noqa: SLF001
+
+    environment.step_for_benchmark(2, update_visualizer=False)
+
+    assert scene.step_options == [
+        {"update_visualizer": False, "refresh_visualizer": False},
+        {"update_visualizer": False, "refresh_visualizer": False},
+    ]
+    assert environment.clock.now_s == pytest.approx(0.02)
+    assert robot.reads == {"qpos": 0, "position": 2, "velocity": 2, "contact": 0}
 
 
 def test_mast_pose_read_does_not_materialize_a_broad_observation() -> None:

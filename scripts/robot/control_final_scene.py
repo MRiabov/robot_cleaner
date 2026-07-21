@@ -90,6 +90,7 @@ def main() -> None:
         o7_asset_root=assets.o7_asset_root,
         o8_asset_root=assets.o8_asset_root,
         show_viewer=not arguments.headless_smoke,
+        defer_viewer_presentation=not arguments.headless_smoke,
     )
     try:
         observation = loaded.environment.reset(arguments.seed)
@@ -109,6 +110,7 @@ def main() -> None:
     if arguments.headless_smoke:
         _run_headless_smoke(loaded, arguments.runtime_dir, settlement)
         return
+    loaded.environment.present_manual_viewer()
     if arguments.viewer_startup_smoke:
         _run_viewer_startup_smoke(loaded, arguments.runtime_dir, settlement)
         return

@@ -12,8 +12,9 @@ import subprocess
 import sys
 import time
 from argparse import ArgumentParser, Namespace
-from math import hypot
+from math import ceil, hypot
 from pathlib import Path
+from statistics import median
 from typing import Final
 
 from PIL import Image, ImageDraw, ImageGrab
@@ -29,6 +30,7 @@ _STATUS_PATTERN: Final = re.compile(
 _BUILD_TIMEOUT_S: Final = 900.0
 _MOTION_TIMEOUT_S: Final = 120.0
 _MINIMUM_VISIBLE_DISPLACEMENT_M: Final = 0.10
+_LATENCY_SAMPLE_COUNT: Final = 10
 
 
 class X11Keyboard:
@@ -173,9 +175,13 @@ def main() -> None:
         keyboard = X11Keyboard(display_name)
         window_id = keyboard.focus_genesis_window()
         initial_pose = _wait_for_pose(controller, console_path, _BUILD_TIMEOUT_S)
+        input_to_command_latencies_s = _measure_input_to_command_latencies(
+            keyboard, structured_log
+        )
         initial_frame = artifact_dir / "01-before-w.png"
         _capture_display(display_name, initial_frame)
 
+        movement_started_at = time.perf_counter()
         keyboard.key("w", pressed=True)
         _wait_for_input(structured_log, key="w", pressed=True, timeout_s=30.0)
         moving_pose = _wait_for_displacement(
@@ -185,6 +191,7 @@ def main() -> None:
             _MINIMUM_VISIBLE_DISPLACEMENT_M,
             _MOTION_TIMEOUT_S,
         )
+        movement_wall_duration_s = time.perf_counter() - movement_started_at
         time.sleep(0.5)
         moving_frame = artifact_dir / "02-w-held-moving.png"
         _capture_display(display_name, moving_frame)
@@ -215,7 +222,7 @@ def main() -> None:
             moving_pose[0] - initial_pose[0], moving_pose[1] - initial_pose[1]
         )
         report = {
-            "schema_version": "m8-keyboard-evidence-v1",
+            "schema_version": "m8-keyboard-evidence-v2",
             "outcome": "PASSED",
             "input_source": "X11 XTest OS-level key events",
             "display": display_name,
@@ -225,11 +232,21 @@ def main() -> None:
             "moving_pose_xy_yaw": moving_pose,
             "stopped_pose_xy_yaw": stopped_pose,
             "visible_displacement_m": displacement,
+            "movement_wall_duration_s": movement_wall_duration_s,
+            "effective_wall_speed_mps": displacement / movement_wall_duration_s,
             "received_w_hold_events": _count_input_events(
                 structured_log, key="w", pressed=True
             ),
             "received_w_release_events": _count_input_events(
                 structured_log, key="w", pressed=False
+            ),
+            "input_to_command_latency_source": (
+                "X11 C press/release edge to simulation.manual_input_applied"
+            ),
+            "input_to_command_latency_sample_count": len(input_to_command_latencies_s),
+            "input_to_command_latency_p50_s": median(input_to_command_latencies_s),
+            "input_to_command_latency_p95_s": _percentile(
+                input_to_command_latencies_s, 0.95
             ),
             "screenshots": {
                 path.name: _sha256(path)
@@ -326,6 +343,7 @@ def _start_controller(
 ) -> subprocess.Popen[bytes]:
     environment = dict(os.environ)
     environment.update(DISPLAY=display_name, PYTHONUNBUFFERED="1")
+    environment.setdefault("PYOPENGL_PLATFORM", "glx")
     command = (
         sys.executable,
         "-m",
@@ -348,6 +366,44 @@ def _start_controller(
         stdout=console_stream,
         stderr=subprocess.STDOUT,
     )
+
+
+def _measure_input_to_command_latencies(
+    keyboard: X11Keyboard, path: Path
+) -> tuple[float, ...]:
+    samples: list[float] = []
+    for _ in range(_LATENCY_SAMPLE_COUNT):
+        for pressed in (True, False):
+            offset = path.stat().st_size
+            started_at = time.perf_counter()
+            keyboard.key("c", pressed=pressed)
+            _wait_for_applied_command(path, offset=offset, timeout_s=30.0)
+            samples.append(time.perf_counter() - started_at)
+    return tuple(samples)
+
+
+def _wait_for_applied_command(path: Path, *, offset: int, timeout_s: float) -> None:
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        with path.open("r", encoding="utf-8") as stream:
+            stream.seek(offset)
+            for line in stream:
+                try:
+                    event = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if (
+                    event.get("event") == "simulation.manual_input_applied"
+                    and event.get("input_event_count", 0) > 0
+                ):
+                    return
+        time.sleep(0.01)
+    raise TimeoutError("MANUAL_INPUT_COMMAND_APPLICATION_TIMEOUT")
+
+
+def _percentile(values: tuple[float, ...], fraction: float) -> float:
+    ordered = sorted(values)
+    return ordered[max(0, ceil(fraction * len(ordered)) - 1)]
 
 
 def _wait_for_log_event(

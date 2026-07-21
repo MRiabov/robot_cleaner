@@ -8,8 +8,11 @@ from structlog.testing import capture_logs
 from robot_cleaner.contracts.control.manual import ManualInputEvent
 from robot_cleaner.simulation.genesis.runtime.viewer_controls import (
     MANUAL_VIEWER_CONTROLS,
+    MANUAL_VIEWER_REFRESH_RATE_HZ,
+    MANUAL_VIEWER_RESOLUTION,
     manual_viewer_options,
     register_manual_viewer_controls,
+    set_manual_viewer_visible,
 )
 
 
@@ -30,10 +33,40 @@ class _ViewerRegistry:
             self.keybindings.register(keybind, overwrite)
 
 
+def test_manual_viewer_visibility_uses_pinned_backend_window() -> None:
+    visibility: list[bool] = []
+
+    class _Window:
+        def set_visible(self, visible: bool) -> None:
+            visibility.append(visible)
+
+    viewer = type("Viewer", (), {"_pyrender_viewer": _Window()})()
+
+    set_manual_viewer_visible(viewer, visible=False)
+    set_manual_viewer_visible(viewer, visible=True)
+
+    assert visibility == [False, True]
+
+
+def test_manual_viewer_visibility_fails_closed_without_backend_window() -> None:
+    with pytest.raises(RuntimeError, match="GENESIS_MANUAL_VIEWER_WINDOW_UNAVAILABLE"):
+        set_manual_viewer_visible(object(), visible=False)
+
+
 def test_manual_viewer_keeps_native_help_without_default_shortcuts() -> None:
     assert manual_viewer_options() == {
         "enable_help_text": True,
         "enable_default_keybinds": False,
+    }
+
+
+def test_realtime_manual_viewer_has_one_bounded_presentation_profile() -> None:
+    assert manual_viewer_options(realtime_profile=True) == {
+        "enable_help_text": True,
+        "enable_default_keybinds": False,
+        "res": MANUAL_VIEWER_RESOLUTION,
+        "refresh_rate": MANUAL_VIEWER_REFRESH_RATE_HZ,
+        "realtime_factor": None,
     }
 
 
@@ -54,20 +87,8 @@ def test_robot_controls_register_native_genesis_press_and_release_actions(
 
     assert viewer.overwrite is True
     assert len(MANUAL_VIEWER_CONTROLS) == 18
-    held_keys = {
-        Key.W,
-        Key.S,
-        Key.A,
-        Key.D,
-        Key.LEFT,
-        Key.RIGHT,
-        Key.UP,
-        Key.DOWN,
-        Key.PAGEUP,
-        Key.PAGEDOWN,
-    }
     for key, value, name in MANUAL_VIEWER_CONTROLS:
-        active_action = KeyAction.HOLD if key in held_keys else KeyAction.PRESS
+        active_action = KeyAction.PRESS
         for action, pressed in (
             (active_action, True),
             (KeyAction.RELEASE, False),
@@ -79,10 +100,7 @@ def test_robot_controls_register_native_genesis_press_and_release_actions(
             assert registered.callback is not None
             registered.callback(*registered.args)
             assert received[-1] == ManualInputEvent(value, pressed)
-        inactive_action = (
-            KeyAction.PRESS if active_action is KeyAction.HOLD else KeyAction.HOLD
-        )
-        assert viewer.keybindings.get(int(key), 0, inactive_action) is None
+        assert viewer.keybindings.get(int(key), 0, KeyAction.HOLD) is None
     assert logs[-1] == {
         "control_count": 18,
         "keybind_count": 36,

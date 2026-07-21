@@ -607,6 +607,42 @@ def test_prebuilt_runtime_preserves_existing_manual_viewer(
     assert initialized == [None]
 
 
+def test_prebuilt_runtime_reveals_deferred_manual_viewer_once(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    visibility: list[bool] = []
+    viewer = SimpleNamespace(
+        _pyrender_viewer=SimpleNamespace(set_visible=visibility.append)
+    )
+    scene = cast(Any, SimpleNamespace(viewer=viewer))
+    monkeypatch.setattr(
+        genesis_adapter.GenesisEnvironment,
+        "_initialize_runtime",
+        lambda self, brush: None,
+    )
+
+    environment = genesis_adapter.GenesisEnvironment(
+        seed=2,
+        show_viewer=True,
+        manual_viewer_controls=True,
+        prebuilt_assembly=genesis_adapter.GenesisPrebuiltAssembly(
+            scene=scene,
+            ground=cast(Any, object()),
+            robot=cast(Any, object()),
+            time_step_s=0.01,
+            solver_substeps=2,
+            reset_settle_time_s=1.5,
+            show_viewer=True,
+            viewer_presentation_deferred=True,
+        ),
+    )
+
+    environment.present_manual_viewer()
+    environment.present_manual_viewer()
+
+    assert visibility == [True]
+
+
 def test_prebuilt_runtime_rejects_viewer_ownership_mismatch(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
