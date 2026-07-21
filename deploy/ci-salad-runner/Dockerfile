@@ -1,0 +1,63 @@
+# syntax=docker/dockerfile:1.7
+FROM ubuntu:24.04@sha256:52df9b1ee71626e0088f7d400d5c6b5f7bb916f8f0c82b474289a4ece6cf3faf
+
+ARG UV_VERSION=0.11.29
+ARG JUST_VERSION=1.56.0
+ARG JUST_SHA256=fa2a8ec1015d9df5330941ade12437488fc40d33f9c9f8cd4eb70a26de11b639
+ARG ACTIONS_RUNNER_VERSION=2.336.0
+ARG ACTIONS_RUNNER_SHA256=04cf0be1aff4c3ec3554466c39124ca250e3effd8873bb7e8d68535aa9505d5d
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PATH=/opt/robot-venv/bin:/usr/local/bin:/usr/bin:/bin \
+    PYTHONPATH=/opt/runner-support \
+    UV_PROJECT_ENVIRONMENT=/opt/robot-venv \
+    UV_NO_SYNC=1 \
+    UV_CACHE_DIR=/cache/uv \
+    XDG_CACHE_HOME=/cache/xdg \
+    NUMBA_CACHE_DIR=/cache/numba \
+    GS_CACHE_FILE_PATH=/cache/genesis \
+    QD_OFFLINE_CACHE_FILE_PATH=/cache/quadrants \
+    ACTIONS_RUNNER_PRINT_LOG_TO_STDOUT=1
+
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends \
+        build-essential ca-certificates curl git libegl1 libgl1 libglib2.0-0 \
+        libgomp1 libicu74 libkrb5-3 liblttng-ust1 libssl3 libxrender1 \
+        python3 python3-venv zlib1g \
+    && rm -rf /var/lib/apt/lists/* \
+    && curl --fail --location --silent --show-error \
+        "https://astral.sh/uv/${UV_VERSION}/install.sh" -o /tmp/install-uv.sh \
+    && sh /tmp/install-uv.sh \
+    && install -m 0755 /root/.local/bin/uv /usr/local/bin/uv \
+    && rm -f /tmp/install-uv.sh \
+    && curl --fail --location --silent --show-error \
+        "https://github.com/casey/just/releases/download/${JUST_VERSION}/just-${JUST_VERSION}-x86_64-unknown-linux-musl.tar.gz" \
+        -o /tmp/just.tar.gz \
+    && echo "${JUST_SHA256}  /tmp/just.tar.gz" | sha256sum --check --strict \
+    && tar -xzf /tmp/just.tar.gz -C /tmp just \
+    && install -m 0755 /tmp/just /usr/local/bin/just \
+    && install -d /opt/actions-runner \
+    && curl --fail --location --silent --show-error \
+        "https://github.com/actions/runner/releases/download/v${ACTIONS_RUNNER_VERSION}/actions-runner-linux-x64-${ACTIONS_RUNNER_VERSION}.tar.gz" \
+        -o /tmp/actions-runner.tar.gz \
+    && echo "${ACTIONS_RUNNER_SHA256}  /tmp/actions-runner.tar.gz" | sha256sum --check --strict \
+    && tar -xzf /tmp/actions-runner.tar.gz -C /opt/actions-runner \
+    && rm -f /tmp/just /tmp/just.tar.gz /tmp/actions-runner.tar.gz
+
+WORKDIR /opt/build
+COPY pyproject.toml uv.lock README.md ./
+RUN UV_CACHE_DIR=/opt/uv-cache uv sync --locked --all-groups --no-install-project \
+    && sha256sum uv.lock | cut -d ' ' -f 1 > /opt/robot-lock-digest \
+    && rm -rf /opt/uv-cache /opt/build
+
+WORKDIR /opt/runner-support
+COPY scripts/development/compute/salad_actions_runner.py scripts/development/compute/salad_actions_runner.py
+
+RUN install -d -o 10001 -g 10001 /cache /opt/actions-runner/_diag /opt/actions-runner/_work \
+    && chown -R 10001:10001 /opt/actions-runner \
+    && chmod 0555 /opt/robot-venv /opt/runner-support
+
+USER 10001:10001
+WORKDIR /opt/actions-runner
+EXPOSE 8080
+ENTRYPOINT ["python", "-m", "scripts.development.compute.salad_actions_runner"]

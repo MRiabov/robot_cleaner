@@ -1,0 +1,8 @@
+.gcloudignore
+pyproject.toml
+uv.lock
+README.md
+scripts/development/compute/salad_actions_runner.py
+deploy/ci-salad-runner/Dockerfile
+deploy/ci-salad-runner/cloudbuild.publish.yaml
+deploy/ci-salad-runner/image-inputs.txt
