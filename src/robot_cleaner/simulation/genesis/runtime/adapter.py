@@ -81,6 +81,7 @@ from robot_cleaner.simulation.genesis.runtime.types import (
 )
 from robot_cleaner.simulation.genesis.runtime.viewer_controls import (
     register_environment_manual_viewer_controls,
+    set_manual_viewer_visible,
 )
 from robot_cleaner.simulation.genesis.runtime.viewer_schedule import (
     MANUAL_VIEWER_REFRESH_RATE_HZ,
@@ -155,6 +156,7 @@ class GenesisEnvironment(GenesisBenchmarkDiagnostics):
     _mechanism_observation_cache: "GenesisMechanismObservation | None" = field(
         default=None, init=False
     )
+    _viewer_presentation_deferred: bool = field(default=False, init=False)
     _review_cameras: dict[str, _CameraProtocol] = field(
         default_factory=dict, init=False
     )
@@ -229,9 +231,12 @@ class GenesisEnvironment(GenesisBenchmarkDiagnostics):
             raise ValueError("GENESIS_PREBUILT_ASSEMBLY_TIMING_MISMATCH")
         if assembly.show_viewer != self.show_viewer:
             raise ValueError("GENESIS_PREBUILT_ASSEMBLY_VIEWER_MISMATCH")
+        if assembly.viewer_presentation_deferred and not self.manual_viewer_controls:
+            raise ValueError("GENESIS_DEFERRED_VIEWER_REQUIRES_MANUAL_CONTROLS")
         self._scene = assembly.scene
         self._ground = assembly.ground
         self._robot = assembly.robot
+        self._viewer_presentation_deferred = assembly.viewer_presentation_deferred
         self._initialize_runtime(None)
 
     def _initialize_runtime(self, brush_entity: object | None) -> None:
@@ -323,6 +328,13 @@ class GenesisEnvironment(GenesisBenchmarkDiagnostics):
             enabled=self.manual_viewer_controls,
             show_viewer=self.show_viewer,
         )
+
+    def present_manual_viewer(self) -> None:
+        """Reveal a deferred manual viewer after reset settlement has completed."""
+        if not self._viewer_presentation_deferred:
+            return
+        set_manual_viewer_visible(self._scene.viewer, visible=True)
+        self._viewer_presentation_deferred = False
 
     def reset(self, seed: int | None = None) -> SimulationObservation:
         """Reset Genesis state, simulation time, event revision, water, and faults."""

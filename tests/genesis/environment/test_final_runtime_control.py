@@ -24,6 +24,9 @@ class FakeScene:
     def __init__(self) -> None:
         self.destroyed = False
         self.entities: list[object] = []
+        self.viewer = SimpleNamespace(
+            _pyrender_viewer=SimpleNamespace(set_visible=lambda visible: None)
+        )
 
     def destroy(self) -> None:
         self.destroyed = True
@@ -59,6 +62,7 @@ def test_final_scene_runtime_builds_viewer_before_one_scene_build(
     terrain = FakeEntity("RigidEntity")
     robot = FakeEntity("RigidEntity")
     build_calls: list[object] = []
+    visibility_calls: list[bool] = []
     reset_states: list[object] = []
     sentinel_environment = cast(Any, object())
 
@@ -102,6 +106,7 @@ def test_final_scene_runtime_builds_viewer_before_one_scene_build(
     monkeypatch.setattr(
         final_runtime, "build_genesis_scene", lambda value: build_calls.append(value)
     )
+    scene.viewer._pyrender_viewer.set_visible = visibility_calls.append
     monkeypatch.setattr(
         final_runtime,
         "register_initial_robot_state",
@@ -123,6 +128,7 @@ def test_final_scene_runtime_builds_viewer_before_one_scene_build(
         o7_asset_root=tmp_path / "o7",
         o8_asset_root=tmp_path / "o8",
         show_viewer=True,
+        defer_viewer_presentation=True,
     )
 
     builder_options = cast(dict[str, Any], captured["kwargs"])
@@ -137,6 +143,7 @@ def test_final_scene_runtime_builds_viewer_before_one_scene_build(
     assert builder_options["terrain_sdf_resolution"] == 16
     assert builder_options["rigid_sdf_resolution"] == 16
     assert build_calls == [scene]
+    assert visibility_calls == [False]
     assert reset_states == [result.spawn_candidate.initial_state]
     assert result.environment is sentinel_environment
     assert result.rigid_semantic_count == 2
@@ -151,6 +158,24 @@ def test_final_scene_runtime_builds_viewer_before_one_scene_build(
     assert assembly.ground is terrain
     assert assembly.robot is robot
     assert assembly.show_viewer is True
+    assert assembly.viewer_presentation_deferred is True
+
+
+def test_final_scene_runtime_rejects_deferred_headless_viewer(tmp_path: Path) -> None:
+    with pytest.raises(
+        ValueError, match="M8_FINAL_RUNTIME_DEFERRED_VIEWER_REQUIRES_VIEWER"
+    ):
+        final_runtime.load_m8_final_runtime_scene(
+            811,
+            "dublin-street-close",
+            3.0,
+            tmp_path / "stage",
+            texture_catalog=cast(Any, object()),
+            o7_asset_root=tmp_path / "o7",
+            o8_asset_root=tmp_path / "o8",
+            show_viewer=False,
+            defer_viewer_presentation=True,
+        )
 
 
 def test_final_scene_runtime_destroys_role_mismatch(

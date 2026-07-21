@@ -12,6 +12,7 @@ from robot_cleaner.simulation.genesis.runtime.viewer_controls import (
     MANUAL_VIEWER_RESOLUTION,
     manual_viewer_options,
     register_manual_viewer_controls,
+    set_manual_viewer_visible,
 )
 
 
@@ -30,6 +31,26 @@ class _ViewerRegistry:
         self.overwrite = overwrite
         for keybind in keybinds:
             self.keybindings.register(keybind, overwrite)
+
+
+def test_manual_viewer_visibility_uses_pinned_backend_window() -> None:
+    visibility: list[bool] = []
+
+    class _Window:
+        def set_visible(self, visible: bool) -> None:
+            visibility.append(visible)
+
+    viewer = type("Viewer", (), {"_pyrender_viewer": _Window()})()
+
+    set_manual_viewer_visible(viewer, visible=False)
+    set_manual_viewer_visible(viewer, visible=True)
+
+    assert visibility == [False, True]
+
+
+def test_manual_viewer_visibility_fails_closed_without_backend_window() -> None:
+    with pytest.raises(RuntimeError, match="GENESIS_MANUAL_VIEWER_WINDOW_UNAVAILABLE"):
+        set_manual_viewer_visible(object(), visible=False)
 
 
 def test_manual_viewer_keeps_native_help_without_default_shortcuts() -> None:

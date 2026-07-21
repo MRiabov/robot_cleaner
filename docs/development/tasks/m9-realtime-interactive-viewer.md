@@ -50,6 +50,9 @@ second. Physics remains at 100 Hz and manual commands retain bounded latency.
 - Every physics tick retains mechanism preparation, physics stepping, measured
   mechanism state sampling, and safety reconciliation.
 - Viewer cadence and wall-clock pacing cannot alter policy or physics results.
+- The manual viewer remains hidden through the mandatory initial reset and
+  stationary-settlement gate, then is revealed exactly once before control
+  authority starts; initialization motion is never presented as user motion.
 - All O1--O9 semantics keep their existing rigid or kinematic runtime role.
 - Benchmark A/B modes differ only in whether Genesis synchronizes the viewer
   from each measured physics tick.
@@ -87,7 +90,8 @@ model behavior, dataset, qualification attempt, or autonomy-gate result.
 
 ```bash
 just development-dispatch 'just check'
-just development-dispatch 'uv run --locked pytest -q tests/general/simulation/test_drive_genesis_robot.py tests/genesis/runtime/test_genesis_observation_reads.py tests/genesis/runtime/test_manual_viewer_controls.py tests/genesis/environment/test_final_runtime_control.py'
+just development-dispatch 'uv run --locked pytest -q tests/general/simulation/test_drive_genesis_robot.py tests/genesis/runtime/test_genesis_observation_reads.py tests/genesis/runtime/test_manual_viewer_controls.py tests/genesis/environment/test_final_runtime_control.py tests/genesis/environment/test_residential_load_contract.py'
+just render-dispatch render-m8-final-runtime-viewer-smoke artifacts/milestone-8/final-runtime-control-deferred-viewer '811 dublin-street-close 3 artifacts/milestone-8/final-runtime-control-deferred-viewer'
 ```
 
 The exact local-laptop benchmark commands and results are recorded below. Long Genesis and CI validation remains

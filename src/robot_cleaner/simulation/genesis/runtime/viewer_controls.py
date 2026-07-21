@@ -24,6 +24,12 @@ class ViewerKeybindRegistry(Protocol):
     def register_keybinds(self, *keybinds: Keybind, overwrite: bool) -> None: ...
 
 
+class _ViewerWindow(Protocol):
+    """Pinned Genesis pyrender window surface used for startup presentation."""
+
+    def set_visible(self, visible: bool) -> None: ...
+
+
 MANUAL_VIEWER_CONTROLS: tuple[tuple[Key, str, str], ...] = (
     (Key.W, "w", "robot_throttle_forward"),
     (Key.S, "s", "robot_throttle_reverse"),
@@ -59,6 +65,21 @@ def manual_viewer_options(*, realtime_profile: bool = False) -> dict[str, object
             realtime_factor=None,
         )
     return options
+
+
+def set_manual_viewer_visible(viewer: object, *, visible: bool) -> None:
+    """Set OS-window visibility through Genesis 1.2.2's pinned viewer backend.
+
+    Genesis does not yet expose delayed presentation on its public Viewer API.
+    Keep this compatibility bridge at the simulator boundary so callers never
+    depend on the private backend shape. Fail closed if the pinned contract
+    changes instead of presenting an incompletely reset manual scene.
+    """
+    window = getattr(viewer, "_pyrender_viewer", None)
+    if window is None or not hasattr(window, "set_visible"):
+        raise RuntimeError("GENESIS_MANUAL_VIEWER_WINDOW_UNAVAILABLE")
+    cast_window: _ViewerWindow = window
+    cast_window.set_visible(visible)
 
 
 def register_environment_manual_viewer_controls(

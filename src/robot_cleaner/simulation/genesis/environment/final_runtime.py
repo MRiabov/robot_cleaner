@@ -46,6 +46,9 @@ from robot_cleaner.simulation.genesis.runtime.adapter import (
     release_genesis_review_runtime,
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
+from robot_cleaner.simulation.genesis.runtime.viewer_controls import (
+    set_manual_viewer_visible,
+)
 from robot_cleaner.simulation.openusd.front_garden_access import (
     O5_TERRAIN_BOUND_SURFACE_IDS,
 )
@@ -74,6 +77,8 @@ _RIGID_SDF_RESOLUTION = 16
 
 
 class _Scene(Protocol):
+    viewer: object
+
     def destroy(self) -> None: ...
 
 
@@ -101,8 +106,11 @@ def load_m8_final_runtime_scene(
     o7_asset_root: Path,
     o8_asset_root: Path,
     show_viewer: bool,
+    defer_viewer_presentation: bool = False,
 ) -> M8FinalRuntimeScene:
     """Build the dressed O1--O9 scene with physical terrain, colliders and robot."""
+    if defer_viewer_presentation and not show_viewer:
+        raise ValueError("M8_FINAL_RUNTIME_DEFERRED_VIEWER_REQUIRES_VIEWER")
     specification = materialize_o1_runtime_specification(
         seed, profile_id, frontage_grade_deg
     )
@@ -187,6 +195,11 @@ def load_m8_final_runtime_scene(
             cast(object, typed_scene), specification, candidate
         )
         build_genesis_scene(typed_scene)
+        if defer_viewer_presentation:
+            set_manual_viewer_visible(
+                typed_scene.viewer,
+                visible=False,
+            )
         rigid_count, kinematic_count = _validate_runtime_roles(
             sidecar.entries,
             runtime_entities,
@@ -215,6 +228,7 @@ def load_m8_final_runtime_scene(
                 solver_substeps=RESIDENTIAL_SOLVER_SUBSTEPS,
                 reset_settle_time_s=RESIDENTIAL_RESET_SETTLE_TIME_S,
                 show_viewer=show_viewer,
+                viewer_presentation_deferred=defer_viewer_presentation,
             ),
         )
     except BaseException:
