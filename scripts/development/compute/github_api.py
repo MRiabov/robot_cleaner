@@ -365,6 +365,8 @@ class GitHubClient:
                 return decoded
         except HTTPError as error:
             self._capture_rate_limit(error.headers)
+            if error.code == 304 and conditional and cached is not None:
+                return cached[1]
             retry_after = _optional_int(error.headers.get("Retry-After"))
             if error.code == 401:
                 raise GitHubApiError(

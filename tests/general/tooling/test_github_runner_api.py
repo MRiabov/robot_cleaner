@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlparse
 from urllib.request import Request
 
@@ -88,3 +89,30 @@ def test_incomplete_github_page_fails_closed(monkeypatch: pytest.MonkeyPatch) ->
 
     with pytest.raises(GitHubApiError, match="GITHUB_API_INCOMPLETE"):
         client.repository_runners()
+
+
+def test_conditional_runner_read_reuses_cached_304_payload(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("TEST_GITHUB_TOKEN", "token")
+    calls = 0
+
+    def open_request(request: Request, timeout: int) -> Response:
+        nonlocal calls
+        calls += 1
+        if calls == 2:
+            assert request.get_header("If-none-match") == '"runner-state"'
+            raise HTTPError(request.full_url, 304, "Not Modified", {}, None)
+        response = Response({"total_count": 0, "runners": []})
+        response.headers = {"ETag": '"runner-state"'}
+        return response
+
+    client = GitHubClient(
+        repository="owner/repository",
+        token_environment="TEST_GITHUB_TOKEN",
+        opener=open_request,
+    )
+
+    assert client.repository_runners() == ()
+    assert client.repository_runners() == ()
+    assert calls == 2
