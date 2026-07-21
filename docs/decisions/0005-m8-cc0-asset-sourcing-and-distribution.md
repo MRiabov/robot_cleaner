@@ -190,13 +190,19 @@ preferred URDF parser does not accept GLB mesh elements, and a number of valid
 render meshes are open or self-intersecting surfaces that cannot directly
 support a reliable signed-distance field. The Genesis adapter therefore keeps
 the GLB on a separate collision-disabled Kinematic visual entity and derives a
-content-addressed, revisioned watertight OBJ collision wrap before rigid scene
-construction. Already-watertight OBJ inputs pass through unchanged. The wrap is
-conservative, must contain the source bounds, must remain below the repository's
-50,000-face non-terrain SDF ceiling, and fails closed when those properties
-cannot be proved. Visual review renders the unchanged GLB and the collision wrap
-as separate canonical passes; the wrap is solver input and never replaces or
-repairs the reviewed render asset.
+content-addressed, revisioned watertight OBJ collision mesh before rigid scene
+construction. Already-watertight OBJ inputs pass through unchanged only when
+they also meet the applicable collision budget. Preparation preserves valid
+closed components, closes only meaningful open components, removes zero-volume
+debris, and uses conservative voxel wrapping only as a bounded fallback. The
+result must contain the source bounds and must not exceed the family's
+authoritative O8 triangle ceiling: `900` by default, `300` for the tiny/simple
+tier, or the named `1,500` complex-mesh exceptions. The repository's
+50,000-face non-terrain SDF ceiling remains only an absolute Genesis guardrail,
+not an asset budget. The derivation fails closed when these properties cannot be
+proved. Visual review renders the unchanged GLB and the collision mesh as
+separate canonical passes; the collision mesh is solver input and never
+replaces or repairs the reviewed render asset.
 
 The compiler unions every interaction envelope into the conservative 3D task
 interaction region. Every object entirely outside that region is

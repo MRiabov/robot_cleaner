@@ -13,7 +13,12 @@ from pxr import Usd, UsdGeom
 
 from robot_cleaner.simulation.genesis.geometry.usd_meshes import runtime_mesh_path
 from robot_cleaner.simulation.geometry.collision_meshes import (
+    COLLISION_REPAIR_REVISION,
     watertight_collision_mesh_path,
+)
+from robot_cleaner.simulation.openusd.ordinary_asset_catalog import (
+    O8_ASSET_SPECS,
+    O8AssetFamily,
 )
 from robot_cleaner.simulation.openusd.stage import UsdSidecarEntry
 
@@ -46,9 +51,12 @@ def write_static_collidable_aggregate_urdf(
     """Compile fixed collidables into one rigid entity with named subgeometry."""
     digest = sha256(
         (
-            f"m8-static-aggregate-urdf-v3:visuals={include_visuals}\n"
+            f"m8-static-aggregate-urdf-v4:{COLLISION_REPAIR_REVISION}:"
+            f"visuals={include_visuals}\n"
             + "\n".join(
-                f"{entry.semantic_id}:{entry.geometry_digest}" for entry in entries
+                f"{entry.semantic_id}:{entry.geometry_digest}:"
+                f"{_collision_triangle_ceiling(stage.GetPrimAtPath(entry.prim_path))}"
+                for entry in entries
             )
         ).encode()
     ).hexdigest()
@@ -98,7 +106,10 @@ def write_static_collidable_aggregate_urdf(
             )
             collision_geometry = (
                 "mesh",
-                watertight_collision_mesh_path(visual_path),
+                watertight_collision_mesh_path(
+                    visual_path,
+                    maximum_faces=_collision_triangle_ceiling(root),
+                ),
             )
         link_name = static_aggregate_member_link_name(index)
         link = ElementTree.SubElement(robot, "link", name=link_name)
@@ -134,6 +145,17 @@ def write_static_collidable_aggregate_urdf(
         xml_declaration=True,
     )
     return path, locators
+
+
+def _collision_triangle_ceiling(root: Usd.Prim) -> int:
+    asset_id = root.GetCustomDataByKey("m8:asset_id")
+    if not isinstance(asset_id, str) or not asset_id.startswith("o8."):
+        return 50_000
+    try:
+        family = O8AssetFamily(asset_id.removeprefix("o8."))
+    except ValueError as error:
+        raise ValueError(f"O8_COLLISION_ASSET_FAMILY_UNKNOWN:{asset_id}") from error
+    return O8_ASSET_SPECS[family].triangle_ceiling
 
 
 def _append_collision_geometry(

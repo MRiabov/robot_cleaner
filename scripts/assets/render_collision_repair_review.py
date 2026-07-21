@@ -19,6 +19,7 @@ from robot_cleaner.simulation.genesis.environment.assets.review import (
     render_prepared_runtime_asset_review,
 )
 from robot_cleaner.simulation.openusd.ordinary_asset_catalog import (
+    O8_ASSET_SPECS,
     O8AssetFamily,
     O8CatalogProfile,
     load_o8_asset_catalog,
@@ -61,6 +62,7 @@ def main() -> int:
             render_prepared_runtime_asset_review(
                 catalog[family].prepared,
                 arguments.output_dir / family.value,
+                collision_triangle_ceiling=O8_ASSET_SPECS[family].triangle_ceiling,
             )
         )
     print(dumps(outputs, indent=2, sort_keys=True))  # noqa: T201

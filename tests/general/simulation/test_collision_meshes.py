@@ -23,8 +23,8 @@ def test_open_visual_mesh_gets_conservative_watertight_collision_wrap(
     trimesh.Scene(source).export(source_path)
     source_digest = sha256(source_path.read_bytes()).hexdigest()
 
-    first = watertight_collision_mesh_path(source_path)
-    second = watertight_collision_mesh_path(source_path)
+    first = watertight_collision_mesh_path(source_path, maximum_faces=900)
+    second = watertight_collision_mesh_path(source_path, maximum_faces=900)
 
     visual = trimesh.load(source_path, force="mesh", process=False)
     collision = trimesh.load(first, force="mesh", process=False)
@@ -34,7 +34,7 @@ def test_open_visual_mesh_gets_conservative_watertight_collision_wrap(
     assert collision.is_watertight
     assert collision.is_winding_consistent
     assert collision.is_volume
-    assert len(collision.faces) <= 50_000
+    assert len(collision.faces) <= 900
     visual.apply_transform(
         trimesh.transformations.rotation_matrix(np.pi / 2.0, (1.0, 0.0, 0.0))
     )
@@ -55,3 +55,13 @@ def test_watertight_obj_is_not_rewritten(tmp_path: Path) -> None:
 def test_missing_collision_source_fails_closed(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="GENESIS_COLLISION_SOURCE_MISSING"):
         watertight_collision_mesh_path(tmp_path / "missing.glb")
+
+
+def test_collision_wrap_rejects_budget_above_repository_sdf_ceiling(
+    tmp_path: Path,
+) -> None:
+    source_path = tmp_path / "closed.obj"
+    trimesh.creation.box().export(source_path)
+
+    with pytest.raises(ValueError, match="GENESIS_COLLISION_FACE_BUDGET_INVALID"):
+        watertight_collision_mesh_path(source_path, maximum_faces=50_001)

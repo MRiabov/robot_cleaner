@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+from hashlib import sha256
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Callable, Never, cast
 from xml.etree import ElementTree
 
 import pytest
-from pxr import Usd
+import trimesh
+from pxr import Usd, UsdGeom
 
 from robot_cleaner.contracts.control.policy_observation import CameraCalibration
 from robot_cleaner.scene.model.residential.environment import (
@@ -522,6 +524,50 @@ def test_static_collidables_compile_to_ordered_exact_aggregate_members(
     assert locators[entries[-1].semantic_id] == static_aggregate_member_locator(
         len(entries) - 1
     )
+
+
+def test_o8_static_collision_repair_obeys_family_triangle_ceiling(
+    tmp_path: Path,
+) -> None:
+    runtime_glb = tmp_path / "hose-reel.glb"
+    source_mesh = trimesh.creation.icosphere(subdivisions=3)
+    source_mesh.update_faces(range(len(source_mesh.faces) - 2))
+    source_mesh.export(runtime_glb)
+    runtime_digest = sha256(runtime_glb.read_bytes()).hexdigest()
+    stage = Usd.Stage.CreateNew(str(tmp_path / "stage.usda"))
+    root = UsdGeom.Xform.Define(stage, "/M8/hose_reel").GetPrim()
+    root.SetCustomDataByKey("m8:asset_id", "o8.hose-reel")
+    root.SetCustomDataByKey("m8:runtime_glb_sha256", runtime_digest)
+    UsdGeom.Mesh.Define(stage, "/M8/hose_reel/mesh")
+    entry = UsdSidecarEntry(
+        semantic_id="asset.hose-reel",
+        prim_path="/M8/hose_reel",
+        geometry_prim_path="/M8/hose_reel/mesh",
+        geometry_digest=runtime_digest,
+        interaction_role=InteractionRole.STATIC_COLLIDABLE,
+        geometry_form="mesh",
+        collision_enabled=True,
+        genesis_entity_name="asset.hose-reel",
+        genesis_locator="genesis.entity:asset.hose-reel",
+    )
+
+    aggregate_path, _ = write_static_collidable_aggregate_urdf(
+        stage,
+        (entry,),
+        runtime_meshes={runtime_digest: runtime_glb},
+        include_visuals=False,
+    )
+
+    collision_element = ElementTree.parse(aggregate_path).find(
+        "./link/collision/geometry/mesh"
+    )
+    assert collision_element is not None
+    collision_path = collision_element.get("filename")
+    assert collision_path is not None
+    collision_mesh = trimesh.load_mesh(collision_path, process=False)
+    assert isinstance(collision_mesh, trimesh.Trimesh)
+    assert collision_mesh.is_volume
+    assert len(collision_mesh.faces) <= 900
 
 
 def test_static_aggregate_disables_runtime_mesh_recomposition() -> None:

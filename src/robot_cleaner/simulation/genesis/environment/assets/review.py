@@ -19,7 +19,7 @@ from robot_cleaner.simulation.genesis.runtime.lifecycle import (
 )
 from robot_cleaner.simulation.genesis.runtime.protocols import GenesisSceneProtocol
 from robot_cleaner.simulation.geometry.collision_meshes import (
-    COLLISION_WRAP_REVISION,
+    COLLISION_REPAIR_REVISION,
     watertight_collision_mesh_path,
 )
 from robot_cleaner.simulation.openusd.assets import (
@@ -258,6 +258,7 @@ def render_prepared_runtime_asset_review(
     output_dir: Path,
     *,
     resolution: tuple[int, int] = (960, 720),
+    collision_triangle_ceiling: int = 50_000,
 ) -> Path:
     """Write Kinematic-only actual-Genesis visual passes for one prepared runtime mesh.
 
@@ -271,7 +272,10 @@ def render_prepared_runtime_asset_review(
     output_dir.mkdir(parents=True, exist_ok=True)
     artifact_digests: dict[str, str] = {}
     poses = runtime_asset_review_camera_poses(prepared)
-    collision_path = watertight_collision_mesh_path(prepared.runtime_glb)
+    collision_path = watertight_collision_mesh_path(
+        prepared.runtime_glb,
+        maximum_faces=collision_triangle_ceiling,
+    )
     collision_mesh = trimesh.load(collision_path, force="mesh", process=False)
     if not isinstance(collision_mesh, trimesh.Trimesh) or not collision_mesh.is_volume:
         raise ValueError("ASSET_REVIEW_COLLISION_MESH_NOT_VOLUME")
@@ -366,8 +370,9 @@ def render_prepared_runtime_asset_review(
                 "collision_mesh_sha256": sha256(
                     collision_path.read_bytes()
                 ).hexdigest(),
-                "collision_wrap_revision": COLLISION_WRAP_REVISION,
+                "collision_repair_revision": COLLISION_REPAIR_REVISION,
                 "collision_triangle_count": len(collision_mesh.faces),
+                "collision_triangle_ceiling": collision_triangle_ceiling,
                 "collision_watertight": collision_mesh.is_watertight,
                 "collision_is_volume": collision_mesh.is_volume,
                 "views": tuple(poses),
