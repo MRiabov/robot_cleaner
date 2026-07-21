@@ -101,6 +101,14 @@ benchmark-m8-final-scene mode seed="811" profile="dublin-street-close" grade="3"
 compare-m8-o9-context-tiers tiered all_rigid output="artifacts/performance/m8-o9-context-tiers/comparison.json":
     uv run --locked python -m scripts.qualification.compare_o9_context_tiers --tiered {{quote(tiered)}} --all-rigid {{quote(all_rigid)}} --output {{quote(output)}}
 
+# Run one fresh-process mode of the bounded M8 soft-ground decision experiment.
+benchmark-m8-soft-ground mode output seed="812" repetitions="3" settle_steps="200":
+    uv run --locked python -m scripts.qualification.benchmark_soft_ground --mode {{quote(mode)}} --seed {{quote(seed)}} --repetitions {{quote(repetitions)}} --settle-steps {{quote(settle_steps)}} --output {{quote(output)}}
+
+# Compare retained raw rigid-Terrain and localized-PBD experiment records.
+compare-m8-soft-ground rigid localized_pbd output="artifacts/performance/m8-soft-ground/comparison.json":
+    uv run --locked python -m scripts.qualification.compare_soft_ground --rigid {{quote(rigid)}} --localized-pbd {{quote(localized_pbd)}} --output {{quote(output)}}
+
 # Build, reset, drive, and stop the integrated scene without a viewer.
 render-m8-final-runtime-smoke seed="811" profile="dublin-street-close" grade="3" runtime_dir="artifacts/milestone-8/final-runtime-control":
     uv run --locked python -m scripts.robot.control_final_scene --headless-smoke --seed {{quote(seed)}} --profile {{quote(profile)}} --frontage-grade-deg {{quote(grade)}} --runtime-dir {{quote(runtime_dir)}}

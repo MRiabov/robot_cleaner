@@ -88,9 +88,13 @@ object checklists:
    gate/door, vehicle and vegetation event families remain open.
 2. The scope-owning M8 task requires a bounded Genesis rigid-terrain versus
    supported MPM/FEM/PBD soft-ground decision experiment. The repository has
-   rigid height-field behavior and conservative soft-ground semantics, but no
-   such measured environment experiment or approved deferral. This decision
-   gate must be implemented or explicitly deferred before `M8-FINAL`.
+   rigid height-field behavior and conservative soft-ground semantics. The
+   fresh-process native-Terrain/localized-PBD runner, repeated-state evidence,
+   M4 authorization binding and fail-closed adoption comparator are now
+   implemented under [ADR 0018](../../decisions/0018-bound-m8-soft-ground-experiment.md).
+   Current-revision Genesis raw records and their comparison remain blocked on
+   the configured Salad Genesis worker; the decision gate is not closed until
+   those artifacts exist.
 
 ## Visual Review Log
 

@@ -912,6 +912,17 @@ stabilizer/mast authorization evaluate different conservative limits using
 wheel and foot support samples, roll/pitch, clearance, terrain uncertainty, and
 the configured support-polygon/stability calculation.
 
+[ADR 0018](../../decisions/0018-bound-m8-soft-ground-experiment.md) defines the
+bounded decision experiment. Two fresh processes compare the same flat-top
+profile under native rigid `Terrain` and under a localized built-in PBD elastic
+volume whose bottom layer is attached to a lowered native terrain. The complete
+robot settles repeatedly; measured wheel loads and chassis attitude feed M4's
+unchanged stability evaluator. The candidate may be adopted only when the
+repeated result changes a required authorization, two-way coupling is observed,
+and preregistered build/step/memory bounds pass. Otherwise M8 retains rigid
+terrain and conservative soft-ground semantics. The experiment is not a soil
+model and does not itself authorize deformable patches in generated scenes.
+
 A scene that fails these checks is rejected before policy execution with a
 stable structured reason. The generator must never silently repair an invalid
 scene in a way that is absent from the recorded generation decisions.
