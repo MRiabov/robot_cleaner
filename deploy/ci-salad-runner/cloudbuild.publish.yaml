@@ -13,11 +13,17 @@ steps:
         cache_seed="${_CACHE_IMAGE}"
         repository="$${image%:*}"
         cache_image="$${repository}:build-cache"
-        docker pull "$${cache_image}" || docker pull "$${cache_seed}" || true
-        docker build \
+        docker pull "$${cache_image}" || {
+          if [[ -n "$${cache_seed}" ]]; then
+            docker pull "$${cache_seed}" || true
+          fi
+        }
+        cache_args=(--cache-from "$${cache_image}")
+        if [[ -n "$${cache_seed}" ]]; then
+          cache_args+=(--cache-from "$${cache_seed}")
+        fi
+        docker build "$${cache_args[@]}" \
           --build-arg BUILDKIT_INLINE_CACHE=1 \
-          --cache-from "$${cache_image}" \
-          --cache-from "$${cache_seed}" \
           --file deploy/ci-salad-runner/Dockerfile \
           --tag "$${image}" \
           --tag "$${cache_image}" \

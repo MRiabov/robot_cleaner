@@ -184,8 +184,15 @@ def test_prepare_reuses_two_online_active_runners(tmp_path: Path) -> None:
     salad = _Salad()
     github = _GitHub()
     settings = _settings(tmp_path)
-    salad.groups[settings.group_name_a] = SaladContainerGroup(
-        settings.group_name_a,
+    store = SaladActionsStateStore(settings.state_path)
+    store.load()
+    store.activate(
+        expected_generation=0,
+        target_slot="b",
+        image=settings.worker_image,
+    )
+    salad.groups[settings.group_name_b] = SaladContainerGroup(
+        settings.group_name_b,
         "running",
         2,
         2,
@@ -193,12 +200,17 @@ def test_prepare_reuses_two_online_active_runners(tmp_path: Path) -> None:
         version=4,
         image=settings.worker_image,
     )
-    github.runners = [_runner("a", 1), _runner("a", 2)]
-    controller = _controller(tmp_path, salad, github)
+    github.runners = [_runner("b", 1), _runner("b", 2)]
+    controller = SaladActionsController(
+        settings,
+        salad=salad,  # type: ignore[arg-type]
+        github=github,
+        store=store,
+    )
 
     result = controller.prepare(timeout_seconds=0)
 
-    assert result.slot == "a"
+    assert result.slot == "b"
     assert result.rollout is False
     assert salad.lifecycle == []
 

@@ -33,7 +33,7 @@ class SaladActionsSettings(BaseSettings):
 
     organization: str
     project: str
-    worker_image: str
+    worker_image: str = ""
     repository: str = "MRiabov/robot_cleaner"
     credential_path: Path = Path("/run/credentials/salad-actions/salad-api-key")
     runner_admin_credential_path: Path = Path(
@@ -234,13 +234,26 @@ class SaladActionsController:
 
     def prepare(self, *, timeout_seconds: int = 1800) -> SaladActionsPreparation:
         """Reuse the active image or warm the inactive slot for an Actions canary."""
+        if not self.settings.worker_image:
+            raise RuntimeError("SALAD_ACTIONS_RUNNER_IMAGE_REQUIRED")
         route = self.store.load()
         active = self._group(route.active_slot)
-        if (
-            active is not None
-            and active.image == self.settings.worker_image
-            and self._online_count(route.active_slot) >= self.settings.warm_replicas
+        if active is not None and (
+            active.image == self.settings.worker_image
+            and route.active_image == self.settings.worker_image
         ):
+            if active.replicas < self.settings.warm_replicas:
+                self.salad.update_replicas(
+                    self.settings.group_name(route.active_slot),
+                    self.settings.warm_replicas,
+                )
+                self.salad.start_container_group(
+                    self.settings.group_name(route.active_slot)
+                )
+            self._wait_ready(
+                route.active_slot,
+                time.monotonic() + min(timeout_seconds, 180),
+            )
             self.store.touch()
             return SaladActionsPreparation(
                 route.active_slot,
@@ -264,11 +277,21 @@ class SaladActionsController:
         """Flip only after the workflow's real job canary succeeds."""
         if self._online_count(slot) < self.settings.warm_replicas:
             raise RuntimeError("SALAD_ACTIONS_CANARY_CAPACITY_LOST")
-        return self.store.activate(
-            expected_generation=expected_generation,
-            target_slot=slot,
-            image=self.settings.worker_image,
-        )
+        try:
+            return self.store.activate(
+                expected_generation=expected_generation,
+                target_slot=slot,
+                image=self.settings.worker_image,
+            )
+        except RuntimeError as error:
+            current = self.store.load()
+            if (
+                str(error) == "SALAD_ACTIONS_ROUTE_GENERATION_CONFLICT"
+                and current.active_slot == slot
+                and current.active_image == self.settings.worker_image
+            ):
+                return current
+            raise
 
     def request_capacity(self, requested: int) -> int:
         """Burst the active slot without exceeding the A+B six-instance ceiling."""

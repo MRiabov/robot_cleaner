@@ -13,6 +13,7 @@
 !scripts/development/compute/salad_source.py
 !scripts/development/compute/salad_worker.py
 !scripts/development/compute/salad_worker_server.py
+!scripts/development/compute/salad_actions_runner.py
 !deploy/
 !deploy/developer-compute-salad/
 !deploy/developer-compute-salad/Dockerfile
