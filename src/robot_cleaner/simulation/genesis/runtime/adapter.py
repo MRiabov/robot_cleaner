@@ -14,13 +14,13 @@ from robot_cleaner.contracts.control.commands import (
     MastVelocityCommand,
     WaterSetCommand,
 )
-from robot_cleaner.contracts.jobs.cleaning import MastTargetPose
 from robot_cleaner.contracts.control.manual import ManualInputEvent
 from robot_cleaner.contracts.control.results import (
     ActuatorCommandResult,
     CommandResult,
     CommandResultStatus,
 )
+from robot_cleaner.contracts.jobs.cleaning import MastTargetPose
 from robot_cleaner.simulation.environment.contracts import (
     ActuatorId,
     ReplayResult,

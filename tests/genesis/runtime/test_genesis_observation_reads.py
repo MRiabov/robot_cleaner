@@ -4,14 +4,14 @@ from typing import cast
 
 import pytest
 
-from robot_cleaner.simulation.brush import BrushCapabilityMode, BrushParameters
-from robot_cleaner.simulation.contracts import ActuatorId, SensorId
-from robot_cleaner.simulation.elastic_mast import RuntimeElasticMastObservation
+from robot_cleaner.simulation.environment.contracts import ActuatorId, SensorId
 from robot_cleaner.simulation.genesis.runtime.adapter import GenesisEnvironment
 from robot_cleaner.simulation.genesis.runtime.types import (
     GenesisSimulationClock,
     JointBinding,
 )
+from robot_cleaner.simulation.robot.brush import BrushCapabilityMode, BrushParameters
+from robot_cleaner.simulation.robot.elastic_mast import RuntimeElasticMastObservation
 
 pytestmark = [
     pytest.mark.genesis,
