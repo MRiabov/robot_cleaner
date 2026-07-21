@@ -22,6 +22,6 @@
 !deploy/developer-compute-salad/start-worker
 !deploy/ci-salad-runner/
 !deploy/ci-salad-runner/Dockerfile
-!deploy/ci-salad-runner/bounded-clean
+!deploy/ci-salad-runner/bounded-clean.sh
 !deploy/ci-salad-runner/clean
 !deploy/ci-salad-runner/image-inputs.txt

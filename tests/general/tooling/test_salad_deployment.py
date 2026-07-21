@@ -66,9 +66,11 @@ def test_runner_cleanup_is_bounded_and_quarantines_failure() -> None:
         encoding="utf-8"
     )
     cleanup = Path("deploy/ci-salad-runner/clean").read_text(encoding="utf-8")
+    cloud_ignore = Path(".gcloudignore").read_text(encoding="utf-8")
 
     assert "timeout --signal=KILL 55" in bounded
     assert "/run/salad-runner-unhealthy" in bounded
+    assert "!deploy/ci-salad-runner/bounded-clean.sh" in cloud_ignore
     assert "pgrep -u 10001" in cleanup
     assert "/opt/actions-runner/_work" in cleanup
     assert "/cache" not in cleanup
