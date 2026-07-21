@@ -338,6 +338,40 @@ def test_prepare_uses_instance_readiness_when_group_summary_omits_it(
     assert prepared.rollout is True
 
 
+def test_prepare_ignores_stale_offline_runner_records(tmp_path: Path) -> None:
+    pool, salad, github, configured = controller(tmp_path)
+    set_group(salad, configured, "a", "core", configured.worker_image, 2)
+    github.runners = [
+        runner("a", "core", 0),
+        runner("a", "core", 1),
+        GitHubRunner(
+            99,
+            "salad-a-core-retired-instance",
+            "offline",
+            False,
+            ("self-hosted", "salad-ci", "salad-ci-a"),
+        ),
+    ]
+
+    prepared = pool.prepare(configured.worker_image, timeout_seconds=0)
+
+    assert prepared.slot == "a"
+
+
+def test_image_replacement_aborts_when_live_runner_mapping_is_incomplete(
+    tmp_path: Path,
+) -> None:
+    pool, salad, github, configured = controller(tmp_path)
+    old = "ghcr.io/example/runner@sha256:" + "b" * 64
+    set_group(salad, configured, "a", "core", old, 2)
+    github.runners = [runner("a", "core", 0)]
+
+    with pytest.raises(RuntimeError, match="GROUP_DRAIN_BLOCKED"):
+        pool.prepare(configured.worker_image, timeout_seconds=0)
+
+    assert not any(event[0] in {"image", "stop"} for event in salad.events)
+
+
 def test_prepare_never_mutates_busy_candidate(tmp_path: Path) -> None:
     pool, salad, github, configured = controller(tmp_path)
     RouteStore(configured.state_path).activate(0, "a", "old")

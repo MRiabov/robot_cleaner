@@ -179,7 +179,8 @@ class PoolController:
             if time.monotonic() >= deadline:
                 raise TimeoutError("SALAD_POOL_INACTIVE_SLOT_BUSY")
             time.sleep(5)
-        self._drain(slot, "burst")
+        if not self._drain(slot, "burst"):
+            raise RuntimeError("SALAD_POOL_GROUP_DRAIN_BLOCKED")
         self._deploy(slot, "core", image)
         while not self._ready(slot, "core"):
             if time.monotonic() >= deadline:
@@ -245,8 +246,8 @@ class PoolController:
                         raise
                     time.sleep(2)
         elif group.image != image:
-            if group.replicas:
-                self._drain(slot, role)
+            if group.replicas and not self._drain(slot, role):
+                raise RuntimeError("SALAD_POOL_GROUP_DRAIN_BLOCKED")
             self.salad.update_container_group(name, container=container, replicas=2)
         else:
             self._scale(slot, role, 2)
@@ -282,22 +283,25 @@ class PoolController:
             ):
                 raise
 
-    def _drain(self, slot: str, role: str) -> None:
+    def _drain(self, slot: str, role: str) -> bool:
         group, label = self._group(slot, role), self.s.label(slot)
-        if (
-            group is None
-            or not group.replicas
-            or self.github.active_jobs_for_label(label)
-        ):
-            return
-        targets, live = self._role(slot, role), self._instances(slot, role)
+        if group is None or not group.replicas:
+            return True
+        if self.github.active_jobs_for_label(label):
+            return False
+        live = self._instances(slot, role)
         prefix = f"salad-{slot}-{role}-"
+        targets = tuple(
+            runner
+            for runner in self._role(slot, role)
+            if runner.name.removeprefix(prefix) in live
+        )
         if (
             len(targets) != group.replicas
             or {r.name.removeprefix(prefix) for r in targets} != live
             or any(r.busy or r.status != "online" for r in targets)
         ):
-            return
+            return False
         for runner in targets:
             self.github.remove_runner_label(runner.runner_id, label)
         observed = {r.runner_id: r for r in self.github.repository_runners()}
@@ -313,6 +317,7 @@ class PoolController:
             raise RuntimeError("SALAD_POOL_DRAIN_RACE")
         self.salad.stop_container_group(self.s.group(slot, role))
         self.salad.update_replicas(self.s.group(slot, role), 0)
+        return True
 
     def _stale(self) -> None:
         live = {
@@ -352,9 +357,14 @@ class PoolController:
     def _ready(self, slot: str, role: str) -> bool:
         group = self._group(slot, role)
         prefix = f"salad-{slot}-{role}-"
-        runners = self._role(slot, role)
         instances = (
             tuple(self.salad.instances(self.s.group(slot, role))) if group else ()
+        )
+        identities = {instance.instance_id for instance in instances}
+        runners = tuple(
+            runner
+            for runner in self._role(slot, role)
+            if runner.name.removeprefix(prefix) in identities
         )
         return bool(
             group
@@ -368,8 +378,7 @@ class PoolController:
             )
             and len(runners) == 2
             and all(r.status == "online" and not r.busy for r in runners)
-            and {r.name.removeprefix(prefix) for r in runners}
-            == {instance.instance_id for instance in instances}
+            and {r.name.removeprefix(prefix) for r in runners} == identities
         )
 
     def _runners(self, slot: str) -> tuple[object, ...]:
