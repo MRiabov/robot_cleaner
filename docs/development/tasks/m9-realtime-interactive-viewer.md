@@ -123,6 +123,16 @@ capacity as the stable limiting stage. The implementation therefore preserves
 physics fidelity and reports the measured ceiling rather than weakening the
 scene or safety contract.
 
+The final Xvfb OS-input evidence passed with one W press and release, 0.110 m
+visible displacement, and 0.237 m/s effective wall-clock travel. Twenty
+no-motion C press/release samples measured OS edge to applied-command latency
+at 0.332 s p50 and 0.678 s p95. The movement-rate target is retained, but the
+latency is not suitable for claiming responsive manual driving. Xvfb uses a
+software presentation route rather than the laptop's hardware GLX context, so
+these latency values are conservative capture-path evidence, not a hardware
+viewer benchmark. The visually inspected before/held/released contact sheet
+retains the integrated scene geometry and materials.
+
 Representative commands:
 
 ```bash
@@ -139,7 +149,8 @@ DISPLAY=:0 XAUTHORITY=/run/user/1000/.mutter-Xwaylandauth.ELH8R3 \
 - Fresh-process JSON reports for visualizer updates enabled and disabled.
 - Post-change benchmark report with the same seed, profile, grade, warm-up, and
   measured-step counts.
-- OS-level keyboard evidence and screenshots for final interactive parity.
+- OS-level keyboard evidence and screenshots for final interactive parity at
+  `artifacts/milestone-8/final-runtime-keyboard-evidence-optimized-v3/`.
 
 These are developer performance and manual-interaction evidence only. They do
 not satisfy M8, M9, or P0 qualification.
@@ -162,7 +173,7 @@ viewer scheduling boundary not already described there.
 - [x] Observable outcome is implemented and the unmet hardware target is measured.
 - [x] Success and meaningful failure paths are tested.
 - [x] `just check` passes.
-- [ ] Required demonstration or evaluation evidence is reproducible.
+- [x] Required demonstration or evaluation evidence is reproducible.
 - [ ] Structured faults and rejection reasons are used where applicable.
 - [x] Canonical documentation remains accurate.
 - [x] No unrelated refactoring or deferred P2 work is included.
