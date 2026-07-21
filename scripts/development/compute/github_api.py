@@ -28,6 +28,7 @@ class HttpResponse(Protocol):
 
 
 OpenUrl = Callable[..., HttpResponse]
+TokenProvider = Callable[[], str]
 
 
 @dataclass(frozen=True)
@@ -49,6 +50,17 @@ class GitHubRateLimit:
         if self.remaining < 1000:
             return 15.0
         return 5.0
+
+
+@dataclass(frozen=True)
+class GitHubRunner:
+    """Repository runner facts used for fail-closed lifecycle decisions."""
+
+    runner_id: int
+    name: str
+    status: str
+    busy: bool
+    labels: tuple[str, ...]
 
 
 class GitHubApiError(RuntimeError):
@@ -76,16 +88,24 @@ class GitHubClient:
         repository: str,
         token_path: Path | None = None,
         token_environment: str | None = None,
+        token_provider: TokenProvider | None = None,
         api_url: str = "https://api.github.com",
         opener: OpenUrl = urlopen,
     ) -> None:
         if repository.count("/") != 1:
             raise ValueError("GITHUB_REPOSITORY_INVALID")
-        if (token_path is None) == (token_environment is None):
+        if (
+            sum(
+                source is not None
+                for source in (token_path, token_environment, token_provider)
+            )
+            != 1
+        ):
             raise ValueError("GITHUB_CREDENTIAL_SOURCE_INVALID")
         self.repository = repository
         self.token_path = token_path
         self.token_environment = token_environment
+        self.token_provider = token_provider
         self.api_url = api_url.rstrip("/")
         self._opener = opener
         self._etag_payloads: dict[str, tuple[str, object]] = {}
@@ -117,14 +137,101 @@ class GitHubClient:
         )
 
     def workflow_jobs(self, run_id: int) -> tuple[dict[str, object], ...]:
-        """Read all jobs for a health run; health workflows remain below 100 jobs."""
+        """Read every job for one run; lifecycle code must never truncate."""
+        jobs: list[dict[str, object]] = []
+        page = 1
+        while True:
+            payload = cast(
+                dict[str, object],
+                self._get_json(
+                    f"/repos/{self.repository}/actions/runs/{run_id}/jobs?"
+                    f"filter=latest&per_page=100&page={page}"
+                ),
+            )
+            current = cast(list[dict[str, object]], payload.get("jobs", []))
+            jobs.extend(current)
+            if len(current) < 100:
+                return tuple(jobs)
+            page += 1
+
+    def repository_runners(self) -> tuple[GitHubRunner, ...]:
+        """List every repository runner for capacity and drain decisions."""
+        runners: list[GitHubRunner] = []
+        page = 1
+        while True:
+            payload = cast(
+                dict[str, object],
+                self._get_json(
+                    f"/repos/{self.repository}/actions/runners?per_page=100&page={page}"
+                ),
+            )
+            current = cast(list[dict[str, object]], payload.get("runners", []))
+            runners.extend(_runner(item) for item in current)
+            if len(current) < 100:
+                return tuple(runners)
+            page += 1
+
+    def active_jobs_for_label(self, label: str) -> tuple[dict[str, object], ...]:
+        """Exhaustively find queued or running jobs pinned to one slot label."""
+        matches: list[dict[str, object]] = []
+        seen_runs: set[int] = set()
+        for status in ("queued", "in_progress"):
+            page = 1
+            while True:
+                query = urlencode({"status": status, "per_page": 100, "page": page})
+                payload = cast(
+                    dict[str, object],
+                    self._get_json(f"/repos/{self.repository}/actions/runs?{query}"),
+                )
+                runs = cast(list[dict[str, object]], payload.get("workflow_runs", []))
+                for run in runs:
+                    run_id = run.get("id")
+                    if not isinstance(run_id, int) or run_id in seen_runs:
+                        continue
+                    seen_runs.add(run_id)
+                    for job in self.workflow_jobs(run_id):
+                        if label in cast(list[str], job.get("labels", [])) and str(
+                            job.get("status", "")
+                        ).casefold() in {"queued", "in_progress", "waiting", "pending"}:
+                            matches.append(job)
+                if len(runs) < 100:
+                    break
+                page += 1
+        return tuple(matches)
+
+    def remove_runner_label(self, runner_id: int, label: str) -> None:
+        """Drain one idle runner before reducing provider capacity."""
+        self._request_json(
+            "DELETE",
+            f"/repos/{self.repository}/actions/runners/{runner_id}/labels/{label}",
+            None,
+            conditional=False,
+        )
+
+    def delete_repository_runner(self, runner_id: int) -> None:
+        """Delete an exact stale registration after its instance is absent."""
+        self._request_json(
+            "DELETE",
+            f"/repos/{self.repository}/actions/runners/{runner_id}",
+            None,
+            conditional=False,
+        )
+
+    def registration_token(self) -> str:
+        """Mint GitHub's short-lived repository runner registration token."""
         payload = cast(
             dict[str, object],
-            self._get_json(
-                f"/repos/{self.repository}/actions/runs/{run_id}/jobs?filter=latest&per_page=100"
+            self._request_json(
+                "POST",
+                f"/repos/{self.repository}/actions/runners/registration-token",
+                {},
+                conditional=False,
             ),
         )
-        return tuple(cast(list[dict[str, object]], payload["jobs"]))
+        token = payload.get("token")
+        if not isinstance(token, str) or not token:
+            raise GitHubApiError("GITHUB_REGISTRATION_TOKEN_INVALID")
+        return token
 
     def open_issues(self, label: str) -> tuple[dict[str, object], ...]:
         """Find currently open CI-health incidents."""
@@ -211,11 +318,12 @@ class GitHubClient:
         *,
         conditional: bool,
     ) -> object:
-        token = (
-            self.token_path.read_text(encoding="utf-8").strip()
-            if self.token_path is not None
-            else os.environ.get(self.token_environment or "", "").strip()
-        )
+        if self.token_path is not None:
+            token = self.token_path.read_text(encoding="utf-8").strip()
+        elif self.token_provider is not None:
+            token = self.token_provider().strip()
+        else:
+            token = os.environ.get(self.token_environment or "", "").strip()
         if not token:
             raise GitHubApiError("GITHUB_AUTH_REJECTED")
         url = f"{self.api_url}{path}"
@@ -300,3 +408,14 @@ class GitHubClient:
 
 def _optional_int(value: str | None) -> int | None:
     return int(value) if value and value.isdigit() else None
+
+
+def _runner(payload: dict[str, object]) -> GitHubRunner:
+    labels = cast(list[dict[str, object]], payload.get("labels", []))
+    return GitHubRunner(
+        runner_id=int(payload["id"]),
+        name=str(payload["name"]),
+        status=str(payload.get("status", "unknown")),
+        busy=bool(payload.get("busy", False)),
+        labels=tuple(str(item.get("name", "")) for item in labels),
+    )
