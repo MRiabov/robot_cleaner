@@ -33,6 +33,18 @@ def test_worker_image_copy_sources_exist() -> None:
             assert all(Path(source).exists() for source in sources)
 
 
+def test_worker_image_pins_the_render_dispatch_just_version() -> None:
+    dockerfile = Path("deploy/developer-compute-salad/Dockerfile").read_text(
+        encoding="utf-8"
+    )
+
+    assert "ARG JUST_VERSION=1.56.0" in dockerfile
+    assert (
+        "ARG JUST_SHA256="
+        "fa2a8ec1015d9df5330941ade12437488fc40d33f9c9f8cd4eb70a26de11b639" in dockerfile
+    )
+
+
 def test_no_persistent_controller_or_provider_provisioner_remains() -> None:
     assert not Path("scripts/provision_developer_compute_salad.sh").exists()
     assert not Path(

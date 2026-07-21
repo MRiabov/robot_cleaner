@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from pathlib import Path
 
+import pytest
 from pytest import MonkeyPatch
 
 from scripts.development.compute.command_policy import validate_validation_command
@@ -30,11 +31,6 @@ def _result() -> SaladJobResult:
 
 def test_worker_allows_shell_free_render_recipe_command() -> None:
     command = (
-        "uv",
-        "tool",
-        "run",
-        "--from",
-        "rust-just==1.56.0",
         "just",
         "render-m8-model-review",
         "model",
@@ -42,6 +38,21 @@ def test_worker_allows_shell_free_render_recipe_command() -> None:
     )
 
     assert validate_validation_command(command) == command
+
+
+def test_worker_rejects_host_bootstrap_wrapper_for_render_recipe() -> None:
+    command = (
+        "uv",
+        "tool",
+        "run",
+        "--from",
+        "rust-just==1.56.0",
+        "just",
+        "render-m8-model-review",
+    )
+
+    with pytest.raises(ValueError, match="validation requires"):
+        validate_validation_command(command)
 
 
 def test_explicit_salad_render_restores_artifact(
@@ -86,3 +97,9 @@ def test_explicit_salad_render_restores_artifact(
     assert record.salad_result is not None
     assert record.salad_result.status is SaladJobStatus.SUCCEEDED
     assert seen["artifact_paths"] == ("artifacts/review",)
+    assert seen["command"] == (
+        "just",
+        "render-m8-model-review",
+        "model",
+        "artifacts/review",
+    )
