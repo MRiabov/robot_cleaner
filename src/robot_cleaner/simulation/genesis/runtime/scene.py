@@ -29,6 +29,7 @@ class GenesisPrebuiltAssembly:
     time_step_s: float
     solver_substeps: int
     reset_settle_time_s: float
+    show_viewer: bool = False
 
 
 @dataclass(frozen=True)
