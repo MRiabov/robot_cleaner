@@ -12,6 +12,9 @@ from pydantic import BaseModel, ConfigDict
 from robot_cleaner.contracts.control.commands import MastPositionCommand
 from robot_cleaner.contracts.control.results import CommandResultStatus
 from robot_cleaner.simulation.genesis import GenesisEnvironment
+from robot_cleaner.simulation.genesis.runtime.safety_schedule import (
+    GenesisExecutionProfile,
+)
 from robot_cleaner.simulation.robot.brush import BrushCapabilityMode
 from robot_cleaner.simulation.robot.elastic_mast import ElasticMastLoadCase
 
@@ -48,6 +51,7 @@ def main() -> None:
 
     full_environment = GenesisEnvironment(
         seed=arguments.seed,
+        execution_profile=GenesisExecutionProfile.PRODUCTION,
         brush_capability_mode=BrushCapabilityMode.VISUAL_ONLY,
         render_review_frames=True,
     )
@@ -74,6 +78,7 @@ def main() -> None:
 
     contact_environment = GenesisEnvironment(
         seed=arguments.seed,
+        execution_profile=GenesisExecutionProfile.PRODUCTION,
         brush_capability_mode=BrushCapabilityMode.SOFT_CONTACT,
         include_r4_contact_fixture=True,
         render_review_frames=True,

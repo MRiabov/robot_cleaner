@@ -41,6 +41,9 @@ from robot_cleaner.simulation.adapters.clock import FakeSimulationClock
 from robot_cleaner.simulation.adapters.fake import FakeEnvironment
 from robot_cleaner.simulation.environment.contracts import SensorId
 from robot_cleaner.simulation.genesis.runtime.adapter import GenesisEnvironment
+from robot_cleaner.simulation.genesis.runtime.safety_schedule import (
+    GenesisExecutionProfile,
+)
 
 _M7_PHYSICS_SEED = 41
 _WHEEL_CONTACT_SENSORS = (
@@ -333,7 +336,10 @@ def run_site_navigation_genesis_scenario(
     """Visit both approaches using the accepted seed-41 Genesis drivetrain."""
     if seed < 0:
         raise ValueError("simulation seed must be non-negative")
-    environment = GenesisEnvironment(seed=_M7_PHYSICS_SEED)
+    environment = GenesisEnvironment(
+        seed=_M7_PHYSICS_SEED,
+        execution_profile=GenesisExecutionProfile.PRODUCTION,
+    )
     try:
         initial = environment.reset(_M7_PHYSICS_SEED)
         runtime = RuntimeController(

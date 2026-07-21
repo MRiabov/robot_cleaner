@@ -37,6 +37,7 @@ from robot_cleaner.simulation.genesis.runtime.assets import (
 )
 from robot_cleaner.simulation.genesis.runtime.benchmarking import (
     GenesisBenchmarkDiagnostics,
+    GenesisStepProfiler,
 )
 from robot_cleaner.simulation.genesis.runtime.bindings import (
     MAST_EXTENSION_JOINTS as MAST_EXTENSION_JOINTS,
@@ -69,11 +70,16 @@ from robot_cleaner.simulation.genesis.runtime.protocols import (
     _CameraProtocol,
     _GenesisModule,
 )
+from robot_cleaner.simulation.genesis.runtime.safety_schedule import (
+    ElasticSafetySampleScheduler,
+    GenesisExecutionProfile,
+)
 from robot_cleaner.simulation.genesis.runtime.scene import (
     GenesisPrebuiltAssembly,
     GenesisRuntimeSceneConfig,
     build_runtime_scene,
 )
+from robot_cleaner.simulation.genesis.runtime.step_loop import GenesisStepLoop
 from robot_cleaner.simulation.genesis.runtime.types import (
     GenesisSimulationClock,
     GenesisStaticUrdfAsset,
@@ -118,7 +124,7 @@ def release_genesis_review_runtime() -> None:
 
 
 @dataclass
-class GenesisEnvironment(GenesisBenchmarkDiagnostics):
+class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
     """CPU Genesis environment implementing runtime command contracts."""
 
     seed: int = 0
@@ -132,6 +138,7 @@ class GenesisEnvironment(GenesisBenchmarkDiagnostics):
     render_review_frames: bool = False
     show_viewer: bool = False
     manual_viewer_controls: bool = False
+    execution_profile: GenesisExecutionProfile = GenesisExecutionProfile.DEVELOPMENT
     mobility_hold_velocity_gain: float = 50.0
     prebuilt_assembly: GenesisPrebuiltAssembly | None = None
     clock: GenesisSimulationClock = field(init=False)
@@ -160,6 +167,7 @@ class GenesisEnvironment(GenesisBenchmarkDiagnostics):
     _review_cameras: dict[str, _CameraProtocol] = field(
         default_factory=dict, init=False
     )
+    _step_profiler: GenesisStepProfiler | None = field(default=None, init=False)
 
     def __post_init__(self) -> None:
         if self.seed < 0:
@@ -181,10 +189,16 @@ class GenesisEnvironment(GenesisBenchmarkDiagnostics):
             raise ValueError("R4 contact fixture requires soft_contact capability")
         if self.manual_viewer_controls and not self.show_viewer:
             raise ValueError("manual viewer controls require show_viewer=True")
+        if not isinstance(self.execution_profile, GenesisExecutionProfile):
+            raise ValueError("Genesis execution profile must be explicit")
         self._viewer_update_scheduler = ManualViewerUpdateScheduler(
             time_step_s=self.time_step_s,
             refresh_rate_hz=MANUAL_VIEWER_REFRESH_RATE_HZ,
             enabled=self.manual_viewer_controls,
+        )
+        self._safety_sample_scheduler = ElasticSafetySampleScheduler(
+            time_step_s=self.time_step_s,
+            sample_rate_hz=self.execution_profile.elastic_safety_rate_hz,
         )
         self.clock = GenesisSimulationClock(self.time_step_s)
         if self.prebuilt_assembly is not None:
@@ -352,6 +366,7 @@ class GenesisEnvironment(GenesisBenchmarkDiagnostics):
         self._faults.clear()
         self._elastic_faults_seen.clear()
         self._elastic_fault_counts.clear()
+        self._safety_sample_scheduler.reset()
         self._mechanisms.reset(
             cleaning_pose=(
                 self.brush_capability_mode is BrushCapabilityMode.SOFT_CONTACT
@@ -641,53 +656,11 @@ class GenesisEnvironment(GenesisBenchmarkDiagnostics):
             simulation_time_s=self.clock.now_s,
         )
 
-    def _step_once(self, *, update_visualizer: bool | None = None) -> None:
-        self._observation_cache = None
-        self._mechanism_observation_cache = None
-        self._mechanisms.prepare_step()
-        should_update_viewer = self._viewer_update_scheduler.resolve(update_visualizer)
-        if should_update_viewer:
-            self._scene.step(refresh_visualizer=not self.manual_viewer_controls)
-        else:
-            self._scene.step(
-                update_visualizer=False,
-                refresh_visualizer=False,
-            )
-        self.clock.advanced()
-        self._sequence_id += 1
-        mechanism_observation = self._mechanisms.observe_state(
-            simulation_time_s=self.clock.now_s
-        )
-        self._mechanism_observation_cache = mechanism_observation
-        self._reconcile_elastic_mast(mechanism_observation.elastic_mast)
-
-    def _mechanism_observation(self) -> "GenesisMechanismObservation":
-        if self._mechanism_observation_cache is None:
-            self._mechanism_observation_cache = self._mechanisms.observe_state(
-                simulation_time_s=self.clock.now_s
-            )
-        return self._mechanism_observation_cache
-
-    def _settle_reset_fixture(self) -> None:
-        """Settle the allowed reset fixture before episode time starts."""
-        settle_time_s = self._mechanisms.articulation_parameters.settle_time_s
-        if self.prebuilt_assembly is not None:
-            settle_time_s = max(
-                settle_time_s,
-                self.prebuilt_assembly.reset_settle_time_s,
-            )
-        settle_steps = round(settle_time_s / self.time_step_s)
-        for _ in range(settle_steps):
-            self._mechanisms.prepare_step()
-            self._scene.step()
-            mechanism_observation = self._mechanisms.observe_state(
-                simulation_time_s=self.clock.now_s
-            )
-            self._mechanism_observation_cache = mechanism_observation
-            self._reconcile_elastic_mast(mechanism_observation.elastic_mast)
-
     def _reconcile_elastic_mast(
-        self, observation: RuntimeElasticMastObservation
+        self,
+        observation: RuntimeElasticMastObservation,
+        *,
+        sample_period_s: float | None = None,
     ) -> None:
         mapping = {
             ElasticMastFaultCode.EXCESSIVE_DEFLECTION: (
@@ -706,7 +679,8 @@ class GenesisEnvironment(GenesisBenchmarkDiagnostics):
                 self._elastic_fault_counts.get(fault, 0) + 1 if fault in active else 0
             )
         confirmation_steps = ceil(
-            self._mechanisms.elastic_fault_confirmation_s / self.time_step_s
+            self._mechanisms.elastic_fault_confirmation_s
+            / (sample_period_s or self.time_step_s)
         )
         confirmed = {
             fault

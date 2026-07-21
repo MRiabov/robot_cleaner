@@ -1315,6 +1315,23 @@ appearance may share one kinematic render entity. Every member retains its
 semantic ID and a stable triangle-range runtime locator, and collision roles,
 dynamic entities, and imported meshes with embedded materials remain separate.
 
+Genesis execution profiles also separate required solver/controller work from
+the simulator-only elastic-mast oracle. The default `development` profile keeps
+physics and controller target preparation at 100 Hz but transfers and reduces
+exact elastic state at 10 Hz, bounding a new diagnostic condition to 0.1
+simulated seconds. Reset settlement remains full-rate. Accepted runtime,
+qualification, and elastic-evidence entrypoints must select the explicit
+`production` profile, which samples on every physics tick. Neither profile
+makes application safety depend on exact Genesis state; this channel remains a
+simulation diagnostic and qualification monitor.
+
+Per-stage timers are disabled during ordinary stepping. An explicit benchmark
+interval may collect mechanism preparation, viewer scheduling, Genesis step,
+bookkeeping, safety scheduling, mechanism-state transfer, and elastic
+reconciliation distributions. Reports separate aggregate Genesis-step time
+from all non-Genesis loop work and record broad observation cost outside the
+measured interval.
+
 ### 7.1 Milestone 3 CI Strategy
 
 Tests are divided by expensive runtime boundary:

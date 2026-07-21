@@ -21,7 +21,17 @@ from robot_cleaner.simulation.genesis.environment.final_runtime import (
     M8_FINAL_RUNTIME_REVISION,
     load_m8_final_runtime_scene,
 )
+from robot_cleaner.simulation.genesis.runtime.benchmarking import (
+    GENESIS_STEP_STAGE,
+    GENESIS_STEP_WITH_VISUALIZER_STAGE,
+    SAFETY_RECONCILIATION_STAGE,
+    SAFETY_STATE_TRANSFER_STAGE,
+    GenesisStepProfile,
+)
 from robot_cleaner.simulation.genesis.runtime.lifecycle import release_genesis_runtime
+from robot_cleaner.simulation.genesis.runtime.safety_schedule import (
+    GenesisExecutionProfile,
+)
 from robot_cleaner.simulation.genesis.runtime.viewer_controls import (
     MANUAL_VIEWER_RESOLUTION,
 )
@@ -32,8 +42,9 @@ from scripts.qualification.final_scene_assets import (
 from scripts.robot.control_final_scene import _settle_stationary_reset
 
 MIB_IN_KIB = 1024.0
-SCHEMA_REVISION = "m9-integrated-viewer-benchmark-v2"
+SCHEMA_REVISION = "m9-integrated-viewer-benchmark-v3"
 VISUALIZER_MODES = ("enabled", "disabled", "scheduled")
+LOOP_MODES = ("full-runtime", "bare-scene")
 
 
 class FinalSceneBenchmarkResult(BaseModel):
@@ -49,6 +60,9 @@ class FinalSceneBenchmarkResult(BaseModel):
     profile_id: str
     frontage_grade_deg: float | None
     visualizer_updates: str
+    loop_mode: str
+    execution_profile: GenesisExecutionProfile
+    elastic_safety_rate_hz: int
     opengl_platform: str | None
     viewer_resolution: tuple[int, int]
     time_step_s: float
@@ -64,6 +78,15 @@ class FinalSceneBenchmarkResult(BaseModel):
     simulation_to_wall_ratio: float
     median_step_duration_s: float
     p95_step_duration_s: float
+    stage_timings: dict[str, "StageTimingResult"]
+    genesis_step_duration_s: float
+    non_genesis_step_duration_s: float
+    non_genesis_step_fraction: float
+    safety_sample_count: int
+    safety_overhead_duration_s: float
+    safety_overhead_fraction: float
+    profiler_unattributed_duration_s: float
+    final_observation_duration_s: float | None
     viewer_frame_count: int
     viewer_frames_per_s: float
     idle_viewer_frame_count: int
@@ -75,7 +98,20 @@ class FinalSceneBenchmarkResult(BaseModel):
     kinematic_semantic_count: int
     rigid_entity_count: int
     kinematic_entity_count: int
-    final_sequence_id: int
+    final_sequence_id: int | None
+
+
+class StageTimingResult(BaseModel):
+    """Distribution and total for one instrumented hot-loop stage."""
+
+    model_config = ConfigDict(frozen=True)
+
+    sample_count: int
+    total_duration_s: float
+    mean_duration_s: float
+    median_duration_s: float
+    p95_duration_s: float
+    measured_fraction: float
 
 
 class _FrameCounter(ViewerPlugin):
@@ -109,6 +145,11 @@ def main() -> None:
         raise ValueError("seed must be non-negative")
     if arguments.steps <= 0 or arguments.warmup_steps <= 0:
         raise ValueError("benchmark and warm-up step counts must be positive")
+    if (
+        arguments.loop_mode == "bare-scene"
+        and arguments.visualizer_updates != "disabled"
+    ):
+        raise ValueError("bare scene benchmark requires disabled visualizer updates")
 
     assets = materialize_m8_final_scene_assets(arguments)
     build_started = perf_counter()
@@ -121,6 +162,7 @@ def main() -> None:
         o7_asset_root=assets.o7_asset_root,
         o8_asset_root=assets.o8_asset_root,
         show_viewer=True,
+        execution_profile=GenesisExecutionProfile(arguments.execution_profile),
     )
     scene_build_duration_s = perf_counter() - build_started
     environment = loaded.environment
@@ -143,30 +185,71 @@ def main() -> None:
         }[arguments.visualizer_updates]
 
         warmup_started = perf_counter()
-        environment.step_for_benchmark(
-            arguments.warmup_steps,
-            update_visualizer=update_visualizer,
-        )
+        if arguments.loop_mode == "bare-scene":
+            environment.step_scene_only_for_benchmark(arguments.warmup_steps)
+        else:
+            environment.step_for_benchmark(
+                arguments.warmup_steps,
+                update_visualizer=update_visualizer,
+            )
         warmup_duration_s = perf_counter() - warmup_started
 
         step_samples_s: list[float] = []
         frame_counter.begin()
         measured_started = perf_counter()
-        for _ in range(arguments.steps):
-            step_started_ns = perf_counter_ns()
-            environment.step_for_benchmark(
-                update_visualizer=update_visualizer,
+        if arguments.loop_mode == "full-runtime":
+            environment.begin_step_profiling()
+            try:
+                for _ in range(arguments.steps):
+                    step_started_ns = perf_counter_ns()
+                    environment.step_for_benchmark(
+                        update_visualizer=update_visualizer,
+                    )
+                    step_samples_s.append((perf_counter_ns() - step_started_ns) / 1e9)
+            finally:
+                step_profile = environment.finish_step_profiling()
+        else:
+            for _ in range(arguments.steps):
+                step_started_ns = perf_counter_ns()
+                environment.step_scene_only_for_benchmark()
+                step_samples_s.append((perf_counter_ns() - step_started_ns) / 1e9)
+            step_profile = GenesisStepProfile(
+                stage_samples_s={GENESIS_STEP_STAGE: tuple(step_samples_s)},
+                step_count=arguments.steps,
+                safety_sample_count=0,
+                viewer_update_count=0,
             )
-            step_samples_s.append((perf_counter_ns() - step_started_ns) / 1e9)
         measured_duration_s = perf_counter() - measured_started
         frame_timestamps_s = frame_counter.finish()
-        final_observation = environment.observe()
+        if arguments.loop_mode == "full-runtime":
+            observation_started = perf_counter()
+            final_observation = environment.observe()
+            final_observation_duration_s = perf_counter() - observation_started
+            final_sequence_id = final_observation.sequence_id
+        else:
+            final_observation_duration_s = None
+            final_sequence_id = None
 
         frame_intervals_s = tuple(
             later - earlier
             for earlier, later in zip(frame_timestamps_s, frame_timestamps_s[1:])
         )
         simulated_duration_s = arguments.steps * environment.time_step_s
+        stage_timings = _stage_timing_results(step_profile, measured_duration_s)
+        genesis_step_duration_s = sum(
+            stage_timings[stage].total_duration_s
+            for stage in (GENESIS_STEP_STAGE, GENESIS_STEP_WITH_VISUALIZER_STAGE)
+            if stage in stage_timings
+        )
+        safety_overhead_duration_s = sum(
+            stage_timings[stage].total_duration_s
+            for stage in (SAFETY_STATE_TRANSFER_STAGE, SAFETY_RECONCILIATION_STAGE)
+            if stage in stage_timings
+        )
+        accounted_duration_s = sum(
+            timing.total_duration_s for timing in stage_timings.values()
+        )
+        non_genesis_step_duration_s = accounted_duration_s - genesis_step_duration_s
         result = FinalSceneBenchmarkResult(
             genesis_version=genesis_version,
             runner_identity=_runner_identity(),
@@ -174,6 +257,12 @@ def main() -> None:
             profile_id=arguments.profile,
             frontage_grade_deg=arguments.frontage_grade_deg,
             visualizer_updates=arguments.visualizer_updates,
+            loop_mode=arguments.loop_mode,
+            execution_profile=environment.execution_profile,
+            elastic_safety_rate_hz=(
+                environment.execution_profile.elastic_safety_rate_hz
+                or round(1.0 / environment.time_step_s)
+            ),
             opengl_platform=os.environ.get("PYOPENGL_PLATFORM"),
             viewer_resolution=MANUAL_VIEWER_RESOLUTION,
             time_step_s=environment.time_step_s,
@@ -193,6 +282,19 @@ def main() -> None:
             ),
             median_step_duration_s=median(step_samples_s),
             p95_step_duration_s=_percentile(step_samples_s, 0.95),
+            stage_timings=stage_timings,
+            genesis_step_duration_s=genesis_step_duration_s,
+            non_genesis_step_duration_s=non_genesis_step_duration_s,
+            non_genesis_step_fraction=(
+                non_genesis_step_duration_s / measured_duration_s
+            ),
+            safety_sample_count=step_profile.safety_sample_count,
+            safety_overhead_duration_s=safety_overhead_duration_s,
+            safety_overhead_fraction=(safety_overhead_duration_s / measured_duration_s),
+            profiler_unattributed_duration_s=max(
+                0.0, measured_duration_s - accounted_duration_s
+            ),
+            final_observation_duration_s=final_observation_duration_s,
             viewer_frame_count=len(frame_timestamps_s),
             viewer_frames_per_s=(
                 len(frame_timestamps_s) / measured_duration_s
@@ -214,7 +316,7 @@ def main() -> None:
             kinematic_semantic_count=loaded.kinematic_semantic_count,
             rigid_entity_count=loaded.rigid_entity_count,
             kinematic_entity_count=loaded.kinematic_entity_count,
-            final_sequence_id=final_observation.sequence_id,
+            final_sequence_id=final_sequence_id,
         )
         arguments.output_dir.mkdir(parents=True, exist_ok=True)
         output_path = (
@@ -229,7 +331,10 @@ def main() -> None:
             f"sim/wall={result.simulation_to_wall_ratio:.3f}; "
             f"viewer={result.viewer_frames_per_s:.1f} FPS; "
             f"step p50/p95={result.median_step_duration_s:.4f}/"
-            f"{result.p95_step_duration_s:.4f} s"
+            f"{result.p95_step_duration_s:.4f} s; "
+            f"non-Genesis={result.non_genesis_step_fraction:.1%}; "
+            f"safety={result.safety_overhead_fraction:.1%} "
+            f"({result.safety_sample_count} samples)"
         )
     finally:
         environment.close()
@@ -246,6 +351,12 @@ def _parser() -> ArgumentParser:
         "--visualizer-updates",
         choices=VISUALIZER_MODES,
         required=True,
+    )
+    parser.add_argument("--loop-mode", choices=LOOP_MODES, default="full-runtime")
+    parser.add_argument(
+        "--execution-profile",
+        choices=tuple(profile.value for profile in GenesisExecutionProfile),
+        default=GenesisExecutionProfile.DEVELOPMENT.value,
     )
     parser.add_argument("--warmup-steps", type=int, default=30)
     parser.add_argument("--steps", type=int, default=100)
@@ -265,6 +376,23 @@ def _percentile(values: tuple[float, ...] | list[float], fraction: float) -> flo
     ordered = sorted(values)
     index = max(0, ceil(fraction * len(ordered)) - 1)
     return ordered[index]
+
+
+def _stage_timing_results(
+    profile: GenesisStepProfile, measured_duration_s: float
+) -> dict[str, StageTimingResult]:
+    return {
+        stage: StageTimingResult(
+            sample_count=len(samples),
+            total_duration_s=sum(samples),
+            mean_duration_s=sum(samples) / len(samples),
+            median_duration_s=median(samples),
+            p95_duration_s=_percentile(samples, 0.95),
+            measured_fraction=sum(samples) / measured_duration_s,
+        )
+        for stage, samples in sorted(profile.stage_samples_s.items())
+        if samples
+    }
 
 
 def _runner_identity() -> str:

@@ -46,6 +46,9 @@ from robot_cleaner.simulation.genesis.runtime.adapter import (
     release_genesis_review_runtime,
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
+from robot_cleaner.simulation.genesis.runtime.safety_schedule import (
+    GenesisExecutionProfile,
+)
 from robot_cleaner.simulation.genesis.runtime.viewer_controls import (
     set_manual_viewer_visible,
 )
@@ -107,6 +110,7 @@ def load_m8_final_runtime_scene(
     o8_asset_root: Path,
     show_viewer: bool,
     defer_viewer_presentation: bool = False,
+    execution_profile: GenesisExecutionProfile = GenesisExecutionProfile.DEVELOPMENT,
 ) -> M8FinalRuntimeScene:
     """Build the dressed O1--O9 scene with physical terrain, colliders and robot."""
     if defer_viewer_presentation and not show_viewer:
@@ -213,6 +217,7 @@ def load_m8_final_runtime_scene(
         rigid_entity_count, kinematic_entity_count = _runtime_entity_counts(typed_scene)
         environment = GenesisEnvironment(
             seed=seed,
+            execution_profile=execution_profile,
             time_step_s=RESIDENTIAL_TIME_STEP_S,
             solver_substeps=RESIDENTIAL_SOLVER_SUBSTEPS,
             show_viewer=show_viewer,
