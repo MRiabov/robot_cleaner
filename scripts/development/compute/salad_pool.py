@@ -341,13 +341,23 @@ class PoolController:
         group = self._group(slot, role)
         prefix = f"salad-{slot}-{role}-"
         runners = self._role(slot, role)
+        instances = (
+            tuple(self.salad.instances(self.s.group(slot, role))) if group else ()
+        )
         return bool(
             group
-            and group.replicas == group.ready_replicas == 2
+            and group.replicas == 2
+            and len(instances) == 2
+            and all(
+                instance.ready
+                and instance.state == "running"
+                and instance.version == group.version
+                for instance in instances
+            )
             and len(runners) == 2
             and all(r.status == "online" and not r.busy for r in runners)
             and {r.name.removeprefix(prefix) for r in runners}
-            == self._instances(slot, role)
+            == {instance.instance_id for instance in instances}
         )
 
     def _runners(self, slot: str) -> tuple[object, ...]:

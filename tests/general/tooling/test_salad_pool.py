@@ -293,6 +293,22 @@ def test_prepare_starts_existing_compatible_group_exactly_once(tmp_path: Path) -
     assert salad.events.count(("start", configured.group("a", "core"))) == 1
 
 
+def test_prepare_uses_instance_readiness_when_group_summary_omits_it(
+    tmp_path: Path,
+) -> None:
+    pool, salad, github, configured = controller(tmp_path)
+    name = configured.group("a", "core")
+    salad.groups[name] = SaladContainerGroup(
+        name, "running", 2, 0, False, 1, configured.worker_image
+    )
+    github.runners = [runner("a", "core", 0), runner("a", "core", 1)]
+
+    prepared = pool.prepare(configured.worker_image, timeout_seconds=0)
+
+    assert prepared.slot == "a"
+    assert prepared.rollout is True
+
+
 def test_prepare_never_mutates_busy_candidate(tmp_path: Path) -> None:
     pool, salad, github, configured = controller(tmp_path)
     RouteStore(configured.state_path).activate(0, "a", "old")
