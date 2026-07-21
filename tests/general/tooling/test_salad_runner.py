@@ -52,14 +52,13 @@ def configure_environment(monkeypatch: pytest.MonkeyPatch) -> None:
         "SALAD_RUNNER_SLOT": "a",
         "SALAD_RUNNER_ROLE": "core",
         "SALAD_INSTANCE_ID": "instance-123",
-        "SALAD_RUNNER_BROKER_URL": "https://broker.example.test",
-        "SALAD_RUNNER_BOOTSTRAP_TOKEN": "narrow-bootstrap",
+        "GITHUB_RUNNER_ADMIN_TOKEN": "repo-admin",
     }
     for key, value in values.items():
         monkeypatch.setenv(key, value)
 
 
-def test_runner_registers_once_without_ephemeral_or_admin_credentials(
+def test_runner_consumes_admin_pat_before_starting_job_process(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     configure_environment(monkeypatch)
@@ -99,25 +98,24 @@ def test_runner_registers_once_without_ephemeral_or_admin_credentials(
     assert supervisor.run() == 0
 
     assert len(requests) == 1
-    assert requests[0].get_header("Authorization") == "Bearer narrow-bootstrap"
-    assert json.loads(requests[0].data or b"{}") == {
-        "repository": "owner/repository",
-        "slot": "a",
-        "role": "core",
-    }
+    assert requests[0].full_url.endswith(
+        "/repos/owner/repository/actions/runners/registration-token"
+    )
+    assert requests[0].get_header("Authorization") == "Bearer repo-admin"
+    assert json.loads(requests[0].data or b"{}") == {}
     config = commands[0]
     assert "--disableupdate" in config
     assert "--ephemeral" not in config
     assert "short-registration" in config
-    assert "SALAD_RUNNER_BOOTSTRAP_TOKEN" not in salad_runner.os.environ
+    assert "GITHUB_RUNNER_ADMIN_TOKEN" not in salad_runner.os.environ
     environment = process_options["env"]
     assert isinstance(environment, dict)
-    assert "SALAD_RUNNER_BOOTSTRAP_TOKEN" not in environment
+    assert "GITHUB_RUNNER_ADMIN_TOKEN" not in environment
     assert environment["ACTIONS_RUNNER_HOOK_JOB_STARTED"].endswith("bounded-clean")
     assert environment["ACTIONS_RUNNER_HOOK_JOB_COMPLETED"].endswith("bounded-clean")
 
 
-def test_existing_registration_runs_when_broker_is_unavailable(
+def test_existing_registration_runs_without_calling_github(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     configure_environment(monkeypatch)
@@ -129,7 +127,7 @@ def test_existing_registration_runs_when_broker_is_unavailable(
     monkeypatch.setattr(
         salad_runner,
         "urlopen",
-        lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("broker called")),
+        lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("GitHub called")),
     )
     process = Process([0])
     monkeypatch.setattr(
@@ -162,17 +160,17 @@ def test_cleanup_failure_quarantines_and_terminates_runner(
     assert process.terminated is True
 
 
-def test_runner_rejects_missing_bootstrap_authority(
+def test_runner_rejects_missing_admin_authority(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     configure_environment(monkeypatch)
-    monkeypatch.delenv("SALAD_RUNNER_BOOTSTRAP_TOKEN")
+    monkeypatch.delenv("GITHUB_RUNNER_ADMIN_TOKEN")
 
     with pytest.raises(RuntimeError, match="CONFIGURATION_INVALID"):
         salad_runner.Supervisor()
 
 
-def test_replacement_registers_after_broker_recovers(
+def test_replacement_registers_after_github_recovers(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     configure_environment(monkeypatch)

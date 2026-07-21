@@ -6,12 +6,13 @@ steps:
       - -ceu
       - |
         printf '%s' "$$GHCR_TOKEN" | docker login ghcr.io -u MRiabov --password-stdin
-        repository="$${_IMAGE%:*}"
+        image='${_IMAGE}'
+        repository="$${image%:*}"
         cache="$${repository}:runner-build-cache"
         docker pull "$$cache" || true
         docker build --cache-from "$$cache" -f deploy/ci-salad-runner/Dockerfile \
-          -t "$${_IMAGE}" -t "$$cache" .
-        docker push "$${_IMAGE}" | tee /workspace/push.log
+          -t "$$image" -t "$$cache" .
+        docker push "$$image" | tee /workspace/push.log
         digest=$$(sed -n 's/^.*digest: \(sha256:[0-9a-f]\{64\}\).*$/\1/p' /workspace/push.log | tail -1)
         test -n "$$digest"
         printf '%s@%s\n' "$$repository" "$$digest" > /workspace/runner-coordinate.txt

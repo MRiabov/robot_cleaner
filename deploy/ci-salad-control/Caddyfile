@@ -1,6 +1,0 @@
-{$SALAD_BROKER_HOST} {
-  reverse_proxy 127.0.0.1:8081
-  request_body {
-    max_size 16KB
-  }
-}

@@ -1,14 +1,9 @@
-name: Salad idle reconciler
-
-on: workflow_dispatch
-
-permissions:
-  contents: read
-
-concurrency:
-  group: salad-idle-reconciler
-  cancel-in-progress: true
-
+name: Salad runner pool reconciler
+on:
+  schedule: [{cron: "*/5 * * * *"}]
+  workflow_dispatch:
+permissions: {contents: read, actions: read}
+concurrency: {group: salad-runner-pool-lifecycle, cancel-in-progress: false}
 jobs:
   reconcile:
     runs-on: [self-hosted, Linux, X64, robot-ci-control]
@@ -17,45 +12,24 @@ jobs:
     env:
       UV_NO_SYNC: "1"
       PYTHONPATH: src:.
-      SALAD_ORGANIZATION: ${{ vars.SALAD_ORGANIZATION }}
-      SALAD_PROJECT: ${{ vars.SALAD_PROJECT }}
-      SALAD_WORKER_IMAGE: ${{ vars.SALAD_WORKER_IMAGE }}
-      SALAD_CREDENTIAL_PATH: /tmp/robot-cleaner-${{ github.run_id }}-salad-api-key
-      SALAD_STATE_PATH: /tmp/robot-cleaner-${{ github.run_id }}-salad-state.json
-      CLOUDFLARE_S3_API_ENDPOINT: ${{ secrets.CLOUDFLARE_S3_API_ENDPOINT }}
-      CLOUDFLARE_R2_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID }}
-      CLOUDFLARE_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_SECRET_ACCESS_KEY }}
-
+      SALAD_POOL_ORGANIZATION: ${{ vars.SALAD_ORGANIZATION }}
+      SALAD_POOL_PROJECT: ${{ vars.SALAD_PROJECT }}
+      SALAD_POOL_SALAD_CREDENTIAL_PATH: /tmp/salad-pool-${{ github.run_id }}-api
+      SALAD_POOL_GITHUB_CREDENTIAL_PATH: /tmp/salad-pool-${{ github.run_id }}-admin
+      SALAD_POOL_STATE_PATH: /home/github-runner/.local/state/robot-ci/salad-pool.sqlite3
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-
       - uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
-        with:
-          version: "0.11.29"
-          enable-cache: true
-          cache-dependency-glob: uv.lock
-
+        with: {version: "0.11.29"}
       - run: uv sync --locked --only-group developer-compute --no-install-project
-
-      - name: Materialize API credential
-        env:
+      - env:
           SALAD_API_KEY: ${{ secrets.SALAD_API_KEY }}
+          GITHUB_ADMIN: ${{ secrets.SALAD_GITHUB_RUNNER_ADMIN_TOKEN }}
         run: |
           umask 077
-          printf '%s' "$SALAD_API_KEY" > "$SALAD_CREDENTIAL_PATH"
-
-      - name: Restore monthly accounting ledger
-        run: uv run --no-sync python -m scripts.development.compute.salad_state pull
-
-      - name: Stop only after 25 observed idle minutes
-        run: uv run --no-sync python -m scripts.development.compute.salad_session reconcile
-
-      - name: Persist monthly accounting ledger
-        if: always()
-        run: |
-          if [[ -f "$SALAD_STATE_PATH" ]]; then
-            uv run --no-sync python -m scripts.development.compute.salad_state push
-          fi
-
+          mkdir -p "$(dirname "$SALAD_POOL_STATE_PATH")"
+          printf '%s' "$SALAD_API_KEY" > "$SALAD_POOL_SALAD_CREDENTIAL_PATH"
+          printf '%s' "$GITHUB_ADMIN" > "$SALAD_POOL_GITHUB_CREDENTIAL_PATH"
+      - run: uv run --no-sync python -m scripts.development.compute.salad_pool reconcile
       - if: always()
-        run: rm -f "$SALAD_CREDENTIAL_PATH"
+        run: rm -f /tmp/salad-pool-${{ github.run_id }}-*

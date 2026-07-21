@@ -2,19 +2,16 @@
 
 from __future__ import annotations
 
-import hmac
+import argparse
 import json
 import os
 import sqlite3
-import threading
 import time
 from dataclasses import asdict, dataclass, fields
-from http import HTTPStatus
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import Sequence
 
 from scripts.development.compute.github_api import GitHubClient
-from scripts.development.compute.github_app import GitHubAppTokenProvider
 from scripts.development.compute.salad_api import SaladApiError, SaladClient
 
 SLOTS, ROLES = "ab", ("core", "burst")
@@ -24,45 +21,29 @@ SLOTS, ROLES = "ab", ("core", "burst")
 class PoolSettings:
     organization: str
     project: str
-    github_app_id: int
-    github_installation_id: int
     worker_image: str = ""
     repository: str = "MRiabov/robot_cleaner"
-    broker_url: str = "https://salad-runner-broker.invalid"
     registry_username: str | None = None
     salad_credential_path: Path = Path("/run/credentials/salad-pool/api-key")
     registry_credential_path: Path | None = None
-    bootstrap_credential_path: Path = Path(
-        "/run/credentials/salad-pool/bootstrap-token"
+    github_credential_path: Path = Path(
+        "/run/credentials/salad-pool/github-admin-token"
     )
-    control_credential_path: Path = Path("/run/credentials/salad-pool/control-token")
-    github_private_key_path: Path = Path("/run/credentials/salad-pool/github-app.pem")
     state_path: Path = Path("/var/lib/robot-ci/salad-pool.sqlite3")
     api_url: str = "https://api.salad.com/api/public"
-    bind: str = "127.0.0.1"
-    port: int = 8082
 
     def __post_init__(self) -> None:
-        if self.repository.count("/") != 1 or not self.broker_url.startswith(
-            "https://"
-        ):
+        if self.repository.count("/") != 1:
             raise ValueError("SALAD_POOL_CONFIGURATION_INVALID")
 
     @classmethod
     def environment(cls) -> PoolSettings:
         values: dict[str, object] = {}
         paths = {field.name for field in fields(cls) if "path" in field.name}
-        integers = {"github_app_id", "github_installation_id", "port"}
         for field in fields(cls):
             raw = os.getenv(f"SALAD_POOL_{field.name.upper()}")
             if raw is not None:
-                values[field.name] = (
-                    Path(raw)
-                    if field.name in paths
-                    else int(raw)
-                    if field.name in integers
-                    else raw
-                )
+                values[field.name] = Path(raw) if field.name in paths else raw
         return cls(**values)  # type: ignore[arg-type]
 
     def group(self, slot: str, role: str) -> str:
@@ -381,11 +362,11 @@ class PoolController:
             raise
 
     def _container(self, slot: str, role: str, image: str) -> dict[str, object]:
-        bootstrap, registry = (
-            _secret(self.s.bootstrap_credential_path),
+        github, registry = (
+            _secret(self.s.github_credential_path),
             _secret(self.s.registry_credential_path),
         )
-        if not bootstrap or (
+        if not github or (
             image.startswith("ghcr.io/")
             and (not registry or not self.s.registry_username)
         ):
@@ -397,10 +378,9 @@ class PoolController:
             "resources": {"cpu": 8, "memory": 16384, "storage_amount": 25 * 1024**3},
             "environment_variables": {
                 "GITHUB_REPOSITORY": self.s.repository,
+                "GITHUB_RUNNER_ADMIN_TOKEN": github,
                 "SALAD_RUNNER_SLOT": slot,
                 "SALAD_RUNNER_ROLE": role,
-                "SALAD_RUNNER_BROKER_URL": self.s.broker_url,
-                "SALAD_RUNNER_BOOTSTRAP_TOKEN": bootstrap,
             },
         }
         if image.startswith("ghcr.io/"):
@@ -432,12 +412,10 @@ class PoolController:
 
 def runtime() -> tuple[PoolController, PoolSettings]:
     settings = PoolSettings.environment()
-    auth = GitHubAppTokenProvider(
-        app_id=settings.github_app_id,
-        installation_id=settings.github_installation_id,
-        private_key_path=settings.github_private_key_path,
+    github = GitHubClient(
+        repository=settings.repository,
+        token_path=settings.github_credential_path,
     )
-    github = GitHubClient(repository=settings.repository, token_provider=auth)
     salad = SaladClient(
         organization=settings.organization,
         project=settings.project,
@@ -449,110 +427,30 @@ def runtime() -> tuple[PoolController, PoolSettings]:
     ), settings
 
 
-def serve(controller: PoolController, settings: PoolSettings) -> None:
-    control, lock = _secret(settings.control_credential_path), threading.Lock()
-    if not control:
-        raise RuntimeError("SALAD_POOL_CONTROL_CREDENTIAL_MISSING")
-
-    def reconcile() -> None:
-        failures = 0
-        while True:
-            try:
-                with lock:
-                    controller.reconcile()
-                failures = 0
-                delay = 25
-            except Exception as error:
-                failures += 1
-                print(
-                    json.dumps(
-                        {
-                            "event": "salad_pool_reconcile_failed",
-                            "error": type(error).__name__,
-                        }
-                    ),
-                    flush=True,
-                )
-                delay = 300
-                if failures == 3:
-                    title = "Salad runner pool needs attention"
-                    body = f"The fail-closed reconciler failed repeatedly: `{type(error).__name__}`. Registered workers were left untouched."
-                    issues = [
-                        item
-                        for item in controller.github.open_issues("")
-                        if item.get("title") == title
-                    ]
-                    if issues:
-                        controller.github.update_issue(
-                            int(issues[0]["number"]), body=body
-                        )
-                    else:
-                        controller.github.create_issue(
-                            title=title, body=body, labels=(), assignees=()
-                        )
-            time.sleep(delay)
-
-    class Handler(BaseHTTPRequestHandler):
-        def do_GET(self) -> None:  # noqa: N802
-            self._run()
-
-        def do_POST(self) -> None:  # noqa: N802
-            self._run()
-
-        def _run(self) -> None:
-            if not hmac.compare_digest(
-                self.headers.get("Authorization", "").removeprefix("Bearer "), control
-            ):
-                return self._reply(HTTPStatus.UNAUTHORIZED, {"error": "rejected"})
-            try:
-                length = int(self.headers.get("Content-Length", "0"))
-                if length > 16384:
-                    raise ValueError
-                data = json.loads(self.rfile.read(length)) if length else {}
-                actions = {
-                    ("GET", "/v1/route"): lambda: controller.route(),
-                    ("POST", "/v1/prepare"): lambda: controller.prepare(
-                        str(data["image"])
-                    ),
-                    ("POST", "/v1/activate"): lambda: controller.activate(
-                        int(data["generation"]), str(data["slot"]), str(data["image"])
-                    ),
-                    ("POST", "/v1/reconcile"): lambda: controller.reconcile(),
-                }
-                action = actions.get((self.command, self.path))
-                if action is None:
-                    return self._reply(HTTPStatus.NOT_FOUND, {"error": "not-found"})
-                with lock:
-                    result = action()
-            except (KeyError, TypeError, ValueError):
-                return self._reply(HTTPStatus.BAD_REQUEST, {"error": "invalid"})
-            except Exception as error:
-                print(
-                    json.dumps(
-                        {
-                            "event": "salad_pool_request_failed",
-                            "error": type(error).__name__,
-                        }
-                    ),
-                    flush=True,
-                )
-                return self._reply(
-                    HTTPStatus.SERVICE_UNAVAILABLE, {"error": "unavailable"}
-                )
-            self._reply(HTTPStatus.OK, asdict(result))
-
-        def _reply(self, status: HTTPStatus, value: dict[str, object]) -> None:
-            body = json.dumps(value, separators=(",", ":")).encode()
-            self.send_response(status)
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
-
-        def log_message(self, *_: object) -> None:
-            return
-
-    threading.Thread(target=reconcile, daemon=True).start()
-    ThreadingHTTPServer((settings.bind, settings.port), Handler).serve_forever()
+def command(argv: Sequence[str] | None = None) -> None:
+    parser = argparse.ArgumentParser()
+    actions = parser.add_subparsers(dest="action", required=True)
+    actions.add_parser("route")
+    prepare = actions.add_parser("prepare")
+    prepare.add_argument("--image", required=True)
+    activate = actions.add_parser("activate")
+    activate.add_argument("--generation", required=True, type=int)
+    activate.add_argument("--slot", required=True)
+    activate.add_argument("--image", required=True)
+    actions.add_parser("reconcile")
+    arguments = parser.parse_args(argv)
+    controller, _ = runtime()
+    if arguments.action == "route":
+        result = controller.route()
+    elif arguments.action == "prepare":
+        result = controller.prepare(arguments.image)
+    elif arguments.action == "activate":
+        result = controller.activate(
+            arguments.generation, arguments.slot, arguments.image
+        )
+    else:
+        result = controller.reconcile()
+    print(json.dumps(asdict(result), separators=(",", ":")))
 
 
 def _epoch(value: object = None) -> float:
@@ -580,4 +478,4 @@ def _other(slot: str) -> str:
 
 
 if __name__ == "__main__":
-    serve(*runtime())
+    command()

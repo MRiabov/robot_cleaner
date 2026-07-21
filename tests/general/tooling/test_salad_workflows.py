@@ -63,7 +63,8 @@ def test_authoritative_ci_pins_every_compute_job_to_one_salad_slot() -> None:
     assert "SALAD_GITHUB_SOURCE_TOKEN" not in text
     assert "salad-ci-general-shard" in text
     assert "salad-ci-genesis-full" in text
-    assert "/v1/prepare" in text and "/v1/activate" in text
+    assert "salad_pool prepare" in text and "salad_pool activate" in text
+    assert "SALAD_GITHUB_RUNNER_ADMIN_TOKEN" in text
     assert "inputs-${DIGEST}" in text
     assert "gh run rerun" not in text
     assert "salad-job-v" not in text
@@ -85,26 +86,28 @@ def test_manual_workflow_routes_then_executes_on_the_shared_slot() -> None:
     assert "ubuntu-" not in text
     assert "scripts.development.compute.github_job" in text
     assert "SALAD_GITHUB_SOURCE_TOKEN" not in text
-    assert "/v1/route" in text and "/v1/capability" in text
-    assert "ACTIONS_ID_TOKEN_REQUEST_TOKEN" in text
+    assert "salad_pool route" in text
+    assert "/v1/capability" not in text
+    assert "::add-mask::$URL" in text
     assert "overlay_key" in workflow[True]["workflow_dispatch"]["inputs"]
+    assert "overlay_url" in workflow[True]["workflow_dispatch"]["inputs"]
     assert "artifact_key" in workflow[True]["workflow_dispatch"]["inputs"]
+    assert "artifact_url" in workflow[True]["workflow_dispatch"]["inputs"]
     assert "needs.route.outputs.label" in execute["runs-on"]
-    assert "If-None-Match: *" in text
+    assert "--upload-file" in text
 
 
-def test_legacy_native_queue_reconciler_is_manual_rollback_only() -> None:
+def test_runner_pool_reconciles_every_five_minutes() -> None:
     workflow = _workflow(RECONCILE)
     job = workflow["jobs"]["reconcile"]
     text = RECONCILE.read_text(encoding="utf-8")
 
-    assert workflow[True] == "workflow_dispatch"
+    assert workflow[True]["schedule"] == [{"cron": "*/5 * * * *"}]
     assert job["runs-on"] == OVH_COORDINATOR
     assert job["environment"] == "salad"
-    assert "salad_session reconcile" in text
+    assert "salad_pool reconcile" in text
     assert "SALAD_GHCR_READ_TOKEN" not in text
-    assert "salad_state pull" in text
-    assert "salad_state push" in text
+    assert "SALAD_GITHUB_RUNNER_ADMIN_TOKEN" in text
 
 
 def test_main_health_and_watchdog_run_twice_daily_on_ovh() -> None:
@@ -181,9 +184,7 @@ def test_salad_entrypoints_use_the_nested_development_package() -> None:
     assert "scripts.development.compute.github_job" in MANUAL.read_text(
         encoding="utf-8"
     )
-    assert "scripts.development.compute.salad_pool" in Path(
-        "deploy/ci-salad-control/salad-pool.service"
-    ).read_text(encoding="utf-8")
+    assert "scripts.development.compute.salad_pool" in workflow
     assert "scripts.development.compute.salad_worker_server" in worker
     assert "scripts.developer_compute" not in workflow
     assert "scripts.developer_compute" not in worker

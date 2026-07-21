@@ -23,15 +23,13 @@ class Supervisor:
         self.slot = os.getenv("SALAD_RUNNER_SLOT", "")
         self.role = os.getenv("SALAD_RUNNER_ROLE", "")
         self.instance = os.getenv("SALAD_INSTANCE_ID", "unknown")
-        self.broker = os.getenv("SALAD_RUNNER_BROKER_URL", "").rstrip("/")
-        self.bootstrap = os.environ.pop("SALAD_RUNNER_BOOTSTRAP_TOKEN", "")
+        self.admin = os.environ.pop("GITHUB_RUNNER_ADMIN_TOKEN", "")
         self.process: subprocess.Popen[bytes] | None = None
         if not (
             self.repository.count("/") == 1
             and self.slot in "ab"
             and self.role in {"core", "burst"}
-            and self.broker.startswith("https://")
-            and self.bootstrap
+            and self.admin
         ):
             raise RuntimeError("SALAD_RUNNER_CONFIGURATION_INVALID")
 
@@ -74,12 +72,15 @@ class Supervisor:
 
     def _token(self) -> str:
         request = Request(
-            f"{self.broker}/v1/registration",
-            data=json.dumps(
-                {"repository": self.repository, "slot": self.slot, "role": self.role}
-            ).encode(),
+            f"https://api.github.com/repos/{self.repository}/actions/runners/registration-token",
+            data=b"{}",
             method="POST",
-            headers={"Authorization": f"Bearer {self.bootstrap}"},
+            headers={
+                "Accept": "application/vnd.github+json",
+                "Authorization": f"Bearer {self.admin}",
+                "User-Agent": "robot-cleaner-salad-runner",
+                "X-GitHub-Api-Version": "2022-11-28",
+            },
         )
         try:
             with urlopen(request, timeout=30) as response:
@@ -88,6 +89,7 @@ class Supervisor:
             raise RuntimeError("SALAD_RUNNER_REGISTRATION_UNAVAILABLE") from error
         if not isinstance(token, str) or not token:
             raise RuntimeError("SALAD_RUNNER_REGISTRATION_INVALID")
+        self.admin = ""
         return token
 
     def _configure(self, token: str) -> None:

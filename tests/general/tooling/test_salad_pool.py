@@ -154,21 +154,18 @@ class FakeGitHub:
 
 
 def settings(tmp_path: Path) -> PoolSettings:
-    bootstrap = tmp_path / "bootstrap"
+    admin = tmp_path / "admin"
     registry = tmp_path / "registry"
-    bootstrap.write_text("narrow-bootstrap", encoding="utf-8")
+    admin.write_text("repo-admin", encoding="utf-8")
     registry.write_text("read-package", encoding="utf-8")
     return PoolSettings(
         organization="org",
         project="project",
         worker_image="ghcr.io/example/runner@sha256:" + "a" * 64,
-        github_app_id=1,
-        github_installation_id=2,
-        bootstrap_credential_path=bootstrap,
+        github_credential_path=admin,
         registry_username="robot",
         registry_credential_path=registry,
         state_path=tmp_path / "pool.sqlite3",
-        broker_url="https://broker.example.test",
     )
 
 
@@ -478,12 +475,12 @@ def test_stale_activation_for_different_candidate_is_rejected(tmp_path: Path) ->
         pool.activate(0, "a", "ghcr.io/example/runner@sha256:" + "c" * 64)
 
 
-def test_container_has_only_narrow_bootstrap_authority(tmp_path: Path) -> None:
+def test_container_receives_documented_startup_pat_regression(tmp_path: Path) -> None:
     pool, _, _, configured = controller(tmp_path)
     container = pool._container("a", "core", configured.worker_image)
     environment = container["environment_variables"]
 
     assert isinstance(environment, dict)
-    assert environment["SALAD_RUNNER_BOOTSTRAP_TOKEN"] == "narrow-bootstrap"
+    assert environment["GITHUB_RUNNER_ADMIN_TOKEN"] == "repo-admin"
     assert all("APP" not in key and "R2" not in key for key in environment)
     assert container["image_caching"] is True

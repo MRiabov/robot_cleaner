@@ -1,6 +1,6 @@
 # GitHub-Scheduled Salad Compute Delivery
 
-Status: Implementation; live pilot blocked on GitHub App and OVH deployment
+Status: Emergency PAT cutover pending live pilot
 Owner: Maksym Riabov
 Branch: `feature/github-salad-compute-pool`
 Base: `main`
@@ -16,29 +16,27 @@ images blue/green. The native queue remains disabled rollback until acceptance.
 
 - Four fixed A/B core/burst groups; two warm/on-demand core and two burst.
 - Immutable runner image, bounded cleanup, quarantine, and persistent registration.
-- Repository GitHub App, loopback lifecycle control, and narrow TLS broker.
+- Repository-scoped administration PAT consumed during runner startup.
 - SQLite generation route, six-replica ceiling, 10/25-minute idle policy.
 - Direct canonical CI plus GitHub-dispatched development/render work.
-- Exact-identity dirty overlay and large-artifact capabilities through R2.
-- ADR/runbook supersession and a 999-added-line production/config gate.
+- Two-hour signed R2 transfers for dirty overlays and large artifacts.
+- ADR/runbook supersession and a temporary 1,499-line emergency gate.
 
 ## Dependencies And External Authority
 
-- Install a repository-restricted GitHub App with Administration-write,
-  Actions-read, and Issues-write permissions.
-- Install its private key and narrow Salad/GHCR/R2/bootstrap/control credentials
-  on OVH; configure Caddy TLS for the broker.
-- The implementation must not create, infer, or substitute those credentials.
+- Store the existing repository-scoped administration PAT only in the protected
+  `salad` environment and rotate it after cutover.
+- Retain the GitHub App and OIDC broker design as the security restoration path.
 
 ## Acceptance
 
 The executable fault matrix is owned by the
 [developer-compute runbook](../developer-compute-runbook.md). Required live
-evidence includes two concurrent canaries, rollout and rollback, controller and
-broker outage, replacement registration, drain arrival, cleanup quarantine,
-cancellation, runner loss, two PRs plus a render sharing capacity, OIDC/replay
-rejection, secret scanning, complete main-health artifacts, expected labels,
-and the line-budget result.
+evidence includes two concurrent canaries, rollout and rollback, lifecycle
+outage, replacement registration, drain arrival, cleanup quarantine,
+cancellation, runner loss, two PRs plus a render sharing capacity, signed-URL
+expiry, secret scanning, complete main-health artifacts, expected labels,
+signed-URL leakage checks, and the emergency line-budget result.
 
 Cutover requires three green PR runs and two green `main`/main-health runs.
 Only then close superseded experiments and schedule removal of CI-only native
@@ -46,18 +44,17 @@ queue/result/evidence code.
 
 ## Validation Status
 
-Deterministic validation currently passes 92 focused controller, broker,
+Deterministic validation previously passed 92 focused controller,
 runner, workflow, deployment, dispatch, pagination, and compatibility tests;
 `just check`; workflow YAML parsing; cleanup-script syntax; Git diff hygiene;
 and Dockerfile build checks. The tests exercise incomplete API pagination,
-concurrent route activation and capability exchange, jobs arriving during
-drain, stale identity rejection, cleanup quarantine, broker recovery, the
+concurrent route activation, jobs arriving during
+drain, stale identity rejection, cleanup quarantine, registration recovery, the
 six-replica ceiling, and rollback generation checks.
 
-This is not live acceptance. The GitHub App and OVH deployment are still
-required to prove registration, concurrent canaries, cancellation, runner
+This is not live acceptance. The PAT cutover must prove registration,
+concurrent canaries, cancellation, runner
 replacement, cache retention, shared CI/render scheduling, blue/green rollout
-and rollback, and post-cutover health evidence. The executable 999-line gate
-also currently fails at 1,928 production/config additions; cutover and PR
-publication remain blocked until the implementation meets that contract or an
-explicitly approved scope decision changes it.
+and rollback, and post-cutover health evidence. The owner explicitly authorized
+the temporary PAT and 1,499-line emergency exception on 2026-07-21 to preserve
+overnight agent continuity. Both regressions require cleanup follow-ups.

@@ -23,49 +23,27 @@ stops core after 25 total idle minutes.
 The legacy native queue is rollback-only during acceptance. Do not run its
 reconciler or lifecycle workflow concurrently with this pool.
 
-## GitHub App
+## Temporary Repository PAT
 
-Create and install one GitHub App on this repository only:
+The protected `salad` environment stores `SALAD_GITHUB_RUNNER_ADMIN_TOKEN`,
+copied from local `GITHUB_API_KEY_ADMINISTRATION`. It must be repository-scoped
+with Administration read/write. Lifecycle jobs materialize it in a mode-0600
+run-specific `/tmp` file and delete it in `always()`. New Salad instances see
+the PAT only while PID 1 exchanges it for a registration token; PID 1 clears it
+before starting the runner child. Fork workflows remain rejected before
+self-hosted assignment.
 
-- Administration: write (registration tokens, labels, stale runner deletion)
-- Actions: read (complete jobs/runs inspection)
-- Issues: write (one actionable lifecycle incident)
+This is a documented temporary security regression. Salad may observe startup
+environment, and a compromised supervisor before the exchange could read the
+PAT. Never expose it to a repository job, command argument, log, artifact,
+workspace, or cache. Use `GITHUB_API_KEY_PACKAGES_READ_ONLY` for Salad pulls and
+the existing write-only build secret for GHCR publication. Rotate the admin PAT
+after cutover and replace it with a repository GitHub App.
 
-Store its App ID and installation ID in `/etc/robot-ci/salad-pool.env`. Store
-the private key only at `/etc/robot-ci/secrets/github-app.pem`, mode `0600`.
-It must never be a GitHub secret or enter Salad. Fork PR execution stays disabled.
-
-The protected `salad` environment needs only the controller bearer secret
-`SALAD_POOL_CONTROL_TOKEN` plus the existing GCP image-build variables. The
-same random value is stored at `/etc/robot-ci/secrets/control-token`. Do not
-substitute a user PAT or source token.
-
-## OVH Installation
-
-Install the tracked units and Caddy route, then create root-owned mode-`0600`
-credential files:
-
-- `salad-api-key`
-- `ghcr-read-token` scoped only to pull this package
-- `github-app.pem`
-- `bootstrap-token` (at least 32 random bytes)
-- `control-token` (at least 32 random bytes)
-- `r2.env` with the three repository development-bucket S3 values
-
-Copy `salad-pool.env.example` to `/etc/robot-ci/salad-pool.env` and set the
-organization, project, App coordinates, repository owner, bucket, registry
-username, and public broker URL. Configure `SALAD_BROKER_HOST` for Caddy. The
-broker listener is loopback-only; Caddy owns HTTPS and the 16-KB body limit.
-
-```bash
-sudo systemctl daemon-reload
-sudo systemctl enable --now salad-pool salad-broker caddy
-sudo systemctl status salad-pool salad-broker caddy
-```
-
-Both services use `Restart=always`, credential mounts, `NoNewPrivileges`, and
-private temporary directories. Logs contain event names and exception classes,
-not headers, tokens, URLs, or bodies.
+Dirty overlays and render results use two-hour signed R2 URLs in manual
+workflow-dispatch inputs. GitHub stores those inputs; mask each URL before
+transfer and never print the event payload. Revoke/rotate R2 keys immediately
+if a URL appears in logs.
 
 ## Image And Pilot
 
@@ -94,21 +72,20 @@ page, authentication error, missing runner, busy transition, or new job aborts
 mutation and restores labels. Stale GitHub registrations are deleted only after
 Salad proves the instance absent.
 
-Rollback while previous core is healthy by calling loopback `/v1/activate` with
-the current generation, previous slot, and previous immutable image. Never
-guess the generation. Do not stop old-slot work; already-planned workflows drain
-on their pinned label.
+Rollback while previous core is healthy by manually dispatching the lifecycle
+workflow with the observed generation, previous slot, and previous immutable
+image. Never guess the generation. Do not stop old-slot work; already-planned
+workflows drain on their pinned label.
 
-Three consecutive controller failures create or update `Salad runner pool needs
-attention`. Registered workers continue accepting jobs during an OVH control
-outage. Provider loss leaves work queued. Genuine command/test failures are not
-rerun. Rotate the App key, bootstrap secret, Salad key, registry token, and R2
-keys independently; restart the corresponding OVH service after rotation.
+Registered workers continue accepting jobs when lifecycle workflows are
+unavailable. Provider loss leaves work queued. Genuine command/test failures
+are not rerun. Rotate the admin PAT, Salad key, registry token, and R2 keys
+independently.
 
 ## Required Acceptance Matrix
 
-- Restart controller and broker; registered workers continue and services recover.
-- Stop broker; existing workers execute; a replacement registers after recovery.
+- Disable lifecycle workflows; registered workers continue executing.
+- Restore GitHub access; a replacement instance registers automatically.
 - Queue work during drain; it remains queued and capacity returns.
 - Prove no busy runner stops during downscale, rollout, or rollback.
 - Force cleanup failure; readiness fails and the runner terminates.
@@ -116,11 +93,12 @@ keys independently; restart the corresponding OVH service after rotation.
 - Fail one blue/green canary; route generation and active slot remain unchanged.
 - Drain old/new pinned workflows without contention; desired replicas stay at most six.
 - Run two PRs and a render concurrently; inspect shared active-slot balancing.
-- Reject wrong repository, workflow, run ID, expired OIDC, and capability replay.
+- Prove signed URLs expire and never appear in job logs or artifacts.
 - Scan environment, argv, logs, workspace, and artifacts for every durable secret.
 - Verify complete main-health JUnit and tier-result artifacts.
 - Verify every compute job's expected Salad label and absence of `ubuntu-*`.
-- Run the formatted production/config line gate; it must report at most 999 additions.
+- Run the emergency production/config line gate; it must report at most 1,499
+  additions. Restore the original 999-line target in the cleanup follow-up.
 
 Retain native-queue rollback until three green PR runs and two green
 `main`/main-health runs. Close superseded experiment PRs only after this matrix

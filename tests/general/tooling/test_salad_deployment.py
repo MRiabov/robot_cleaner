@@ -72,19 +72,17 @@ def test_runner_cleanup_is_bounded_and_quarantines_failure() -> None:
     assert "/cache" not in cleanup
 
 
-def test_ovh_services_restart_and_mount_only_their_credentials() -> None:
-    pool = Path("deploy/ci-salad-control/salad-pool.service").read_text(
-        encoding="utf-8"
+def test_control_plane_uses_bounded_workflow_credentials() -> None:
+    workflows = "\n".join(
+        Path(path).read_text(encoding="utf-8")
+        for path in (
+            ".github/workflows/ci.yml",
+            ".github/workflows/salad-manual.yml",
+            ".github/workflows/salad-reconcile.yml",
+        )
     )
-    broker = Path("deploy/ci-salad-control/salad-broker.service").read_text(
-        encoding="utf-8"
-    )
-    caddy = Path("deploy/ci-salad-control/Caddyfile").read_text(encoding="utf-8")
 
-    assert "Restart=always" in pool and "Restart=always" in broker
-    assert "LoadCredential=github-app.pem:" in pool
-    assert "LoadCredential=github-app.pem:" in broker
-    assert "LoadCredential=r2.env:" not in pool
-    assert "SALAD_POOL_CONTROL_CREDENTIAL_PATH=%d/control-token" in pool
-    assert "reverse_proxy 127.0.0.1:8081" in caddy
-    assert "max_size 16KB" in caddy
+    assert "SALAD_GITHUB_RUNNER_ADMIN_TOKEN" in workflows
+    assert "/tmp/salad-pool-${{ github.run_id }}-admin" in workflows
+    assert "rm -f /tmp/salad-pool-${{ github.run_id }}-*" in workflows
+    assert "github-app.pem" not in workflows

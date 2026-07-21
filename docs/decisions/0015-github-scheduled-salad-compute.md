@@ -1,6 +1,6 @@
 # 0015: GitHub-Scheduled Salad Compute
 
-Status: Proposed pending live acceptance
+Status: Accepted with temporary credential regression
 Date: 2026-07-21
 Owner: Maksym Riabov
 Related architecture: [Developer compute](../software/developer-compute.md)
@@ -23,7 +23,7 @@ their credentials, cleanup, draining, and image rollout fail closed.
 
 - One authoritative result and cancellation surface per execution.
 - Shared capacity for CI, focused development work, Genesis, and renders.
-- No durable provider or administration credential available to repository code.
+- Keep administration authority repository-scoped and out of job processes.
 - Warm one-to-three-minute selective CI, safe six-replica maximum, and bounded cost.
 - Continued execution while the OVH lifecycle service is temporarily unavailable.
 
@@ -45,16 +45,29 @@ and core after 25 total idle minutes. A+B desired replicas never exceed six.
 
 Each instance registers one persistent repository runner from an immutable,
 checksum-pinned image. Bounded pre/post hooks kill job processes and wipe all
-state except `/cache`; cleanup failure quarantines the instance. A repository
-GitHub App lives only on OVH and mints registration tokens. Dirty overlays and
-large artifacts use one-use capabilities bound to the exact GitHub OIDC
-repository, workflow, and run. Pushed work uses ordinary checkout.
+state except `/cache`; cleanup failure quarantines the instance.
 
-The OVH controller stores only route generation, slot/image identity, and
-timestamps in SQLite WAL. It reconstructs GitHub and Salad state before every
-mutation. It removes labels, re-observes all jobs/runners, and proves exact
+For the 2026-07-21 overnight continuity cutover, use the existing
+repository-scoped Administration PAT instead of a GitHub App. The protected
+`salad` environment exposes it only to OVH lifecycle jobs. A new Salad instance
+receives it as startup environment, exchanges it once for GitHub's short-lived
+runner registration token, clears it before starting `run.sh`, and never makes
+it available to repository jobs. This is a deliberate regression: Salad can
+observe startup environment and Actions retains encrypted workflow secrets.
+Rotate the PAT after cutover and replace it with a GitHub App when unattended
+continuity no longer requires the temporary path.
+
+Dirty overlays and large artifacts temporarily use two-hour R2 signed URLs in
+manual workflow inputs. The workflow masks them before transfer, but GitHub
+retains dispatch inputs and repository administrators can read them during
+their validity. Pushed work uses ordinary checkout. The previous OIDC broker is
+removed so there is no second always-on service to provision overnight.
+
+OVH lifecycle workflows store only route generation, slot/image identity, and
+timestamps in SQLite WAL. They reconstruct GitHub and Salad state before every
+mutation, remove labels, re-observe all jobs/runners, and prove exact
 runner-to-instance mapping before stopping capacity. API uncertainty prevents
-mutation. Registered workers do not depend on the controller between jobs.
+mutation. Registered workers do not depend on lifecycle jobs between jobs.
 
 Rollout creates two inactive-slot core runners, requires two concurrent real
 Actions canaries, and generation-checks the route flip. Already-planned work
@@ -69,14 +82,17 @@ developer asset storage remains.
 
 GitHub now owns assignment, queue visibility, logs, cancellation, artifacts,
 and terminal state. CI and renders balance across the same warm capacity, and
-an OVH control outage cannot interrupt registered workers. The cost is a
-repository GitHub App with Administration-write runner authority and an HTTPS
-bootstrap broker. Trusted repository code is required; fork PRs remain rejected.
+an OVH control outage cannot interrupt registered workers. The temporary cost
+is a repository-scoped administration PAT in the protected environment and
+Salad startup environment, plus short-lived signed URLs in manual dispatch
+metadata. Trusted repository code is required; fork PRs remain rejected.
 
 ## Validation And Revisit Trigger
 
-The PR is not ready until the fault-acceptance matrix in the runbook passes,
-the production/config addition gate is at most 999 lines, two unrelated PRs
+The emergency merge limit is 1,499 production/config additions; the original
+999-line target remains a mandatory cleanup follow-up after overnight
+continuity is restored. The cutover still requires the fault-acceptance matrix,
+two unrelated PRs
 and a render share capacity, and a complete rollout plus rollback preserves all
-old-slot work. Revisit if fork code must run, the App authority is unacceptable,
-or measured warm selective CI exceeds three minutes routinely.
+old-slot work. Revisit immediately if the PAT appears in a job, log, artifact,
+or workspace, or if measured warm selective CI exceeds three minutes routinely.

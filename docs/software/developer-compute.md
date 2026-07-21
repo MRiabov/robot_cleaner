@@ -21,10 +21,10 @@ burst grows total active capacity to four, burst drains after ten idle minutes,
 and core stops after 25 total idle minutes. Rollout may retain two old plus four
 new runners but desired A+B replicas may never exceed six.
 
-The controller reconciles every 25 seconds from exhaustively paginated GitHub
-jobs/runners and Salad groups/instances. SQLite WAL stores route generation,
+The scheduled lifecycle workflow reconciles every five minutes from exhaustively
+paginated GitHub jobs/runners and Salad groups/instances. SQLite WAL stores route generation,
 active/previous slot, image digests, and timestamps only. Missing, truncated,
-or unauthenticated state stops mutation. A controller outage leaves registered
+or unauthenticated state stops mutation. A lifecycle outage leaves registered
 runners accepting work and GitHub retaining queued work.
 
 ## Runner And Credential Boundary
@@ -39,19 +39,18 @@ removes workspace, temporary files, checkout credentials, and job state.
 `/cache` alone survives. Failure creates a quarantine marker; readiness fails
 and PID 1 terminates the runner before it can accept another job.
 
-The repository GitHub App private key, Salad API key, GHCR read credential, R2
-credentials, and SQLite state exist only on OVH. Salad receives GHCR registry
-authentication and a narrow bootstrap environment value; PID 1 consumes that
-value before starting the unprivileged runner. Repository jobs receive only the
-ordinary short-lived `GITHUB_TOKEN`.
+During the temporary overnight continuity exception, a repository-scoped
+Administration PAT, Salad API key, GHCR read credential, and SQLite state are
+materialized only for OVH lifecycle jobs. Salad receives GHCR authentication
+and the PAT at instance startup; PID 1 exchanges it once for a registration
+token, clears it, and starts the unprivileged runner without it. Repository
+jobs receive only the ordinary short-lived `GITHUB_TOKEN`.
 
-The public TLS broker can mint a repository registration token only for the
-fixed repository and declared A/B core/burst identity. Dirty overlay and
-artifact exchange requires a one-use capability plus GitHub's signed OIDC
-identity for the exact repository, `salad-manual.yml` on `main`, and run ID.
-Capabilities expire in one hour and produce a 15-minute object URL. Uploads
-use `If-None-Match: *`; replay, wrong workflow, wrong repository, wrong run,
-expired identity, and paths outside `developer-compute/v1/` fail closed.
+Dirty overlay and artifact exchange temporarily uses masked two-hour R2 signed
+URLs carried as manual workflow inputs. GitHub administrators can inspect those
+inputs during their validity, so this and the Salad startup PAT are documented
+security regressions with mandatory rotation and GitHub App restoration after
+continuity is established.
 
 ## Workflows And Source
 

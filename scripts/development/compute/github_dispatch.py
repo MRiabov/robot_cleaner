@@ -33,7 +33,7 @@ def dispatch(
     bucket = ""
     with tempfile.TemporaryDirectory(prefix="github-dispatch-") as directory:
         temporary = Path(directory)
-        overlay_key = overlay_sha = ""
+        overlay_key = overlay_sha = overlay_url = ""
         if source_dirty:
             credentials = R2Credentials(_env_file=credential_files(root))
             client = make_r2_client(credentials)
@@ -48,19 +48,41 @@ def dispatch(
                 overlay.path, namespace="salad-overlay", media_type="application/gzip"
             )
             overlay_key, overlay_sha = stored.object_key, stored.sha256
+            overlay_url = client.generate_presigned_url(
+                "get_object",
+                Params={"Bucket": bucket, "Key": overlay_key},
+                ExpiresIn=7200,
+            )
         artifact_key = (
             f"developer-compute/v1/github-artifacts/{request_id}.tar.gz"
             if artifact_path
             else ""
         )
+        artifact_url = ""
+        if artifact_key:
+            if client is None:
+                credentials = R2Credentials(_env_file=credential_files(root))
+                client = make_r2_client(credentials)
+                bucket = r2_bucket(root)
+            artifact_url = client.generate_presigned_url(
+                "put_object",
+                Params={
+                    "Bucket": bucket,
+                    "Key": artifact_key,
+                    "ContentType": "application/octet-stream",
+                },
+                ExpiresIn=7200,
+            )
         fields = {
             "request_id": request_id,
             "command": shlex.join(command),
             "source_revision": source_revision,
             "overlay_key": overlay_key,
+            "overlay_url": overlay_url,
             "overlay_sha256": overlay_sha,
             "artifact_path": artifact_path or "",
             "artifact_key": artifact_key,
+            "artifact_url": artifact_url,
         }
         invocation = ["gh", "workflow", "run", "salad-manual.yml", "--ref", "main"]
         for key, value in fields.items():
