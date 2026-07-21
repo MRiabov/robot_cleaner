@@ -110,7 +110,9 @@ def _runtime_texture_surface(gs: Any, texture_path: Path) -> Any:
     )
 
 
-def _static_aggregate_morph(gs: Any, aggregate_path: Path) -> Any:
+def _static_aggregate_morph(
+    gs: Any, aggregate_path: Path, *, visualization: bool = True
+) -> Any:
     """Keep one authored collision geometry per aggregate sidecar root."""
     return gs.morphs.URDF(
         file=str(aggregate_path),
@@ -120,11 +122,11 @@ def _static_aggregate_morph(gs: Any, aggregate_path: Path) -> Any:
         # collision geometry. Merging the links collapses the entire site into
         # one scene-scale SDF and erases semantic subgeometry ownership.
         merge_fixed_links=False,
+        visualization=visualization,
         collision=True,
-        # Genesis otherwise convex-decomposes non-convex URDF meshes into an
-        # implementation-dependent number of geometries, destroying the
-        # one-root/one-locator contract. These low-resolution source meshes
-        # already carry the collision representation accepted by the compiler.
+        # Collision meshes were already converted to deterministic watertight
+        # OBJ inputs. Genesis-side recomposition would change the independently
+        # addressable one-root/one-locator contract.
         convexify=False,
         watertighten=0,
     )
@@ -167,6 +169,7 @@ def build_usd_fixture_scene(
     custom_vertex_semantic_ids: frozenset[str] = frozenset(),
     terrain_bound_semantic_ids: frozenset[str] = frozenset(),
     aggregate_static_collidables: bool = False,
+    static_collidable_visuals: bool = False,
     static_aggregate_name: str = STATIC_COLLIDABLE_AGGREGATE_NAME,
     review_reference_position: tuple[float, float, float] | None = None,
     review_cleaning_head_position: tuple[float, float, float] | None = None,
@@ -244,6 +247,8 @@ def build_usd_fixture_scene(
             raise ValueError("GENESIS_SURFACE_OPACITY_VARIANTS_REQUIRE_VISUAL_ONLY")
     if terrain_bound_semantic_ids and terrain_height_field is None:
         raise ValueError("GENESIS_TERRAIN_BOUND_SURFACES_REQUIRE_HEIGHT_FIELD")
+    if static_collidable_visuals and not aggregate_static_collidables:
+        raise ValueError("GENESIS_STATIC_VISUALS_REQUIRE_COLLIDER_AGGREGATE")
     gs = get_genesis_module(seed=seed)
     scene_options: dict[str, Any] = {
         "sim_options": gs.options.SimOptions(
@@ -388,11 +393,16 @@ def build_usd_fixture_scene(
                 stage,
                 aggregate_entries,
                 runtime_meshes=runtime_meshes,
+                include_visuals=not static_collidable_visuals,
             )
             aggregate_entity = cast(
                 RuntimeEntityProtocol,
                 scene.add_entity(
-                    _static_aggregate_morph(gs, aggregate_path),
+                    _static_aggregate_morph(
+                        gs,
+                        aggregate_path,
+                        visualization=not static_collidable_visuals,
+                    ),
                     material=(
                         gs.materials.Rigid(
                             sdf_min_res=rigid_sdf_resolution,
@@ -423,18 +433,21 @@ def build_usd_fixture_scene(
                     runtime_entities[entry.semantic_id] = terrain_entity
                 mapping[entry.semantic_id] = native_terrain_semantic_id
                 continue
-            if entry in aggregate_entries:
+            is_static_visual = entry in aggregate_entries and static_collidable_visuals
+            if entry in aggregate_entries and not is_static_visual:
                 continue
             root = stage.GetPrimAtPath(entry.prim_path)
             prim = stage.GetPrimAtPath(entry.geometry_prim_path)
             fixed = (
-                visual_only
+                is_static_visual
+                or visual_only
                 or freeze_runtime_entities
                 or (entry.interaction_role is not InteractionRole.DYNAMIC_RIGID)
             )
             material = (
                 gs.materials.Kinematic()
-                if visual_only
+                if is_static_visual
+                or visual_only
                 or entry.interaction_role is InteractionRole.KINEMATIC_VISUAL
                 else (
                     gs.materials.Rigid(
@@ -445,8 +458,10 @@ def build_usd_fixture_scene(
                     else None
                 )
             )
-            collision = not visual_only and (
-                entry.interaction_role is not InteractionRole.KINEMATIC_VISUAL
+            collision = (
+                not is_static_visual
+                and not visual_only
+                and (entry.interaction_role is not InteractionRole.KINEMATIC_VISUAL)
             )
             colour = (
                 surface_colours[entry.semantic_id]
@@ -471,7 +486,7 @@ def build_usd_fixture_scene(
                 else None
             )
             supports_uv = (
-                visual_only
+                (visual_only or is_static_visual)
                 and uv_mapping is not None
                 and (prim.IsA(UsdGeom.Cube) or prim.IsA(UsdGeom.Mesh))
             )
@@ -552,7 +567,11 @@ def build_usd_fixture_scene(
                     morph,
                     material=material,
                     surface=surface,
-                    name=entry.semantic_id,
+                    name=(
+                        f"{entry.semantic_id}.visual"
+                        if is_static_visual
+                        else entry.semantic_id
+                    ),
                 )
                 variants = (
                     surface_opacity_texture_variants.get(entry.semantic_id, ())
@@ -619,13 +638,18 @@ def build_usd_fixture_scene(
                     ),
                     material=material,
                     surface=surface,
-                    name=entry.semantic_id,
+                    name=(
+                        f"{entry.semantic_id}.visual"
+                        if is_static_visual
+                        else entry.semantic_id
+                    ),
                 )
-            if runtime_entities is not None:
+            if runtime_entities is not None and not is_static_visual:
                 runtime_entities[entry.semantic_id] = cast(
                     RuntimeEntityProtocol, entity
                 )
-            mapping[entry.semantic_id] = entry.geometry_prim_path
+            if not is_static_visual:
+                mapping[entry.semantic_id] = entry.geometry_prim_path
         if build:
             build_genesis_scene(scene)
         return scene, mapping

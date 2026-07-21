@@ -185,6 +185,19 @@ even though the policy is expected not to touch the object: a failed policy must
 be able to strike the car, bicycle, tree, bin, or clutter, become stuck, tip, or
 record protected-property contact instead of passing through it.
 
+The reviewed, textured runtime GLB remains the visual representation. Genesis's
+preferred URDF parser does not accept GLB mesh elements, and a number of valid
+render meshes are open or self-intersecting surfaces that cannot directly
+support a reliable signed-distance field. The Genesis adapter therefore keeps
+the GLB on a separate collision-disabled Kinematic visual entity and derives a
+content-addressed, revisioned watertight OBJ collision wrap before rigid scene
+construction. Already-watertight OBJ inputs pass through unchanged. The wrap is
+conservative, must contain the source bounds, must remain below the repository's
+50,000-face non-terrain SDF ceiling, and fails closed when those properties
+cannot be proved. Visual review renders the unchanged GLB and the collision wrap
+as separate canonical passes; the wrap is solver input and never replaces or
+repairs the reviewed render asset.
+
 The compiler unions every interaction envelope into the conservative 3D task
 interaction region. Every object entirely outside that region is
 `KINEMATIC_VISUAL` and non-collidable; any touching/inside object remains

@@ -206,6 +206,7 @@ def load_registered_residential_bundle(
             entry.semantic_id for entry in sidecar.entries
         ),
         aggregate_static_collidables=True,
+        static_collidable_visuals=True,
     )
     typed_scene = cast(_Scene, scene)
     try:
@@ -373,6 +374,7 @@ def load_registered_residential_reset_ablation(
         runtime_entities=runtime_entities,
         terrain_bound_semantic_ids=terrain_ids,
         aggregate_static_collidables=True,
+        static_collidable_visuals=True,
         selected_semantic_ids=frozenset((*terrain_ids, *ordered_selected_ids)),
     )
     typed_scene = cast(_Scene, scene)

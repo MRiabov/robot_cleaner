@@ -1016,6 +1016,17 @@ silhouette, occlusion, approach, cleaning topology, or collision remain
 geometry. High-detail source meshes never become runtime collision; accepted
 aggressively decimated runtime meshes may render and collide.
 
+At the Genesis URDF boundary, rendering and collision file formats are kept
+separate. Imported textured GLBs materialize as collision-disabled Kinematic
+visual entities. Static rigid aggregate links reference deterministic OBJ
+collision geometry only, avoiding the legacy URDF parser's unsupported GLB
+fallback. An open or self-intersecting render mesh is conservatively voxel
+wrapped into a watertight, winding-consistent volume under a 50,000-face ceiling;
+an already-watertight OBJ is reused exactly. The derived path is keyed by source
+content and the collision-wrap algorithm revision. This backend-specific solver
+preparation does not alter the reviewed GLB, does not constitute visual evidence,
+and must be checked through a separate collision-overlay render before use.
+
 Acceptance benchmarks build, render, step, and memory cost together with mesh,
 triangle, texture, and entity counts. Numeric budgets come from the fixed
 representative-scene benchmark matrix and are stored in the renderer capability

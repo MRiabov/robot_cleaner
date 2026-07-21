@@ -18,6 +18,10 @@ from robot_cleaner.simulation.genesis.runtime.lifecycle import (
     create_genesis_scene,
 )
 from robot_cleaner.simulation.genesis.runtime.protocols import GenesisSceneProtocol
+from robot_cleaner.simulation.geometry.collision_meshes import (
+    COLLISION_WRAP_REVISION,
+    watertight_collision_mesh_path,
+)
 from robot_cleaner.simulation.openusd.assets import (
     PreparedRuntimeAsset,
     compose_asset_reference,
@@ -257,9 +261,9 @@ def render_prepared_runtime_asset_review(
 ) -> Path:
     """Write Kinematic-only actual-Genesis visual passes for one prepared runtime mesh.
 
-    The collision-colour pass identifies the selected collision representation;
-    it does not exercise contact.  Collision/contact evidence uses its dedicated
-    rigid scenario rather than compiling a rigid solver during visual review.
+    The collision-colour pass renders the derived watertight collision mesh at
+    the visual pose. It proves visual fit only; collision/contact evidence uses
+    its dedicated rigid scenario rather than compiling a rigid solver here.
     """
     if resolution[0] < 64 or resolution[1] < 64:
         raise ValueError("ASSET_REVIEW_RESOLUTION_TOO_SMALL")
@@ -267,6 +271,10 @@ def render_prepared_runtime_asset_review(
     output_dir.mkdir(parents=True, exist_ok=True)
     artifact_digests: dict[str, str] = {}
     poses = runtime_asset_review_camera_poses(prepared)
+    collision_path = watertight_collision_mesh_path(prepared.runtime_glb)
+    collision_mesh = trimesh.load(collision_path, force="mesh", process=False)
+    if not isinstance(collision_mesh, trimesh.Trimesh) or not collision_mesh.is_volume:
+        raise ValueError("ASSET_REVIEW_COLLISION_MESH_NOT_VOLUME")
     gs = get_genesis_module(seed=20260714)
     scene = cast(_Scene, create_genesis_scene(gs, show_viewer=False))
     cameras = {
@@ -286,7 +294,7 @@ def render_prepared_runtime_asset_review(
             material=gs.materials.Kinematic(),
             name="asset.review.ground",
         )
-        scene.add_entity(
+        visual_entity = scene.add_entity(
             gs.morphs.Mesh(
                 file=str(prepared.runtime_glb),
                 pos=(0.0, 0.0, 0.5),
@@ -297,6 +305,19 @@ def render_prepared_runtime_asset_review(
             ),
             material=gs.materials.Kinematic(),
             name=f"asset.{prepared.asset_id}",
+        )
+        collision_entity = scene.add_entity(
+            gs.morphs.Mesh(
+                file=str(collision_path),
+                pos=(1000.0, 1000.0, -50.0),
+                fixed=True,
+                collision=False,
+                convexify=False,
+                watertighten=0,
+            ),
+            material=gs.materials.Kinematic(),
+            surface=gs.surfaces.Default(color=(1.0, 0.72, 0.05)),
+            name=f"asset.{prepared.asset_id}.collision-review",
         )
         build_genesis_scene(scene)
         scene.step()
@@ -312,10 +333,17 @@ def render_prepared_runtime_asset_review(
                 raise RuntimeError("GENESIS_RUNTIME_ASSET_REVIEW_NO_RGB")
             if normal is None:
                 raise RuntimeError("GENESIS_RUNTIME_ASSET_REVIEW_NO_NORMAL")
+            visual_entity.set_pos((1000.0, 1000.0, -50.0), relative=False)
+            collision_entity.set_pos((0.0, 0.0, 0.5), relative=False)
+            collision_rgb, _, _, _ = camera.render(rgb=True, force_render=True)
+            collision_entity.set_pos((1000.0, 1000.0, -50.0), relative=False)
+            visual_entity.set_pos((0.0, 0.0, 0.5), relative=False)
+            if collision_rgb is None:
+                raise RuntimeError("GENESIS_RUNTIME_ASSET_REVIEW_NO_COLLISION_RGB")
             images = {
                 "shaded": np.asarray(rgb),
                 "semantic-id": np.asarray(segmentation),
-                "collision": np.roll(np.asarray(segmentation), 1, axis=2),
+                "collision": np.asarray(collision_rgb),
                 "normal": _asset_normal_rgb(np.asarray(normal)),
                 "edge": _asset_edge_rgb(np.asarray(normal)),
                 "world-bounds": np.asarray(rgb),
@@ -330,10 +358,18 @@ def render_prepared_runtime_asset_review(
     manifest_path.write_text(
         dumps(
             {
-                "review_revision": "m8-p4-runtime-asset-review-v1",
+                "review_revision": "m8-p4-runtime-asset-review-v2",
                 "asset_id": prepared.asset_id,
                 "runtime_glb_sha256": prepared.runtime_glb_sha256,
                 "usd_layer_sha256": prepared.usd_layer_sha256,
+                "collision_mesh": str(collision_path),
+                "collision_mesh_sha256": sha256(
+                    collision_path.read_bytes()
+                ).hexdigest(),
+                "collision_wrap_revision": COLLISION_WRAP_REVISION,
+                "collision_triangle_count": len(collision_mesh.faces),
+                "collision_watertight": collision_mesh.is_watertight,
+                "collision_is_volume": collision_mesh.is_volume,
                 "views": tuple(poses),
                 "passes": (
                     "shaded",

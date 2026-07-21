@@ -485,6 +485,7 @@ def test_static_collidables_compile_to_ordered_exact_aggregate_members(
         stage,
         entries,
         runtime_meshes=None,
+        include_visuals=False,
     )
 
     root = ElementTree.parse(path).getroot()
@@ -501,6 +502,11 @@ def test_static_collidables_compile_to_ordered_exact_aggregate_members(
     assert box_count + mesh_count == len(entries)
     assert box_count > 0
     assert mesh_count > 0
+    assert not root.findall("./link/visual")
+    for mesh in root.findall("./link/collision/geometry/mesh"):
+        filename = mesh.get("filename")
+        assert filename is not None
+        assert Path(filename).suffix == ".obj"
     joints = root.findall("./joint")
     assert len(joints) == len(entries)
     for index, (link, joint) in enumerate(zip(links[1:], joints, strict=True)):

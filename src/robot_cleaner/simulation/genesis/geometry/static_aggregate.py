@@ -12,6 +12,9 @@ from xml.etree import ElementTree
 from pxr import Usd, UsdGeom
 
 from robot_cleaner.simulation.genesis.geometry.usd_meshes import runtime_mesh_path
+from robot_cleaner.simulation.geometry.collision_meshes import (
+    watertight_collision_mesh_path,
+)
 from robot_cleaner.simulation.openusd.stage import UsdSidecarEntry
 
 STATIC_COLLIDABLE_AGGREGATE_NAME = "m8.static-collidable.aggregate"
@@ -38,11 +41,12 @@ def write_static_collidable_aggregate_urdf(
     entries: tuple[UsdSidecarEntry, ...],
     *,
     runtime_meshes: Mapping[str, Path] | None,
+    include_visuals: bool = True,
 ) -> tuple[Path, dict[str, str]]:
     """Compile fixed collidables into one rigid entity with named subgeometry."""
     digest = sha256(
         (
-            "m8-static-aggregate-urdf-v2\n"
+            f"m8-static-aggregate-urdf-v3:visuals={include_visuals}\n"
             + "\n".join(
                 f"{entry.semantic_id}:{entry.geometry_digest}" for entry in entries
             )
@@ -68,23 +72,33 @@ def write_static_collidable_aggregate_urdf(
         translate = tuple(values.get("translate", (0.0, 0.0, 0.0)))
         rotate_degrees = tuple(values.get("rotateXYZ", (0.0, 0.0, 0.0)))
         rpy = tuple(radians(float(value)) for value in rotate_degrees)
-        geometry: tuple[str, tuple[float, float, float] | Path]
+        visual_geometry: tuple[str, tuple[float, float, float] | Path]
+        collision_geometry: tuple[str, tuple[float, float, float] | Path]
         if prim.IsA(UsdGeom.Cube):
             scale = next(
                 op.Get()
                 for op in UsdGeom.Xformable(prim).GetOrderedXformOps()
                 if op.GetOpName().split(":")[-1] == "scale"
             )
-            geometry = ("box", tuple(float(value) * 2.0 for value in scale))
+            visual_geometry = (
+                "box",
+                tuple(float(value) * 2.0 for value in scale),
+            )
+            collision_geometry = visual_geometry
         else:
-            geometry = (
+            visual_path = runtime_mesh_path(
+                root,
+                entry,
+                runtime_meshes,
+                fallback_mesh=UsdGeom.Mesh(prim),
+            )
+            visual_geometry = (
                 "mesh",
-                runtime_mesh_path(
-                    root,
-                    entry,
-                    runtime_meshes,
-                    fallback_mesh=UsdGeom.Mesh(prim),
-                ),
+                visual_path,
+            )
+            collision_geometry = (
+                "mesh",
+                watertight_collision_mesh_path(visual_path),
             )
         link_name = static_aggregate_member_link_name(index)
         link = ElementTree.SubElement(robot, "link", name=link_name)
@@ -106,12 +120,11 @@ def write_static_collidable_aggregate_urdf(
             xyz=" ".join(f"{float(value):.9f}" for value in translate),
             rpy=" ".join(f"{value:.12f}" for value in rpy),
         )
-        _append_geometry(
+        _append_collision_geometry(
             link,
             entry.semantic_id,
-            (0.0, 0.0, 0.0),
-            (0.0, 0.0, 0.0),
-            geometry,
+            visual_geometry if include_visuals else None,
+            collision_geometry,
         )
     ElementTree.indent(robot, space="  ")
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -123,20 +136,22 @@ def write_static_collidable_aggregate_urdf(
     return path, locators
 
 
-def _append_geometry(
+def _append_collision_geometry(
     link: ElementTree.Element,
     semantic_id: str,
-    translate: tuple[object, ...],
-    rpy: tuple[float, ...],
-    geometry: tuple[str, tuple[float, float, float] | Path],
+    visual_geometry: tuple[str, tuple[float, float, float] | Path] | None,
+    collision_geometry: tuple[str, tuple[float, float, float] | Path],
 ) -> None:
-    for element_name in ("visual", "collision"):
+    members = (
+        (("visual", visual_geometry),) if visual_geometry is not None else ()
+    ) + (("collision", collision_geometry),)
+    for element_name, geometry in members:
         member = ElementTree.SubElement(link, element_name, name=semantic_id)
         ElementTree.SubElement(
             member,
             "origin",
-            xyz=" ".join(f"{float(value):.9f}" for value in translate),
-            rpy=" ".join(f"{value:.12f}" for value in rpy),
+            xyz="0 0 0",
+            rpy="0 0 0",
         )
         geometry_element = ElementTree.SubElement(member, "geometry")
         geometry_kind, geometry_value = geometry

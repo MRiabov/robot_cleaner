@@ -297,6 +297,11 @@ prepare-m8-o8-imported-catalog output_dir="artifacts/milestone-8/o8-imported-cat
 render-m8-o8-imported-development asset_manifest output_dir="artifacts/milestone-8/o8-imported-development":
     PYOPENGL_PLATFORM=egl uv run --locked python scripts/assets/render_distributed_asset_catalog.py {{quote(asset_manifest)}} --output-dir {{quote(output_dir)}}
 
+# Render the exact locked warning-case GLBs and their derived watertight
+# collision passes. Invoke only through `just render-dispatch`.
+render-m8-o8-collision-repair asset_manifest="config/assets/locks/m8-o8-development-v1.json" output_dir="artifacts/milestone-8/o8-collision-repair":
+    PYOPENGL_PLATFORM=egl uv run --locked python scripts/assets/render_collision_repair_review.py {{quote(asset_manifest)}} --output-dir {{quote(output_dir)}}
+
 # Selectively fetch and prepare the 19-family professional residential PBR catalog.
 prepare-m8-residential-textures profile="development" output_dir="data/m8-residential-textures/development":
     uv run --locked python scripts/assets/prepare_residential_textures.py --profile {{quote(profile)}} --output-dir {{quote(output_dir)}}
