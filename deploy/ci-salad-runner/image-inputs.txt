@@ -3,6 +3,7 @@ README.md
 deploy/ci-salad-runner/Dockerfile
 deploy/ci-salad-runner/bounded-clean
 deploy/ci-salad-runner/clean
+deploy/ci-salad-runner/image-inputs.txt
 pyproject.toml
 scripts/development/compute/salad_runner.py
 uv.lock

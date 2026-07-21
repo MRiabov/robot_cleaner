@@ -44,6 +44,12 @@ def validate_validation_command(command: Sequence[str]) -> tuple[str, ...]:
     if not checked:
         raise ValueError("provide a validation command")
     if checked[0] == "just":
+        if len(checked) >= 2 and checked[1].startswith("render-"):
+            if not _RECIPE.fullmatch(checked[1]) or any(
+                "\x00" in value for value in checked[2:]
+            ):
+                raise ValueError("render command is invalid")
+            return checked
         if (
             len(checked) == 4
             and checked[1] == "salad-ci-general-shard"

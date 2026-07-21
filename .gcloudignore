@@ -24,3 +24,4 @@
 !deploy/ci-salad-runner/Dockerfile
 !deploy/ci-salad-runner/bounded-clean
 !deploy/ci-salad-runner/clean
+!deploy/ci-salad-runner/image-inputs.txt

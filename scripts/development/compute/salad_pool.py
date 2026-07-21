@@ -4,11 +4,15 @@ from __future__ import annotations
 
 import argparse
 import fcntl
+import hmac
 import json
 import sqlite3
+import threading
 import time
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime, timedelta
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Protocol, Sequence
 
@@ -44,12 +48,15 @@ class PoolSettings(BaseSettings):
     bootstrap_credential_path: Path = Path(
         "/run/credentials/salad-pool/bootstrap-token"
     )
+    control_credential_path: Path = Path("/run/credentials/salad-pool/control-token")
     broker_url: str = "https://salad-runner-broker.invalid"
     github_app_id: int = Field(gt=0)
     github_installation_id: int = Field(gt=0)
     github_private_key_path: Path = Path("/run/credentials/salad-pool/github-app.pem")
     state_path: Path = Path("/var/lib/robot-ci/salad-pool.sqlite3")
     lock_path: Path = Path("/run/robot-ci/salad-pool.lock")
+    bind: str = "127.0.0.1"
+    port: int = Field(default=8082, ge=1024, le=65535)
     api_url: str = "https://api.salad.com/api/public"
     core_replicas: int = Field(default=2, ge=2, le=2)
     burst_replicas: int = Field(default=2, ge=2, le=2)
@@ -500,6 +507,84 @@ def runtime() -> tuple[PoolController, PoolSettings]:
     ), settings
 
 
+def serve(controller: PoolController, settings: PoolSettings) -> None:
+    """Expose only route transitions on loopback; credentials stay in this service."""
+    control = _credential(settings.control_credential_path)
+    if not control:
+        raise RuntimeError("SALAD_POOL_CONTROL_CREDENTIAL_MISSING")
+    lifecycle = threading.Lock()
+
+    def reconcile_loop() -> None:
+        delay = 25
+        while True:
+            try:
+                with lifecycle:
+                    controller.reconcile()
+                delay = 25
+            except Exception as error:
+                print(
+                    json.dumps(
+                        {
+                            "event": "salad_pool_reconcile_failed",
+                            "error": type(error).__name__,
+                        }
+                    ),
+                    flush=True,
+                )
+                delay = min(300, delay * 2)
+            time.sleep(delay)
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:  # noqa: N802
+            self._handle()
+
+        def do_POST(self) -> None:  # noqa: N802
+            self._handle()
+
+        def _handle(self) -> None:
+            supplied = self.headers.get("Authorization", "").removeprefix("Bearer ")
+            if not hmac.compare_digest(supplied, control):
+                self._reply(HTTPStatus.UNAUTHORIZED, {"error": "rejected"})
+                return
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                payload = json.loads(self.rfile.read(length)) if length else {}
+                with lifecycle:
+                    if self.path == "/v1/route" and self.command == "GET":
+                        result: object = controller.route()
+                    elif self.path == "/v1/prepare" and self.command == "POST":
+                        result = controller.prepare(str(payload["image"]))
+                    elif self.path == "/v1/activate" and self.command == "POST":
+                        result = controller.activate(
+                            int(payload["generation"]),
+                            str(payload["slot"]),
+                            str(payload["image"]),
+                        )
+                    elif self.path == "/v1/reconcile" and self.command == "POST":
+                        result = controller.reconcile()
+                    else:
+                        self._reply(HTTPStatus.NOT_FOUND, {"error": "not-found"})
+                        return
+            except (KeyError, TypeError, ValueError):
+                self._reply(HTTPStatus.BAD_REQUEST, {"error": "invalid"})
+                return
+            self._reply(HTTPStatus.OK, asdict(result))
+
+        def _reply(self, status: HTTPStatus, payload: dict[str, object]) -> None:
+            body = json.dumps(payload, default=str, separators=(",", ":")).encode()
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, _format: str, *args: object) -> None:
+            return
+
+    threading.Thread(target=reconcile_loop, daemon=True).start()
+    ThreadingHTTPServer((settings.bind, settings.port), Handler).serve_forever()
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -512,6 +597,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     activate.add_argument("--image", required=True)
     commands.add_parser("route")
     commands.add_parser("reconcile")
+    commands.add_parser("serve")
     loop = commands.add_parser("reconcile-loop")
     loop.add_argument("--interval", type=int, default=25)
     arguments = parser.parse_args(argv)
@@ -529,7 +615,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             result = controller.route()
         elif arguments.command == "reconcile":
             result = controller.reconcile()
-        else:
+        elif arguments.command == "reconcile-loop":
             while True:
                 try:
                     controller.reconcile()
@@ -548,6 +634,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                 fcntl.flock(lock.fileno(), fcntl.LOCK_UN)
                 time.sleep(delay)
                 fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+        else:
+            serve(controller, settings)
+            return 0
     print(json.dumps(asdict(result), default=str, sort_keys=True))
     return 0
 

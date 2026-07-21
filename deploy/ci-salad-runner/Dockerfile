@@ -10,7 +10,7 @@ ENV DEBIAN_FRONTEND=noninteractive PATH=/opt/robot-venv/bin:/usr/local/bin:/usr/
     ACTIONS_RUNNER_PRINT_LOG_TO_STDOUT=1
 RUN apt-get update && apt-get install -y --no-install-recommends \
       build-essential ca-certificates curl git libegl1 libgl1 libglib2.0-0 libgomp1 \
-      libicu74 libkrb5-3 liblttng-ust1 libssl3 libxrender1 python3 python3-venv zlib1g \
+      jq libicu74 libkrb5-3 liblttng-ust1 libssl3 libxrender1 python3 python3-venv zlib1g \
     && rm -rf /var/lib/apt/lists/* \
     && curl -fsSL "https://astral.sh/uv/${UV_VERSION}/install.sh" | sh \
     && install -m0755 /root/.local/bin/uv /usr/local/bin/uv \
