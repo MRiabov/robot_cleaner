@@ -14,6 +14,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 _ROOT = Path("/opt/actions-runner")
+_CLEAN = Path("/opt/runner-hooks/bounded-clean.sh")
 _UNHEALTHY = Path("/run/salad-runner/unhealthy")
 
 
@@ -37,9 +38,10 @@ class Supervisor:
         _UNHEALTHY.unlink(missing_ok=True)
         if not (_ROOT / ".runner").exists():
             self._configure(self._token())
+        if self._preflight():
+            raise RuntimeError("SALAD_RUNNER_CLEANUP_FAILED")
         environment = os.environ.copy()
         environment.update(
-            ACTIONS_RUNNER_HOOK_JOB_STARTED="/opt/runner-hooks/bounded-clean.sh",
             ACTIONS_RUNNER_HOOK_JOB_COMPLETED="/opt/runner-hooks/bounded-clean.sh",
             UV_NO_SYNC="1",
             UV_CACHE_DIR="/cache/uv",
@@ -65,6 +67,9 @@ class Supervisor:
                 return 70
             time.sleep(1)
         return self.process.returncode or 0
+
+    def _preflight(self) -> int:
+        return subprocess.run((str(_CLEAN),), timeout=60).returncode
 
     def stop(self) -> None:
         if self.process and self.process.poll() is None:

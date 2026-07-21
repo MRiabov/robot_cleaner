@@ -56,6 +56,7 @@ def configure_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     }
     for key, value in values.items():
         monkeypatch.setenv(key, value)
+    monkeypatch.setattr(salad_runner.Supervisor, "_preflight", lambda _: 0)
 
 
 def test_runner_consumes_admin_pat_before_starting_job_process(
@@ -111,7 +112,7 @@ def test_runner_consumes_admin_pat_before_starting_job_process(
     environment = process_options["env"]
     assert isinstance(environment, dict)
     assert "GITHUB_RUNNER_ADMIN_TOKEN" not in environment
-    assert environment["ACTIONS_RUNNER_HOOK_JOB_STARTED"].endswith("bounded-clean.sh")
+    assert "ACTIONS_RUNNER_HOOK_JOB_STARTED" not in environment
     assert environment["ACTIONS_RUNNER_HOOK_JOB_COMPLETED"].endswith("bounded-clean.sh")
 
 
@@ -135,6 +136,26 @@ def test_existing_registration_runs_without_calling_github(
     )
 
     assert salad_runner.Supervisor().run() == 0
+
+
+def test_preflight_cleanup_failure_prevents_runner_start(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    configure_environment(monkeypatch)
+    root = tmp_path / "runner"
+    root.mkdir()
+    (root / ".runner").write_text("persistent", encoding="utf-8")
+    monkeypatch.setattr(salad_runner, "_ROOT", root)
+    monkeypatch.setattr(salad_runner.Supervisor, "_preflight", lambda _: 1)
+    monkeypatch.setattr(salad_runner, "_UNHEALTHY", tmp_path / "unhealthy")
+    monkeypatch.setattr(
+        salad_runner.subprocess,
+        "Popen",
+        lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("runner started")),
+    )
+
+    with pytest.raises(RuntimeError, match="CLEANUP_FAILED"):
+        salad_runner.Supervisor().run()
 
 
 def test_cleanup_failure_quarantines_and_terminates_runner(

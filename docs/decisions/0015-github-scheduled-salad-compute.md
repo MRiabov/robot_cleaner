@@ -44,8 +44,9 @@ burst adds two under backlog. Burst drains after ten continuously idle minutes
 and core after 25 total idle minutes. A+B desired replicas never exceed six.
 
 Each instance registers one persistent repository runner from an immutable,
-checksum-pinned image. Bounded pre/post hooks kill job processes and wipe all
-state except `/cache`; cleanup failure quarantines the instance.
+checksum-pinned image. A supervisor preflight before the first job and a
+completed-job hook between jobs kill job processes and wipe all state except
+`/cache`; cleanup failure quarantines the instance.
 
 For the 2026-07-21 overnight continuity cutover, use the existing
 repository-scoped Administration PAT instead of a GitHub App. The protected

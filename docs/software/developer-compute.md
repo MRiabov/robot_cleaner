@@ -34,8 +34,10 @@ Ubuntu 24.04, the locked Python environment, Genesis prerequisites, uv, and
 Just. It never self-updates. Each instance registers once and remains
 persistent. Runner names encode slot, core/burst role, and Salad instance ID.
 
-Before and after each job, a 55-second hook kills leftover job processes and
-removes workspace, temporary files, checkout credentials, and job state.
+Before accepting its first job, the supervisor runs bounded cleanup. A
+55-second completed-job hook repeats it between every subsequent job, killing
+leftover job processes and removing workspace, temporary files, checkout credentials,
+and job state.
 `/cache` alone survives. Failure creates a quarantine marker; readiness fails
 and PID 1 terminates the runner before it can accept another job.
 
