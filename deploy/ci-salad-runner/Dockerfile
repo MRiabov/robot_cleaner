@@ -7,7 +7,7 @@ ARG RUNNER_VERSION=2.336.0
 ARG RUNNER_SHA256=04cf0be1aff4c3ec3554466c39124ca250e3effd8873bb7e8d68535aa9505d5d
 ENV DEBIAN_FRONTEND=noninteractive PATH=/opt/robot-venv/bin:/usr/local/bin:/usr/bin:/bin \
     PYTHONPATH=/opt/runner-support UV_PROJECT_ENVIRONMENT=/opt/robot-venv \
-    ACTIONS_RUNNER_PRINT_LOG_TO_STDOUT=1 HOME=/opt/actions-runner
+    ACTIONS_RUNNER_PRINT_LOG_TO_STDOUT=1
 RUN apt-get update && apt-get install -y --no-install-recommends \
       build-essential ca-certificates curl git libegl1 libgl1 libglib2.0-0 libgomp1 \
       jq libicu74 libkrb5-3 liblttng-ust1 libssl3 libxrender1 python3 python3-venv zlib1g \
@@ -22,6 +22,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && echo "${RUNNER_SHA256}  /tmp/runner.tgz" | sha256sum -c - \
     && tar -xzf /tmp/runner.tgz -C /opt/actions-runner \
     && rm -f /tmp/*.tgz
+ENV HOME=/opt/actions-runner
 WORKDIR /opt/build
 COPY pyproject.toml uv.lock README.md ./
 RUN UV_CACHE_DIR=/opt/uv-cache uv sync --locked --all-groups --no-install-project \
