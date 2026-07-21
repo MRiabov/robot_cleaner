@@ -76,23 +76,25 @@ class SaladWorker:
 
     def execute(self, envelope: SaladJobEnvelope) -> SaladJobResult:
         """Claim the attempt, prepare inputs, execute, and publish evidence."""
-        if not self._lock.acquire(blocking=False):
-            raise RuntimeError("SALAD_WORKER_BUSY")
         started = datetime.now(tz=UTC)
-        directory = Path(tempfile.mkdtemp(prefix="salad-job-", dir=self._work_root()))
+        if started >= envelope.expires_at:
+            raise ValueError("SALAD_JOB_URLS_EXPIRED")
+        claim = json.dumps(
+            {
+                "request_id": envelope.request.request_id,
+                "instance_id": _instance_id(),
+                "started_at": started.isoformat(),
+            },
+            sort_keys=True,
+        ).encode()
+        if not self._upload(envelope.claim, claim):
+            return self._join_claim_owner(envelope)
+        self._lock.acquire()
+        directory: Path | None = None
         try:
-            if started >= envelope.expires_at:
-                raise ValueError("SALAD_JOB_URLS_EXPIRED")
-            claim = json.dumps(
-                {
-                    "request_id": envelope.request.request_id,
-                    "instance_id": _instance_id(),
-                    "started_at": started.isoformat(),
-                },
-                sort_keys=True,
-            ).encode()
-            if not self._upload(envelope.claim, claim):
-                return self._join_claim_owner(envelope)
+            directory = Path(
+                tempfile.mkdtemp(prefix="salad-job-", dir=self._work_root())
+            )
             try:
                 source_root = self.source_preparer(envelope, directory)
                 self._link_testmon_cache(source_root, envelope.request.profile)
@@ -115,8 +117,9 @@ class SaladWorker:
             self._publish_result(envelope, result)
             return result
         finally:
-            self._remove_git_worktree(directory / "checkout")
-            shutil.rmtree(directory, ignore_errors=True)
+            if directory is not None:
+                self._remove_git_worktree(directory / "checkout")
+                shutil.rmtree(directory, ignore_errors=True)
             self._evict_l1()
             self._lock.release()
 

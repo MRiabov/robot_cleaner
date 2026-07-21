@@ -153,6 +153,8 @@ duplicate delivery therefore joins the claim owner's result without fetching
 source, while a claimed source-preparation failure publishes terminal result
 data. Every Git subprocess has a 120-second deadline, so a stalled fetch cannot
 leave a native queue delivery indefinitely running before command execution.
+Overlapping deliveries to one instance claim independently and wait on its
+single execution slot; they never escape through a non-terminal busy exception.
 
 Worker commands use the tools baked into the immutable image. In particular,
 render envelopes invoke bare `just render-*`; `uv tool run` is a coordinator or

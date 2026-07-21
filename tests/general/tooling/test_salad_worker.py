@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+import threading
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Callable
@@ -53,6 +54,7 @@ class _ObjectTransport:
         self.downloads = downloads
         self.uploads: dict[str, bytes] = {}
         self.conflict_claim = conflict_claim
+        self.claim_uploaded = threading.Event()
 
     def __call__(self, request: Request, *, timeout: int) -> _Response:
         assert timeout == 120
@@ -61,6 +63,8 @@ class _ObjectTransport:
         if self.conflict_claim and "/claim" in request.full_url:
             raise HTTPError(request.full_url, 412, "exists", {}, None)
         self.uploads[request.full_url] = request.data
+        if "/claim" in request.full_url:
+            self.claim_uploaded.set()
         return _Response()
 
 
@@ -270,6 +274,37 @@ def test_salad_worker_duplicate_joins_claim_owner_without_writing_result(
 
     assert result == owner_result
     assert transport.uploads == {}
+
+
+def test_salad_worker_claims_overlapping_delivery_before_serialized_execution(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    transport = _ObjectTransport({})
+    envelope, source = _envelope(tmp_path, transport)
+    monkeypatch.setattr(
+        "scripts.development.compute.salad_worker.subprocess.run",
+        lambda *args, **kwargs: subprocess.CompletedProcess(args[0], 0),
+    )
+    worker = SaladWorker(
+        work_root=tmp_path / "work",
+        cache_root=tmp_path / "cache",
+        opener=transport,
+        source_preparer=_source_preparer(source),
+    )
+    results: list[SaladJobResult] = []
+    worker._lock.acquire()
+    thread = threading.Thread(target=lambda: results.append(worker.execute(envelope)))
+    try:
+        thread.start()
+        assert transport.claim_uploaded.wait(timeout=1)
+        assert thread.is_alive()
+    finally:
+        worker._lock.release()
+    thread.join(timeout=2)
+
+    assert not thread.is_alive()
+    assert len(results) == 1
+    assert results[0].status is SaladJobStatus.SUCCEEDED
 
 
 def test_salad_worker_returns_command_failure_as_terminal_data(
