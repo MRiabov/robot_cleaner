@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Benchmark the unchanged integrated Genesis manual-control hot path."""
+"""Benchmark the integrated Genesis manual-control and render hot paths."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from resource import RUSAGE_SELF, getrusage
 from statistics import median
 from threading import Lock
 from time import perf_counter, perf_counter_ns, sleep
+from typing import Protocol, cast
 
 from genesis import __version__ as genesis_version
 from genesis.ext.pyrender.viewer import ViewerPlugin
@@ -42,9 +43,11 @@ from scripts.qualification.final_scene_assets import (
 from scripts.robot.control_final_scene import _settle_stationary_reset
 
 MIB_IN_KIB = 1024.0
-SCHEMA_REVISION = "m9-integrated-viewer-benchmark-v3"
-VISUALIZER_MODES = ("enabled", "disabled", "scheduled")
+SCHEMA_REVISION = "m9-integrated-viewer-benchmark-v5"
+VISUALIZER_MODES = ("enabled", "disabled", "scheduled", "camera-scheduled")
 LOOP_MODES = ("full-runtime", "bare-scene")
+OFFSCREEN_CAMERA_RATE_HZ = 30
+PHYSICS_RATE_HZ = 100
 
 
 class FinalSceneBenchmarkResult(BaseModel):
@@ -98,6 +101,9 @@ class FinalSceneBenchmarkResult(BaseModel):
     kinematic_semantic_count: int
     rigid_entity_count: int
     kinematic_entity_count: int
+    omitted_visual_semantic_count: int
+    offscreen_render_count: int
+    offscreen_render_duration_s: float
     final_sequence_id: int | None
 
 
@@ -112,6 +118,18 @@ class StageTimingResult(BaseModel):
     median_duration_s: float
     p95_duration_s: float
     measured_fraction: float
+
+
+class _Camera(Protocol):
+    def render(
+        self,
+        *,
+        rgb: bool,
+        depth: bool,
+        segmentation: bool,
+        normal: bool,
+        force_render: bool,
+    ) -> tuple[object | None, object | None, object | None, object | None]: ...
 
 
 class _FrameCounter(ViewerPlugin):
@@ -153,6 +171,7 @@ def main() -> None:
 
     assets = materialize_m8_final_scene_assets(arguments)
     build_started = perf_counter()
+    camera_scheduled = arguments.visualizer_updates == "camera-scheduled"
     loaded = load_m8_final_runtime_scene(
         arguments.seed,
         arguments.profile,
@@ -161,8 +180,12 @@ def main() -> None:
         texture_catalog=assets.texture_catalog,
         o7_asset_root=assets.o7_asset_root,
         o8_asset_root=assets.o8_asset_root,
-        show_viewer=True,
+        show_viewer=not camera_scheduled,
         execution_profile=GenesisExecutionProfile(arguments.execution_profile),
+        include_occluded_vegetation_visuals=(
+            True if arguments.include_occluded_vegetation_visuals else None
+        ),
+        add_benchmark_camera=camera_scheduled,
     )
     scene_build_duration_s = perf_counter() - build_started
     environment = loaded.environment
@@ -172,21 +195,34 @@ def main() -> None:
         settlement = _settle_stationary_reset(environment, initial)
         reset_settle_duration_s = perf_counter() - reset_started
 
-        frame_counter = _FrameCounter()
-        environment.add_viewer_plugin(frame_counter)
-        frame_counter.begin()
-        idle_viewer_duration_s = 2.0
-        sleep(idle_viewer_duration_s)
-        idle_frame_timestamps_s = frame_counter.finish()
+        frame_counter = _FrameCounter() if not camera_scheduled else None
+        if frame_counter is not None:
+            environment.add_viewer_plugin(frame_counter)
+            frame_counter.begin()
+            idle_viewer_duration_s = 2.0
+            sleep(idle_viewer_duration_s)
+            idle_frame_timestamps_s = frame_counter.finish()
+        else:
+            idle_viewer_duration_s = 0.0
+            idle_frame_timestamps_s = ()
         update_visualizer = {
             "enabled": True,
             "disabled": False,
             "scheduled": None,
+            "camera-scheduled": False,
         }[arguments.visualizer_updates]
+        camera = loaded.benchmark_camera
+        if camera_scheduled and camera is None:
+            raise RuntimeError("BENCHMARK_OFFSCREEN_CAMERA_MISSING")
 
         warmup_started = perf_counter()
         if arguments.loop_mode == "bare-scene":
             environment.step_scene_only_for_benchmark(arguments.warmup_steps)
+        elif camera_scheduled:
+            for tick in range(arguments.warmup_steps):
+                environment.step_for_benchmark(update_visualizer=False)
+                if _scheduled_camera_render(tick):
+                    _render_camera(camera)
         else:
             environment.step_for_benchmark(
                 arguments.warmup_steps,
@@ -195,16 +231,24 @@ def main() -> None:
         warmup_duration_s = perf_counter() - warmup_started
 
         step_samples_s: list[float] = []
-        frame_counter.begin()
+        camera_render_samples_s: list[float] = []
+        camera_frame_timestamps_s: list[float] = []
+        if frame_counter is not None:
+            frame_counter.begin()
         measured_started = perf_counter()
         if arguments.loop_mode == "full-runtime":
             environment.begin_step_profiling()
             try:
-                for _ in range(arguments.steps):
+                for tick in range(arguments.steps):
                     step_started_ns = perf_counter_ns()
                     environment.step_for_benchmark(
                         update_visualizer=update_visualizer,
                     )
+                    if camera_scheduled and _scheduled_camera_render(tick):
+                        render_started = perf_counter()
+                        _render_camera(camera)
+                        camera_render_samples_s.append(perf_counter() - render_started)
+                        camera_frame_timestamps_s.append(perf_counter())
                     step_samples_s.append((perf_counter_ns() - step_started_ns) / 1e9)
             finally:
                 step_profile = environment.finish_step_profiling()
@@ -220,7 +264,13 @@ def main() -> None:
                 viewer_update_count=0,
             )
         measured_duration_s = perf_counter() - measured_started
-        frame_timestamps_s = frame_counter.finish()
+        frame_timestamps_s = (
+            tuple(camera_frame_timestamps_s)
+            if camera_scheduled
+            else frame_counter.finish()
+            if frame_counter is not None
+            else ()
+        )
         if arguments.loop_mode == "full-runtime":
             observation_started = perf_counter()
             final_observation = environment.observe()
@@ -236,6 +286,11 @@ def main() -> None:
         )
         simulated_duration_s = arguments.steps * environment.time_step_s
         stage_timings = _stage_timing_results(step_profile, measured_duration_s)
+        if camera_render_samples_s:
+            stage_timings["offscreen_camera_render"] = _timing_result(
+                camera_render_samples_s,
+                measured_duration_s,
+            )
         genesis_step_duration_s = sum(
             stage_timings[stage].total_duration_s
             for stage in (GENESIS_STEP_STAGE, GENESIS_STEP_WITH_VISUALIZER_STAGE)
@@ -304,6 +359,8 @@ def main() -> None:
             idle_viewer_frame_count=len(idle_frame_timestamps_s),
             idle_viewer_frames_per_s=(
                 len(idle_frame_timestamps_s) / idle_viewer_duration_s
+                if idle_viewer_duration_s > 0.0
+                else 0.0
             ),
             median_viewer_frame_interval_s=(
                 median(frame_intervals_s) if frame_intervals_s else None
@@ -316,6 +373,9 @@ def main() -> None:
             kinematic_semantic_count=loaded.kinematic_semantic_count,
             rigid_entity_count=loaded.rigid_entity_count,
             kinematic_entity_count=loaded.kinematic_entity_count,
+            omitted_visual_semantic_count=loaded.omitted_visual_semantic_count,
+            offscreen_render_count=len(camera_render_samples_s),
+            offscreen_render_duration_s=sum(camera_render_samples_s),
             final_sequence_id=final_sequence_id,
         )
         arguments.output_dir.mkdir(parents=True, exist_ok=True)
@@ -358,6 +418,11 @@ def _parser() -> ArgumentParser:
         choices=tuple(profile.value for profile in GenesisExecutionProfile),
         default=GenesisExecutionProfile.DEVELOPMENT.value,
     )
+    parser.add_argument(
+        "--include-occluded-vegetation-visuals",
+        action="store_true",
+        help="retain imported foliage shells normally omitted in development",
+    )
     parser.add_argument("--warmup-steps", type=int, default=30)
     parser.add_argument("--steps", type=int, default=100)
     parser.add_argument(
@@ -378,18 +443,43 @@ def _percentile(values: tuple[float, ...] | list[float], fraction: float) -> flo
     return ordered[index]
 
 
+def _scheduled_camera_render(tick: int) -> bool:
+    """Select exactly 30 renders for each 100 physics ticks."""
+    return ((tick + 1) * OFFSCREEN_CAMERA_RATE_HZ) // PHYSICS_RATE_HZ > (
+        tick * OFFSCREEN_CAMERA_RATE_HZ
+    ) // PHYSICS_RATE_HZ
+
+
+def _render_camera(camera: object | None) -> None:
+    if camera is None:
+        raise RuntimeError("BENCHMARK_OFFSCREEN_CAMERA_MISSING")
+    cast(_Camera, camera).render(
+        rgb=True,
+        depth=False,
+        segmentation=False,
+        normal=False,
+        force_render=True,
+    )
+
+
+def _timing_result(
+    samples: tuple[float, ...] | list[float], measured_duration_s: float
+) -> StageTimingResult:
+    return StageTimingResult(
+        sample_count=len(samples),
+        total_duration_s=sum(samples),
+        mean_duration_s=sum(samples) / len(samples),
+        median_duration_s=median(samples),
+        p95_duration_s=_percentile(samples, 0.95),
+        measured_fraction=sum(samples) / measured_duration_s,
+    )
+
+
 def _stage_timing_results(
     profile: GenesisStepProfile, measured_duration_s: float
 ) -> dict[str, StageTimingResult]:
     return {
-        stage: StageTimingResult(
-            sample_count=len(samples),
-            total_duration_s=sum(samples),
-            mean_duration_s=sum(samples) / len(samples),
-            median_duration_s=median(samples),
-            p95_duration_s=_percentile(samples, 0.95),
-            measured_fraction=sum(samples) / measured_duration_s,
-        )
+        stage: _timing_result(samples, measured_duration_s)
         for stage, samples in sorted(profile.stage_samples_s.items())
         if samples
     }

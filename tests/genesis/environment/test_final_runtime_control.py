@@ -16,6 +16,7 @@ from robot_cleaner.simulation.genesis.environment.review.street_base import (
 from robot_cleaner.simulation.genesis.runtime.safety_schedule import (
     GenesisExecutionProfile,
 )
+from scripts.robot.benchmark_final_scene import _scheduled_camera_render
 from scripts.robot.control_final_scene import (
     _optional_grade,
     _require_stationary_reset,
@@ -30,6 +31,11 @@ class FakeScene:
         self.viewer = SimpleNamespace(
             _pyrender_viewer=SimpleNamespace(set_visible=lambda visible: None)
         )
+        self.cameras: list[dict[str, object]] = []
+
+    def add_camera(self, **kwargs: object) -> object:
+        self.cameras.append(kwargs)
+        return self.cameras[-1]
 
     def destroy(self) -> None:
         self.destroyed = True
@@ -53,11 +59,13 @@ def test_final_scene_runtime_builds_viewer_before_one_scene_build(
     )
     terrain_alias = "site.road"
     static_id = "house.main"
-    visual_id = "vegetation.runtime"
+    visual_id = "visual.hedge.foliage-core"
+    occluded_visual_id = "visual.hedge.foliage.1"
     entries = (
         _entry(terrain_alias, InteractionRole.STATIC_COLLIDABLE),
         _entry(static_id, InteractionRole.STATIC_COLLIDABLE),
         _entry(visual_id, InteractionRole.KINEMATIC_VISUAL),
+        _entry(occluded_visual_id, InteractionRole.KINEMATIC_VISUAL),
     )
     sidecar = SimpleNamespace(entries=entries)
     scene = FakeScene()
@@ -76,8 +84,14 @@ def test_final_scene_runtime_builds_viewer_before_one_scene_build(
         entities[terrain_alias] = terrain
         entities[static_id] = FakeEntity("RigidEntity")
         entities[visual_id] = FakeEntity("KinematicEntity")
+        excluded = cast(frozenset[str], kwargs["excluded_visual_semantic_ids"])
+        assert excluded == {occluded_visual_id}
         scene.entities = [terrain, entities[static_id], entities[visual_id], robot]
-        return scene, {entry.semantic_id: entry.semantic_id for entry in entries}
+        return scene, {
+            entry.semantic_id: entry.semantic_id
+            for entry in entries
+            if entry.semantic_id not in excluded
+        }
 
     monkeypatch.setattr(
         final_runtime,
@@ -132,12 +146,14 @@ def test_final_scene_runtime_builds_viewer_before_one_scene_build(
         o8_asset_root=tmp_path / "o8",
         show_viewer=True,
         defer_viewer_presentation=True,
+        add_benchmark_camera=True,
     )
 
     builder_options = cast(dict[str, Any], captured["kwargs"])
     assert builder_options["accepted_runtime_rigid_options"] is True
     assert builder_options["aggregate_static_collidables"] is True
     assert builder_options["static_collidable_visuals"] is True
+    assert builder_options["excluded_visual_semantic_ids"] == {occluded_visual_id}
     assert builder_options["visual_batch_key_resolver"] is None
     assert builder_options["show_viewer"] is True
     assert builder_options["manual_viewer_controls"] is True
@@ -153,6 +169,9 @@ def test_final_scene_runtime_builds_viewer_before_one_scene_build(
     assert result.kinematic_semantic_count == 1
     assert result.rigid_entity_count == 3
     assert result.kinematic_entity_count == 1
+    assert result.omitted_visual_semantic_count == 1
+    assert result.benchmark_camera is scene.cameras[0]
+    assert scene.cameras[0]["GUI"] is False
     environment_options = cast(dict[str, Any], captured["environment"])
     assert environment_options["show_viewer"] is True
     assert environment_options["manual_viewer_controls"] is True
@@ -182,6 +201,36 @@ def test_final_scene_runtime_rejects_deferred_headless_viewer(tmp_path: Path) ->
             show_viewer=False,
             defer_viewer_presentation=True,
         )
+
+
+def test_occluded_foliage_is_development_only() -> None:
+    buried_id = "visual.hedge.foliage.1"
+    sidecar = SimpleNamespace(
+        entries=(_entry(buried_id, InteractionRole.KINEMATIC_VISUAL),)
+    )
+
+    assert final_runtime._excluded_development_visual_ids(  # noqa: SLF001
+        sidecar,
+        GenesisExecutionProfile.DEVELOPMENT,
+        None,
+    ) == {buried_id}
+    assert not final_runtime._excluded_development_visual_ids(  # noqa: SLF001
+        sidecar,
+        GenesisExecutionProfile.PRODUCTION,
+        None,
+    )
+    assert not final_runtime._excluded_development_visual_ids(  # noqa: SLF001
+        sidecar,
+        GenesisExecutionProfile.DEVELOPMENT,
+        True,
+    )
+
+
+def test_offscreen_camera_schedule_is_exactly_thirty_of_one_hundred() -> None:
+    selected = tuple(tick for tick in range(100) if _scheduled_camera_render(tick))
+
+    assert len(selected) == 30
+    assert selected == tuple(sorted(set(selected)))
 
 
 def test_final_scene_runtime_destroys_role_mismatch(

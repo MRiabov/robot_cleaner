@@ -1,157 +1,60 @@
-"""Exact fixed-collider batching for Genesis OpenUSD materialization."""
+"""Single-body static collision composition for Genesis OpenUSD loading."""
 
 from __future__ import annotations
 
 from hashlib import sha256
-from math import radians
 from pathlib import Path
 from tempfile import gettempdir
 from typing import Mapping
-from xml.etree import ElementTree
 
-from pxr import Usd, UsdGeom
+from pxr import Usd, UsdGeom, UsdPhysics
 
-from robot_cleaner.simulation.genesis.geometry.usd_meshes import runtime_mesh_path
 from robot_cleaner.simulation.openusd.stage import UsdSidecarEntry
 
 STATIC_COLLIDABLE_AGGREGATE_NAME = "m8.static-collidable.aggregate"
-STATIC_COLLIDABLE_AGGREGATE_BASE_LINK = "m8_static_collidable_aggregate"
+STATIC_COLLIDABLE_AGGREGATE_PRIM_PATH = "/StaticAggregate"
 
 
-def static_aggregate_member_link_name(index: int) -> str:
-    """Return the stable URDF link name for one ordered semantic member."""
-    if index < 0:
-        raise ValueError("STATIC_AGGREGATE_MEMBER_INDEX_NEGATIVE")
-    return f"member_{index:06d}"
-
-
-def static_aggregate_member_locator(index: int) -> str:
-    """Return the stable runtime subgeometry locator for one semantic member."""
-    return (
-        STATIC_COLLIDABLE_AGGREGATE_NAME
-        + f"::link::{static_aggregate_member_link_name(index)}::geom::000000"
-    )
-
-
-def write_static_collidable_aggregate_urdf(
+def write_static_collidable_aggregate_usd(
     stage: Usd.Stage,
     entries: tuple[UsdSidecarEntry, ...],
     *,
     runtime_meshes: Mapping[str, Path] | None,
-) -> tuple[Path, dict[str, str]]:
-    """Compile fixed collidables into one rigid entity with named subgeometry."""
+) -> Path:
+    """Reference selected source roots beneath one fixed USD rigid body.
+
+    Semantic identity remains in the source sidecar. The generated layer is
+    deliberately only a Genesis collision import adapter, so its child prims
+    carry no runtime locator contract.
+    """
+    del runtime_meshes  # Source USD references retain their accepted mesh assets.
+    source_path = Path(stage.GetRootLayer().realPath).resolve()
     digest = sha256(
         (
-            "m8-static-aggregate-urdf-v2\n"
+            "m8-static-aggregate-usd-v1\n"
+            + f"{source_path}\n"
             + "\n".join(
                 f"{entry.semantic_id}:{entry.geometry_digest}" for entry in entries
             )
         ).encode()
     ).hexdigest()
-    path = Path(gettempdir()) / "robot-cleaner" / "static-aggregates" / f"{digest}.urdf"
-    locators = {
-        entry.semantic_id: static_aggregate_member_locator(index)
-        for index, entry in enumerate(entries)
-    }
+    path = Path(gettempdir()) / "robot-cleaner" / "static-aggregates" / f"{digest}.usda"
     if path.is_file():
-        return path, locators
+        return path
 
-    robot = ElementTree.Element("robot", name="m8_static_collidable_aggregate")
-    ElementTree.SubElement(robot, "link", name=STATIC_COLLIDABLE_AGGREGATE_BASE_LINK)
-    for index, entry in enumerate(entries):
-        root = stage.GetPrimAtPath(entry.prim_path)
-        prim = stage.GetPrimAtPath(entry.geometry_prim_path)
-        values = {
-            op.GetOpName().split(":")[-1]: op.Get()
-            for op in UsdGeom.Xformable(root).GetOrderedXformOps()
-        }
-        translate = tuple(values.get("translate", (0.0, 0.0, 0.0)))
-        rotate_degrees = tuple(values.get("rotateXYZ", (0.0, 0.0, 0.0)))
-        rpy = tuple(radians(float(value)) for value in rotate_degrees)
-        geometry: tuple[str, tuple[float, float, float] | Path]
-        if prim.IsA(UsdGeom.Cube):
-            scale = next(
-                op.Get()
-                for op in UsdGeom.Xformable(prim).GetOrderedXformOps()
-                if op.GetOpName().split(":")[-1] == "scale"
-            )
-            geometry = ("box", tuple(float(value) * 2.0 for value in scale))
-        else:
-            geometry = (
-                "mesh",
-                runtime_mesh_path(
-                    root,
-                    entry,
-                    runtime_meshes,
-                    fallback_mesh=UsdGeom.Mesh(prim),
-                ),
-            )
-        link_name = static_aggregate_member_link_name(index)
-        link = ElementTree.SubElement(robot, "link", name=link_name)
-        joint = ElementTree.SubElement(
-            robot,
-            "joint",
-            name=f"{link_name}_joint",
-            type="fixed",
-        )
-        ElementTree.SubElement(
-            joint,
-            "parent",
-            link=STATIC_COLLIDABLE_AGGREGATE_BASE_LINK,
-        )
-        ElementTree.SubElement(joint, "child", link=link_name)
-        ElementTree.SubElement(
-            joint,
-            "origin",
-            xyz=" ".join(f"{float(value):.9f}" for value in translate),
-            rpy=" ".join(f"{value:.12f}" for value in rpy),
-        )
-        _append_geometry(
-            link,
-            entry.semantic_id,
-            (0.0, 0.0, 0.0),
-            (0.0, 0.0, 0.0),
-            geometry,
-        )
-    ElementTree.indent(robot, space="  ")
     path.parent.mkdir(parents=True, exist_ok=True)
-    ElementTree.ElementTree(robot).write(
-        path,
-        encoding="utf-8",
-        xml_declaration=True,
+    aggregate_stage = Usd.Stage.CreateNew(str(path))
+    aggregate = UsdGeom.Xform.Define(
+        aggregate_stage,
+        STATIC_COLLIDABLE_AGGREGATE_PRIM_PATH,
     )
-    return path, locators
-
-
-def _append_geometry(
-    link: ElementTree.Element,
-    semantic_id: str,
-    translate: tuple[object, ...],
-    rpy: tuple[float, ...],
-    geometry: tuple[str, tuple[float, float, float] | Path],
-) -> None:
-    for element_name in ("visual", "collision"):
-        member = ElementTree.SubElement(link, element_name, name=semantic_id)
-        ElementTree.SubElement(
-            member,
-            "origin",
-            xyz=" ".join(f"{float(value):.9f}" for value in translate),
-            rpy=" ".join(f"{value:.12f}" for value in rpy),
+    UsdPhysics.RigidBodyAPI.Apply(aggregate.GetPrim())
+    for index, entry in enumerate(entries):
+        member = aggregate_stage.DefinePrim(
+            f"{STATIC_COLLIDABLE_AGGREGATE_PRIM_PATH}/shape_{index:06d}",
+            "Xform",
         )
-        geometry_element = ElementTree.SubElement(member, "geometry")
-        geometry_kind, geometry_value = geometry
-        if geometry_kind == "box":
-            assert isinstance(geometry_value, tuple)
-            ElementTree.SubElement(
-                geometry_element,
-                "box",
-                size=" ".join(f"{value:.9f}" for value in geometry_value),
-            )
-        else:
-            assert isinstance(geometry_value, Path)
-            ElementTree.SubElement(
-                geometry_element,
-                "mesh",
-                filename=str(geometry_value),
-                scale="1 1 1",
-            )
+        member.GetReferences().AddReference(str(source_path), entry.prim_path)
+    aggregate_stage.SetDefaultPrim(aggregate.GetPrim())
+    aggregate_stage.GetRootLayer().Save()
+    return path

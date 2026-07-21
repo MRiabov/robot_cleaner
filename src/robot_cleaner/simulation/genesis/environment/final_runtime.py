@@ -50,6 +50,7 @@ from robot_cleaner.simulation.genesis.runtime.safety_schedule import (
     GenesisExecutionProfile,
 )
 from robot_cleaner.simulation.genesis.runtime.viewer_controls import (
+    MANUAL_VIEWER_RESOLUTION,
     set_manual_viewer_visible,
 )
 from robot_cleaner.simulation.openusd.front_garden_access import (
@@ -69,18 +70,21 @@ from robot_cleaner.simulation.openusd.street_base import (
 from robot_cleaner.simulation.openusd.vegetation import (
     load_o7_runtime_meshes,
     load_o7_runtime_textures,
+    o7_occluded_foliage_visual_ids,
 )
 from robot_cleaner.simulation.openusd.vegetation_assets import (
     load_o7_vegetation_catalog,
 )
 
-M8_FINAL_RUNTIME_REVISION = "m8-final-o1-o9-manual-runtime-v1"
+M8_FINAL_RUNTIME_REVISION = "m8-final-o1-o9-manual-runtime-v2"
 _TERRAIN_SDF_RESOLUTION = 16
 _RIGID_SDF_RESOLUTION = 16
 
 
 class _Scene(Protocol):
     viewer: object
+
+    def add_camera(self, **kwargs: object) -> object: ...
 
     def destroy(self) -> None: ...
 
@@ -97,6 +101,8 @@ class M8FinalRuntimeScene:
     kinematic_semantic_count: int
     rigid_entity_count: int
     kinematic_entity_count: int
+    omitted_visual_semantic_count: int
+    benchmark_camera: object | None
 
 
 def load_m8_final_runtime_scene(
@@ -111,6 +117,8 @@ def load_m8_final_runtime_scene(
     show_viewer: bool,
     defer_viewer_presentation: bool = False,
     execution_profile: GenesisExecutionProfile = GenesisExecutionProfile.DEVELOPMENT,
+    include_occluded_vegetation_visuals: bool | None = None,
+    add_benchmark_camera: bool = False,
 ) -> M8FinalRuntimeScene:
     """Build the dressed O1--O9 scene with physical terrain, colliders and robot."""
     if defer_viewer_presentation and not show_viewer:
@@ -143,6 +151,11 @@ def load_m8_final_runtime_scene(
         ),
     }
     runtime_textures = load_o7_runtime_textures(o7_asset_root)
+    excluded_visual_ids = _excluded_development_visual_ids(
+        sidecar,
+        execution_profile,
+        include_occluded_vegetation_visuals,
+    )
     terrain_bound_ids = (
         O1_TERRAIN_BOUND_SURFACE_IDS | O5_TERRAIN_BOUND_SURFACE_IDS
     ).intersection(entry.semantic_id for entry in sidecar.entries)
@@ -182,6 +195,7 @@ def load_m8_final_runtime_scene(
         runtime_textures=runtime_textures,
         aggregate_static_collidables=True,
         static_collidable_visuals=True,
+        excluded_visual_semantic_ids=excluded_visual_ids,
         visual_batch_key_resolver=genesis_review_visual_batch_key_resolver(
             specification, texture_catalog
         ),
@@ -198,14 +212,32 @@ def load_m8_final_runtime_scene(
         robot = add_residential_runtime_robot(
             cast(object, typed_scene), specification, candidate
         )
+        benchmark_camera = (
+            typed_scene.add_camera(
+                res=MANUAL_VIEWER_RESOLUTION,
+                pos=viewer_position,
+                lookat=viewer_lookat,
+                up=(0.0, 0.0, 1.0),
+                fov=58.0,
+                GUI=False,
+                far=220.0,
+            )
+            if add_benchmark_camera
+            else None
+        )
         build_genesis_scene(typed_scene)
         if defer_viewer_presentation:
             set_manual_viewer_visible(
                 typed_scene.viewer,
                 visible=False,
             )
+        active_entries = tuple(
+            entry
+            for entry in sidecar.entries
+            if entry.semantic_id not in excluded_visual_ids
+        )
         rigid_count, kinematic_count = _validate_runtime_roles(
-            sidecar.entries,
+            active_entries,
             runtime_entities,
             frozenset(terrain_bound_ids),
         )
@@ -249,6 +281,25 @@ def load_m8_final_runtime_scene(
         kinematic_semantic_count=kinematic_count,
         rigid_entity_count=rigid_entity_count,
         kinematic_entity_count=kinematic_entity_count,
+        omitted_visual_semantic_count=len(excluded_visual_ids),
+        benchmark_camera=benchmark_camera,
+    )
+
+
+def _excluded_development_visual_ids(
+    sidecar: object,
+    execution_profile: GenesisExecutionProfile,
+    include_occluded_vegetation_visuals: bool | None,
+) -> frozenset[str]:
+    include_occluded_visuals = (
+        execution_profile is GenesisExecutionProfile.PRODUCTION
+        if include_occluded_vegetation_visuals is None
+        else include_occluded_vegetation_visuals
+    )
+    return (
+        frozenset()
+        if include_occluded_visuals
+        else o7_occluded_foliage_visual_ids(cast(Any, sidecar))
     )
 
 
