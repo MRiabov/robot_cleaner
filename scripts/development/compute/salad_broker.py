@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import hmac
 import json
 import secrets
 import sqlite3
+import subprocess
+import tempfile
 import threading
 import time
 from dataclasses import dataclass
@@ -15,6 +18,7 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path, PurePosixPath
 from typing import Sequence
+from urllib.request import urlopen
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -77,16 +81,21 @@ class CapabilityStore:
             )
         return token
 
-    def consume(self, token: str) -> Capability:
+    def consume(self, token: str, run_id: int | None = None) -> Capability:
         self._schema()
         with self._connect() as connection:
             connection.execute("BEGIN IMMEDIATE")
             row = connection.execute(
-                "SELECT method,object_key,media_type,expires_at,used FROM capability "
+                "SELECT method,object_key,media_type,expires_at,used,run_id FROM capability "
                 "WHERE digest=?",
                 (_digest(token),),
             ).fetchone()
-            if row is None or int(row[3]) < int(time.time()) or bool(row[4]):
+            if (
+                row is None
+                or int(row[3]) < int(time.time())
+                or bool(row[4])
+                or (run_id is not None and int(row[5]) != run_id)
+            ):
                 raise ValueError("SALAD_BROKER_CAPABILITY_REJECTED")
             changed = connection.execute(
                 "UPDATE capability SET used=1 WHERE digest=? AND used=0",
@@ -133,6 +142,63 @@ class RateGate:
         return True
 
 
+def verify_job_identity(token: str, repository: str, run_id: int) -> None:
+    """Verify GitHub's signed OIDC identity before consuming a capability."""
+    try:
+        encoded_header, encoded_claims, encoded_signature = token.split(".")
+        header = json.loads(_unb64(encoded_header))
+        claims = json.loads(_unb64(encoded_claims))
+        keys = json.loads(
+            urlopen(
+                "https://token.actions.githubusercontent.com/.well-known/jwks",
+                timeout=15,
+            ).read()
+        )["keys"]
+        key = next(item for item in keys if item["kid"] == header["kid"])
+        if header.get("alg") != "RS256":
+            raise ValueError
+        with tempfile.TemporaryDirectory(prefix="salad-oidc-") as directory:
+            root = Path(directory)
+            public = root / "public.pem"
+            signature = root / "signature"
+            public.write_bytes(_public_key(key))
+            signature.write_bytes(_unb64(encoded_signature))
+            subprocess.run(
+                (
+                    "openssl",
+                    "dgst",
+                    "-sha256",
+                    "-verify",
+                    public,
+                    "-signature",
+                    signature,
+                ),
+                input=f"{encoded_header}.{encoded_claims}".encode(),
+                check=True,
+                capture_output=True,
+                timeout=10,
+            )
+        validate_job_claims(claims, repository, run_id)
+    except (KeyError, StopIteration, TypeError, ValueError, subprocess.SubprocessError):
+        raise PermissionError("SALAD_BROKER_JOB_IDENTITY_REJECTED") from None
+
+
+def validate_job_claims(
+    claims: dict[str, object], repository: str, run_id: int
+) -> None:
+    valid = (
+        claims.get("iss") == "https://token.actions.githubusercontent.com"
+        and claims.get("aud") == "salad-r2-broker"
+        and claims.get("repository") == repository
+        and int(claims.get("run_id", -1)) == run_id
+        and claims.get("workflow_ref")
+        == f"{repository}/.github/workflows/salad-manual.yml@refs/heads/main"
+        and int(claims.get("nbf", 0)) <= int(time.time()) < int(claims["exp"])
+    )
+    if not valid:
+        raise PermissionError("SALAD_BROKER_JOB_IDENTITY_REJECTED")
+
+
 def serve(settings: BrokerSettings) -> None:
     """Serve behind the host TLS proxy; never expose this HTTP port directly."""
     bootstrap = settings.bootstrap_credential_path.read_text(encoding="utf-8").strip()
@@ -172,7 +238,11 @@ def serve(settings: BrokerSettings) -> None:
                         raise ValueError
                     result = {"token": github.registration_token()}
                 elif self.path == "/v1/capability":
-                    capability = capabilities.consume(supplied)
+                    run_id = int(payload["run_id"])
+                    verify_job_identity(supplied, settings.repository, run_id)
+                    capability = capabilities.consume(
+                        str(payload["capability"]), run_id
+                    )
                     operation = (
                         "get_object"
                         if capability.method == "download"
@@ -184,6 +254,7 @@ def serve(settings: BrokerSettings) -> None:
                     }
                     if capability.method == "upload":
                         parameters["ContentType"] = capability.media_type
+                        parameters["IfNoneMatch"] = "*"
                     result = {
                         "method": capability.method,
                         "url": r2.generate_presigned_url(
@@ -257,6 +328,33 @@ def _validate_object(method: str, key: str) -> None:
 
 def _digest(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
+
+
+def _unb64(value: str) -> bytes:
+    return base64.urlsafe_b64decode(value + "=" * (-len(value) % 4))
+
+
+def _public_key(key: dict[str, str]) -> bytes:
+    def der(tag: int, value: bytes) -> bytes:
+        length = len(value)
+        encoded = (
+            bytes([length])
+            if length < 128
+            else bytes([128 + (length.bit_length() + 7) // 8])
+            + length.to_bytes((length.bit_length() + 7) // 8, "big")
+        )
+        return bytes([tag]) + encoded + value
+
+    def integer(value: bytes) -> bytes:
+        return der(2, (b"\0" if value[0] & 128 else b"") + value)
+
+    rsa = der(48, integer(_unb64(key["n"])) + integer(_unb64(key["e"])))
+    algorithm = bytes.fromhex("300d06092a864886f70d0101010500")
+    encoded = base64.b64encode(der(48, algorithm + der(3, b"\0" + rsa))).decode()
+    lines = "\n".join(
+        encoded[index : index + 64] for index in range(0, len(encoded), 64)
+    )
+    return f"-----BEGIN PUBLIC KEY-----\n{lines}\n-----END PUBLIC KEY-----\n".encode()
 
 
 def _length(handler: BaseHTTPRequestHandler) -> int:

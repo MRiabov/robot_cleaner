@@ -1,230 +1,128 @@
 # Developer Compute Operator And Agent Runbook
 
-The [developer-compute architecture](../software/developer-compute.md) is
-authoritative. This runbook covers daily routing, GitHub configuration,
-credentials, image rollout, diagnosis, and cleanup.
+The [architecture](../software/developer-compute.md) is authoritative. This
+runbook covers daily use, installation, rollout, rollback, and acceptance.
 
-## Agent Use
+## Daily Use
 
 ```bash
-# Local, fast, and bounded.
 just check
-just development-dispatch \
-  'uv run --locked pytest -q tests/general/test_specific.py::test_case'
-just development-dispatch 'just check' --local-only
-
-# Automatically remote because these are broad or simulator-backed.
-just development-dispatch 'just test-general'
-just development-dispatch 'just test-genesis'
-just development-dispatch 'just ci' --remote
-
-# Remote render with artifact restoration.
+just development-dispatch 'uv run --locked pytest -q tests/general/path.py::test_case'
+just development-dispatch 'just test-general' --remote
+just development-dispatch 'just test-genesis' --remote
 just render-dispatch <render-recipe> <artifact-path> '<arguments>'
 ```
 
-Do not invoke a `render-*` recipe directly on the laptop. Do not run complete
-general, Genesis, rendering, or CI tiers locally during ordinary work. A focused
-selection at or below 100 simulator-neutral nodes uses one local slot; broader
-work uses Salad. Genesis remains one sequential remote job.
+Focused simulator-neutral work may remain local. Broad general, Genesis,
+renders, and canonical CI use the same GitHub Actions Salad label. Do not invoke
+a render recipe directly on the laptop. GitHub is the queue, cancellation,
+log, artifact, and result UI. Never manually stop a runner group for ordinary
+idle cleanup; the controller reduces four to two after ten idle minutes and
+stops core after 25 total idle minutes.
 
-`just salad-session-start`, `status`, and `stop` are operator controls. CI starts
-or reuses four replicas automatically. Dispatch starts as soon as the first
-current-version worker is ready; other replicas may continue warming. Do not
-stop a session another job is using. The scheduled reconciler handles the
-normal 25-minute idle shutdown. Status includes the provider's current Batch
-and on-call availability estimates for this exact CPU/memory/disk profile; they
-are planning signals, not readiness or capacity guarantees.
+The legacy native queue is rollback-only during acceptance. Do not run its
+reconciler or lifecycle workflow concurrently with this pool.
 
-Lightning is a manual emergency fallback and is not part of CI routing:
+## GitHub App
+
+Create and install one GitHub App on this repository only:
+
+- Administration: write (registration tokens, labels, stale runner deletion)
+- Actions: read (complete jobs/runs inspection)
+- Issues: write (one actionable lifecycle incident)
+
+Store its App ID and installation ID in `/etc/robot-ci/salad-pool.env`. Store
+the private key only at `/etc/robot-ci/secrets/github-app.pem`, mode `0600`.
+It must never be a GitHub secret or enter Salad. Fork PR execution stays disabled.
+
+The protected `salad` environment needs only the controller bearer secret
+`SALAD_POOL_CONTROL_TOKEN` plus the existing GCP image-build variables. The
+same random value is stored at `/etc/robot-ci/secrets/control-token`. Do not
+substitute a user PAT or source token.
+
+## OVH Installation
+
+Install the tracked units and Caddy route, then create root-owned mode-`0600`
+credential files:
+
+- `salad-api-key`
+- `ghcr-read-token` scoped only to pull this package
+- `github-app.pem`
+- `bootstrap-token` (at least 32 random bytes)
+- `control-token` (at least 32 random bytes)
+- `r2.env` with the three repository development-bucket S3 values
+
+Copy `salad-pool.env.example` to `/etc/robot-ci/salad-pool.env` and set the
+organization, project, App coordinates, repository owner, bucket, registry
+username, and public broker URL. Configure `SALAD_BROKER_HOST` for Caddy. The
+broker listener is loopback-only; Caddy owns HTTPS and the 16-KB body limit.
 
 ```bash
-just lightning-studio-up
-just lightning-studio-run <recipe> '<arguments>'
-just lightning-studio-pull <artifact-path>
+sudo systemctl daemon-reload
+sudo systemctl enable --now salad-pool salad-broker caddy
+sudo systemctl status salad-pool salad-broker caddy
 ```
 
-## Protected GitHub Environment
+Both services use `Restart=always`, credential mounts, `NoNewPrivileges`, and
+private temporary directories. Logs contain event names and exception classes,
+not headers, tokens, URLs, or bodies.
 
-Create the protected `salad` environment with:
+## Image And Pilot
 
-Variables:
+The CI planner hashes `deploy/ci-salad-runner/image-inputs.txt`. A known digest
+reuses the immutable Cloud Build result; a cache miss builds and pushes once.
+Private Salad image caching remains enabled. Do not patch an image field alone:
+the controller submits the full container and registry configuration.
 
-- `SALAD_ORGANIZATION`
-- `SALAD_PROJECT`
-- `SALAD_WORKER_IMAGE` (immutable `ghcr.io/...@sha256:...` coordinate)
-- `SALAD_REGISTRY_USERNAME`
-- `GCP_PROJECT_ID`
-- `GCP_CLOUD_BUILD_REGION`
-- `GCP_WORKLOAD_IDENTITY_PROVIDER`
-- `GCP_CLOUD_BUILD_SERVICE_ACCOUNT`
+Before canonical cutover, manually dispatch `ci.yml` from the feature ref. It
+must create only the inactive slot's two core runners, wait for two exact-image
+online registrations, run two concurrent `just check` canaries, and then flip
+one expected route generation. Inspect all four fixed groups and repository
+runners. Desired A+B must never exceed six.
 
-Secrets:
+Run two unrelated feature workflows and one manual render together. Verify the
+same active label, concurrent assignment, normal GitHub logs/cancellation, the
+render's R2 artifact index, and no hosted runner. A warm selective run should
+finish in one to three minutes; report image allocation separately.
 
-- `SALAD_API_KEY`
-- `SALAD_GHCR_READ_TOKEN` (dedicated package-read credential)
-- `SALAD_GITHUB_SOURCE_TOKEN` (persistent read-only Git source PAT)
-- `CLOUDFLARE_S3_API_ENDPOINT`
-- `CLOUDFLARE_R2_ACCESS_KEY_ID`
-- `CLOUDFLARE_SECRET_ACCESS_KEY`
+## Drain, Rollback, And Incidents
 
-Google Cloud Build reads its GHCR write credential from Google Secret Manager;
-that credential is not stored in GitHub. GitHub OIDC must restrict the Cloud
-Build service-account binding to this repository. Workers receive none of these
-durable provider credentials. CI, manual commands, and direct remote dispatch use
-the protected persistent read-only `SALAD_GITHUB_SOURCE_TOKEN` as the Git source
-credential. Salad injects it into the container environment. Workers expose it
-to Git only through `GIT_ASKPASS` over HTTPS, never in a clone URL, command
-argument, or queue request, and remove it from the environment used to execute
-repository code.
+For scale-down the controller must observe all queued/running jobs and all
+runners, map every targeted runner name to a live Salad instance, require
+online+idle, remove the slot label, and repeat the observations. Any incomplete
+page, authentication error, missing runner, busy transition, or new job aborts
+mutation and restores labels. Stale GitHub registrations are deleted only after
+Salad proves the instance absent.
 
-Direct local provider sessions use the same persistent credential through
-`SALAD_SOURCE_CREDENTIAL_PATH`; they must never put it in argv or a Git URL.
-Direct queue submission does not require `SALAD_WORKER_IMAGE` or registry
-configuration. Those values are mandatory only for commands that create or
-replace the worker group.
+Rollback while previous core is healthy by calling loopback `/v1/activate` with
+the current generation, previous slot, and previous immutable image. Never
+guess the generation. Do not stop old-slot work; already-planned workflows drain
+on their pinned label.
 
-## Worker Image
+Three consecutive controller failures create or update `Salad runner pool needs
+attention`. Registered workers continue accepting jobs during an OVH control
+outage. Provider loss leaves work queued. Genuine command/test failures are not
+rerun. Rotate the App key, bootstrap secret, Salad key, registry token, and R2
+keys independently; restart the corresponding OVH service after rotation.
 
-Every code CI resolves the committed worker-input digest before touching Salad.
-CI rebuilds the worker only when `uv.lock`, `pyproject.toml`, the Dockerfile,
-startup script, worker service, command policy, source safety, or boundary
-contracts change. `image-inputs.txt` owns that exact set and `.gcloudignore`
-limits upload to it. CI hashes the committed input blobs and resolves the
-digest in the Cloud Build result bucket on every code run. A cache hit reuses the recorded
-immutable image coordinate; only a cache miss invokes Cloud Build. This image
-decision is independent of PR-diff-based test selection, so a later docs commit
-may rerun required tests without rebuilding the same container. Cloud Build
-pushes a content-digest tag and reports an immutable registry digest. A short,
-serialized lifecycle job reuses a matching ready group without mutation. It
-cold-replaces workers only when the requested immutable digest differs. The
-manual workflow passes `rollout-image --force` when an operator intentionally
-needs to refresh persistent source or registry credentials without changing
-the image digest.
+## Required Acceptance Matrix
 
-Salad registry authentication is write-only. Never patch only
-`container.image`; submit the complete container definition and registry
-authentication together. A successful rollout requires the group image to
-match and at least one ready instance to run the current group version.
+- Restart controller and broker; registered workers continue and services recover.
+- Stop broker; existing workers execute; a replacement registers after recovery.
+- Queue work during drain; it remains queued and capacity returns.
+- Prove no busy runner stops during downscale, rollout, or rollback.
+- Force cleanup failure; readiness fails and the runner terminates.
+- Cancel a job and kill a runner; each has one authoritative GitHub result.
+- Fail one blue/green canary; route generation and active slot remain unchanged.
+- Drain old/new pinned workflows without contention; desired replicas stay at most six.
+- Run two PRs and a render concurrently; inspect shared active-slot balancing.
+- Reject wrong repository, workflow, run ID, expired OIDC, and capability replay.
+- Scan environment, argv, logs, workspace, and artifacts for every durable secret.
+- Verify complete main-health JUnit and tier-result artifacts.
+- Verify every compute job's expected Salad label and absence of `ubuntu-*`.
+- Run the formatted production/config line gate; it must report at most 999 additions.
 
-Ordinary pushed code and test changes are fetched from Git and do not rebuild
-the image or upload an archive. Dirty or unpushed development dispatch uploads
-only a deterministic patch and safe-untracked overlay. A lockfile change must
-never run on an older baked environment.
-
-## CI Lifecycle
-
-Ordinary PR and `main` pushes run `.github/workflows/ci.yml`:
-
-1. A lightweight `robot-ci-queue-coordinator` detects affected tiers and hashes the image inputs
-   independently.
-2. A queue coordinator invokes Cloud Build only when the exact image-input
-   digest has no recorded immutable coordinate.
-3. The OVH `robot-ci-control` runner briefly acquires the
-   `salad-worker-lifecycle` lock. It reuses a matching ready group or, only
-   after proving the complete queue idle, cold-replaces workers for a different
-   immutable image. Before any provider access, it compares the run's source SHA
-   with the current remote branch head and drops superseded runs.
-4. The lifecycle runner deletes its registry and source credentials and
-   releases the lock before tests begin.
-5. A queue coordinator submits work independently of the lifecycle
-   runner. Multiple stable-image CI runs may enqueue concurrently; Salad owns
-   scheduling across the four workers.
-6. Quality runs first. Full general CI enqueues four duration-balanced jobs
-   before waiting; affected general CI uses one worker's warm testmon cache.
-7. Genesis is submitted only after general succeeds and uses one worker.
-8. JUnit, result JSON, and worker stdout/stderr are restored and uploaded.
-9. The queue API credential is deleted. Workers remain warm for later development.
-
-The workflow has no run-wide concurrency lock or cancellation because a run may
-already own native provider jobs that GitHub cannot safely interrupt.
-Superseded runs that have not reached Salad are discarded by the serialized
-lifecycle head check; runs already executing provider jobs drain normally while
-a newer run may enqueue against the same stable worker image.
-
-Workflow/cache metadata and coordinator-only Salad API/session code do not
-expand project-test selection to Genesis. A `tests/general`-only or Salad
-control-plane-only change runs affected general coverage without Genesis.
-Runtime, lockfile, task-runner, and Genesis changes retain the broader gates.
-
-The manual `salad-manual.yml` workflow's `dqa-render-acceptance` workload is the
-reproducible render acceptance route. One OVH coordinator refreshes the current
-repository-read token once, replaces stale workers, and dispatches four
-concurrent whole-seed Salad jobs for seeds `0-9` and ten calibrated views per
-seed. It restores the four artifact roots, verifies exact
-100-request/100-capture/zero-failure accounting, deterministic seed ownership,
-all RGB/depth/semantic/normal file digests, and camera calibration, then stops
-the group. Only the compact summary and shard reports are uploaded to GitHub;
-the coordinator performs validation against the fully restored files before
-cleanup.
-
-The five-minute `salad-reconcile.yml` workflow derives recent activity from
-provider instances and the complete paginated queue history, refuses to stop
-active work, and stops the group after 25 observed idle minutes. Reading only
-the first queue-history page is forbidden because older queues can place current
-active work on a later provider page. The reconciler uses the Salad API key plus
-the R2 credentials needed to restore and persist the small monthly accounting
-ledger; it does not need the registry credential.
-
-## Main Health And Notifications
-
-Full authoritative CI runs at 04:17 and 16:17 Dublin time. Configure optional
-repository variable `CI_HEALTH_NOTIFY_LOGIN`; otherwise the repository owner is
-assigned. The reporter maintains one `ci-main-health` issue. The watchdog runs
-one hour later and treats absence, a stuck run, missing tier evidence, or a
-failed reporter as red.
-
-Exercise before making the PR ready:
-
-1. Dispatch `main-health.yml` with `force_failure=true`; verify one assigned issue.
-2. Repeat; verify no duplicate and no repeated mention.
-3. Change the signature; verify an immediate update.
-4. Run green; verify recovery evidence and closure.
-5. Exercise the watchdog against a missing/incomplete scheduled run.
-
-## Rotation And Incident Response
-
-Rotate the Salad API key and GHCR token after the diagnostic exposure recorded
-during this rollout. Update the protected GitHub environment first, verify one
-status call and one authenticated image pull, then revoke the old credential.
-Update local ignored dotenv files only if local operator commands still need
-them. Delete the retired source deploy key and protected environment secret
-after the HTTPS rollout succeeds. Never print a source token or pass one through
-argv.
-
-On suspected compromise: stop new dispatch, force-stop the Salad group if safe,
-revoke the affected credential, inspect queue and R2 audit history, replace the
-secret, and run the secret scan before resuming. A busy worker has no durable
-provider credential, but its unexpired object capabilities must still be
-treated as exposed.
-
-## Stable Faults
-
-For a provider job that fails without queue output, inspect the SaladCloud
-container logs first. The worker service uses standard exception logging, so
-the container log contains the full traceback and native Pydantic validation
-message. A queue status of `failed` alone is not sufficient diagnosis; do not
-reduce worker exceptions to an exception class or invent a parallel error-code
-mapping.
-
-| Fault | Meaning and action |
-|---|---|
-| `SALAD_AUTH_REJECTED` | Rotate/repair the protected API key. |
-| `SALAD_RATE_LIMITED` | Honor retry/reset; do not shorten polling. |
-| `SALAD_SESSION_NOT_READY` | Start/reuse the group and wait for one current-version worker. |
-| `SALAD_IMAGE_ROLLOUT_TIMEOUT` | Inspect group version, image, registry auth, and system events. |
-| `SALAD_GITHUB_SOURCE_AUTH_MISSING` | Refresh the full container configuration with a repository-read-only source token. |
-| `SALAD_GIT_FETCH_*` | Use the stable DNS/network/auth/ref suffix to repair the exact HTTPS fetch boundary; never emit raw Git stderr or place the token in a URL or argument. |
-| `SALAD_SOURCE_*` | Repair exact Git identity or the safe overlay; never bypass validation. |
-| `SALAD_WORKER_INTERRUPTED` | Terminal claimed attempt; do not retry it into green. |
-| `SALAD_QUEUE_JOB_TIMEOUT` | Cancellation was requested; inspect provider state and evidence. |
-| `SALAD_MONTHLY_SPEND_STOP` | No new session until measured usage is reconciled. |
-
-## Acceptance Evidence
-
-Keep provider timestamps and queue results outside Git under
-`artifacts/development/salad/`. Record cold allocation, warm queue wait,
-execution duration, CPU identity/features, peak RSS, worker-seconds, idle
-seconds, and cost. Required gates remain in the
-[delivery tracker](tasks/salad-developer-compute.md). Unit tests prove
-contracts; they do not replace real four-worker, Genesis, rendering,
-interruption, worker-replacement, and notification demonstrations.
+Retain native-queue rollback until three green PR runs and two green
+`main`/main-health runs. Close superseded experiment PRs only after this matrix
+passes. Remove CI-only queue/result/R2-evidence code in the cleanup follow-up;
+preserve developer asset storage and non-CI behavior still in use.

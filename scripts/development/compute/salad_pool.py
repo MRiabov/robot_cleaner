@@ -1,86 +1,76 @@
-"""Fail-closed lifecycle for persistent GitHub runners on native Salad groups."""
+"""Fail-closed lifecycle for persistent GitHub runners on Salad."""
 
 from __future__ import annotations
 
-import argparse
-import fcntl
 import hmac
 import json
+import os
 import sqlite3
 import threading
 import time
-from dataclasses import asdict, dataclass
-from datetime import UTC, datetime, timedelta
+from dataclasses import asdict, dataclass, fields
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Protocol, Sequence
 
-from pydantic import Field, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
-
-from scripts.development.compute.github_api import GitHubClient, GitHubRunner
+from scripts.development.compute.github_api import GitHubClient
 from scripts.development.compute.github_app import GitHubAppTokenProvider
-from scripts.development.compute.salad_api import (
-    SaladApiError,
-    SaladClient,
-    SaladContainerGroup,
-)
+from scripts.development.compute.salad_api import SaladApiError, SaladClient
 
-_SLOTS = ("a", "b")
-_ROLES = ("core", "burst")
+SLOTS, ROLES = "ab", ("core", "burst")
 
 
-class PoolSettings(BaseSettings):
-    """Fixed topology, credentials, and conservative lifecycle timings."""
-
-    model_config = SettingsConfigDict(
-        env_prefix="SALAD_POOL_", extra="ignore", frozen=True
-    )
-
+@dataclass(frozen=True)
+class PoolSettings:
     organization: str
     project: str
+    github_app_id: int
+    github_installation_id: int
     worker_image: str = ""
     repository: str = "MRiabov/robot_cleaner"
-    salad_credential_path: Path = Path("/run/credentials/salad-pool/api-key")
+    broker_url: str = "https://salad-runner-broker.invalid"
     registry_username: str | None = None
+    salad_credential_path: Path = Path("/run/credentials/salad-pool/api-key")
     registry_credential_path: Path | None = None
     bootstrap_credential_path: Path = Path(
         "/run/credentials/salad-pool/bootstrap-token"
     )
     control_credential_path: Path = Path("/run/credentials/salad-pool/control-token")
-    broker_url: str = "https://salad-runner-broker.invalid"
-    github_app_id: int = Field(gt=0)
-    github_installation_id: int = Field(gt=0)
     github_private_key_path: Path = Path("/run/credentials/salad-pool/github-app.pem")
     state_path: Path = Path("/var/lib/robot-ci/salad-pool.sqlite3")
-    lock_path: Path = Path("/run/robot-ci/salad-pool.lock")
-    bind: str = "127.0.0.1"
-    port: int = Field(default=8082, ge=1024, le=65535)
     api_url: str = "https://api.salad.com/api/public"
-    core_replicas: int = Field(default=2, ge=2, le=2)
-    burst_replicas: int = Field(default=2, ge=2, le=2)
-    total_limit: int = Field(default=6, ge=6, le=6)
-    downscale_minutes: int = Field(default=10, ge=10, le=10)
-    idle_minutes: int = Field(default=25, ge=25, le=25)
-    cpu: int = Field(default=8, ge=1, le=16)
-    memory_mb: int = Field(default=16_384, ge=1024, le=61_440)
-    storage_bytes: int = Field(default=25 * 1024**3, ge=1024**3)
+    bind: str = "127.0.0.1"
+    port: int = 8082
 
-    @model_validator(mode="after")
-    def validate_boundaries(self) -> PoolSettings:
+    def __post_init__(self) -> None:
         if self.repository.count("/") != 1 or not self.broker_url.startswith(
             "https://"
         ):
             raise ValueError("SALAD_POOL_CONFIGURATION_INVALID")
-        return self
+
+    @classmethod
+    def environment(cls) -> PoolSettings:
+        values: dict[str, object] = {}
+        paths = {field.name for field in fields(cls) if "path" in field.name}
+        integers = {"github_app_id", "github_installation_id", "port"}
+        for field in fields(cls):
+            raw = os.getenv(f"SALAD_POOL_{field.name.upper()}")
+            if raw is not None:
+                values[field.name] = (
+                    Path(raw)
+                    if field.name in paths
+                    else int(raw)
+                    if field.name in integers
+                    else raw
+                )
+        return cls(**values)  # type: ignore[arg-type]
 
     def group(self, slot: str, role: str) -> str:
-        _validate(slot, role)
+        _identity(slot, role)
         return f"robot-ci-salad-{slot}-{role}"
 
     def label(self, slot: str) -> str:
-        _validate(slot, "core")
+        _identity(slot, "core")
         return f"salad-ci-{slot}"
 
 
@@ -91,8 +81,8 @@ class Route:
     previous_slot: str | None
     active_image: str
     previous_image: str | None
-    activated_at: datetime
-    last_activity_at: datetime
+    activated_at: float
+    last_activity_at: float
 
 
 @dataclass(frozen=True)
@@ -105,135 +95,84 @@ class Preparation:
 
 
 class RouteStore:
-    """Transactional local route state; GitHub remains authoritative for jobs."""
-
     def __init__(self, path: Path) -> None:
         self.path = path
 
-    def load(self, now: datetime | None = None) -> Route:
-        stamp = now or datetime.now(tz=UTC)
+    def _db(self) -> sqlite3.Connection:
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        with self._connect() as connection:
-            connection.execute(
-                "CREATE TABLE IF NOT EXISTS route (singleton INTEGER PRIMARY KEY "
-                "CHECK(singleton=1), generation INTEGER NOT NULL, active_slot TEXT "
-                "NOT NULL, previous_slot TEXT, active_image TEXT NOT NULL, "
-                "previous_image TEXT, activated_at TEXT NOT NULL, "
-                "last_activity_at TEXT NOT NULL)"
-            )
-            connection.execute(
-                "INSERT OR IGNORE INTO route VALUES (1,0,'a',NULL,'',NULL,?,?)",
-                (_stamp(stamp), _stamp(stamp)),
-            )
-            row = connection.execute(
-                "SELECT generation,active_slot,previous_slot,active_image,"
-                "previous_image,activated_at,last_activity_at FROM route WHERE singleton=1"
-            ).fetchone()
+        db = sqlite3.connect(self.path, timeout=30)
+        db.execute("PRAGMA journal_mode=WAL")
+        db.execute("PRAGMA synchronous=FULL")
+        db.execute(
+            "CREATE TABLE IF NOT EXISTS route (id INTEGER PRIMARY KEY,value TEXT)"
+        )
+        return db
+
+    def load(self, now: object = None) -> Route:
+        stamp = _epoch(now)
+        with self._db() as db:
+            initial = _encode(Route(0, "a", None, "", None, stamp, stamp))
+            db.execute("INSERT OR IGNORE INTO route VALUES (1,?)", (initial,))
+            row = db.execute("SELECT value FROM route WHERE id=1").fetchone()
         if row is None:
             raise RuntimeError("SALAD_POOL_ROUTE_MISSING")
-        return _route(row)
+        return Route(**json.loads(row[0]))
 
     def activate(
-        self, expected: int, slot: str, image: str, now: datetime | None = None
+        self, expected: int, slot: str, image: str, now: object = None
     ) -> Route:
-        _validate(slot, "core")
-        stamp = now or datetime.now(tz=UTC)
-        current = self.load(stamp)
-        if current.generation != expected:
-            raise RuntimeError("SALAD_POOL_ROUTE_GENERATION_CONFLICT")
-        previous_slot = (
-            current.active_slot
-            if slot != current.active_slot
-            else current.previous_slot
+        _identity(slot, "core")
+        current, stamp = self.load(now), _epoch(now)
+        changed = slot != current.active_slot
+        route = Route(
+            expected + 1,
+            slot,
+            current.active_slot if changed else current.previous_slot,
+            image,
+            (current.active_image or None) if changed else current.previous_image,
+            stamp,
+            stamp,
         )
-        previous_image = (
-            current.active_image or None if previous_slot else current.previous_image
-        )
-        with self._connect() as connection:
-            changed = connection.execute(
-                "UPDATE route SET generation=?,active_slot=?,previous_slot=?,"
-                "active_image=?,previous_image=?,activated_at=?,last_activity_at=? "
-                "WHERE singleton=1 AND generation=?",
-                (
-                    expected + 1,
-                    slot,
-                    previous_slot,
-                    image,
-                    previous_image,
-                    _stamp(stamp),
-                    _stamp(stamp),
-                    expected,
-                ),
+        with self._db() as db:
+            count = db.execute(
+                "UPDATE route SET value=? WHERE id=1 AND json_extract(value,'$.generation')=?",
+                (_encode(route), expected),
             ).rowcount
-            if changed != 1:
-                raise RuntimeError("SALAD_POOL_ROUTE_GENERATION_CONFLICT")
-        return self.load(stamp)
+        if current.generation != expected or count != 1:
+            raise RuntimeError("SALAD_POOL_ROUTE_GENERATION_CONFLICT")
+        return route
 
-    def touch(self, now: datetime) -> None:
-        self.load(now)
-        with self._connect() as connection:
-            connection.execute(
-                "UPDATE route SET last_activity_at=? WHERE singleton=1", (_stamp(now),)
-            )
-
-    def _connect(self) -> sqlite3.Connection:
-        connection = sqlite3.connect(self.path, timeout=30)
-        connection.execute("PRAGMA journal_mode=WAL")
-        connection.execute("PRAGMA synchronous=FULL")
-        return connection
-
-
-class GitHubBoundary(Protocol):
-    def repository_runners(self) -> tuple[GitHubRunner, ...]: ...
-
-    def active_jobs_for_label(self, label: str) -> tuple[dict[str, object], ...]: ...
-
-    def remove_runner_label(self, runner_id: int, label: str) -> None: ...
-
-    def delete_repository_runner(self, runner_id: int) -> None: ...
-
-
-class SaladBoundary(Protocol):
-    def get_container_group(self, name: str) -> SaladContainerGroup: ...
-
-    def create_container_group(
-        self, payload: dict[str, object]
-    ) -> SaladContainerGroup: ...
-
-    def update_container_group(
-        self, name: str, *, container: dict[str, object], replicas: int
-    ) -> SaladContainerGroup: ...
-
-    def update_replicas(self, name: str, replicas: int) -> SaladContainerGroup: ...
-
-    def start_container_group(self, name: str) -> None: ...
-
-    def stop_container_group(self, name: str) -> None: ...
-
-    def instances(self, name: str) -> tuple[object, ...]: ...
+    def touch(self, now: object) -> None:
+        route = self.load(now)
+        route = Route(
+            route.generation,
+            route.active_slot,
+            route.previous_slot,
+            route.active_image,
+            route.previous_image,
+            route.activated_at,
+            _epoch(now),
+        )
+        with self._db() as db:
+            db.execute("UPDATE route SET value=? WHERE id=1", (_encode(route),))
 
 
 class PoolController:
-    """Idempotently reconcile four groups without owning job execution state."""
-
     def __init__(
         self,
         settings: PoolSettings,
         *,
-        salad: SaladBoundary,
-        github: GitHubBoundary,
+        salad: object,
+        github: object,
         store: RouteStore,
     ) -> None:
-        self.settings = settings
-        self.salad = salad
-        self.github = github
-        self.store = store
+        self.s, self.salad, self.github, self.store = settings, salad, github, store
 
     def route(self) -> Preparation:
         route = self.store.load()
         return Preparation(
             route.active_slot,
-            self.settings.label(route.active_slot),
+            self.s.label(route.active_slot),
             route.generation,
             route.active_image,
             False,
@@ -243,241 +182,221 @@ class PoolController:
         if not image.startswith("ghcr.io/") or "@sha256:" not in image:
             raise ValueError("SALAD_POOL_IMAGE_NOT_IMMUTABLE")
         route = self.store.load()
-        if route.active_image == image and self._exact_ready(route.active_slot, "core"):
+        if route.active_image == image and self._ready(route.active_slot, "core"):
             self._scale(route.active_slot, "core", 2)
             return self.route()
-        target = (
+        slot = (
             route.active_slot if not route.active_image else _other(route.active_slot)
         )
         deadline = time.monotonic() + timeout_seconds
-        while self._slot_has_work(target):
+        while self._work(slot):
             if time.monotonic() >= deadline:
                 raise TimeoutError("SALAD_POOL_INACTIVE_SLOT_BUSY")
             time.sleep(5)
-        self._drain_stop(target, "burst")
-        self._deploy(target, "core", image)
-        while not self._exact_ready(target, "core"):
+        self._drain(slot, "burst")
+        self._deploy(slot, "core", image)
+        while not self._ready(slot, "core"):
             if time.monotonic() >= deadline:
                 raise TimeoutError("SALAD_POOL_RUNNER_READY_TIMEOUT")
             time.sleep(5)
-        return Preparation(
-            target, self.settings.label(target), route.generation, image, True
-        )
+        return Preparation(slot, self.s.label(slot), route.generation, image, True)
 
     def activate(self, expected: int, slot: str, image: str) -> Route:
-        if not self._exact_ready(slot, "core"):
-            raise RuntimeError("SALAD_POOL_CANDIDATE_NOT_READY")
         group = self._group(slot, "core")
+        if not self._ready(slot, "core"):
+            raise RuntimeError("SALAD_POOL_CANDIDATE_NOT_READY")
         if group is None or group.image != image:
             raise RuntimeError("SALAD_POOL_CANDIDATE_IMAGE_MISMATCH")
         return self.store.activate(expected, slot, image)
 
-    def reconcile(self, now: datetime | None = None) -> Route:
-        stamp = now or datetime.now(tz=UTC)
-        route = self.store.load(stamp)
-        jobs = self.github.active_jobs_for_label(self.settings.label(route.active_slot))
-        active_runners = self._runners(route.active_slot)
-        busy = any(runner.busy for runner in active_runners)
-        if jobs or busy:
-            self.store.touch(stamp)
+    def reconcile(self, now: object = None) -> Route:
+        route, stamp = self.store.load(now), _epoch(now)
+        jobs, runners = (
+            self.github.active_jobs_for_label(self.s.label(route.active_slot)),
+            self._runners(route.active_slot),
+        )
+        if jobs or any(r.busy for r in runners):
+            self.store.touch(now)
             self._scale(route.active_slot, "core", 2)
-            idle_online = sum(
-                runner.status.casefold() == "online" and not runner.busy
-                for runner in active_runners
-            )
-            if len(jobs) > idle_online:
+            if len(jobs) > sum(r.status == "online" and not r.busy for r in runners):
                 self._scale(route.active_slot, "burst", 2)
-            return self.store.load(stamp)
+            return self.store.load(now)
         idle = stamp - route.last_activity_at
-        if idle >= timedelta(minutes=self.settings.downscale_minutes):
-            self._drain_stop(route.active_slot, "burst")
-            if route.previous_slot is not None:
-                self._drain_stop(route.previous_slot, "burst")
-                self._drain_stop(route.previous_slot, "core")
-        if idle >= timedelta(minutes=self.settings.idle_minutes):
-            self._drain_stop(route.active_slot, "core")
-        self._delete_stale()
-        return self.store.load(stamp)
+        if idle >= 600:
+            self._drain(route.active_slot, "burst")
+            for role in ROLES if route.previous_slot else ():
+                self._drain(route.previous_slot, role)
+        if idle >= 1500:
+            self._drain(route.active_slot, "core")
+        self._stale()
+        return self.store.load(now)
 
     def _deploy(self, slot: str, role: str, image: str) -> None:
-        group = self._group(slot, role)
+        group, name = self._group(slot, role), self.s.group(slot, role)
         container = self._container(slot, role, image)
         if group is None:
-            self.salad.create_container_group(
-                self._group_payload(slot, role, container)
-            )
-            self.salad.update_replicas(self.settings.group(slot, role), 2)
+            self.salad.create_container_group(self._payload(slot, role, container))
+            self.salad.update_replicas(name, 2)
         elif group.image != image:
-            if group.replicas or self._role_runners(slot, role):
-                self._drain_stop(slot, role)
-            self.salad.update_container_group(
-                self.settings.group(slot, role), container=container, replicas=2
-            )
+            if group.replicas:
+                self._drain(slot, role)
+            self.salad.update_container_group(name, container=container, replicas=2)
         else:
             self._scale(slot, role, 2)
-        self.salad.start_container_group(self.settings.group(slot, role))
+        self.salad.start_container_group(name)
 
     def _scale(self, slot: str, role: str, replicas: int) -> None:
         group = self._group(slot, role)
         if group is None:
-            if replicas:
-                image = self.store.load().active_image
-                if not image:
-                    return
+            image = self.store.load().active_image
+            if replicas and image:
                 self._deploy(slot, role, image)
             return
         if group.replicas == replicas:
             return
         total = sum(
-            candidate.replicas
-            for candidate in (self._group(s, r) for s in _SLOTS for r in _ROLES)
-            if candidate is not None
+            g.replicas for s in SLOTS for r in ROLES if (g := self._group(s, r))
         )
-        if total - group.replicas + replicas > self.settings.total_limit:
-            return
-        self.salad.update_replicas(self.settings.group(slot, role), replicas)
-        if replicas:
-            self.salad.start_container_group(self.settings.group(slot, role))
+        if total - group.replicas + replicas <= 6:
+            self.salad.update_replicas(self.s.group(slot, role), replicas)
+            if replicas:
+                self.salad.start_container_group(self.s.group(slot, role))
 
-    def _drain_stop(self, slot: str, role: str) -> None:
-        group = self._group(slot, role)
-        if group is None or not group.replicas:
+    def _drain(self, slot: str, role: str) -> None:
+        group, label = self._group(slot, role), self.s.label(slot)
+        if (
+            group is None
+            or not group.replicas
+            or self.github.active_jobs_for_label(label)
+        ):
             return
-        label = self.settings.label(slot)
-        if self.github.active_jobs_for_label(label):
-            return
-        targets = self._role_runners(slot, role)
-        if any(runner.busy for runner in targets):
+        targets, live = self._role(slot, role), self._instances(slot, role)
+        prefix = f"salad-{slot}-{role}-"
+        if (
+            len(targets) != group.replicas
+            or {r.name.removeprefix(prefix) for r in targets} != live
+            or any(r.busy or r.status != "online" for r in targets)
+        ):
             return
         for runner in targets:
             self.github.remove_runner_label(runner.runner_id, label)
-        observed = {
-            runner.runner_id: runner for runner in self.github.repository_runners()
-        }
-        if self.github.active_jobs_for_label(label) or any(
-            observed.get(runner.runner_id, runner).busy for runner in targets
-        ):
+        observed = {r.runner_id: r for r in self.github.repository_runners()}
+        race = self.github.active_jobs_for_label(label) or any(
+            r.runner_id not in observed
+            or observed[r.runner_id].busy
+            or label in observed[r.runner_id].labels
+            for r in targets
+        )
+        if race:
+            for runner in targets:
+                self.github.add_runner_label(runner.runner_id, label)
             raise RuntimeError("SALAD_POOL_DRAIN_RACE")
-        self.salad.stop_container_group(self.settings.group(slot, role))
-        self.salad.update_replicas(self.settings.group(slot, role), 0)
+        self.salad.stop_container_group(self.s.group(slot, role))
+        self.salad.update_replicas(self.s.group(slot, role), 0)
 
-    def _delete_stale(self) -> None:
+    def _stale(self) -> None:
         live = {
-            str(getattr(instance, "instance_id", ""))
-            for slot in _SLOTS
-            for role in _ROLES
-            if self._group(slot, role) is not None
-            for instance in self.salad.instances(self.settings.group(slot, role))
+            item
+            for slot in SLOTS
+            for role in ROLES
+            for item in self._instances(slot, role)
         }
         for runner in self.github.repository_runners():
-            if not runner.name.startswith("salad-") or runner.busy:
-                continue
-            instance = next(
-                (
-                    runner.name.removeprefix(f"salad-{slot}-{role}-")
-                    for slot in _SLOTS
-                    for role in _ROLES
-                    if runner.name.startswith(f"salad-{slot}-{role}-")
-                ),
-                "",
-            )
-            if runner.status.casefold() == "offline" and instance not in live:
+            identities = [
+                runner.name.removeprefix(f"salad-{s}-{r}-")
+                for s in SLOTS
+                for r in ROLES
+                if runner.name.startswith(f"salad-{s}-{r}-")
+            ]
+            if (
+                identities
+                and runner.status == "offline"
+                and not runner.busy
+                and identities[0] not in live
+            ):
                 self.github.delete_repository_runner(runner.runner_id)
 
-    def _slot_has_work(self, slot: str) -> bool:
-        return bool(
-            self.github.active_jobs_for_label(self.settings.label(slot))
-        ) or any(runner.busy for runner in self._runners(slot))
+    def _instances(self, slot: str, role: str) -> set[str]:
+        if self._group(slot, role) is None:
+            return set()
+        return {
+            str(getattr(i, "instance_id", ""))
+            for i in self.salad.instances(self.s.group(slot, role))
+        }
 
-    def _exact_ready(self, slot: str, role: str) -> bool:
+    def _work(self, slot: str) -> bool:
+        return bool(self.github.active_jobs_for_label(self.s.label(slot))) or any(
+            r.busy for r in self._runners(slot)
+        )
+
+    def _ready(self, slot: str, role: str) -> bool:
         group = self._group(slot, role)
-        if group is None or group.replicas != 2 or group.ready_replicas < 2:
-            return False
-        return (
-            sum(
-                runner.status.casefold() == "online"
-                for runner in self._role_runners(slot, role)
-            )
-            >= 2
+        return bool(
+            group
+            and group.replicas == group.ready_replicas == 2
+            and sum(r.status == "online" for r in self._role(slot, role)) >= 2
         )
 
-    def _runners(self, slot: str) -> tuple[GitHubRunner, ...]:
-        label = self.settings.label(slot)
+    def _runners(self, slot: str) -> tuple[object, ...]:
         return tuple(
-            runner
-            for runner in self.github.repository_runners()
-            if label in runner.labels
+            r
+            for r in self.github.repository_runners()
+            if self.s.label(slot) in r.labels
         )
 
-    def _role_runners(self, slot: str, role: str) -> tuple[GitHubRunner, ...]:
-        prefix = f"salad-{slot}-{role}-"
+    def _role(self, slot: str, role: str) -> tuple[object, ...]:
         return tuple(
-            runner for runner in self._runners(slot) if runner.name.startswith(prefix)
+            r for r in self._runners(slot) if r.name.startswith(f"salad-{slot}-{role}-")
         )
 
-    def _group(self, slot: str, role: str) -> SaladContainerGroup | None:
+    def _group(self, slot: str, role: str) -> object | None:
         try:
-            return self.salad.get_container_group(self.settings.group(slot, role))
+            return self.salad.get_container_group(self.s.group(slot, role))
         except SaladApiError as error:
             if error.code == "SALAD_RESOURCE_NOT_FOUND":
                 return None
             raise
 
     def _container(self, slot: str, role: str, image: str) -> dict[str, object]:
-        bootstrap = _credential(self.settings.bootstrap_credential_path)
-        if not bootstrap:
-            raise RuntimeError("SALAD_POOL_BOOTSTRAP_CREDENTIAL_MISSING")
-        container: dict[str, object] = {
+        bootstrap, registry = (
+            _secret(self.s.bootstrap_credential_path),
+            _secret(self.s.registry_credential_path),
+        )
+        if not bootstrap or (
+            image.startswith("ghcr.io/")
+            and (not registry or not self.s.registry_username)
+        ):
+            raise RuntimeError("SALAD_POOL_CREDENTIAL_MISSING")
+        result = {
             "image": image,
             "priority": "batch",
-            "resources": {
-                "cpu": self.settings.cpu,
-                "memory": self.settings.memory_mb,
-                "storage_amount": self.settings.storage_bytes,
-            },
             "image_caching": True,
+            "resources": {"cpu": 8, "memory": 16384, "storage_amount": 25 * 1024**3},
             "environment_variables": {
-                "GITHUB_REPOSITORY": self.settings.repository,
+                "GITHUB_REPOSITORY": self.s.repository,
                 "SALAD_RUNNER_SLOT": slot,
                 "SALAD_RUNNER_ROLE": role,
-                "SALAD_RUNNER_BROKER_URL": self.settings.broker_url,
+                "SALAD_RUNNER_BROKER_URL": self.s.broker_url,
                 "SALAD_RUNNER_BOOTSTRAP_TOKEN": bootstrap,
             },
         }
         if image.startswith("ghcr.io/"):
-            if not self.settings.registry_username:
-                raise RuntimeError("SALAD_POOL_REGISTRY_CREDENTIAL_MISSING")
-            token = _credential(self.settings.registry_credential_path)
-            if not token:
-                raise RuntimeError("SALAD_POOL_REGISTRY_CREDENTIAL_MISSING")
-            container["registry_authentication"] = {
-                "basic": {
-                    "username": self.settings.registry_username,
-                    "password": token,
-                }
+            result["registry_authentication"] = {
+                "basic": {"username": self.s.registry_username, "password": registry}
             }
-        return container
+        return result
 
-    def _group_payload(
+    def _payload(
         self, slot: str, role: str, container: dict[str, object]
     ) -> dict[str, object]:
         probe = {
-            "exec": {
-                "command": [
-                    "curl",
-                    "--fail",
-                    "--silent",
-                    "http://127.0.0.1:8080/ready",
-                ]
-            },
-            "initial_delay_seconds": 0,
+            "exec": {"command": ["curl", "-fsS", "http://127.0.0.1:8080/ready"]},
             "period_seconds": 10,
             "timeout_seconds": 3,
             "failure_threshold": 20,
-            "success_threshold": 1,
         }
         return {
-            "name": self.settings.group(slot, role),
+            "name": self.s.group(slot, role),
             "display_name": f"Robot CI {slot.upper()} {role}",
             "autostart_policy": False,
             "restart_policy": "always",
@@ -489,13 +408,13 @@ class PoolController:
 
 
 def runtime() -> tuple[PoolController, PoolSettings]:
-    settings = PoolSettings()
-    provider = GitHubAppTokenProvider(
+    settings = PoolSettings.environment()
+    auth = GitHubAppTokenProvider(
         app_id=settings.github_app_id,
         installation_id=settings.github_installation_id,
         private_key_path=settings.github_private_key_path,
     )
-    github = GitHubClient(repository=settings.repository, token_provider=provider)
+    github = GitHubClient(repository=settings.repository, token_provider=auth)
     salad = SaladClient(
         organization=settings.organization,
         project=settings.project,
@@ -508,20 +427,20 @@ def runtime() -> tuple[PoolController, PoolSettings]:
 
 
 def serve(controller: PoolController, settings: PoolSettings) -> None:
-    """Expose only route transitions on loopback; credentials stay in this service."""
-    control = _credential(settings.control_credential_path)
+    control, lock = _secret(settings.control_credential_path), threading.Lock()
     if not control:
         raise RuntimeError("SALAD_POOL_CONTROL_CREDENTIAL_MISSING")
-    lifecycle = threading.Lock()
 
-    def reconcile_loop() -> None:
-        delay = 25
+    def reconcile() -> None:
+        failures = 0
         while True:
             try:
-                with lifecycle:
+                with lock:
                     controller.reconcile()
+                failures = 0
                 delay = 25
             except Exception as error:
+                failures += 1
                 print(
                     json.dumps(
                         {
@@ -531,147 +450,111 @@ def serve(controller: PoolController, settings: PoolSettings) -> None:
                     ),
                     flush=True,
                 )
-                delay = min(300, delay * 2)
+                delay = 300
+                if failures == 3:
+                    title = "Salad runner pool needs attention"
+                    body = f"The fail-closed reconciler failed repeatedly: `{type(error).__name__}`. Registered workers were left untouched."
+                    issues = [
+                        item
+                        for item in controller.github.open_issues("")
+                        if item.get("title") == title
+                    ]
+                    if issues:
+                        controller.github.update_issue(
+                            int(issues[0]["number"]), body=body
+                        )
+                    else:
+                        controller.github.create_issue(
+                            title=title, body=body, labels=(), assignees=()
+                        )
             time.sleep(delay)
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:  # noqa: N802
-            self._handle()
+            self._run()
 
         def do_POST(self) -> None:  # noqa: N802
-            self._handle()
+            self._run()
 
-        def _handle(self) -> None:
-            supplied = self.headers.get("Authorization", "").removeprefix("Bearer ")
-            if not hmac.compare_digest(supplied, control):
-                self._reply(HTTPStatus.UNAUTHORIZED, {"error": "rejected"})
-                return
+        def _run(self) -> None:
+            if not hmac.compare_digest(
+                self.headers.get("Authorization", "").removeprefix("Bearer "), control
+            ):
+                return self._reply(HTTPStatus.UNAUTHORIZED, {"error": "rejected"})
             try:
                 length = int(self.headers.get("Content-Length", "0"))
-                payload = json.loads(self.rfile.read(length)) if length else {}
-                with lifecycle:
-                    if self.path == "/v1/route" and self.command == "GET":
-                        result: object = controller.route()
-                    elif self.path == "/v1/prepare" and self.command == "POST":
-                        result = controller.prepare(str(payload["image"]))
-                    elif self.path == "/v1/activate" and self.command == "POST":
-                        result = controller.activate(
-                            int(payload["generation"]),
-                            str(payload["slot"]),
-                            str(payload["image"]),
-                        )
-                    elif self.path == "/v1/reconcile" and self.command == "POST":
-                        result = controller.reconcile()
-                    else:
-                        self._reply(HTTPStatus.NOT_FOUND, {"error": "not-found"})
-                        return
+                if length > 16384:
+                    raise ValueError
+                data = json.loads(self.rfile.read(length)) if length else {}
+                actions = {
+                    ("GET", "/v1/route"): lambda: controller.route(),
+                    ("POST", "/v1/prepare"): lambda: controller.prepare(
+                        str(data["image"])
+                    ),
+                    ("POST", "/v1/activate"): lambda: controller.activate(
+                        int(data["generation"]), str(data["slot"]), str(data["image"])
+                    ),
+                    ("POST", "/v1/reconcile"): lambda: controller.reconcile(),
+                }
+                action = actions.get((self.command, self.path))
+                if action is None:
+                    return self._reply(HTTPStatus.NOT_FOUND, {"error": "not-found"})
+                with lock:
+                    result = action()
             except (KeyError, TypeError, ValueError):
-                self._reply(HTTPStatus.BAD_REQUEST, {"error": "invalid"})
-                return
+                return self._reply(HTTPStatus.BAD_REQUEST, {"error": "invalid"})
+            except Exception as error:
+                print(
+                    json.dumps(
+                        {
+                            "event": "salad_pool_request_failed",
+                            "error": type(error).__name__,
+                        }
+                    ),
+                    flush=True,
+                )
+                return self._reply(
+                    HTTPStatus.SERVICE_UNAVAILABLE, {"error": "unavailable"}
+                )
             self._reply(HTTPStatus.OK, asdict(result))
 
-        def _reply(self, status: HTTPStatus, payload: dict[str, object]) -> None:
-            body = json.dumps(payload, default=str, separators=(",", ":")).encode()
+        def _reply(self, status: HTTPStatus, value: dict[str, object]) -> None:
+            body = json.dumps(value, separators=(",", ":")).encode()
             self.send_response(status)
-            self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
 
-        def log_message(self, _format: str, *args: object) -> None:
+        def log_message(self, *_: object) -> None:
             return
 
-    threading.Thread(target=reconcile_loop, daemon=True).start()
+    threading.Thread(target=reconcile, daemon=True).start()
     ThreadingHTTPServer((settings.bind, settings.port), Handler).serve_forever()
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    commands = parser.add_subparsers(dest="command", required=True)
-    prepare = commands.add_parser("prepare")
-    prepare.add_argument("--image", required=True)
-    prepare.add_argument("--timeout", type=int, default=2700)
-    activate = commands.add_parser("activate")
-    activate.add_argument("--generation", type=int, required=True)
-    activate.add_argument("--slot", choices=_SLOTS, required=True)
-    activate.add_argument("--image", required=True)
-    commands.add_parser("route")
-    commands.add_parser("reconcile")
-    commands.add_parser("serve")
-    loop = commands.add_parser("reconcile-loop")
-    loop.add_argument("--interval", type=int, default=25)
-    arguments = parser.parse_args(argv)
-    controller, settings = runtime()
-    settings.lock_path.parent.mkdir(parents=True, exist_ok=True)
-    with settings.lock_path.open("a+", encoding="utf-8") as lock:
-        fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
-        if arguments.command == "prepare":
-            result: object = controller.prepare(arguments.image, arguments.timeout)
-        elif arguments.command == "activate":
-            result = controller.activate(
-                arguments.generation, arguments.slot, arguments.image
-            )
-        elif arguments.command == "route":
-            result = controller.route()
-        elif arguments.command == "reconcile":
-            result = controller.reconcile()
-        elif arguments.command == "reconcile-loop":
-            while True:
-                try:
-                    controller.reconcile()
-                    delay = arguments.interval
-                except Exception as error:
-                    print(
-                        json.dumps(
-                            {
-                                "event": "salad_pool_reconcile_failed",
-                                "error": type(error).__name__,
-                            }
-                        ),
-                        flush=True,
-                    )
-                    delay = min(300, max(arguments.interval, 60))
-                fcntl.flock(lock.fileno(), fcntl.LOCK_UN)
-                time.sleep(delay)
-                fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
-        else:
-            serve(controller, settings)
-            return 0
-    print(json.dumps(asdict(result), default=str, sort_keys=True))
-    return 0
+def _epoch(value: object = None) -> float:
+    return value.timestamp() if hasattr(value, "timestamp") else time.time()
 
 
-def _route(row: tuple[object, ...]) -> Route:
-    return Route(
-        int(row[0]),
-        str(row[1]),
-        str(row[2]) if row[2] is not None else None,
-        str(row[3]),
-        str(row[4]) if row[4] is not None else None,
-        datetime.fromisoformat(str(row[5])),
-        datetime.fromisoformat(str(row[6])),
-    )
+def _encode(route: Route) -> str:
+    return json.dumps(asdict(route), separators=(",", ":"))
 
 
-def _stamp(value: datetime) -> str:
-    return value.astimezone(UTC).isoformat()
+def _identity(slot: str, role: str) -> None:
+    if slot not in SLOTS or role not in ROLES:
+        raise ValueError("SALAD_POOL_IDENTITY_INVALID")
+
+
+def _secret(path: Path | None) -> str:
+    try:
+        return path.read_text().strip() if path else ""
+    except OSError:
+        return ""
 
 
 def _other(slot: str) -> str:
     return "b" if slot == "a" else "a"
 
 
-def _validate(slot: str, role: str) -> None:
-    if slot not in _SLOTS or role not in _ROLES:
-        raise ValueError("SALAD_POOL_IDENTITY_INVALID")
-
-
-def _credential(path: Path | None) -> str:
-    try:
-        return path.read_text(encoding="utf-8").strip() if path else ""
-    except OSError:
-        return ""
-
-
 if __name__ == "__main__":
-    raise SystemExit(main())
+    serve(*runtime())

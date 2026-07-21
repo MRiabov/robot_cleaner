@@ -208,6 +208,15 @@ class GitHubClient:
             conditional=False,
         )
 
+    def add_runner_label(self, runner_id: int, label: str) -> None:
+        """Restore capacity when a drain observation races new work."""
+        self._request_json(
+            "POST",
+            f"/repos/{self.repository}/actions/runners/{runner_id}/labels",
+            {"labels": [label]},
+            conditional=False,
+        )
+
     def delete_repository_runner(self, runner_id: int) -> None:
         """Delete an exact stale registration after its instance is absent."""
         self._request_json(

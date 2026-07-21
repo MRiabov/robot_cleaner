@@ -11,14 +11,12 @@ Tool and library choices are defined in the [Software Stack](./stack.md).
 7. Simulator collision and intersection participation are opt-in capabilities, not defaults for scene entities. Rendering, segmentation, semantic-ID, material, normal, edge, bounds, visibility, and camera-framing evidence must use collision-disabled entities unless the test explicitly exercises physical contact, support, dynamics, navigation clearance, or the runtime collision representation itself. A `KinematicEntity` is only an entity/lifecycle choice; it is not proof that collision, SDF, inertia, convex-hull, or contact preprocessing is disabled. Every collision-enabled CI entity must name the physical assertion that requires it and should use the simplest validated primitive or conservative proxy that satisfies that assertion. Environment-rendering portfolios, including native terrain views, default to collision disabled. Dedicated collision evidence may enable only the colliders needed by its stated claim.
 8. Python implementation modules must live below a named responsibility subpackage rather than directly in an architectural package root. Internal imports name leaf modules instead of relying on package re-exports, and implementation filenames describe stable responsibilities rather than delivery milestones. The static package-layout and dependency tests enforce the inward dependency graph accepted in [decision 0014](../decisions/0014-python-package-ownership-boundaries.md).
 
-Repository CI uses lightweight self-hosted queue coordinators and four Salad Batch workers,
-each with eight vCPU and 16 GB RAM. Coordinators do not execute heavy commands.
-The fixed OVH control runner owns only the serialized worker lifecycle gate;
-planning, content-addressed image resolution, queue submission, and result
-waiting use the independent `robot-ci-queue-coordinator` pool. Workers incrementally fetch the exact Git revision;
-only dirty or unpushed development state uses a deterministic overlay. A CI
-run enqueues up to four duration-balanced general shards before waiting and
-submits Genesis only after general succeeds. Genesis receives one worker because its process-global tests
+Repository CI uses a lightweight OVH planner and persistent Salad-hosted GitHub
+runners, each with eight vCPU and 16 GB RAM. OVH does not execute heavy commands.
+GitHub Actions is the only scheduler and terminal-result authority. Workers use
+ordinary exact-revision checkout; only dirty or unpushed development state uses
+a deterministic overlay. A CI run starts up to four duration-balanced general
+shards and schedules Genesis only after general succeeds. Genesis receives one worker because its process-global tests
 share a sequential group and a second process would duplicate Torch and Genesis
 memory without parallelizing the gate. Workers use a read-only lockfile-pinned
 environment plus disposable local caches. Caches are not shared between

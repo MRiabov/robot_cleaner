@@ -179,7 +179,7 @@ P0 still models the contracts and failure semantics needed to represent later ph
 - Development renders have a Salad CPU offload path. Agents must invoke
   existing `render-*` recipes through the `just render-dispatch` wrapper instead
   of starting the render recipe directly on the laptop. The default `auto` policy
-  sends renders to Salad's native queue; use `local` only for an explicitly
+  sends renders to the shared Salad GitHub-runner pool; use `local` only for an explicitly
   bounded local diagnostic. See the
   [developer-compute runbook](docs/development/developer-compute-runbook.md) for
   configuration, cleanup, evidence boundaries, and examples. Invocation
@@ -276,10 +276,11 @@ P0 still models the contracts and failure semantics needed to represent later ph
 SaladCloud is the default remote execution provider. Run `just check` and at
 most 100 simulator-neutral tests locally in one slot. Route broader general
 selections, Genesis, renders, full CI, and CPU ML work through
-`just development-dispatch` or `just render-dispatch`; these use Salad's native
-queue. Workers receive only the repository-scoped read-only Git deploy key, not
-general GitHub credentials. Do not stop a warm session needed by another job.
-The scheduled reconciler stops it after 90 idle minutes.
+`just development-dispatch` or `just render-dispatch`; these use the shared
+Salad GitHub-runner label. Workers receive only GitHub's per-job token, never a
+durable source or administration credential. Do not stop a warm runner needed
+by another job. The controller reduces burst after ten idle minutes and stops
+core after 25 total idle minutes.
 
 Before committing a completed batch, run:
 

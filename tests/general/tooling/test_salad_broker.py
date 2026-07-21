@@ -8,7 +8,10 @@ from pathlib import Path
 import pytest
 
 from scripts.development.compute.github_app import GitHubAppTokenProvider
-from scripts.development.compute.salad_broker import CapabilityStore
+from scripts.development.compute.salad_broker import (
+    CapabilityStore,
+    validate_job_claims,
+)
 
 
 class Response:
@@ -96,3 +99,39 @@ def test_r2_capability_rejects_out_of_scope_objects(tmp_path: Path, key: str) ->
             object_key=key,
             media_type="application/octet-stream",
         )
+
+
+def test_dirty_capability_is_bound_to_exact_github_job_identity() -> None:
+    now = int(datetime.now(tz=UTC).timestamp())
+    claims: dict[str, object] = {
+        "iss": "https://token.actions.githubusercontent.com",
+        "aud": "salad-r2-broker",
+        "repository": "owner/repository",
+        "run_id": "42",
+        "workflow_ref": "owner/repository/.github/workflows/salad-manual.yml@refs/heads/main",
+        "nbf": now - 10,
+        "exp": now + 300,
+    }
+    validate_job_claims(claims, "owner/repository", 42)
+
+    for key, invalid in (
+        ("repository", "other/repository"),
+        ("run_id", "41"),
+        ("workflow_ref", "owner/repository/.github/workflows/ci.yml@refs/heads/main"),
+    ):
+        rejected = {**claims, key: invalid}
+        with pytest.raises(PermissionError, match="JOB_IDENTITY_REJECTED"):
+            validate_job_claims(rejected, "owner/repository", 42)
+
+
+def test_capability_rejects_the_wrong_run_before_consumption(tmp_path: Path) -> None:
+    store = CapabilityStore(tmp_path / "broker.sqlite3")
+    token = store.mint(
+        run_id=42,
+        method="download",
+        object_key="developer-compute/v1/salad-overlay/sha256/aa/digest",
+        media_type="application/gzip",
+    )
+    with pytest.raises(ValueError, match="CAPABILITY_REJECTED"):
+        store.consume(token, 41)
+    assert store.consume(token, 42).method == "download"

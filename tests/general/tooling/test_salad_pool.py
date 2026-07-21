@@ -115,9 +115,35 @@ class FakeGitHub:
 
     def remove_runner_label(self, runner_id: int, label: str) -> None:
         self.removed.append((runner_id, label))
+        self.runners = [
+            GitHubRunner(
+                runner.runner_id,
+                runner.name,
+                runner.status,
+                runner.busy,
+                tuple(item for item in runner.labels if item != label),
+            )
+            if runner.runner_id == runner_id
+            else runner
+            for runner in self.runners
+        ]
 
     def delete_repository_runner(self, runner_id: int) -> None:
         self.deleted.append(runner_id)
+
+    def add_runner_label(self, runner_id: int, label: str) -> None:
+        self.runners = [
+            GitHubRunner(
+                runner.runner_id,
+                runner.name,
+                runner.status,
+                runner.busy,
+                (*runner.labels, label),
+            )
+            if runner.runner_id == runner_id and label not in runner.labels
+            else runner
+            for runner in self.runners
+        ]
 
 
 def settings(tmp_path: Path) -> PoolSettings:
@@ -135,7 +161,6 @@ def settings(tmp_path: Path) -> PoolSettings:
         registry_username="robot",
         registry_credential_path=registry,
         state_path=tmp_path / "pool.sqlite3",
-        lock_path=tmp_path / "pool.lock",
         broker_url="https://broker.example.test",
     )
 
@@ -257,13 +282,13 @@ def test_ten_and_twenty_five_minute_idle_policy(tmp_path: Path) -> None:
     store.activate(0, "a", configured.worker_image, base)
     set_group(salad, configured, "a", "core", configured.worker_image, 2)
     set_group(salad, configured, "a", "burst", configured.worker_image, 2)
-    github.runners = [runner("a", "burst", 1), runner("a", "burst", 2)]
+    github.runners = [runner("a", "burst", 0), runner("a", "burst", 1)]
 
     pool.reconcile(base + timedelta(minutes=10))
     assert salad.groups[configured.group("a", "burst")].replicas == 0
     assert salad.groups[configured.group("a", "core")].replicas == 2
 
-    github.runners = [runner("a", "core", 3), runner("a", "core", 4)]
+    github.runners = [runner("a", "core", 0), runner("a", "core", 1)]
     pool.reconcile(base + timedelta(minutes=25))
     assert salad.groups[configured.group("a", "core")].replicas == 0
 
@@ -286,7 +311,7 @@ def test_assignment_race_aborts_after_label_drain(tmp_path: Path) -> None:
     base = datetime(2026, 7, 21, 8, tzinfo=UTC)
     RouteStore(configured.state_path).load(base)
     set_group(salad, configured, "a", "burst", configured.worker_image, 2)
-    github.runners = [runner("a", "burst", 1)]
+    github.runners = [runner("a", "burst", 0), runner("a", "burst", 1)]
     github.race = True
 
     with pytest.raises(RuntimeError, match="DRAIN_RACE"):

@@ -37,8 +37,15 @@ def test_authoritative_ci_pins_every_compute_job_to_one_salad_slot() -> None:
     assert workflow[True]["push"] == {"branches": ["main"]}
     assert "concurrency" not in workflow
     assert set(workflow["jobs"]) == {
-        "plan", "image", "prepare", "canary", "activate", "quality",
-        "general", "genesis", "health-evidence",
+        "plan",
+        "image",
+        "prepare",
+        "canary",
+        "activate",
+        "quality",
+        "general",
+        "genesis",
+        "health-evidence",
     }
     for name in ("plan", "image", "prepare", "activate", "health-evidence"):
         assert workflow["jobs"][name]["runs-on"] == OVH_COORDINATOR
@@ -62,7 +69,7 @@ def test_manual_workflow_routes_then_executes_on_the_shared_slot() -> None:
     execute = workflow["jobs"]["execute"]
 
     assert workflow[True] == {"workflow_dispatch": workflow[True]["workflow_dispatch"]}
-    assert workflow["permissions"] == {"contents": "read"}
+    assert workflow["permissions"] == {"contents": "read", "id-token": "write"}
     assert route["runs-on"] == OVH_COORDINATOR
     assert route["environment"] == "salad"
     assert "needs.route.outputs.label" in execute["runs-on"]
@@ -72,6 +79,7 @@ def test_manual_workflow_routes_then_executes_on_the_shared_slot() -> None:
     assert "scripts.development.compute.github_job" in text
     assert "SALAD_GITHUB_SOURCE_TOKEN" not in text
     assert "/v1/route" in text and "/v1/capability" in text
+    assert "ACTIONS_ID_TOKEN_REQUEST_TOKEN" in text
     assert "overlay_key" in workflow[True]["workflow_dispatch"]["inputs"]
     assert "artifact_key" in workflow[True]["workflow_dispatch"]["inputs"]
 
@@ -161,7 +169,9 @@ def test_salad_entrypoints_use_the_nested_development_package() -> None:
         encoding="utf-8"
     )
 
-    assert "scripts.development.compute.github_job" in MANUAL.read_text(encoding="utf-8")
+    assert "scripts.development.compute.github_job" in MANUAL.read_text(
+        encoding="utf-8"
+    )
     assert "scripts.development.compute.salad_pool" in Path(
         "deploy/ci-salad-control/salad-pool.service"
     ).read_text(encoding="utf-8")
