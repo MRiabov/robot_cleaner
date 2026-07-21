@@ -14,7 +14,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 _ROOT = Path("/opt/actions-runner")
-_UNHEALTHY = Path("/run/salad-runner-unhealthy")
+_UNHEALTHY = Path("/run/salad-runner/unhealthy")
 
 
 class Supervisor:
