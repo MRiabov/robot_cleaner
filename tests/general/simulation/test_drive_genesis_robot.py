@@ -18,7 +18,6 @@ from robot_cleaner.simulation.adapters.clock import FakeSimulationClock
 from robot_cleaner.simulation.adapters.fake import FakeEnvironment
 from robot_cleaner.simulation.environment.contracts import SimulationObservation
 from scripts.robot.drive_genesis_robot import (
-    RawTerminal,
     ViewerKeys,
     _enter_mast_mode,
     _enter_mobility_mode,
@@ -187,24 +186,27 @@ def test_repeated_viewer_hold_is_coalesced_before_release(
     applied: list[DriveTarget] = []
     environment = _Environment()
     monkeypatch.setattr(
-        "scripts.drive_genesis_robot._mobility_runtime",
+        "scripts.robot.drive_genesis_robot._mobility_runtime",
         lambda _environment, _seed: _Runtime(),
     )
     monkeypatch.setattr(
-        "scripts.drive_genesis_robot.ViewerKeys", lambda _environment: _Controls()
+        "scripts.robot.drive_genesis_robot.ViewerKeys",
+        lambda _environment: _Controls(),
     )
     monkeypatch.setattr(
-        "scripts.drive_genesis_robot._require_drive",
+        "scripts.robot.drive_genesis_robot._require_drive",
         lambda _runtime, _environment, _sequence_id, target: applied.append(target),
     )
-    monkeypatch.setattr("scripts.drive_genesis_robot._stop", lambda *_args: None)
+    monkeypatch.setattr("scripts.robot.drive_genesis_robot._stop", lambda *_args: None)
     monkeypatch.setattr(
-        "scripts.drive_genesis_robot._print_controls", lambda **_kwargs: None
+        "scripts.robot.drive_genesis_robot._print_controls", lambda **_kwargs: None
     )
     monkeypatch.setattr(
-        "scripts.drive_genesis_robot._print_status", lambda *_args: None
+        "scripts.robot.drive_genesis_robot._print_status", lambda *_args: None
     )
-    monkeypatch.setattr("scripts.drive_genesis_robot.time.sleep", lambda _seconds: None)
+    monkeypatch.setattr(
+        "scripts.robot.drive_genesis_robot.time.sleep", lambda _seconds: None
+    )
 
     with capture_logs() as logs:
         control_environment(  # type: ignore[arg-type]

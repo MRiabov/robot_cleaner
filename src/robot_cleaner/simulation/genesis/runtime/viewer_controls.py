@@ -56,6 +56,29 @@ _HELD_CONTROL_KEYS = frozenset(
 )
 
 
+def register_environment_manual_viewer_controls(
+    viewer: ViewerKeybindRegistry,
+    on_event: Callable[[ManualInputEvent], None],
+    *,
+    enabled: bool,
+    show_viewer: bool,
+) -> None:
+    """Validate environment configuration before registering viewer controls."""
+    logger.debug(
+        "simulation.manual_viewer_controls_registration_requested",
+        manual_viewer_controls=enabled,
+        show_viewer=show_viewer,
+    )
+    if not enabled:
+        logger.debug(
+            "simulation.manual_viewer_controls_registration_unavailable",
+            reason="MANUAL_VIEWER_CONTROLS_DISABLED",
+            show_viewer=show_viewer,
+        )
+        raise RuntimeError("environment was not built for manual viewer controls")
+    register_manual_viewer_controls(viewer, on_event)
+
+
 def register_manual_viewer_controls(
     viewer: ViewerKeybindRegistry, on_event: Callable[[ManualInputEvent], None]
 ) -> None:

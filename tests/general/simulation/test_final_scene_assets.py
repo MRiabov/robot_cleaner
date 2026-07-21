@@ -3,7 +3,7 @@
 from argparse import ArgumentParser
 
 from robot_cleaner.simulation.openusd.ordinary_asset_catalog import O8CatalogProfile
-from scripts.m8_final_scene_assets import add_m8_final_asset_arguments
+from scripts.qualification.final_scene_assets import add_m8_final_asset_arguments
 
 
 def test_final_scene_assets_default_to_quick_review_catalog() -> None:

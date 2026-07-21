@@ -9,8 +9,6 @@ from json import dumps
 from math import hypot
 from pathlib import Path
 
-from robot_cleaner.contracts.control.commands import DriveVelocityCommand
-from robot_cleaner.contracts.control.results import CommandResultStatus
 from robot_cleaner.runtime.telemetry.events import configure_logging
 from robot_cleaner.simulation.environment.contracts import SimulationObservation
 from robot_cleaner.simulation.genesis.environment.final_runtime import (

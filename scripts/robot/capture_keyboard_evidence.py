@@ -329,7 +329,7 @@ def _start_controller(
     command = (
         sys.executable,
         "-m",
-        "scripts.control_m8_final_scene",
+        "scripts.robot.control_final_scene",
         "--seed",
         str(arguments.seed),
         "--profile",

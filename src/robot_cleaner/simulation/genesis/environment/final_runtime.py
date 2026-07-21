@@ -9,11 +9,11 @@ from typing import Protocol, cast
 
 import numpy as np
 
+from robot_cleaner.scene.model.residential.access import RobotSpawnCandidate
 from robot_cleaner.scene.model.residential.environment import (
     InteractionRole,
     ResidentialSceneSpec,
 )
-from robot_cleaner.scene.model.residential.access import RobotSpawnCandidate
 from robot_cleaner.simulation.environment.residential.textures import (
     PreparedResidentialTextureCatalog,
 )

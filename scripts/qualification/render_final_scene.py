@@ -6,10 +6,10 @@ from __future__ import annotations
 from argparse import ArgumentParser
 from pathlib import Path
 
+from robot_cleaner.runtime.telemetry.events import configure_logging
 from robot_cleaner.simulation.genesis.environment.review.final_scene import (
     render_m8_final_scene,
 )
-from robot_cleaner.runtime.telemetry.events import configure_logging
 from scripts.assets.asset_store import (
     primary_checkout,
     repository_root,

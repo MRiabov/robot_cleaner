@@ -13,7 +13,7 @@ from robot_cleaner.simulation.genesis.environment import final_runtime
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
     materialize_o1_runtime_specification,
 )
-from scripts.control_m8_final_scene import (
+from scripts.robot.control_final_scene import (
     _optional_grade,
     _require_stationary_reset,
     _settle_stationary_reset,

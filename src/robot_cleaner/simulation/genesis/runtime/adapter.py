@@ -76,6 +76,9 @@ from robot_cleaner.simulation.genesis.runtime.types import (
     GenesisStaticUrdfAsset,
     JointBinding,
 )
+from robot_cleaner.simulation.genesis.runtime.viewer_controls import (
+    register_environment_manual_viewer_controls,
+)
 from robot_cleaner.simulation.robot.brush import BrushCapabilityMode, BrushParameters
 from robot_cleaner.simulation.robot.elastic_mast import (
     ElasticMastFaultCode,
@@ -302,25 +305,12 @@ class GenesisEnvironment:
     def register_manual_viewer_controls(
         self, on_event: Callable[[ManualInputEvent], None]
     ) -> None:
-        """Reserve robot keys in the focused viewer and enqueue their actions."""
-        logger.debug(
-            "simulation.manual_viewer_controls_registration_requested",
-            manual_viewer_controls=self.manual_viewer_controls,
+        register_environment_manual_viewer_controls(
+            self._scene.viewer,
+            on_event,
+            enabled=self.manual_viewer_controls,
             show_viewer=self.show_viewer,
         )
-        if not self.manual_viewer_controls:
-            logger.debug(
-                "simulation.manual_viewer_controls_registration_unavailable",
-                reason="MANUAL_VIEWER_CONTROLS_DISABLED",
-                show_viewer=self.show_viewer,
-            )
-            raise RuntimeError("environment was not built for manual viewer controls")
-
-        from robot_cleaner.simulation.genesis.runtime.viewer_controls import (
-            register_manual_viewer_controls,
-        )
-
-        register_manual_viewer_controls(self._scene.viewer, on_event)
 
     def reset(self, seed: int | None = None) -> SimulationObservation:
         """Reset Genesis state, simulation time, event revision, water, and faults."""

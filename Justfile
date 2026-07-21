@@ -103,7 +103,7 @@ render-m8-final-runtime-viewer-smoke seed="811" profile="dublin-street-close" gr
 
 # Capture OS-level W hold/release evidence from the integrated Genesis viewer.
 render-m8-final-runtime-keyboard-evidence seed="811" profile="dublin-street-close" grade="3" output_dir="artifacts/milestone-8/final-runtime-keyboard-evidence":
-    uv run --locked python -m scripts.capture_m8_keyboard_evidence --seed {{quote(seed)}} --profile {{quote(profile)}} --frontage-grade-deg {{quote(grade)}} --runtime-dir {{quote(output_dir + "/runtime")}} --output-dir {{quote(output_dir)}}
+    uv run --locked python -m scripts.robot.capture_keyboard_evidence --seed {{quote(seed)}} --profile {{quote(profile)}} --frontage-grade-deg {{quote(grade)}} --runtime-dir {{quote(output_dir + "/runtime")}} --output-dir {{quote(output_dir)}}
 
 # Apply Python formatting.
 format:
