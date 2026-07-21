@@ -56,6 +56,11 @@ Variables:
 - `GCP_PROJECT_ID`
 - `GCP_CLOUD_BUILD_REGION`
 - `GCP_WORKLOAD_IDENTITY_PROVIDER`
+
+Queue submission to an already-running worker group requires the Salad
+organization, project, API credential, queue/group names, and R2 credentials.
+It does not require `SALAD_WORKER_IMAGE`; that immutable coordinate is a worker
+lifecycle input used only when creating or replacing the worker group.
 - `GCP_CLOUD_BUILD_SERVICE_ACCOUNT`
 
 Secrets:

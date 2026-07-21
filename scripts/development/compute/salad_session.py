@@ -38,8 +38,8 @@ def _default_state_path() -> Path:
     return root / "robot-cleaner" / "salad-session.json"
 
 
-class SaladSettings(BaseSettings):
-    """Non-secret provider coordinates and bounded session policy."""
+class SaladDispatchSettings(BaseSettings):
+    """Provider coordinates required to submit work to an existing session."""
 
     model_config = SettingsConfigDict(env_prefix="SALAD_", extra="ignore", frozen=True)
 
@@ -53,6 +53,11 @@ class SaladSettings(BaseSettings):
     # either zero-replica contract probe.
     group_name: str = "robot-compute-cpu-v3"
     queue_name: str = "robot-compute-cpu"
+
+
+class SaladSettings(SaladDispatchSettings):
+    """Worker lifecycle, image, capacity, and bounded-spend policy."""
+
     worker_image: str
     registry_username: str | None = None
     registry_credential_path: Path | None = None
@@ -69,8 +74,8 @@ class SaladSettings(BaseSettings):
     idle_minutes: int = Field(default=25, ge=15, le=720)
 
 
-def load_salad_settings(start: Path | None = None) -> SaladSettings:
-    """Load non-versioned coordinates from this worktree or its primary checkout."""
+def _salad_env_file(start: Path | None = None) -> Path | None:
+    """Find ignored Salad configuration in this worktree or its primary checkout."""
     root = (start or Path.cwd()).resolve()
     candidates = [root / ".env"]
     result = subprocess.run(
@@ -82,9 +87,19 @@ def load_salad_settings(start: Path | None = None) -> SaladSettings:
     )
     if result.returncode == 0:
         candidates.append(Path(result.stdout.strip()).resolve().parent / ".env")
-    env_file = next(
-        (path for path in dict.fromkeys(candidates) if path.is_file()), None
-    )
+    return next((path for path in dict.fromkeys(candidates) if path.is_file()), None)
+
+
+def load_salad_dispatch_settings(
+    start: Path | None = None,
+) -> SaladDispatchSettings:
+    """Load only the coordinates needed to submit to existing workers."""
+    return SaladDispatchSettings(_env_file=_salad_env_file(start))
+
+
+def load_salad_settings(start: Path | None = None) -> SaladSettings:
+    """Load the complete worker lifecycle and capacity configuration."""
+    env_file = _salad_env_file(start)
     settings = SaladSettings(_env_file=env_file)
     if settings.registry_credential_path is None and env_file is not None:
         if _registry_credential(env_file):
