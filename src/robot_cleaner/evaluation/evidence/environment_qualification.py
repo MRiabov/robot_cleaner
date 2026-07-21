@@ -22,6 +22,7 @@ class M8ExecutionStage(StrEnum):
     GENESIS_BUILD = "GENESIS_BUILD"
     RESET = "RESET"
     STEP = "STEP"
+    ROUTE = "ROUTE"
     IDENTITY = "IDENTITY"
     BUDGET = "BUDGET"
 
@@ -29,6 +30,77 @@ class M8ExecutionStage(StrEnum):
 class M8ExecutionStatus(StrEnum):
     PASSED = "PASSED"
     FAILED = "FAILED"
+
+
+class M8RouteExecutionStatus(StrEnum):
+    """Motion-backed outcome for one authored O5/O6 route."""
+
+    COMPLETED_SAFE_RETREAT = "COMPLETED_SAFE_RETREAT"
+    DECLARED_BLOCKED = "DECLARED_BLOCKED"
+
+
+class M8RouteExecutionEvidence(BaseModel):
+    """Measured route result; geometric preflight alone cannot populate it."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    route_id: Annotated[str, Field(min_length=1)]
+    expected_executable: bool
+    route_mode: Annotated[str, Field(min_length=1)]
+    route_reason: Annotated[str, Field(min_length=1)]
+    status: M8RouteExecutionStatus
+    commanded_waypoint_count: Annotated[int, Field(ge=0)]
+    reached_waypoint_count: Annotated[int, Field(ge=0)]
+    required_approach_window_ids: tuple[Annotated[str, Field(min_length=1)], ...]
+    reached_approach_window_ids: tuple[Annotated[str, Field(min_length=1)], ...]
+    safe_retreat_completed: bool
+    simulation_step_count: Annotated[int, Field(ge=0)]
+    maximum_arrival_error_m: Annotated[float, Field(ge=0.0)]
+    contacted_wheel_ids: tuple[Annotated[str, Field(min_length=1)], ...]
+    chassis_contact_observed: bool
+    mobility_hold_recovery_count: Annotated[int, Field(ge=0)]
+    initial_observation_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+    final_observation_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+
+    @model_validator(mode="after")
+    def require_honest_motion_or_blocked_outcome(self) -> "M8RouteExecutionEvidence":
+        completed = self.status is M8RouteExecutionStatus.COMPLETED_SAFE_RETREAT
+        if self.expected_executable != completed:
+            raise ValueError("M8_ROUTE_EXECUTABILITY_OUTCOME_MISMATCH")
+        if completed:
+            if self.commanded_waypoint_count < 1:
+                raise ValueError("M8_ROUTE_MOTION_EVIDENCE_MISSING")
+            if self.reached_waypoint_count != self.commanded_waypoint_count:
+                raise ValueError("M8_ROUTE_WAYPOINT_EXECUTION_INCOMPLETE")
+            if self.reached_approach_window_ids != self.required_approach_window_ids:
+                raise ValueError("M8_ROUTE_APPROACH_EXECUTION_INCOMPLETE")
+            if not self.safe_retreat_completed:
+                raise ValueError("M8_ROUTE_SAFE_RETREAT_INCOMPLETE")
+            if self.simulation_step_count < 1:
+                raise ValueError("M8_ROUTE_SIMULATION_STEPS_MISSING")
+            if len(self.contacted_wheel_ids) != 4:
+                raise ValueError("M8_ROUTE_WHEEL_SUPPORT_INCOMPLETE")
+            if self.chassis_contact_observed:
+                raise ValueError("M8_ROUTE_UNINTENDED_CHASSIS_CONTACT")
+        elif (
+            any(
+                (
+                    self.commanded_waypoint_count,
+                    self.reached_waypoint_count,
+                    self.simulation_step_count,
+                )
+            )
+            or self.safe_retreat_completed
+            or self.reached_approach_window_ids
+        ):
+            raise ValueError("M8_BLOCKED_ROUTE_CLAIMS_EXECUTION")
+        if not completed and self.mobility_hold_recovery_count:
+            raise ValueError("M8_BLOCKED_ROUTE_CLAIMS_RECOVERY")
+        if self.reached_waypoint_count > self.commanded_waypoint_count:
+            raise ValueError("M8_ROUTE_REACHED_WAYPOINT_COUNT_INVALID")
+        if self.contacted_wheel_ids != tuple(sorted(set(self.contacted_wheel_ids))):
+            raise ValueError("M8_ROUTE_WHEEL_CONTACTS_NONCANONICAL")
+        return self
 
 
 class M8PerformanceMetrics(BaseModel):
@@ -89,6 +161,7 @@ class M8RuntimeEvidence(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     materialized_scene_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+    materialized_task_oracle_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
     registration_manifest_relative_path: Annotated[str, Field(min_length=1)]
     registration_manifest_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
     terrain_heightmap_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
@@ -103,7 +176,11 @@ class M8RuntimeEvidence(BaseModel):
     stepped_observation_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
     reset_planar_speed_mps: Annotated[float, Field(ge=0.0)]
     reset_angular_speed_rad_s: Annotated[float, Field(ge=0.0)]
-    simulation_step_count: Annotated[int, Field(ge=1)]
+    simulation_step_count: Annotated[int, Field(ge=0)]
+    route_execution_revision: Annotated[str, Field(min_length=1)]
+    route_executions: Annotated[
+        tuple[M8RouteExecutionEvidence, ...], Field(min_length=1)
+    ]
 
     @model_validator(mode="after")
     def require_runtime_invariants(self) -> "M8RuntimeEvidence":
@@ -117,6 +194,12 @@ class M8RuntimeEvidence(BaseModel):
             raise ValueError("M8_RUNTIME_RESET_PLANAR_SPEED_EXCEEDED")
         if self.reset_angular_speed_rad_s > 0.05:
             raise ValueError("M8_RUNTIME_RESET_ANGULAR_SPEED_EXCEEDED")
+        route_ids = tuple(item.route_id for item in self.route_executions)
+        if route_ids != tuple(sorted(set(route_ids))):
+            raise ValueError("M8_RUNTIME_ROUTE_EVIDENCE_NONCANONICAL")
+        route_steps = sum(item.simulation_step_count for item in self.route_executions)
+        if route_steps != self.simulation_step_count:
+            raise ValueError("M8_RUNTIME_ROUTE_STEP_COUNT_MISMATCH")
         return self
 
 
@@ -215,7 +298,7 @@ class M8CorpusExecutionReport(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    report_revision: str = "m8-env012-genesis-execution-v1"
+    report_revision: str = "m8-env012-genesis-execution-v2"
     neutral_report_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
     budget_revision: Annotated[str, Field(min_length=1)]
     requested_unit_ids: Annotated[tuple[str, ...], Field(min_length=1)]

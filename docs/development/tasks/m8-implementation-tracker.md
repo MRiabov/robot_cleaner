@@ -61,10 +61,28 @@ does not replace Genesis execution or independent visual review.
 Two cross-cutting implementation gaps are not owned adequately by the old
 object checklists:
 
-1. The full corpus executor currently resets the robot and advances simulation
-   time, but does not drive each scene's declared approach route and retreat or
-   apply its authored dynamic-site-change event. Motion-backed route execution,
-   evidence invalidation, replanning and recovery therefore remain open.
+1. The full corpus executor now rejects the former one-step placeholder and
+   invokes the safety-authorized wheel controller for every authored O5/O6
+   route. Its evidence contract requires measured waypoint arrival, all four
+   wheel contacts, no unintended chassis contact, required approach visits and
+   return to the safe completion pose; authored blocked routes remain explicit
+   non-motion outcomes. Measured mobility-hold drift pauses the workflow and
+   enters a bounded controlled-recovery transition; the parked assemblies must
+   converge to the canonical hold before mobility can resume. The first physical
+   prefix exposed that the v5 route planner reserved half-width clearance while
+   the controller turns in place; v6 reserved the qualified chassis reset
+   envelope. A later physical prefix reached a non-drivable high-grade entrance
+   transition that the scene already declared as requiring steps. Access v8 now
+   consumes that vertical-access truth and records `GRADE_BLOCKED` rather than
+   overclaiming a clear 2D centerline. Scenes with no executable route remain
+   honest blocked outcomes. Current access-v8 unit 44 (`seed=100044`) physically
+   completed all 14 waypoints, both required approaches and safe retreat with all
+   four wheels supported, no chassis contact, `0.0431 m` maximum arrival error and
+   zero recovery attempts. Its corpus unit remains failed because the obsolete
+   one-step `maximum_step_s=5` budget rejects the measured `107.86 s` route cost;
+   multiple route types must be benchmarked before replacing that contract.
+   Independent O5/O6 review must also pass. Applying authored dynamic-site
+   changes, invalidating evidence, replanning and bounded recovery remain open.
 2. The scope-owning M8 task requires a bounded Genesis rigid-terrain versus
    supported MPM/FEM/PBD soft-ground decision experiment. The repository has
    rigid height-field behavior and conservative soft-ground semantics, but no
@@ -1010,23 +1028,26 @@ Implementation handoff (updated 2026-07-18): branch
 implements the O5 assemblies, qualified-spawn/default contract, two-approach
 front route, retreat/safe-completion truth, full owner/support validation, and
 the actual-Genesis visual-review command `just render-m8-o5-front-garden-access`.
-Access contract `m8-o5-o6-access-v5` records each spawn check as
-`DETERMINISTIC_SCENE_PREFLIGHT`. Sampler `m8-o5-frontage-spawn-v1` derives a
+Access contract `m8-o5-o6-access-v8` records each spawn check as
+`DETERMINISTIC_SCENE_PREFLIGHT`. Sampler `m8-o5-frontage-spawn-v2` derives a
 local frame from the generated street, front door and entrance path, then uses
 a separately recorded seed to sample position and route-facing yaw. It rotates
 the complete chassis and represented wheel footprints, rejects stay/no-go and
-non-support collider overlap, and accepts the first bounded candidate whose
-front route is executable. There is no fixed slab, world-space spawn, or
-minimum-tilt ranking.
+non-support collider overlap, and retains either the first bounded candidate
+with an executable front route or an explicit blocked outcome. There is no
+fixed slab, world-space spawn, or minimum-tilt ranking.
 
-Each wheel queries the exact materialized O1 heightfield beneath it. Separate
-generated lawn, path, step, structure and object colliders remain clearance
-obstacles rather than hidden support assumptions. A support plane is fitted
-through the four represented M3 wheel centres and lifted only enough to prevent
-penetration; every recorded wheel gap must remain at or below the unchanged
-`0.01 m` threshold. Natural roll and pitch are retained and judged only by the
-existing stability gate. The complete source state now declares the M3 travel
-pose, including `mast.elevation=0.26 rad`, before qualification.
+Each wheel queries only the neutral heightfield during source selection;
+separate generated lawn, path, step, structure and object colliders remain
+clearance obstacles rather than hidden support assumptions. Runtime
+materialization preserves the selected XY and route truth while refining reset
+Z, attitude, support gaps and stability evidence against the realized O1
+heightfield. A support plane is fitted through the four represented M3 wheel
+centres and lifted only enough to prevent penetration; every recorded wheel gap
+must remain at or below the unchanged `0.01 m` threshold. Natural roll and pitch
+are retained and judged only by the existing stability gate. The complete
+source state declares the M3 travel pose, including `mast.elevation=0.26 rad`,
+before qualification.
 
 Revision v4 also replaces the former fixed diagonal with deterministic planar
 search over chassis-level obstacles. It stages before non-traversable entrance
@@ -1219,7 +1240,7 @@ entities across side-access, backyard, rear-facade, robot-height and overhead
 views. Internal visual QA passed those views, including the deliberately
 narrowed side passage. O6 remains **Not accepted** pending independent review,
 and the visual evidence carries the same explicit physics/navigation claim
-boundary. Access contract `m8-o5-o6-access-v5` additionally sweeps the complete
+boundary. Access contract `m8-o5-o6-access-v8` additionally sweeps the complete
 rear-access and retreat centerline against stay/no-go boundaries, combines that
 result with the physical side-passage clearance, and emits a stable blocked
 outcome when either envelope is invalid.
@@ -1396,7 +1417,7 @@ static colliders. Their Genesis stage instances start above neutral support by
 the greater of `0.005 m` or one percent of prepared asset height, avoiding
 zero-clearance collision-mesh initialization without changing neutral
 task-clearance geometry or lifting static objects. O8 is still **Not accepted**
-pending the two gap imports, accepted imported isolated/integrated renders,
+pending accepted imported isolated/integrated renders,
 Genesis dynamics evidence, accepted-pack publication and independent review.
 
 Professional-surface implementation progress (2026-07-18): a separately
@@ -1594,7 +1615,7 @@ Batch-specific acceptance:
   demonstrate measured build/compile/step/render/memory improvement; the tiered
   report proves external context contributes zero rigid-solver entities or
   geometries.
-- [ ] Fixed gate/door, vehicle/bin and vegetation/clutter events use simulation
+- [ ] Fixed gate/door, vehicle/movable-object and vegetation/clutter events use simulation
   time and produce deterministic evidence invalidation and recovery outcomes.
 - [-] Fixed Dublin and Tralee neighbourhood profiles collectively realize the
   required street-reference axes, and every reference checklist item maps to a
@@ -1634,9 +1655,10 @@ full qualification executor. For every exact neutral unit it compiles the
 non-flat terrain, audits the post-compilation task oracle, renders a low-
 resolution lot-local O1--O9 overview with the locked texture/vegetation/asset
 catalogs, publishes an O1--O6 ENVF-1 bundle, loads the rigid robot through
-LOAD-1, resets at the qualified default spawn, advances simulation time, checks
-stable semantic mapping and one-native-terrain parity, records measured costs,
-and enforces the checked-in qualification budget. Every result remains in its
+LOAD-1, resets at the qualified default spawn, drives every authored executable
+O5/O6 route and safe retreat through runtime authority, checks stable semantic
+mapping and one-native-terrain parity, records measured costs, and enforces the
+checked-in qualification budget. Every result remains in its
 original ordinal as either complete evidence or a stage-specific failure. A
 development-prefix run remains explicitly incomplete; only the full 1,000-unit
 report can pass.
@@ -1687,6 +1709,16 @@ against robot/task dimensions and cannot be smaller than `0.10 m` horizontally,
 
 All 1,000 signatures must be unique. Exact scene-manifest uniqueness is also
 required but cannot substitute for structural-signature uniqueness.
+
+Current neutral-stage evidence (2026-07-21): the exact first 1,000 registered
+entries were consumed once by
+`just synthesize-m8-neutral-corpus 1000 artifacts/milestone-8/route-smoke-neutral-v8-1000-r3`.
+It produced 1,000 valid manifests and 1,000 distinct structural signatures with
+no replacement, retry or filtering; all checked neutral stratum minima passed.
+The data-source catalog binds report digest
+`a938d9beb0d7f4674fe4e28d8b212b8185b48e401f88acd1f2fb7c82c41c853f`.
+This is one neutral generation pass only: it does not claim Genesis execution,
+visual review, second-run determinism, complete axis coverage or M8 acceptance.
 
 ### Distribution and coverage
 
@@ -1859,7 +1891,7 @@ The gate requires:
 - [ ] O5+ qualification scenes execute their declared approach route and safe
   retreat with the represented robot in Genesis. Reset/settle, one simulation
   step and simulator-neutral geometric preflight do not satisfy this gate.
-- [ ] Authored gate/door, vehicle/bin and vegetation/clutter changes are applied
+- [ ] Authored gate/door, vehicle/movable-object and vegetation/clutter changes are applied
   at their declared simulation times and produce deterministic observation or
   evidence invalidation, replanning and safe recovery outcomes.
 - [ ] Equivalent O9 all-rigid and tiered-context scenes preserve task-relevant

@@ -296,7 +296,7 @@ development, validation, prior failed qualification, and current
 sealed-qualification evidence disjoint.
 
 Occupied-site changes are fixed-seed scenario inputs expressed in simulation
-time. Supported door/gate, vehicle/bin, vegetation, or clutter changes preserve
+time. Supported door/gate, vehicle/movable-object, vegetation, or clutter changes preserve
 semantic identity, invalidate affected route/reachability/visibility evidence,
 and declare the expected replan, skip, stop, or intervention result. They do not
 expand the semantic operating region or depend on wall-clock time.
@@ -953,11 +953,41 @@ after observing collisions merely to make signatures unique.
 
 Exactly 1,000 preregistered seeds must yield 1,000 unique structural signatures
 and 1,000 valid complete manifests without retry or replacement. Every scene is
-materialized, reset, stepped, and low-resolution rendered through Genesis. The
-full render index is retained, while manual visual review uses the deterministic
-stratified sample and extrema/outlier rules owned by the M8 delivery plan. This
-corpus is separate from the `ENV-011` validation, future-qualification, and
-challenge populations.
+materialized, reset, driven through each authored executable O5/O6 route and
+safe retreat, and low-resolution rendered through Genesis. Runtime evidence
+retains measured waypoint arrival, wheel support, unintended chassis contact,
+required approach visits, final safe-pose error, and the explicit non-motion
+outcome for every authored blocked route. An uncommanded simulation step cannot
+substitute for route execution.
+[ADR 0015](../../decisions/0015-motion-backed-m8-route-qualification.md) owns
+this qualification boundary. Because the route controller may turn in place at
+any waypoint, route planning reserves the same conservative chassis
+envelope radius qualified for reset; half-width clearance is insufficient. A
+leg more than 135 degrees behind the measured chassis heading is followed in
+reverse instead of forcing a large in-place skid-steer turn. Bounded heading
+error uses curved skid-steer tracking so the controller countersteers before
+grade-induced lateral drift reaches an obstacle; large errors stop translation.
+Any measured chassis contact pauses authority and fails the route immediately.
+The access compiler must also preserve its own vertical-transition truth. A
+frontage above three degrees is represented with steps or stairs and therefore
+produces explicit `GRADE_BLOCKED` front/rear-route outcomes from the frontage
+spawn even when their projected 2D centerlines are clear; grade coverage never
+implies wheeled traversability.
+ENV-012 neutral task truth uses native-heightfield-only qualification to select
+the default spawn. Runtime corpus admission preserves its XY location and exact
+route/approach/safe-pose truth, then refines only reset Z, attitude, support gaps
+and stability evidence against the realized Genesis heightfield. Source and
+materialized task-oracle digests are both retained. A generated traversable
+hardscape may remain a standalone visual support hint, but cannot support LOAD-1
+because terrain-bound semantic surfaces alias the one native terrain rather
+than becoming duplicate colliders.
+If a measured parked assembly drifts outside its drive tolerance, the command
+remains rejected and the workflow pauses; a bounded controlled-recovery
+transition must command the canonical mobility-hold pose, verify measured
+convergence, and re-enter mobility before retrying. The full render index is
+retained, while manual visual review uses the deterministic stratified sample
+and extrema/outlier rules owned by the M8 delivery plan. This corpus is separate
+from the `ENV-011` validation, future-qualification, and challenge populations.
 
 #### 5.1.5 Evidence And Acceptance
 

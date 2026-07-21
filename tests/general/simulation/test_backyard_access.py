@@ -97,7 +97,7 @@ def test_o6_rear_door_connects_to_deck_and_closed_rear_boundary() -> None:
         (1, AccessRouteMode.NO_TURNAROUND, AccessRouteReason.NO_TURNAROUND),
         (2, AccessRouteMode.REVERSE_ONLY, AccessRouteReason.NARROW_PASSAGE),
         (3, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
-        (4, AccessRouteMode.FORWARD, AccessRouteReason.VALID),
+        (4, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
         (5, AccessRouteMode.BLOCKED, AccessRouteReason.SPLIT_LEVEL_BLOCKED),
         (6, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
         (7, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
@@ -105,7 +105,7 @@ def test_o6_rear_door_connects_to_deck_and_closed_rear_boundary() -> None:
         (9, AccessRouteMode.NO_TURNAROUND, AccessRouteReason.NO_TURNAROUND),
         (10, AccessRouteMode.REVERSE_ONLY, AccessRouteReason.NARROW_PASSAGE),
         (11, AccessRouteMode.BLOCKED, AccessRouteReason.SPLIT_LEVEL_BLOCKED),
-        (12, AccessRouteMode.FORWARD, AccessRouteReason.VALID),
+        (12, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
         (13, AccessRouteMode.NO_TURNAROUND, AccessRouteReason.NO_TURNAROUND),
         (14, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
         (15, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
@@ -127,7 +127,7 @@ def test_o6_seeded_geometry_produces_expected_route_outcome(
     route = next(
         item
         for item in ResidentialSceneGenerator()
-        .generate(seed, "dublin-raised-basement-terrace")
+        .generate(seed, "dublin-raised-basement-terrace", frontage_grade_deg=0.0)
         .access_plan.routes
         if item.route_id == "route.rear.access"
     )
@@ -167,6 +167,20 @@ def test_o6_side_utility_protrusion_is_house_mounted_and_seeded_clearance_is_rea
             assert clear_width_m >= 0.9
         else:
             assert clear_width_m < 0.42
+
+
+def test_o6_topology_blocked_strip_does_not_fabricate_out_of_lot_obstacle() -> None:
+    scene = ResidentialSceneGenerator().generate(
+        100467,
+        "tralee-multi-glazed-bungalow",
+        require_heightfield_support=True,
+    )
+
+    by_id = {item.semantic_id: item for item in scene.objects}
+    passage = by_id["access.side-passage"]
+    assert "blocked-strip-evidence" in passage.tags
+    assert "access.side-passage.protrusion" not in by_id
+    assert not scene.access_plan.backyard_accesses
 
 
 def test_o6_every_added_object_has_owner_and_support_evidence() -> None:

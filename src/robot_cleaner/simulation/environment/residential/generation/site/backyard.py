@@ -223,7 +223,10 @@ def _side_passage_on_side(
             ),
         )
     ]
-    if apply_seeded_obstacle and seed % 4 in {2, 3}:
+    # A topology-blocked party-wall strip already owns a physical blocked
+    # outcome. Do not fabricate a house-mounted obstacle outside the customer
+    # lot merely to add a second reason for the same inaccessible corridor.
+    if apply_seeded_obstacle and structurally_usable and seed % 4 in {2, 3}:
         protrusion_depth_m = (
             max(usable_width_m - 0.9, 0.08) if seed % 4 == 2 else usable_width_m * 0.9
         )
@@ -254,7 +257,7 @@ def _side_passage_on_side(
                 ),
             )
         )
-    if apply_seeded_obstacle and seed % 6 == 5:
+    if apply_seeded_obstacle and structurally_usable and seed % 6 == 5:
         result.append(
             _object(
                 f"access.side-passage{suffix}.split-level-step",

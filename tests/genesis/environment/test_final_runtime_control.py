@@ -8,6 +8,17 @@ from typing import Any, cast
 
 import pytest
 
+from robot_cleaner.contracts.control.commands import CommandAuthority
+from robot_cleaner.contracts.control.results import CommandResult, CommandResultStatus
+from robot_cleaner.contracts.control.state import WorkflowState
+from robot_cleaner.contracts.jobs.navigation import Point2D, WindowApproachPose
+from robot_cleaner.orchestration.scenarios.site_navigation import (
+    GenesisNavigationMotionExecutor,
+    _mobility_hold_recovery_required,
+    _navigation_velocity_targets,
+    _resume_assisted_navigation,
+    _segment_reverse_required,
+)
 from robot_cleaner.scene.model.residential.environment import InteractionRole
 from robot_cleaner.simulation.genesis.environment import final_runtime
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
@@ -340,3 +351,126 @@ def test_control_fails_closed_when_reset_never_settles() -> None:
         _settle_stationary_reset(cast(Any, environment), moving)
 
     assert environment.step_counts == [100, 100, 100, 100, 100]
+
+
+def test_navigation_retries_only_explicit_measured_mobility_hold_rejection() -> None:
+    rejected = CommandResult(
+        command_sequence_id=1,
+        completed_at_s=1.0,
+        applied_linear_velocity_mps=0.0,
+        applied_angular_velocity_radps=0.0,
+        status=CommandResultStatus.REJECTED,
+        failure_reason="ACTUATOR_LIMIT",
+    )
+    mobility_hold = cast(
+        Any,
+        SimpleNamespace(
+            faults=(
+                SimpleNamespace(
+                    detail=("drive requires measured mobility hold: joint=mast_yaw")
+                ),
+            )
+        ),
+    )
+    unrelated = cast(
+        Any,
+        SimpleNamespace(faults=(SimpleNamespace(detail="wheel target invalid"),)),
+    )
+
+    assert _mobility_hold_recovery_required(rejected, mobility_hold)
+    assert not _mobility_hold_recovery_required(rejected, unrelated)
+    assert not _mobility_hold_recovery_required(
+        CommandResult(
+            command_sequence_id=2,
+            completed_at_s=1.0,
+            applied_linear_velocity_mps=0.0,
+            applied_angular_velocity_radps=0.0,
+        ),
+        mobility_hold,
+    )
+
+
+def test_navigation_recovery_uses_valid_paused_transition_sequence() -> None:
+    calls: list[tuple[str, WorkflowState, CommandAuthority | None]] = []
+
+    class FakeRuntime:
+        def resume(self, target: WorkflowState, authority: CommandAuthority) -> None:
+            calls.append(("resume", target, authority))
+
+        def transition_workflow(self, target: WorkflowState) -> None:
+            calls.append(("transition", target, None))
+
+    _resume_assisted_navigation(cast(Any, FakeRuntime()), CommandAuthority.AUTONOMY)
+
+    assert calls == [
+        ("resume", WorkflowState.MANUAL, CommandAuthority.AUTONOMY),
+        ("transition", WorkflowState.ASSISTED, None),
+    ]
+
+
+def test_navigation_reverses_only_for_forced_or_behind_segments() -> None:
+    assert _segment_reverse_required(
+        forced_reverse=True,
+        automatic_reverse=False,
+        forward_heading_error=0.0,
+    )
+    assert _segment_reverse_required(
+        forced_reverse=False,
+        automatic_reverse=True,
+        forward_heading_error=2.5,
+    )
+    assert not _segment_reverse_required(
+        forced_reverse=False,
+        automatic_reverse=True,
+        forward_heading_error=2.0,
+    )
+
+
+def test_m8_curve_profile_countersteers_before_stopping_translation() -> None:
+    assert _navigation_velocity_targets(
+        heading_error=0.20,
+        reverse_motion=False,
+        curved_path_tracking=True,
+    ) == pytest.approx((0.1111111111, 0.30))
+    assert _navigation_velocity_targets(
+        heading_error=-0.20,
+        reverse_motion=True,
+        curved_path_tracking=True,
+    ) == pytest.approx((-0.1111111111, -0.30))
+    assert _navigation_velocity_targets(
+        heading_error=0.50,
+        reverse_motion=False,
+        curved_path_tracking=True,
+    ) == (0.0, 0.30)
+    assert _navigation_velocity_targets(
+        heading_error=0.20,
+        reverse_motion=False,
+        curved_path_tracking=False,
+    ) == (0.0, 0.30)
+
+
+def test_navigation_chassis_contact_pauses_before_failing() -> None:
+    pauses: list[CommandAuthority] = []
+
+    class FakeRuntime:
+        def pause(self, authority: CommandAuthority) -> None:
+            pauses.append(authority)
+
+    executor = GenesisNavigationMotionExecutor(
+        environment=cast(Any, object()),
+        site_offset=Point2D(x_m=0.0, y_m=0.0),
+        chassis_contact_observed=True,
+    )
+
+    with pytest.raises(
+        RuntimeError, match="GENESIS_NAVIGATION_UNINTENDED_CHASSIS_CONTACT"
+    ):
+        executor._fail_on_chassis_contact(
+            cast(Any, FakeRuntime()),
+            CommandAuthority.AUTONOMY,
+            WindowApproachPose(
+                window_id="route.fixture", position=Point2D(x_m=1.0, y_m=2.0)
+            ),
+        )
+
+    assert pauses == [CommandAuthority.AUTONOMY]

@@ -12,8 +12,8 @@ from robot_cleaner.contracts.control.commands import (
 )
 from robot_cleaner.contracts.control.faults import CommandRejectionReason
 from robot_cleaner.contracts.control.observations import SafetyInputs
-from robot_cleaner.contracts.control.results import CommandResultStatus
-from robot_cleaner.contracts.control.state import WorkflowState
+from robot_cleaner.contracts.control.results import CommandResult, CommandResultStatus
+from robot_cleaner.contracts.control.state import PhysicalMode, WorkflowState
 from robot_cleaner.contracts.jobs.job import (
     CleaningJob,
     JobPane,
@@ -49,6 +49,8 @@ _WHEEL_CONTACT_SENSORS = (
     SensorId.WHEEL_FRONT_RIGHT_CONTACT,
     SensorId.WHEEL_REAR_RIGHT_CONTACT,
 )
+_MOBILITY_HOLD_RECOVERY_INCREMENT_STEPS = 10
+_MOBILITY_HOLD_RECOVERY_LIMIT_STEPS = 200
 
 
 class SiteNavigationScenarioManifest(BaseModel):
@@ -98,10 +100,75 @@ class GenesisNavigationMotionExecutor:
     position_tolerance_m: float = 0.08
     control_steps: int = 200
     maximum_cycles: int = 60
+    maximum_mobility_hold_recoveries: int = 8
+    reverse_motion: bool = False
+    automatic_segment_reverse: bool = False
+    curved_path_tracking: bool = False
     control_samples: int = 0
+    simulation_step_count: int = 0
+    mobility_hold_recovery_count: int = 0
     contacted_wheels: set[SensorId] = field(default_factory=set)
     chassis_contact_observed: bool = False
     arrival_errors_m: list[float] = field(default_factory=list)
+
+    def _execute_drive(
+        self,
+        *,
+        runtime: RuntimeController,
+        authority: CommandAuthority,
+        linear_velocity_mps: float,
+        angular_velocity_radps: float,
+        next_sequence_id: Callable[[], int],
+    ) -> CommandResult | CommandRejectionReason:
+        result = runtime.execute_drive(
+            DriveVelocityCommand(
+                sequence_id=next_sequence_id(),
+                issued_at_s=runtime.clock.now_s,
+                authority=authority,
+                linear_velocity_mps=linear_velocity_mps,
+                angular_velocity_radps=angular_velocity_radps,
+            )
+        )
+        while (
+            self.mobility_hold_recovery_count < self.maximum_mobility_hold_recoveries
+            and _mobility_hold_recovery_required(result, self.environment)
+        ):
+            self._recover_mobility_hold(runtime, authority)
+            result = runtime.execute_drive(
+                DriveVelocityCommand(
+                    sequence_id=next_sequence_id(),
+                    issued_at_s=runtime.clock.now_s,
+                    authority=authority,
+                    linear_velocity_mps=linear_velocity_mps,
+                    angular_velocity_radps=angular_velocity_radps,
+                )
+            )
+        return result
+
+    def _recover_mobility_hold(
+        self,
+        runtime: RuntimeController,
+        authority: CommandAuthority,
+    ) -> None:
+        runtime.transition_physical_mode(PhysicalMode.CONTROLLED_RECOVERY)
+        self.environment.restore_mobility_hold()
+        recovery_steps = 0
+        while (
+            not self.environment.mobility_hold_ready
+            and recovery_steps < _MOBILITY_HOLD_RECOVERY_LIMIT_STEPS
+        ):
+            self.environment.step(_MOBILITY_HOLD_RECOVERY_INCREMENT_STEPS)
+            recovery_steps += _MOBILITY_HOLD_RECOVERY_INCREMENT_STEPS
+        self.simulation_step_count += recovery_steps
+        self.mobility_hold_recovery_count += 1
+        _refresh_safety_inputs(runtime)
+        if not self.environment.mobility_hold_ready:
+            raise RuntimeError(
+                "GENESIS_NAVIGATION_MOBILITY_HOLD_RECOVERY_TIMEOUT:"
+                f"steps={recovery_steps}"
+            )
+        runtime.transition_physical_mode(PhysicalMode.MOBILITY)
+        _resume_assisted_navigation(runtime, authority)
 
     def move_to(
         self,
@@ -116,6 +183,22 @@ class GenesisNavigationMotionExecutor:
     ) -> LocalizationEstimate | None:
         del localization
         last_command: tuple[float, float] | None = None
+        initial_observation = self.environment.observe()
+        initial_position = self._localization(
+            initial_observation.chassis_position_m, runtime
+        ).position
+        initial_forward_error = _wrap_angle(
+            atan2(
+                target.position.y_m - initial_position.y_m,
+                target.position.x_m - initial_position.x_m,
+            )
+            - _yaw(initial_observation.chassis_quaternion_wxyz)
+        )
+        segment_reverse = _segment_reverse_required(
+            forced_reverse=self.reverse_motion,
+            automatic_reverse=self.automatic_segment_reverse,
+            forward_heading_error=initial_forward_error,
+        )
         for _ in range(self.maximum_cycles):
             observation = self.environment.observe()
             measured = self._localization(observation.chassis_position_m, runtime)
@@ -140,23 +223,22 @@ class GenesisNavigationMotionExecutor:
                     f"GENESIS_NAVIGATION_REVALIDATION_REJECTED:{decision.reason}"
                 )
             yaw = _yaw(observation.chassis_quaternion_wxyz)
-            heading_error = _wrap_angle(atan2(dy, dx) - yaw)
-            heading_aligned = abs(heading_error) < 0.05
-            angular = (
-                0.0 if heading_aligned else max(-0.30, min(0.30, 1.5 * heading_error))
+            travel_heading = atan2(dy, dx) + (pi if segment_reverse else 0.0)
+            heading_error = _wrap_angle(travel_heading - yaw)
+            linear, angular = _navigation_velocity_targets(
+                heading_error=heading_error,
+                reverse_motion=segment_reverse,
+                curved_path_tracking=self.curved_path_tracking,
             )
-            # Rotate before translating so the measured chassis cannot cut outside
-            # the already-authorized straight segment while acquiring its heading.
-            linear = 0.20 if heading_aligned else 0.0
             step_count = (
-                self.control_steps if heading_aligned else min(self.control_steps, 50)
+                self.control_steps if linear != 0.0 else min(self.control_steps, 50)
             )
-            if heading_aligned:
+            if linear != 0.0:
                 estimated_steps = int(
                     max(
                         1.0,
                         (distance - stop_trigger_m)
-                        / linear
+                        / abs(linear)
                         / self.environment.time_step_s,
                     )
                 )
@@ -165,14 +247,12 @@ class GenesisNavigationMotionExecutor:
                 abs(linear - last_command[0]) >= 0.02
                 or abs(angular - last_command[1]) >= 0.03
             ):
-                result = runtime.execute_drive(
-                    DriveVelocityCommand(
-                        sequence_id=next_sequence_id(),
-                        issued_at_s=runtime.clock.now_s,
-                        authority=authority,
-                        linear_velocity_mps=linear,
-                        angular_velocity_radps=angular,
-                    )
+                result = self._execute_drive(
+                    runtime=runtime,
+                    authority=authority,
+                    linear_velocity_mps=linear,
+                    angular_velocity_radps=angular,
+                    next_sequence_id=next_sequence_id,
                 )
                 if isinstance(result, CommandRejectionReason) or (
                     result.status is not CommandResultStatus.SUCCEEDED
@@ -189,32 +269,39 @@ class GenesisNavigationMotionExecutor:
                 remaining_steps = step_count
             if remaining_steps > 0:
                 self.environment.step(remaining_steps)
+            self.simulation_step_count += step_count
             _refresh_safety_inputs(runtime)
             self._record_contacts(self.environment.observe().contacts)
+            self._fail_on_chassis_contact(runtime, authority, target)
             self.control_samples += 1
         else:
             raise RuntimeError(
                 "GENESIS_NAVIGATION_TARGET_TIMEOUT:"
                 f"target={target.position}:measured={measured.position}:distance={distance}:"
+                f"yaw={yaw}:heading_error={heading_error}:"
+                f"initial_forward_error={initial_forward_error}:"
+                f"segment_reverse={segment_reverse}:"
+                f"chassis_contact={self.chassis_contact_observed}:"
+                f"contacted_wheels={tuple(sorted(item.value for item in self.contacted_wheels))}:"
                 f"wheel_targets={self.environment.desired_wheel_targets_rad_s}"
             )
-        stop = runtime.execute_drive(
-            DriveVelocityCommand(
-                sequence_id=next_sequence_id(),
-                issued_at_s=runtime.clock.now_s,
-                authority=authority,
-                linear_velocity_mps=0.0,
-                angular_velocity_radps=0.0,
-            )
+        stop = self._execute_drive(
+            runtime=runtime,
+            authority=authority,
+            linear_velocity_mps=0.0,
+            angular_velocity_radps=0.0,
+            next_sequence_id=next_sequence_id,
         )
         if isinstance(stop, CommandRejectionReason) or (
             stop.status is not CommandResultStatus.SUCCEEDED
         ):
             raise RuntimeError(f"GENESIS_NAVIGATION_STOP_REJECTED:{stop}")
         self.environment.step(100)
+        self.simulation_step_count += 101
         _refresh_safety_inputs(runtime)
         observation = self.environment.observe()
         self._record_contacts(observation.contacts)
+        self._fail_on_chassis_contact(runtime, authority, target)
         measured = self._localization(observation.chassis_position_m, runtime)
         error = hypot(
             target.position.x_m - measured.position.x_m,
@@ -227,6 +314,19 @@ class GenesisNavigationMotionExecutor:
                 f"target={target.position}:measured={measured.position}:error={error}"
             )
         return measured
+
+    def _fail_on_chassis_contact(
+        self,
+        runtime: RuntimeController,
+        authority: CommandAuthority,
+        target: WindowApproachPose,
+    ) -> None:
+        if not self.chassis_contact_observed:
+            return
+        runtime.pause(authority)
+        raise RuntimeError(
+            f"GENESIS_NAVIGATION_UNINTENDED_CHASSIS_CONTACT:target={target.position}"
+        )
 
     def _localization(
         self,
@@ -464,6 +564,35 @@ def _wrap_angle(angle: float) -> float:
     return (angle + pi) % (2.0 * pi) - pi
 
 
+def _segment_reverse_required(
+    *,
+    forced_reverse: bool,
+    automatic_reverse: bool,
+    forward_heading_error: float,
+) -> bool:
+    """Avoid a large in-place turn when the next authorized leg is behind."""
+    return forced_reverse or (
+        automatic_reverse and abs(forward_heading_error) > 3.0 * pi / 4.0
+    )
+
+
+def _navigation_velocity_targets(
+    *,
+    heading_error: float,
+    reverse_motion: bool,
+    curved_path_tracking: bool,
+) -> tuple[float, float]:
+    """Return bounded skid-steer targets for the selected path-tracking profile."""
+    angular = max(-0.30, min(0.30, 1.5 * heading_error))
+    translation_limit = 0.45 if curved_path_tracking else 0.05
+    if abs(heading_error) >= translation_limit:
+        return 0.0, angular
+    speed = 0.20
+    if curved_path_tracking:
+        speed = max(0.08, speed * (1.0 - abs(heading_error) / translation_limit))
+    return (-speed if reverse_motion else speed), angular
+
+
 def _refresh_safety_inputs(runtime: RuntimeController) -> None:
     inputs = runtime.safety_inputs
     if inputs is None:
@@ -471,6 +600,29 @@ def _refresh_safety_inputs(runtime: RuntimeController) -> None:
     runtime.update_safety_inputs(
         inputs.model_copy(update={"observed_at_s": runtime.clock.now_s})
     )
+
+
+def _mobility_hold_recovery_required(
+    result: object, environment: GenesisEnvironment
+) -> bool:
+    """Retry only the adapter's explicit measured mobility-hold rejection."""
+    return bool(
+        isinstance(result, CommandResult)
+        and result.status is CommandResultStatus.REJECTED
+        and environment.faults
+        and environment.faults[-1].detail.startswith(
+            "drive requires measured mobility hold:"
+        )
+    )
+
+
+def _resume_assisted_navigation(
+    runtime: RuntimeController,
+    authority: CommandAuthority,
+) -> None:
+    """Resume a paused navigation command through valid workflow transitions."""
+    runtime.resume(WorkflowState.MANUAL, authority)
+    runtime.transition_workflow(WorkflowState.ASSISTED)
 
 
 def _scenario_job() -> CleaningJob:

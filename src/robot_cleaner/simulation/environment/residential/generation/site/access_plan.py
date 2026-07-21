@@ -61,9 +61,12 @@ from robot_cleaner.simulation.environment.residential.generation.site.spawn_samp
     SWEPT_BOUNDARY_CLEARANCE_M as _SWEPT_BOUNDARY_CLEARANCE_M,
 )
 
-ACCESS_CONTRACT_REVISION = "m8-o5-o6-access-v5"
+ACCESS_CONTRACT_REVISION = "m8-o5-o6-access-v8"
 _ROUTE_ENVELOPE_RADIUS_M = _CHASSIS_WIDTH_M / 2.0
-_ROUTE_OBSTACLE_CLEARANCE_M = _ROUTE_ENVELOPE_RADIUS_M + _BOUNDARY_MARGIN_M + 0.02
+# Route turns own the same conservative chassis radius already qualified
+# for reset; straight passage width remains a separate constraint.
+_ROUTE_TURN_ENVELOPE_RADIUS_M = _RESET_ENVELOPE_RADIUS_M
+_ROUTE_OBSTACLE_CLEARANCE_M = _ROUTE_TURN_ENVELOPE_RADIUS_M + _BOUNDARY_MARGIN_M + 0.02
 _APPROACH_LATERAL_OFFSETS_M = (
     0.0,
     -0.25,
@@ -91,7 +94,9 @@ def compile_scene_access(
     *,
     scene_seed: int,
     house_translation: Point2D,
+    frontage_grade_deg: float,
     terrain_height_at: object,
+    require_heightfield_support: bool = False,
 ) -> tuple[Point2D, tuple[WindowApproachPose, ...], ResidentialAccessPlan]:
     """Build scene poses and their robot-bound access plan as one contract."""
     object_bounds = tuple((item, item.geometry.world_bounds) for item in objects)
@@ -181,7 +186,9 @@ def compile_scene_access(
         safe_pose,
         approaches,
         scene_seed=scene_seed,
+        frontage_grade_deg=frontage_grade_deg,
         terrain_height_at=terrain_height_at,
+        require_heightfield_support=require_heightfield_support,
         object_bounds=object_bounds,
     )
     resolved_safe_pose = next(
@@ -200,6 +207,7 @@ def compile_residential_access_plan(
     approach_poses: tuple[WindowApproachPose, ...],
     *,
     scene_seed: int,
+    frontage_grade_deg: float = 0.0,
     terrain_height_at: object,
     object_bounds: tuple[tuple[SceneObject, Bounds3D], ...] | None = None,
     require_executable_front_route: bool = False,
@@ -242,6 +250,7 @@ def compile_residential_access_plan(
             stay_region,
             no_go_regions,
             obstacle_regions,
+            frontage_grade_deg=frontage_grade_deg,
         ),
         require_executable_front_route=require_executable_front_route,
         require_heightfield_support=require_heightfield_support,
@@ -274,6 +283,7 @@ def compile_residential_access_plan(
                 if passage.semantic_id == "access.side-passage"
                 else "route.rear.access.secondary"
             ),
+            frontage_grade_deg=frontage_grade_deg,
         )
         for passage in side_passages
     )
@@ -360,6 +370,8 @@ def _front_route(
     stay_region: Polygon2D,
     no_go_regions: tuple[Polygon2D, ...],
     obstacle_regions: tuple[tuple[str, Polygon2D], ...],
+    *,
+    frontage_grade_deg: float,
 ) -> ResidentialAccessRoute:
     selected = approaches[:2]
     if len(selected) != 2:
@@ -430,8 +442,28 @@ def _front_route(
         required_points,
         stay_region,
         combined_no_go,
-        center_clearance_m=_ROUTE_ENVELOPE_RADIUS_M + _BOUNDARY_MARGIN_M,
+        center_clearance_m=_ROUTE_TURN_ENVELOPE_RADIUS_M + _BOUNDARY_MARGIN_M,
     )
+    # The site compiler models grades above three degrees with discrete steps
+    # or stairs and already records that direct wheeled access is unavailable.
+    # Geometry-only centerline planning cannot see those vertical transitions,
+    # so it must not upgrade their 2D opening to an executable chassis route.
+    if abs(frontage_grade_deg) > 3.0:
+        return ResidentialAccessRoute(
+            route_id="route.front.nominal",
+            start_spawn_candidate_id=candidate_id,
+            points=(
+                points
+                if points is not None
+                else deduplicate_points((spawn, path_waypoint, safe_pose))
+            ),
+            approach_window_ids=tuple(item.window_id for item in selected),
+            safe_completion_pose_included=True,
+            minimum_clearance_m=0.0,
+            mode=AccessRouteMode.BLOCKED,
+            reason=AccessRouteReason.GRADE_BLOCKED,
+            executable=False,
+        )
     if points is None:
         return ResidentialAccessRoute(
             route_id="route.front.nominal",
@@ -446,7 +478,7 @@ def _front_route(
         )
     route_clearance_m = (
         route_region_clearance(points, stay_region, combined_no_go)
-        - _ROUTE_ENVELOPE_RADIUS_M
+        - _ROUTE_TURN_ENVELOPE_RADIUS_M
     )
     if route_clearance_m + 1.0e-9 < _BOUNDARY_MARGIN_M:
         raise ValueError("O5_FRONT_ROUTE_INSUFFICIENT_SWEPT_CLEARANCE")
@@ -574,6 +606,7 @@ def _rear_route(
     *,
     passage_id: str,
     route_id: str,
+    frontage_grade_deg: float,
 ) -> ResidentialAccessRoute:
     house = _box(by_id, "house.main")
     rear_ground = _box(by_id, "garden.rear-ground")
@@ -611,7 +644,7 @@ def _rear_route(
     region_valid = route_centerline_is_valid(points, stay_region, combined_no_go)
     region_clearance_m = max(
         route_region_clearance(points, stay_region, combined_no_go)
-        - _ROUTE_ENVELOPE_RADIUS_M,
+        - _ROUTE_TURN_ENVELOPE_RADIUS_M,
         0.0,
     )
     minimum_clearance_m = min(clearance_m, region_clearance_m)
@@ -622,7 +655,11 @@ def _rear_route(
         and split_level is None
         and passage_width_m >= _CHASSIS_WIDTH_M + 0.1
     )
-    if split_level is not None:
+    if abs(frontage_grade_deg) > 3.0:
+        mode = AccessRouteMode.BLOCKED
+        reason = AccessRouteReason.GRADE_BLOCKED
+        executable = False
+    elif split_level is not None:
         mode = AccessRouteMode.BLOCKED
         reason = AccessRouteReason.SPLIT_LEVEL_BLOCKED
     elif not executable:
@@ -812,7 +849,7 @@ def _path_staging_position(
                 point_in_polygon(candidate, region) for region in candidate_no_go
             )
             and point_region_clearance(candidate, stay_region, candidate_no_go)
-            - _ROUTE_ENVELOPE_RADIUS_M
+            - _ROUTE_TURN_ENVELOPE_RADIUS_M
             + 1.0e-9
             >= _BOUNDARY_MARGIN_M
         ),
@@ -858,7 +895,7 @@ def _route_is_clear(
     )
     return route_centerline_is_valid(points, stay_region, relevant_regions) and (
         route_region_clearance(points, stay_region, relevant_regions)
-        - _ROUTE_ENVELOPE_RADIUS_M
+        - _ROUTE_TURN_ENVELOPE_RADIUS_M
         + 1.0e-9
         >= _BOUNDARY_MARGIN_M
     )

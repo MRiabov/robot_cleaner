@@ -8,6 +8,7 @@ from robot_cleaner.simulation.genesis.robot.actuation.mechanisms import (
     GenesisRuntimeMechanisms,
 )
 from robot_cleaner.simulation.genesis.robot.locomotion.motion import (
+    MOBILITY_HOLD_TARGETS,
     WheelDriveParameters,
 )
 from robot_cleaner.simulation.genesis.robot.manipulation.elastic_runtime import (
@@ -168,6 +169,25 @@ def test_changed_articulation_targets_use_one_indexed_controller_write() -> None
         )
     ]
     assert robot.velocity_commands == []
+
+
+def test_controlled_recovery_restores_canonical_mobility_hold_targets() -> None:
+    mechanisms, robot = _mechanisms()
+    mechanisms._mobility_hold_indices = [*range(8), 12]
+    mechanisms._mobility_hold_targets = [target for _, target in MOBILITY_HOLD_TARGETS]
+    robot.positions.extend([0.0] * 5)
+    robot.positions[12] = 0.1
+    robot.positions[:8] = [0.1] * 8
+    mechanisms._configure_mobility_hold_controller = lambda: None  # type: ignore[method-assign]
+
+    mechanisms.restore_mobility_hold()
+
+    assert robot.position_commands[-1] == (
+        mechanisms._mobility_hold_targets,
+        mechanisms._mobility_hold_indices,
+    )
+    assert mechanisms.mobility_hold_ready
+    assert mechanisms.desired_wheel_targets == (0.0, 0.0, 0.0, 0.0)
 
 
 def test_mast_axis_step_is_not_commanded_twice_before_physics() -> None:

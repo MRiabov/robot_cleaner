@@ -263,6 +263,37 @@ class GenesisRuntimeMechanisms:
         )
         self._mast_velocities = {axis.name: 0.0 for axis in self._mast_axes}
 
+    def restore_mobility_hold(self) -> None:
+        """Command the canonical parked pose during bounded controlled recovery."""
+        self._desired_wheel_targets = (0.0, 0.0, 0.0, 0.0)
+        self._current_wheel_targets = (0.0, 0.0, 0.0, 0.0)
+        self._command_wheels(self._current_wheel_targets, force=True)
+        self._configure_mobility_hold_controller()
+        self._robot.control_dofs_position(
+            self._mobility_hold_targets, dofs_idx_local=self._mobility_hold_indices
+        )
+        mobility_targets = dict(MOBILITY_HOLD_TARGETS)
+        self._axis_targets.update(
+            yaw=mobility_targets["mast_yaw"],
+            elevation=mobility_targets["mast_elevation"],
+            extension=sum(
+                mobility_targets[name]
+                for name in self.articulation_parameters.extension.joint_names
+            ),
+            stabilizers=mobility_targets["stabilizer_left"],
+        )
+        self._applied_axis_targets = self._axis_target_snapshot()
+        self._mast_velocities = {axis.name: 0.0 for axis in self._mast_axes}
+
+    @property
+    def mobility_hold_ready(self) -> bool:
+        """Return whether measured parked assemblies satisfy drive tolerances."""
+        try:
+            self._require_mobility_hold()
+        except MobilityHoldViolation:
+            return False
+        return True
+
     def set_mast_velocity_target(
         self,
         *,

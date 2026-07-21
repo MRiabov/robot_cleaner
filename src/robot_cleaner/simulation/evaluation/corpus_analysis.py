@@ -331,7 +331,9 @@ def select_visual_review_sample(
             reasons[unit_id].add(f"coverage:{minimum.bucket_id}")
     for unit_id in specification.fixed_unit_ids:
         if unit_id not in scenes_by_id:
-            raise ValueError(f"M8_REVIEW_FIXED_UNIT_MISSING:{unit_id}")
+            if report.scene_count == 1_000:
+                raise ValueError(f"M8_REVIEW_FIXED_UNIT_MISSING:{unit_id}")
+            continue
         reasons[unit_id].add("fixed-scene")
     profiles_present = {item.profile_id for item in report.scenes}
     if report.scene_count == 1_000 and (

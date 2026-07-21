@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+import pytest
+
 from robot_cleaner.evaluation.data.population import PopulationSplit
 from robot_cleaner.evaluation.data.synthesis_corpus import (
     SynthesisCorpusReport,
@@ -14,6 +16,8 @@ from robot_cleaner.evaluation.evidence.environment_qualification import (
     M8PerformanceBudget,
     M8PerformanceMetrics,
     M8RenderEvidence,
+    M8RouteExecutionEvidence,
+    M8RouteExecutionStatus,
     M8RuntimeEvidence,
     M8SceneExecutionResult,
 )
@@ -85,6 +89,7 @@ def test_executor_retains_a_complete_measured_result_and_aggregate(
             status=M8ExecutionStatus.PASSED,
             runtime=M8RuntimeEvidence(
                 materialized_scene_digest=digest,
+                materialized_task_oracle_digest="9" * 64,
                 registration_manifest_relative_path="runtime/registration.json",
                 registration_manifest_digest="b" * 64,
                 terrain_heightmap_digest="c" * 64,
@@ -99,7 +104,34 @@ def test_executor_retains_a_complete_measured_result_and_aggregate(
                 stepped_observation_digest="1" * 64,
                 reset_planar_speed_mps=0.0,
                 reset_angular_speed_rad_s=0.0,
-                simulation_step_count=1,
+                simulation_step_count=200,
+                route_execution_revision="fixture-route-v1",
+                route_executions=(
+                    M8RouteExecutionEvidence(
+                        route_id="route.front.nominal",
+                        expected_executable=True,
+                        route_mode="FORWARD",
+                        route_reason="VALID",
+                        status=M8RouteExecutionStatus.COMPLETED_SAFE_RETREAT,
+                        commanded_waypoint_count=2,
+                        reached_waypoint_count=2,
+                        required_approach_window_ids=("window",),
+                        reached_approach_window_ids=("window",),
+                        safe_retreat_completed=True,
+                        simulation_step_count=200,
+                        maximum_arrival_error_m=0.01,
+                        contacted_wheel_ids=(
+                            "wheel.front_left.contact",
+                            "wheel.front_right.contact",
+                            "wheel.rear_left.contact",
+                            "wheel.rear_right.contact",
+                        ),
+                        chassis_contact_observed=False,
+                        mobility_hold_recovery_count=0,
+                        initial_observation_digest="8" * 64,
+                        final_observation_digest="9" * 64,
+                    ),
+                ),
             ),
             render=M8RenderEvidence(
                 materialized_scene_digest=digest,
@@ -155,3 +187,95 @@ def test_executor_retains_the_original_unit_when_a_backend_stage_fails(
     assert report.results[0].failed_stage is M8ExecutionStage.GENESIS_BUILD
     assert report.results[0].failure_reason == "fixture-build-failed"
     assert report.aggregate_performance.failed_scene_count == 1
+
+
+def test_runtime_evidence_rejects_the_old_single_step_route_placeholder() -> None:
+    with pytest.raises(ValueError, match="M8_ROUTE_MOTION_EVIDENCE_MISSING"):
+        M8RouteExecutionEvidence(
+            route_id="route.front.nominal",
+            expected_executable=True,
+            route_mode="FORWARD",
+            route_reason="VALID",
+            status=M8RouteExecutionStatus.COMPLETED_SAFE_RETREAT,
+            commanded_waypoint_count=0,
+            reached_waypoint_count=0,
+            required_approach_window_ids=(),
+            reached_approach_window_ids=(),
+            safe_retreat_completed=True,
+            simulation_step_count=1,
+            maximum_arrival_error_m=0.0,
+            contacted_wheel_ids=("a", "b", "c", "d"),
+            chassis_contact_observed=False,
+            mobility_hold_recovery_count=0,
+            initial_observation_digest="1" * 64,
+            final_observation_digest="2" * 64,
+        )
+
+
+def test_blocked_route_cannot_claim_motion_or_safe_retreat() -> None:
+    with pytest.raises(ValueError, match="M8_BLOCKED_ROUTE_CLAIMS_EXECUTION"):
+        M8RouteExecutionEvidence(
+            route_id="route.rear.blocked",
+            expected_executable=False,
+            route_mode="BLOCKED",
+            route_reason="OBSTACLE_BLOCKED",
+            status=M8RouteExecutionStatus.DECLARED_BLOCKED,
+            commanded_waypoint_count=0,
+            reached_waypoint_count=0,
+            required_approach_window_ids=(),
+            reached_approach_window_ids=(),
+            safe_retreat_completed=True,
+            simulation_step_count=0,
+            maximum_arrival_error_m=0.0,
+            contacted_wheel_ids=(),
+            chassis_contact_observed=False,
+            mobility_hold_recovery_count=0,
+            initial_observation_digest="1" * 64,
+            final_observation_digest="1" * 64,
+        )
+
+
+def test_runtime_evidence_accepts_an_honest_all_blocked_scene() -> None:
+    blocked = M8RouteExecutionEvidence(
+        route_id="route.front.blocked",
+        expected_executable=False,
+        route_mode="BLOCKED",
+        route_reason="OBSTACLE_BLOCKED",
+        status=M8RouteExecutionStatus.DECLARED_BLOCKED,
+        commanded_waypoint_count=0,
+        reached_waypoint_count=0,
+        required_approach_window_ids=(),
+        reached_approach_window_ids=(),
+        safe_retreat_completed=False,
+        simulation_step_count=0,
+        maximum_arrival_error_m=0.0,
+        contacted_wheel_ids=(),
+        chassis_contact_observed=False,
+        mobility_hold_recovery_count=0,
+        initial_observation_digest="1" * 64,
+        final_observation_digest="1" * 64,
+    )
+
+    evidence = M8RuntimeEvidence(
+        materialized_scene_digest="a" * 64,
+        materialized_task_oracle_digest="9" * 64,
+        registration_manifest_relative_path="registration.json",
+        registration_manifest_digest="b" * 64,
+        terrain_heightmap_digest="c" * 64,
+        native_terrain_entity_count=1,
+        duplicate_ground_support_count=0,
+        default_spawn_candidate_id="spawn.front",
+        initial_state_digest="d" * 64,
+        runtime_mapping_revision="fixture",
+        runtime_mapping_digest="e" * 64,
+        mapped_semantic_ids=("terrain",),
+        reset_observation_digest="f" * 64,
+        stepped_observation_digest="f" * 64,
+        reset_planar_speed_mps=0.0,
+        reset_angular_speed_rad_s=0.0,
+        simulation_step_count=0,
+        route_execution_revision="fixture",
+        route_executions=(blocked,),
+    )
+
+    assert evidence.simulation_step_count == 0

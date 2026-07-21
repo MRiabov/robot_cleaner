@@ -34,6 +34,9 @@ from robot_cleaner.simulation.environment.residential.generation.site.route_obst
 from robot_cleaner.simulation.environment.residential.generation.site.spawn_pose import (
     terrain_aligned_reset,
 )
+from robot_cleaner.simulation.environment.residential.generation.site.spawn_sampling import (
+    RESET_ENVELOPE_RADIUS_M,
+)
 
 
 def test_entry_extension_projects_as_one_conservative_route_obstacle() -> None:
@@ -147,6 +150,23 @@ def test_o5_nominal_route_starts_at_default_and_visits_two_approaches_and_safe_p
     assert route.points[-1] == scene.safe_completion_pose
 
 
+def test_o5_front_route_fails_closed_when_frontage_requires_steps() -> None:
+    scene = ResidentialSceneGenerator().generate(
+        200699, "dublin-raised-basement-terrace"
+    )
+    route = next(
+        item
+        for item in scene.access_plan.routes
+        if item.route_id == "route.front.nominal"
+    )
+
+    assert abs(scene.terrain_profile.frontage_grade_deg) > 3.0
+    assert not route.executable
+    assert route.mode is AccessRouteMode.BLOCKED
+    assert route.reason is AccessRouteReason.GRADE_BLOCKED
+    assert route.minimum_clearance_m == 0.0
+
+
 def test_o6_rear_route_exposes_narrow_or_blocked_recovery_truth() -> None:
     outcomes = {
         (
@@ -221,6 +241,20 @@ def test_spawn_records_four_wheel_support_gaps_without_requiring_verticality() -
     assert all(0.0 <= gap_m <= 0.01 for gap_m in candidate.wheel_support_gaps_m)
 
 
+def test_native_heightfield_spawn_does_not_treat_terrain_bound_path_as_obstacle() -> (
+    None
+):
+    scene = ResidentialSceneGenerator().generate(
+        100833,
+        "tralee-reference-02",
+        require_heightfield_support=True,
+    )
+
+    candidate = scene.access_plan.spawn_candidates[0]
+    assert candidate.qualified
+    assert max(candidate.wheel_support_gaps_m) <= 0.01
+
+
 def test_spawn_sampling_replays_one_seed_and_varies_across_scene_seeds() -> None:
     first = (
         ResidentialSceneGenerator()
@@ -293,7 +327,7 @@ def test_o5_front_route_keeps_complete_chassis_clear_of_customer_vehicle() -> No
             scene.stay_region,
             (_bounds_polygon(vehicle),),
         )
-        - 0.37
+        - RESET_ENVELOPE_RADIUS_M
         >= 0.12
     )
 

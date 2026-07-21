@@ -134,6 +134,7 @@ class ResidentialSceneGenerator:
         *,
         frontage_grade_deg: float | None = None,
         topology_override: ResidentialSiteTopology | None = None,
+        require_heightfield_support: bool = False,
     ) -> ResidentialSceneSpec:
         """Generate and validate a fixed anchor or caller-supplied grammar profile."""
         profile = (
@@ -1037,7 +1038,9 @@ class ResidentialSceneGenerator:
             approach_surfaces,
             scene_seed=seed,
             house_translation=topology.house_translation,
+            frontage_grade_deg=terrain_profile.frontage_grade_deg,
             terrain_height_at=terrain.height_at_m,
+            require_heightfield_support=require_heightfield_support,
         )
         if access_plan.usable_backyard_access_count == 0:
             rear_pane_ids = {

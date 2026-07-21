@@ -43,7 +43,13 @@ def generate_synthesis_corpus(
     if count < 1 or count > len(plan.entries):
         raise ValueError("SYNTHESIS_COUNT_OUTSIDE_PLAN")
     generator = ResidentialSceneGenerator()
-    generate = generate_scene or generator.generate
+    generate = generate_scene or (
+        lambda seed, profile_id: generator.generate(
+            seed,
+            profile_id,
+            require_heightfield_support=True,
+        )
+    )
     results: list[SynthesisSceneResult] = []
     for entry in plan.entries[:count]:
         unit_id = (

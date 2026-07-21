@@ -872,6 +872,7 @@ def materialize_o1_runtime_specification(
     frontage_grade_deg: float | None = None,
     *,
     require_executable_front_route: bool = False,
+    require_heightfield_support: bool = False,
 ) -> ResidentialSceneSpec:
     """Bind and process-cache immutable, deterministic Genesis terrain samples.
 
@@ -892,9 +893,12 @@ def materialize_o1_runtime_specification(
         specification.safe_completion_pose,
         specification.approach_poses,
         scene_seed=seed,
+        frontage_grade_deg=specification.terrain_profile.frontage_grade_deg,
         terrain_height_at=terrain.height_at_m,
         require_executable_front_route=require_executable_front_route,
-        require_heightfield_support=require_executable_front_route,
+        require_heightfield_support=(
+            require_executable_front_route or require_heightfield_support
+        ),
     )
     safe_completion_pose = next(
         route.points[-1]

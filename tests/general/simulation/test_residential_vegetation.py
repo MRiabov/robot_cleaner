@@ -73,7 +73,9 @@ def test_o7_root_envelope_changes_fixed_front_approach_position() -> None:
         tuple(first_surfaces),
         scene_seed=scene.seed,
         house_translation=scene.topology.house_translation,
+        frontage_grade_deg=scene.terrain_profile.frontage_grade_deg,
         terrain_height_at=scene.terrain.height_at_m,
+        require_heightfield_support=True,
     )
 
     with_root = next(

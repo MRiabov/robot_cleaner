@@ -632,6 +632,18 @@ class GenesisEnvironment(GenesisBenchmarkDiagnostics):
         self._sequence_id += 1
         self._observation_cache = None
 
+    def restore_mobility_hold(self) -> None:
+        """Command parked assemblies to their canonical controlled-recovery pose."""
+        self._mechanisms.restore_mobility_hold()
+        self._sequence_id += 1
+        self._observation_cache = None
+        self._mechanism_observation_cache = None
+
+    @property
+    def mobility_hold_ready(self) -> bool:
+        """Expose measured convergence without weakening drive-command checks."""
+        return self._mechanisms.mobility_hold_ready
+
     def close(self) -> None:
         """Release the Genesis scene owned by this adapter."""
         self._scene.destroy()
