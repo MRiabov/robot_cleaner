@@ -5,7 +5,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from robot_cleaner.domain.cleaning import MastTargetPose
+from robot_cleaner.contracts.jobs.cleaning import MastTargetPose
 
 
 class CommandResultStatus(StrEnum):

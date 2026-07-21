@@ -5,13 +5,12 @@ from pathlib import Path
 
 import pytest
 
-from robot_cleaner.domain.cleaning import CleaningStrokePhase
-from robot_cleaner.domain.procedural_environment import BoxGeometry
-from robot_cleaner.policy.pane_cleaning import WaterState
-from robot_cleaner.policy.window_cleaning import WindowCleaningResult
-from robot_cleaner.policy.window_coverage import TopFirstWindowPlanner
-from robot_cleaner.simulation.brush import BrushCapabilityMode
-from robot_cleaner.simulation.genesis.robot.cleaning.review import (
+from robot_cleaner.contracts.jobs.cleaning import CleaningStrokePhase
+from robot_cleaner.orchestration.jobs.pane_cleaning import WaterState
+from robot_cleaner.orchestration.jobs.window_cleaning_contracts import (
+    WindowCleaningResult,
+)
+from robot_cleaner.orchestration.qualification.residential_cleaning import (
     M5_EXACT_SCENE_CLEARANCE_PARAMETERS,
     build_m5_residential_review_scene,
     render_m5_residential_cleaning_review,
@@ -21,6 +20,9 @@ from robot_cleaner.orchestration.scenarios.window_cleaning import (
     WindowCleaningScenarioManifest,
     WindowCleaningScenarioRun,
 )
+from robot_cleaner.policy.cleaning.window_coverage import TopFirstWindowPlanner
+from robot_cleaner.scene.model.residential.environment import BoxGeometry
+from robot_cleaner.simulation.robot.brush import BrushCapabilityMode
 
 
 def test_review_scene_reuses_exact_m8_pane_and_window_assembly() -> None:
@@ -102,7 +104,7 @@ def test_renderer_retains_video_when_physics_episode_fails(
         raise RuntimeError("GENESIS_SINGLE_PANE_COMPRESSION_OUT_OF_BOUNDS:0.033")
 
     monkeypatch.setattr(
-        "robot_cleaner.simulation.genesis.robot.cleaning.review."
+        "robot_cleaner.orchestration.qualification.residential_cleaning."
         "run_window_cleaning_genesis_scenario",
         fail_with_recording,
     )
@@ -181,7 +183,7 @@ def test_renderer_separates_planned_measured_and_visual_evidence(
         )
 
     monkeypatch.setattr(
-        "robot_cleaner.simulation.genesis.robot.cleaning.review."
+        "robot_cleaner.orchestration.qualification.residential_cleaning."
         "run_window_cleaning_genesis_scenario",
         complete_with_recording,
     )

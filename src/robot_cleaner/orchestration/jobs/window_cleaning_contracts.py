@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from enum import StrEnum
 
-from robot_cleaner.policy.pane_cleaning import WaterState
+from robot_cleaner.orchestration.jobs.pane_cleaning import WaterState
 
 MINIMUM_CONTACT_COMPRESSION_M = 0.002
 MAXIMUM_CONTACT_COMPRESSION_M = 0.020

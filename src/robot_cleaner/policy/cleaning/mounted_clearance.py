@@ -7,8 +7,11 @@ from math import asin, atan2, ceil, copysign, dist, hypot, isfinite, pi, sqrt
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from robot_cleaner.domain.scene_geometry import Bounds3D
-from robot_cleaner.simulation.contracts import MeasuredMastGeometry, MeasuredToolPose
+from robot_cleaner.contracts.control.observations import (
+    MeasuredMastGeometry,
+    MeasuredToolPose,
+)
+from robot_cleaner.scene.model.geometry import Bounds3D
 
 
 class MountedClearanceReason(StrEnum):
