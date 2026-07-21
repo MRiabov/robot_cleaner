@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Protocol, cast
 
 import structlog
 
+from robot_cleaner.domain.cleaning import MastTargetPose
 from robot_cleaner.domain.commands import (
     DriveVelocityCommand,
     MastPositionCommand,
@@ -383,6 +384,7 @@ class GenesisEnvironment:
     )
     _sequence_id: int = field(default=0, init=False)
     _water_enabled: bool = field(default=False, init=False)
+    _observation_cache: SimulationObservation | None = field(default=None, init=False)
     _review_cameras: dict[str, _CameraProtocol] = field(
         default_factory=dict, init=False
     )
@@ -624,6 +626,7 @@ class GenesisEnvironment:
     ) -> None:
         """Apply a bounded R5E evidence load without assigning elastic state."""
         self._mechanisms.set_elastic_reference_load(load_case)
+        self._observation_cache = None
 
     def capture_review_frame(self, view: str) -> object:
         """Render one configured R5E evidence camera at the current physics state."""
@@ -659,6 +662,7 @@ class GenesisEnvironment:
         self.clock.reset()
         self._sequence_id = 0
         self._water_enabled = False
+        self._observation_cache = None
         self._faults.clear()
         self._elastic_faults_seen.clear()
         self._elastic_fault_counts.clear()
@@ -691,6 +695,8 @@ class GenesisEnvironment:
 
     def observe(self) -> SimulationObservation:
         """Map Genesis tensors into stable simulator-neutral semantic fields."""
+        if self._observation_cache is not None:
+            return self._observation_cache.model_copy(deep=True)
         qpos = _float_list(self._robot.get_qpos())
         dof_position = _float_list(self._robot.get_dofs_position())
         dof_velocity = _float_list(self._robot.get_dofs_velocity())
@@ -698,7 +704,7 @@ class GenesisEnvironment:
         elastic_mast = self._mechanisms.observe_elastic_mast(
             simulation_time_s=self.clock.now_s
         )
-        return SimulationObservation(
+        observation = SimulationObservation(
             sequence_id=self._sequence_id,
             simulation_time_s=self.clock.now_s,
             chassis_position_m=(qpos[0], qpos[1], qpos[2]),
@@ -711,12 +717,7 @@ class GenesisEnvironment:
                 dof_velocity[4],
                 dof_velocity[5],
             ),
-            joint_positions={
-                semantic_id: sum(
-                    dof_position[dof_index] for dof_index in binding.dof_indices
-                )
-                for semantic_id, binding in self._bindings.items()
-            },
+            joint_positions=self._semantic_joint_positions(dof_position),
             joint_limits={
                 semantic_id: binding.limits
                 for semantic_id, binding in self._bindings.items()
@@ -739,6 +740,43 @@ class GenesisEnvironment:
             elastic_mast_state_valid=elastic_mast.state_valid,
             elastic_mast_faults=elastic_mast.faults,
         )
+        self._observation_cache = observation
+        return observation.model_copy(deep=True)
+
+    def observe_joint_positions(self) -> dict[ActuatorId, float]:
+        """Read semantic joint positions without materializing unrelated sensors."""
+        if self._observation_cache is not None:
+            return dict(self._observation_cache.joint_positions)
+        return self._semantic_joint_positions(
+            _float_list(self._robot.get_dofs_position())
+        )
+
+    def observe_mast_pose(self) -> MastTargetPose:
+        """Read only the measured mast joints for command-arrival confirmation."""
+        positions = self.observe_joint_positions()
+        return MastTargetPose(
+            yaw_rad=positions[ActuatorId.MAST_YAW],
+            elevation_rad=positions[ActuatorId.MAST_ELEVATION],
+            extension_m=positions[ActuatorId.MAST_EXTENSION],
+        )
+
+    def observe_base_pose(
+        self,
+    ) -> tuple[tuple[float, float, float], tuple[float, float, float, float]]:
+        """Read only the free-base pose for geometry authorization."""
+        if self._observation_cache is not None:
+            return (
+                self._observation_cache.chassis_position_m,
+                self._observation_cache.chassis_quaternion_wxyz,
+            )
+        qpos = _float_list(self._robot.get_qpos())
+        return (qpos[0], qpos[1], qpos[2]), (qpos[3], qpos[4], qpos[5], qpos[6])
+
+    def observe_brush_compression(self) -> float | None:
+        """Read compliant-brush compression without collecting a full snapshot."""
+        if self._observation_cache is not None:
+            return self._observation_cache.brush_compression_m
+        return self._brush_compression_m(_float_list(self._robot.get_dofs_position()))
 
     def execute_drive(self, command: DriveVelocityCommand) -> CommandResult:
         """Persist wheel-derived controller targets and advance one Genesis step."""
@@ -881,6 +919,7 @@ class GenesisEnvironment:
             )
         self._water_enabled = command.enabled
         self._sequence_id += 1
+        self._observation_cache = None
         return ActuatorCommandResult(
             command_sequence_id=command.sequence_id,
             completed_at_s=self.clock.now_s,
@@ -892,6 +931,7 @@ class GenesisEnvironment:
         self._mechanisms.halt()
         self._water_enabled = False
         self._sequence_id += 1
+        self._observation_cache = None
 
     def close(self) -> None:
         """Release the Genesis scene owned by this adapter."""
@@ -903,6 +943,7 @@ class GenesisEnvironment:
         )
 
     def _step_once(self) -> None:
+        self._observation_cache = None
         self._mechanisms.prepare_step()
         self._scene.step()
         self.clock.advanced()
@@ -997,6 +1038,14 @@ class GenesisEnvironment:
             for index in self._bindings[ActuatorId.MAST_ELEVATION].dof_indices
         )
         return self._brush.compression_m(elevation)
+
+    def _semantic_joint_positions(
+        self, dof_positions: list[float]
+    ) -> dict[ActuatorId, float]:
+        return {
+            semantic_id: sum(dof_positions[index] for index in binding.dof_indices)
+            for semantic_id, binding in self._bindings.items()
+        }
 
     def _resolve_bindings(self) -> dict[ActuatorId, JointBinding]:
         joint_names = {

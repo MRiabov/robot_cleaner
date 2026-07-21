@@ -2,7 +2,9 @@
 
 from dataclasses import dataclass
 from pathlib import Path
+from time import perf_counter
 
+import structlog
 from pydantic import BaseModel, ConfigDict, Field
 
 from robot_cleaner.domain.cleaning import MastTargetPose, PaneGeometry, PaneTarget
@@ -43,6 +45,8 @@ from robot_cleaner.simulation.genesis.robot.cleaning.geometry import (
     head_origin,
     pane_front_x,
 )
+
+logger = structlog.get_logger(__name__)
 
 
 class SinglePaneScenarioManifest(BaseModel):
@@ -151,6 +155,7 @@ def run_single_pane_scenario(seed: int) -> SinglePaneScenarioRun:
 
 def run_single_pane_genesis_scenario(seed: int) -> SinglePaneScenarioRun:
     """Run the M4-gated workflow against Genesis with its static pane asset mounted."""
+    total_started_at = perf_counter()
     parameters = load_stability_parameters(stability_parameter_path())
     planner = _planner()
     manifest = single_pane_manifest(
@@ -162,6 +167,7 @@ def run_single_pane_genesis_scenario(seed: int) -> SinglePaneScenarioRun:
     brush_parameters = BrushParameters(seed=seed)
     pane_x = pane_front_x(brush_parameters) + brush_parameters.pane_thickness_m / 2
     pane_base_z = head_origin(brush_parameters.rest_elevation_rad)[1] - 0.5
+    scene_build_started_at = perf_counter()
     environment = GenesisEnvironment(
         seed=seed,
         solver_substeps=5,
@@ -175,8 +181,11 @@ def run_single_pane_genesis_scenario(seed: int) -> SinglePaneScenarioRun:
             ),
         ),
     )
+    scene_build_duration_s = perf_counter() - scene_build_started_at
     try:
+        reset_started_at = perf_counter()
         environment.reset(seed)
+        reset_duration_s = perf_counter() - reset_started_at
         runtime = RuntimeController(
             environment=environment,
             clock=environment.clock,
@@ -200,7 +209,8 @@ def run_single_pane_genesis_scenario(seed: int) -> SinglePaneScenarioRun:
             planner=planner,
         )
         workflow.start(manifest.pane_id)
-        compressions = [environment.observe().brush_compression_m]
+        compressions = [environment.observe_brush_compression()]
+        workflow_started_at = perf_counter()
         for _ in range(20):
             if workflow.phase is PaneCleaningPhase.COMPLETED:
                 break
@@ -213,17 +223,20 @@ def run_single_pane_genesis_scenario(seed: int) -> SinglePaneScenarioRun:
                 )
             )
             workflow.advance()
-            compressions.append(environment.observe().brush_compression_m)
+            compressions.append(environment.observe_brush_compression())
+        workflow_duration_s = perf_counter() - workflow_started_at
         if workflow.phase is not PaneCleaningPhase.COMPLETED:
             raise RuntimeError(
                 "GENESIS_SINGLE_PANE_INCOMPLETE:"
                 f"{workflow.phase}:runtime={runtime.workflow_state}:"
                 f"physical={runtime.physical_mode}"
             )
+        recovery_started_at = perf_counter()
         environment.step(
             round(brush_parameters.recovery_time_s / environment.time_step_s)
         )
-        compressions.append(environment.observe().brush_compression_m)
+        compressions.append(environment.observe_brush_compression())
+        recovery_duration_s = perf_counter() - recovery_started_at
         observation = environment.observe()
         measured_compressions = tuple(
             value for value in compressions if value is not None
@@ -244,6 +257,17 @@ def run_single_pane_genesis_scenario(seed: int) -> SinglePaneScenarioRun:
             raise RuntimeError(
                 f"GENESIS_SINGLE_PANE_RECOVERY_OUT_OF_BOUNDS:{recovery_error}"
             )
+        logger.info(
+            "simulation.single_pane_performance",
+            scene_build_duration_s=scene_build_duration_s,
+            reset_duration_s=reset_duration_s,
+            workflow_duration_s=workflow_duration_s,
+            recovery_duration_s=recovery_duration_s,
+            total_duration_s=perf_counter() - total_started_at,
+            simulation_time_s=environment.clock.now_s,
+            step_count=environment.clock.step_count,
+            recorded_frame_count=0,
+        )
         return SinglePaneScenarioRun(
             manifest=manifest,
             result=workflow.result(),
