@@ -114,9 +114,10 @@ Current source evidence:
 - the visual-only preview binds 496 semantics over 494 environment
   `KinematicEntity` objects, one kinematic robot, zero rigid entities, and no
   collision;
-- camera revision `m9-residential-canonical-cameras-v2` has five inspected
+- camera revision `m9-residential-canonical-cameras-v3` has five inspected
   canonical views covering the lot, street approach, façade, resolved spawn,
-  and backyard; and
+  and backyard; the resolved-spawn camera is inside the lot so the frontage
+  wall cannot hide the chassis; and
 - the latest visual-only run measured 1.95 seconds for `Scene.build()`, 1.30
   seconds for all views, and 94.08 seconds total including initialization and
   materialization.

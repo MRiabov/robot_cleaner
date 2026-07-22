@@ -1034,7 +1034,9 @@ now compiles the final native terrain and mounts terrain-owned scene geometry
 before it samples the default spawn. The resulting scene serializes one
 candidate qualified against the same heightfield it later loads; the
 materializer no longer creates a provisional candidate and silently replaces
-it after terrain compilation. Sampler revision `m8-o5-frontage-spawn-v3`,
+it after terrain compilation. Context-tree assemblies are grounded as complete
+assemblies regardless of property owner so final-terrain validation cannot
+leave public or neighbouring trees at the provisional support datum. Sampler revision `m8-o5-frontage-spawn-v3`,
 access revision `m8-o5-o6-access-v6`, and generator revision
 `p0-residential-grammar-v13` invalidate older source digests. Fixed regressions
 cover preregistered seeds `100020` and `100091`, which previously exhausted

@@ -902,13 +902,16 @@ def _mount_o1_customer_objects_to_materialized_terrain(
     mounted: list[SceneObject] = []
     excluded_prefixes = ("house.", "rear.", "terrain.", "site.grade.")
     for item in objects:
-        if item.owner != "customer" or item.semantic_id.startswith(excluded_prefixes):
+        tree_id = tree_assembly_id(item.semantic_id, tree_lifts)
+        if tree_id is None and (
+            item.owner != "customer" or item.semantic_id.startswith(excluded_prefixes)
+        ):
             mounted.append(item)
             continue
-        tree_id = tree_assembly_id(item.semantic_id, tree_lifts)
         if tree_id is not None:
-            # A tree is one composed semantic assembly.  Grounding each member
-            # separately collapses branches and canopy onto the support datum.
+            # Every tree is one composed semantic assembly, including public
+            # context trees. Grounding each member separately collapses
+            # branches and canopy onto the support datum.
             lift_m = tree_lifts[tree_id]
         else:
             bounds = item.geometry.world_bounds

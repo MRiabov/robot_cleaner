@@ -51,6 +51,18 @@ entities, and collision disabled. The final cache-available run measured
 1.95 seconds for `Scene.build()`, 1.30 seconds for all five renders, and
 94.08 seconds total including Genesis initialization and materialization.
 
+## Spawn Framing Correction — 2026-07-22
+
+Camera revision `m9-residential-canonical-cameras-v3` moves the
+`resolved-spawn` view inside the lot. The previous outside-frontage view let a
+boundary wall hide the chassis and made a valid reset appear buried. Those
+images are rejected as spawn-placement evidence. The replacement inspection
+uses seed `403`, profile `dublin-reference-01`, whose sampled frontage grade is
+exactly zero, to show the ordinary smooth seeded `gs.morphs.Terrain` path and
+the complete articulated robot above its surface. Raised-basement profiles
+remain valid separate cases, but their compiled grade pads are not presented
+as representative natural-relief screenshots.
+
 ## Reproduction And Verification
 
 ```bash

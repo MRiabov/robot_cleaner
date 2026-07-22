@@ -39,8 +39,8 @@ from robot_cleaner.simulation.openusd.street_base import (
     O1_TERRAIN_BOUND_SURFACE_IDS,
 )
 
-M9_RESIDENTIAL_PREVIEW_REVISION = "m9-residential-admitted-preview-v2"
-M9_RESIDENTIAL_CAMERA_REVISION = "m9-residential-canonical-cameras-v2"
+M9_RESIDENTIAL_PREVIEW_REVISION = "m9-residential-admitted-preview-v3"
+M9_RESIDENTIAL_CAMERA_REVISION = "m9-residential-canonical-cameras-v3"
 M9_RESIDENTIAL_PREVIEW_VIEWS = (
     "site-overview",
     "street-approach",
@@ -293,7 +293,10 @@ def _camera_poses(
             (0.0, 0.0, 1.0),
         ),
         "resolved-spawn": (
-            (spawn.x_m + 4.5, spawn.y_m - 5.5, spawn.z_m + 2.8),
+            # Review from inside the lot. An outside-the-frontage camera lets
+            # the boundary wall hide the chassis and makes a valid reset look
+            # buried beneath the terrain.
+            (spawn.x_m + 3.2, spawn.y_m + 3.4, spawn.z_m + 2.4),
             spawn_target,
             (0.0, 0.0, 1.0),
         ),
