@@ -154,7 +154,9 @@ independently.
 - Restore GitHub access; a replacement instance registers automatically.
 - Queue work during drain; it remains queued and capacity returns.
 - Prove no busy runner stops during downscale, rollout, or rollback.
-- Force cleanup failure; readiness fails and the runner terminates.
+- Force cleanup failure; liveness/readiness fail and the runner terminates.
+- While a job runs, verify `/live` succeeds and `/ready` reports unavailable.
+- Replace a runner and verify the remote Genesis/Quadrants cache is restored.
 - Cancel a job and kill a runner; each has one authoritative GitHub result.
 - Fail one blue/green canary; route generation and active slot remain unchanged.
 - Drain old/new pinned workflows without contention; desired replicas stay at most six.

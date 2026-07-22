@@ -40,6 +40,11 @@ leftover job processes and removing workspace, temporary files, checkout credent
 and job state.
 `/cache` alone survives. Failure creates a quarantine marker; readiness fails
 and PID 1 terminates the runner before it can accept another job.
+`/live` means the listener is healthy; `/ready` additionally requires no active
+job. Busy runners therefore stay live and are never replacement candidates.
+Genesis and Quadrants caches use `/cache` locally and a rolling GitHub Actions
+cache remotely so replacement instances retain the warm-atlas budget without
+receiving an R2 credential.
 
 During the temporary overnight continuity exception, a repository-scoped
 Administration PAT, Salad API key, GHCR read credential, and SQLite state are

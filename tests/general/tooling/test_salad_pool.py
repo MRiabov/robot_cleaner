@@ -616,3 +616,14 @@ def test_container_receives_documented_startup_pat_regression(tmp_path: Path) ->
     assert environment["GITHUB_RUNNER_ADMIN_TOKEN"] == "repo-admin"
     assert all("APP" not in key and "R2" not in key for key in environment)
     assert container["image_caching"] is True
+
+
+def test_salad_probes_keep_busy_but_live_runners_alive(tmp_path: Path) -> None:
+    pool, _, _, configured = controller(tmp_path)
+    payload = pool._payload(
+        "a", "core", pool._container("a", "core", configured.worker_image)
+    )
+
+    assert payload["startup_probe"]["exec"]["command"][-1].endswith("/live")
+    assert payload["liveness_probe"]["exec"]["command"][-1].endswith("/live")
+    assert payload["readiness_probe"]["exec"]["command"][-1].endswith("/ready")

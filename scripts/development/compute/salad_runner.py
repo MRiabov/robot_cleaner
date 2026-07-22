@@ -16,6 +16,7 @@ from urllib.request import Request, urlopen
 _ROOT = Path("/opt/actions-runner")
 _CLEAN = Path("/opt/runner-hooks/bounded-clean.sh")
 _UNHEALTHY = Path("/run/salad-runner/unhealthy")
+_BUSY = Path("/run/salad-runner/busy")
 
 
 class Supervisor:
@@ -36,6 +37,7 @@ class Supervisor:
 
     def run(self) -> int:
         _UNHEALTHY.unlink(missing_ok=True)
+        _BUSY.unlink(missing_ok=True)
         if not (_ROOT / ".runner").exists():
             self._configure(self._token())
         if self._preflight():
@@ -43,6 +45,7 @@ class Supervisor:
         environment = os.environ.copy()
         environment.update(
             HOME=str(_ROOT),
+            ACTIONS_RUNNER_HOOK_JOB_STARTED="/opt/runner-hooks/mark-busy.sh",
             ACTIONS_RUNNER_HOOK_JOB_COMPLETED="/opt/runner-hooks/bounded-clean.sh",
             UV_NO_SYNC="1",
             UV_CACHE_DIR="/cache/uv",
@@ -50,6 +53,8 @@ class Supervisor:
             NUMBA_CACHE_DIR="/cache/numba",
             GS_CACHE_FILE_PATH="/cache/genesis",
             QD_OFFLINE_CACHE_FILE_PATH="/cache/quadrants",
+            QD_OFFLINE_CACHE="1",
+            QD_OFFLINE_CACHE_CLEANING_POLICY="never",
         )
         self.process = subprocess.Popen(
             (str(_ROOT / "run.sh"),),
@@ -126,10 +131,12 @@ def main() -> None:
 
     class Health(BaseHTTPRequestHandler):
         def do_GET(self) -> None:  # noqa: N802
-            ready = supervisor.process and supervisor.process.poll() is None
+            live = bool(supervisor.process and supervisor.process.poll() is None)
+            healthy = live and not _UNHEALTHY.exists()
             self.send_response(
                 200
-                if self.path == "/ready" and ready and not _UNHEALTHY.exists()
+                if (self.path == "/live" and healthy)
+                or (self.path == "/ready" and healthy and not _BUSY.exists())
                 else 503
             )
             self.end_headers()

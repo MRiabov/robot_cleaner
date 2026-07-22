@@ -449,12 +449,16 @@ class PoolController:
     def _payload(
         self, slot: str, role: str, container: dict[str, object]
     ) -> dict[str, object]:
-        probe = {
-            "exec": {"command": ["curl", "-fsS", "http://127.0.0.1:8080/ready"]},
-            "period_seconds": 10,
-            "timeout_seconds": 3,
-            "failure_threshold": 20,
-        }
+        def probe(endpoint: str) -> dict[str, object]:
+            return {
+                "exec": {
+                    "command": ["curl", "-fsS", f"http://127.0.0.1:8080/{endpoint}"]
+                },
+                "period_seconds": 10,
+                "timeout_seconds": 3,
+                "failure_threshold": 20,
+            }
+
         return {
             "name": self.s.group(slot, role),
             "display_name": f"Robot CI {slot.upper()} {role}",
@@ -462,8 +466,9 @@ class PoolController:
             "restart_policy": "always",
             "replicas": 0,
             "container": container,
-            "startup_probe": probe,
-            "readiness_probe": probe,
+            "startup_probe": probe("live"),
+            "liveness_probe": probe("live"),
+            "readiness_probe": probe("ready"),
         }
 
 

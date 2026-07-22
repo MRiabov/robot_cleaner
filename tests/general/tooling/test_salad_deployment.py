@@ -73,10 +73,12 @@ def test_runner_cleanup_is_bounded_and_quarantines_failure() -> None:
 
     assert "timeout --signal=KILL 55" in bounded
     assert "/run/salad-runner/unhealthy" in bounded
+    assert "/run/salad-runner/busy" in bounded
     assert "/run/salad-runner" in dockerfile
     assert 'kill -TERM "$pid" 2>/dev/null || true' in cleanup
     assert 'kill -KILL "$pid" 2>/dev/null || true' in cleanup
     assert "!deploy/ci-salad-runner/bounded-clean.sh" in cloud_ignore
+    assert "!deploy/ci-salad-runner/mark-busy.sh" in cloud_ignore
     assert "pgrep -u 10001" in cleanup
     assert "/opt/actions-runner/_work" in cleanup
     assert "/cache" not in cleanup

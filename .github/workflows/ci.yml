@@ -222,8 +222,20 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: "/cache/genesis\n/cache/quadrants"
+          key: genesis-cpu-v5-${{ runner.os }}-${{ hashFiles('uv.lock', 'src/robot_cleaner/simulation/genesis/**', 'tests/conftest.py', 'tests/genesis/**', 'tests/rendering/**') }}-${{ github.run_id }}
+          restore-keys: |
+            genesis-cpu-v5-${{ runner.os }}-${{ hashFiles('uv.lock', 'src/robot_cleaner/simulation/genesis/**', 'tests/conftest.py', 'tests/genesis/**', 'tests/rendering/**') }}-
+            genesis-cpu-v5-${{ runner.os }}-
       - env: {FULL: "${{ needs.plan.outputs.full }}"}
         run: if [[ "$FULL" == true ]]; then just salad-ci-genesis-full; else just salad-ci-genesis-affected; fi
+      - if: success() || failure()
+        run: uv run --locked python scripts/development/manage_genesis_cache.py --cache-root /cache/genesis --maximum-bytes 2147483648
+      - if: success() || failure()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: {path: "/cache/genesis\n/cache/quadrants", key: "genesis-cpu-v5-${{ runner.os }}-${{ hashFiles('uv.lock', 'src/robot_cleaner/simulation/genesis/**', 'tests/conftest.py', 'tests/genesis/**', 'tests/rendering/**') }}-${{ github.run_id }}"}
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with: {name: "genesis-${{ github.run_attempt }}", path: artifacts/ci, if-no-files-found: warn}

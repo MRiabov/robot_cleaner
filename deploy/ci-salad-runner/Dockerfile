@@ -29,7 +29,7 @@ RUN UV_CACHE_DIR=/opt/uv-cache uv sync --locked --all-groups --no-install-projec
     && rm -rf /opt/uv-cache /opt/build
 WORKDIR /opt/runner-support
 COPY scripts/development/compute/salad_runner.py scripts/development/compute/salad_runner.py
-COPY deploy/ci-salad-runner/clean deploy/ci-salad-runner/bounded-clean.sh /opt/runner-hooks/
+COPY deploy/ci-salad-runner/clean deploy/ci-salad-runner/bounded-clean.sh deploy/ci-salad-runner/mark-busy.sh /opt/runner-hooks/
 RUN chmod 0555 /opt/runner-hooks/* /opt/runner-support \
     && mkdir -p /cache /opt/actions-runner/_work /opt/actions-runner/_diag /run/salad-runner \
     && chown -R 10001:10001 /cache /opt/actions-runner /run/salad-runner

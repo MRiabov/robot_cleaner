@@ -24,4 +24,5 @@
 !deploy/ci-salad-runner/Dockerfile
 !deploy/ci-salad-runner/bounded-clean.sh
 !deploy/ci-salad-runner/clean
+!deploy/ci-salad-runner/mark-busy.sh
 !deploy/ci-salad-runner/image-inputs.txt

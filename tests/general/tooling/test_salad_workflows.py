@@ -76,6 +76,8 @@ def test_authoritative_ci_pins_every_compute_job_to_one_salad_slot() -> None:
     assert "SALAD_GITHUB_SOURCE_TOKEN" not in text
     assert "salad-ci-general-shard" in text
     assert "salad-ci-genesis-full" in text
+    assert "actions/cache/restore@" in text and "actions/cache/save@" in text
+    assert "/cache/genesis" in text and "/cache/quadrants" in text
     assert "salad_pool prepare" in text and "salad_pool activate" in text
     assert "SALAD_GITHUB_RUNNER_ADMIN_TOKEN" in text
     assert "inputs-${DIGEST}" in text
