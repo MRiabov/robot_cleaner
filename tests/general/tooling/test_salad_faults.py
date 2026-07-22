@@ -113,6 +113,7 @@ def test_queue_timeout_cancels_job_without_retrying_command(
             "job-1",
             "salad-job-0001",
             1,
+            claim_object_key="developer-compute/v1/salad-claims/job.json",
             submitted_at=datetime.now(tz=UTC),
         )
     assert queue.cancelled == ["job-1"]

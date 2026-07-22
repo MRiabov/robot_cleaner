@@ -21,7 +21,16 @@ idle cleanup; the controller reduces four to two after ten idle minutes and
 stops core after 25 total idle minutes.
 
 The legacy native queue is rollback-only during acceptance. Do not run its
-reconciler or lifecycle workflow concurrently with this pool.
+reconciler or lifecycle workflow concurrently with this pool. Its image
+supervises both the localhost execution server and Salad queue bridge: either
+process exiting terminates the container. `/live` represents process health;
+`/ready` is unavailable while the single execution slot is busy. Unexpected
+exceptions after a valid envelope become one terminal failed queue result.
+The coordinator reads only the immutable claim's Salad instance UUID and
+cancels a running job after two provider observations prove that instance was
+replaced. The native reconciler also cancels a non-terminal orphan after that
+job's own signed-envelope expiry. Neither path guesses a shorter runtime or
+retries the job.
 
 ## Temporary Repository PAT
 

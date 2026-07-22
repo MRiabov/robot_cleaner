@@ -405,9 +405,11 @@ class SaladSessionManager:
         return stopped
 
     def reconcile(self, now: datetime | None = None) -> SaladSessionState:
-        """Stop an idle shared session; never scale up from queue demand."""
+        """Terminalize expired jobs, then stop an idle shared session."""
         timestamp = now or datetime.now(tz=UTC)
         state = self.status(timestamp)
+        if state.active_jobs and self._cancel_expired_jobs(timestamp):
+            state = self.status(timestamp)
         idle = timestamp - state.last_activity_at
         if (
             state.desired_replicas > 0
@@ -416,6 +418,29 @@ class SaladSessionManager:
         ):
             return self.stop(reason="idle-timeout", now=timestamp)
         return state
+
+    def _cancel_expired_jobs(self, now: datetime) -> bool:
+        """Cancel only active jobs whose signed envelope is already unusable."""
+        cancelled = False
+        for observed in self.client.queue_jobs(self.settings.queue_name):
+            expiry = _provider_time(observed.expires_at)
+            if (
+                observed.status.casefold() not in _ACTIVE_JOB_STATES
+                or expiry is None
+                or expiry > now
+            ):
+                continue
+            current = self.client.queue_job(self.settings.queue_name, observed.job_id)
+            current_expiry = _provider_time(current.expires_at)
+            if (
+                current.status.casefold() not in _ACTIVE_JOB_STATES
+                or current_expiry is None
+                or current_expiry > now
+            ):
+                continue
+            self.client.cancel_job(self.settings.queue_name, current.job_id)
+            cancelled = True
+        return cancelled
 
     def estimated_cost(
         self, state: SaladSessionState, now: datetime | None = None
@@ -582,13 +607,28 @@ class SaladSessionManager:
                         "curl",
                         "--fail",
                         "--silent",
-                        "http://127.0.0.1:8080/ready",
+                        "http://127.0.0.1:8080/live",
                     ]
                 },
                 "initial_delay_seconds": 0,
                 "period_seconds": 90,
                 "timeout_seconds": 3,
                 "failure_threshold": 20,
+                "success_threshold": 1,
+            },
+            "liveness_probe": {
+                "exec": {
+                    "command": [
+                        "curl",
+                        "--fail",
+                        "--silent",
+                        "http://127.0.0.1:8080/live",
+                    ]
+                },
+                "initial_delay_seconds": 0,
+                "period_seconds": 10,
+                "timeout_seconds": 3,
+                "failure_threshold": 3,
                 "success_threshold": 1,
             },
             "readiness_probe": {

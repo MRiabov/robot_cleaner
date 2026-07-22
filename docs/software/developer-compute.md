@@ -97,6 +97,10 @@ flip while previous core remains healthy.
 - Three consecutive reconciliation failures create/update one health issue.
 - Fork PRs are rejected before any self-hosted compute job.
 - Main health remains twice daily and uploads complete tier evidence.
+- The rollback-only native queue supervises both worker processes, returns
+  unexpected valid-envelope failures as terminal data, and cancels a running
+  claim when two observations prove its immutable worker UUID was replaced.
+  Declared capability expiry is the fallback orphan bound. It never retries it.
 
 See the [operator runbook](../development/developer-compute-runbook.md) and
 [ADR 0015](../decisions/0015-github-scheduled-salad-compute.md).

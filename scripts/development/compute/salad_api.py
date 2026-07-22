@@ -75,6 +75,7 @@ class SaladQueueJob:
     create_time: str
     update_time: str
     output: object | None = None
+    expires_at: str = ""
 
 
 @dataclass(frozen=True)
@@ -384,12 +385,21 @@ def _instance(payload: dict[str, object]) -> SaladInstance:
 
 
 def _queue_job(payload: dict[str, object]) -> SaladQueueJob:
+    envelope = payload.get("input")
+    if isinstance(envelope, str):
+        try:
+            decoded = json.loads(envelope)
+        except json.JSONDecodeError:
+            decoded = None
+        envelope = decoded
+    expires_at = envelope.get("expires_at", "") if isinstance(envelope, dict) else ""
     return SaladQueueJob(
         job_id=str(payload.get("id", "")),
         status=str(payload.get("status", "unknown")),
         create_time=str(payload.get("create_time", "")),
         update_time=str(payload.get("update_time", payload.get("create_time", ""))),
         output=payload.get("output"),
+        expires_at=str(expires_at),
     )
 
 
