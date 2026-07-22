@@ -41,7 +41,7 @@ def main(arguments: list[str] | None = None) -> int:
     parser.add_argument(
         "--synthesis-plan",
         type=Path,
-        default=Path("config/procedural-environments/m8-synthesis-plan-v2.json"),
+        default=Path("config/procedural-environments/m8-synthesis-plan-v1.json"),
     )
     add_m8_final_asset_arguments(parser, default_o8_profile=O8CatalogProfile.M8_REVIEW)
     parser.add_argument("--review-submission", type=Path)

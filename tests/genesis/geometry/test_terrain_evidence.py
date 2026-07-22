@@ -96,28 +96,6 @@ def test_o1_materialized_downhill_grade_keeps_the_signed_pad_on_the_single_map()
             )
 
 
-@pytest.mark.genesis
-def test_o1_materializes_the_exact_preregistered_offset_scene() -> None:
-    from robot_cleaner.simulation.genesis.environment.review.street_base import (
-        materialize_o1_runtime_source_specification,
-    )
-
-    neutral = ResidentialSceneGenerator().generate(
-        100_715,
-        "tralee-mature-tree-gravel",
-        require_heightfield_support=True,
-    )
-
-    materialized = materialize_o1_runtime_source_specification(
-        neutral,
-        require_heightfield_support=True,
-    )
-
-    assert materialized.terrain_profile == neutral.terrain_profile
-    assert materialized.access_plan.routes == neutral.access_plan.routes
-    assert materialized.safe_completion_pose == neutral.safe_completion_pose
-
-
 def test_o1_fixed_terrain_cases_supply_height_normal_grade_roughness_and_support() -> (
     None
 ):
@@ -678,7 +656,7 @@ def test_o1_steep_site_varies_native_lawn_roughness_without_disturbing_support()
             ),
             1.0,
         )
-        smooth_fraction = 6.0 * fraction**5 - 15.0 * fraction**4 + 10.0 * fraction**3
+        smooth_fraction = fraction * fraction * (3.0 - 2.0 * fraction)
         return road_surface_height_m + target_rise_m * smooth_fraction
 
     def roughness_range_m(

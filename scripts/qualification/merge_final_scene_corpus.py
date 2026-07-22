@@ -26,7 +26,7 @@ from robot_cleaner.simulation.evaluation.corpus_execution import (
     merge_m8_corpus_reports,
 )
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
-    materialize_o1_runtime_source_specification,
+    materialize_o1_runtime_specification,
 )
 
 
@@ -92,7 +92,11 @@ def _materialized_scene(
     scene = ResidentialSceneSpec.model_validate_json(
         (neutral_root / relative_path).read_text(encoding="utf-8")
     )
-    return materialize_o1_runtime_source_specification(scene)
+    return materialize_o1_runtime_specification(
+        scene.seed,
+        scene.profile_id,
+        scene.terrain_profile.frontage_grade_deg,
+    )
 
 
 def _copy_neutral_artifacts(

@@ -24,10 +24,9 @@ from robot_cleaner.simulation.environment.residential.generation.site import (
     ResidentialSceneGenerator,
 )
 from robot_cleaner.simulation.environment.residential.generation.site.terrain import (
-    sample_frontage_offset_m,
+    sample_frontage_grade_deg,
 )
 from robot_cleaner.simulation.environment.residential.synthesis import (
-    derive_synthesis_strata,
     generate_synthesis_corpus,
 )
 from robot_cleaner.simulation.evaluation.data_supply import (
@@ -189,7 +188,7 @@ def test_plan_rejects_duplicate_seed_or_noncontiguous_ordinal() -> None:
 
 def test_checked_in_plan_preregisters_exactly_one_thousand_unique_seeds() -> None:
     plan = SynthesisPlan.model_validate_json(
-        Path("config/procedural-environments/m8-synthesis-plan-v2.json").read_text(
+        Path("config/procedural-environments/m8-synthesis-plan-v1.json").read_text(
             encoding="utf-8"
         )
     )
@@ -203,41 +202,12 @@ def test_checked_in_plan_preregisters_exactly_one_thousand_unique_seeds() -> Non
     assert profile_counts["tralee-multi-glazed-bungalow"] >= 200
     assert profile_counts["tralee-mature-tree-gravel"] >= 200
     assert ENV_012_STRATUM_MINIMA["solvable-dynamic-site-change"] == 100
-    conditioned = tuple(
-        entry.frontage_grade_deg
-        for entry in plan.entries
-        if entry.frontage_grade_deg is not None
+    assert (
+        sum(
+            abs(sample_frontage_grade_deg(entry.seed)) >= 27.0 for entry in plan.entries
+        )
+        >= 20
     )
-    assert len(conditioned) == 600
-    assert sum(grade >= 27.0 for grade in conditioned) >= 20
-    assert sum(1.0 <= grade <= 5.0 for grade in conditioned) >= 100
-    assert sum(5.0 < grade <= 15.0 for grade in conditioned) >= 100
-    assert sum(15.0 < grade <= 30.0 for grade in conditioned) >= 100
-
-
-def test_ordinary_frontage_offsets_use_the_recorded_prd_distribution() -> None:
-    offsets = tuple(sample_frontage_offset_m(seed) for seed in range(2_048))
-
-    assert all(-1.5 <= offset_m <= 1.5 for offset_m in offsets)
-    assert any(offset_m < 0.0 for offset_m in offsets)
-    assert any(offset_m > 0.0 for offset_m in offsets)
-    assert sum(abs(offset_m) <= 0.5 for offset_m in offsets) > sum(
-        abs(offset_m) >= 1.0 for offset_m in offsets
-    )
-    assert offsets == tuple(sample_frontage_offset_m(seed) for seed in range(2_048))
-
-
-def test_negative_grade_does_not_satisfy_positive_coverage() -> None:
-    scene = ResidentialSceneGenerator().generate(
-        202,
-        "dublin-raised-basement-terrace",
-        frontage_grade_deg=-12.0,
-    )
-
-    strata = derive_synthesis_strata(scene)
-
-    assert not any(item.startswith("positive-grade-") for item in strata)
-    assert "raised-or-terraced-frontage" in strata
 
 
 def test_generated_task_truth_supplies_both_water_modes_and_replayable_change() -> None:

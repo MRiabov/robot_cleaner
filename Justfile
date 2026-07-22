@@ -243,7 +243,7 @@ evaluate-procedural-environments evidence_dir="artifacts/milestone-8/final-quali
 
 # Generate the preregistered neutral stage of the ENV-012 synthesis corpus.
 synthesize-m8-neutral-corpus count="1000" output_dir="artifacts/milestone-8/synthesis":
-    uv run --locked python scripts/environment/generate_neutral_corpus.py --plan config/procedural-environments/m8-synthesis-plan-v2.json --count {{count}} --output-dir {{output_dir}}
+    uv run --locked python scripts/environment/generate_neutral_corpus.py --plan config/procedural-environments/m8-synthesis-plan-v1.json --count {{count}} --output-dir {{output_dir}}
 
 # Capture aligned actual-Genesis RGB/depth/semantic/normal frames for a neutral corpus.
 capture-m8-genesis-corpus count="1000" batch_size="8" neutral_dir="artifacts/milestone-8/synthesis" output_dir="artifacts/milestone-8/genesis-capture":

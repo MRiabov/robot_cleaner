@@ -58,7 +58,6 @@ class SynthesisPlanEntry(BaseModel):
     ordinal: Annotated[int, Field(ge=0)]
     seed: Annotated[int, Field(ge=0)]
     profile_id: Annotated[str, Field(min_length=1)]
-    frontage_grade_deg: Annotated[float | None, Field(ge=-30.0, le=30.0)] = None
 
 
 class SynthesisPlan(BaseModel):

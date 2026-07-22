@@ -60,19 +60,13 @@ def _terrain_profile(
     terrain_case: str,
     *,
     frontage_grade_deg: float | None,
-    frontage_run_m: float,
 ) -> ResidentialTerrainProfile:
     """Select terrain semantics; Genesis owns the concrete family mapping."""
-    sampled_offset_m = (
-        sample_frontage_offset_m(seed) if frontage_grade_deg is None else None
-    )
     grade_deg = (
-        degrees(atan2(sampled_offset_m, frontage_run_m))
-        if sampled_offset_m is not None
+        sample_frontage_grade_deg(seed)
+        if frontage_grade_deg is None
         else frontage_grade_deg
     )
-    if grade_deg is None:
-        raise ValueError("O1_FRONTAGE_GRADE_MISSING")
     if not -30.0 <= grade_deg <= 30.0:
         raise ValueError("O1_FRONTAGE_GRADE_OUTSIDE_DECLARED_CAPABILITY")
     transition = (
@@ -94,57 +88,22 @@ def _terrain_profile(
         frontage_grade_case=f"{grade_deg:g}-degree",
         frontage_grade_deg=grade_deg,
         frontage_transition=transition,
-        frontage_sampled_offset_m=sampled_offset_m,
-        frontage_offset_distribution_revision=(
-            "m8-frontage-offset-truncated-normal-v1"
-            if sampled_offset_m is not None
-            else None
-        ),
-        frontage_offset_stddev_m=0.5 if sampled_offset_m is not None else None,
     )
 
 
-def sample_frontage_offset_m(seed: int) -> float:
-    """Sample the PRD-owned ordinary signed house-pad offset distribution."""
-    random = Random(f"frontage-offset:{seed}")
+def sample_frontage_grade_deg(seed: int) -> float:
+    """Choose a reproducible zero-biased grade from the declared O1 range."""
+    random = Random(seed)
     while True:
-        offset_m = random.gauss(0.0, 0.5)
-        if -1.5 <= offset_m <= 1.5:
-            return round(offset_m, 3)
-
-
-def sample_frontage_grade_deg(seed: int, frontage_run_m: float = 10.0) -> float:
-    """Expose the ordinary offset as a reproducible requested macro angle."""
-    if frontage_run_m <= 0.0:
-        raise ValueError("O1_FRONTAGE_GRADE_NON_POSITIVE_RUN")
-    return degrees(atan2(sample_frontage_offset_m(seed), frontage_run_m))
+        grade_deg = random.gauss(0.0, 10.0)
+        if -30.0 <= grade_deg <= 30.0:
+            # Quantization keeps manifests and review captions legible without
+            # adding an artificial spike at either hard boundary.
+            return round(grade_deg, 1)
 
 
 _O1_FRONTAGE_TERRAIN_GRID_M = 0.25
 _O1_STEEP_FRONTAGE_ELEVATION_CAP_M = 1.5
-
-
-def _frontage_run_m(
-    topology: ResidentialSiteTopology,
-    profile_id: str,
-    seed: int,
-    house_form: str | None,
-) -> float:
-    road_datum_y_m = (
-        topology.lot_origin.y_m
-        - topology.kerb_width_m
-        - topology.verge_width_m
-        - topology.footpath_width_m
-        - topology.road_width_m / 2.0
-    )
-    house_pad_y_m = (
-        house_front_structural_boundary_y_m(profile_id, seed, house_form=house_form)
-        + topology.house_translation.y_m
-    )
-    run_m = house_pad_y_m - road_datum_y_m
-    if run_m <= 0.0:
-        raise ValueError("O1_FRONTAGE_GRADE_NON_POSITIVE_RAW_RUN")
-    return run_m
 
 
 def _place_graded_frontage_on_terrain_grid(
@@ -168,7 +127,20 @@ def _place_graded_frontage_on_terrain_grid(
     """
     if profile.frontage_grade_deg == 0.0:
         return topology, profile
-    raw_run_m = _frontage_run_m(topology, profile_id, seed, house_form)
+    road_datum_y_m = (
+        topology.lot_origin.y_m
+        - topology.kerb_width_m
+        - topology.verge_width_m
+        - topology.footpath_width_m
+        - topology.road_width_m / 2.0
+    )
+    raw_house_pad_y_m = (
+        house_front_structural_boundary_y_m(profile_id, seed, house_form=house_form)
+        + topology.house_translation.y_m
+    )
+    raw_run_m = raw_house_pad_y_m - road_datum_y_m
+    if raw_run_m <= 0.0:
+        raise ValueError("O1_FRONTAGE_GRADE_NON_POSITIVE_RAW_RUN")
     grid_run_m = round(raw_run_m / _O1_FRONTAGE_TERRAIN_GRID_M) * (
         _O1_FRONTAGE_TERRAIN_GRID_M
     )
@@ -213,11 +185,8 @@ def _bind_frontage_datums(
         raise ValueError("O1_FRONTAGE_GRADE_MISSING_DATUM_OBJECT")
     road_surface_height_m = road.geometry.world_bounds.maximum.z_m
     house_pad_y_m = foundation.geometry.world_bounds.minimum.y_m
-    requested_rise_m = (
-        profile.frontage_sampled_offset_m
-        if profile.frontage_sampled_offset_m is not None
-        else tan(radians(profile.frontage_grade_deg))
-        * (house_pad_y_m - road.geometry.center_y_m)
+    requested_rise_m = tan(radians(profile.frontage_grade_deg)) * (
+        house_pad_y_m - road.geometry.center_y_m
     )
     # The road is the site base datum and the house pad always remains within
     # ±1.5 m of it. Requested angle chooses the local access treatment, not an

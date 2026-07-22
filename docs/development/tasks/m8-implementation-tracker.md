@@ -68,17 +68,8 @@ object checklists:
    validated task truth, not M8 blockers.
    The old replay implementation remains dormant as an optional diagnostic only;
    it is not run or validated for M8 acceptance.
-   Synthesis plan `m8-env012-synthesis-plan-v2` preregisters explicit positive
-   grade bands instead of counting negative grades through an absolute value.
-   Its ordinary unconditioned scenes sample the PRD-owned signed house-pad
-   offset (`sigma = 0.5 m`, truncated to `[-1.5 m, +1.5 m]`) and derive the
-   macro angle from the actual frontage run. This replaces the former
-   angle-Gaussian, which forced 520 of 1,000 scenes onto the elevation cap and
-   produced visibly over-raised frontages. The exact regenerated neutral pass
-   retains 1,000 valid manifests, 1,000 unique structural signatures and no
-   retry or replacement; its truthful positive-grade counts are `478`, `104`,
-   and `100` across the three required bands, including `20` at `27-30`
-   degrees. Runtime mapping
+   The exact 1,000-scene neutral plan still retains 1,000 valid manifests, 1,000
+   unique structural signatures and no retry or replacement. Runtime mapping
    revision `m8-final-o1-o9-runtime-v3` builds the same integrated stage and
    accepted asset catalog used by qualification rendering and binds imported
    replacements back to neutral semantic IDs. Exact-specification visual review
@@ -86,17 +77,12 @@ object checklists:
    provides a structural side-passage view without depending on route execution.
    The final lot-entry camera retains a lot-local perspective while clearing the
    front boundary on the preregistered steep-frontage extremes.
-   Terrain adapter revision `m8-o1-genesis-terrain-v12` uses the required
-   quintic endpoint interpolation and compiles bounded
+   Terrain adapter revision `m8-o1-genesis-terrain-v11` now compiles bounded
    reset support into the sole native height field. Frozen unit 226 preserves
    authored spawn XY, routes and safe pose while reducing its former 15 mm
    non-coplanar wheel gap to zero without a second collider or relaxed safety
-   limit. Exact runtime prefixes for conditioned unit `0` (`+0.103 m`) and the
-   worst ordinary negative-offset unit `715` (`-1.418 m`) both passed real
-   Genesis build, registered zero-velocity reset, one bounded step, rendering
-   and budget checks. Their original-resolution overview images were manually
-   inspected; neither contains the former oversized bank or a buried house.
-   The two full Genesis executions remain required.
+   limit. A current exact prefix remains required before the two full Genesis
+   executions begin.
 2. The scope-owning M8 task requires a bounded Genesis rigid-terrain versus
    supported MPM/FEM/PBD soft-ground decision experiment. The repository has
    rigid height-field behavior and conservative soft-ground semantics. The

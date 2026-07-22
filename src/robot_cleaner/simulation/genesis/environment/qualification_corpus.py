@@ -41,7 +41,7 @@ from robot_cleaner.simulation.genesis.environment.review.final_scene import (
     m8_final_camera_poses,
 )
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
-    materialize_o1_runtime_source_specification,
+    materialize_o1_runtime_specification,
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import release_genesis_runtime
 from robot_cleaner.simulation.openusd.backyard_access import (
@@ -85,8 +85,10 @@ def execute_m8_genesis_scene(
     """Materialize, render, rigid-reset, and step one immutable scene."""
     source_digest = scene_manifest_digest(source_scene)
     try:
-        materialized = materialize_o1_runtime_source_specification(
-            source_scene,
+        materialized = materialize_o1_runtime_specification(
+            source_scene.seed,
+            source_scene.profile_id,
+            source_scene.terrain_profile.frontage_grade_deg,
             require_heightfield_support=True,
         )
     except Exception as error:

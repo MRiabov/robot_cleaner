@@ -30,7 +30,7 @@ from robot_cleaner.simulation.genesis.environment.qualification_corpus import (
     prepared_asset_bytes,
 )
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
-    materialize_o1_runtime_source_specification,
+    materialize_o1_runtime_specification,
 )
 from robot_cleaner.simulation.openusd.ordinary_asset_catalog import O8CatalogProfile
 from scripts.qualification.final_scene_assets import (
@@ -128,7 +128,11 @@ def main(arguments: list[str] | None = None) -> int:
                         options.neutral_report.parent / source.manifest_relative_path
                     ).read_text(encoding="utf-8")
                 )
-                scene = materialize_o1_runtime_source_specification(source_scene)
+                scene = materialize_o1_runtime_specification(
+                    source_scene.seed,
+                    source_scene.profile_id,
+                    source_scene.terrain_profile.frontage_grade_deg,
+                )
                 analyses.append(
                     attach_execution_metrics(
                         analyze_scene(source.unit_id, scene), execution

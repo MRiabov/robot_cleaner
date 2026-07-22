@@ -108,7 +108,6 @@ from robot_cleaner.simulation.environment.residential.generation.site.soiling im
 from robot_cleaner.simulation.environment.residential.generation.site.terrain import (
     _apply_frontage_grade,
     _bind_frontage_datums,
-    _frontage_run_m,
     _generate_terrain,
     _place_graded_frontage_on_terrain_grid,
     _terrain_profile,
@@ -200,12 +199,6 @@ class ResidentialSceneGenerator:
             profile.difficulty,
             terrain_case,
             frontage_grade_deg=effective_frontage_grade_deg,
-            frontage_run_m=_frontage_run_m(
-                topology,
-                profile.profile_id,
-                seed,
-                shell_form,
-            ),
         )
         topology, terrain_profile = _place_graded_frontage_on_terrain_grid(
             topology,
