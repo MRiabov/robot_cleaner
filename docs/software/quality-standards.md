@@ -17,9 +17,9 @@ GitHub Actions is the only scheduler and terminal-result authority. Workers use
 ordinary exact-revision checkout; only dirty or unpushed development state uses
 a deterministic overlay. A CI run starts up to four duration-balanced general
 shards and, for an owned scene or contract change, one four-worker environment-
-generation job. Those tiers run in parallel after quality. Genesis starts after
-general and after environment generation either succeeds or is legitimately
-skipped. Genesis receives one worker because its process-global tests
+generation job. General runs after quality; environment generation and Genesis
+then run in parallel after general succeeds. Genesis receives one worker because
+its process-global tests
 share a sequential group and a second process would duplicate Torch and Genesis
 memory without parallelizing the gate. Workers use a read-only lockfile-pinned
 environment plus disposable local caches. Caches are not shared between

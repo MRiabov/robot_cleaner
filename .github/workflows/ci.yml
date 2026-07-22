@@ -209,8 +209,8 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with: {name: "general-${{ matrix.shard }}-${{ github.run_attempt }}", path: artifacts/ci, if-no-files-found: warn}
   environment-generation:
-    needs: [plan, activate, quality]
-    if: always() && needs.plan.result == 'success' && needs.activate.result == 'success' && needs.quality.result == 'success' && needs.plan.outputs.environment_generation == 'true'
+    needs: [plan, activate, quality, general]
+    if: always() && needs.plan.result == 'success' && needs.activate.result == 'success' && needs.quality.result == 'success' && needs.general.result == 'success' && needs.plan.outputs.environment_generation == 'true'
     runs-on: ${{ fromJSON(format('["self-hosted","Linux","X64","{0}"]', needs.activate.outputs.label)) }}
     timeout-minutes: 20
     steps:
@@ -226,8 +226,8 @@ jobs:
     uses: ./.github/workflows/salad-reconcile.yml
     secrets: inherit
   genesis:
-    needs: [plan, activate, general, environment-generation]
-    if: always() && needs.plan.result == 'success' && needs.activate.result == 'success' && needs.general.result == 'success' && (needs.environment-generation.result == 'success' || needs.environment-generation.result == 'skipped') && needs.plan.outputs.genesis == 'true'
+    needs: [plan, activate, general]
+    if: always() && needs.plan.result == 'success' && needs.activate.result == 'success' && needs.general.result == 'success' && needs.plan.outputs.genesis == 'true'
     runs-on: ${{ fromJSON(format('["self-hosted","Linux","X64","{0}"]', needs.activate.outputs.label)) }}
     timeout-minutes: 20
     steps:

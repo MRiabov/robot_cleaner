@@ -60,17 +60,13 @@ def test_authoritative_ci_pins_every_compute_job_to_one_salad_slot() -> None:
         "plan",
         "activate",
         "quality",
+        "general",
     ]
     assert workflow["jobs"]["scale"]["needs"] == ["plan", "activate", "quality"]
     assert (
         workflow["jobs"]["scale"]["uses"] == "./.github/workflows/salad-reconcile.yml"
     )
-    assert workflow["jobs"]["genesis"]["needs"] == [
-        "plan",
-        "activate",
-        "general",
-        "environment-generation",
-    ]
+    assert workflow["jobs"]["genesis"]["needs"] == ["plan", "activate", "general"]
     assert workflow["jobs"]["canary"]["strategy"]["matrix"]["copy"] == [0, 1]
     assert workflow["jobs"]["canary"]["if"] == "needs.prepare.outputs.rollout == 'true'"
     assert workflow["env"]["PYTHONPATH"].endswith("/src:${{ github.workspace }}")
@@ -84,9 +80,10 @@ def test_authoritative_ci_pins_every_compute_job_to_one_salad_slot() -> None:
     assert "needs.quality.result == 'success'" in workflow["jobs"]["general"]["if"]
     assert "needs.general.result == 'success'" in workflow["jobs"]["genesis"]["if"]
     assert (
-        "needs.environment-generation.result == 'skipped'"
-        in workflow["jobs"]["genesis"]["if"]
+        "needs.general.result == 'success'"
+        in workflow["jobs"]["environment-generation"]["if"]
     )
+    assert "needs.environment-generation" not in workflow["jobs"]["genesis"]["if"]
     assert "ubuntu-" not in text
     assert "SALAD_GITHUB_SOURCE_TOKEN" not in text
     assert "salad-ci-general-shard" in text
