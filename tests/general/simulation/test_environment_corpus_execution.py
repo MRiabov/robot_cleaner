@@ -286,6 +286,7 @@ def test_dynamic_evidence_rejects_unchanged_stale_route_digest() -> None:
     with pytest.raises(ValueError, match="M8_DYNAMIC_ROUTE_NOT_REPLANNED"):
         M8DynamicSiteChangeEvidence(
             event_id="change-1",
+            event_family="MOVABLE_OBJECT",
             trigger_time_s=5.0,
             observed_time_s=5.0,
             affected_object_ids=("front.clutter.bicycle",),

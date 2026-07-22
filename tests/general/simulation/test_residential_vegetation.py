@@ -51,6 +51,23 @@ def test_o7_tree_members_are_distinct_grounded_runtime_meshes() -> None:
     )
 
 
+def test_o7_windfall_branch_is_grounded_and_independently_movable() -> None:
+    scene = ResidentialSceneGenerator().generate(3, "dublin-raised-basement-terrace")
+    branch = next(
+        item
+        for item in scene.objects
+        if item.semantic_id == "vegetation.windfall-branch"
+    )
+    support_z_m = scene.terrain.height_at_m(
+        branch.geometry.center_x_m, branch.geometry.center_y_m
+    )
+
+    assert branch.kind is SceneObjectKind.TREE_BRANCH
+    assert branch.interaction_role is InteractionRole.DYNAMIC_RIGID
+    assert "windfall-branch" in branch.tags
+    assert abs(branch.geometry.world_bounds.minimum.z_m - support_z_m) < 1.0e-6
+
+
 def test_o7_root_envelope_changes_fixed_front_approach_position() -> None:
     scene = ResidentialSceneGenerator().generate(3, "dublin-raised-basement-terrace")
     without_roots = tuple(

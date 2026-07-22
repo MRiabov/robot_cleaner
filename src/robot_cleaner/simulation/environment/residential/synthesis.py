@@ -155,6 +155,10 @@ def derive_synthesis_strata(scene: ResidentialSceneSpec) -> tuple[str, ...]:
         strata.add("tank-reserve")
     if scene.task_truth.dynamic_site_changes:
         strata.add("solvable-dynamic-site-change")
+        strata.update(
+            f"dynamic-family:{event.event_family.value.lower()}"
+            for event in scene.task_truth.dynamic_site_changes
+        )
     garden = scene.garden
     if garden is not None:
         traversable_regions = tuple(

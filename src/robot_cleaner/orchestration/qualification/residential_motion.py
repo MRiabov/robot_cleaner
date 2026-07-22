@@ -307,6 +307,7 @@ def _apply_dynamic_change(
     observed_time_s = environment.clock.now_s
     evidence = M8DynamicSiteChangeEvidence(
         event_id=event.event_id,
+        event_family=event.event_family.value,
         trigger_time_s=event.trigger_time_s,
         observed_time_s=observed_time_s,
         affected_object_ids=tuple(sorted(event.affected_object_ids)),

@@ -121,9 +121,9 @@ from robot_cleaner.simulation.environment.residential.generation.site.vegetation
     ground_vegetation,
 )
 
-GENERATOR_REVISION = "p0-residential-grammar-v12"
+GENERATOR_REVISION = "p0-residential-grammar-v13"
 ASSET_CATALOG_REVISION = "p0-primitive-residential-v2"
-TASK_TRUTH_REVISION = "m8-residential-task-truth-v3"
+TASK_TRUTH_REVISION = "m8-residential-task-truth-v4"
 
 
 class ResidentialSceneGenerator:

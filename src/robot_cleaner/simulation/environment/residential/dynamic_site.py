@@ -11,6 +11,7 @@ from robot_cleaner.scene.model.residential.access import (
 )
 from robot_cleaner.scene.model.residential.environment import (
     DynamicSiteChange,
+    DynamicSiteEventFamily,
     DynamicSiteMutationKind,
     DynamicSiteResponse,
     InteractionRole,
@@ -28,7 +29,7 @@ from robot_cleaner.simulation.environment.residential.generation.site.spawn_samp
     RESET_ENVELOPE_RADIUS_M,
 )
 
-DYNAMIC_SITE_CONTRACT_REVISION = "m8-dynamic-site-v1"
+DYNAMIC_SITE_CONTRACT_REVISION = "m8-dynamic-site-v2"
 _BOUNDARY_MARGIN_M = 0.12
 _ROUTE_CLEARANCE_M = RESET_ENVELOPE_RADIUS_M + _BOUNDARY_MARGIN_M
 _MINIMUM_MUTATED_LEG_M = 1.5
@@ -37,6 +38,11 @@ _MOVABLE_KINDS = frozenset(
         SceneObjectKind.BICYCLE,
         SceneObjectKind.CLUTTER,
     }
+)
+_EVENT_FAMILIES = (
+    DynamicSiteEventFamily.MOVABLE_OBJECT,
+    DynamicSiteEventFamily.VEHICLE,
+    DynamicSiteEventFamily.VEGETATION,
 )
 
 
@@ -48,59 +54,92 @@ def compile_dynamic_site_changes(
     no_go_regions: tuple[Polygon2D, ...],
 ) -> tuple[DynamicSiteChange, ...]:
     """Author one solvable fixed-seed route mutation when geometry permits it."""
-    candidates = tuple(
-        sorted(
-            (
-                item
-                for item in objects
-                if item.interaction_role is InteractionRole.DYNAMIC_RIGID
-                and item.kind in _MOVABLE_KINDS
-                and not item.protected
-            ),
-            key=lambda item: item.semantic_id,
+    candidates_by_family = {
+        family: tuple(
+            sorted(
+                (item for item in objects if _dynamic_event_family(item) is family),
+                key=lambda item: item.semantic_id,
+            )
         )
-    )
+        for family in _EVENT_FAMILIES
+    }
     routes = tuple(
         sorted(
             (route for route in access_plan.routes if route.executable),
             key=lambda route: route.route_id,
         )
     )
-    for route in routes:
-        for candidate in candidates:
-            for start, end in zip(route.points, route.points[1:]):
-                if hypot(end.x_m - start.x_m, end.y_m - start.y_m) < (
-                    _MINIMUM_MUTATED_LEG_M
-                ):
-                    continue
-                target = Point2D(
-                    x_m=(start.x_m + end.x_m) / 2.0,
-                    y_m=(start.y_m + end.y_m) / 2.0,
-                )
-                obstacle = translated_object_footprint(candidate, target)
-                if not _placement_is_inside_site(obstacle, stay_region, no_go_regions):
-                    continue
-                replanned = replan_route_after_dynamic_change(
+    family_offset = seed % len(_EVENT_FAMILIES)
+    ordered_families = (
+        *_EVENT_FAMILIES[family_offset:],
+        *_EVENT_FAMILIES[:family_offset],
+    )
+    for family in ordered_families:
+        for route in routes:
+            for candidate in candidates_by_family[family]:
+                event = _solvable_translation(
+                    seed,
+                    family,
+                    candidate,
                     route,
                     stay_region,
                     no_go_regions,
-                    obstacle,
                 )
-                if replanned is None or replanned.points == route.points:
-                    continue
-                return (
-                    DynamicSiteChange(
-                        event_id=f"occupied-site-change-{seed}",
-                        trigger_time_s=5.0 + float(seed % 7),
-                        affected_object_ids=(candidate.semantic_id,),
-                        invalidates=("route", "base-pose", "target-observation"),
-                        invalidated_route_ids=(route.route_id,),
-                        mutation_kind=DynamicSiteMutationKind.TRANSLATE,
-                        target_position=target,
-                        expected_response=DynamicSiteResponse.REPLAN,
-                    ),
-                )
+                if event is not None:
+                    return (event,)
     return ()
+
+
+def _solvable_translation(
+    seed: int,
+    family: DynamicSiteEventFamily,
+    candidate: SceneObject,
+    route: ResidentialAccessRoute,
+    stay_region: Polygon2D,
+    no_go_regions: tuple[Polygon2D, ...],
+) -> DynamicSiteChange | None:
+    for start, end in zip(route.points, route.points[1:]):
+        if hypot(end.x_m - start.x_m, end.y_m - start.y_m) < _MINIMUM_MUTATED_LEG_M:
+            continue
+        target = Point2D(
+            x_m=(start.x_m + end.x_m) / 2.0,
+            y_m=(start.y_m + end.y_m) / 2.0,
+        )
+        obstacle = translated_object_footprint(candidate, target)
+        if not _placement_is_inside_site(obstacle, stay_region, no_go_regions):
+            continue
+        replanned = replan_route_after_dynamic_change(
+            route,
+            stay_region,
+            no_go_regions,
+            obstacle,
+        )
+        if replanned is None or replanned.points == route.points:
+            continue
+        return DynamicSiteChange(
+            event_id=f"occupied-site-change-{family.value.lower()}-{seed}",
+            event_family=family,
+            trigger_time_s=5.0 + float(seed % 7),
+            affected_object_ids=(candidate.semantic_id,),
+            invalidates=("route", "base-pose", "target-observation"),
+            invalidated_route_ids=(route.route_id,),
+            mutation_kind=DynamicSiteMutationKind.TRANSLATE,
+            target_position=target,
+            expected_response=DynamicSiteResponse.REPLAN,
+        )
+    return None
+
+
+def _dynamic_event_family(item: SceneObject) -> DynamicSiteEventFamily | None:
+    if item.interaction_role is not InteractionRole.DYNAMIC_RIGID:
+        return None
+    if item.kind in _MOVABLE_KINDS and not item.protected:
+        return DynamicSiteEventFamily.MOVABLE_OBJECT
+    if item.kind is SceneObjectKind.VEHICLE:
+        return DynamicSiteEventFamily.VEHICLE
+    if item.kind is SceneObjectKind.TREE_BRANCH and "windfall-branch" in item.tags:
+        return DynamicSiteEventFamily.VEGETATION
+    return None
 
 
 def replan_route_after_dynamic_change(

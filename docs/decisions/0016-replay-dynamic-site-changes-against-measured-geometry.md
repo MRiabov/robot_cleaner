@@ -17,9 +17,10 @@ independently movable runtime entity. No evidence proved that the old route was
 invalid, that semantic identity survived, or that a different safe route was
 computed.
 
-The first implementation slice must exercise the occupied-site interruption
-path without claiming the still-open gate/door, vehicle and vegetation event
-families or model-backed change detection.
+The first implementation slice exercised loose-object interruption without
+claiming model-backed change detection. Revision v2 extends that same measured
+translation contract to customer vehicles and grounded windfall branches;
+hinged gate/door assemblies remain open.
 
 ## Decision Drivers
 
@@ -52,10 +53,19 @@ route before motion resumes.
 
 ## Decision
 
-Select Option 3 for the first M8 dynamic-runtime slice. Task truth revision v3
+Select Option 3 for the first M8 dynamic-runtime slice. Task truth revision v4
 records the mutation kind, site-frame target position and exact invalidated
-route IDs. Generator revision v12 authors an event only when the source object
+route IDs. Generator revision v13 authors an event only when the source object
 is independently dynamic and an alternate chassis-envelope route exists.
+
+The event family is explicit. Fixed-seed selection rotates through movable
+object, vehicle and vegetation candidates, then falls through only when the
+preferred family has no solvable placement. Customer vehicles are represented
+as protected `DYNAMIC_RIGID` entities rather than static-aggregate members. One
+grounded, independently dynamic windfall branch provides the vegetation case;
+standing tree assemblies remain protected static structures. These objects are
+not available for ordinary policy manipulation: the scenario represents an
+external occupied-site change.
 
 At runtime, the mutation scheduler waits until the declared simulation time,
 moves the same semantic entity with zero velocity, preserves its current
@@ -80,14 +90,16 @@ change detection and must not be passed to a later model as evaluator truth.
 ### Negative Or Cost
 
 - Dynamic units add trigger-wait and replanning cost to qualification.
-- The first slice covers movable clutter and bicycles only.
+- Vehicle and windfall-branch meshes add individual rigid entities to the
+  accepted runtime scene.
 - Static aggregate members cannot be moved independently without a separate
   gate/door materialization decision.
 
 ### Follow-Up Work
 
 - Add articulated or independently materialized gate/door events.
-- Add bounded vehicle and vegetation event families with the same evidence.
+- Obtain current-revision Genesis replay evidence for all three translation
+  families; neutral authoring alone is not runtime acceptance.
 - Replace deterministic baseline association with the selected M9+ perception
   and world-belief update while keeping runtime safety authoritative.
 

@@ -38,6 +38,7 @@ def build_vegetation_objects(
         *_wall_cap_hedges(boundary_aligned, seed),
         *_front_tree(seed),
         *_rear_tree(topology, seed),
+        _windfall_branch(topology, seed),
         *_distant_tree(topology, seed),
     ]
     result: list[SceneObject] = []
@@ -107,6 +108,11 @@ def ground_vegetation(
             item.kind in {SceneObjectKind.HEDGE, SceneObjectKind.SHRUB}
             and "wall-mounted" not in item.tags
         ):
+            delta_z_m = (
+                terrain.height_at_m(item.geometry.center_x_m, item.geometry.center_y_m)
+                - item.geometry.world_bounds.minimum.z_m
+            )
+        elif "windfall-branch" in item.tags:
             delta_z_m = (
                 terrain.height_at_m(item.geometry.center_x_m, item.geometry.center_y_m)
                 - item.geometry.world_bounds.minimum.z_m
@@ -411,6 +417,31 @@ def _distant_tree(
             parent_id=f"{root}.trunk",
             role=InteractionRole.KINEMATIC_VISUAL,
             tags=("distant-vegetation", "outside-task-interaction-region"),
+        ),
+    )
+
+
+def _windfall_branch(topology: ResidentialSiteTopology, seed: int) -> SceneObject:
+    """Add one grounded branch that can be displaced into an occupied route."""
+    return _vegetation_object(
+        "vegetation.windfall-branch",
+        SceneObjectKind.TREE_BRANCH,
+        VegetationForm.BRANCH,
+        topology.lot_origin.x_m + topology.lot_width_m - 1.4,
+        topology.lot_origin.y_m + topology.lot_depth_m - 2.0,
+        0.28,
+        0.22,
+        0.22,
+        2.2,
+        seed + 250,
+        "customer",
+        role=InteractionRole.DYNAMIC_RIGID,
+        pitch_deg=82.0,
+        yaw_deg=float((seed * 29) % 120 - 60),
+        tags=(
+            "windfall-branch",
+            "movable-vegetation",
+            "route-clearance-effect",
         ),
     )
 

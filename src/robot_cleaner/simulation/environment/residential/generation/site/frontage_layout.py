@@ -421,7 +421,7 @@ def build_front_boundary_layout(
         _object(
             "vehicle.customer",
             SceneObjectKind.VEHICLE,
-            InteractionRole.STATIC_COLLIDABLE,
+            InteractionRole.DYNAMIC_RIGID,
             1.65,
             vehicle_y_m,
             vehicle_size[2] / 2.0,

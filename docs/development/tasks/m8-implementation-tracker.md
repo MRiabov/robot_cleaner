@@ -55,7 +55,7 @@ does not replace Genesis execution or independent visual review.
 | `O7` | Grounded tree-member semantics, root-driven route effects, imported foliage and reachable-versus-distant interaction roles are implemented and tested. | Prove current Genesis collision/protected-object behavior for reachable vegetation and independently review the isolated and integrated portfolios. |
 | `O8` | Generic acquisition/preparation/catalog/stage paths, role-aware placement, budgets, development distribution lock and all 13 acceptance-selected imported CC0 source families exist. Van and wheelie-bin are optional development fixtures. | Publish/use the accepted 13-family `M8_REVIEW` selection, inspect exact runtime assets and prove movable-object dynamics. |
 | `BG-1` | Level-aware visual-only interior dressing is merged. | Produce controlled current Genesis evidence and independent review. |
-| `O9` | Bounded seeded neighbourhoods, source-profile axes, full-bounds interaction-envelope classification and enforced `KinematicEntity` loading are implemented and tested. A replayable movable-object mutation contract now authors only geometrically solvable replans and binds stale-route rejection to measured runtime AABBs. Fresh-process tiered/all-rigid benchmark modes and a fail-closed parity/cost comparator are implemented. | Obtain current-revision Genesis mutation and tier-comparison evidence; add gate/door, vehicle and vegetation event families; complete realistic accepted asset/LOD review; and independently close the street checklists. |
+| `O9` | Bounded seeded neighbourhoods, source-profile axes, full-bounds interaction-envelope classification and enforced `KinematicEntity` loading are implemented and tested. Replayable movable-object, vehicle and grounded windfall-branch translations author only geometrically solvable replans and bind stale-route rejection to measured runtime AABBs. Fresh-process tiered/all-rigid benchmark modes and a fail-closed parity/cost comparator are implemented. | Obtain current-revision Genesis mutation and tier-comparison evidence; add assembly-correct gate/door events; complete realistic accepted asset/LOD review; and independently close the street checklists. |
 | `ENV-012` / `M8-FINAL` | Exact-denominator execution, coverage analysis, review selection/closure, population reservation and fail-closed evaluation machinery are implemented. | Materialize and inspect the accepted `M8_REVIEW` selection, execute the full 1,000-scene run twice as required, close the 100-scene review sample, publish sealed disjoint populations and pass the final evaluator. |
 
 Two cross-cutting implementation gaps are not owned adequately by the old
@@ -81,11 +81,18 @@ object checklists:
    zero recovery attempts. Its corpus unit remains failed because the obsolete
    one-step `maximum_step_s=5` budget rejects the measured `107.86 s` route cost;
    multiple route types must be benchmarked before replacing that contract.
-   Independent O5/O6 review must also pass. The next slice now gives movable
-   clutter/bicycle events an explicit translation, simulation-time trigger,
-   exact invalidated route, measured-AABB replan and stale-route rejection
-   evidence. Current-revision Genesis execution is still required, and fixed
-   gate/door, vehicle and vegetation event families remain open.
+   Independent O5/O6 review must also pass. Movable clutter/bicycle, protected
+   customer-vehicle and grounded windfall-branch events now have explicit
+   translation families, simulation-time triggers, exact invalidated routes,
+   measured-AABB replans and stale-route rejection evidence. The exact 1,000
+   neutral plan authors 132 movable-object, 51 vehicle and 90 vegetation events
+   without retry or replacement. Two complete v13 neutral materializations are
+   byte-identical across all scene files and report digest
+   `a2b97fec4da6db9757bee07421048adcb61cbe3f48539b9278b56e34220cde5b`;
+   both retain 1,000 valid manifests, 1,000 unique structural signatures and no
+   coverage failures under `dynamic-neutral-v13-1000-r1` and `-r2`.
+   Current-revision Genesis execution is still required, and assembly-correct
+   hinged gate/door changes remain open.
 2. The scope-owning M8 task requires a bounded Genesis rigid-terrain versus
    supported MPM/FEM/PBD soft-ground decision experiment. The repository has
    rigid height-field behavior and conservative soft-ground semantics. The

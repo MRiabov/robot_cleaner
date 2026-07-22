@@ -109,6 +109,7 @@ class M8DynamicSiteChangeEvidence(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     event_id: Annotated[str, Field(min_length=1)]
+    event_family: Annotated[str, Field(min_length=1)]
     trigger_time_s: Annotated[float, Field(gt=0.0)]
     observed_time_s: Annotated[float, Field(gt=0.0)]
     affected_object_ids: Annotated[tuple[str, ...], Field(min_length=1)]
@@ -224,7 +225,7 @@ class M8RuntimeEvidence(BaseModel):
         tuple[M8RouteExecutionEvidence, ...], Field(min_length=1)
     ]
     dynamic_site_change_revision: Annotated[str, Field(min_length=1)] = (
-        "m8-dynamic-site-v1"
+        "m8-dynamic-site-v2"
     )
     dynamic_site_changes: tuple[M8DynamicSiteChangeEvidence, ...] = ()
 

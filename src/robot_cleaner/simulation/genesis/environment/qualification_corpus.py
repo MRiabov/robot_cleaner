@@ -383,7 +383,8 @@ def _validate_dynamic_site_accounting(
         )
     for event, result in zip(expected, observed, strict=True):
         if (
-            result.affected_object_ids != tuple(sorted(event.affected_object_ids))
+            result.event_family != event.event_family.value
+            or result.affected_object_ids != tuple(sorted(event.affected_object_ids))
             or result.mutation_kind != event.mutation_kind.value
             or result.invalidated_evidence != event.invalidates
             or result.invalidated_route_ids

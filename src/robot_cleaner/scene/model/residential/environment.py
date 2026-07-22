@@ -559,12 +559,21 @@ class DynamicSiteMutationKind(StrEnum):
     TRANSLATE = "TRANSLATE"
 
 
+class DynamicSiteEventFamily(StrEnum):
+    """Authored source of an occupied-site change, independent of response."""
+
+    MOVABLE_OBJECT = "MOVABLE_OBJECT"
+    VEHICLE = "VEHICLE"
+    VEGETATION = "VEGETATION"
+
+
 class DynamicSiteChange(BaseModel):
     """Replayable simulation-time event tied to compiled semantic objects."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     event_id: Annotated[str, Field(min_length=1)]
+    event_family: DynamicSiteEventFamily
     trigger_time_s: Annotated[float, Field(gt=0.0)]
     affected_object_ids: Annotated[tuple[str, ...], Field(min_length=1, max_length=1)]
     invalidates: Annotated[tuple[str, ...], Field(min_length=1)]

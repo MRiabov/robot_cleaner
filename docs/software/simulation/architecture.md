@@ -304,15 +304,19 @@ expand the semantic operating region or depend on wall-clock time.
 [ADR 0016](../../decisions/0016-replay-dynamic-site-changes-against-measured-geometry.md)
 owns the first executable mutation contract. Task truth names the mutation,
 site-frame target and exact invalidated routes. A solvable `REPLAN` event is
-authored only for a non-protected independently `DYNAMIC_RIGID` object and only
-when neutral planning proves a distinct alternate chassis-envelope route. The
+authored only for an independently `DYNAMIC_RIGID` object and only when neutral
+planning proves a distinct alternate chassis-envelope route. Loose-object
+events exclude protected property; the vehicle and grounded windfall-branch
+families remain protected but represent externally caused displacement. The
 Genesis scenario scheduler moves that same semantic entity at the declared
 simulation time, retains its measured vertical coordinate, measures the
 post-change AABB, rejects the stale route digest and replans against the measured
 footprint before motion resumes. This deterministic M8 baseline is not learned
 change detection and cannot be exposed to a later model as evaluator truth.
-Gate/door, vehicle and vegetation event families remain separate acceptance
-work until they meet the same identity, invalidation and response contract.
+Vehicle and vegetation translations now use the same identity, invalidation and
+response contract. Hinged gate/door assemblies remain separate acceptance work
+because their moving members must first be excluded from the shared fixed
+aggregate and transformed together.
 
 After neutral validation, a one-way compiler emits the generated OpenUSD
 environment stage and its sidecar semantic/geometry/interaction mapping. Genesis

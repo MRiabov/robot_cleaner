@@ -1,3 +1,9 @@
+import pytest
+
+from robot_cleaner.scene.model.residential.environment import (
+    DynamicSiteEventFamily,
+    InteractionRole,
+)
 from robot_cleaner.simulation.environment.residential.dynamic_site import (
     replan_route_after_dynamic_change,
     translated_object_footprint,
@@ -47,3 +53,36 @@ def test_dynamic_change_is_byte_stable_for_same_seed() -> None:
     assert replay.task_truth.dynamic_site_changes == (
         first.task_truth.dynamic_site_changes
     )
+
+
+@pytest.mark.parametrize(
+    ("seed", "family", "semantic_id"),
+    (
+        (100032, DynamicSiteEventFamily.MOVABLE_OBJECT, "front.clutter.bicycle"),
+        (100033, DynamicSiteEventFamily.VEHICLE, "vehicle.customer"),
+        (
+            100040,
+            DynamicSiteEventFamily.VEGETATION,
+            "vegetation.windfall-branch",
+        ),
+    ),
+)
+def test_dynamic_change_families_are_authored_only_as_movable_runtime_entities(
+    seed: int,
+    family: DynamicSiteEventFamily,
+    semantic_id: str,
+) -> None:
+    scene = ResidentialSceneGenerator().generate(
+        seed,
+        "dublin-raised-basement-terrace",
+        require_heightfield_support=True,
+    )
+
+    event = scene.task_truth.dynamic_site_changes[0]
+    affected = next(
+        item for item in scene.objects if item.semantic_id in event.affected_object_ids
+    )
+
+    assert event.event_family is family
+    assert affected.semantic_id == semantic_id
+    assert affected.interaction_role is InteractionRole.DYNAMIC_RIGID
