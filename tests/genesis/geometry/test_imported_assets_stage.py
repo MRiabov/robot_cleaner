@@ -75,6 +75,29 @@ def test_o8_stage_composes_hash_bound_ordinary_meshes_instead_of_boxes(
         assert entry.geometry_digest in load_o8_runtime_meshes(
             asset_root, catalog_profile=O8CatalogProfile.CI_FIXTURE
         )
+    bicycle = next(
+        item
+        for item in specification.objects
+        if item.semantic_id == "front.clutter.bicycle"
+    )
+    bicycle_root = stage.GetPrimAtPath(
+        next(
+            entry.prim_path
+            for entry in asset_entries
+            if entry.semantic_id == "asset.front.clutter.bicycle"
+        )
+    )
+    xform_values = {
+        op.GetOpName().split(":")[-1]: op.Get()
+        for op in UsdGeom.Xformable(bicycle_root).GetOrderedXformOps()
+    }
+    assert tuple(xform_values["rotateXYZ"]) == pytest.approx(
+        (
+            bicycle.geometry.roll_deg,
+            bicycle.geometry.pitch_deg,
+            bicycle.geometry.yaw_deg,
+        )
+    )
 
 
 def test_o8_isolated_stage_applies_clearance_only_to_dynamic_families(
@@ -111,7 +134,7 @@ def test_o8_isolated_stage_applies_clearance_only_to_dynamic_families(
 @pytest.mark.genesis_qualification(
     reason="the assertion deliberately exercises raw referenced-USD scene construction"
 )
-def test_o8_referenced_assets_materialize_when_root_has_no_rotation_op(
+def test_o8_referenced_assets_materialize_with_source_rotation(
     tmp_path: Path,
 ) -> None:
     asset_root = _write_catalog(tmp_path / "assets")

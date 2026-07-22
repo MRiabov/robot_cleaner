@@ -97,9 +97,38 @@ def sample_frontage_spawn(
     route_for_spawn: Callable[[Point2D], ResidentialAccessRoute],
     require_executable_front_route: bool,
     require_heightfield_support: bool,
+    required_position: Point2D | None = None,
+    required_yaw_rad: float | None = None,
 ) -> FrontageSpawnSelection:
     """Sample one bounded support-qualified frontage pose reproducibly."""
     sampling_seed = _sampling_seed(scene_seed)
+    if (required_position is None) is not (required_yaw_rad is None):
+        raise ValueError("O5_REQUIRED_FRONTAGE_SPAWN_INCOMPLETE")
+    if required_position is not None and required_yaw_rad is not None:
+        qualified = _qualified_frontage_spawn(
+            required_position,
+            required_yaw_rad,
+            stay_region,
+            no_go_regions,
+            terrain_height_at,
+            object_bounds,
+            allow_generated_ground_support=not require_heightfield_support,
+        )
+        if qualified is None:
+            raise ValueError("O5_REQUIRED_FRONTAGE_SPAWN_UNQUALIFIED")
+        state, wheel_gaps_m, sampled_heights_m, support_margin_m = qualified
+        route = route_for_spawn(required_position)
+        if require_executable_front_route and not route.executable:
+            raise ValueError("O5_REQUIRED_FRONTAGE_ROUTE_NOT_EXECUTABLE")
+        return FrontageSpawnSelection(
+            position=required_position,
+            initial_state=state,
+            wheel_support_gaps_m=wheel_gaps_m,
+            sampled_heights_m=sampled_heights_m,
+            support_margin_m=support_margin_m,
+            sampling_seed=sampling_seed,
+            front_route=route,
+        )
     random = Random(sampling_seed)
     (
         houseward,

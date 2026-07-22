@@ -94,8 +94,38 @@ object checklists:
    `7af951cbfdb437d29a9857796a615a0ce16502a1d5a06ea97ccb63a4b9e0021e`;
    both retain 1,000 valid manifests, 1,000 unique structural signatures and no
    coverage failures under `dynamic-neutral-v14-safe-1000-r1` and `-r2`.
-   Current-revision Genesis execution is still required, and assembly-correct
-   hinged gate/door changes remain open.
+   A motion replay then exposed that the corpus executor rendered the complete
+   O1--O9 stage but loaded the legacy O6 development bundle for physics, so an
+   accepted imported bicycle had no runtime entity under its neutral event ID.
+   Runtime mapping revision `m8-final-o1-o9-runtime-v3` now builds the same
+   integrated stage and `M8_REVIEW` catalog used by qualification rendering,
+   includes O6 rear-ground terrain aliases, and binds imported `asset.*`
+   replacements back to the neutral semantic IDs used by task truth. It rejects
+   alias collisions before reset and records the integrated sidecar/mapping in
+   qualification evidence. O8 stage revision `m8-o8-imported-assets-v5` also
+   preserves each neutral proxy's authored rotation; the former exporter
+   silently dropped the bicycle's 90-degree yaw, swapping its measured runtime
+   footprint and invalidating an otherwise solvable replan. Route-execution v2
+   scales its bounded control horizon with the longest authorized segment plus
+   a fixed turning allowance instead of imposing a hidden roughly 6 m ceiling.
+   Local dispatch record `20260722T022215Z-2fecc8e2` then loaded 831 mapped
+   semantics with matching render/runtime sidecar digest
+   `0bc358c263044a455ebb7b6d334d933b8d9c574d4b026f1640bbc5fd8708a09b`
+   and stage digest
+   `b48951cb0bdeaa15ac5e1562624702015848a50eda6a8fd0f957dc5e166bae50`.
+   It completed the front route, accepted the measured-AABB dynamic replan and
+   passed the old long-leg timeout, then correctly paused on real chassis
+   contact at the rear-garden segment. That fail-closed result routes to the O6
+   access/collider source; safety was not weakened. The rendered lot-entry view
+   was also materially occluded by the frontage fence and is not acceptable
+   visual-review evidence. The same investigation found an earlier-source
+   blocker: frozen unit 226's neutral reset pose cannot satisfy support on the
+   authoritative materialized Genesis height field. Materialization now
+   preserves the frozen X/Y/yaw and rejects that mismatch instead of silently
+   resampling a different route. The earliest neutral-terrain admission source
+   must be repaired and a new preregistered corpus produced before the two full
+   Genesis executions can begin. Current-revision Genesis execution is still
+   required, and assembly-correct hinged gate/door changes remain open.
 2. The scope-owning M8 task requires a bounded Genesis rigid-terrain versus
    supported MPM/FEM/PBD soft-ground decision experiment. The repository has
    rigid height-field behavior and conservative soft-ground semantics. The

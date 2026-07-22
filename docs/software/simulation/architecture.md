@@ -342,6 +342,15 @@ member before Genesis can start. Stage traversal and resolved-geometry parity
 remain inside the OpenUSD/Genesis loader boundary rather than introducing
 `pxr` into the neutral factory.
 
+`ENV-012` executes the complete accepted O1--O9 stage and catalog profile that
+its paired camera evidence renders. An intermediate O5/O6 development stage is
+not a qualification runtime substitute. When O8 replaces a neutral primitive
+with an imported runtime asset, the Genesis mapping retains both the delivered
+`asset.*` identity and the original neutral semantic ID as aliases to the same
+entity. Dynamic events, route invalidation, observations, and evidence continue
+to address the neutral ID; a missing or colliding alias rejects the assembly
+before reset.
+
 `src/robot_cleaner/simulation/openusd/` is the only project package outside the
 Genesis adapter allowed to import `pxr`; it owns deterministic stage export,
 resolved-inventory calculation, and sidecar validation but imports no Genesis

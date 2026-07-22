@@ -1,4 +1,4 @@
-"""Runtime-faithful manual-control assembly of the integrated M8 scene."""
+"""Runtime-faithful assembly of the integrated M8 scene."""
 
 from __future__ import annotations
 
@@ -14,9 +14,11 @@ from robot_cleaner.scene.model.residential.environment import (
     InteractionRole,
     ResidentialSceneSpec,
 )
+from robot_cleaner.simulation.environment.factory import canonical_model_digest
 from robot_cleaner.simulation.environment.residential.textures import (
     PreparedResidentialTextureCatalog,
 )
+from robot_cleaner.simulation.evaluation.artifact_contracts import canonical_json_sha256
 from robot_cleaner.simulation.genesis.environment.loading import (
     add_residential_runtime_robot,
 )
@@ -50,6 +52,9 @@ from robot_cleaner.simulation.genesis.runtime.viewer_controls import (
     MANUAL_VIEWER_RESOLUTION,
     set_manual_viewer_visible,
 )
+from robot_cleaner.simulation.openusd.backyard_access import (
+    O6_TERRAIN_BOUND_SURFACE_IDS,
+)
 from robot_cleaner.simulation.openusd.front_garden_access import (
     O5_TERRAIN_BOUND_SURFACE_IDS,
 )
@@ -72,7 +77,7 @@ from robot_cleaner.simulation.openusd.vegetation_assets import (
     load_o7_vegetation_catalog,
 )
 
-M8_FINAL_RUNTIME_REVISION = "m8-final-o1-o9-manual-runtime-v2"
+M8_FINAL_RUNTIME_REVISION = "m8-final-o1-o9-runtime-v3"
 M8ContextMaterializationMode = Literal["tiered", "all-rigid"]
 _TERRAIN_SDF_RESOLUTION = 16
 _RIGID_SDF_RESOLUTION = 16
@@ -92,12 +97,21 @@ class _Camera(Protocol):
 
 @dataclass(frozen=True)
 class M8FinalRuntimeScene:
-    """Built O1--O9 developer scene transferred into the runtime adapter."""
+    """Built O1--O9 scene transferred into the shared runtime adapter."""
 
     environment: GenesisEnvironment
     specification: ResidentialSceneSpec
     spawn_candidate: RobotSpawnCandidate
     semantic_mapping: dict[str, str]
+    runtime_entities: dict[str, RuntimeEntityProtocol]
+    terrain: RuntimeEntityProtocol
+    terrain_heightmap_digest: str
+    initial_state_digest: str
+    runtime_mapping_revision: str
+    runtime_mapping_digest: str
+    mapped_semantic_ids: tuple[str, ...]
+    sidecar_inventory_digest: str
+    stage_inventory_digest: str
     rigid_semantic_count: int
     kinematic_semantic_count: int
     rigid_entity_count: int
@@ -120,6 +134,8 @@ def load_m8_final_runtime_scene(
     defer_viewer_presentation: bool = False,
     headless_benchmark_camera: bool = False,
     context_materialization: M8ContextMaterializationMode = "tiered",
+    specification: ResidentialSceneSpec | None = None,
+    o8_catalog_profile: O8CatalogProfile = O8CatalogProfile.QUICK_PIPELINE_REVIEW,
 ) -> M8FinalRuntimeScene:
     """Build the dressed O1--O9 scene with physical terrain, colliders and robot."""
     if defer_viewer_presentation and not show_viewer:
@@ -128,9 +144,19 @@ def load_m8_final_runtime_scene(
         raise ValueError("M8_FINAL_RUNTIME_BENCHMARK_CAMERA_REQUIRES_HEADLESS")
     if context_materialization not in {"tiered", "all-rigid"}:
         raise ValueError("M8_FINAL_RUNTIME_CONTEXT_MATERIALIZATION_INVALID")
-    specification = materialize_o1_runtime_specification(
+    supplied_specification = specification is not None
+    specification = specification or materialize_o1_runtime_specification(
         seed, profile_id, frontage_grade_deg
     )
+    if (
+        specification.seed != seed
+        or specification.profile_id != profile_id
+        or (
+            supplied_specification
+            and specification.terrain_profile.frontage_grade_deg != frontage_grade_deg
+        )
+    ):
+        raise ValueError("M8_FINAL_RUNTIME_SPECIFICATION_IDENTITY_MISMATCH")
     if specification.terrain_profile.frontage_grade_deg == 0.0:
         raise ValueError("M8_FINAL_RUNTIME_REQUIRES_NON_FLAT_FRONTAGE_GRADE")
     candidate = _default_spawn(specification)
@@ -141,23 +167,24 @@ def load_m8_final_runtime_scene(
     # Validate the same prepared catalogs used by the integrated final renderer
     # before Genesis owns any process-global resources.
     load_o7_vegetation_catalog(o7_asset_root)
-    load_o8_asset_catalog(o8_asset_root, profile=O8CatalogProfile.QUICK_PIPELINE_REVIEW)
+    load_o8_asset_catalog(o8_asset_root, profile=o8_catalog_profile)
     sidecar = export_o9_neighbourhood_stage(
         specification,
         stage_dir,
         o8_asset_root=o8_asset_root,
         o7_asset_root=o7_asset_root,
+        catalog_profile=o8_catalog_profile,
     )
     stage_path = stage_dir / "o9-neighbourhood.usda"
     runtime_meshes = {
         **load_o7_runtime_meshes(o7_asset_root),
-        **load_o8_runtime_meshes(
-            o8_asset_root, catalog_profile=O8CatalogProfile.QUICK_PIPELINE_REVIEW
-        ),
+        **load_o8_runtime_meshes(o8_asset_root, catalog_profile=o8_catalog_profile),
     }
     runtime_textures = load_o7_runtime_textures(o7_asset_root)
     terrain_bound_ids = (
-        O1_TERRAIN_BOUND_SURFACE_IDS | O5_TERRAIN_BOUND_SURFACE_IDS
+        O1_TERRAIN_BOUND_SURFACE_IDS
+        | O5_TERRAIN_BOUND_SURFACE_IDS
+        | O6_TERRAIN_BOUND_SURFACE_IDS
     ).intersection(entry.semantic_id for entry in sidecar.entries)
     runtime_entities: dict[str, RuntimeEntityProtocol] = {}
     viewer_position, viewer_lookat = _viewer_pose(candidate)
@@ -245,6 +272,12 @@ def load_m8_final_runtime_scene(
             frozenset(terrain_bound_ids),
             context_materialization=context_materialization,
         )
+        _bind_source_semantic_aliases(
+            sidecar.entries,
+            runtime_entities,
+            mapping,
+            frozenset(item.semantic_id for item in specification.objects),
+        )
         if _runtime_kind(robot) != "RigidEntity":
             raise RuntimeError("M8_FINAL_RUNTIME_ROBOT_NOT_RIGID")
         register_initial_robot_state(
@@ -281,6 +314,15 @@ def load_m8_final_runtime_scene(
         specification=specification,
         spawn_candidate=candidate,
         semantic_mapping=mapping,
+        runtime_entities=runtime_entities,
+        terrain=runtime_entities[specification.terrain.semantic_id],
+        terrain_heightmap_digest=canonical_model_digest(specification.terrain),
+        initial_state_digest=canonical_model_digest(candidate.initial_state),
+        runtime_mapping_revision=M8_FINAL_RUNTIME_REVISION,
+        runtime_mapping_digest=canonical_json_sha256(mapping),
+        mapped_semantic_ids=tuple(sorted(runtime_entities)),
+        sidecar_inventory_digest=sidecar.inventory_digest,
+        stage_inventory_digest=sidecar.stage_inventory_digest,
         rigid_semantic_count=rigid_count,
         kinematic_semantic_count=kinematic_count,
         rigid_entity_count=rigid_entity_count,
@@ -289,6 +331,28 @@ def load_m8_final_runtime_scene(
         visual_context_kinematic_semantic_count=visual_context_kinematic_count,
         benchmark_camera=benchmark_camera,
     )
+
+
+def _bind_source_semantic_aliases(
+    entries: tuple[object, ...],
+    entities: dict[str, RuntimeEntityProtocol],
+    mapping: dict[str, str],
+    source_semantic_ids: frozenset[str],
+) -> None:
+    """Bind imported O8 runtime replacements to their neutral source identity."""
+    for entry in entries:
+        runtime_id = cast(str, getattr(entry, "semantic_id"))
+        if not runtime_id.startswith("asset."):
+            continue
+        source_id = runtime_id.removeprefix("asset.")
+        if source_id not in source_semantic_ids:
+            continue
+        runtime_entity = entities[runtime_id]
+        existing = entities.get(source_id)
+        if existing is not None and existing is not runtime_entity:
+            raise RuntimeError(f"M8_FINAL_RUNTIME_SOURCE_ALIAS_COLLISION:{source_id}")
+        entities[source_id] = runtime_entity
+        mapping[source_id] = mapping[runtime_id]
 
 
 def _default_spawn(specification: ResidentialSceneSpec) -> RobotSpawnCandidate:

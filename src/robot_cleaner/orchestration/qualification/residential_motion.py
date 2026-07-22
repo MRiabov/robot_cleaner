@@ -47,7 +47,7 @@ from robot_cleaner.simulation.environment.residential.dynamic_site import (
 )
 from robot_cleaner.simulation.genesis.runtime.adapter import GenesisEnvironment
 
-M8_ROUTE_EXECUTION_REVISION = "m8-o5-o6-route-execution-v1"
+M8_ROUTE_EXECUTION_REVISION = "m8-o5-o6-route-execution-v2"
 _ROUTE_BOUNDARY_BUFFER_M = 0.01
 _START_POSITION_TOLERANCE_M = 0.10
 _APPROACH_MATCH_TOLERANCE_M = 1.0e-6
@@ -56,6 +56,8 @@ _RESET_ANGULAR_SPEED_LIMIT_RAD_S = 0.05
 _RESET_SETTLE_INCREMENT_STEPS = 100
 _RESET_SETTLE_LIMIT_STEPS = 500
 _ROUTE_CONTROL_STEPS = 50
+_ROUTE_MINIMUM_TRACKING_SPEED_MPS = 0.08
+_ROUTE_TURN_CYCLE_ALLOWANCE = 60
 _WHEEL_CONTACT_IDS = tuple(
     sorted(
         sensor.value
@@ -196,6 +198,7 @@ def _execute_route(
         environment=environment,
         site_offset=Point2D(x_m=0.0, y_m=0.0),
         control_steps=_ROUTE_CONTROL_STEPS,
+        maximum_cycles=_maximum_route_control_cycles(environment, executed_route),
         automatic_segment_reverse=True,
         curved_path_tracking=True,
         reverse_motion=executed_route.mode
@@ -273,6 +276,27 @@ def _execute_route(
         dynamic_evidence,
         final,
     )
+
+
+def _maximum_route_control_cycles(
+    environment: GenesisEnvironment,
+    route: ResidentialAccessRoute,
+) -> int:
+    """Bound tracking by authorized distance rather than a hidden 6 m horizon."""
+    longest_segment_m = max(
+        (
+            hypot(end.x_m - start.x_m, end.y_m - start.y_m)
+            for start, end in zip(route.points, route.points[1:])
+        ),
+        default=0.0,
+    )
+    minimum_progress_per_cycle_m = (
+        _ROUTE_MINIMUM_TRACKING_SPEED_MPS
+        * _ROUTE_CONTROL_STEPS
+        * environment.time_step_s
+    )
+    translation_cycles = ceil(longest_segment_m / minimum_progress_per_cycle_m)
+    return max(60, translation_cycles + _ROUTE_TURN_CYCLE_ALLOWANCE)
 
 
 def _apply_dynamic_change(

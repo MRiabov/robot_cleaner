@@ -212,6 +212,7 @@ def compile_residential_access_plan(
     object_bounds: tuple[tuple[SceneObject, Bounds3D], ...] | None = None,
     require_executable_front_route: bool = False,
     require_heightfield_support: bool = False,
+    required_spawn_candidate: RobotSpawnCandidate | None = None,
 ) -> ResidentialAccessPlan:
     by_id = {item.semantic_id: item for item in objects}
     path = _box(by_id, "terrain.entrance-path")
@@ -222,6 +223,12 @@ def compile_residential_access_plan(
             if item.interaction_role is not InteractionRole.KINEMATIC_VISUAL
         )
     candidate_id = "spawn.front.default"
+    if required_spawn_candidate is not None and (
+        required_spawn_candidate.candidate_id != candidate_id
+        or required_spawn_candidate.scene_seed != scene_seed
+        or required_spawn_candidate.sampler_revision != SPAWN_SAMPLER_REVISION
+    ):
+        raise ValueError("O5_REQUIRED_FRONTAGE_SPAWN_IDENTITY_MISMATCH")
     front_limit_y_m = (
         max(
             path.world_bounds.maximum.y_m,
@@ -232,6 +239,21 @@ def compile_residential_access_plan(
     obstacle_regions = project_route_obstacles(
         object_bounds, maximum_y_m=front_limit_y_m
     )
+    required_position = (
+        Point2D(
+            x_m=required_spawn_candidate.initial_state.position_site_m.x_m,
+            y_m=required_spawn_candidate.initial_state.position_site_m.y_m,
+        )
+        if required_spawn_candidate is not None
+        else None
+    )
+    required_yaw_rad = None
+    if required_spawn_candidate is not None:
+        x, y, z, w = required_spawn_candidate.initial_state.quaternion_xyzw
+        required_yaw_rad = atan2(
+            2.0 * (w * z + x * y),
+            1.0 - 2.0 * (y * y + z * z),
+        )
     selection = sample_frontage_spawn(
         by_id,
         path,
@@ -254,6 +276,8 @@ def compile_residential_access_plan(
         ),
         require_executable_front_route=require_executable_front_route,
         require_heightfield_support=require_heightfield_support,
+        required_position=required_position,
+        required_yaw_rad=required_yaw_rad,
     )
     spawn_xy = selection.position
     state = selection.initial_state

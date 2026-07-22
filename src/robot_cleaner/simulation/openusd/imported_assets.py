@@ -33,7 +33,7 @@ from robot_cleaner.simulation.openusd.stage import (
 )
 from robot_cleaner.simulation.openusd.vegetation import export_o7_vegetation_stage
 
-O8_ASSET_CATALOG_REVISION = "m8-o8-imported-assets-v4"
+O8_ASSET_CATALOG_REVISION = "m8-o8-imported-assets-v5"
 O8_DYNAMIC_SPAWN_CLEARANCE_MINIMUM_M = 0.005
 O8_DYNAMIC_SPAWN_CLEARANCE_HEIGHT_RATIO = 0.01
 O8_ASSET_MANIFESTS = {
@@ -219,6 +219,7 @@ def _add_asset_instance(
             box.center_y_m,
             box.center_z_m - box.size_z_m / 2.0 - prepared.bounds_min_m[2],
         ),
+        rotate_xyz_deg=(box.roll_deg, box.pitch_deg, box.yaw_deg),
         source_semantic_id=item.semantic_id,
     )
 
@@ -232,6 +233,7 @@ def _add_catalog_reference(
     *,
     translate: tuple[float, float, float],
     source_semantic_id: str,
+    rotate_xyz_deg: tuple[float, float, float] = (0.0, 0.0, 0.0),
 ) -> UsdSidecarEntry:
     prepared = asset.prepared
     asset_height_m = prepared.bounds_max_m[2] - prepared.bounds_min_m[2]
@@ -249,6 +251,8 @@ def _add_catalog_reference(
     instance.AddTranslateOp().Set(
         (translate[0], translate[1], translate[2] + dynamic_spawn_clearance_m)
     )
+    if any(abs(value) > 1.0e-9 for value in rotate_xyz_deg):
+        instance.AddRotateXYZOp().Set(rotate_xyz_deg)
     prim = instance.GetPrim()
     prim.SetCustomDataByKey("m8:runtime_glb_sha256", prepared.runtime_glb_sha256)
     prim.SetCustomDataByKey("m8:asset_id", prepared.asset_id)

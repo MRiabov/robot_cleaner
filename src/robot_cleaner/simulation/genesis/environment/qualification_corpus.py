@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from hashlib import sha256
-from json import loads
+from json import dumps, loads
 from math import hypot
 from pathlib import Path
 from resource import RUSAGE_SELF, getrusage
 from time import perf_counter
-from typing import Callable, Protocol, cast
+from typing import Callable, Protocol
 
 from robot_cleaner.evaluation.data.synthesis_corpus import scene_manifest_digest
 from robot_cleaner.evaluation.evidence.environment_qualification import (
@@ -32,9 +32,9 @@ from robot_cleaner.simulation.environment.residential.textures import (
 )
 from robot_cleaner.simulation.evaluation.corpus_analysis import audit_task_oracle
 from robot_cleaner.simulation.evaluation.corpus_execution import M8StageFailure
-from robot_cleaner.simulation.genesis.environment.loading import (
-    bind_loaded_residential_runtime,
-    load_registered_residential_bundle,
+from robot_cleaner.simulation.genesis.environment.final_runtime import (
+    M8FinalRuntimeScene,
+    load_m8_final_runtime_scene,
 )
 from robot_cleaner.simulation.genesis.environment.review.final_scene import (
     M8_FINAL_RENDER_REVISION,
@@ -43,21 +43,13 @@ from robot_cleaner.simulation.genesis.environment.review.final_scene import (
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
     materialize_o1_runtime_specification,
 )
-from robot_cleaner.simulation.genesis.environment.terrain.residential import (
-    O1_TERRAIN_ADAPTER_REVISION,
-)
 from robot_cleaner.simulation.genesis.runtime.adapter import GenesisEnvironment
 from robot_cleaner.simulation.genesis.runtime.lifecycle import release_genesis_runtime
 from robot_cleaner.simulation.openusd.backyard_access import (
     O6_TERRAIN_BOUND_SURFACE_IDS,
 )
 from robot_cleaner.simulation.openusd.ordinary_asset_catalog import O8CatalogProfile
-from robot_cleaner.simulation.openusd.residential_source import (
-    write_development_residential_source,
-)
 
-_BACKEND_REVISION = "genesis-1.2.2-cpu"
-_SENSOR_RIG_REVISION = "m9-sensor-rig-development-v1"
 _OVERVIEW_VIEW_IDS = ("lot-entry",)
 _OVERVIEW_RESOLUTION = (320, 240)
 
@@ -101,12 +93,18 @@ def execute_m8_genesis_scene(
 ) -> M8SceneExecutionResult:
     """Materialize, render, rigid-reset, and step one immutable scene."""
     source_digest = scene_manifest_digest(source_scene)
-    materialized = materialize_o1_runtime_specification(
-        source_scene.seed,
-        source_scene.profile_id,
-        source_scene.terrain_profile.frontage_grade_deg,
-        require_heightfield_support=True,
-    )
+    try:
+        materialized = materialize_o1_runtime_specification(
+            source_scene.seed,
+            source_scene.profile_id,
+            source_scene.terrain_profile.frontage_grade_deg,
+            require_heightfield_support=True,
+        )
+    except Exception as error:
+        raise M8StageFailure(
+            M8ExecutionStage.IDENTITY,
+            f"M8_MATERIALIZED_SOURCE_REJECTED:{type(error).__name__}:{error}",
+        ) from error
     if (
         materialized.seed != source_scene.seed
         or materialized.profile_id != source_scene.profile_id
@@ -171,36 +169,43 @@ def execute_m8_genesis_scene(
         acceptance_status=payload["acceptance_status"],
     )
     source_dir = output_dir / "runtime-source"
-    try:
-        registration = write_development_residential_source(
-            materialized,
-            source_dir,
-            renderer_revision=M8_FINAL_RENDER_REVISION,
-            terrain_revision=O1_TERRAIN_ADAPTER_REVISION,
-            backend_revision=_BACKEND_REVISION,
-            sensor_rig_revision=_SENSOR_RIG_REVISION,
-        )
-    except Exception as error:
-        raise M8StageFailure(
-            M8ExecutionStage.OPENUSD, f"{type(error).__name__}:{error}"
-        ) from error
     loaded = None
     environment = None
     build_started = perf_counter()
     try:
         try:
-            loaded = load_registered_residential_bundle(
-                registration, materialized.access_plan.default_spawn_candidate_id
+            loaded = load_m8_final_runtime_scene(
+                materialized.seed,
+                materialized.profile_id,
+                materialized.terrain_profile.frontage_grade_deg,
+                source_dir,
+                texture_catalog=assets.texture_catalog,
+                o7_asset_root=assets.vegetation_asset_root,
+                o8_asset_root=assets.ordinary_asset_root,
+                o8_catalog_profile=assets.ordinary_asset_profile,
+                show_viewer=False,
+                specification=materialized,
             )
         except Exception as error:
             raise M8StageFailure(
                 M8ExecutionStage.GENESIS_BUILD, f"{type(error).__name__}:{error}"
             ) from error
         build_elapsed_s = perf_counter() - build_started
-        environment = bind_loaded_residential_runtime(loaded)
+        environment = loaded.environment
+        if (
+            loaded.sidecar_inventory_digest != render.sidecar_inventory_digest
+            or loaded.stage_inventory_digest != render.stage_inventory_digest
+        ):
+            raise M8StageFailure(
+                M8ExecutionStage.IDENTITY,
+                "M8_RENDER_RUNTIME_INVENTORY_MISMATCH",
+            )
+        registration = _write_final_runtime_registration(
+            source_dir, materialized_digest, loaded, assets.ordinary_asset_profile
+        )
         reset_started = perf_counter()
         try:
-            reset = environment.reset(loaded.seed)
+            reset = environment.reset(materialized.seed)
         except Exception as error:
             raise M8StageFailure(
                 M8ExecutionStage.RESET, f"{type(error).__name__}:{error}"
@@ -247,13 +252,11 @@ def execute_m8_genesis_scene(
                 terrain_heightmap_digest=loaded.terrain_heightmap_digest,
                 native_terrain_entity_count=int(terrain_mapping_is_exact),
                 duplicate_ground_support_count=duplicate_ground_support_count,
-                default_spawn_candidate_id=loaded.spawn_candidate_id,
+                default_spawn_candidate_id=loaded.spawn_candidate.candidate_id,
                 initial_state_digest=loaded.initial_state_digest,
                 runtime_mapping_revision=loaded.runtime_mapping_revision,
                 runtime_mapping_digest=loaded.runtime_mapping_digest,
-                mapped_semantic_ids=tuple(
-                    sorted(item.semantic_id for item in loaded.bindings)
-                ),
+                mapped_semantic_ids=loaded.mapped_semantic_ids,
                 reset_observation_digest=canonical_digest(reset),
                 stepped_observation_digest=canonical_digest(stepped),
                 reset_planar_speed_mps=hypot(*reset.chassis_velocity[:2]),
@@ -274,7 +277,7 @@ def execute_m8_genesis_scene(
             step_s=step_elapsed_s,
             render_s=render_elapsed_s,
             peak_rss_kib=getrusage(RUSAGE_SELF).ru_maxrss,
-            mapped_entity_count=len(loaded.bindings),
+            mapped_entity_count=len(loaded.mapped_semantic_ids),
             triangle_count=_triangle_count(materialized),
             texture_bytes=assets.texture_bytes,
         )
@@ -312,9 +315,33 @@ def execute_m8_genesis_scene(
     finally:
         if environment is not None:
             environment.close()
-        elif loaded is not None:
-            cast(object, loaded.scene).destroy()
         release_genesis_runtime()
+
+
+def _write_final_runtime_registration(
+    source_dir: Path,
+    materialized_scene_digest: str,
+    loaded: M8FinalRuntimeScene,
+    o8_catalog_profile: O8CatalogProfile,
+) -> Path:
+    """Persist the exact integrated runtime identity used by qualification."""
+    registration = source_dir / "m8-final-runtime-registration.json"
+    payload = {
+        "registration_revision": loaded.runtime_mapping_revision,
+        "materialized_scene_digest": materialized_scene_digest,
+        "terrain_heightmap_digest": loaded.terrain_heightmap_digest,
+        "initial_state_digest": loaded.initial_state_digest,
+        "runtime_mapping_digest": loaded.runtime_mapping_digest,
+        "mapped_semantic_ids": loaded.mapped_semantic_ids,
+        "sidecar_inventory_digest": loaded.sidecar_inventory_digest,
+        "stage_inventory_digest": loaded.stage_inventory_digest,
+        "o8_catalog_profile": o8_catalog_profile.value,
+    }
+    source_dir.mkdir(parents=True, exist_ok=True)
+    registration.write_text(
+        dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    return registration
 
 
 def prepared_asset_bytes(*roots: Path) -> int:

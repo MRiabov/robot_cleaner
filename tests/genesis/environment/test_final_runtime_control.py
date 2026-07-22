@@ -14,6 +14,7 @@ from robot_cleaner.contracts.control.state import WorkflowState
 from robot_cleaner.contracts.jobs.navigation import Point2D, WindowApproachPose
 from robot_cleaner.orchestration.qualification.residential_motion import (
     _apply_dynamic_change,
+    _maximum_route_control_cycles,
 )
 from robot_cleaner.orchestration.scenarios.site_navigation import (
     GenesisNavigationMotionExecutor,
@@ -23,11 +24,18 @@ from robot_cleaner.orchestration.scenarios.site_navigation import (
     _segment_reverse_required,
 )
 from robot_cleaner.scene.model.residential.environment import InteractionRole
-from robot_cleaner.simulation.genesis.environment import final_runtime
+from robot_cleaner.simulation.environment.residential.generation.site.generation import (
+    ResidentialSceneGenerator,
+)
+from robot_cleaner.simulation.genesis.environment import (
+    final_runtime,
+    qualification_corpus,
+)
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
     materialize_o1_runtime_specification,
 )
 from robot_cleaner.simulation.genesis.runtime.adapter import GenesisEnvironment
+from robot_cleaner.simulation.openusd.ordinary_asset_catalog import O8CatalogProfile
 from scripts.robot.control_final_scene import (
     _optional_grade,
     _require_stationary_reset,
@@ -215,6 +223,101 @@ def test_dynamic_change_waits_for_simulation_time_and_replans_measured_aabb() ->
     assert evidence.actual_response == "REPLAN"
 
 
+def test_route_control_horizon_scales_with_authorized_segment_length() -> None:
+    specification = materialize_o1_runtime_specification(
+        100041,
+        "dublin-raised-basement-terrace",
+        frontage_grade_deg=0.1,
+        require_heightfield_support=True,
+    )
+    route = next(
+        item
+        for item in specification.access_plan.routes
+        if item.route_id == "route.rear.access"
+    )
+    environment = cast(GenesisEnvironment, SimpleNamespace(time_step_s=0.01))
+
+    maximum_cycles = _maximum_route_control_cycles(environment, route)
+
+    assert maximum_cycles >= 350
+
+
+def test_heightfield_runtime_materialization_preserves_frozen_task_truth() -> None:
+    cases = ((100041, "dublin-raised-basement-terrace", 0.1),)
+    for seed, profile_id, grade_deg in cases:
+        source = ResidentialSceneGenerator().generate(
+            seed,
+            profile_id,
+            frontage_grade_deg=grade_deg,
+            require_heightfield_support=True,
+        )
+
+        materialized = materialize_o1_runtime_specification(
+            source.seed,
+            source.profile_id,
+            source.terrain_profile.frontage_grade_deg,
+            require_heightfield_support=True,
+        )
+
+        assert materialized.task_truth == source.task_truth
+        assert materialized.access_plan.routes == source.access_plan.routes
+        assert materialized.safe_completion_pose == source.safe_completion_pose
+        assert (
+            materialized.access_plan.spawn_candidates[
+                0
+            ].initial_state.position_site_m.x_m
+            == source.access_plan.spawn_candidates[0].initial_state.position_site_m.x_m
+        )
+        assert (
+            materialized.access_plan.spawn_candidates[
+                0
+            ].initial_state.position_site_m.y_m
+            == source.access_plan.spawn_candidates[0].initial_state.position_site_m.y_m
+        )
+
+
+def test_imported_runtime_asset_retains_neutral_source_identity() -> None:
+    entity = FakeEntity("RigidEntity")
+    entities = {"asset.front.clutter.bicycle": entity}
+    mapping = {"asset.front.clutter.bicycle": "/World/Bicycle"}
+
+    final_runtime._bind_source_semantic_aliases(
+        (_entry("asset.front.clutter.bicycle", InteractionRole.DYNAMIC_RIGID),),
+        cast(Any, entities),
+        mapping,
+        frozenset({"front.clutter.bicycle"}),
+    )
+
+    assert entities["front.clutter.bicycle"] is entity
+    assert mapping["front.clutter.bicycle"] == "/World/Bicycle"
+
+
+def test_qualification_registration_records_integrated_runtime_identity(
+    tmp_path: Path,
+) -> None:
+    loaded = SimpleNamespace(
+        runtime_mapping_revision="m8-final-o1-o9-runtime-v3",
+        terrain_heightmap_digest="a" * 64,
+        initial_state_digest="b" * 64,
+        runtime_mapping_digest="c" * 64,
+        mapped_semantic_ids=("front.clutter.bicycle", "terrain.site.heightfield"),
+        sidecar_inventory_digest="d" * 64,
+        stage_inventory_digest="f" * 64,
+    )
+
+    path = qualification_corpus._write_final_runtime_registration(
+        tmp_path,
+        "e" * 64,
+        cast(Any, loaded),
+        O8CatalogProfile.M8_REVIEW,
+    )
+
+    payload = path.read_text(encoding="utf-8")
+    assert '"registration_revision": "m8-final-o1-o9-runtime-v3"' in payload
+    assert '"o8_catalog_profile": "M8_REVIEW"' in payload
+    assert '"front.clutter.bicycle"' in payload
+
+
 def test_final_scene_runtime_builds_viewer_before_one_scene_build(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -230,7 +333,11 @@ def test_final_scene_runtime_builds_viewer_before_one_scene_build(
         _entry(static_id, InteractionRole.STATIC_COLLIDABLE),
         _entry(visual_id, InteractionRole.KINEMATIC_VISUAL),
     )
-    sidecar = SimpleNamespace(entries=entries)
+    sidecar = SimpleNamespace(
+        entries=entries,
+        inventory_digest="a" * 64,
+        stage_inventory_digest="b" * 64,
+    )
     scene = FakeScene()
     captured: dict[str, Any] = {}
     terrain = FakeEntity("RigidEntity")

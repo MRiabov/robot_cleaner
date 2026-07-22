@@ -881,11 +881,25 @@ def materialize_o1_runtime_specification(
     blocked O1 terrain/review fixtures. Generic review specifications retain
     provisional generated traversable support and make no admission claim.
     """
-    specification = materialize_o1_visual_specification(
-        seed, profile_id, frontage_grade_deg
-    )
-    terrain = specification.terrain
-    objects = specification.objects
+    heightfield_only = require_executable_front_route or require_heightfield_support
+    if heightfield_only:
+        neutral = ResidentialSceneGenerator().generate(
+            seed,
+            profile_id,
+            frontage_grade_deg=frontage_grade_deg,
+            require_heightfield_support=True,
+        )
+        terrain = materialize_o1_terrain(neutral.terrain_profile, neutral.objects)
+        objects = _mount_o1_customer_objects_to_materialized_terrain(neutral, terrain)
+        specification = neutral.model_copy(
+            update={"terrain": terrain, "objects": objects}
+        )
+    else:
+        specification = materialize_o1_visual_specification(
+            seed, profile_id, frontage_grade_deg
+        )
+        terrain = specification.terrain
+        objects = specification.objects
     access_plan = compile_residential_access_plan(
         objects,
         specification.stay_region,
@@ -896,8 +910,9 @@ def materialize_o1_runtime_specification(
         frontage_grade_deg=specification.terrain_profile.frontage_grade_deg,
         terrain_height_at=terrain.height_at_m,
         require_executable_front_route=require_executable_front_route,
-        require_heightfield_support=(
-            require_executable_front_route or require_heightfield_support
+        require_heightfield_support=heightfield_only,
+        required_spawn_candidate=(
+            specification.access_plan.spawn_candidates[0] if heightfield_only else None
         ),
     )
     safe_completion_pose = next(
