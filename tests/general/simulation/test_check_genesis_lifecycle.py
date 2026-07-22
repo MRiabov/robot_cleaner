@@ -30,6 +30,11 @@ def own(module, scene):
 """,
     )
     _write(root, "tests/general/test_neutral.py", "def test_neutral(): pass\n")
+    _write(
+        root,
+        "tests/environment_generation/test_scene.py",
+        "def test_scene(): pass\n",
+    )
 
 
 def test_single_owned_lifecycle_and_neutral_general_test_pass(tmp_path: Path) -> None:
@@ -91,3 +96,32 @@ third = __import__("genesis")
     violations = lifecycle_violations(tmp_path)
 
     assert sum("Genesis import forbidden" in item for item in violations) == 3
+
+
+def test_environment_generation_rejects_genesis_imports(tmp_path: Path) -> None:
+    _valid_repository(tmp_path)
+    _write(
+        tmp_path,
+        "tests/environment_generation/test_leak.py",
+        "from robot_cleaner.simulation.genesis import GenesisEnvironment\n",
+    )
+
+    violations = lifecycle_violations(tmp_path)
+
+    assert any("Genesis import forbidden" in item for item in violations)
+
+
+def test_general_tests_reject_complete_residential_generator(tmp_path: Path) -> None:
+    _valid_repository(tmp_path)
+    _write(
+        tmp_path,
+        "tests/general/test_generator_leak.py",
+        "from robot_cleaner.simulation.environment.residential.generation.site "
+        "import ResidentialSceneGenerator\n",
+    )
+
+    violations = lifecycle_violations(tmp_path)
+
+    assert any(
+        "ResidentialSceneGenerator import forbidden" in item for item in violations
+    )

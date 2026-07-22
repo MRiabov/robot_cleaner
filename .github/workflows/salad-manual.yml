@@ -1,154 +1,93 @@
-name: Salad manual developer compute
-
+name: Shared Salad development job
+run-name: Development ${{ inputs.request_id }}
 on:
   workflow_dispatch:
     inputs:
-      workload:
-        description: Manual Salad workload to coordinate
-        required: true
-        default: command
-        type: choice
-        options:
-          - command
-          - dqa-render-acceptance
-      command:
-        description: Allowlisted command to run on the explicit Salad session
-        required: true
-        default: just check
-        type: string
-      stop_after:
-        description: Scale the Salad group to zero after this manual command
-        required: true
-        default: false
-        type: boolean
-      replicas:
-        description: Explicit worker count for this command
-        required: true
-        default: "1"
-        type: choice
-        options:
-          - "1"
-          - "4"
-permissions:
-  contents: read
-
+      request_id: {description: Opaque dispatcher correlation ID, required: true, type: string}
+      command: {description: Allowlisted argv string, required: true, type: string}
+      source_revision: {description: Fetchable base commit, required: true, type: string}
+      overlay_key: {description: Optional immutable R2 overlay key, required: false, type: string}
+      overlay_url: {description: Temporary signed overlay URL, required: false, type: string}
+      overlay_sha256: {description: Optional overlay digest, required: false, type: string}
+      artifact_path: {description: Optional relative artifact path, required: false, type: string}
+      artifact_key: {description: Optional immutable R2 result key, required: false, type: string}
+      artifact_url: {description: Temporary signed result URL, required: false, type: string}
+permissions: {contents: read, actions: read}
+env:
+  PYTHONPATH: ${{ github.workspace }}/src:${{ github.workspace }}
 jobs:
-  manual:
+  route:
     runs-on: [self-hosted, Linux, X64, robot-ci-control]
     environment: salad
-    timeout-minutes: 90
-    env:
-      UV_NO_SYNC: "1"
-      PYTHONPATH: src:.
-      RENDER_DISPATCH_REMOTE_SLOTS: "4"
-      SALAD_ORGANIZATION: ${{ vars.SALAD_ORGANIZATION }}
-      SALAD_PROJECT: ${{ vars.SALAD_PROJECT }}
-      SALAD_WORKER_IMAGE: ${{ vars.SALAD_WORKER_IMAGE }}
-      SALAD_REGISTRY_USERNAME: ${{ vars.SALAD_REGISTRY_USERNAME }}
-      SALAD_REPLICAS: ${{ inputs.workload == 'dqa-render-acceptance' && '4' || inputs.replicas }}
-      SALAD_CREDENTIAL_PATH: /tmp/robot-cleaner-salad-${{ github.run_id }}-api-key
-      SALAD_REGISTRY_CREDENTIAL_PATH: /tmp/robot-cleaner-salad-${{ github.run_id }}-ghcr-token
-      SALAD_SOURCE_CREDENTIAL_PATH: /tmp/robot-cleaner-salad-${{ github.run_id }}-source-token
-      SALAD_STATE_PATH: /tmp/robot-cleaner-salad-${{ github.run_id }}-state.json
-      CLOUDFLARE_S3_API_ENDPOINT: ${{ secrets.CLOUDFLARE_S3_API_ENDPOINT }}
-      CLOUDFLARE_R2_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID }}
-      CLOUDFLARE_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_SECRET_ACCESS_KEY }}
+    timeout-minutes: 5
+    outputs:
+      label: ${{ steps.route.outputs.label }}
+    env: {UV_NO_SYNC: "1", PYTHONPATH: "src:.", SALAD_POOL_ORGANIZATION: "${{ vars.SALAD_ORGANIZATION }}", SALAD_POOL_PROJECT: "${{ vars.SALAD_PROJECT }}", SALAD_POOL_SALAD_CREDENTIAL_PATH: "/tmp/salad-pool-${{ github.run_id }}-api", SALAD_POOL_GITHUB_CREDENTIAL_PATH: "/tmp/salad-pool-${{ github.run_id }}-admin", SALAD_POOL_STATE_PATH: /home/github-runner/.local/state/robot-ci/salad-pool.sqlite3}
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-
       - uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
-        with:
-          version: "0.11.29"
-          enable-cache: true
-
-      - name: Materialize runner-only credentials
-        env:
+        with: {version: "0.11.29"}
+      - run: uv sync --locked --only-group developer-compute --no-install-project
+      - env:
           SALAD_API_KEY: ${{ secrets.SALAD_API_KEY }}
-          SALAD_GHCR_READ_TOKEN: ${{ secrets.SALAD_GHCR_READ_TOKEN }}
-          SALAD_GITHUB_SOURCE_TOKEN: ${{ secrets.SALAD_GITHUB_SOURCE_TOKEN }}
+          GITHUB_ADMIN: ${{ secrets.SALAD_GITHUB_RUNNER_ADMIN_TOKEN }}
         run: |
           umask 077
-          printf '%s' "$SALAD_API_KEY" > "$SALAD_CREDENTIAL_PATH"
-          printf '%s' "$SALAD_GHCR_READ_TOKEN" > "$SALAD_REGISTRY_CREDENTIAL_PATH"
-          printf '%s' "$SALAD_GITHUB_SOURCE_TOKEN" > "$SALAD_SOURCE_CREDENTIAL_PATH"
-
-      - name: Install lightweight queue coordinator
-        run: uv sync --locked --only-group developer-compute --no-install-project
-
-      - name: Restore monthly accounting ledger
-        run: uv run --no-sync python -m scripts.development.compute.salad_state pull
-
-      - name: Replace authenticated Salad workers
-        run: >-
-          uv run --no-sync python -m scripts.development.compute.salad_session
-          rollout-image --force
-
-      - name: Submit native queue job
-        if: ${{ inputs.workload == 'command' }}
-        env:
-          MANUAL_COMMAND: ${{ inputs.command }}
-        run: >-
-          uv run --no-sync python -m scripts.development.development_dispatch
-          --arguments "$MANUAL_COMMAND" --remote --local-slots 1 --provider salad
-
-      - name: Dispatch four whole-seed render shards
-        if: ${{ inputs.workload == 'dqa-render-acceptance' }}
+          printf '%s' "$SALAD_API_KEY" > "$SALAD_POOL_SALAD_CREDENTIAL_PATH"
+          printf '%s' "$GITHUB_ADMIN" > "$SALAD_POOL_GITHUB_CREDENTIAL_PATH"
+          test -s "$SALAD_POOL_SALAD_CREDENTIAL_PATH" || { echo SALAD_POOL_API_KEY_MISSING >&2; exit 1; }
+          test -s "$SALAD_POOL_GITHUB_CREDENTIAL_PATH" || { echo SALAD_POOL_GITHUB_ADMIN_MISSING >&2; exit 1; }
+      - id: route
         run: |
-          pids=()
-          for shard in 0 1 2 3; do
-            output_root="artifacts/dqa/salad-acceptance/shard-$shard"
-            arguments="0 10 10 $shard 4 $output_root 1280 720"
-            uv tool run --from rust-just==1.56.0 just \
-              render-dispatch render-dqa-source-batch \
-              "$output_root" "$arguments" remote 1 salad &
-            pids+=("$!")
-          done
-          result=0
-          for pid in "${pids[@]}"; do
-            wait "$pid" || result=1
-          done
-          exit "$result"
-
-      - name: Validate restored render batch
-        if: ${{ inputs.workload == 'dqa-render-acceptance' }}
-        run: >-
-          uv run --locked python scripts/qualification/validate_dqa_render_acceptance.py
-          --root artifacts/dqa/salad-acceptance
-          --output artifacts/dqa/salad-acceptance/acceptance-summary.json
-
-      - name: Publish acceptance manifests
-        if: ${{ always() && inputs.workload == 'dqa-render-acceptance' }}
+          response=$(uv run --no-sync python -m scripts.development.compute.salad_pool route)
+          echo "label=$(jq -r .label <<<"$response")" >> "$GITHUB_OUTPUT"
+      - if: always()
+        run: rm -f /tmp/salad-pool-${{ github.run_id }}-*
+  execute:
+    needs: route
+    runs-on: ${{ fromJSON(format('["self-hosted","Linux","X64","{0}"]', needs.route.outputs.label)) }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with: {ref: "${{ inputs.source_revision }}", fetch-depth: 0}
+      - name: Restore optional dirty delta
+        if: inputs.overlay_key != ''
+        env:
+          URL: ${{ inputs.overlay_url }}
+          SHA256: ${{ inputs.overlay_sha256 }}
+        run: |
+          echo "::add-mask::$URL"
+          curl -fsS "$URL" -o "$RUNNER_TEMP/source-overlay.tar.gz"
+          echo "$SHA256  $RUNNER_TEMP/source-overlay.tar.gz" | sha256sum -c -
+      - name: Execute allowlisted command
+        env:
+          COMMAND: ${{ inputs.command }}
+          OVERLAY: ${{ inputs.overlay_key != '' && format('{0}/source-overlay.tar.gz', runner.temp) || '' }}
+          ARTIFACT_PATH: ${{ inputs.artifact_path }}
+        run: |
+          args=(--command "$COMMAND")
+          [[ -z "$OVERLAY" ]] || args+=(--overlay "$OVERLAY")
+          [[ -z "$ARTIFACT_PATH" ]] || args+=(--artifact-path "$ARTIFACT_PATH")
+          python -m scripts.development.compute.github_job "${args[@]}"
+      - name: Publish requested large artifact to R2
+        if: always() && inputs.artifact_path != ''
+        env:
+          URL: ${{ inputs.artifact_url }}
+          ARTIFACT_PATH: ${{ inputs.artifact_path }}
+        run: |
+          tar -czf "$RUNNER_TEMP/result.tar.gz" -- "$ARTIFACT_PATH"
+          echo "::add-mask::$URL"
+          curl -fsS -X PUT -H 'Content-Type: application/octet-stream' \
+            --upload-file "$RUNNER_TEMP/result.tar.gz" "$URL"
+          mkdir -p artifacts/ci
+          sha=$(sha256sum "$RUNNER_TEMP/result.tar.gz" | cut -d' ' -f1)
+          size=$(stat -c %s "$RUNNER_TEMP/result.tar.gz")
+          jq -nc --arg key '${{ inputs.artifact_key }}' --arg sha256 "$sha" --argjson size "$size" \
+            '{object_key:$key,sha256:$sha256,size_bytes:$size}' > artifacts/ci/remote-artifact.json
+      - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: salad-dqa-render-acceptance-${{ github.run_id }}
-          path: |
-            artifacts/dqa/salad-acceptance/acceptance-summary.json
-            artifacts/dqa/salad-acceptance/**/dqa-render-batch-shard-*.json
-          if-no-files-found: warn
-
-      - name: Record observed session state
-        if: always()
-        run: >-
-          uv run --no-sync python -m scripts.development.compute.salad_session status
-          >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Optional explicit stop
-        if: ${{ always() && inputs.workload == 'command' && inputs.stop_after }}
-        run: >-
-          uv run --no-sync python -m scripts.development.compute.salad_session stop
-
-      - name: Stop workers after terminal render jobs
-        if: ${{ always() && inputs.workload == 'dqa-render-acceptance' }}
-        run: uv run --no-sync python -m scripts.development.compute.salad_session stop
-
-      - name: Persist monthly accounting ledger after an explicit stop
-        if: >-
-          ${{ always() && (inputs.workload == 'dqa-render-acceptance' ||
-          inputs.stop_after) }}
-        run: uv run --no-sync python -m scripts.development.compute.salad_state push
-
-      - name: Remove credential files
-        if: always()
-        run: >-
-          rm -f "$SALAD_CREDENTIAL_PATH" "$SALAD_REGISTRY_CREDENTIAL_PATH"
-          "$SALAD_SOURCE_CREDENTIAL_PATH"
+        with: {name: "development-${{ github.run_id }}", path: artifacts/ci, if-no-files-found: ignore}
+  scale:
+    needs: route
+    uses: ./.github/workflows/salad-reconcile.yml
+    secrets: inherit

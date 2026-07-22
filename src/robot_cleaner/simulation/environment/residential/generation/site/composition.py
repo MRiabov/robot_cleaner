@@ -26,6 +26,7 @@ from robot_cleaner.scene.model.residential.anchors import (
 from robot_cleaner.scene.model.residential.environment import (
     AdjacencyExpectation,
     ClearanceExpectation,
+    HeightFieldTerrain,
     SceneCompositionEvidence,
     SceneObject,
     SupportExpectation,
@@ -154,7 +155,10 @@ def _children_by_parent(
 
 
 def _composition_evidence(
-    objects: tuple[SceneObject, ...], translation: Point2D, gate_position: Point2D
+    objects: tuple[SceneObject, ...],
+    translation: Point2D,
+    gate_position: Point2D,
+    terrain: HeightFieldTerrain,
 ) -> SceneCompositionEvidence:
     """Declare compiled completeness and intentional world-space interface evidence."""
 
@@ -167,6 +171,12 @@ def _composition_evidence(
 
     def vector(x_m: float, y_m: float, z_m: float) -> Vec3:
         return Vec3(x_m=x_m, y_m=y_m, z_m=z_m)
+
+    def support_point(x_m: float, y_m: float) -> Vec3:
+        position = point(x_m, y_m, 0.0)
+        return position.model_copy(
+            update={"z_m": terrain.height_at_m(position.x_m, position.y_m)}
+        )
 
     up, outward, inward = (
         vector(0.0, 0.0, 1.0),
@@ -290,7 +300,7 @@ def _composition_evidence(
                 SupportExpectation(
                     object_id="terrain.driveway",
                     support_geometry_id="terrain.site.heightfield",
-                    contact_point=point(3.0, 3.75, 0.0),
+                    contact_point=support_point(3.0, 3.75),
                 ),
             )
             if has_driveway
@@ -299,7 +309,7 @@ def _composition_evidence(
         SupportExpectation(
             object_id="terrain.entrance-path",
             support_geometry_id="terrain.site.heightfield",
-            contact_point=point(5.45, 7.3, 0.0),
+            contact_point=support_point(5.45, 7.3),
         ),
     )
     return SceneCompositionEvidence(

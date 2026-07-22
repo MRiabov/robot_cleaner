@@ -142,7 +142,8 @@ Once configured, the `Justfile` should expose at least:
 - `just format`: apply repository formatting.
 - `just lint`: run formatting checks and linting.
 - `just test`: run the deterministic test suite.
-- `just test-general`: run tests that do not initialize Genesis.
+- `just test-general`: run fast tests that do not construct a complete residential scene or initialize Genesis.
+- `just test-environment-generation`: construct and validate complete simulator-neutral residential scenes on four workers.
 - `just test-genesis`: run the sequential headless Genesis integration group.
 - `just test-rendering`: run the sequential headless camera/rendering group.
 - `just check`: run the sub-second formatting and lint checks.
@@ -151,6 +152,7 @@ Once configured, the `Justfile` should expose at least:
 - `just ci-general-affected`: run dependency-affected and previously failing general tests.
 - `just ci-general-full`: run every general test and refresh testmon data.
 - `just ci-general`: run the complete legacy general quality and test tier.
+- `just ci-environment-generation`: run the complete environment-generation tier without testmon.
 - `just ci-genesis`: run the conditionally triggered Genesis tier.
 - `just ci-genesis-affected`: run dependency-affected and previously failing Genesis tests.
 - `just ci-genesis-full`: run every Genesis test and refresh testmon data.

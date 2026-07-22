@@ -276,13 +276,13 @@ def test_development_dispatch_routes_only_explicit_salad_provider(
         lambda root: ("a" * 40, False, "b" * 64),
     )
 
-    def fake_submit(**values: object) -> tuple[RemoteJobRequest, str, SaladJobResult]:
+    def fake_submit(**values: object) -> int:
         calls.append(tuple(values["command"]))  # type: ignore[arg-type]
-        return object(), "salad-queue-job", object()  # type: ignore[return-value]
+        return 123
 
-    import scripts.development.compute.salad_dispatch as salad_dispatch
+    import scripts.development.compute.github_dispatch as github_dispatch
 
-    monkeypatch.setattr(salad_dispatch, "submit_salad_job", fake_submit)
+    monkeypatch.setattr(github_dispatch, "dispatch", fake_submit)
     settings = ValidationDispatchSettings(
         mode=DispatchMode.REMOTE,
         provider=RemoteProvider.SALAD,
@@ -293,5 +293,5 @@ def test_development_dispatch_routes_only_explicit_salad_provider(
     record = dispatch_validation(tmp_path, ("just", "check"), settings)
 
     assert record.remote_provider is RemoteProvider.SALAD
-    assert record.remote_job_id == "salad-queue-job"
+    assert record.remote_job_id == "123"
     assert calls == [("just", "check")]

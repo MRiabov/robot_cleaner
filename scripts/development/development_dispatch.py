@@ -506,20 +506,18 @@ def run_remote_validation(
     settings: ValidationDispatchSettings,
     record: ValidationDispatchRecord,
 ) -> None:
-    """Execute through Salad's private native queue."""
-    from scripts.development.compute.salad_dispatch import submit_salad_job
+    """Execute through GitHub's shared Salad self-hosted runner queue."""
+    from scripts.development.compute.github_dispatch import dispatch
 
-    _, job_id, result = submit_salad_job(
+    job_id = dispatch(
         root=root,
+        request_id=record.run_id,
         command=command,
         source_revision=record.source_revision,
         source_dirty=record.source_dirty,
         source_digest=record.source_digest,
-        source_ref=record.source_ref,
     )
-    record.remote_job_id = job_id
-    if isinstance(result, SaladJobResult):
-        record.salad_result = result
+    record.remote_job_id = str(job_id)
 
 
 def dispatch_validation(

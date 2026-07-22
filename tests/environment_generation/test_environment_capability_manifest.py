@@ -29,7 +29,7 @@ from robot_cleaner.simulation.environment.residential.generation.site import (
 def _manifest() -> CapabilityManifest:
     return CapabilityManifest.model_validate_json(
         (
-            Path(__file__).parents[3]
+            Path(__file__).parents[2]
             / "config"
             / "procedural-environments"
             / "m8-capability-manifest-v1.json"

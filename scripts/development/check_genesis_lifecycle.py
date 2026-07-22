@@ -10,6 +10,7 @@ from pathlib import Path
 LIFECYCLE_OWNER = Path("src/robot_cleaner/simulation/genesis/runtime/lifecycle.py")
 GENESIS_SOURCE = Path("src/robot_cleaner/simulation/genesis")
 GENERAL_TESTS = Path("tests/general")
+ENVIRONMENT_GENERATION_TESTS = Path("tests/environment_generation")
 GENESIS_TEST_ROOTS = (Path("tests/genesis"), Path("tests/rendering"))
 OWNED_CALLS = frozenset({"init", "Scene", "build"})
 FORBIDDEN_DYNAMIC_NAMES = OWNED_CALLS | {"destroy"}
@@ -57,7 +58,9 @@ def lifecycle_violations(repository_root: Path) -> list[str]:
                 f"{LIFECYCLE_OWNER}; found [{formatted}]"
             )
 
-    for relative_path in _python_files(repository_root, (GENERAL_TESTS,)):
+    for relative_path in _python_files(
+        repository_root, (GENERAL_TESTS, ENVIRONMENT_GENERATION_TESTS)
+    ):
         tree = _parse(repository_root, relative_path, violations)
         if tree is None:
             continue
@@ -69,11 +72,19 @@ def lifecycle_violations(repository_root: Path) -> list[str]:
                 import_modules=import_modules,
             ):
                 violations.append(
-                    f"{relative_path}:{node.lineno}: Genesis import forbidden in general tests"
+                    f"{relative_path}:{node.lineno}: Genesis import forbidden in "
+                    "simulator-neutral tests"
                 )
             if _is_genesis_marker(node):
                 violations.append(
                     f"{relative_path}:{node.lineno}: Genesis marker forbidden in general tests"
+                )
+            if relative_path.is_relative_to(
+                GENERAL_TESTS
+            ) and _imports_complete_generator(node):
+                violations.append(
+                    f"{relative_path}:{node.lineno}: ResidentialSceneGenerator import "
+                    "forbidden in general tests"
                 )
 
     return sorted(set(violations))
@@ -181,6 +192,17 @@ def _is_genesis_module(module: str) -> bool:
         or module.startswith("genesis.")
         or module == "robot_cleaner.simulation.genesis"
         or module.startswith("robot_cleaner.simulation.genesis.")
+    )
+
+
+def _imports_complete_generator(node: ast.AST) -> bool:
+    return (
+        isinstance(node, ast.ImportFrom)
+        and node.module is not None
+        and node.module.startswith(
+            "robot_cleaner.simulation.environment.residential.generation"
+        )
+        and any(alias.name == "ResidentialSceneGenerator" for alias in node.names)
     )
 
 

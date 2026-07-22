@@ -1105,6 +1105,7 @@ class ResidentialSceneGenerator:
                     x_m=front_gate_x_m,
                     y_m=lot_front_local_y_m + 0.12,
                 ),
+                terrain,
             ),
             generation_decisions=decisions,
             coverage_tags=profile.coverage_tags
