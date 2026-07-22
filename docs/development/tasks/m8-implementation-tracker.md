@@ -1019,14 +1019,26 @@ non-support collider overlap, and accepts the first bounded candidate whose
 front route is executable. There is no fixed slab, world-space spawn, or
 minimum-tilt ranking.
 
-Each wheel queries the exact materialized O1 heightfield beneath it. Separate
-generated lawn, path, step, structure and object colliders remain clearance
+Each wheel queries the exact materialized O1 heightfield beneath it. At-grade
+lawn, drive and path semantics resolve to that sole terrain rather than
+duplicate colliders; explicit steps, structures and objects remain clearance
 obstacles rather than hidden support assumptions. A support plane is fitted
 through the four represented M3 wheel centres and lifted only enough to prevent
 penetration; every recorded wheel gap must remain at or below the unchanged
 `0.01 m` threshold. Natural roll and pitch are retained and judged only by the
 existing stability gate. The complete source state now declares the M3 travel
 pose, including `mast.elevation=0.26 rad`, before qualification.
+
+Spawn-generation correction — 2026-07-22: runtime and review source generation
+now compiles the final native terrain and mounts terrain-owned scene geometry
+before it samples the default spawn. The resulting scene serializes one
+candidate qualified against the same heightfield it later loads; the
+materializer no longer creates a provisional candidate and silently replaces
+it after terrain compilation. Sampler revision `m8-o5-frontage-spawn-v3`,
+access revision `m8-o5-o6-access-v6`, and generator revision
+`p0-residential-grammar-v13` invalidate older source digests. Fixed regressions
+cover preregistered seeds `100020` and `100091`, which previously exhausted
+exact-heightfield spawn selection despite usable support.
 
 Revision v4 also replaces the former fixed diagonal with deterministic planar
 search over chassis-level obstacles. It stages before non-traversable entrance
