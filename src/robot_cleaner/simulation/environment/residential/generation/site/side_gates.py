@@ -5,6 +5,7 @@ from __future__ import annotations
 from random import Random
 
 from robot_cleaner.scene.model.residential.environment import (
+    BoxGeometry,
     InteractionRole,
     SceneObject,
     SceneObjectKind,
@@ -32,6 +33,7 @@ def backyard_accesses_are_gated(
 
 def build_side_gate_objects(
     passage: SceneObject,
+    house: BoxGeometry,
     topology: ResidentialSiteTopology,
     profile_id: str,
     seed: int,
@@ -44,13 +46,22 @@ def build_side_gate_objects(
     suffix = "" if index == 0 else ".secondary"
     gate_id = f"access.side-gate{suffix}"
     passage_bounds = passage.geometry.world_bounds
-    opening_min_x_m = max(passage_bounds.minimum.x_m, lot_left_local_x_m) + 0.15
-    opening_max_x_m = min(passage_bounds.maximum.x_m, lot_right_local_x_m) - 0.15
+    house_bounds = house.world_bounds
+    on_west = "west" in passage.tags
+    # The traversable path may be deliberately narrower than the physical
+    # house-to-boundary corridor.  The transverse gate assembly still has to
+    # close that complete physical span; deriving it from the path alone leaves
+    # an open strip on each side and makes an open leaf appear freestanding.
+    opening_min_x_m = (
+        lot_left_local_x_m + 0.15 if on_west else house_bounds.maximum.x_m + 0.15
+    )
+    opening_max_x_m = (
+        house_bounds.minimum.x_m - 0.15 if on_west else lot_right_local_x_m - 0.15
+    )
     usable_opening_m = opening_max_x_m - opening_min_x_m
     if usable_opening_m <= 0.0:
         return ()
     width_m = min(usable_opening_m, 1.00)
-    on_west = "west" in passage.tags
     x_m = (
         opening_max_x_m - width_m / 2.0 if on_west else opening_min_x_m + width_m / 2.0
     )

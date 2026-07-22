@@ -98,12 +98,17 @@ def test_o5_gate_variants_keep_distinct_hinged_front_and_side_gates() -> None:
         assert {"side-passage-gate", "operable-hinged"} <= set(side_gate.tags)
         assert front_gate.geometry.size_y_m == pytest.approx(0.12)
         assert side_gate.geometry.size_y_m == pytest.approx(0.12)
-        assert side_passage.geometry.world_bounds.minimum.x_m <= (
-            side_gate.geometry.world_bounds.minimum.x_m
+        state = next(
+            state
+            for state in scene.operable_gate_states
+            if state.gate_id == side_gate.semantic_id
         )
-        assert side_gate.geometry.world_bounds.maximum.x_m <= (
-            side_passage.geometry.world_bounds.maximum.x_m
-        )
+        closed_gate = operable_gate_motion_frame_geometries(scene.objects, state, 0.0)[
+            state.gate_id
+        ].world_bounds
+        passage_bounds = side_passage.geometry.world_bounds
+        assert closed_gate.minimum.x_m < passage_bounds.maximum.x_m
+        assert closed_gate.maximum.x_m > passage_bounds.minimum.x_m
         driveway = by_id.get("terrain.driveway")
         if driveway is not None:
             assert not front_gate.geometry.overlaps_xy(driveway.geometry)
@@ -138,6 +143,36 @@ def test_o5_side_gate_has_bounded_hinge_motion_for_the_complete_leaf() -> None:
     assert opened[state.gate_id].center_y_m > closed[state.gate_id].center_y_m
     assert "gate-state:open" in by_id[state.gate_id].tags
     assert "opening-angle-deg:78.0" in by_id[state.gate_id].tags
+
+
+def test_o5_narrowed_path_still_closes_the_physical_side_passage() -> None:
+    """A narrowed path must not turn its open gate into a freestanding leaf."""
+    scene = ResidentialSceneGenerator().generate(
+        100041,
+        "dublin-raised-basement-terrace",
+        frontage_grade_deg=0.1,
+    )
+    assert scene.topology is not None
+    by_id = {item.semantic_id: item for item in scene.objects}
+    house = by_id["house.main"].geometry.world_bounds
+    passage = by_id["access.side-passage"].geometry.world_bounds
+    infill = by_id["access.side-gate.fixed-panel"].geometry.world_bounds
+    state = next(
+        state
+        for state in scene.operable_gate_states
+        if state.gate_id == "access.side-gate"
+    )
+    closed = operable_gate_motion_frame_geometries(scene.objects, state, 0.0)[
+        state.gate_id
+    ].world_bounds
+
+    assert passage.maximum.x_m - passage.minimum.x_m == pytest.approx(1.25)
+    assert closed.minimum.x_m == pytest.approx(house.maximum.x_m + 0.15)
+    assert infill.minimum.x_m == pytest.approx(closed.maximum.x_m)
+    assert infill.maximum.x_m == pytest.approx(
+        scene.topology.lot_origin.x_m + scene.topology.lot_width_m - 0.15
+    )
+    assert infill.maximum.x_m - infill.minimum.x_m > 1.0
 
 
 def test_o5_boundary_heights_vary_within_reference_family_ranges() -> None:
