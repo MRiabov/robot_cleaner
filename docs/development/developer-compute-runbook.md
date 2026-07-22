@@ -47,7 +47,9 @@ if a URL appears in logs.
 
 ## Clean-Room Deployment
 
-There is no controller daemon, broker, DNS record, SSH installation, or manual
+New compute workflows invoke the same reconciler beside their queued work; the
+five-minute schedule is the idle and failure safety net. There is no controller
+daemon, broker, DNS record, SSH installation, or manual
 Salad group creation. A repository agent with the shared ignored `.env`, `gh`,
 and ordinary push access can deploy the pool entirely through the tracked
 workflows.

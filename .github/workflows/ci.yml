@@ -10,6 +10,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 env:
   PYTHONPATH: ${{ github.workspace }}/src:${{ github.workspace }}
 jobs:
@@ -209,6 +210,11 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with: {name: "general-${{ matrix.shard }}-${{ github.run_attempt }}", path: artifacts/ci, if-no-files-found: warn}
+  scale:
+    needs: [plan, activate, quality]
+    if: always() && needs.plan.result == 'success' && needs.activate.result == 'success' && needs.quality.result == 'success'
+    uses: ./.github/workflows/salad-reconcile.yml
+    secrets: inherit
   genesis:
     needs: [plan, activate, general]
     if: always() && needs.plan.result == 'success' && needs.activate.result == 'success' && needs.general.result == 'success' && needs.plan.outputs.genesis == 'true'

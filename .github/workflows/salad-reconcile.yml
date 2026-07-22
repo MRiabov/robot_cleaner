@@ -1,5 +1,6 @@
 name: Salad runner pool reconciler
 on:
+  workflow_call:
   schedule: [{cron: "*/5 * * * *"}]
   workflow_dispatch:
 permissions: {contents: read, actions: read}
@@ -18,6 +19,7 @@ jobs:
       SALAD_POOL_GITHUB_CREDENTIAL_PATH: /tmp/salad-pool-${{ github.run_id }}-admin
       SALAD_POOL_STATE_PATH: /home/github-runner/.local/state/robot-ci/salad-pool.sqlite3
     steps:
+      - run: sleep 5 # Let newly dispatched compute jobs enter GitHub's queue.
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
         with: {version: "0.11.29"}

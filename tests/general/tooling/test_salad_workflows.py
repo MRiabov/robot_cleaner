@@ -45,6 +45,7 @@ def test_authoritative_ci_pins_every_compute_job_to_one_salad_slot() -> None:
         "activate",
         "quality",
         "general",
+        "scale",
         "genesis",
         "health-evidence",
     }
@@ -54,6 +55,10 @@ def test_authoritative_ci_pins_every_compute_job_to_one_salad_slot() -> None:
         assert "needs." in workflow["jobs"][name]["runs-on"]
         assert "self-hosted" in workflow["jobs"][name]["runs-on"]
     assert workflow["jobs"]["general"]["needs"] == ["plan", "activate", "quality"]
+    assert workflow["jobs"]["scale"]["needs"] == ["plan", "activate", "quality"]
+    assert (
+        workflow["jobs"]["scale"]["uses"] == "./.github/workflows/salad-reconcile.yml"
+    )
     assert workflow["jobs"]["genesis"]["needs"] == ["plan", "activate", "general"]
     assert workflow["jobs"]["canary"]["strategy"]["matrix"]["copy"] == [0, 1]
     assert workflow["jobs"]["canary"]["if"] == "needs.prepare.outputs.rollout == 'true'"
@@ -85,10 +90,14 @@ def test_manual_workflow_routes_then_executes_on_the_shared_slot() -> None:
     execute = workflow["jobs"]["execute"]
 
     assert workflow[True] == {"workflow_dispatch": workflow[True]["workflow_dispatch"]}
-    assert workflow["permissions"] == {"contents": "read"}
+    assert workflow["permissions"] == {"contents": "read", "actions": "read"}
     assert route["runs-on"] == OVH_COORDINATOR
     assert route["environment"] == "salad"
     assert "needs.route.outputs.label" in execute["runs-on"]
+    assert workflow["jobs"]["scale"]["needs"] == "route"
+    assert (
+        workflow["jobs"]["scale"]["uses"] == "./.github/workflows/salad-reconcile.yml"
+    )
     text = MANUAL.read_text(encoding="utf-8")
     assert execute["timeout-minutes"] == 90
     assert workflow["env"]["PYTHONPATH"].endswith("/src:${{ github.workspace }}")
@@ -113,6 +122,7 @@ def test_runner_pool_reconciles_every_five_minutes() -> None:
     text = RECONCILE.read_text(encoding="utf-8")
 
     assert workflow[True]["schedule"] == [{"cron": "*/5 * * * *"}]
+    assert workflow[True]["workflow_call"] is None
     assert job["runs-on"] == OVH_COORDINATOR
     assert job["environment"] == "salad"
     assert "salad_pool reconcile" in text
