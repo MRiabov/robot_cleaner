@@ -180,9 +180,16 @@ def test_runner_pool_reconciles_every_five_minutes() -> None:
 
 
 def test_main_health_and_watchdog_run_twice_daily_on_ovh() -> None:
+    health_workflow = _workflow(HEALTH)
     health = HEALTH.read_text(encoding="utf-8")
     watchdog = WATCHDOG.read_text(encoding="utf-8")
 
+    assert health_workflow["permissions"] == {
+        "contents": "read",
+        "actions": "read",
+        "issues": "write",
+        "id-token": "write",
+    }
     assert 'cron: "17 4,16 * * *"' in health
     assert 'timezone: "Europe/Dublin"' in health
     assert "cancel-in-progress: false" in health
