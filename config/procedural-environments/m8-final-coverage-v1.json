@@ -139,18 +139,18 @@
     "signed-frontage-grade-deg"
   ],
   "fixed_unit_ids": [
-    "m8-env012-synthesis-plan-v1:800:dublin-raised-basement-terrace:100800",
-    "m8-env012-synthesis-plan-v1:801:dublin-zero-setback-bay:100801",
-    "m8-env012-synthesis-plan-v1:802:dublin-occupied-shallow-drive:100802",
-    "m8-env012-synthesis-plan-v1:803:dublin-high-wall-narrow-gate:100803",
-    "m8-env012-synthesis-plan-v1:804:dublin-dense-hedge:100804",
-    "m8-env012-synthesis-plan-v1:805:dublin-mixed-lawn-drive-row:100805",
-    "m8-env012-synthesis-plan-v1:806:tralee-mature-tree-gravel:100806",
-    "m8-env012-synthesis-plan-v1:807:tralee-adjacent-occupied-drives:100807",
-    "m8-env012-synthesis-plan-v1:808:tralee-wide-gated-semi:100808",
-    "m8-env012-synthesis-plan-v1:809:tralee-car-occluded-hardstanding:100809",
-    "m8-env012-synthesis-plan-v1:810:tralee-multi-glazed-bungalow:100810",
-    "m8-env012-synthesis-plan-v1:811:tralee-hedge-pedestrian-gate:100811"
+    "m8-env012-synthesis-plan-v2:800:dublin-raised-basement-terrace:100800",
+    "m8-env012-synthesis-plan-v2:801:dublin-zero-setback-bay:100801",
+    "m8-env012-synthesis-plan-v2:802:dublin-occupied-shallow-drive:100802",
+    "m8-env012-synthesis-plan-v2:803:dublin-high-wall-narrow-gate:100803",
+    "m8-env012-synthesis-plan-v2:804:dublin-dense-hedge:100804",
+    "m8-env012-synthesis-plan-v2:805:dublin-mixed-lawn-drive-row:100805",
+    "m8-env012-synthesis-plan-v2:806:tralee-mature-tree-gravel:100806",
+    "m8-env012-synthesis-plan-v2:807:tralee-adjacent-occupied-drives:100807",
+    "m8-env012-synthesis-plan-v2:808:tralee-wide-gated-semi:100808",
+    "m8-env012-synthesis-plan-v2:809:tralee-car-occluded-hardstanding:100809",
+    "m8-env012-synthesis-plan-v2:810:tralee-multi-glazed-bungalow:100810",
+    "m8-env012-synthesis-plan-v2:811:tralee-hedge-pedestrian-gate:100811"
   ],
   "fixed_profile_ids": [
     "dublin-dense-hedge",

@@ -187,6 +187,11 @@ class ResidentialTerrainProfile(BaseModel):
     # the resulting signed macro grade separately from this request.
     frontage_grade_deg: Annotated[float, Field(ge=-30.0, le=30.0)]
     frontage_transition: Annotated[str, Field(min_length=1)]
+    frontage_sampled_offset_m: Annotated[float | None, Field(ge=-1.5, le=1.5)] = None
+    frontage_offset_distribution_revision: Annotated[
+        str | None, Field(min_length=1)
+    ] = None
+    frontage_offset_stddev_m: Annotated[float | None, Field(gt=0.0)] = None
     frontage_target_rise_m: float | None = None
     frontage_elevation_cap_m: Annotated[float | None, Field(gt=0.0)] = None
     frontage_road_datum_y_m: float | None = None
@@ -198,6 +203,19 @@ class ResidentialTerrainProfile(BaseModel):
     frontage_access_start_y_m: float | None = None
     frontage_grid_resolution_m: float | None = None
     frontage_grid_adjustment_m: float = 0.0
+
+    @model_validator(mode="after")
+    def validate_frontage_offset_distribution(self) -> "ResidentialTerrainProfile":
+        distribution_fields = (
+            self.frontage_sampled_offset_m,
+            self.frontage_offset_distribution_revision,
+            self.frontage_offset_stddev_m,
+        )
+        if any(value is not None for value in distribution_fields) and not all(
+            value is not None for value in distribution_fields
+        ):
+            raise ValueError("O1_FRONTAGE_OFFSET_DISTRIBUTION_INCOMPLETE")
+        return self
 
 
 class BoxGeometry(BaseModel):

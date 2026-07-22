@@ -43,20 +43,22 @@ def generate_synthesis_corpus(
     if count < 1 or count > len(plan.entries):
         raise ValueError("SYNTHESIS_COUNT_OUTSIDE_PLAN")
     generator = ResidentialSceneGenerator()
-    generate = generate_scene or (
-        lambda seed, profile_id: generator.generate(
-            seed,
-            profile_id,
-            require_heightfield_support=True,
-        )
-    )
     results: list[SynthesisSceneResult] = []
     for entry in plan.entries[:count]:
         unit_id = (
             f"{plan.plan_revision}:{entry.ordinal}:{entry.profile_id}:{entry.seed}"
         )
         try:
-            scene = generate(entry.seed, entry.profile_id)
+            scene = (
+                generate_scene(entry.seed, entry.profile_id)
+                if generate_scene is not None
+                else generator.generate(
+                    entry.seed,
+                    entry.profile_id,
+                    frontage_grade_deg=entry.frontage_grade_deg,
+                    require_heightfield_support=True,
+                )
+            )
             validation = SceneValidator().validate(scene)
             if not validation.valid:
                 results.append(
@@ -131,7 +133,7 @@ def derive_synthesis_strata(scene: ResidentialSceneSpec) -> tuple[str, ...]:
         SurfaceMaterial.MUD_RISK,
     }:
         strata.add("rock-irregular-obstructed-terrain")
-    grade = abs(scene.terrain_profile.frontage_grade_deg)
+    grade = scene.terrain_profile.frontage_grade_deg
     if 1.0 <= grade <= 5.0:
         strata.add("positive-grade-1-through-5-degrees")
     elif 5.0 < grade <= 15.0:
@@ -140,7 +142,9 @@ def derive_synthesis_strata(scene: ResidentialSceneSpec) -> tuple[str, ...]:
         strata.add("positive-grade-over-15-through-30-degrees")
         if grade >= 27.0:
             strata.add("positive-grade-27-through-30-degrees")
-    if grade > 5.0 or any(item.kind is SceneObjectKind.STEP for item in scene.objects):
+    if abs(grade) > 5.0 or any(
+        item.kind is SceneObjectKind.STEP for item in scene.objects
+    ):
         strata.add("raised-or-terraced-frontage")
     pane_centres = [
         item.geometry.center_z_m

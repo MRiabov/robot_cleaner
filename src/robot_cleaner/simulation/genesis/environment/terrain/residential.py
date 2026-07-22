@@ -25,7 +25,7 @@ from robot_cleaner.simulation.genesis.runtime.adapter import get_genesis_module
 # coarser driveway sample and the level landing owns its lower support face.
 # Genesis uses the morph name in its terrain cache path, so this revision bump
 # prevents old raw samples from being reused for this changed terrain field.
-O1_TERRAIN_ADAPTER_REVISION = "m8-o1-genesis-terrain-v11"
+O1_TERRAIN_ADAPTER_REVISION = "m8-o1-genesis-terrain-v12"
 _ORIGIN_M = (-16.0, -16.0)
 _SUBTERRAIN_SIZE_M = (8.0, 8.0)
 _SUBTERRAIN_COUNT = (6, 6)
@@ -287,9 +287,12 @@ def _compile_frontage_height_map(
         0.0,
         1.0,
     )
-    # Smoothstep fixes the road and house-pad heights exactly while removing
-    # the abrupt slope change produced by a piecewise flat/rough terrain map.
-    smooth_interpolation = interpolation * interpolation * (3.0 - 2.0 * interpolation)
+    # The PRD-owned quintic smoothstep fixes both endpoint heights and reaches
+    # them with zero first and second derivatives.  Cubic smoothstep preserved
+    # height but left a visible curvature break at steep road/pad joins.
+    smooth_interpolation = (
+        6.0 * interpolation**5 - 15.0 * interpolation**4 + 10.0 * interpolation**3
+    )
     natural_macro_samples = np.rint(
         (road_surface_height_m + profile.frontage_target_rise_m * smooth_interpolation)
         / _VERTICAL_SCALE_M
