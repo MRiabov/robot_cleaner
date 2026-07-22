@@ -1088,6 +1088,23 @@ sedan is inset from the raised stair, and two-window facade patterns retain
 balanced corner reveals so neither the vehicle nor window assemblies intersect
 the entrance flight.
 
+Side-gate closure correction — 2026-07-22: the gate compiler now derives the
+transverse leaf-and-infill span from the physical house-to-lot boundary rather
+than a potentially narrower traversable-path box. The leaf remains house-side,
+the remaining width is static timber infill, and narrowed route variants no
+longer leave unmodelled strips that make an open gate appear freestanding.
+This geometry change advances the residential generator to
+`p0-residential-grammar-v12` and invalidates earlier scene digests and renders.
+The exact former failure case, seed `100041` with
+`dublin-raised-basement-terrace` at `0.1` degrees, was regenerated through
+`just render-dispatch` beneath
+`artifacts/review/m8-side-gate-closure-100041/`. Original-detail shaded,
+semantic-ID, normal, and edge inspection shows the static infill joining the
+open leaf assembly to the side boundary without missing, floating, transparent,
+or clipped geometry. This is an implementer visual `PASS` for closure geometry
+only; the fast Kinematic review leaves collision, contact, navigation, and
+policy behavior `NOT_EVALUATED`.
+
 Revision v9 adds bounded placement dependencies for objects whose ordinary use
 requires a nearby support. Each bicycle, patio chair and hose reel declares a
 stable `adjacent-support` semantic ID; composition compiles that declaration
