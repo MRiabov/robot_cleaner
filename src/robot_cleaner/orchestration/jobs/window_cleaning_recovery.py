@@ -37,7 +37,7 @@ class WindowContactRecoveryMixin:
                 )
                 return
             self._contact_release_steps += 1
-        desired_head_m = self.window_provider.backoff_head_target_for(
+        desired_head_m = self.window_provider.contact_reset_head_target_for(
             self._required_target(), point
         )
         head_target = cleaning_support.apply_tangent_offset(

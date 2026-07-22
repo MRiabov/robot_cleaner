@@ -38,6 +38,8 @@ from robot_cleaner.simulation.adapters.fake import FakeEnvironment
 @dataclass(frozen=True)
 class LinearWindowProvider:
     target: WindowTarget
+    backoff_extension_m: float = 0.62
+    contact_reset_extension_m: float = 0.62
 
     def target_for(self, window_id: str) -> WindowTarget:
         if window_id != self.target.geometry.window_id:
@@ -58,7 +60,7 @@ class LinearWindowProvider:
         self, target: WindowTarget, point: PanePoint
     ) -> MastTargetPose:
         contact = self.contact_target_for(target, point)
-        return contact.model_copy(update={"extension_m": 0.62})
+        return contact.model_copy(update={"extension_m": self.backoff_extension_m})
 
     def contact_head_target_for(
         self, target: WindowTarget, point: PanePoint
@@ -71,6 +73,16 @@ class LinearWindowProvider:
     ) -> tuple[float, float, float]:
         pose = self.backoff_target_for(target, point)
         return (pose.extension_m, pose.yaw_rad, pose.elevation_rad)
+
+    def contact_reset_head_target_for(
+        self, target: WindowTarget, point: PanePoint
+    ) -> tuple[float, float, float]:
+        pose = self.contact_target_for(target, point)
+        return (
+            self.contact_reset_extension_m,
+            pose.yaw_rad,
+            pose.elevation_rad,
+        )
 
     def head_target_for_pose(self, pose: MastTargetPose) -> tuple[float, float, float]:
         return (pose.extension_m, pose.yaw_rad, pose.elevation_rad)
@@ -848,6 +860,91 @@ def test_excess_compression_disables_water_and_releases_normal_pressure() -> Non
     workflow.advance()
     assert workflow.phase is WindowCleaningPhase.CLEANING
     assert environment.water_enabled is True
+
+
+def test_contact_reset_resumes_all_top_passes_with_wider_transition_backoff() -> None:
+    workflow, environment = make_workflow()
+    assert workflow.target is not None
+    workflow.window_provider = LinearWindowProvider(
+        workflow.target,
+        backoff_extension_m=0.45,
+        contact_reset_extension_m=0.62,
+    )
+
+    def refresh_safety_inputs() -> None:
+        current = workflow.runtime.safety_inputs
+        assert current is not None
+        workflow.runtime.update_safety_inputs(
+            current.model_copy(update={"observed_at_s": workflow.runtime.clock.now_s})
+        )
+
+    while workflow.phase is not WindowCleaningPhase.ACQUIRING_CONTACT:
+        refresh_safety_inputs()
+        workflow.advance()
+
+    force_excess_compression = False
+
+    def compression() -> float:
+        if force_excess_compression:
+            return 0.016
+        return (
+            0.010
+            if environment.received_mast_commands[-1].extension_m >= 0.699
+            else 0.0
+        )
+
+    workflow.clearance_gate = SafeMeasuredContactGate()
+    workflow.contact_compression_provider = compression
+    for _ in range(64):
+        refresh_safety_inputs()
+        workflow.advance()
+        if workflow.phase is WindowCleaningPhase.CLEANING:
+            break
+    assert workflow.phase is WindowCleaningPhase.CLEANING
+
+    force_excess_compression = True
+    refresh_safety_inputs()
+    workflow.advance()
+    refresh_safety_inputs()
+    workflow.advance()
+    assert workflow.phase is WindowCleaningPhase.RECOVERING_CONTACT
+
+    reset_command_count = len(environment.received_mast_commands)
+    for _ in range(workflow.maximum_contact_release_steps):
+        refresh_safety_inputs()
+        workflow.advance()
+        if workflow._contact_recovery_direction > 0:  # noqa: SLF001
+            break
+
+    reset_commands = environment.received_mast_commands[reset_command_count:]
+    assert workflow.phase is WindowCleaningPhase.RECOVERING_CONTACT
+    assert workflow._contact_recovery_direction > 0  # noqa: SLF001
+    assert len(reset_commands) == 16
+    assert reset_commands[-1].extension_m == pytest.approx(0.62)
+    assert reset_commands[-1].extension_m != pytest.approx(0.45)
+
+    force_excess_compression = False
+    assert workflow.plan is not None
+    for _ in range(256):
+        refresh_safety_inputs()
+        workflow.advance()
+        if workflow.confirmed_stroke_count == workflow.plan.top_sweep_count:
+            break
+
+    assert workflow.confirmed_stroke_count == workflow.plan.top_sweep_count == 5
+    assert workflow.phase is WindowCleaningPhase.DISABLING_WATER
+    assert workflow._current_stroke().phase is CleaningStrokePhase.UPPER_BOX  # noqa: SLF001
+    final_top_stroke = workflow.plan.strokes[workflow.plan.top_sweep_count - 1]
+    expected_endpoint = workflow.window_provider.contact_target_for(  # type: ignore[attr-defined]
+        workflow.target,
+        final_top_stroke.end,
+    )
+    final_top_command = environment.received_mast_commands[-1]
+    assert final_top_stroke.end.x_m > final_top_stroke.start.x_m
+    assert final_top_command.yaw_rad == pytest.approx(expected_endpoint.yaw_rad)
+    assert final_top_command.elevation_rad == pytest.approx(
+        expected_endpoint.elevation_rad
+    )
 
 
 def test_missing_compression_feedback_fails_closed_during_acquisition() -> None:

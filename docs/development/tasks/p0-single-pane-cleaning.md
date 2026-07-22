@@ -349,6 +349,17 @@ MP4 SHA-256 is
 `50e6f52bac8548cb32d00d3b36e73686bd32a6de9045b24b1a57f4166af0ec95`.
 The decision guard is 32 commands; it does not expand the `80 mm` target.
 
+Review v24 exposed a later contract conflation: the residential scene's
+`250 mm` frame-clearing panel-transition backoff was also being used as the
+water-off pressure-reset target. At `5 mm` guarded increments that target needs
+at least 50 commands and therefore cannot complete within the unchanged
+32-command recovery guard. The run paused at `55.79 s` with
+`MOTION_FEEDBACK_INVALID`; its failed MP4 SHA-256 is
+`1219c0fd4715610952bdc2d88cf528c3b13328425edc4b8f87177bd6e67e473d`.
+Contact recovery now has an explicit `80 mm` reset target, while initial
+alignment and panel transitions retain the separate `250 mm`
+structural-clearance backoff.
+
 The dependent remediation replaces that behavior with a window-level top-first
 planner and deterministic Cartesian stroke interpolation at a maximum `0.25 m`
 window-local waypoint spacing. Runtime

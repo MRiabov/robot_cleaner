@@ -47,6 +47,10 @@ class WindowTargetProvider(Protocol):
         self, target: WindowTarget, point: PanePoint
     ) -> tuple[float, float, float]: ...
 
+    def contact_reset_head_target_for(
+        self, target: WindowTarget, point: PanePoint
+    ) -> tuple[float, float, float]: ...
+
     def head_target_for_pose(
         self, pose: MastTargetPose
     ) -> tuple[float, float, float]: ...
@@ -295,10 +299,13 @@ class DeterministicCartesianWindowProvider:
     target: WindowTarget
     mapping: CartesianPaneMapping
     backoff_distance_m: float = 0.08
+    contact_reset_distance_m: float = 0.08
 
     def __post_init__(self) -> None:
-        if self.backoff_distance_m <= 0.0:
-            raise ValueError("window backoff distance must be positive")
+        if self.backoff_distance_m <= 0.0 or self.contact_reset_distance_m <= 0.0:
+            raise ValueError("window backoff distances must be positive")
+        if self.contact_reset_distance_m > self.backoff_distance_m:
+            raise ValueError("contact reset cannot exceed the window backoff distance")
 
     def target_for(self, window_id: str) -> WindowTarget:
         if window_id != self.target.geometry.window_id:
@@ -334,6 +341,19 @@ class DeterministicCartesianWindowProvider:
         return self.mapping.cleaning_head_target_for_pose(
             self.backoff_target_for(target, point)
         )
+
+    def contact_reset_head_target_for(
+        self, target: WindowTarget, point: PanePoint
+    ) -> tuple[float, float, float]:
+        self._validate_target(target)
+        pose = self.mapping.mast_target_for(
+            target.geometry,
+            point,
+            contact_depth_m=(
+                self.mapping.contact_depth_m - self.contact_reset_distance_m
+            ),
+        )
+        return self.mapping.cleaning_head_target_for_pose(pose)
 
     def head_target_for_pose(self, pose: MastTargetPose) -> tuple[float, float, float]:
         return self.mapping.cleaning_head_target_for_pose(pose)
