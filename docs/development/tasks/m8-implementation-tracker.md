@@ -1863,6 +1863,13 @@ fixtures. Its filename records distribution provenance and does not block
 qualification. O8 remains open only for exact isolated/integrated visual review
 and final digest-bound corpus evidence.
 
+The isolated acceptance command is `just render-dispatch
+render-m8-o8-imported-development artifacts/milestone-8/o8-imported-acceptance
+'config/assets/locks/m8-o8-development-v1.json
+artifacts/milestone-8/o8-imported-acceptance M8_REVIEW'`. The explicit profile
+prevents the development renderer from silently including the optional local
+van and wheelie-bin fixtures.
+
 `just reserve-m8-populations` consumes the checked-in outcome-independent
 ENV-011 population plan and writes immutable scene manifests, task-truth
 digests, structural fingerprints, mandatory and abnormal-soiling strata, exact

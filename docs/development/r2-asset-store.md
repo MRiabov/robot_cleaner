@@ -104,6 +104,14 @@ just render-dispatch render-m8-o8-imported-development \
   'config/assets/locks/m8-o8-development-v1.json artifacts/milestone-8/o8-imported-development'
 ```
 
+M8 acceptance review must select the fail-closed 13-family profile explicitly:
+
+```bash
+just render-dispatch render-m8-o8-imported-development \
+  artifacts/milestone-8/o8-imported-acceptance \
+  'config/assets/locks/m8-o8-development-v1.json artifacts/milestone-8/o8-imported-acceptance M8_REVIEW'
+```
+
 It passes the materialized catalog root directly to Genesis. There is no
 cache-miss route to acquisition or decimation: a missing manifest, credential,
 or locked object fails closed. Valid files already in the shared persistent

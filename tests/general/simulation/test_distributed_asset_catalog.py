@@ -2,6 +2,7 @@
 
 from hashlib import sha256
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from pxr import Usd, UsdGeom
@@ -36,6 +37,68 @@ from robot_cleaner.simulation.openusd.ordinary_asset_catalog import (
     prepare_o8_local_fixture_catalog,
 )
 from robot_cleaner.simulation.openusd.stage import stage_geometry_bounds
+
+
+def test_o8_visual_review_propagates_acceptance_profile(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from robot_cleaner.simulation.genesis.environment.review import ordinary_assets
+
+    seen: dict[str, object] = {}
+    catalog = {
+        family: SimpleNamespace(origin=O8AssetOrigin.IMPORTED_CC0)
+        for family in O8_ACCEPTANCE_ASSET_FAMILIES
+    }
+
+    def load_catalog(_root: Path, *, profile: O8CatalogProfile) -> object:
+        seen["loaded_profile"] = profile
+        return catalog
+
+    def render_portfolio(*args: object, **kwargs: object) -> Path:
+        del args
+        seen.update(kwargs)
+        return tmp_path / "o8-runtime-review-manifest.json"
+
+    monkeypatch.setattr(ordinary_assets, "load_o8_asset_catalog", load_catalog)
+    monkeypatch.setattr(
+        ordinary_assets,
+        "materialize_o1_runtime_specification",
+        lambda *_args: object(),
+    )
+    monkeypatch.setattr(ordinary_assets, "_render_o8_portfolio", render_portfolio)
+
+    result = ordinary_assets.render_o8_imported_development_assets(
+        202,
+        "rear-family-clutter",
+        tmp_path,
+        asset_root=tmp_path / "catalog",
+        catalog_profile=O8CatalogProfile.M8_REVIEW,
+    )
+
+    assert result.name == "o8-runtime-review-manifest.json"
+    assert seen["loaded_profile"] is O8CatalogProfile.M8_REVIEW
+    assert seen["catalog_profile"] is O8CatalogProfile.M8_REVIEW
+    assert seen["review_revision"] == (
+        ordinary_assets.O8_IMPORTED_ACCEPTANCE_REVIEW_REVISION
+    )
+    assert "13 imported CC0 families and 0 local fixtures" in str(
+        seen["claim_boundary"]
+    )
+
+
+def test_o8_visual_review_rejects_non_review_catalog_profile(tmp_path: Path) -> None:
+    from robot_cleaner.simulation.genesis.environment.review.ordinary_assets import (
+        render_o8_imported_development_assets,
+    )
+
+    with pytest.raises(ValueError, match="O8_VISUAL_REVIEW_PROFILE_UNSUPPORTED"):
+        render_o8_imported_development_assets(
+            202,
+            "rear-family-clutter",
+            tmp_path,
+            asset_root=tmp_path / "catalog",
+            catalog_profile=O8CatalogProfile.M8_RUNTIME,
+        )
 
 
 def test_only_m8_review_catalog_profile_is_acceptance_eligible() -> None:

@@ -339,8 +339,8 @@ prepare-m8-o8-imported-catalog output_dir="artifacts/milestone-8/o8-imported-cat
     uv run --locked python scripts/assets/prepare_imported_asset_catalog.py --env-file {{quote(env_file)}} --blender {{quote(blender)}} --output-dir {{quote(output_dir)}} {{if polyhaven_review_source_root != "" { "--polyhaven-review-source-root " + quote(polyhaven_review_source_root) } else { "" }}} {{if blenderkit_review_source_root != "" { "--blenderkit-review-source-root " + quote(blenderkit_review_source_root) } else { "" }}}
 
 # Fetch one immutable mixed-provider O8 catalog and render it in kinematic Genesis.
-render-m8-o8-imported-development asset_manifest output_dir="artifacts/milestone-8/o8-imported-development":
-    PYOPENGL_PLATFORM=egl uv run --locked python scripts/assets/render_distributed_asset_catalog.py {{quote(asset_manifest)}} --output-dir {{quote(output_dir)}}
+render-m8-o8-imported-development asset_manifest output_dir="artifacts/milestone-8/o8-imported-development" catalog_profile="QUICK_PIPELINE_REVIEW":
+    PYOPENGL_PLATFORM=egl uv run --locked python scripts/assets/render_distributed_asset_catalog.py {{quote(asset_manifest)}} --output-dir {{quote(output_dir)}} --catalog-profile {{quote(catalog_profile)}}
 
 # Selectively fetch and prepare the 19-family professional residential PBR catalog.
 prepare-m8-residential-textures profile="development" output_dir="data/m8-residential-textures/development":

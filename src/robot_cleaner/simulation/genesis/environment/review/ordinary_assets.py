@@ -31,6 +31,7 @@ from robot_cleaner.simulation.openusd.stage import stage_geometry_bounds
 
 O8_LOCAL_FIXTURE_REVIEW_REVISION = "m8-o8-local-fixture-review-v2"
 O8_IMPORTED_DEVELOPMENT_REVIEW_REVISION = "m8-o8-imported-development-review-v2"
+O8_IMPORTED_ACCEPTANCE_REVIEW_REVISION = "m8-o8-imported-acceptance-review-v1"
 _LOCAL_FIXTURE_CLAIM = (
     "NON-ACCEPTANCE PIPELINE EVIDENCE. Project-authored lightweight fixtures prove "
     "catalog, preparation, hash, OpenUSD, material and Genesis render plumbing only. "
@@ -66,12 +67,18 @@ def render_o8_imported_development_assets(
     output_dir: Path,
     *,
     asset_root: Path,
+    catalog_profile: O8CatalogProfile = O8CatalogProfile.QUICK_PIPELINE_REVIEW,
     resolution: tuple[int, int] = (960, 720),
 ) -> Path:
-    """Render a prepared mixed-provider catalog as development-only evidence."""
-    catalog = load_o8_asset_catalog(
-        asset_root, profile=O8CatalogProfile.QUICK_PIPELINE_REVIEW
-    )
+    """Render the exact prepared catalog selected by an explicit review profile."""
+    if catalog_profile not in {
+        O8CatalogProfile.QUICK_PIPELINE_REVIEW,
+        O8CatalogProfile.M8_REVIEW,
+    }:
+        raise ValueError(
+            f"O8_VISUAL_REVIEW_PROFILE_UNSUPPORTED:{catalog_profile.value}"
+        )
+    catalog = load_o8_asset_catalog(asset_root, profile=catalog_profile)
     imported_count = sum(
         asset.origin is O8AssetOrigin.IMPORTED_CC0 for asset in catalog.values()
     )
@@ -81,32 +88,54 @@ def render_o8_imported_development_assets(
         for family, asset in catalog.items()
         if asset.origin is O8AssetOrigin.PROJECT_AUTHORED_FIXTURE
     )
-    claim = (
-        f"DEVELOPMENT VISUAL EVIDENCE: {imported_count} imported CC0 families and "
-        f"{fixture_count} local gap fixtures. Local fixtures remain ineligible for "
-        "M8 acceptance. Kinematic render previews evaluate appearance and placement "
-        "only; loose-object dynamics and robot-push response are NOT_EVALUATED."
-    )
     specification = materialize_o1_runtime_specification(seed, profile_id)
+    if catalog_profile is O8CatalogProfile.M8_REVIEW:
+        claim = (
+            f"M8 O8 VISUAL-ACCEPTANCE CANDIDATE: {imported_count} imported CC0 "
+            f"families and {fixture_count} local fixtures selected by M8_REVIEW. "
+            "Kinematic render previews evaluate appearance and placement only; "
+            "contact, support, dynamics and policy behavior are NOT_EVALUATED."
+        )
+        review_revision = O8_IMPORTED_ACCEPTANCE_REVIEW_REVISION
+        catalog_title = "O8 imported M8_REVIEW acceptance catalog"
+        integrated_title = "O8 integrated M8_REVIEW acceptance assets"
+        catalog_notices = None
+        integrated_notices = None
+    else:
+        claim = (
+            f"DEVELOPMENT VISUAL EVIDENCE: {imported_count} imported CC0 families "
+            f"and {fixture_count} local gap fixtures. Local fixtures remain "
+            "ineligible for M8 acceptance. Kinematic render previews evaluate "
+            "appearance and placement only; loose-object dynamics and robot-push "
+            "response are NOT_EVALUATED."
+        )
+        review_revision = O8_IMPORTED_DEVELOPMENT_REVIEW_REVISION
+        catalog_title = "O8 imported development catalog"
+        integrated_title = "O8 integrated imported development assets"
+        catalog_notices = {
+            "catalog-overview": (
+                "MIXED DEVELOPMENT VIEW — CONTAINS LOCAL NON-ACCEPTANCE FIXTURES"
+            ),
+            **{
+                f"closeup-{family}": ("LOCAL FIXTURE — NON-ACCEPTANCE PIPELINE ASSET")
+                for family in fixture_families
+            },
+        }
+        integrated_notices = {
+            view_id: ("MIXED DEVELOPMENT VIEW — CONTAINS LOCAL NON-ACCEPTANCE FIXTURES")
+            for view_id in _integrated_poses(specification)
+        }
     return _render_o8_portfolio(
         specification,
         output_dir,
         asset_root,
-        review_revision=O8_IMPORTED_DEVELOPMENT_REVIEW_REVISION,
-        catalog_title="O8 imported development catalog",
-        integrated_title="O8 integrated imported development assets",
+        review_revision=review_revision,
+        catalog_title=catalog_title,
+        integrated_title=integrated_title,
         claim_boundary=claim,
-        catalog_view_notices={
-            "catalog-overview": "MIXED DEVELOPMENT VIEW — CONTAINS LOCAL NON-ACCEPTANCE FIXTURES",
-            **{
-                f"closeup-{family}": "LOCAL FIXTURE — NON-ACCEPTANCE PIPELINE ASSET"
-                for family in fixture_families
-            },
-        },
-        integrated_view_notices={
-            view_id: "MIXED DEVELOPMENT VIEW — CONTAINS LOCAL NON-ACCEPTANCE FIXTURES"
-            for view_id in _integrated_poses(specification)
-        },
+        catalog_profile=catalog_profile,
+        catalog_view_notices=catalog_notices,
+        integrated_view_notices=integrated_notices,
         resolution=resolution,
     )
 
@@ -120,6 +149,7 @@ def _render_o8_portfolio(
     catalog_title: str,
     integrated_title: str,
     claim_boundary: str,
+    catalog_profile: O8CatalogProfile = O8CatalogProfile.QUICK_PIPELINE_REVIEW,
     resolution: tuple[int, int],
     catalog_view_notices: dict[str, str] | None = None,
     integrated_view_notices: dict[str, str] | None = None,
@@ -128,7 +158,7 @@ def _render_o8_portfolio(
     catalog_sidecar = export_o8_catalog_stage(
         catalog_stage_dir,
         asset_root=catalog_root,
-        catalog_profile=O8CatalogProfile.QUICK_PIPELINE_REVIEW,
+        catalog_profile=catalog_profile,
     )
     catalog_stage = catalog_stage_dir / "o8-asset-catalog.usda"
     catalog_bounds = _bounds(catalog_stage, catalog_sidecar)
@@ -149,7 +179,7 @@ def _render_o8_portfolio(
         error_prefix="O8_CATALOG_REVIEW",
         runtime_meshes=load_o8_runtime_meshes(
             catalog_root,
-            catalog_profile=O8CatalogProfile.QUICK_PIPELINE_REVIEW,
+            catalog_profile=catalog_profile,
         ),
         flat_terrain=True,
         claim_boundary=claim_boundary,
@@ -160,7 +190,7 @@ def _render_o8_portfolio(
         specification,
         stage_dir,
         asset_root=catalog_root,
-        catalog_profile=O8CatalogProfile.QUICK_PIPELINE_REVIEW,
+        catalog_profile=catalog_profile,
     )
     stage = stage_dir / "o8-imported-assets.usda"
     integrated_ids = tuple(
@@ -186,7 +216,7 @@ def _render_o8_portfolio(
         error_prefix="O8_RUNTIME_REVIEW",
         runtime_meshes=load_o8_runtime_meshes(
             catalog_root,
-            catalog_profile=O8CatalogProfile.QUICK_PIPELINE_REVIEW,
+            catalog_profile=catalog_profile,
         ),
         claim_boundary=claim_boundary,
         view_notices=integrated_view_notices,

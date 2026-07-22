@@ -32,6 +32,14 @@ def main() -> int:
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--seed", type=int, default=202)
     parser.add_argument("--profile", default="rear-family-clutter")
+    parser.add_argument(
+        "--catalog-profile",
+        choices=(
+            O8CatalogProfile.QUICK_PIPELINE_REVIEW.value,
+            O8CatalogProfile.M8_REVIEW.value,
+        ),
+        default=O8CatalogProfile.QUICK_PIPELINE_REVIEW.value,
+    )
     parser.add_argument("--cache-root", type=Path)
     arguments = parser.parse_args()
 
@@ -43,17 +51,19 @@ def main() -> int:
     if manifest.store != store:
         raise ValueError("ASSET_STORE_CONFIG_MANIFEST_MISMATCH")
     client = make_r2_client(R2Credentials(_env_file=credential_files(root)))
+    catalog_profile = O8CatalogProfile(arguments.catalog_profile)
     catalog_root = materialize_o8_catalog(
         client=client,
         manifest=manifest,
         output_root=arguments.cache_root or primary / "data/distributed-assets",
-        profile=O8CatalogProfile.QUICK_PIPELINE_REVIEW,
+        profile=catalog_profile,
     )
     result = render_o8_imported_development_assets(
         arguments.seed,
         arguments.profile,
         arguments.output_dir,
         asset_root=catalog_root,
+        catalog_profile=catalog_profile,
     )
     print(result)  # noqa: T201 - command result
     return 0
