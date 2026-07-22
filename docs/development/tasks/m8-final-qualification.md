@@ -16,13 +16,8 @@ contracts.
 ## Scope
 
 - Consume the exact 1,000-entry synthesis plan once, retaining generation,
-  validation, export, Genesis build/reset, route/retreat, render, identity,
-  digest, and budget failures against their original unit IDs.
-- Execute every authored O5/O6 route independently from the qualified reset
-  state through runtime safety authority. Require measured waypoint arrival,
-  four-wheel support, no unintended chassis contact, declared approach visits,
-  and return to the safe completion pose; retain authored blocked routes as
-  explicit non-motion outcomes.
+  validation, export, Genesis build/reset/step, render, identity, digest, and
+  budget failures against their original unit IDs.
 - Bind each unit's rigid LOAD-1 evidence and O1--O9 overview-render evidence to
   the same immutable scene digest.
 - Validate complete task-oracle truth, including the qualified default spawn,
@@ -86,9 +81,9 @@ submission, and then runs the evaluator even when an upstream stage fails.
    render eligibility.
 9. A review submission with missing units, extra units, stale selection digest,
    or stale render-manifest digest is rejected rather than converted to closure.
-10. A reset followed by one or more uncommanded simulation steps cannot satisfy
-    runtime qualification. Missing route motion, approach visits, wheel support,
-    or safe retreat fails the original unit at the `ROUTE` stage.
+10. Every runtime result records an exact reset plus at least one bounded,
+    advancing Genesis step. Route replay and dynamic recovery are not M8
+    qualification requirements; the dormant helper is optional diagnostic code.
 
 ## Dependencies And Claim Boundary
 

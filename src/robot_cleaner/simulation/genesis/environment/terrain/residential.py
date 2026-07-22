@@ -3,15 +3,21 @@
 
 from __future__ import annotations
 
+from math import atan2, cos, sin
 from typing import Any, Sequence
 
 import numpy as np
 
+from robot_cleaner.scene.model.residential.access import RobotSpawnCandidate
 from robot_cleaner.scene.model.residential.environment import (
     BoxGeometry,
     HeightFieldTerrain,
     ResidentialTerrainProfile,
     SceneObject,
+)
+from robot_cleaner.simulation.environment.residential.generation.site.spawn_pose import (
+    WHEEL_TRACK_M,
+    WHEELBASE_M,
 )
 from robot_cleaner.simulation.genesis.runtime.adapter import get_genesis_module
 
@@ -19,7 +25,7 @@ from robot_cleaner.simulation.genesis.runtime.adapter import get_genesis_module
 # coarser driveway sample and the level landing owns its lower support face.
 # Genesis uses the morph name in its terrain cache path, so this revision bump
 # prevents old raw samples from being reused for this changed terrain field.
-O1_TERRAIN_ADAPTER_REVISION = "m8-o1-genesis-terrain-v10"
+O1_TERRAIN_ADAPTER_REVISION = "m8-o1-genesis-terrain-v11"
 _ORIGIN_M = (-16.0, -16.0)
 _SUBTERRAIN_SIZE_M = (8.0, 8.0)
 _SUBTERRAIN_COUNT = (6, 6)
@@ -41,6 +47,7 @@ _GRADE_UPPER_PAD_DEPTH_M = 16.0
 def materialize_o1_terrain(
     profile: ResidentialTerrainProfile,
     controlled_objects: Sequence[SceneObject] = (),
+    reset_candidates: Sequence[RobotSpawnCandidate] = (),
 ) -> HeightFieldTerrain:
     """Export the exact samples produced by the configured Genesis family."""
     gs = get_genesis_module(seed=profile.generation_seed)
@@ -61,6 +68,7 @@ def materialize_o1_terrain(
                 o1_terrain_morph(gs, profile), profile.generation_seed
             )
         ).astype(np.int64)
+    rounded = _compile_reset_support_patches(rounded, profile, reset_candidates)
     return HeightFieldTerrain(
         semantic_id="terrain.site.heightfield",
         origin_x_m=(
@@ -75,6 +83,67 @@ def materialize_o1_terrain(
         vertical_scale_m=_VERTICAL_SCALE_M,
         height_samples=tuple(tuple(int(value) for value in row) for row in rounded),
     )
+
+
+def _compile_reset_support_patches(
+    samples: np.ndarray,
+    profile: ResidentialTerrainProfile,
+    candidates: Sequence[RobotSpawnCandidate],
+) -> np.ndarray:
+    """Keep authored reset poses stable on the sole native terrain field.
+
+    The neutral task contract fixes each reset XY and yaw before Genesis terrain
+    materialization. Seeded natural relief may otherwise make those four wheel
+    samples non-coplanar. This compiler creates one small, smooth, level support
+    patch in the same height field; it never adds a second support collider.
+    """
+    if not candidates:
+        return samples
+    origin_x_m = (
+        _GRADE_WORLD_MIN_X_M if profile.frontage_grade_deg != 0.0 else _ORIGIN_M[0]
+    )
+    origin_y_m = (
+        _frontage_datums(profile)[3] - _GRADE_LOWER_PAD_DEPTH_M
+        if profile.frontage_grade_deg != 0.0
+        else _ORIGIN_M[1]
+    )
+    x_m = origin_x_m + np.arange(samples.shape[0]) * _HORIZONTAL_SCALE_M
+    y_m = origin_y_m + np.arange(samples.shape[1]) * _HORIZONTAL_SCALE_M
+    grid_x_m, grid_y_m = np.meshgrid(x_m, y_m, indexing="ij")
+    compiled = samples.astype(float, copy=True)
+    inner_forward_m = WHEELBASE_M / 2.0 + 0.35
+    inner_lateral_m = WHEEL_TRACK_M / 2.0 + 0.35
+    blend_width_m = 0.50
+    for candidate in candidates:
+        state = candidate.initial_state
+        x, y, z, w = state.quaternion_xyzw
+        yaw_rad = atan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z))
+        delta_x_m = grid_x_m - state.position_site_m.x_m
+        delta_y_m = grid_y_m - state.position_site_m.y_m
+        forward_m = delta_x_m * cos(yaw_rad) + delta_y_m * sin(yaw_rad)
+        lateral_m = -delta_x_m * sin(yaw_rad) + delta_y_m * cos(yaw_rad)
+        forward_excess_m = np.maximum(np.abs(forward_m) - inner_forward_m, 0.0)
+        lateral_excess_m = np.maximum(np.abs(lateral_m) - inner_lateral_m, 0.0)
+        distance_m = np.hypot(forward_excess_m, lateral_excess_m)
+        influence = np.clip(1.0 - distance_m / blend_width_m, 0.0, 1.0)
+        influence = influence * influence * (3.0 - 2.0 * influence)
+        center_row = int(
+            np.clip(
+                round((state.position_site_m.x_m - origin_x_m) / _HORIZONTAL_SCALE_M),
+                0,
+                samples.shape[0] - 1,
+            )
+        )
+        center_column = int(
+            np.clip(
+                round((state.position_site_m.y_m - origin_y_m) / _HORIZONTAL_SCALE_M),
+                0,
+                samples.shape[1] - 1,
+            )
+        )
+        support_sample = compiled[center_row, center_column]
+        compiled = compiled * (1.0 - influence) + support_sample * influence
+    return np.rint(compiled).astype(np.int64)
 
 
 def _materialize_site_wide_native_relief(

@@ -243,7 +243,10 @@ def test_route_control_horizon_scales_with_authorized_segment_length() -> None:
 
 
 def test_heightfield_runtime_materialization_preserves_frozen_task_truth() -> None:
-    cases = ((100041, "dublin-raised-basement-terrace", 0.1),)
+    cases = (
+        (100041, "dublin-raised-basement-terrace", 0.1),
+        (100226, "tralee-wide-gated-semi", -2.5),
+    )
     for seed, profile_id, grade_deg in cases:
         source = ResidentialSceneGenerator().generate(
             seed,

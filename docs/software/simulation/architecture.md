@@ -793,6 +793,13 @@ remain plumb-supporting level or stepped pads. Grass and unpaved zones may carry
 bounded slope and unevenness. Flat display slabs are not an alternative terrain
 authority.
 
+An authored robot reset pose is part of terrain compilation. If seeded relief
+would make its four represented wheel samples non-coplanar, the compiler creates
+a bounded level core and smooth transition directly in the same immutable height
+map. It preserves reset XY/yaw and derives only supported Z/attitude. It never
+adds a reset plane, support box or second terrain entity. [ADR 0019](../../decisions/0019-compile-reset-support-into-native-terrain.md)
+owns the fixed patch dimensions and blend convention.
+
 The site grammar owns a frontage fall axis from the primary-frontage house-pad
 datum toward the connected public-road datum. The house-pad datum is the
 support-surface height at the primary entrance approach anchor; the road datum

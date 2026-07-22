@@ -889,7 +889,11 @@ def materialize_o1_runtime_specification(
             frontage_grade_deg=frontage_grade_deg,
             require_heightfield_support=True,
         )
-        terrain = materialize_o1_terrain(neutral.terrain_profile, neutral.objects)
+        terrain = materialize_o1_terrain(
+            neutral.terrain_profile,
+            neutral.objects,
+            neutral.access_plan.spawn_candidates,
+        )
         objects = _mount_o1_customer_objects_to_materialized_terrain(neutral, terrain)
         specification = neutral.model_copy(
             update={"terrain": terrain, "objects": objects}

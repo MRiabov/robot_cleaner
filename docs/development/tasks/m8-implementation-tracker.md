@@ -74,10 +74,12 @@ object checklists:
    replacements back to neutral semantic IDs. Exact-specification visual review
    remains required. Renderer revision `m8-final-o1-o9-genesis-review-v4`
    provides a structural side-passage view without depending on route execution.
-   Frozen unit 226 still exposes an earlier-source blocker: its neutral reset
-   pose cannot satisfy support on the authoritative materialized Genesis height
-   field. That admission source must be repaired and a new preregistered corpus
-   produced before the two full Genesis executions can begin.
+   Terrain adapter revision `m8-o1-genesis-terrain-v11` now compiles bounded
+   reset support into the sole native height field. Frozen unit 226 preserves
+   authored spawn XY, routes and safe pose while reducing its former 15 mm
+   non-coplanar wheel gap to zero without a second collider or relaxed safety
+   limit. A current exact prefix remains required before the two full Genesis
+   executions begin.
 2. The scope-owning M8 task requires a bounded Genesis rigid-terrain versus
    supported MPM/FEM/PBD soft-ground decision experiment. The repository has
    rigid height-field behavior and conservative soft-ground semantics. The
@@ -1855,8 +1857,11 @@ Development renders explicitly select `QUICK_PIPELINE_REVIEW` and remain
 blocked from final acceptance. The qualification executor instead selects
 `M8_REVIEW`; it accepts only a complete imported/provenance-valid catalog and
 cannot silently fall back to project fixtures. The currently checked-in
-development lock therefore fails that qualification boundary until a reviewed
-acceptance lock is supplied.
+immutable lock verifies all 84 objects and materializes the 13 imported CC0
+acceptance families under `M8_REVIEW`; van and wheelie-bin remain ignored
+fixtures. Its filename records distribution provenance and does not block
+qualification. O8 remains open only for exact isolated/integrated visual review
+and final digest-bound corpus evidence.
 
 `just reserve-m8-populations` consumes the checked-in outcome-independent
 ENV-011 population plan and writes immutable scene manifests, task-truth
