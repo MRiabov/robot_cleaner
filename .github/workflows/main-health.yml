@@ -11,10 +11,7 @@ on:
         type: boolean
         default: false
 
-permissions:
-  contents: read
-  actions: read
-  issues: write
+permissions: {contents: read, actions: read, issues: write, id-token: write}
 
 concurrency:
   group: authoritative-main-health
