@@ -86,8 +86,8 @@ not claim model-backed perception, planning, or autonomy.
 
 ```bash
 just check
-pytest -q tests/general/simulation/test_front_garden_access.py tests/general/simulation/test_backyard_access.py
-pytest -q tests/general/simulation/test_front_garden_access_stage.py tests/general/simulation/test_backyard_access_stage.py
+pytest -q tests/environment_generation/test_front_garden_access.py tests/environment_generation/test_backyard_access.py
+pytest -q tests/environment_generation/test_front_garden_access_stage.py tests/environment_generation/test_backyard_access_stage.py
 just check-genesis-lifecycle
 ```
 

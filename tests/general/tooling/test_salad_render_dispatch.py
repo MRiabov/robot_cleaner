@@ -8,38 +8,12 @@ from pathlib import Path
 from pytest import MonkeyPatch
 
 from scripts.development.compute.command_policy import validate_validation_command
-from scripts.development.compute.salad_contracts import SaladJobResult, SaladJobStatus
 from scripts.development.development_dispatch import RemoteProvider
 from scripts.development.render_dispatch import RenderDispatchRecord, run_remote
 
 
-def _result() -> SaladJobResult:
-    now = datetime.now(tz=UTC)
-    return SaladJobResult(
-        request_id="salad-render-1234",
-        status=SaladJobStatus.SUCCEEDED,
-        exit_code=0,
-        started_at=now,
-        finished_at=now,
-        salad_instance_id="instance",
-        salad_machine_id="machine",
-        cpu_model="cpu",
-        cpu_features=(),
-    )
-
-
 def test_worker_allows_shell_free_render_recipe_command() -> None:
-    command = (
-        "uv",
-        "tool",
-        "run",
-        "--from",
-        "rust-just==1.56.0",
-        "just",
-        "render-m8-model-review",
-        "model",
-        "artifacts/review",
-    )
+    command = ("just", "render-m8-model-review", "model", "artifacts/review")
 
     assert validate_validation_command(command) == command
 
@@ -49,12 +23,12 @@ def test_explicit_salad_render_restores_artifact(
 ) -> None:
     seen: dict[str, object] = {}
 
-    def submit_salad_job(**kwargs: object) -> tuple[object, str, SaladJobResult]:
+    def dispatch(**kwargs: object) -> int:
         seen.update(kwargs)
-        return object(), "queue-job", _result()
+        return 8123
 
     monkeypatch.setattr(
-        "scripts.development.compute.salad_dispatch.submit_salad_job", submit_salad_job
+        "scripts.development.compute.github_dispatch.dispatch", dispatch
     )
     now = datetime.now(tz=UTC)
     record = RenderDispatchRecord(
@@ -82,7 +56,12 @@ def test_explicit_salad_render_restores_artifact(
         RemoteProvider.SALAD,
     )
 
-    assert record.remote_job_id == "queue-job"
-    assert record.salad_result is not None
-    assert record.salad_result.status is SaladJobStatus.SUCCEEDED
-    assert seen["artifact_paths"] == ("artifacts/review",)
+    assert record.remote_job_id == "8123"
+    assert record.salad_result is None
+    assert seen["artifact_path"] == "artifacts/review"
+    assert seen["command"] == (
+        "just",
+        "render-m8-model-review",
+        "model",
+        "artifacts/review",
+    )

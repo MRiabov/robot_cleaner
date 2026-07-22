@@ -394,7 +394,7 @@ def test_supplied_morphology_profile_is_deterministic() -> None:
 
 def test_checked_in_mixed_profile_is_a_valid_external_generator_input() -> None:
     profile_path = (
-        Path(__file__).parents[3]
+        Path(__file__).parents[2]
         / "config"
         / "procedural-environments"
         / "suburban-mixed-v1.json"

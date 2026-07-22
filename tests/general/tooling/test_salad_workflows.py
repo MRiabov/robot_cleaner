@@ -14,6 +14,8 @@ WATCHDOG = Path(".github/workflows/main-health-watchdog.yml")
 QUALIFICATION = Path(".github/workflows/qualification-evidence.yml")
 CLOUD_BUILD = Path("deploy/developer-compute-salad/cloudbuild.publish.yaml")
 IMAGE_INPUTS = Path("deploy/developer-compute-salad/image-inputs.txt")
+RUNNER_CLOUD_BUILD = Path("deploy/ci-salad-runner/cloudbuild.publish.yaml")
+RUNNER_IMAGE_INPUTS = Path("deploy/ci-salad-runner/image-inputs.txt")
 OVH_COORDINATOR = ["self-hosted", "Linux", "X64", "robot-ci-control"]
 QUEUE_COORDINATOR = [
     "self-hosted",
@@ -27,106 +29,154 @@ def _workflow(path: Path) -> dict[object, object]:
     return yaml.safe_load(path.read_text(encoding="utf-8"))
 
 
-def test_authoritative_ci_serializes_only_salad_worker_lifecycle() -> None:
+def test_authoritative_ci_pins_every_compute_job_to_one_salad_slot() -> None:
     workflow = _workflow(CI)
     text = CI.read_text(encoding="utf-8")
 
     assert workflow[True]["pull_request"] is None
     assert workflow[True]["push"] == {"branches": ["main"]}
     assert "concurrency" not in workflow
+    assert "head.repo.full_name == github.repository" in workflow["jobs"]["plan"]["if"]
     assert set(workflow["jobs"]) == {
-        "changes",
-        "worker-image",
-        "salad-lifecycle",
-        "salad-ci",
+        "plan",
+        "image",
+        "prepare",
+        "canary",
+        "activate",
+        "quality",
+        "general",
+        "environment-generation",
+        "scale",
+        "simulation",
+        "health-evidence",
     }
-    assert workflow["jobs"]["changes"]["runs-on"] == QUEUE_COORDINATOR
-    assert workflow["jobs"]["worker-image"]["runs-on"] == QUEUE_COORDINATOR
+    for name in ("plan", "image", "prepare", "activate", "health-evidence"):
+        assert workflow["jobs"][name]["runs-on"] == OVH_COORDINATOR
+    for name in (
+        "canary",
+        "quality",
+        "general",
+        "environment-generation",
+        "simulation",
+    ):
+        assert "needs." in workflow["jobs"][name]["runs-on"]
+        assert "self-hosted" in workflow["jobs"][name]["runs-on"]
+    assert workflow["jobs"]["general"]["needs"] == ["plan", "activate", "quality"]
+    assert "strategy" not in workflow["jobs"]["general"]
+    assert "shards" not in workflow["jobs"]["plan"]["outputs"]
+    assert workflow["jobs"]["environment-generation"]["needs"] == [
+        "plan",
+        "activate",
+        "quality",
+        "general",
+    ]
+    assert workflow["jobs"]["scale"]["needs"] == ["plan", "activate", "quality"]
     assert (
-        workflow["jobs"]["worker-image"]["if"]
-        == "needs.changes.outputs.python_changed == 'true'"
+        workflow["jobs"]["scale"]["uses"] == "./.github/workflows/salad-reconcile.yml"
     )
-    assert workflow["jobs"]["salad-ci"]["runs-on"] == QUEUE_COORDINATOR
-    lifecycle = workflow["jobs"]["salad-lifecycle"]
-    assert lifecycle["runs-on"] == OVH_COORDINATOR
-    assert lifecycle["concurrency"] == {
-        "group": "salad-worker-lifecycle",
-        "cancel-in-progress": False,
-    }
-    assert lifecycle["outputs"]["current"] == "${{ steps.current.outputs.value }}"
-    assert workflow["jobs"]["salad-ci"]["environment"] == "salad"
-    assert "scripts.development.compute.salad_ci" in text
-    assert "salad-ci-general-shard" not in text
-    assert "worker_image_changed" in text
-    assert "worker_image_input_digest" in text
-    assert "Resolve existing content-addressed image" in text
-    assert "SALAD_WORKER_IMAGE: ${{ needs.worker-image.outputs.coordinate }}" in text
+    simulation = workflow["jobs"]["simulation"]
+    assert simulation["needs"] == ["plan", "activate", "general"]
+    assert simulation["strategy"]["fail-fast"] is False
+    assert "simulation_lanes" in simulation["strategy"]["matrix"]["tier"]
+    assert workflow["jobs"]["canary"]["strategy"]["matrix"]["copy"] == [0, 1]
+    assert workflow["jobs"]["canary"]["if"] == "needs.prepare.outputs.rollout == 'true'"
+    assert workflow["env"]["PYTHONPATH"].endswith("/src:${{ github.workspace }}")
+    general_checkout = workflow["jobs"]["general"]["steps"][0]
+    assert general_checkout["with"]["fetch-depth"] == 0
+    assert "needs.canary.result == 'success'" in workflow["jobs"]["activate"]["if"]
+    assert "needs.canary.result == 'failure'" not in workflow["jobs"]["activate"]["if"]
+    assert workflow["jobs"]["quality"]["if"] == (
+        "always() && needs.activate.result == 'success'"
+    )
+    assert "needs.quality.result == 'success'" in workflow["jobs"]["general"]["if"]
+    assert workflow["jobs"]["scale"]["if"] == (
+        "always() && needs.plan.result == 'success' && "
+        "needs.activate.result == 'success' && needs.quality.result == 'success'"
+    )
+    assert "needs.general.result == 'success'" in simulation["if"]
     assert (
-        "needs.worker-image.outputs.coordinate || vars.SALAD_WORKER_IMAGE" not in text
+        "needs.general.result == 'success'"
+        in workflow["jobs"]["environment-generation"]["if"]
     )
-    assert "if: steps.cached.outputs.hit != 'true'" in text
-    assert "salad-worker:inputs-${INPUT_DIGEST}" in text
-    assert "scripts/development/compute/salad_api.py" in text
-    assert "scripts/development/compute/salad_session.py" in text
-    assert ".github/workflows/*.yml" in text
-    assert ".gcloudignore | .github/workflows/ci.yml" in text
-    assert "Justfile | pyproject.toml | uv.lock | .github/workflows/ci.yml" not in text
-    assert "Reuse or replace authenticated Salad workers" in text
-    assert "Reject superseded source head before provider access" in text
-    assert "needs.salad-lifecycle.outputs.current == 'true'" in text
-    assert "rollout-image" in text
-    assert "start --no-wait" not in text
-    assert "wait-ready" not in text
-    assert "SALAD_GITHUB_SOURCE_TOKEN: ${{ secrets.SALAD_GITHUB_SOURCE_TOKEN }}" in text
-    assert (
-        text.count(
-            "SALAD_GITHUB_SOURCE_TOKEN: ${{ secrets.SALAD_GITHUB_SOURCE_TOKEN }}"
-        )
-        == 1
+    assert "needs.environment-generation" not in simulation["if"]
+    assert workflow["jobs"]["health-evidence"]["if"] == (
+        "always() && needs.plan.outputs.full == 'true'"
     )
-    assert "SALAD_GITHUB_SOURCE_SSH_KEY" not in text
-    assert "SALAD_FORK_SOURCE_CREDENTIAL_ROUTE_REJECTED" in text
+    health_uses = [
+        step.get("uses", "") for step in workflow["jobs"]["health-evidence"]["steps"]
+    ]
+    assert any(use.startswith("astral-sh/setup-uv@") for use in health_uses)
+    assert "ubuntu-" not in text
+    assert "SALAD_GITHUB_SOURCE_TOKEN" not in text
+    assert "salad-ci-general-full" in text
+    assert "matrix.shard" not in text
+    assert "outputs.shards" not in text
+    assert "salad-ci-environment-generation" in text
+    assert 'just "salad-ci-${TIER}-full"' in text
+    justfile = Path("Justfile").read_text(encoding="utf-8")
+    assert "salad-ci-genesis-full:" in justfile
+    assert "salad-ci-robotics-full:" in justfile
+    assert "actions/cache/restore@" in text and "actions/cache/save@" in text
+    assert 'restore-keys: "genesis-cpu-v5-${{ runner.os }}-${{ hashFiles' in text
+    assert "\\ngenesis-cpu-v5-${{ runner.os }}-" in text
+    assert "/cache/genesis" in text and "/cache/quadrants" in text
+    assert "salad_pool prepare" in text and "salad_pool activate" in text
+    assert "SALAD_GITHUB_RUNNER_ADMIN_TOKEN" in text
+    assert "inputs-${DIGEST}" in text
+    assert "gh run rerun" not in text
+    assert "salad-job-v" not in text
+    assert "SALAD_WORKER_INTERRUPTED" not in text
+    assert "environment-generation-junit.xml" in justfile
+    assert "robotics-junit.xml" in justfile
 
 
-def test_manual_workflow_uses_the_ovh_coordinator() -> None:
+def test_manual_workflow_routes_then_executes_on_the_shared_slot() -> None:
     workflow = _workflow(MANUAL)
-    manual = workflow["jobs"]["manual"]
+    route = workflow["jobs"]["route"]
+    execute = workflow["jobs"]["execute"]
 
     assert workflow[True] == {"workflow_dispatch": workflow[True]["workflow_dispatch"]}
-    assert workflow["permissions"] == {"contents": "read"}
-    assert manual["runs-on"] == OVH_COORDINATOR
-    assert manual["environment"] == "salad"
+    assert workflow["permissions"] == {"contents": "read", "actions": "read"}
+    assert route["runs-on"] == OVH_COORDINATOR
+    assert route["environment"] == "salad"
+    assert "needs.route.outputs.label" in execute["runs-on"]
+    assert workflow["jobs"]["scale"]["needs"] == "route"
+    assert (
+        workflow["jobs"]["scale"]["uses"] == "./.github/workflows/salad-reconcile.yml"
+    )
     text = MANUAL.read_text(encoding="utf-8")
-    assert "--only-group developer-compute" in text
-    assert "--provider salad" in text
-    assert "scripts.development.compute.salad_session" in text
-    assert "start --no-wait" not in text
-    assert "SALAD_GITHUB_SOURCE_TOKEN: ${{ secrets.SALAD_GITHUB_SOURCE_TOKEN }}" in text
-    assert "wait-ready" not in text
-    assert manual["timeout-minutes"] == 90
-    assert manual["env"]["RENDER_DISPATCH_REMOTE_SLOTS"] == "4"
-    assert "dqa-render-acceptance" in text
-    assert "rollout-image --force" in text
-    assert "for shard in 0 1 2 3" in text
-    assert "uv tool run --from rust-just==1.56.0 just" in text
-    assert "render-dispatch render-dqa-source-batch" in text
-    assert "validate_dqa_render_acceptance.py" in text
-    assert "salad_session stop" in text
-    assert "salad_session stop --force" not in text
+    assert execute["timeout-minutes"] == 90
+    assert workflow["env"]["PYTHONPATH"].endswith("/src:${{ github.workspace }}")
+    assert execute["steps"][0]["with"]["fetch-depth"] == 0
+    assert "ubuntu-" not in text
+    assert "scripts.development.compute.github_job" in text
+    assert "SALAD_GITHUB_SOURCE_TOKEN" not in text
+    assert "salad_pool route" in text
+    assert "/v1/capability" not in text
+    assert "::add-mask::$URL" in text
+    assert "overlay_key" in workflow[True]["workflow_dispatch"]["inputs"]
+    assert "overlay_url" in workflow[True]["workflow_dispatch"]["inputs"]
+    assert "artifact_key" in workflow[True]["workflow_dispatch"]["inputs"]
+    assert "artifact_url" in workflow[True]["workflow_dispatch"]["inputs"]
+    assert "needs.route.outputs.label" in execute["runs-on"]
+    assert "--upload-file" in text
 
 
-def test_idle_reconciler_uses_ovh_and_never_contains_registry_secret() -> None:
+def test_runner_pool_reconciles_every_five_minutes() -> None:
     workflow = _workflow(RECONCILE)
     job = workflow["jobs"]["reconcile"]
     text = RECONCILE.read_text(encoding="utf-8")
 
     assert workflow[True]["schedule"] == [{"cron": "*/5 * * * *"}]
+    assert workflow[True]["workflow_call"] is None
     assert job["runs-on"] == OVH_COORDINATOR
     assert job["environment"] == "salad"
-    assert "salad_session reconcile" in text
-    assert "SALAD_GHCR_READ_TOKEN" not in text
-    assert "salad_state pull" in text
-    assert "salad_state push" in text
+    assert "salad_pool reconcile" in text
+    assert "SALAD_GHCR_READ_TOKEN" in text
+    assert "SALAD_POOL_REGISTRY_CREDENTIAL_PATH" in text
+    assert "SALAD_POOL_GHCR_TOKEN_MISSING" in text
+    assert "SALAD_GITHUB_RUNNER_ADMIN_TOKEN" in text
+    assert "SALAD_POOL_GITHUB_ADMIN_MISSING" in text
 
 
 def test_main_health_and_watchdog_run_twice_daily_on_ovh() -> None:
@@ -167,23 +217,27 @@ def test_cloud_build_publishes_an_immutable_private_image() -> None:
     )
 
 
-def test_cloud_build_context_contains_only_worker_inputs() -> None:
+def test_cloud_build_context_contains_only_declared_image_inputs() -> None:
     patterns = Path(".gcloudignore").read_text(encoding="utf-8").splitlines()
-    image_inputs = IMAGE_INPUTS.read_text(encoding="utf-8").splitlines()
+    image_inputs = {
+        *IMAGE_INPUTS.read_text(encoding="utf-8").splitlines(),
+        *RUNNER_IMAGE_INPUTS.read_text(encoding="utf-8").splitlines(),
+    }
 
     assert patterns[0].startswith("#")
     assert "**" in patterns
     assert "!uv.lock" in patterns
     assert "!deploy/developer-compute-salad/Dockerfile" in patterns
     assert "!deploy/developer-compute-salad/image-inputs.txt" in patterns
+    assert "!deploy/ci-salad-runner/Dockerfile" in patterns
+    assert "!deploy/ci-salad-runner/image-inputs.txt" in patterns
     assert "!deploy/developer-compute-salad/github_known_hosts" not in patterns
     assert "!scripts/development/" in patterns
     assert "!scripts/development/compute/" in patterns
     assert "!scripts/development/compute/salad_worker.py" in patterns
     assert "!scripts/developer_compute/" not in patterns
-    assert len(image_inputs) == len(set(image_inputs))
     assert all(Path(path).is_file() for path in image_inputs)
-    assert set(image_inputs) - {".gcloudignore"} == {
+    assert image_inputs - {".gcloudignore"} == {
         pattern.removeprefix("!")
         for pattern in patterns
         if pattern.startswith("!") and Path(pattern.removeprefix("!")).is_file()
@@ -196,8 +250,10 @@ def test_salad_entrypoints_use_the_nested_development_package() -> None:
         encoding="utf-8"
     )
 
-    assert "scripts.development.compute.salad_state" in workflow
-    assert "scripts.development.compute.salad_session" in workflow
+    assert "scripts.development.compute.github_job" in MANUAL.read_text(
+        encoding="utf-8"
+    )
+    assert "scripts.development.compute.salad_pool" in workflow
     assert "scripts.development.compute.salad_worker_server" in worker
     assert "scripts.developer_compute" not in workflow
     assert "scripts.developer_compute" not in worker

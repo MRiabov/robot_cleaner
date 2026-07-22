@@ -61,6 +61,7 @@ def materialize_o1_terrain(
                 o1_terrain_morph(gs, profile), profile.generation_seed
             )
         ).astype(np.int64)
+        rounded = _compile_level_support_height_map(rounded, controlled_objects)
     return HeightFieldTerrain(
         semantic_id="terrain.site.heightfield",
         origin_x_m=(
@@ -106,6 +107,47 @@ def _materialize_site_wide_native_relief(
     return np.rint(
         _generate_native_height_field(native_morph, profile.generation_seed)
     ).astype(np.int64)
+
+
+def _compile_level_support_height_map(
+    samples: np.ndarray, controlled_objects: Sequence[SceneObject]
+) -> np.ndarray:
+    """Bind level-site structural and hardscape footprints to exact samples."""
+
+    def nearest(value_m: float, origin_m: float) -> int:
+        return int(np.floor((value_m - origin_m) / _HORIZONTAL_SCALE_M + 0.5))
+
+    has_plinth = any(
+        item.semantic_id == "house.foundation.plinth" for item in controlled_objects
+    )
+    for item in controlled_objects:
+        if item.semantic_id not in {
+            "house.foundation.plinth",
+            "house.main",
+            "terrain.driveway",
+            "terrain.entrance-path",
+        }:
+            continue
+        if item.semantic_id == "house.main" and has_plinth:
+            continue
+        bounds = item.geometry.world_bounds
+        support_z_m = (
+            bounds.maximum.z_m
+            if item.semantic_id == "terrain.driveway"
+            else bounds.minimum.z_m
+        )
+        index = (
+            slice(
+                nearest(bounds.minimum.x_m, _ORIGIN_M[0]),
+                nearest(bounds.maximum.x_m, _ORIGIN_M[0]) + 1,
+            ),
+            slice(
+                nearest(bounds.minimum.y_m, _ORIGIN_M[1]),
+                nearest(bounds.maximum.y_m, _ORIGIN_M[1]) + 1,
+            ),
+        )
+        samples[index] = round(support_z_m / _VERTICAL_SCALE_M)
+    return samples
 
 
 def _generate_native_height_field(morph: Any, seed: int) -> np.ndarray:

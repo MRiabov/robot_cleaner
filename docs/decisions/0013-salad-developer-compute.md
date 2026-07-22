@@ -1,6 +1,6 @@
 # 0013: Salad Native-Queue Developer Compute
 
-Status: Accepted
+Status: Superseded by [0015](0015-github-scheduled-salad-compute.md)
 Date: 2026-07-19
 Owner: Maksym Riabov
 Related architecture: [Developer compute, CI, and main health](../software/developer-compute.md)
