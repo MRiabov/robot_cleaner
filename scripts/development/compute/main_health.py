@@ -73,9 +73,10 @@ def aggregate_health_result(
     if not green:
         signature = _signature(status, failing_jobs, failing_nodes)
     local_start = started_at.astimezone(_DUBLIN)
+    target_hour = 4 if local_start.hour < 12 else 16
     return MainHealthResult(
         schedule_window=local_start.replace(
-            minute=17, second=0, microsecond=0
+            hour=target_hour, minute=17, second=0, microsecond=0
         ).isoformat(timespec="minutes"),
         main_revision=str(run["head_sha"]),
         workflow_run_id=int(run["id"]),
