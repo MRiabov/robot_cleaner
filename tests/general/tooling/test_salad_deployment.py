@@ -53,6 +53,7 @@ def test_actions_runner_image_is_immutable_and_contains_no_durable_secret() -> N
     assert "RUNNER_SHA256=" in dockerfile
     assert "JUST_SHA256=" in dockerfile
     assert "HOME=/opt/actions-runner" in dockerfile
+    assert " ca-certificates curl gh git " in dockerfile
     assert "--disableupdate" in runner
     assert "--ephemeral" not in runner
     assert "user=10001" in runner and "group=10001" in runner

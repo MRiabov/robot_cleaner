@@ -57,6 +57,9 @@ def test_authoritative_ci_pins_every_compute_job_to_one_salad_slot() -> None:
     assert workflow["jobs"]["genesis"]["needs"] == ["plan", "activate", "general"]
     assert workflow["jobs"]["canary"]["strategy"]["matrix"]["copy"] == [0, 1]
     assert workflow["jobs"]["canary"]["if"] == "needs.prepare.outputs.rollout == 'true'"
+    assert workflow["env"]["PYTHONPATH"].endswith("/src:${{ github.workspace }}")
+    general_checkout = workflow["jobs"]["general"]["steps"][0]
+    assert general_checkout["with"]["fetch-depth"] == 0
     assert "needs.canary.result == 'success'" in workflow["jobs"]["activate"]["if"]
     assert "needs.canary.result == 'failure'" not in workflow["jobs"]["activate"]["if"]
     assert "ubuntu-" not in text
@@ -83,6 +86,8 @@ def test_manual_workflow_routes_then_executes_on_the_shared_slot() -> None:
     assert "needs.route.outputs.label" in execute["runs-on"]
     text = MANUAL.read_text(encoding="utf-8")
     assert execute["timeout-minutes"] == 90
+    assert workflow["env"]["PYTHONPATH"].endswith("/src:${{ github.workspace }}")
+    assert execute["steps"][0]["with"]["fetch-depth"] == 0
     assert "ubuntu-" not in text
     assert "scripts.development.compute.github_job" in text
     assert "SALAD_GITHUB_SOURCE_TOKEN" not in text
