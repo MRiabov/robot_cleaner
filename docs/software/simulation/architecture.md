@@ -295,6 +295,15 @@ sites. Immutable site/task digests and split reservations keep training,
 development, validation, prior failed qualification, and current
 sealed-qualification evidence disjoint.
 
+Spawn selection occurs only after the scene's final terrain heightfield and
+terrain-mounted object geometry have been compiled. The generator receives
+that support compilation through a simulator-boundary callback, then samples,
+qualifies, and serializes the spawn once. A later loader may validate the
+recorded pose but must not discard it and choose another pose. At-grade lawn,
+drive, path, and hardscape records describe terrain material and ownership;
+they do not become duplicate rigid colliders that reject a footprint supported
+by the single native terrain.
+
 Occupied-site changes are fixed-seed scenario inputs expressed in simulation
 time. Supported door/gate, vehicle/bin, vegetation, or clutter changes preserve
 semantic identity, invalidate affected route/reachability/visibility evidence,
@@ -842,7 +851,11 @@ Validated built-in Genesis subterrain configurations may generate component
 relief for regions of the final array. They are offline inputs to one compiled
 site height map, not separate runtime terrain patches or entities. The adapter
 submits that final array once to one `gs.morphs.Terrain`. The pinned Genesis
-implementation routes `Terrain` through static rigid height-field collision, a
+family applies across the active lot for every non-flat terrain case; spawn
+qualification may not obtain an easier surface by replacing central tiles with
+`flat_terrain`. Family amplitude and grade parameters must match the neutral
+difficulty contract rather than a renderer-specific approximation. The pinned
+Genesis implementation routes `Terrain` through static rigid height-field collision, a
 watertight
 collision/SDF mesh, simplified visual geometry, procedural
 subterrain families, and mesh-to-heightfield conversion. Genesis-local caching,

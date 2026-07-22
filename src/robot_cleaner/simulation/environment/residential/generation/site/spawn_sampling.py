@@ -45,7 +45,7 @@ from robot_cleaner.simulation.environment.residential.generation.site.spawn_pose
     wheel_support_points,
 )
 
-SPAWN_SAMPLER_REVISION = "m8-o5-frontage-spawn-v2"
+SPAWN_SAMPLER_REVISION = "m8-o5-frontage-spawn-v3"
 # Keep the random stream stable across sampler acceptance bug fixes. The
 # sampler revision records changed qualification semantics independently.
 _SPAWN_SEED_DERIVATION_REVISION = "m8-o5-frontage-spawn-v1"
@@ -249,7 +249,6 @@ def _qualified_frontage_spawn(
         spawn,
         yaw_rad,
         object_bounds,
-        allow_generated_ground_support=allow_generated_ground_support,
     ):
         return None
     sampled_heights_m = _wheel_support_heights(
@@ -365,8 +364,6 @@ def _spawn_static_overlap_ids(
     spawn: Point2D,
     yaw_rad: float,
     object_bounds: tuple[tuple[SceneObject, Bounds3D], ...],
-    *,
-    allow_generated_ground_support: bool,
 ) -> tuple[str, ...]:
     footprint = chassis_footprint(spawn, yaw_rad)
     minimum_x_m = min(point.x_m for point in footprint) - _SPAWN_COLLIDER_CLEARANCE_M
@@ -377,10 +374,10 @@ def _spawn_static_overlap_ids(
         item.semantic_id
         for item, bounds in object_bounds
         if item.interaction_role is InteractionRole.STATIC_COLLIDABLE
-        # Neutral/review generation may provisionally stand on traversable
-        # surfaces. Exact admission uses the native heightfield and therefore
-        # treats every retained generated rigid surface as collision truth.
-        and (not allow_generated_ground_support or not _is_ground_support(item))
+        # At-grade hardscape and lawn semantics are materialized by the sole
+        # native terrain. Their neutral boxes describe material/ownership; they
+        # are never a second collider obstructing the same spawn footprint.
+        and not _is_ground_support(item)
         and bounds.maximum.x_m > minimum_x_m
         and bounds.minimum.x_m < maximum_x_m
         and bounds.maximum.y_m > minimum_y_m

@@ -15,11 +15,12 @@ from robot_cleaner.scene.model.residential.environment import (
 )
 from robot_cleaner.simulation.genesis.runtime.adapter import get_genesis_module
 
-# v7 changes moderate-grade ownership: explicit stair supports override the
-# coarser driveway sample and the level landing owns its lower support face.
+# v11 removes the hidden central flat-patch override. Non-flat terrain cases
+# now retain their selected Genesis family across the active residential lot;
+# spawn qualification must find support on that actual field.
 # Genesis uses the morph name in its terrain cache path, so this revision bump
 # prevents old raw samples from being reused for this changed terrain field.
-O1_TERRAIN_ADAPTER_REVISION = "m8-o1-genesis-terrain-v10"
+O1_TERRAIN_ADAPTER_REVISION = "m8-o1-genesis-terrain-v11"
 _ORIGIN_M = (-16.0, -16.0)
 _SUBTERRAIN_SIZE_M = (8.0, 8.0)
 _SUBTERRAIN_COUNT = (6, 6)
@@ -31,7 +32,6 @@ _SUBTERRAIN_COUNT = (6, 6)
 # until wheel/foot hazard requirements name and validate the sampling budget.
 _HORIZONTAL_SCALE_M = 0.25
 _VERTICAL_SCALE_M = 0.005
-_CENTRAL_FLAT_PATCHES = frozenset({(2, 2), (2, 3), (3, 2), (3, 3)})
 _GRADE_WORLD_MIN_X_M = -16.0
 _GRADE_WORLD_WIDTH_M = 48.0
 _GRADE_LOWER_PAD_DEPTH_M = 16.0
@@ -693,7 +693,7 @@ def _frontage_access_start_y_m(profile: ResidentialTerrainProfile) -> float:
 def _genesis_family_selection(
     profile: ResidentialTerrainProfile,
 ) -> tuple[list[list[str]], dict[str, dict[str, float]]]:
-    """Keep support-critical centre patches flat while varying outer ground."""
+    """Materialize the selected terrain family across the complete site."""
     case_family = {
         "flat": "flat_terrain",
         "longitudinal-slope": "sloped_terrain",
@@ -706,26 +706,31 @@ def _genesis_family_selection(
     if case_family is None:
         raise ValueError(f"O1_UNSUPPORTED_TERRAIN_CASE:{profile.terrain_case}")
     families = [
-        [
-            "flat_terrain" if (row, column) in _CENTRAL_FLAT_PATCHES else case_family
-            for column in range(_SUBTERRAIN_COUNT[1])
-        ]
-        for row in range(_SUBTERRAIN_COUNT[0])
+        [case_family for _ in range(_SUBTERRAIN_COUNT[1])]
+        for _ in range(_SUBTERRAIN_COUNT[0])
     ]
     if profile.terrain_case == "mixed-edge":
         families[0][0] = "random_uniform_terrain"
         families[0][-1] = "sloped_terrain"
         families[-1][0] = "wave_terrain"
         families[-1][-1] = "pyramid_sloped_terrain"
-    amplitude_m = max(profile.difficulty, 1) * 0.015
+    # Match the simulator-neutral terrain kernel's declared difficulty scale.
+    # The former generic 0.015 m mapping both halved slopes and collapsed the
+    # distinct uneven-grass and gravel ranges into one near-flat family.
+    difficulty_scale_m = max(profile.difficulty, 1) * 0.03
+    random_amplitude_m = (
+        difficulty_scale_m * 1.25
+        if profile.terrain_case == "uneven-grass"
+        else difficulty_scale_m * 0.5
+    )
     return families, {
-        "sloped_terrain": {"slope": amplitude_m},
-        "pyramid_sloped_terrain": {"slope": amplitude_m},
+        "sloped_terrain": {"slope": difficulty_scale_m},
+        "pyramid_sloped_terrain": {"slope": difficulty_scale_m},
         "random_uniform_terrain": {
-            "min_height": -amplitude_m,
-            "max_height": amplitude_m,
+            "min_height": -random_amplitude_m,
+            "max_height": random_amplitude_m,
             "step": _VERTICAL_SCALE_M,
             "downsampled_scale": 0.5,
         },
-        "wave_terrain": {"num_waves": 2.0, "amplitude": amplitude_m},
+        "wave_terrain": {"num_waves": 2.0, "amplitude": difficulty_scale_m},
     }

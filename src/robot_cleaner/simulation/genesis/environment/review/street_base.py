@@ -17,10 +17,8 @@ from robot_cleaner.scene.model.residential.environment import (
     HeightFieldTerrain,
     InteractionRole,
     ResidentialSceneSpec,
+    ResidentialTerrainProfile,
     SceneObject,
-)
-from robot_cleaner.simulation.environment.residential.generation.site.access_plan import (
-    compile_residential_access_plan,
 )
 from robot_cleaner.simulation.environment.residential.generation.site.generation import (
     ResidentialSceneGenerator,
@@ -854,15 +852,13 @@ def o1_runtime_camera_poses(
 def materialize_o1_visual_specification(
     seed: int, profile_id: str, frontage_grade_deg: float | None = None
 ) -> ResidentialSceneSpec:
-    """Materialize exact visual geometry without requiring a physics spawn."""
-    specification = ResidentialSceneGenerator().generate(
-        seed, profile_id, frontage_grade_deg=frontage_grade_deg
+    """Generate exact visual geometry and its spawn against one support field."""
+    return ResidentialSceneGenerator().generate(
+        seed,
+        profile_id,
+        frontage_grade_deg=frontage_grade_deg,
+        support_compiler=_materialize_o1_scene_support,
     )
-    terrain = materialize_o1_terrain(
-        specification.terrain_profile, specification.objects
-    )
-    objects = _mount_o1_customer_objects_to_materialized_terrain(specification, terrain)
-    return specification.model_copy(update={"terrain": terrain, "objects": objects})
 
 
 @cache
@@ -873,46 +869,26 @@ def materialize_o1_runtime_specification(
     *,
     require_executable_front_route: bool = False,
 ) -> ResidentialSceneSpec:
-    """Bind and process-cache immutable, deterministic Genesis terrain samples.
-
-    An executable front route plus native-heightfield-only support are M8
-    admission requirements, not prerequisites for materializing intentionally
-    blocked O1 terrain/review fixtures. Generic review specifications retain
-    provisional generated traversable support and make no admission claim.
-    """
-    specification = materialize_o1_visual_specification(
-        seed, profile_id, frontage_grade_deg
-    )
-    terrain = specification.terrain
-    objects = specification.objects
-    access_plan = compile_residential_access_plan(
-        objects,
-        specification.stay_region,
-        specification.no_go_regions,
-        specification.safe_completion_pose,
-        specification.approach_poses,
-        scene_seed=seed,
-        terrain_height_at=terrain.height_at_m,
+    """Generate one immutable scene whose spawn uses its final Genesis terrain."""
+    return ResidentialSceneGenerator().generate(
+        seed,
+        profile_id,
+        frontage_grade_deg=frontage_grade_deg,
+        support_compiler=_materialize_o1_scene_support,
         require_executable_front_route=require_executable_front_route,
-        require_heightfield_support=require_executable_front_route,
     )
-    safe_completion_pose = next(
-        route.points[-1]
-        for route in access_plan.routes
-        if route.route_id == "route.front.nominal"
-    )
-    return specification.model_copy(
-        update={
-            "terrain": terrain,
-            "objects": objects,
-            "access_plan": access_plan,
-            "safe_completion_pose": safe_completion_pose,
-        }
-    )
+
+
+def _materialize_o1_scene_support(
+    profile: ResidentialTerrainProfile, objects: tuple[SceneObject, ...]
+) -> tuple[HeightFieldTerrain, tuple[SceneObject, ...]]:
+    """Compile final support before the generator selects or serializes a spawn."""
+    terrain = materialize_o1_terrain(profile, objects)
+    return terrain, _mount_o1_customer_objects_to_materialized_terrain(objects, terrain)
 
 
 def _mount_o1_customer_objects_to_materialized_terrain(
-    specification: ResidentialSceneSpec, terrain: HeightFieldTerrain
+    objects: tuple[SceneObject, ...], terrain: HeightFieldTerrain
 ) -> tuple[SceneObject, ...]:
     """Lift non-structural customer geometry out of replaced planning relief.
 
@@ -921,18 +897,21 @@ def _mount_o1_customer_objects_to_materialized_terrain(
     for garden, boundary, vehicle, and context components. Structural, route,
     and explicit-grade assemblies retain their separately compiled joins.
     """
-    tree_lifts = tree_assembly_lifts(specification.objects, terrain.height_at_m)
+    tree_lifts = tree_assembly_lifts(objects, terrain.height_at_m)
 
     mounted: list[SceneObject] = []
     excluded_prefixes = ("house.", "rear.", "terrain.", "site.grade.")
-    for item in specification.objects:
-        if item.owner != "customer" or item.semantic_id.startswith(excluded_prefixes):
+    for item in objects:
+        tree_id = tree_assembly_id(item.semantic_id, tree_lifts)
+        if tree_id is None and (
+            item.owner != "customer" or item.semantic_id.startswith(excluded_prefixes)
+        ):
             mounted.append(item)
             continue
-        tree_id = tree_assembly_id(item.semantic_id, tree_lifts)
         if tree_id is not None:
-            # A tree is one composed semantic assembly.  Grounding each member
-            # separately collapses branches and canopy onto the support datum.
+            # Every tree is one composed semantic assembly, including public
+            # context trees. Grounding each member separately collapses
+            # branches and canopy onto the support datum.
             lift_m = tree_lifts[tree_id]
         else:
             bounds = item.geometry.world_bounds
