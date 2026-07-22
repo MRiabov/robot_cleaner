@@ -21,6 +21,9 @@ from robot_cleaner.simulation.evaluation.artifact_contracts import (
     UsdStageSidecar,
     canonical_json_sha256,
 )
+from robot_cleaner.simulation.genesis.environment.review.terrain_material import (
+    o1_terrain_material_texture,
+)
 from robot_cleaner.simulation.genesis.geometry.openusd import (
     RuntimeEntityProtocol,
     build_usd_fixture_scene,
@@ -35,12 +38,12 @@ from robot_cleaner.simulation.genesis.runtime.adapter import (
     robot_description_path,
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
-from robot_cleaner.simulation.openusd.street_base import (
-    O1_TERRAIN_BOUND_SURFACE_IDS,
+from robot_cleaner.simulation.openusd.backyard_access import (
+    O6_TERRAIN_BOUND_SURFACE_IDS,
 )
 
-M9_RESIDENTIAL_PREVIEW_REVISION = "m9-residential-admitted-preview-v3"
-M9_RESIDENTIAL_CAMERA_REVISION = "m9-residential-canonical-cameras-v3"
+M9_RESIDENTIAL_PREVIEW_REVISION = "m9-residential-admitted-preview-v6"
+M9_RESIDENTIAL_CAMERA_REVISION = "m9-residential-canonical-cameras-v4"
 M9_RESIDENTIAL_PREVIEW_VIEWS = (
     "site-overview",
     "street-approach",
@@ -111,9 +114,10 @@ def render_registered_residential_preview(
             0.0,
         ),
         terrain_colour=(0.20, 0.42, 0.16),
+        terrain_diffuse_texture=o1_terrain_material_texture(specification),
         native_terrain_semantic_id=specification.terrain.semantic_id,
         runtime_entities=runtime_entities,
-        terrain_bound_semantic_ids=O1_TERRAIN_BOUND_SURFACE_IDS.intersection(
+        terrain_bound_semantic_ids=O6_TERRAIN_BOUND_SURFACE_IDS.intersection(
             entry.semantic_id for entry in sidecar.entries
         ),
         visual_only=True,
@@ -293,10 +297,10 @@ def _camera_poses(
             (0.0, 0.0, 1.0),
         ),
         "resolved-spawn": (
-            # Review from inside the lot. An outside-the-frontage camera lets
-            # the boundary wall hide the chassis and makes a valid reset look
-            # buried beneath the terrain.
-            (spawn.x_m + 3.2, spawn.y_m + 3.4, spawn.z_m + 2.4),
+            # Stay on the frontage side of the sampled pose and look over the
+            # boundary at an oblique angle. A fixed houseward offset can enter
+            # façade geometry when a valid spawn lies deeper in the garden.
+            (spawn.x_m + 2.8, spawn.y_m - 1.5, spawn.z_m + 3.0),
             spawn_target,
             (0.0, 0.0, 1.0),
         ),

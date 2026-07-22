@@ -113,11 +113,14 @@ Current source evidence:
   identity and all static roots map to the shared collision body;
 - the visual-only preview binds 496 semantics over 494 environment
   `KinematicEntity` objects, one kinematic robot, zero rigid entities, and no
-  collision;
-- camera revision `m9-residential-canonical-cameras-v3` has five inspected
+  collision; preview revision `m9-residential-admitted-preview-v6` uses the O6
+  terrain-owned surface set and paints path/drive/lawn materials onto the one
+  native terrain instead of materializing duplicate slabs;
+- camera revision `m9-residential-canonical-cameras-v4` has five inspected
   canonical views covering the lot, street approach, façade, resolved spawn,
-  and backyard; the resolved-spawn camera is inside the lot so the frontage
-  wall cannot hide the chassis; and
+  and backyard; the resolved-spawn camera uses an elevated frontage-side
+  oblique so the wall cannot hide the chassis and a deeper spawn cannot put the
+  camera inside the façade; and
 - the latest visual-only run measured 1.95 seconds for `Scene.build()`, 1.30
   seconds for all views, and 94.08 seconds total including initialization and
   materialization.

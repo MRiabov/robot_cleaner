@@ -1042,6 +1042,16 @@ access revision `m8-o5-o6-access-v6`, and generator revision
 cover preregistered seeds `100020` and `100091`, which previously exhausted
 exact-heightfield spawn selection despite usable support.
 
+Terrain-realism correction — 2026-07-22: adapter revision
+`m8-o1-genesis-terrain-v11` removes the four central `flat_terrain` overrides
+that previously flattened the active residential lot for every non-flat
+terrain case. Genesis now materializes the selected family across the complete
+site. Its family parameters match the simulator-neutral difficulty contract:
+difficulty-1 `uneven-grass` spans a declared `0.075 m`, while gravel retains
+its narrower range and slopes retain their separately defined grade. Spawn
+selection must qualify against that actual field; it receives no hidden flat
+support patch.
+
 Revision v4 also replaces the former fixed diagonal with deterministic planar
 search over chassis-level obstacles. It stages before non-traversable entrance
 steps, selects collision-clear window poses, routes around vehicles and grade

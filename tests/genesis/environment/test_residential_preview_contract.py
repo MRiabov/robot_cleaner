@@ -153,8 +153,10 @@ def test_preview_consumes_exact_stage_and_writes_labeled_visual_only_bundle(
     assert kwargs["visual_only"] is True
     assert kwargs["terrain_horizontal_scale_m"] == 0.25
     assert kwargs["terrain_vertical_scale_m"] == 0.005
-    assert manifest["preview_revision"] == "m9-residential-admitted-preview-v3"
-    assert manifest["camera_revision"] == "m9-residential-canonical-cameras-v3"
+    assert manifest["preview_revision"] == "m9-residential-admitted-preview-v6"
+    assert manifest["camera_revision"] == "m9-residential-canonical-cameras-v4"
+    assert "terrain.entrance-path" in kwargs["terrain_bound_semantic_ids"]
+    assert isinstance(kwargs["terrain_diffuse_texture"], np.ndarray)
     assert manifest["preview_mode"] == "FAST_VISUAL_ONLY"
     assert (
         manifest["stage_inventory_digest"] == artifacts.canonical_stage_inventory_digest
@@ -174,7 +176,7 @@ def test_preview_consumes_exact_stage_and_writes_labeled_visual_only_bundle(
     resolved_spawn_camera = scene.camera_arguments[3]
     assert (
         cast(tuple[float, float, float], resolved_spawn_camera["pos"])[1]
-        > cast(tuple[float, float, float], resolved_spawn_camera["lookat"])[1]
+        < cast(tuple[float, float, float], resolved_spawn_camera["lookat"])[1]
     )
     assert scene.robot_arguments["name"] == "p0_robot"
     assert scene.stepped

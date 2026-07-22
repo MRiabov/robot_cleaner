@@ -851,7 +851,11 @@ Validated built-in Genesis subterrain configurations may generate component
 relief for regions of the final array. They are offline inputs to one compiled
 site height map, not separate runtime terrain patches or entities. The adapter
 submits that final array once to one `gs.morphs.Terrain`. The pinned Genesis
-implementation routes `Terrain` through static rigid height-field collision, a
+family applies across the active lot for every non-flat terrain case; spawn
+qualification may not obtain an easier surface by replacing central tiles with
+`flat_terrain`. Family amplitude and grade parameters must match the neutral
+difficulty contract rather than a renderer-specific approximation. The pinned
+Genesis implementation routes `Terrain` through static rigid height-field collision, a
 watertight
 collision/SDF mesh, simplified visual geometry, procedural
 subterrain families, and mesh-to-heightfield conversion. Genesis-local caching,

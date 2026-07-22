@@ -53,15 +53,21 @@ entities, and collision disabled. The final cache-available run measured
 
 ## Spawn Framing Correction — 2026-07-22
 
-Camera revision `m9-residential-canonical-cameras-v3` moves the
-`resolved-spawn` view inside the lot. The previous outside-frontage view let a
-boundary wall hide the chassis and made a valid reset appear buried. Those
-images are rejected as spawn-placement evidence. The replacement inspection
-uses seed `403`, profile `dublin-reference-01`, whose sampled frontage grade is
-exactly zero, to show the ordinary smooth seeded `gs.morphs.Terrain` path and
-the complete articulated robot above its surface. Raised-basement profiles
-remain valid separate cases, but their compiled grade pads are not presented
-as representative natural-relief screenshots.
+Camera revision `m9-residential-canonical-cameras-v4` moves the
+`resolved-spawn` view to an elevated frontage-side oblique. The previous
+outside-frontage view let a boundary wall hide the chassis, while the first
+houseward replacement entered façade geometry for deeper spawns. Those images
+are rejected as spawn-placement evidence. The replacement inspection
+uses seed `3`, profile `dublin-reference-01`, whose `uneven-grass` family spans
+`0.105 m` over the complete generated field and `0.060 m` across active-lot
+probes. Its selected wheel supports span `0.035 m`; the terrain-aligned pose
+retains at most `0.005 m` residual wheel gap. Preview revision
+`m9-residential-admitted-preview-v6` also uses the O6 terrain-owned surface set
+and terrain material texture: the entrance path remains visibly distinct but
+is painted onto the one uneven `gs.morphs.Terrain`, never instantiated as a
+duplicate slab. Raised-basement profiles remain valid separate cases, but their
+compiled grade pads are not presented as representative natural-relief
+screenshots.
 
 ## Reproduction And Verification
 

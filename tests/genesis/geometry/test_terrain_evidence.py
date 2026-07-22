@@ -727,6 +727,28 @@ def test_o1_random_uniform_lawn_relief_changes_with_the_profile_seed() -> None:
 
 
 @pytest.mark.genesis
+def test_o1_uneven_grass_is_not_flattened_across_the_active_lot() -> None:
+    """Spawn qualification must consume the real non-flat Genesis family."""
+    specification = _materialize_o1_runtime_specification(
+        3,
+        "dublin-reference-01",
+    )
+    minimum_x_m = min(point.x_m for point in specification.stay_region.vertices)
+    maximum_x_m = max(point.x_m for point in specification.stay_region.vertices)
+    minimum_y_m = min(point.y_m for point in specification.stay_region.vertices)
+    maximum_y_m = max(point.y_m for point in specification.stay_region.vertices)
+    sampled_heights_m = tuple(
+        specification.terrain.height_at_m(x_m, y_m)
+        for x_m in (minimum_x_m, (minimum_x_m + maximum_x_m) / 2.0, maximum_x_m)
+        for y_m in (minimum_y_m, (minimum_y_m + maximum_y_m) / 2.0, maximum_y_m)
+    )
+
+    assert specification.terrain_profile.terrain_case == "uneven-grass"
+    assert max(sampled_heights_m) - min(sampled_heights_m) >= 0.05
+    assert specification.access_plan.spawn_candidates[0].qualified
+
+
+@pytest.mark.genesis
 @pytest.mark.parametrize("seed", (100020, 100091))
 def test_final_terrain_is_compiled_before_preregistered_spawn_selection(
     seed: int,
