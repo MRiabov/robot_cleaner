@@ -51,6 +51,24 @@ entities, and collision disabled. The final cache-available run measured
 1.95 seconds for `Scene.build()`, 1.30 seconds for all five renders, and
 94.08 seconds total including Genesis initialization and materialization.
 
+## Spawn Framing Correction — 2026-07-22
+
+Camera revision `m9-residential-canonical-cameras-v4` moves the
+`resolved-spawn` view to an elevated frontage-side oblique. The previous
+outside-frontage view let a boundary wall hide the chassis, while the first
+houseward replacement entered façade geometry for deeper spawns. Those images
+are rejected as spawn-placement evidence. The replacement inspection
+uses seed `3`, profile `dublin-reference-01`, whose `uneven-grass` family spans
+`0.105 m` over the complete generated field and `0.060 m` across active-lot
+probes. Its selected wheel supports span `0.035 m`; the terrain-aligned pose
+retains at most `0.005 m` residual wheel gap. Preview revision
+`m9-residential-admitted-preview-v6` also uses the O6 terrain-owned surface set
+and terrain material texture: the entrance path remains visibly distinct but
+is painted onto the one uneven `gs.morphs.Terrain`, never instantiated as a
+duplicate slab. Raised-basement profiles remain valid separate cases, but their
+compiled grade pads are not presented as representative natural-relief
+screenshots.
+
 ## Reproduction And Verification
 
 ```bash

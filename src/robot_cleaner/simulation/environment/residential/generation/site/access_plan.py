@@ -61,7 +61,7 @@ from robot_cleaner.simulation.environment.residential.generation.site.spawn_samp
     SWEPT_BOUNDARY_CLEARANCE_M as _SWEPT_BOUNDARY_CLEARANCE_M,
 )
 
-ACCESS_CONTRACT_REVISION = "m8-o5-o6-access-v5"
+ACCESS_CONTRACT_REVISION = "m8-o5-o6-access-v6"
 _ROUTE_ENVELOPE_RADIUS_M = _CHASSIS_WIDTH_M / 2.0
 _ROUTE_OBSTACLE_CLEARANCE_M = _ROUTE_ENVELOPE_RADIUS_M + _BOUNDARY_MARGIN_M + 0.02
 _APPROACH_LATERAL_OFFSETS_M = (
@@ -92,6 +92,8 @@ def compile_scene_access(
     scene_seed: int,
     house_translation: Point2D,
     terrain_height_at: object,
+    require_executable_front_route: bool = False,
+    require_heightfield_support: bool = False,
 ) -> tuple[Point2D, tuple[WindowApproachPose, ...], ResidentialAccessPlan]:
     """Build scene poses and their robot-bound access plan as one contract."""
     object_bounds = tuple((item, item.geometry.world_bounds) for item in objects)
@@ -183,6 +185,8 @@ def compile_scene_access(
         scene_seed=scene_seed,
         terrain_height_at=terrain_height_at,
         object_bounds=object_bounds,
+        require_executable_front_route=require_executable_front_route,
+        require_heightfield_support=require_heightfield_support,
     )
     resolved_safe_pose = next(
         route.points[-1]

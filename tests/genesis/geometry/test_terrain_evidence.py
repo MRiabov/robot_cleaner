@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from robot_cleaner.contracts.jobs.navigation import Point2D
 from robot_cleaner.scene.model.residential.environment import (
     BoxGeometry,
     ResidentialSceneSpec,
@@ -12,6 +13,10 @@ from robot_cleaner.scene.model.residential.environment import (
 from robot_cleaner.simulation.environment.residential.generation.site import (
     ResidentialSceneGenerator,
     sample_frontage_grade_deg,
+)
+from robot_cleaner.simulation.environment.residential.generation.site.spawn_pose import (
+    terrain_aligned_reset,
+    wheel_support_points,
 )
 from robot_cleaner.simulation.openusd.street_base import export_o1_street_base_stage
 from robot_cleaner.simulation.openusd.terrain_evidence import (
@@ -719,6 +724,60 @@ def test_o1_random_uniform_lawn_relief_changes_with_the_profile_seed() -> None:
     )
 
     assert first.terrain.height_samples != second.terrain.height_samples
+
+
+@pytest.mark.genesis
+def test_o1_uneven_grass_is_not_flattened_across_the_active_lot() -> None:
+    """Spawn qualification must consume the real non-flat Genesis family."""
+    specification = _materialize_o1_runtime_specification(
+        3,
+        "dublin-reference-01",
+    )
+    minimum_x_m = min(point.x_m for point in specification.stay_region.vertices)
+    maximum_x_m = max(point.x_m for point in specification.stay_region.vertices)
+    minimum_y_m = min(point.y_m for point in specification.stay_region.vertices)
+    maximum_y_m = max(point.y_m for point in specification.stay_region.vertices)
+    sampled_heights_m = tuple(
+        specification.terrain.height_at_m(x_m, y_m)
+        for x_m in (minimum_x_m, (minimum_x_m + maximum_x_m) / 2.0, maximum_x_m)
+        for y_m in (minimum_y_m, (minimum_y_m + maximum_y_m) / 2.0, maximum_y_m)
+    )
+
+    assert specification.terrain_profile.terrain_case == "uneven-grass"
+    assert max(sampled_heights_m) - min(sampled_heights_m) >= 0.05
+    assert specification.access_plan.spawn_candidates[0].qualified
+
+
+@pytest.mark.genesis
+@pytest.mark.parametrize("seed", (100020, 100091))
+def test_final_terrain_is_compiled_before_preregistered_spawn_selection(
+    seed: int,
+) -> None:
+    """Known exact-support failures must generate valid final spawns in one pass."""
+    specification = _materialize_o1_runtime_specification(
+        seed,
+        "dublin-raised-basement-terrace",
+    )
+    candidate = specification.access_plan.spawn_candidates[0]
+    state = candidate.initial_state
+    x, y, z, w = state.quaternion_xyzw
+    yaw_rad = atan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z))
+    spawn_xy = Point2D(x_m=state.position_site_m.x_m, y_m=state.position_site_m.y_m)
+    support_heights_m = tuple(
+        specification.terrain.height_at_m(point.x_m, point.y_m)
+        for point in wheel_support_points(spawn_xy, yaw_rad)
+    )
+    quaternion_xyzw, chassis_z_m, wheel_gaps_m = terrain_aligned_reset(
+        support_heights_m,
+        yaw_rad=yaw_rad,
+    )
+
+    assert candidate.qualified
+    assert candidate.sampler_revision == "m8-o5-frontage-spawn-v3"
+    assert max(candidate.wheel_support_gaps_m) <= 0.01
+    assert candidate.wheel_support_gaps_m == pytest.approx(wheel_gaps_m)
+    assert state.position_site_m.z_m == pytest.approx(chassis_z_m)
+    assert state.quaternion_xyzw == pytest.approx(quaternion_xyzw)
 
 
 @pytest.mark.genesis
