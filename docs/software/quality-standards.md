@@ -25,6 +25,26 @@ memory without parallelizing the gate. Workers use a read-only lockfile-pinned
 environment plus disposable local caches. Caches are not shared between
 workers; R2 carries overlays and evidence, not executable caches.
 
+General is the first universal test gate and must remain the fast feedback path:
+a warm affected run should normally complete in less than three minutes and must
+target no more than five minutes. Expensive domain suites start only after
+general succeeds, then fan out concurrently on separate bounded jobs. Environment
+generation and Genesis are the first such lanes; future ML, robotics, or other
+specialized suites follow the same shape rather than extending general or forming
+one serial expensive chain.
+
+Parallel execution does not permit overlapping ownership. Every ordinary test
+node belongs to exactly one tier, and every downstream tier has an explicit path
+manifest covering only the code, tests, configuration, and scripts it owns. A
+domain-exclusive change must not trigger an unrelated suite. Shared foundations
+may intentionally select multiple downstream suites, while workflow, dependency,
+pytest-infrastructure, manual-full, and authoritative-health changes select all
+tiers. Every new or changed route needs positive owner tests and negative tests
+for each adjacent domain; catch-all routing is not acceptable because it silently
+turns selective CI back into full CI. Each fan-out lane also owns a fixed worker,
+timeout, memory, lifecycle, and artifact budget so concurrent jobs cannot borrow
+capacity or duplicate another tier's setup to hide a regression.
+
 The general tier means simulator-neutral unit and integration tests. It must
 not initialize Genesis or invoke Genesis terrain generation/meshing, scene
 construction, build, stepping, rendering, or global teardown indirectly from
@@ -108,7 +128,8 @@ independent 180-second signal deadline with the stable
 separate measured limits. These are failure-containment ceilings, not accepted
 runtimes: ordinary unit tests should normally finish in milliseconds,
 integration tests in seconds, affected feedback targets five minutes, and a
-warm complete general fan-out targets five minutes on the Salad pool. CI
+warm affected general fan-out normally targets three minutes and must remain
+below the five-minute feedback target on the Salad pool. CI
 reports every setup, call, or teardown phase
 lasting at least sixty seconds. Increasing a timeout is not the default remedy.
 

@@ -10,6 +10,15 @@
 - `genesis/` tests the public adapter behavior owned by `src/robot_cleaner/simulation/genesis/`. Compatible cases register `genesis_case` slots and run sequentially in one process-scoped scene atlas with exactly one initialization, scene construction, build, and teardown.
 - `rendering/` owns camera and visual-regression assertions and runs in the same ordinary Genesis process and atlas. It does not own a second scene build.
 
+General is the universal fast gate: a warm affected run should normally finish
+within three minutes and must target five minutes or less. After it succeeds,
+selected expensive suites fan out in parallel. Their wall-clock execution may
+overlap, but their test nodes and domain-only path triggers must not. Shared
+foundation paths and authoritative full runs are the explicit multi-tier
+exceptions. Adding a tier requires positive routing tests for its owned paths,
+negative routing tests for adjacent domains, and explicit worker, timeout,
+lifecycle, and artifact budgets.
+
 Place a test in the narrowest tier that owns its expensive runtime dependencies.
 Shared simulator-neutral logic and static boundary enforcement belong in
 `general/`; importing or instantiating `ResidentialSceneGenerator` belongs in
