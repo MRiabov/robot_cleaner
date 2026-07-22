@@ -1126,12 +1126,22 @@ all-rigid-versus-tiered benchmark.
 
 The local integrated-scene manual-control path deliberately composes two
 representations for static collidable members before the sole scene build. One
-invisible fixed aggregate retains the exact per-semantic collision members and
-runtime locators used by `LOAD-1`; separate collision-disabled
+invisible fixed USD aggregate owns collision as a single rigid body without
+semantic link topology; separate collision-disabled
 `KinematicEntity` visuals retain the final O1--O9 renderer's materials, UVs,
 imported meshes, and visible composition. This is not duplicate collision:
 only the aggregate enters the rigid solver. The native terrain and articulated
 robot remain rigid, while unreachable O7--O9 context remains kinematic. The
+accepted sidecar, rather than Genesis links or geometries, retains semantic
+identity. `LOAD-1` maps each collidable semantic root to the shared aggregate
+entity and does not promise per-object contact attribution.
+
+The integrated development viewer also omits imported hedge/shrub foliage
+shells that are geometrically buried inside their opaque foliage cores. It
+retains those cores, collision proxies, interior plants, trees, and exposed
+wall vines. This is a development presentation LOD only: production execution
+and final visual evidence retain the complete imported foliage, and the
+benchmark can force it on for an A/B against the same scene code.
 prebuilt assembly records whether its scene owns a viewer, and the runtime
 adapter must match that ownership before attaching the manual-control viewer
 plugin. The plugin is added after build to Pyglet's active handler stack so the
@@ -1314,6 +1324,23 @@ unchanged. Immutable collision-disabled scene geometry with identical resolved
 appearance may share one kinematic render entity. Every member retains its
 semantic ID and a stable triangle-range runtime locator, and collision roles,
 dynamic entities, and imported meshes with embedded materials remain separate.
+
+Genesis execution profiles also separate required solver/controller work from
+the simulator-only elastic-mast oracle. The default `development` profile keeps
+physics and controller target preparation at 100 Hz but transfers and reduces
+exact elastic state at 10 Hz, bounding a new diagnostic condition to 0.1
+simulated seconds. Reset settlement remains full-rate. Accepted runtime,
+qualification, and elastic-evidence entrypoints must select the explicit
+`production` profile, which samples on every physics tick. Neither profile
+makes application safety depend on exact Genesis state; this channel remains a
+simulation diagnostic and qualification monitor.
+
+Per-stage timers are disabled during ordinary stepping. An explicit benchmark
+interval may collect mechanism preparation, viewer scheduling, Genesis step,
+bookkeeping, safety scheduling, mechanism-state transfer, and elastic
+reconciliation distributions. Reports separate aggregate Genesis-step time
+from all non-Genesis loop work and record broad observation cost outside the
+measured interval.
 
 ### 7.1 Milestone 3 CI Strategy
 

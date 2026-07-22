@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import os
 import shlex
 import subprocess
 import sys
 import time
 import uuid
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -148,6 +149,67 @@ def artifact_lock_namespace(root: Path, relative_path: str) -> str:
     return f"artifact-{hashlib.sha256(identity).hexdigest()[:16]}"
 
 
+_DESKTOP_SESSION_VARIABLES = (
+    "DISPLAY",
+    "XAUTHORITY",
+    "WAYLAND_DISPLAY",
+    "XDG_RUNTIME_DIR",
+)
+
+
+def local_render_environment(
+    base_environment: Mapping[str, str] | None = None,
+) -> dict[str, str]:
+    """Recover a graphical user session omitted from the agent environment.
+
+    Desktop launchers can start Codex without exporting the nested compositor's
+    Xwayland variables. The user systemd manager retains the canonical session
+    environment, so fill only missing values from it. Explicit caller values
+    always win, and failure to discover a desktop remains a valid headless
+    configuration.
+    """
+    environment = dict(os.environ if base_environment is None else base_environment)
+    if environment.get("DISPLAY") and environment.get("XAUTHORITY"):
+        return environment
+
+    runtime_dir = environment.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
+    query_environment = dict(environment)
+    query_environment.setdefault("XDG_RUNTIME_DIR", runtime_dir)
+    query_environment.setdefault(
+        "DBUS_SESSION_BUS_ADDRESS", f"unix:path={runtime_dir}/bus"
+    )
+    try:
+        result = subprocess.run(
+            ("systemctl", "--user", "show-environment"),
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=2.0,
+            env=query_environment,
+        )
+    except (
+        FileNotFoundError,
+        subprocess.CalledProcessError,
+        subprocess.TimeoutExpired,
+    ):
+        return environment
+
+    discovered = dict(
+        line.split("=", maxsplit=1)
+        for line in result.stdout.splitlines()
+        if "=" in line
+    )
+    for name in _DESKTOP_SESSION_VARIABLES:
+        value = discovered.get(name)
+        if value and not environment.get(name):
+            environment[name] = value
+    if not environment.get("DBUS_SESSION_BUS_ADDRESS"):
+        environment["DBUS_SESSION_BUS_ADDRESS"] = query_environment[
+            "DBUS_SESSION_BUS_ADDRESS"
+        ]
+    return environment
+
+
 def run_local(
     root: Path,
     recipe: str,
@@ -159,7 +221,10 @@ def run_local(
         timings,
         "recipe",
         lambda: subprocess.run(
-            local_recipe_command(recipe, arguments), cwd=root, check=True
+            local_recipe_command(recipe, arguments),
+            cwd=root,
+            check=True,
+            env=local_render_environment(),
         ),
     )
 

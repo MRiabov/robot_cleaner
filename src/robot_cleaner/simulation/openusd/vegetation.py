@@ -149,6 +149,17 @@ def o7_visual_semantic_ids(sidecar: UsdStageSidecar) -> frozenset[str]:
     )
 
 
+def o7_occluded_foliage_visual_ids(sidecar: UsdStageSidecar) -> frozenset[str]:
+    """Return imported foliage shells hidden by opaque development cores."""
+    return frozenset(
+        entry.semantic_id
+        for entry in sidecar.entries
+        if entry.interaction_role is InteractionRole.KINEMATIC_VISUAL
+        and entry.semantic_id.startswith("visual.")
+        and ".foliage." in entry.semantic_id
+    )
+
+
 def _collision_geometry(
     item: SceneObject, imported_catalog: O7VegetationCatalog | None
 ) -> object:
