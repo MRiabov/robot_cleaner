@@ -36,6 +36,7 @@ class _Client:
         self.image = "ghcr.io/robot/worker@sha256:old"
         self.version = 1
         self.container_updates: list[dict[str, object]] = []
+        self.cancelled_jobs: list[str] = []
 
     def cpu_availability(
         self, *, cpu: int, memory_mb: int, storage_bytes: int
@@ -57,6 +58,25 @@ class _Client:
 
     def queue_jobs(self, _name: str) -> tuple[SaladQueueJob, ...]:
         return self.jobs_value
+
+    def queue_job(self, _name: str, job_id: str) -> SaladQueueJob:
+        return next(job for job in self.jobs_value if job.job_id == job_id)
+
+    def cancel_job(self, _name: str, job_id: str) -> SaladQueueJob:
+        self.cancelled_jobs.append(job_id)
+        current = self.queue_job(_name, job_id)
+        cancelled = SaladQueueJob(
+            current.job_id,
+            "cancelled",
+            current.create_time,
+            current.update_time,
+            current.output,
+            current.expires_at,
+        )
+        self.jobs_value = tuple(
+            cancelled if job.job_id == job_id else job for job in self.jobs_value
+        )
+        return cancelled
 
     def update_replicas(self, name: str, replicas: int) -> SaladContainerGroup:
         self.replicas = replicas
@@ -430,6 +450,10 @@ def test_salad_group_creation_places_batch_priority_on_container(
     assert isinstance(container, dict)
     assert container["priority"] == "batch"
 
+    assert payload["startup_probe"]["exec"]["command"][-1].endswith("/live")
+    assert payload["liveness_probe"]["exec"]["command"][-1].endswith("/live")
+    assert payload["readiness_probe"]["exec"]["command"][-1].endswith("/ready")
+
 
 def test_salad_session_releases_work_when_first_worker_is_ready(
     tmp_path: Path,
@@ -557,6 +581,44 @@ def test_salad_session_idle_timeout_never_stops_outstanding_job(
     assert state.desired_replicas == 4
     assert state.active_jobs == 1
     assert state.last_activity_at == now
+    assert client.updates == []
+    assert client.lifecycle == []
+
+
+def test_salad_session_reconciler_terminalizes_only_expired_active_jobs(
+    tmp_path: Path,
+) -> None:
+    client = _Client()
+    client.replicas = 4
+    client.jobs_value = (
+        SaladQueueJob(
+            "expired-running",
+            "running",
+            "2026-07-19T10:00:00Z",
+            "2026-07-19T10:01:00Z",
+            expires_at="2026-07-19T11:59:59Z",
+        ),
+        SaladQueueJob(
+            "valid-running",
+            "running",
+            "2026-07-19T10:00:00Z",
+            "2026-07-19T10:01:00Z",
+            expires_at="2026-07-19T12:00:01Z",
+        ),
+        SaladQueueJob(
+            "missing-expiry",
+            "pending",
+            "2026-07-19T10:00:00Z",
+            "2026-07-19T10:01:00Z",
+        ),
+    )
+    manager = _manager(tmp_path, client)
+    now = datetime(2026, 7, 19, 12, tzinfo=UTC)
+
+    state = manager.reconcile(now)
+
+    assert client.cancelled_jobs == ["expired-running"]
+    assert state.active_jobs == 2
     assert client.updates == []
     assert client.lifecycle == []
 

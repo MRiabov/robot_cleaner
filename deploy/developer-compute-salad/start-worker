@@ -2,11 +2,25 @@
 set -eu
 
 python -m scripts.development.compute.salad_worker_server &
-bridge_pid=$!
-trap 'kill "$bridge_pid" 2>/dev/null || true' EXIT INT TERM
+server_pid=$!
+queue_pid=
+
+cleanup() {
+    trap - EXIT INT TERM
+    kill "$server_pid" 2>/dev/null || true
+    if [ -n "$queue_pid" ]; then
+        kill "$queue_pid" 2>/dev/null || true
+    fi
+    wait "$server_pid" 2>/dev/null || true
+    if [ -n "$queue_pid" ]; then
+        wait "$queue_pid" 2>/dev/null || true
+    fi
+}
+trap 'cleanup; exit 1' INT TERM
+trap cleanup EXIT
 
 attempt=0
-until curl --fail --silent --show-error http://127.0.0.1:8080/ready >/dev/null; do
+until curl --fail --silent --show-error http://127.0.0.1:8080/live >/dev/null; do
     attempt=$((attempt + 1))
     if [ "$attempt" -ge 30 ]; then
         exit 1
@@ -14,4 +28,11 @@ until curl --fail --silent --show-error http://127.0.0.1:8080/ready >/dev/null; 
     sleep 1
 done
 
-exec salad-http-job-queue-worker
+salad-http-job-queue-worker &
+queue_pid=$!
+
+while kill -0 "$server_pid" 2>/dev/null && kill -0 "$queue_pid" 2>/dev/null; do
+    sleep 1
+done
+
+exit 1

@@ -3,11 +3,12 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+import threading
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Callable
 from urllib.error import HTTPError
-from urllib.request import Request
+from urllib.request import Request, urlopen
 
 import pytest
 
@@ -27,7 +28,10 @@ from scripts.development.compute.salad_worker import (
     SaladWorker,
     _git_failure_suffix,
 )
-from scripts.development.compute.salad_worker_server import parse_job_envelope
+from scripts.development.compute.salad_worker_server import (
+    make_server,
+    parse_job_envelope,
+)
 
 
 class _Response:
@@ -138,6 +142,66 @@ def test_salad_worker_server_accepts_queue_json_wrapper(tmp_path: Path) -> None:
     parsed = parse_job_envelope(body)
 
     assert parsed == envelope
+
+
+def test_salad_worker_server_returns_terminal_failure_for_internal_error(
+    tmp_path: Path,
+) -> None:
+    transport = _ObjectTransport({})
+    envelope, _ = _envelope(tmp_path, transport)
+
+    def fail_source(_envelope: SaladJobEnvelope, _directory: Path) -> Path:
+        raise RuntimeError("provider connection details must not be returned")
+
+    worker = SaladWorker(
+        work_root=tmp_path / "work",
+        cache_root=tmp_path / "cache",
+        opener=transport,
+        source_preparer=fail_source,
+    )
+    server = make_server(worker, port=0)
+    thread = threading.Thread(target=server.serve_forever)
+    thread.start()
+    try:
+        body = json.dumps({"input": envelope.model_dump(mode="json")}).encode()
+        request = Request(
+            f"http://127.0.0.1:{server.server_port}/execute",
+            data=body,
+            method="POST",
+        )
+        with urlopen(request, timeout=5) as response:
+            result = json.loads(response.read())
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+
+    assert result["status"] == "failed"
+    assert result["exit_code"] == 125
+    assert result["failure_code"] == "SALAD_WORKER_INTERNAL_ERROR"
+    published = json.loads(transport.uploads["https://objects.invalid/result"])
+    assert published["failure_code"] == "SALAD_WORKER_INTERNAL_ERROR"
+
+
+def test_salad_worker_server_keeps_live_but_not_ready_while_busy(
+    tmp_path: Path,
+) -> None:
+    worker = SaladWorker(work_root=tmp_path / "work", cache_root=tmp_path / "cache")
+    server = make_server(worker, port=0)
+    thread = threading.Thread(target=server.serve_forever)
+    thread.start()
+    worker._lock.acquire()
+    try:
+        with urlopen(f"http://127.0.0.1:{server.server_port}/live", timeout=5) as live:
+            assert live.status == 200
+        with pytest.raises(HTTPError) as not_ready:
+            urlopen(f"http://127.0.0.1:{server.server_port}/ready", timeout=5)
+        assert not_ready.value.code == 503
+    finally:
+        worker._lock.release()
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
 
 
 def test_salad_worker_never_syncs_or_exposes_source_token_to_commands(

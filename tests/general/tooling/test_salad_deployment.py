@@ -38,6 +38,19 @@ def test_legacy_provider_provisioner_remains_absent() -> None:
     assert not Path(
         "deploy/developer-compute-salad/developer-compute-salad-reconcile.service"
     ).exists()
+
+
+def test_native_queue_entrypoint_supervises_both_worker_processes() -> None:
+    entrypoint = Path("deploy/developer-compute-salad/start-worker").read_text(
+        encoding="utf-8"
+    )
+
+    assert "server_pid=$!" in entrypoint
+    assert "queue_pid=$!" in entrypoint
+    assert 'kill -0 "$server_pid"' in entrypoint
+    assert 'kill -0 "$queue_pid"' in entrypoint
+    assert "exec salad-http-job-queue-worker" not in entrypoint
+    assert "http://127.0.0.1:8080/live" in entrypoint
     assert not Path(
         "deploy/developer-compute-salad/developer-compute-salad-reconcile.timer"
     ).exists()

@@ -111,6 +111,29 @@ class SaladWorker:
             self._evict_l1()
             self._lock.release()
 
+    @property
+    def ready(self) -> bool:
+        """Report whether this single-slot worker can accept another job."""
+        return not self._lock.locked()
+
+    def internal_failure(
+        self, envelope: SaladJobEnvelope, started: datetime
+    ) -> SaladJobResult:
+        """Build a stable terminal result for an unexpected execution failure."""
+        return self._result(
+            envelope,
+            started,
+            SaladJobStatus.FAILED,
+            125,
+            "SALAD_WORKER_INTERNAL_ERROR",
+        )
+
+    def publish_result(
+        self, envelope: SaladJobEnvelope, result: SaladJobResult
+    ) -> None:
+        """Publish a terminal result to its predetermined object capability."""
+        self._publish_result(envelope, result)
+
     def _prepare_git_source(self, envelope: SaladJobEnvelope, directory: Path) -> Path:
         """Fetch the exact commit into a warm bare cache and apply an overlay."""
         request = envelope.request
