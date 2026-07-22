@@ -134,7 +134,7 @@ test-general:
 
 # Construct and validate complete simulator-neutral residential environments.
 test-environment-generation:
-    uv run --locked pytest -n 4 {{environment_generation_test_paths}} -m "not genesis" --timeout=30
+    uv run --locked pytest -n 4 {{environment_generation_test_paths}} -m "not genesis and not genesis_qualification" --timeout=30
 
 # Run the sequential headless Genesis integration group.
 test-genesis:

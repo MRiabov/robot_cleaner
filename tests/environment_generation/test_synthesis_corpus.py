@@ -228,7 +228,6 @@ def test_generated_task_truth_supplies_both_water_modes_and_replayable_change() 
     )
 
 
-@pytest.mark.genesis
 @pytest.mark.genesis_qualification
 def test_source_catalog_is_byte_stable_across_python_hash_seeds(tmp_path: Path) -> None:
     """Replay the production script only in the exact-terrain qualification tier."""
