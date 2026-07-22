@@ -103,6 +103,10 @@ benchmark-m8-final-scene mode seed="811" profile="dublin-street-close" grade="3"
 render-benchmark-m8-final-scene mode seed="811" profile="dublin-street-close" grade="3" warmup_steps="30" steps="100" output_dir="artifacts/performance/m9-integrated-viewer" execution_profile="development" loop_mode="full-runtime" include_occluded_vegetation="false":
     just benchmark-m8-final-scene {{quote(mode)}} {{quote(seed)}} {{quote(profile)}} {{quote(grade)}} {{quote(warmup_steps)}} {{quote(steps)}} {{quote(output_dir)}} {{quote(execution_profile)}} {{quote(loop_mode)}} {{quote(include_occluded_vegetation)}}
 
+# Invoke this renderer proof only through `just render-dispatch`.
+render-benchmark-blender-openusd preset="smoke" output_dir="artifacts/performance/blender-openusd-m8" width="960" height="540" samples="32" max_scenes="" video_frames="" skip_video="false" rebuild_cache="false":
+    PYTHONPATH="src:.:${PYTHONPATH:-}" UV_NO_SYNC=1 uv run --locked python -m scripts.benchmark_blender_openusd --preset {{quote(preset)}} --output-dir {{quote(output_dir)}} --width {{quote(width)}} --height {{quote(height)}} --samples {{quote(samples)}} {{if max_scenes != "" { "--max-scenes " + quote(max_scenes) } else { "" }}} {{if video_frames != "" { "--video-frames " + quote(video_frames) } else { "" }}} {{if skip_video == "true" { "--skip-video" } else { "" }}} {{if rebuild_cache == "true" { "--rebuild-cache" } else { "" }}}
+
 # Build, reset, drive, and stop the integrated scene without a viewer.
 render-m8-final-runtime-smoke seed="811" profile="dublin-street-close" grade="3" runtime_dir="artifacts/milestone-8/final-runtime-control":
     uv run --locked python -m scripts.robot.control_final_scene --headless-smoke --seed {{quote(seed)}} --profile {{quote(profile)}} --frontage-grade-deg {{quote(grade)}} --runtime-dir {{quote(runtime_dir)}}
