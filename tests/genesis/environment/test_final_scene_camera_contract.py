@@ -88,6 +88,20 @@ def test_final_views_fall_back_when_optional_second_side_passage_is_absent() -> 
     assert len(poses["side-access-west"][0]) == 3
 
 
+def test_steep_lot_entry_camera_clears_the_front_boundary() -> None:
+    specification = materialize_o1_runtime_specification(
+        200067,
+        "dublin-raised-basement-terrace",
+        frontage_grade_deg=-29.1,
+    )
+
+    position, lookat, _ = m8_final_camera_poses(specification)["lot-entry"]
+    local_ground = specification.terrain.height_at_m(position[0], position[1])
+
+    assert position[2] - local_ground >= 3.0
+    assert position[1] < lookat[1]
+
+
 def test_rear_approach_camera_is_aligned_to_the_structural_side_passage() -> None:
     specification = materialize_o1_runtime_specification(
         100041,

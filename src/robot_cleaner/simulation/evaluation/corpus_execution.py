@@ -44,13 +44,14 @@ def execute_m8_corpus(
     execute_scene: M8SceneExecutor,
     *,
     count: int,
+    start_ordinal: int = 0,
 ) -> M8CorpusExecutionReport:
-    """Execute an exact ordered prefix once and retain every original failure."""
-    if count < 1 or count > len(neutral.results):
+    """Execute one exact contiguous corpus slice and retain every failure."""
+    if start_ordinal < 0 or count < 1 or start_ordinal + count > len(neutral.results):
         raise ValueError("M8_EXECUTION_COUNT_OUTSIDE_NEUTRAL_REPORT")
-    selected = neutral.results[:count]
+    selected = neutral.results[start_ordinal : start_ordinal + count]
     results: list[M8SceneExecutionResult] = []
-    for ordinal, source in enumerate(selected):
+    for ordinal, source in enumerate(selected, start=start_ordinal):
         scene_digest = source.manifest_digest
         task_digest: str | None = None
         stage = M8ExecutionStage.SOURCE
@@ -134,6 +135,40 @@ def execute_m8_corpus(
         report.model_dump_json(indent=2) + "\n", encoding="utf-8"
     )
     return report
+
+
+def merge_m8_corpus_reports(
+    neutral: SynthesisCorpusReport,
+    reports: tuple[M8CorpusExecutionReport, ...],
+) -> M8CorpusExecutionReport:
+    """Merge disjoint contiguous shards into the exact neutral denominator."""
+    if not reports:
+        raise ValueError("M8_EXECUTION_SHARDS_REQUIRED")
+    budget_revision = reports[0].budget_revision
+    by_ordinal: dict[int, M8SceneExecutionResult] = {}
+    for report in reports:
+        if report.neutral_report_digest != neutral.digest:
+            raise ValueError("M8_EXECUTION_SHARD_NEUTRAL_DIGEST_MISMATCH")
+        if report.budget_revision != budget_revision:
+            raise ValueError("M8_EXECUTION_SHARD_BUDGET_MISMATCH")
+        for result in report.results:
+            if result.ordinal in by_ordinal:
+                raise ValueError("M8_EXECUTION_SHARD_ORDINAL_DUPLICATE")
+            by_ordinal[result.ordinal] = result
+    expected_ordinals = tuple(range(len(neutral.results)))
+    if tuple(sorted(by_ordinal)) != expected_ordinals:
+        raise ValueError("M8_EXECUTION_SHARD_DENOMINATOR_MISMATCH")
+    results = tuple(by_ordinal[ordinal] for ordinal in expected_ordinals)
+    expected_ids = tuple(item.unit_id for item in neutral.results)
+    if tuple(item.unit_id for item in results) != expected_ids:
+        raise ValueError("M8_EXECUTION_SHARD_UNIT_ID_MISMATCH")
+    return M8CorpusExecutionReport(
+        neutral_report_digest=neutral.digest,
+        budget_revision=budget_revision,
+        requested_unit_ids=expected_ids,
+        results=results,
+        aggregate_performance=_aggregate_performance(results),
+    )
 
 
 def _aggregate_performance(

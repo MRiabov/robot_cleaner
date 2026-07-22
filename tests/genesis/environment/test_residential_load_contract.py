@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+from hashlib import sha256
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Callable, Never, cast
@@ -28,6 +29,7 @@ from robot_cleaner.simulation.evaluation.artifact_contracts import (
 )
 from robot_cleaner.simulation.genesis.environment import loading
 from robot_cleaner.simulation.genesis.geometry import openusd as genesis_openusd
+from robot_cleaner.simulation.genesis.geometry import usd_meshes
 from robot_cleaner.simulation.genesis.geometry.static_aggregate import (
     STATIC_COLLIDABLE_AGGREGATE_BASE_LINK,
     STATIC_COLLIDABLE_AGGREGATE_NAME,
@@ -518,6 +520,23 @@ def test_static_collidables_compile_to_ordered_exact_aggregate_members(
     )
 
 
+def test_runtime_mesh_cache_survives_ephemeral_source_checkout(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    payload = b"exact runtime mesh"
+    source = tmp_path / "checkout" / "runtime.glb"
+    source.parent.mkdir()
+    source.write_bytes(payload)
+    digest = sha256(payload).hexdigest()
+    monkeypatch.setattr(usd_meshes, "gettempdir", lambda: str(tmp_path / "cache"))
+
+    cached = usd_meshes._content_addressed_runtime_mesh(source, digest)  # noqa: SLF001
+    source.unlink()
+
+    assert cached.is_file()
+    assert cached.read_bytes() == payload
+
+
 def test_static_aggregate_disables_runtime_mesh_recomposition() -> None:
     source = Path("/tmp/static-aggregate.urdf")
     captured: dict[str, object] = {}
@@ -575,6 +594,31 @@ def test_prebuilt_runtime_reuses_scene_without_backend_initialization(
     assert environment._ground is ground  # noqa: SLF001
     assert environment._robot is robot  # noqa: SLF001
     assert initialized == [None]
+
+
+def test_prebuilt_runtime_can_skip_hidden_reset_settlement(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    scene = cast(Any, SimpleNamespace(step=lambda: pytest.fail("scene stepped")))
+    monkeypatch.setattr(
+        genesis_adapter.GenesisEnvironment,
+        "_initialize_runtime",
+        lambda self, brush: None,
+    )
+    environment = genesis_adapter.GenesisEnvironment(
+        seed=2,
+        prebuilt_assembly=genesis_adapter.GenesisPrebuiltAssembly(
+            scene=scene,
+            ground=cast(Any, object()),
+            robot=cast(Any, object()),
+            time_step_s=0.01,
+            solver_substeps=2,
+            reset_settle_time_s=1.5,
+            settle_on_reset=False,
+        ),
+    )
+
+    environment._settle_reset_fixture()  # noqa: SLF001
 
 
 def test_prebuilt_runtime_preserves_existing_manual_viewer(

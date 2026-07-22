@@ -29,6 +29,7 @@ from robot_cleaner.simulation.environment.residential.synthesis import (
 from robot_cleaner.simulation.evaluation.corpus_execution import (
     M8StageFailure,
     execute_m8_corpus,
+    merge_m8_corpus_reports,
 )
 
 
@@ -164,6 +165,96 @@ def test_executor_retains_the_original_unit_when_a_backend_stage_fails(
     assert report.results[0].failed_stage is M8ExecutionStage.GENESIS_BUILD
     assert report.results[0].failure_reason == "fixture-build-failed"
     assert report.aggregate_performance.failed_scene_count == 1
+
+
+def test_executor_preserves_global_ordinals_for_a_contiguous_shard(
+    tmp_path: Path,
+) -> None:
+    root = tmp_path / "neutral"
+    neutral = generate_synthesis_corpus(
+        SynthesisPlan(
+            schema_version=1,
+            plan_revision="fixture-shard-plan-v1",
+            split=PopulationSplit.SYNTHESIS,
+            entries=tuple(
+                SynthesisPlanEntry(
+                    ordinal=ordinal,
+                    seed=10 + ordinal,
+                    profile_id="dublin-mixed-lawn-drive-row",
+                )
+                for ordinal in range(3)
+            ),
+        ),
+        root,
+        count=3,
+    )
+
+    def fail(*args: object, **kwargs: object) -> M8SceneExecutionResult:
+        del args, kwargs
+        raise M8StageFailure(M8ExecutionStage.GENESIS_BUILD, "fixture-build-failed")
+
+    report = execute_m8_corpus(
+        neutral,
+        root,
+        tmp_path / "result",
+        _budget(),
+        fail,
+        start_ordinal=1,
+        count=2,
+    )
+
+    assert tuple(result.ordinal for result in report.results) == (1, 2)
+    assert report.requested_unit_ids == tuple(
+        result.unit_id for result in neutral.results[1:3]
+    )
+
+
+def test_shard_merge_rejects_gaps_and_restores_exact_order(tmp_path: Path) -> None:
+    root = tmp_path / "neutral"
+    neutral = generate_synthesis_corpus(
+        SynthesisPlan(
+            schema_version=1,
+            plan_revision="fixture-merge-plan-v1",
+            split=PopulationSplit.SYNTHESIS,
+            entries=tuple(
+                SynthesisPlanEntry(
+                    ordinal=ordinal,
+                    seed=20 + ordinal,
+                    profile_id="dublin-mixed-lawn-drive-row",
+                )
+                for ordinal in range(3)
+            ),
+        ),
+        root,
+        count=3,
+    )
+
+    def fail(*args: object, **kwargs: object) -> M8SceneExecutionResult:
+        del args, kwargs
+        raise M8StageFailure(M8ExecutionStage.GENESIS_BUILD, "fixture-build-failed")
+
+    first = execute_m8_corpus(
+        neutral, root, tmp_path / "first", _budget(), fail, count=1
+    )
+    second = execute_m8_corpus(
+        neutral,
+        root,
+        tmp_path / "second",
+        _budget(),
+        fail,
+        start_ordinal=1,
+        count=2,
+    )
+
+    with pytest.raises(ValueError, match="SHARD_DENOMINATOR_MISMATCH"):
+        merge_m8_corpus_reports(neutral, (second,))
+
+    merged = merge_m8_corpus_reports(neutral, (second, first))
+
+    assert tuple(result.ordinal for result in merged.results) == (0, 1, 2)
+    assert merged.requested_unit_ids == tuple(
+        result.unit_id for result in neutral.results
+    )
 
 
 def test_runtime_evidence_rejects_the_old_single_step_route_placeholder() -> None:

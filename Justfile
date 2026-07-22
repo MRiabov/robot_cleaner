@@ -304,8 +304,13 @@ render-m8-final-corpus neutral_report count="1" output_dir="artifacts/milestone-
 
 # Execute the exact neutral corpus through both the O1--O9 renderer and rigid
 # LOAD-1 reset/step path. Development prefixes remain explicitly incomplete.
-render-m8-final-qualification-corpus neutral_report count="1000" output_dir="artifacts/milestone-8/final-qualification":
-    PYTHONPATH=src:. PYOPENGL_PLATFORM=egl uv run --locked python scripts/qualification/execute_final_scene_corpus.py --neutral-report {{quote(neutral_report)}} --count {{quote(count)}} --output-dir {{quote(output_dir)}}
+render-m8-final-qualification-corpus neutral_report count="1000" output_dir="artifacts/milestone-8/final-qualification" o8_manifest="config/assets/locks/m8-o8-development-v1.json" asset_cache_root="":
+    PYTHONPATH=src:. PYOPENGL_PLATFORM=egl uv run --locked python scripts/qualification/execute_final_scene_corpus.py --neutral-report {{quote(neutral_report)}} --count {{quote(count)}} --output-dir {{quote(output_dir)}} --o8-manifest {{quote(o8_manifest)}} --o8-profile M8_REVIEW {{if asset_cache_root == "" { "" } else { "--cache-root " + quote(asset_cache_root) + " --o7-asset-root " + quote(asset_cache_root + "/m8-o7-imported-vegetation-v2") + " --offline-assets" }}}
+
+# Execute one exact contiguous M8-FINAL slice. A shard passes only when every
+# owned unit passes; only the merged exact denominator can satisfy acceptance.
+render-m8-final-qualification-shard neutral_report start_ordinal count output_dir o8_manifest="config/assets/locks/m8-o8-development-v1.json" asset_cache_root="":
+    PYTHONPATH=src:. PYOPENGL_PLATFORM=egl uv run --locked python scripts/qualification/execute_final_scene_corpus.py --neutral-report {{quote(neutral_report)}} --start-ordinal {{quote(start_ordinal)}} --count {{quote(count)}} --partial-shard --output-dir {{quote(output_dir)}} --o8-manifest {{quote(o8_manifest)}} --o8-profile M8_REVIEW {{if asset_cache_root == "" { "" } else { "--cache-root " + quote(asset_cache_root) + " --o7-asset-root " + quote(asset_cache_root + "/m8-o7-imported-vegetation-v2") + " --offline-assets" }}}
 
 # Generate and seal the preregistered ENV-011 populations without consulting
 # model or policy outcomes.
@@ -318,8 +323,8 @@ close-m8-visual-review submission evidence_dir="artifacts/milestone-8/final-qual
 
 # Execute all machine-owned M8-FINAL stages and evaluate the resulting evidence.
 # Invoke this render recipe only through `just render-dispatch`.
-render-m8-final-qualification count="1000" evidence_dir="artifacts/milestone-8/final-qualification" evaluation_dir="artifacts/milestone-8/evaluation" o8_manifest="config/assets/locks/m8-o8-development-v1.json" review_submission="":
-    PYTHONPATH=src:. PYOPENGL_PLATFORM=egl uv run --locked python scripts/qualification/run_final_scene_qualification.py --count {{quote(count)}} --evidence-dir {{quote(evidence_dir)}} --evaluation-dir {{quote(evaluation_dir)}} --o8-manifest {{quote(o8_manifest)}} {{if review_submission == "" { "" } else { "--review-submission " + quote(review_submission) }}}
+render-m8-final-qualification count="1000" evidence_dir="artifacts/milestone-8/final-qualification" evaluation_dir="artifacts/milestone-8/evaluation" o8_manifest="config/assets/locks/m8-o8-development-v1.json" asset_cache_root="" review_submission="":
+    PYTHONPATH=src:. PYOPENGL_PLATFORM=egl uv run --locked python scripts/qualification/run_final_scene_qualification.py --count {{quote(count)}} --evidence-dir {{quote(evidence_dir)}} --evaluation-dir {{quote(evaluation_dir)}} --o8-manifest {{quote(o8_manifest)}} {{if asset_cache_root == "" { "" } else { "--cache-root " + quote(asset_cache_root) + " --o7-asset-root " + quote(asset_cache_root + "/m8-o7-imported-vegetation-v2") + " --offline-assets" }}} {{if review_submission == "" { "" } else { "--review-submission " + quote(review_submission) }}}
 
 # Render a shardable DQA source batch. Defaults produce ten calibrated views for
 # each of ten deterministic seeds: 100 RGB images plus aligned channel sidecars.
@@ -339,8 +344,8 @@ prepare-m8-o8-imported-catalog output_dir="artifacts/milestone-8/o8-imported-cat
     uv run --locked python scripts/assets/prepare_imported_asset_catalog.py --env-file {{quote(env_file)}} --blender {{quote(blender)}} --output-dir {{quote(output_dir)}} {{if polyhaven_review_source_root != "" { "--polyhaven-review-source-root " + quote(polyhaven_review_source_root) } else { "" }}} {{if blenderkit_review_source_root != "" { "--blenderkit-review-source-root " + quote(blenderkit_review_source_root) } else { "" }}}
 
 # Fetch one immutable mixed-provider O8 catalog and render it in kinematic Genesis.
-render-m8-o8-imported-development asset_manifest output_dir="artifacts/milestone-8/o8-imported-development" catalog_profile="QUICK_PIPELINE_REVIEW":
-    PYOPENGL_PLATFORM=egl uv run --locked python scripts/assets/render_distributed_asset_catalog.py {{quote(asset_manifest)}} --output-dir {{quote(output_dir)}} --catalog-profile {{quote(catalog_profile)}}
+render-m8-o8-imported-development asset_manifest output_dir="artifacts/milestone-8/o8-imported-development" catalog_profile="QUICK_PIPELINE_REVIEW" asset_cache_root="":
+    PYOPENGL_PLATFORM=egl uv run --locked python scripts/assets/render_distributed_asset_catalog.py {{quote(asset_manifest)}} --output-dir {{quote(output_dir)}} --catalog-profile {{quote(catalog_profile)}} {{if asset_cache_root == "" { "" } else { "--cache-root " + quote(asset_cache_root) + " --offline-assets" }}}
 
 # Selectively fetch and prepare the 19-family professional residential PBR catalog.
 prepare-m8-residential-textures profile="development" output_dir="data/m8-residential-textures/development":

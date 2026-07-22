@@ -14,12 +14,16 @@ from robot_cleaner.simulation.assets.store import (
     load_store_config,
     make_r2_client,
     materialized_pack_root,
+    verify_materialized_manifest,
 )
 from robot_cleaner.simulation.environment.residential.textures import (
     PreparedResidentialTextureCatalog,
     load_prepared_texture_catalog,
 )
-from robot_cleaner.simulation.openusd.ordinary_asset_catalog import O8CatalogProfile
+from robot_cleaner.simulation.openusd.ordinary_asset_catalog import (
+    O8CatalogProfile,
+    load_o8_asset_catalog,
+)
 from robot_cleaner.simulation.openusd.vegetation_assets import (
     prepare_o7_vegetation_catalog,
 )
@@ -70,6 +74,11 @@ def add_m8_final_asset_arguments(
     )
     parser.add_argument("--o7-asset-root", type=Path)
     parser.add_argument("--cache-root", type=Path)
+    parser.add_argument(
+        "--offline-assets",
+        action="store_true",
+        help="Use and hash-verify a complete local cache without R2 credentials.",
+    )
 
 
 def materialize_m8_final_scene_assets(arguments: Namespace) -> M8FinalSceneAssets:
@@ -82,20 +91,30 @@ def materialize_m8_final_scene_assets(arguments: Namespace) -> M8FinalSceneAsset
     o8_manifest = load_manifest(arguments.o8_manifest)
     if texture_manifest.store != store or o8_manifest.store != store:
         raise ValueError("ASSET_STORE_CONFIG_MANIFEST_MISMATCH")
-    client = make_r2_client(R2Credentials(_env_file=credential_files(root)))
-    fetch_manifest(client=client, manifest=texture_manifest, output_root=cache_root)
+    if arguments.offline_assets:
+        if arguments.cache_root is None:
+            raise ValueError("M8_OFFLINE_ASSET_CACHE_ROOT_REQUIRED")
+        verify_materialized_manifest(manifest=texture_manifest, output_root=cache_root)
+        verify_materialized_manifest(manifest=o8_manifest, output_root=cache_root)
+    else:
+        client = make_r2_client(R2Credentials(_env_file=credential_files(root)))
+        fetch_manifest(client=client, manifest=texture_manifest, output_root=cache_root)
     texture_root = materialized_pack_root(
         output_root=cache_root, manifest=texture_manifest
     )
     texture_catalog = load_prepared_texture_catalog(
         texture_root / "prepared-texture-catalog.json"
     )
-    o8_root = materialize_o8_catalog(
-        client=client,
-        manifest=o8_manifest,
-        output_root=cache_root,
-        profile=arguments.o8_profile,
-    )
+    if arguments.offline_assets:
+        o8_root = materialized_pack_root(output_root=cache_root, manifest=o8_manifest)
+        load_o8_asset_catalog(o8_root, profile=arguments.o8_profile)
+    else:
+        o8_root = materialize_o8_catalog(
+            client=client,
+            manifest=o8_manifest,
+            output_root=cache_root,
+            profile=arguments.o8_profile,
+        )
     o7_root = arguments.o7_asset_root or cache_root / "m8-o7-imported-vegetation-v2"
     if not (o7_root / "o7-vegetation-catalog.json").is_file():
         prepare_o7_vegetation_catalog(arguments.o7_source_manifest, o7_root)

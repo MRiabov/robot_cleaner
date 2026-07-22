@@ -61,9 +61,10 @@ object checklists:
 
 1. M8 qualification is now explicitly environment-focused. The corpus executor
    no longer invokes the wheel controller or dynamic replan machinery. It
-   materializes the exact O1--O9 scene, resets the represented robot and advances
-   one bounded Genesis step before retaining runtime identity and timing
-   evidence. Authored access and dynamic-change contracts remain statically
+   materializes the exact O1--O9 scene, restores the registered zero-velocity
+   robot snapshot without hidden settlement steps, and advances one bounded
+   Genesis step before retaining runtime identity and timing evidence. Authored
+   access and dynamic-change contracts remain statically
    validated task truth, not M8 blockers.
    The old replay implementation remains dormant as an optional diagnostic only;
    it is not run or validated for M8 acceptance.
@@ -74,6 +75,8 @@ object checklists:
    replacements back to neutral semantic IDs. Exact-specification visual review
    remains required. Renderer revision `m8-final-o1-o9-genesis-review-v4`
    provides a structural side-passage view without depending on route execution.
+   The final lot-entry camera retains a lot-local perspective while clearing the
+   front boundary on the preregistered steep-frontage extremes.
    Terrain adapter revision `m8-o1-genesis-terrain-v11` now compiles bounded
    reset support into the sole native height field. Frozen unit 226 preserves
    authored spawn XY, routes and safe pose while reducing its former 15 mm
@@ -1672,13 +1675,13 @@ sample review, or M8-FINAL requirements below.
 
 `just render-dispatch render-m8-final-qualification-corpus ...` is the separate
 full qualification executor. For every exact neutral unit it compiles the
-non-flat terrain, audits the post-compilation task oracle, renders a low-
-resolution lot-local O1--O9 overview with the locked texture/vegetation/asset
-catalogs, publishes an O1--O6 ENVF-1 bundle, loads the rigid robot through
-LOAD-1, resets at the qualified default spawn, drives every authored executable
-O5/O6 route and safe retreat through runtime authority, checks stable semantic
-mapping and one-native-terrain parity, records measured costs, and enforces the
-checked-in qualification budget. Every result remains in its
+non-flat terrain, audits the post-compilation task oracle, publishes an O1--O6
+ENVF-1 bundle, loads the dressed rigid robot scene through LOAD-1, resets at the
+qualified default spawn, advances one bounded Genesis step, and captures the
+low-resolution lot-local O1--O9 overview from that same built runtime scene with
+the locked texture/vegetation/asset catalogs. It checks stable semantic mapping
+and one-native-terrain parity, records measured costs, and enforces the
+checked-in qualification budget without executing routes. Every result remains in its
 original ordinal as either complete evidence or a stage-specific failure. A
 development-prefix run remains explicitly incomplete; only the full 1,000-unit
 report can pass.

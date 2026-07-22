@@ -101,6 +101,35 @@ def test_o8_visual_review_rejects_non_review_catalog_profile(tmp_path: Path) -> 
         )
 
 
+def test_o8_dense_clutter_camera_targets_the_rear_cluster() -> None:
+    from robot_cleaner.simulation.genesis.environment.review.ordinary_assets import (
+        _integrated_poses,
+    )
+
+    def item(semantic_id: str, x_m: float, y_m: float) -> SimpleNamespace:
+        bounds = SimpleNamespace(
+            minimum=SimpleNamespace(x_m=x_m - 0.5, y_m=y_m - 0.5),
+            maximum=SimpleNamespace(x_m=x_m + 0.5, y_m=y_m + 0.5),
+        )
+        return SimpleNamespace(
+            semantic_id=semantic_id,
+            geometry=SimpleNamespace(world_bounds=bounds),
+        )
+
+    specification = SimpleNamespace(
+        objects=(
+            item("clutter.1", 4.0, 15.0),
+            item("clutter.2", 8.0, 15.0),
+            item("front.clutter.bicycle", 10.0, 1.0),
+        )
+    )
+
+    position, target, _up = _integrated_poses(specification)["dense-clutter"]
+
+    assert target == (6.0, 15.0, 0.8)
+    assert position[1] > target[1]
+
+
 def test_only_m8_review_catalog_profile_is_acceptance_eligible() -> None:
     assert o8_acceptance_status(O8CatalogProfile.M8_REVIEW) == (
         "M8_ACCEPTANCE_ELIGIBLE"

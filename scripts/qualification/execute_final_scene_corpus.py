@@ -43,6 +43,8 @@ def main(arguments: list[str] | None = None) -> int:
     parser = ArgumentParser()
     parser.add_argument("--neutral-report", type=Path, required=True)
     parser.add_argument("--count", type=int, default=1_000)
+    parser.add_argument("--start-ordinal", type=int, default=0)
+    parser.add_argument("--partial-shard", action="store_true")
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument(
         "--budget",
@@ -65,7 +67,10 @@ def main(arguments: list[str] | None = None) -> int:
     neutral_copy = options.output_dir / "neutral-corpus-report.json"
     if neutral_copy.resolve() != options.neutral_report.resolve():
         neutral_copy.write_bytes(options.neutral_report.read_bytes())
-    for source in neutral.results:
+    selected_sources = neutral.results[
+        options.start_ordinal : options.start_ordinal + options.count
+    ]
+    for source in selected_sources:
         if source.manifest_relative_path is None:
             continue
         source_path = options.neutral_report.parent / source.manifest_relative_path
@@ -109,39 +114,43 @@ def main(arguments: list[str] | None = None) -> int:
         budget,
         execute_scene,  # type: ignore[arg-type]
         count=options.count,
+        start_ordinal=options.start_ordinal,
     )
-    analyses = []
-    for source in neutral.results[: options.count]:
-        if source.manifest_relative_path is None:
-            continue
-        try:
-            source_scene = ResidentialSceneSpec.model_validate_json(
-                (
-                    options.neutral_report.parent / source.manifest_relative_path
-                ).read_text(encoding="utf-8")
-            )
-            scene = materialize_o1_runtime_specification(
-                source_scene.seed,
-                source_scene.profile_id,
-                source_scene.terrain_profile.frontage_grade_deg,
-            )
-            analyses.append(
-                attach_execution_metrics(
-                    analyze_scene(source.unit_id, scene), execution
+    coverage = None
+    if not options.partial_shard:
+        analyses = []
+        for source in selected_sources:
+            if source.manifest_relative_path is None:
+                continue
+            try:
+                source_scene = ResidentialSceneSpec.model_validate_json(
+                    (
+                        options.neutral_report.parent / source.manifest_relative_path
+                    ).read_text(encoding="utf-8")
                 )
-            )
-        except Exception:
-            continue
-    coverage = build_coverage_report(coverage_specification, tuple(analyses))
-    review = select_visual_review_sample(coverage_specification, coverage)
-    (options.output_dir / "m8-coverage-report.json").write_text(
-        coverage.model_dump_json(indent=2) + "\n", encoding="utf-8"
-    )
-    (options.output_dir / "m8-review-selection.json").write_text(
-        review.model_dump_json(indent=2) + "\n", encoding="utf-8"
-    )
+                scene = materialize_o1_runtime_specification(
+                    source_scene.seed,
+                    source_scene.profile_id,
+                    source_scene.terrain_profile.frontage_grade_deg,
+                )
+                analyses.append(
+                    attach_execution_metrics(
+                        analyze_scene(source.unit_id, scene), execution
+                    )
+                )
+            except Exception:
+                continue
+        coverage = build_coverage_report(coverage_specification, tuple(analyses))
+        review = select_visual_review_sample(coverage_specification, coverage)
+        (options.output_dir / "m8-coverage-report.json").write_text(
+            coverage.model_dump_json(indent=2) + "\n", encoding="utf-8"
+        )
+        (options.output_dir / "m8-review-selection.json").write_text(
+            review.model_dump_json(indent=2) + "\n", encoding="utf-8"
+        )
     print(options.output_dir / "m8-corpus-execution-report.json")
-    return 0 if execution.complete and coverage.complete else 1
+    shard_passed = execution.aggregate_performance.failed_scene_count == 0
+    return 0 if shard_passed and (coverage is None or coverage.complete) else 1
 
 
 if __name__ == "__main__":

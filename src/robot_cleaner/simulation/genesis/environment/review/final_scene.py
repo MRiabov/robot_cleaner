@@ -443,11 +443,11 @@ def m8_final_camera_poses(specification: ResidentialSceneSpec) -> dict[str, Came
     return {
         "lot-entry": (
             (
-                entrance_x,
-                entrance.minimum.y_m - 1.0,
-                terrain_z(entrance_x, entrance.minimum.y_m - 1.0, 1.25),
+                min(14.5, house.maximum.x_m + 2.0),
+                -1.5,
+                3.8,
             ),
-            (entrance_x, entrance.maximum.y_m, frontage_z + 1.35),
+            (cx, house_front_y + 1.0, frontage_z + 2.5),
             (0.0, 0.0, 1.0),
         ),
         "front-garden-traverse": (

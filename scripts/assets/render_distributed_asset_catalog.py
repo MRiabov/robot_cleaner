@@ -13,6 +13,8 @@ from robot_cleaner.simulation.assets.store import (
     load_manifest,
     load_store_config,
     make_r2_client,
+    materialized_pack_root,
+    verify_materialized_manifest,
 )
 from robot_cleaner.simulation.genesis.environment.review.ordinary_assets import (
     render_o8_imported_development_assets,
@@ -41,6 +43,7 @@ def main() -> int:
         default=O8CatalogProfile.QUICK_PIPELINE_REVIEW.value,
     )
     parser.add_argument("--cache-root", type=Path)
+    parser.add_argument("--offline-assets", action="store_true")
     arguments = parser.parse_args()
 
     root = repository_root()
@@ -50,14 +53,21 @@ def main() -> int:
     manifest = load_manifest(arguments.manifest)
     if manifest.store != store:
         raise ValueError("ASSET_STORE_CONFIG_MANIFEST_MISMATCH")
-    client = make_r2_client(R2Credentials(_env_file=credential_files(root)))
     catalog_profile = O8CatalogProfile(arguments.catalog_profile)
-    catalog_root = materialize_o8_catalog(
-        client=client,
-        manifest=manifest,
-        output_root=arguments.cache_root or primary / "data/distributed-assets",
-        profile=catalog_profile,
-    )
+    cache_root = arguments.cache_root or primary / "data/distributed-assets"
+    if arguments.offline_assets:
+        if arguments.cache_root is None:
+            raise ValueError("O8_OFFLINE_ASSET_CACHE_ROOT_REQUIRED")
+        verify_materialized_manifest(manifest=manifest, output_root=cache_root)
+        catalog_root = materialized_pack_root(output_root=cache_root, manifest=manifest)
+    else:
+        client = make_r2_client(R2Credentials(_env_file=credential_files(root)))
+        catalog_root = materialize_o8_catalog(
+            client=client,
+            manifest=manifest,
+            output_root=cache_root,
+            profile=catalog_profile,
+        )
     result = render_o8_imported_development_assets(
         arguments.seed,
         arguments.profile,

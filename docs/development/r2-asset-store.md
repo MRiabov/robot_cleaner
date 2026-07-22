@@ -117,6 +117,14 @@ cache-miss route to acquisition or decimation: a missing manifest, credential,
 or locked object fails closed. Valid files already in the shared persistent
 cache are hash-checked and reused without a download.
 
+Fresh Salad workers intentionally receive no durable R2 credentials. A remote
+M8 render therefore stages only the exact already-materialized texture, O7 and
+O8 closure beneath the safe untracked `.salad-inputs/` overlay and passes that
+root as the recipe's final asset-cache argument. The worker verifies every
+R2-locked object's byte size and SHA-256 before Genesis starts; a missing or
+changed object fails closed. Delete the transient overlay after the remote job.
+Do not add R2 credentials to the worker group or place prepared assets in Git.
+
 The residential PBR development render follows the same boundary with a
 separate 128 px derivative pack:
 

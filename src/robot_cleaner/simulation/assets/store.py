@@ -259,6 +259,26 @@ def fetch_manifest(
     return tuple(fetched)
 
 
+def verify_materialized_manifest(
+    *, manifest: AssetPackManifest, output_root: Path
+) -> tuple[Path, ...]:
+    """Fail closed unless a complete local pack matches every locked object."""
+    root = output_root.resolve()
+    verified: list[Path] = []
+    for item in manifest.objects:
+        target = root.joinpath(*PurePosixPath(item.logical_path).parts)
+        if not target.is_file():
+            raise ValueError(
+                f"ASSET_STORE_MATERIALIZED_OBJECT_MISSING:{item.logical_path}"
+            )
+        if target.stat().st_size != item.size_bytes or _sha256(target) != item.sha256:
+            raise ValueError(
+                f"ASSET_STORE_MATERIALIZED_OBJECT_MISMATCH:{item.logical_path}"
+            )
+        verified.append(target)
+    return tuple(verified)
+
+
 def materialized_pack_root(*, output_root: Path, manifest: AssetPackManifest) -> Path:
     """Return the local directory represented by one fetched manifest."""
     return output_root.resolve().joinpath(*PurePosixPath(manifest.logical_root).parts)

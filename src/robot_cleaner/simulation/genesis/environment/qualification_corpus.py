@@ -4,11 +4,15 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from hashlib import sha256
-from json import dumps, loads
+from json import dumps
 from math import hypot
 from pathlib import Path
 from resource import RUSAGE_SELF, getrusage
+from shutil import rmtree
 from time import perf_counter
+
+import numpy as np
+from PIL import Image
 
 from robot_cleaner.evaluation.data.synthesis_corpus import scene_manifest_digest
 from robot_cleaner.evaluation.evidence.environment_qualification import (
@@ -25,6 +29,7 @@ from robot_cleaner.scene.model.geometry import TriangleMeshGeometry
 from robot_cleaner.scene.model.residential.environment import ResidentialSceneSpec
 from robot_cleaner.simulation.environment.residential.textures import (
     PreparedResidentialTextureCatalog,
+    prepared_catalog_digest,
 )
 from robot_cleaner.simulation.evaluation.corpus_analysis import audit_task_oracle
 from robot_cleaner.simulation.evaluation.corpus_execution import M8StageFailure
@@ -33,8 +38,7 @@ from robot_cleaner.simulation.genesis.environment.final_runtime import (
     load_m8_final_runtime_scene,
 )
 from robot_cleaner.simulation.genesis.environment.review.final_scene import (
-    M8_FINAL_RENDER_REVISION,
-    render_m8_final_scene,
+    m8_final_camera_poses,
 )
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
     materialize_o1_runtime_specification,
@@ -43,11 +47,18 @@ from robot_cleaner.simulation.genesis.runtime.lifecycle import release_genesis_r
 from robot_cleaner.simulation.openusd.backyard_access import (
     O6_TERRAIN_BOUND_SURFACE_IDS,
 )
-from robot_cleaner.simulation.openusd.ordinary_asset_catalog import O8CatalogProfile
+from robot_cleaner.simulation.openusd.ordinary_asset_catalog import (
+    O8CatalogProfile,
+    o8_acceptance_status,
+)
+from robot_cleaner.simulation.openusd.vegetation_assets import (
+    load_o7_vegetation_catalog,
+)
 
 _OVERVIEW_VIEW_IDS = ("lot-entry",)
 _OVERVIEW_RESOLUTION = (320, 240)
 _RUNTIME_SMOKE_STEPS = 1
+M8_FINAL_RUNTIME_OVERVIEW_REVISION = "m8-final-runtime-overview-v1"
 
 
 @dataclass(frozen=True)
@@ -103,51 +114,7 @@ def execute_m8_genesis_scene(
             M8ExecutionStage.TASK_ORACLE, ",".join(materialized_audit.failures)
         )
     _validate_materialized_task_identity(source_scene, materialized)
-    visual_dir = output_dir / "visual"
-    render_started = perf_counter()
-    try:
-        render_manifest_path = render_m8_final_scene(
-            materialized.seed,
-            materialized.profile_id,
-            materialized.terrain_profile.frontage_grade_deg,
-            visual_dir,
-            texture_catalog=assets.texture_catalog,
-            o7_asset_root=assets.vegetation_asset_root,
-            o8_asset_root=assets.ordinary_asset_root,
-            o8_catalog_profile=assets.ordinary_asset_profile,
-            resolution=_OVERVIEW_RESOLUTION,
-            specification=materialized,
-            view_ids=_OVERVIEW_VIEW_IDS,
-        )
-    except Exception as error:
-        raise M8StageFailure(
-            M8ExecutionStage.RENDER, f"{type(error).__name__}:{error}"
-        ) from error
-    render_elapsed_s = perf_counter() - render_started
-    payload = loads(render_manifest_path.read_text(encoding="utf-8"))
-    if payload["scene_spec_digest"] != materialized_digest:
-        raise M8StageFailure(
-            M8ExecutionStage.IDENTITY,
-            "M8_RENDER_MATERIALIZED_SCENE_DIGEST_MISMATCH",
-        )
-    overview_path = visual_dir / "m8-final-scene.png"
-    if not overview_path.is_file():
-        raise M8StageFailure(M8ExecutionStage.RENDER, "M8_RENDER_OVERVIEW_MISSING")
-    render = M8RenderEvidence(
-        materialized_scene_digest=materialized_digest,
-        renderer_revision=M8_FINAL_RENDER_REVISION,
-        manifest_relative_path=render_manifest_path.relative_to(output_dir).as_posix(),
-        manifest_digest=_file_digest(render_manifest_path),
-        overview_relative_path=overview_path.relative_to(output_dir).as_posix(),
-        overview_digest=_file_digest(overview_path),
-        camera_digest=canonical_digest(payload["camera_poses"]),
-        stage_inventory_digest=payload["stage_inventory_digest"],
-        sidecar_inventory_digest=payload["sidecar_inventory_digest"],
-        non_flat_terrain=payload["terrain"]["sample_relief"] > 0,
-        texture_catalog_digest=payload["materials"]["prepared_texture_catalog_digest"],
-        vegetation_catalog_revision=payload["vegetation"]["catalog_revision"],
-        acceptance_status=payload["acceptance_status"],
-    )
+    camera_pose = m8_final_camera_poses(materialized)[_OVERVIEW_VIEW_IDS[0]]
     source_dir = output_dir / "runtime-source"
     loaded = None
     environment = None
@@ -165,6 +132,9 @@ def execute_m8_genesis_scene(
                 o8_catalog_profile=assets.ordinary_asset_profile,
                 show_viewer=False,
                 specification=materialized,
+                headless_benchmark_camera=True,
+                headless_benchmark_camera_pose=camera_pose,
+                headless_benchmark_resolution=_OVERVIEW_RESOLUTION,
             )
         except Exception as error:
             raise M8StageFailure(
@@ -172,16 +142,8 @@ def execute_m8_genesis_scene(
             ) from error
         build_elapsed_s = perf_counter() - build_started
         environment = loaded.environment
-        if (
-            loaded.sidecar_inventory_digest != render.sidecar_inventory_digest
-            or loaded.stage_inventory_digest != render.stage_inventory_digest
-        ):
-            raise M8StageFailure(
-                M8ExecutionStage.IDENTITY,
-                "M8_RENDER_RUNTIME_INVENTORY_MISMATCH",
-            )
         registration = _write_final_runtime_registration(
-            source_dir, materialized_digest, loaded, assets.ordinary_asset_profile
+            output_dir, materialized_digest, loaded, assets.ordinary_asset_profile
         )
         reset_started = perf_counter()
         try:
@@ -203,6 +165,21 @@ def execute_m8_genesis_scene(
             raise M8StageFailure(
                 M8ExecutionStage.STEP, "M8_RUNTIME_SIMULATION_TIME_DID_NOT_ADVANCE"
             )
+        render_started = perf_counter()
+        try:
+            render = _capture_runtime_overview(
+                loaded,
+                materialized,
+                materialized_digest,
+                assets,
+                output_dir,
+                camera_pose,
+            )
+        except Exception as error:
+            raise M8StageFailure(
+                M8ExecutionStage.RENDER, f"{type(error).__name__}:{error}"
+            ) from error
+        render_elapsed_s = perf_counter() - render_started
         terrain_mapping_is_exact = (
             loaded.runtime_entities.get(materialized.terrain.semantic_id)
             is loaded.terrain
@@ -283,16 +260,95 @@ def execute_m8_genesis_scene(
         if environment is not None:
             environment.close()
         release_genesis_runtime()
+        rmtree(source_dir, ignore_errors=True)
+
+
+def _capture_runtime_overview(
+    loaded: M8FinalRuntimeScene,
+    specification: ResidentialSceneSpec,
+    materialized_digest: str,
+    assets: M8GenesisExecutionAssets,
+    unit_output_dir: Path,
+    camera_pose: tuple[
+        tuple[float, float, float],
+        tuple[float, float, float],
+        tuple[float, float, float],
+    ],
+) -> M8RenderEvidence:
+    """Capture the accepted overview from the already-built rigid runtime scene."""
+    if loaded.benchmark_camera is None:
+        raise RuntimeError("M8_RUNTIME_OVERVIEW_CAMERA_MISSING")
+    rendered = loaded.benchmark_camera.render(rgb=True, force_render=True)
+    rgb = rendered[0] if rendered else None
+    if rgb is None:
+        raise RuntimeError("M8_RUNTIME_OVERVIEW_RGB_MISSING")
+    output_dir = unit_output_dir / "visual"
+    output_dir.mkdir(parents=True, exist_ok=True)
+    overview_path = output_dir / "m8-final-scene.png"
+    Image.fromarray(np.asarray(rgb, dtype=np.uint8)).convert("RGB").save(overview_path)
+    samples = np.asarray(specification.terrain.height_samples, dtype=np.int16)
+    sample_relief = int(np.ptp(samples))
+    vegetation = load_o7_vegetation_catalog(assets.vegetation_asset_root)
+    texture_digest = prepared_catalog_digest(assets.texture_catalog)
+    acceptance_status = o8_acceptance_status(assets.ordinary_asset_profile)
+    camera_poses = {_OVERVIEW_VIEW_IDS[0]: camera_pose}
+    manifest = {
+        "review_revision": M8_FINAL_RUNTIME_OVERVIEW_REVISION,
+        "seed": specification.seed,
+        "profile_id": specification.profile_id,
+        "scene_spec_digest": materialized_digest,
+        "views": _OVERVIEW_VIEW_IDS,
+        "camera_poses": camera_poses,
+        "stage_inventory_digest": loaded.stage_inventory_digest,
+        "sidecar_inventory_digest": loaded.sidecar_inventory_digest,
+        "terrain": {
+            "sample_relief": sample_relief,
+            "native_terrain_entity_count": 1,
+        },
+        "materials": {"prepared_texture_catalog_digest": texture_digest},
+        "vegetation": {"catalog_revision": vegetation.catalog_revision},
+        "ordinary_assets": {"catalog_profile": assets.ordinary_asset_profile.value},
+        "runtime": {
+            "visual_only": False,
+            "simulation_step_count": _RUNTIME_SMOKE_STEPS,
+        },
+        "artifact_digests": {overview_path.name: _file_digest(overview_path)},
+        "claim_boundary": (
+            "Full rigid M8 runtime scene after exact reset and one bounded step; "
+            "the image proves visible geometry and composition only."
+        ),
+        "review_status": "PENDING_VISUAL_INSPECTION",
+        "acceptance_status": acceptance_status,
+    }
+    manifest_path = output_dir / "m8-final-review-manifest.json"
+    manifest_path.write_text(
+        dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    return M8RenderEvidence(
+        materialized_scene_digest=materialized_digest,
+        renderer_revision=M8_FINAL_RUNTIME_OVERVIEW_REVISION,
+        manifest_relative_path=manifest_path.relative_to(unit_output_dir).as_posix(),
+        manifest_digest=_file_digest(manifest_path),
+        overview_relative_path=overview_path.relative_to(unit_output_dir).as_posix(),
+        overview_digest=_file_digest(overview_path),
+        camera_digest=canonical_digest(camera_poses),
+        stage_inventory_digest=loaded.stage_inventory_digest,
+        sidecar_inventory_digest=loaded.sidecar_inventory_digest,
+        non_flat_terrain=sample_relief > 0,
+        texture_catalog_digest=texture_digest,
+        vegetation_catalog_revision=vegetation.catalog_revision,
+        acceptance_status=acceptance_status,
+    )
 
 
 def _write_final_runtime_registration(
-    source_dir: Path,
+    output_dir: Path,
     materialized_scene_digest: str,
     loaded: M8FinalRuntimeScene,
     o8_catalog_profile: O8CatalogProfile,
 ) -> Path:
     """Persist the exact integrated runtime identity used by qualification."""
-    registration = source_dir / "m8-final-runtime-registration.json"
+    registration = output_dir / "m8-final-runtime-registration.json"
     payload = {
         "registration_revision": loaded.runtime_mapping_revision,
         "materialized_scene_digest": materialized_scene_digest,
@@ -304,7 +360,7 @@ def _write_final_runtime_registration(
         "stage_inventory_digest": loaded.stage_inventory_digest,
         "o8_catalog_profile": o8_catalog_profile.value,
     }
-    source_dir.mkdir(parents=True, exist_ok=True)
+    output_dir.mkdir(parents=True, exist_ok=True)
     registration.write_text(
         dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )

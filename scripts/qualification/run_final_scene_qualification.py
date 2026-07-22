@@ -12,9 +12,11 @@ from robot_cleaner.orchestration.qualification.procedural_environment import (
     M8EvaluationExitCode,
     evaluate_procedural_environments,
 )
+from robot_cleaner.simulation.openusd.ordinary_asset_catalog import O8CatalogProfile
 from scripts.environment.generate_neutral_corpus import main as generate_neutral
 from scripts.qualification.close_visual_review import main as close_review
 from scripts.qualification.execute_final_scene_corpus import main as execute_corpus
+from scripts.qualification.final_scene_assets import add_m8_final_asset_arguments
 from scripts.qualification.reserve_populations import main as reserve_populations
 
 
@@ -41,11 +43,7 @@ def main(arguments: list[str] | None = None) -> int:
         type=Path,
         default=Path("config/procedural-environments/m8-synthesis-plan-v1.json"),
     )
-    parser.add_argument(
-        "--o8-manifest",
-        type=Path,
-        default=Path("config/assets/locks/m8-o8-development-v1.json"),
-    )
+    add_m8_final_asset_arguments(parser, default_o8_profile=O8CatalogProfile.M8_REVIEW)
     parser.add_argument("--review-submission", type=Path)
     options = parser.parse_args(arguments)
     options.evidence_dir.mkdir(parents=True, exist_ok=True)
@@ -60,24 +58,29 @@ def main(arguments: list[str] | None = None) -> int:
         ]
     )
     neutral_report = options.evidence_dir / "neutral-corpus-report.json"
-    corpus_code = (
-        execute_corpus(
-            [
-                "--neutral-report",
-                str(neutral_report),
-                "--count",
-                str(options.count),
-                "--output-dir",
-                str(options.evidence_dir),
-                "--o8-manifest",
-                str(options.o8_manifest),
-                "--o8-profile",
-                "M8_REVIEW",
-            ]
-        )
-        if neutral_report.is_file()
-        else None
-    )
+    corpus_arguments = [
+        "--neutral-report",
+        str(neutral_report),
+        "--count",
+        str(options.count),
+        "--output-dir",
+        str(options.evidence_dir),
+        "--o8-manifest",
+        str(options.o8_manifest),
+        "--o8-profile",
+        "M8_REVIEW",
+        "--texture-manifest",
+        str(options.texture_manifest),
+        "--o7-source-manifest",
+        str(options.o7_source_manifest),
+    ]
+    if options.cache_root is not None:
+        corpus_arguments.extend(("--cache-root", str(options.cache_root)))
+    if options.o7_asset_root is not None:
+        corpus_arguments.extend(("--o7-asset-root", str(options.o7_asset_root)))
+    if options.offline_assets:
+        corpus_arguments.append("--offline-assets")
+    corpus_code = execute_corpus(corpus_arguments) if neutral_report.is_file() else None
     population_code = reserve_populations(["--output-dir", str(options.evidence_dir)])
     closure_code = None
     if options.review_submission is not None:

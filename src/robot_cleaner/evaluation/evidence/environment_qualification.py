@@ -367,9 +367,8 @@ class M8CorpusExecutionReport(BaseModel):
             raise ValueError("M8_EXECUTION_REQUEST_DUPLICATE")
         if result_ids != self.requested_unit_ids:
             raise ValueError("M8_EXECUTION_ORDER_OR_ACCOUNTING_MISMATCH")
-        if tuple(item.ordinal for item in self.results) != tuple(
-            range(len(self.results))
-        ):
+        ordinals = tuple(item.ordinal for item in self.results)
+        if ordinals != tuple(range(ordinals[0], ordinals[0] + len(ordinals))):
             raise ValueError("M8_EXECUTION_ORDINAL_MISMATCH")
         measured = tuple(
             item.metrics for item in self.results if item.metrics is not None
@@ -402,8 +401,11 @@ class M8CorpusExecutionReport(BaseModel):
 
     @property
     def complete(self) -> bool:
-        return len(self.results) == ENV_012_REQUIRED_COUNT and all(
-            item.status is M8ExecutionStatus.PASSED for item in self.results
+        return (
+            len(self.results) == ENV_012_REQUIRED_COUNT
+            and tuple(item.ordinal for item in self.results)
+            == tuple(range(ENV_012_REQUIRED_COUNT))
+            and all(item.status is M8ExecutionStatus.PASSED for item in self.results)
         )
 
     @property

@@ -267,20 +267,36 @@ def _integrated_poses(specification: ResidentialSceneSpec) -> dict[str, CameraPo
         for item in specification.objects
         if item.semantic_id.startswith(("clutter.", "front.clutter."))
     )
-    centre = (
-        sum((item.minimum.x_m + item.maximum.x_m) / 2.0 for item in clutter)
-        / len(clutter),
-        sum((item.minimum.y_m + item.maximum.y_m) / 2.0 for item in clutter)
-        / len(clutter),
-        0.8,
+    rear_clutter = tuple(
+        item.geometry.world_bounds
+        for item in specification.objects
+        if item.semantic_id.startswith("clutter.")
     )
+    centre = _clutter_centre(clutter)
+    rear_centre = _clutter_centre(rear_clutter)
     return {
         "site-overview": ((19.0, -17.0, 16.0), (6.0, 8.0, 2.4), (0.0, 0.0, 1.0)),
         "front-drive": ((10.0, -7.0, 5.0), (3.2, 3.6, 0.8), (0.0, 0.0, 1.0)),
         "dense-clutter": (
-            (centre[0] - 5.5, centre[1] + 5.5, centre[2] + 3.5),
-            centre,
+            (
+                rear_centre[0] - 5.5,
+                rear_centre[1] + 5.5,
+                rear_centre[2] + 3.5,
+            ),
+            rear_centre,
             (0.0, 0.0, 1.0),
         ),
         "rear-context": ((1.0, 22.0, 8.0), centre, (0.0, 0.0, 1.0)),
     }
+
+
+def _clutter_centre(bounds: tuple[Bounds3D, ...]) -> tuple[float, float, float]:
+    if not bounds:
+        raise ValueError("O8_INTEGRATED_REVIEW_CLUTTER_REQUIRED")
+    return (
+        sum((item.minimum.x_m + item.maximum.x_m) / 2.0 for item in bounds)
+        / len(bounds),
+        sum((item.minimum.y_m + item.maximum.y_m) / 2.0 for item in bounds)
+        / len(bounds),
+        0.8,
+    )

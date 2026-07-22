@@ -35,6 +35,7 @@ class GenesisPrebuiltAssembly:
     runtime_entities: dict[str, object] = field(default_factory=dict)
     show_viewer: bool = False
     viewer_presentation_deferred: bool = False
+    settle_on_reset: bool = True
 
 
 @dataclass(frozen=True)

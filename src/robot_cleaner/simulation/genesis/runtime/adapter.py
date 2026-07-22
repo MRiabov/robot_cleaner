@@ -716,6 +716,11 @@ class GenesisEnvironment(GenesisBenchmarkDiagnostics):
 
     def _settle_reset_fixture(self) -> None:
         """Settle the allowed reset fixture before episode time starts."""
+        if (
+            self.prebuilt_assembly is not None
+            and not self.prebuilt_assembly.settle_on_reset
+        ):
+            return
         settle_time_s = self._mechanisms.articulation_parameters.settle_time_s
         if self.prebuilt_assembly is not None:
             settle_time_s = max(

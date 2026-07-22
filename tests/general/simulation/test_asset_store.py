@@ -14,6 +14,7 @@ from robot_cleaner.simulation.assets.store import (
     AssetStoreConfig,
     fetch_manifest,
     publish_tree,
+    verify_materialized_manifest,
     verify_remote_manifest,
 )
 from scripts.assets.asset_store import primary_checkout, repository_root
@@ -194,6 +195,39 @@ def test_fetch_rejects_corrupt_download_without_installing_it(tmp_path: Path) ->
         fetch_manifest(client=client, manifest=manifest, output_root=output)
 
     assert not (output / item.logical_path).exists()
+
+
+def test_materialized_manifest_verification_requires_exact_locked_bytes(
+    tmp_path: Path,
+) -> None:
+    source = tmp_path / "prepared"
+    source.mkdir()
+    payload = b"prepared mesh"
+    (source / "runtime.glb").write_bytes(payload)
+    client = FakeS3Client()
+    manifest = publish_tree(
+        client=client,
+        store=_store(),
+        source_root=source,
+        logical_prefix="models/tree/lod0",
+        provenance=_provenance(),
+    )
+    output = tmp_path / "checkout"
+    target = output / manifest.objects[0].logical_path
+    target.parent.mkdir(parents=True)
+    target.write_bytes(payload)
+
+    assert verify_materialized_manifest(manifest=manifest, output_root=output) == (
+        target,
+    )
+
+    target.write_bytes(b"corrupt mesh")
+    with pytest.raises(ValueError, match="MATERIALIZED_OBJECT_MISMATCH"):
+        verify_materialized_manifest(manifest=manifest, output_root=output)
+
+    target.unlink()
+    with pytest.raises(ValueError, match="MATERIALIZED_OBJECT_MISSING"):
+        verify_materialized_manifest(manifest=manifest, output_root=output)
 
 
 def test_manifest_rejects_escaping_paths_and_non_cc0_marketplace_assets() -> None:

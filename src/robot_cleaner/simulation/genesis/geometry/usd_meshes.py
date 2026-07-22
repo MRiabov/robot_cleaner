@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from hashlib import sha256
+from os import getpid
 from pathlib import Path
 from tempfile import gettempdir
 from typing import Mapping
@@ -62,4 +63,29 @@ def runtime_mesh_path(
     path = runtime_meshes[runtime_digest]
     if not path.is_file() or sha256(path.read_bytes()).hexdigest() != runtime_digest:
         raise ValueError(f"RUNTIME_ASSET_MESH_HASH_MISMATCH:{entry.semantic_id}")
-    return path
+    return _content_addressed_runtime_mesh(path, runtime_digest)
+
+
+def _content_addressed_runtime_mesh(source: Path, digest: str) -> Path:
+    """Detach cached Genesis inputs from an ephemeral dispatch checkout path."""
+    payload = source.read_bytes()
+    if sha256(payload).hexdigest() != digest:
+        raise ValueError("RUNTIME_ASSET_MESH_HASH_MISMATCH")
+    target = (
+        Path(gettempdir())
+        / "robot-cleaner"
+        / "runtime-meshes"
+        / f"{digest}{source.suffix.lower()}"
+    )
+    if target.is_file():
+        if sha256(target.read_bytes()).hexdigest() != digest:
+            raise ValueError("RUNTIME_ASSET_CACHE_HASH_MISMATCH")
+        return target
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temporary = target.with_name(f".{target.name}.{getpid()}.partial")
+    try:
+        temporary.write_bytes(payload)
+        temporary.replace(target)
+    finally:
+        temporary.unlink(missing_ok=True)
+    return target

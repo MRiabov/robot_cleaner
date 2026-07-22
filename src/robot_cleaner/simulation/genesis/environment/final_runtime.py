@@ -79,6 +79,11 @@ from robot_cleaner.simulation.openusd.vegetation_assets import (
 
 M8_FINAL_RUNTIME_REVISION = "m8-final-o1-o9-runtime-v3"
 M8ContextMaterializationMode = Literal["tiered", "all-rigid"]
+M8HeadlessCameraPose = tuple[
+    tuple[float, float, float],
+    tuple[float, float, float],
+    tuple[float, float, float],
+]
 _TERRAIN_SDF_RESOLUTION = 16
 _RIGID_SDF_RESOLUTION = 16
 
@@ -133,6 +138,8 @@ def load_m8_final_runtime_scene(
     show_viewer: bool,
     defer_viewer_presentation: bool = False,
     headless_benchmark_camera: bool = False,
+    headless_benchmark_camera_pose: M8HeadlessCameraPose | None = None,
+    headless_benchmark_resolution: tuple[int, int] = MANUAL_VIEWER_RESOLUTION,
     context_materialization: M8ContextMaterializationMode = "tiered",
     specification: ResidentialSceneSpec | None = None,
     o8_catalog_profile: O8CatalogProfile = O8CatalogProfile.QUICK_PIPELINE_REVIEW,
@@ -142,6 +149,8 @@ def load_m8_final_runtime_scene(
         raise ValueError("M8_FINAL_RUNTIME_DEFERRED_VIEWER_REQUIRES_VIEWER")
     if headless_benchmark_camera and show_viewer:
         raise ValueError("M8_FINAL_RUNTIME_BENCHMARK_CAMERA_REQUIRES_HEADLESS")
+    if min(headless_benchmark_resolution) < 64:
+        raise ValueError("M8_FINAL_RUNTIME_BENCHMARK_RESOLUTION_TOO_SMALL")
     if context_materialization not in {"tiered", "all-rigid"}:
         raise ValueError("M8_FINAL_RUNTIME_CONTEXT_MATERIALIZATION_INVALID")
     supplied_specification = specification is not None
@@ -243,10 +252,22 @@ def load_m8_final_runtime_scene(
             cast(
                 _Camera,
                 typed_scene.add_camera(
-                    res=MANUAL_VIEWER_RESOLUTION,
-                    pos=viewer_position,
-                    lookat=viewer_lookat,
-                    up=(0.0, 0.0, 1.0),
+                    res=headless_benchmark_resolution,
+                    pos=(
+                        headless_benchmark_camera_pose[0]
+                        if headless_benchmark_camera_pose is not None
+                        else viewer_position
+                    ),
+                    lookat=(
+                        headless_benchmark_camera_pose[1]
+                        if headless_benchmark_camera_pose is not None
+                        else viewer_lookat
+                    ),
+                    up=(
+                        headless_benchmark_camera_pose[2]
+                        if headless_benchmark_camera_pose is not None
+                        else (0.0, 0.0, 1.0)
+                    ),
                     fov=60.0,
                     GUI=False,
                     far=220.0,
@@ -303,6 +324,7 @@ def load_m8_final_runtime_scene(
                 runtime_entities=cast(dict[str, object], runtime_entities),
                 show_viewer=show_viewer,
                 viewer_presentation_deferred=defer_viewer_presentation,
+                settle_on_reset=False,
             ),
         )
     except BaseException:

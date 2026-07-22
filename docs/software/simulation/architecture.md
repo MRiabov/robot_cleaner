@@ -1231,6 +1231,27 @@ articulated actuation remain unchanged. This command is developer interaction
 evidence, not M8/M9 acceptance or policy qualification; its quick-review O8
 asset lock may still contain development-only fixtures.
 
+M8 corpus qualification reuses that dressed LOAD-1 scene for its one accepted
+lot-entry overview. The offscreen camera is added before the sole build; capture
+occurs after the registered zero-velocity reset snapshot and one bounded
+advancing step. No hidden reset-settlement steps run. The unit therefore owns
+one Genesis scene, one terrain, one robot and one stage inventory for both
+runtime and visual evidence. Building a second kinematic review scene per corpus
+unit is forbidden because it duplicates materialization cost and weakens the
+identity proof. The overview remains visual-composition evidence only even
+though its source scene is rigid; reset/support/step truth comes from the runtime
+observations recorded alongside it.
+
+Imported runtime meshes cross from the ephemeral Salad source checkout into a
+SHA-256-addressed worker cache before a generated aggregate URDF records their
+paths. Warm-worker reuse may retain that URDF only because its mesh references
+are content-addressed and survive deletion of the previous job checkout.
+
+Per-unit stage-generation files are transient build inputs. Qualification keeps
+the digest-bound runtime registration, render manifest and overview required by
+the evaluator, then removes the redundant nested stage tree before returning a
+remote artifact.
+
 ## 6. Hardware-In-The-Loop
 
 Hardware-in-the-loop is P2 productionization and is deferred until the Python-only autonomous reference workflow passes its policy gates. Once physical development begins, run hardware-in-the-loop tests with:

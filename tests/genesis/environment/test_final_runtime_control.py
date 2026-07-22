@@ -6,6 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
 
+import numpy as np
 import pytest
 
 from robot_cleaner.contracts.control.commands import CommandAuthority
@@ -41,6 +42,57 @@ from scripts.robot.control_final_scene import (
     _require_stationary_reset,
     _settle_stationary_reset,
 )
+
+
+def test_qualification_overview_uses_built_runtime_camera(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    specification = materialize_o1_runtime_specification(
+        811, "dublin-street-close", frontage_grade_deg=3.0
+    )
+    camera = SimpleNamespace(
+        render=lambda **_kwargs: (
+            np.full((64, 64, 3), 120, dtype=np.uint8),
+            None,
+            None,
+            None,
+        )
+    )
+    loaded = SimpleNamespace(
+        benchmark_camera=camera,
+        stage_inventory_digest="a" * 64,
+        sidecar_inventory_digest="b" * 64,
+    )
+    assets = qualification_corpus.M8GenesisExecutionAssets(
+        texture_catalog=cast(Any, object()),
+        vegetation_asset_root=tmp_path / "o7",
+        ordinary_asset_root=tmp_path / "o8",
+        ordinary_asset_profile=O8CatalogProfile.M8_REVIEW,
+        texture_bytes=1,
+    )
+    monkeypatch.setattr(
+        qualification_corpus,
+        "load_o7_vegetation_catalog",
+        lambda _root: SimpleNamespace(catalog_revision="o7-v2"),
+    )
+    monkeypatch.setattr(
+        qualification_corpus, "prepared_catalog_digest", lambda _catalog: "c" * 64
+    )
+    pose = qualification_corpus.m8_final_camera_poses(specification)["lot-entry"]
+
+    evidence = qualification_corpus._capture_runtime_overview(
+        cast(Any, loaded),
+        specification,
+        "d" * 64,
+        assets,
+        tmp_path,
+        pose,
+    )
+
+    assert evidence.renderer_revision == "m8-final-runtime-overview-v1"
+    assert evidence.acceptance_eligible
+    assert (tmp_path / evidence.overview_relative_path).is_file()
+    assert (tmp_path / evidence.manifest_relative_path).is_file()
 
 
 class FakeScene:

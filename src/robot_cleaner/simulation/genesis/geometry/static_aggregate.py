@@ -42,7 +42,7 @@ def write_static_collidable_aggregate_urdf(
     """Compile fixed collidables into one rigid entity with named subgeometry."""
     digest = sha256(
         (
-            "m8-static-aggregate-urdf-v2\n"
+            "m8-static-aggregate-urdf-v3\n"
             + "\n".join(
                 f"{entry.semantic_id}:{entry.geometry_digest}" for entry in entries
             )
