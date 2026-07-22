@@ -1456,6 +1456,14 @@ arrival. Its failed MP4 SHA-256 is
 The command guard is now 32; the Cartesian target remains exactly `80 mm` away,
 so additional allowance covers feedback correction rather than extra travel.
 
+The residential full-window scene separately requires `250 mm` of non-contact
+backoff to clear projecting frame geometry during initial alignment and panel
+transit. That structural-clearance distance must not replace the `80 mm`
+water-off pressure-reset target: a `250 mm` reset requires at least fifty
+`5 mm` commands and deterministically exceeds the 32-command recovery guard.
+The window target provider therefore publishes the two distances as separate
+contracts.
+
 The direct R2 drivetrain uses the physical `0.10 m` wheel radius and `0.55 m`
 left/right ground-contact centre spacing in the declared differential-drive
 conversion. Its provisional nearly square support layout has a `0.42 m`

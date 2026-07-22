@@ -82,7 +82,7 @@ from robot_cleaner.simulation.genesis.runtime.types import (
 )
 from robot_cleaner.simulation.robot.brush import BrushParameters
 
-M5_RESIDENTIAL_REVIEW_REVISION = "m5-residential-window-wide-n-path-review-v24"
+M5_RESIDENTIAL_REVIEW_REVISION = "m5-residential-window-wide-n-path-review-v25"
 M5_EXACT_SCENE_CLEARANCE_PARAMETERS = MountedClearanceParameters(
     revision="m5-mounted-clearance-exact-m8-review-v2",
     base_pose_error_bound_m=0.0005,
@@ -354,7 +354,10 @@ def build_m5_residential_review_scene(
         specification=specification,
         target=target,
         window_provider=DeterministicCartesianWindowProvider(
-            target, mapping, backoff_distance_m=0.25
+            target,
+            mapping,
+            backoff_distance_m=0.25,
+            contact_reset_distance_m=0.08,
         ),
         assets=assets,
         source_panes=source_panes,
@@ -597,6 +600,7 @@ def _review_manifest(
             ),
             "maximum_contact_recovery_attempts": (MAXIMUM_CONTACT_RECOVERY_ATTEMPTS),
             "maximum_contact_release_steps": MAXIMUM_CONTACT_RELEASE_STEPS,
+            "contact_reset_backoff_m": review.window_provider.contact_reset_distance_m,
             "episode_step_budget": run.manifest.episode_step_budget,
         },
         "context_semantic_ids": review.context_semantic_ids,
@@ -699,6 +703,7 @@ def _failed_review_manifest(
             ),
             "maximum_contact_recovery_attempts": (MAXIMUM_CONTACT_RECOVERY_ATTEMPTS),
             "maximum_contact_release_steps": MAXIMUM_CONTACT_RELEASE_STEPS,
+            "contact_reset_backoff_m": review.window_provider.contact_reset_distance_m,
         },
         "context_semantic_ids": review.context_semantic_ids,
         "context_entity_count": len(review.assets),
