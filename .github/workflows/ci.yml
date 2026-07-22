@@ -184,6 +184,7 @@ jobs:
         run: rm -f /tmp/salad-pool-${{ github.run_id }}-*
   quality:
     needs: activate
+    if: always() && needs.activate.result == 'success'
     runs-on: ${{ fromJSON(format('["self-hosted","Linux","X64","{0}"]', needs.activate.outputs.label)) }}
     timeout-minutes: 15
     steps:
@@ -191,6 +192,7 @@ jobs:
       - run: just salad-ci-quality
   general:
     needs: [plan, activate, quality]
+    if: always() && needs.plan.result == 'success' && needs.activate.result == 'success' && needs.quality.result == 'success'
     strategy:
       fail-fast: false
       matrix:
@@ -209,7 +211,7 @@ jobs:
         with: {name: "general-${{ matrix.shard }}-${{ github.run_attempt }}", path: artifacts/ci, if-no-files-found: warn}
   genesis:
     needs: [plan, activate, general]
-    if: needs.plan.outputs.genesis == 'true'
+    if: always() && needs.plan.result == 'success' && needs.activate.result == 'success' && needs.general.result == 'success' && needs.plan.outputs.genesis == 'true'
     runs-on: ${{ fromJSON(format('["self-hosted","Linux","X64","{0}"]', needs.activate.outputs.label)) }}
     timeout-minutes: 20
     steps:

@@ -62,6 +62,11 @@ def test_authoritative_ci_pins_every_compute_job_to_one_salad_slot() -> None:
     assert general_checkout["with"]["fetch-depth"] == 0
     assert "needs.canary.result == 'success'" in workflow["jobs"]["activate"]["if"]
     assert "needs.canary.result == 'failure'" not in workflow["jobs"]["activate"]["if"]
+    assert workflow["jobs"]["quality"]["if"] == (
+        "always() && needs.activate.result == 'success'"
+    )
+    assert "needs.quality.result == 'success'" in workflow["jobs"]["general"]["if"]
+    assert "needs.general.result == 'success'" in workflow["jobs"]["genesis"]["if"]
     assert "ubuntu-" not in text
     assert "SALAD_GITHUB_SOURCE_TOKEN" not in text
     assert "salad-ci-general-shard" in text
