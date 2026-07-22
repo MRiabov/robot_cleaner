@@ -29,6 +29,7 @@ from scripts.development.render_dispatch import (
     dispatch_render,
     ensure_remote_ready,
     local_recipe_command,
+    remote_recipe_command,
     validate_render_recipe,
 )
 
@@ -128,6 +129,19 @@ def test_local_command_uses_locked_just_tool_without_shell_parsing() -> None:
         "run",
         "--from",
         "rust-just==1.56.0",
+        "just",
+        "render-m8-p1-fixture",
+        "path with spaces",
+        "$(touch /tmp/not-run)",
+    )
+
+
+def test_remote_command_uses_worker_just_without_network_install() -> None:
+    command = remote_recipe_command(
+        "render-m8-p1-fixture", ("path with spaces", "$(touch /tmp/not-run)")
+    )
+
+    assert command == (
         "just",
         "render-m8-p1-fixture",
         "path with spaces",

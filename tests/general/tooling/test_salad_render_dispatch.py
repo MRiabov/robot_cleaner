@@ -30,11 +30,6 @@ def _result() -> SaladJobResult:
 
 def test_worker_allows_shell_free_render_recipe_command() -> None:
     command = (
-        "uv",
-        "tool",
-        "run",
-        "--from",
-        "rust-just==1.56.0",
         "just",
         "render-m8-model-review",
         "model",
