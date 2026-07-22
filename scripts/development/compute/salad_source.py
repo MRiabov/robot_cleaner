@@ -105,7 +105,7 @@ def create_salad_source_overlay(
         capture_output=True,
     ).stdout
     files: list[SaladOverlayFile] = []
-    payloads: list[tuple[str, bytes, bool]] = []
+    sources: list[tuple[str, Path, bool]] = []
     for value in _git_path_set(repository, "--others", "--exclude-standard"):
         relative = Path(value)
         if _unsafe_path(relative):
@@ -113,18 +113,17 @@ def create_salad_source_overlay(
         source = repository / relative
         if source.is_symlink() or not source.is_file():
             raise ValueError(f"SALAD_OVERLAY_FILE_INVALID:{value}")
-        payload = source.read_bytes()
         executable = bool(source.stat().st_mode & 0o111)
         normalized = PurePosixPath(value).as_posix()
         files.append(
             SaladOverlayFile(
                 path=normalized,
-                sha256=sha256(payload).hexdigest(),
-                size_bytes=len(payload),
+                sha256=_file_sha256(source),
+                size_bytes=source.stat().st_size,
                 executable=executable,
             )
         )
-        payloads.append((normalized, payload, executable))
+        sources.append((normalized, source, executable))
     manifest = SaladOverlayManifest(
         base_revision=base_revision,
         source_digest=source_tree_digest(repository, base_revision),
@@ -142,11 +141,11 @@ def create_salad_source_overlay(
                     (manifest.model_dump_json(indent=2) + "\n").encode(),
                 )
                 _add_bytes(archive, "changes.patch", patch)
-                for name, payload, executable in payloads:
-                    _add_bytes(
+                for name, source, executable in sources:
+                    _add_file(
                         archive,
                         f"untracked/{name}",
-                        payload,
+                        source,
                         executable=executable,
                     )
     size = destination.stat().st_size
@@ -326,6 +325,19 @@ def _add_bytes(
     info.uname = info.gname = ""
     info.mtime = 0
     archive.addfile(info, io.BytesIO(payload))
+
+
+def _add_file(
+    archive: tarfile.TarFile, name: str, source: Path, *, executable: bool = False
+) -> None:
+    info = tarfile.TarInfo(name)
+    info.size = source.stat().st_size
+    info.mode = 0o700 if executable else 0o600
+    info.uid = info.gid = 0
+    info.uname = info.gname = ""
+    info.mtime = 0
+    with source.open("rb") as stream:
+        archive.addfile(info, stream)
 
 
 def _file_sha256(path: Path) -> str:

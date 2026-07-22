@@ -94,6 +94,27 @@ def test_salad_overlay_omits_untracked_runtime_artifacts(tmp_path: Path) -> None
     assert tuple(item.path for item in overlay.manifest.files) == ("new.py",)
 
 
+def test_salad_overlay_streams_untracked_files_without_loading_them_whole(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root, revision = _repository(tmp_path)
+    payload = root / "large-input.json"
+    payload.write_bytes(b"x" * (2 * 1024 * 1024))
+    original_read_bytes = Path.read_bytes
+
+    def guarded_read_bytes(path: Path) -> bytes:
+        if path == payload:
+            raise AssertionError("large untracked input was loaded as one byte string")
+        return original_read_bytes(path)
+
+    monkeypatch.setattr(Path, "read_bytes", guarded_read_bytes)
+
+    overlay = create_salad_source_overlay(root, revision, tmp_path / "source.tar.gz")
+
+    assert overlay.manifest.files[0].path == "large-input.json"
+    assert overlay.manifest.files[0].size_bytes == 2 * 1024 * 1024
+
+
 def test_salad_overlay_rejects_archive_traversal(tmp_path: Path) -> None:
     root, revision = _repository(tmp_path)
     checkout = tmp_path / "checkout"
