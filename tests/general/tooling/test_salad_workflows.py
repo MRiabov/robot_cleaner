@@ -45,21 +45,32 @@ def test_authoritative_ci_pins_every_compute_job_to_one_salad_slot() -> None:
         "activate",
         "quality",
         "general",
+        "environment-generation",
         "scale",
         "genesis",
         "health-evidence",
     }
     for name in ("plan", "image", "prepare", "activate", "health-evidence"):
         assert workflow["jobs"][name]["runs-on"] == OVH_COORDINATOR
-    for name in ("canary", "quality", "general", "genesis"):
+    for name in ("canary", "quality", "general", "environment-generation", "genesis"):
         assert "needs." in workflow["jobs"][name]["runs-on"]
         assert "self-hosted" in workflow["jobs"][name]["runs-on"]
     assert workflow["jobs"]["general"]["needs"] == ["plan", "activate", "quality"]
+    assert workflow["jobs"]["environment-generation"]["needs"] == [
+        "plan",
+        "activate",
+        "quality",
+    ]
     assert workflow["jobs"]["scale"]["needs"] == ["plan", "activate", "quality"]
     assert (
         workflow["jobs"]["scale"]["uses"] == "./.github/workflows/salad-reconcile.yml"
     )
-    assert workflow["jobs"]["genesis"]["needs"] == ["plan", "activate", "general"]
+    assert workflow["jobs"]["genesis"]["needs"] == [
+        "plan",
+        "activate",
+        "general",
+        "environment-generation",
+    ]
     assert workflow["jobs"]["canary"]["strategy"]["matrix"]["copy"] == [0, 1]
     assert workflow["jobs"]["canary"]["if"] == "needs.prepare.outputs.rollout == 'true'"
     assert workflow["env"]["PYTHONPATH"].endswith("/src:${{ github.workspace }}")
@@ -72,9 +83,14 @@ def test_authoritative_ci_pins_every_compute_job_to_one_salad_slot() -> None:
     )
     assert "needs.quality.result == 'success'" in workflow["jobs"]["general"]["if"]
     assert "needs.general.result == 'success'" in workflow["jobs"]["genesis"]["if"]
+    assert (
+        "needs.environment-generation.result == 'skipped'"
+        in workflow["jobs"]["genesis"]["if"]
+    )
     assert "ubuntu-" not in text
     assert "SALAD_GITHUB_SOURCE_TOKEN" not in text
     assert "salad-ci-general-shard" in text
+    assert "salad-ci-environment-generation" in text
     assert "salad-ci-genesis-full" in text
     assert "actions/cache/restore@" in text and "actions/cache/save@" in text
     assert "/cache/genesis" in text and "/cache/quadrants" in text
@@ -84,6 +100,7 @@ def test_authoritative_ci_pins_every_compute_job_to_one_salad_slot() -> None:
     assert "gh run rerun" not in text
     assert "salad-job-v" not in text
     assert "SALAD_WORKER_INTERRUPTED" not in text
+    assert "environment-generation-junit.xml" in text
 
 
 def test_manual_workflow_routes_then_executes_on_the_shared_slot() -> None:

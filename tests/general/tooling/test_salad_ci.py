@@ -62,6 +62,15 @@ def test_genesis_ci_is_always_one_sequential_job() -> None:
     assert specs[0].requested_shards == 1
 
 
+def test_environment_generation_is_one_four_worker_recipe() -> None:
+    specs = job_specs(
+        "environment-generation", full=True, shard_count=4, force_failure=False
+    )
+
+    assert len(specs) == 1
+    assert specs[0].command == ("just", "salad-ci-environment-generation")
+
+
 def test_ci_returns_red_if_any_terminal_command_failed(
     tmp_path: Path, monkeypatch: MonkeyPatch
 ) -> None:

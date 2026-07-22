@@ -10,6 +10,7 @@ def test_ci_pytest_recipes_report_every_phase_over_one_minute() -> None:
         "ci-general-affected",
         "ci-general-full",
         "ci-general",
+        "ci-environment-generation",
         "ci-genesis",
         "ci-genesis-affected",
         "ci-genesis-full",

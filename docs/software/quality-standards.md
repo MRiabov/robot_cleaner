@@ -16,7 +16,10 @@ runners, each with eight vCPU and 16 GB RAM. OVH does not execute heavy commands
 GitHub Actions is the only scheduler and terminal-result authority. Workers use
 ordinary exact-revision checkout; only dirty or unpushed development state uses
 a deterministic overlay. A CI run starts up to four duration-balanced general
-shards and schedules Genesis only after general succeeds. Genesis receives one worker because its process-global tests
+shards and, for an owned scene or contract change, one four-worker environment-
+generation job. Those tiers run in parallel after quality. Genesis starts after
+general and after environment generation either succeeds or is legitimately
+skipped. Genesis receives one worker because its process-global tests
 share a sequential group and a second process would duplicate Torch and Genesis
 memory without parallelizing the gate. Workers use a read-only lockfile-pinned
 environment plus disposable local caches. Caches are not shared between
@@ -30,6 +33,17 @@ tier even when their assertion concerns a neutral output. Tests that require
 independent scene construction or incompatible scene-level solver options
 belong to explicit Genesis qualification. Directory placement alone does not
 define the tier; markers and the static lifecycle/boundary gate do.
+
+The environment-generation tier is also simulator-neutral, but owns every test
+that instantiates the complete residential scene generator, compiles a complete
+generated scene, or validates a complete generated corpus. Pure scene models,
+topology sampling, geometry kernels, validators, and safety contracts stay in
+general. Environment generation runs without testmon because owned-path routing
+already bounds its execution, and one pytest job uses four workers. Changes to
+scene, shared contract, environment binding/evaluation/OpenUSD, qualification,
+asset, or procedural-environment paths select it. ML, policy, runtime,
+telemetry, and unrelated tooling changes skip it unless they also touch an owned
+path. Workflow, dependency, and pytest-infrastructure changes force every tier.
 
 The ordinary Genesis atlas applies the same opt-in rule at slot registration.
 A selected render/materialization slot must not contribute colliders merely
@@ -79,7 +93,8 @@ GitHub or durable provider credential and do not expose a public listener.
 
 Change-triggered CI targets five minutes with a warm per-worker affected-test
 cache. `pytest-testmon` records executed-code dependencies separately for the
-general and Genesis tiers and reruns recorded failures. The database lives in
+general and Genesis tiers and reruns recorded failures. Environment generation
+always runs its complete selected tier. The database lives in
 the worker's disposable L1 cache and is linked into each fresh worktree. A cold
 worker or missing database safely runs the complete selected tier. Immutable
 cross-worker baseline promotion remains deferred and must not be claimed.
@@ -103,8 +118,8 @@ robot definitions, non-rendering tests, dependencies, and CI configuration do
 not trigger this specialized visual-regression gate; their rendering impact is
 covered by the conditional daily full suite.
 
-At 04:17 and 16:17 `Europe/Dublin`, authoritative main health runs every
-general and Genesis test without a failure cap. A separate reporter and
+At 04:17 and 16:17 `Europe/Dublin`, authoritative main health runs quality,
+general, environment generation, and Genesis without a failure cap. A separate reporter and
 one-hour-later watchdog treat missing, stuck, cancelled, timed-out, incomplete,
 or unreported tiers as red. These runs are the backstop for cache misses and
 dependencies that affected selection may not observe.

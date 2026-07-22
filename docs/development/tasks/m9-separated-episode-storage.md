@@ -95,7 +95,7 @@ identical complete `ObservationJoinKey` across the physically separate roots.
 
 ```bash
 just development-dispatch 'just check'
-just development-dispatch 'uv run --locked pytest -q tests/general/simulation/test_separated_episode_storage.py tests/general/simulation/test_truth_separation.py tests/general/evaluation/test_raw_trace.py tests/general/simulation/test_residential_truth_binding.py tests/general/simulation/test_residential_trace_binding.py'
+just development-dispatch 'uv run --locked pytest -q tests/general/simulation/test_separated_episode_storage.py tests/environment_generation/test_truth_separation.py tests/general/evaluation/test_raw_trace.py tests/environment_generation/test_residential_truth_binding.py tests/general/simulation/test_residential_trace_binding.py'
 just development-dispatch 'just file-size'
 ```
 

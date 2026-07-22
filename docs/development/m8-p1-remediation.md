@@ -34,8 +34,8 @@ makes the missing contracts observable:
 Run from the repair worktree:
 
 ```bash
-uv run pytest tests/general/simulation/test_scene_geometry_kernel.py \
-  tests/general/simulation/test_scene_spatial_queries.py \
+uv run pytest tests/environment_generation/test_scene_geometry_kernel.py \
+  tests/environment_generation/test_scene_spatial_queries.py \
   tests/general/scene/test_residential_region_tree.py \
   tests/genesis/geometry/test_geometry_contract_fixture.py -q
 just render-m8-p1-fixture /tmp/m8-p1-acceptance-repair-final

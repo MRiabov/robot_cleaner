@@ -94,8 +94,8 @@ def _result(
         main_revision=REVISION,
         workflow_run_id=run_id,
         workflow_run_url=f"https://github.com/owner/repository/actions/runs/{run_id}",
-        expected_tiers=("quality", "general", "genesis"),
-        received_tiers=("quality", "general", "genesis")
+        expected_tiers=("quality", "general", "environment-generation", "genesis"),
+        received_tiers=("quality", "general", "environment-generation", "genesis")
         if green
         else ("quality", "general"),
         failing_jobs=() if green else ("genesis:failure",),
@@ -136,7 +136,11 @@ def test_aggregation_rejects_missing_or_failed_salad_tiers() -> None:
 
     assert health.status is MainHealthStatus.FAILURE
     assert health.received_tiers == ("quality", "general")
-    assert health.failing_jobs == ("general:failure", "genesis:missing")
+    assert health.failing_jobs == (
+        "environment-generation:missing",
+        "general:failure",
+        "genesis:missing",
+    )
     assert health.failure_signature is not None
 
 

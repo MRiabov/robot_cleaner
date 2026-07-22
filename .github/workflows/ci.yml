@@ -20,6 +20,7 @@ jobs:
     timeout-minutes: 10
     outputs:
       code: ${{ steps.plan.outputs.code }}
+      environment_generation: ${{ steps.plan.outputs.environment_generation }}
       genesis: ${{ steps.plan.outputs.genesis }}
       full: ${{ steps.plan.outputs.full }}
       shards: ${{ steps.plan.outputs.shards }}
@@ -37,17 +38,12 @@ jobs:
         run: |
           test "$HEAD_REPO" = "$GITHUB_REPOSITORY" || { echo FORK_SELF_HOSTED_REJECTED >&2; exit 1; }
           [[ -n "$BASE" && ! "$BASE" =~ ^0+$ ]] || BASE="$HEAD^"
-          code=false genesis=false
-          while IFS= read -r path; do
-            case "$path" in docs/*|*.md) continue;; *) code=true;; esac
-            case "$path" in tests/general/*|scripts/development/compute/*) ;; *) genesis=true;; esac
-          done < <(git diff --name-only "$BASE" "$HEAD")
-          full=${FULL:-false}; [[ "$full" == true ]] && code=true && genesis=true
-          shards='[0,1,2,3]'; [[ "$full" == true ]] || shards='[0]'
+          full_flag=(); [[ "${FULL:-false}" == true ]] && full_flag=(--authoritative-full)
+          python3 -m scripts.development.compute.ci_plan "${full_flag[@]}" \
+            < <(git diff --name-only "$BASE" "$HEAD") >> "$GITHUB_OUTPUT"
           mapfile -t inputs < deploy/ci-salad-runner/image-inputs.txt
           digest=$(git ls-tree -r HEAD -- "${inputs[@]}" | sha256sum | cut -d' ' -f1)
-          printf 'code=%s\ngenesis=%s\nfull=%s\nshards=%s\ndigest=%s\n' \
-            "$code" "$genesis" "$full" "$shards" "$digest" >> "$GITHUB_OUTPUT"
+          printf 'digest=%s\n' "$digest" >> "$GITHUB_OUTPUT"
   image:
     needs: plan
     if: needs.plan.outputs.code == 'true'
@@ -190,7 +186,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      - run: just salad-ci-quality
+      - name: Run static quality on Salad
+        run: just salad-ci-quality
   general:
     needs: [plan, activate, quality]
     if: always() && needs.plan.result == 'success' && needs.activate.result == 'success' && needs.quality.result == 'success'
@@ -203,21 +200,34 @@ jobs:
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with: {fetch-depth: 0}
-      - env: {FULL: "${{ needs.plan.outputs.full }}", FORCE: "${{ inputs.force_health_failure }}"}
+      - name: Fan out general tests on Salad
+        env: {FULL: "${{ needs.plan.outputs.full }}", FORCE: "${{ inputs.force_health_failure }}"}
         run: |
           [[ "$FORCE" != true ]]
           if [[ "$FULL" == true ]]; then just salad-ci-general-shard ${{ matrix.shard }} 4; else just salad-ci-general-affected; fi
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with: {name: "general-${{ matrix.shard }}-${{ github.run_attempt }}", path: artifacts/ci, if-no-files-found: warn}
+  environment-generation:
+    needs: [plan, activate, quality]
+    if: always() && needs.plan.result == 'success' && needs.activate.result == 'success' && needs.quality.result == 'success' && needs.plan.outputs.environment_generation == 'true'
+    runs-on: ${{ fromJSON(format('["self-hosted","Linux","X64","{0}"]', needs.activate.outputs.label)) }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Run environment generation on Salad
+        run: just salad-ci-environment-generation
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with: {name: "environment-generation-${{ github.run_attempt }}", path: artifacts/ci, if-no-files-found: warn}
   scale:
     needs: [plan, activate, quality]
     if: always() && needs.plan.result == 'success' && needs.activate.result == 'success' && needs.quality.result == 'success'
     uses: ./.github/workflows/salad-reconcile.yml
     secrets: inherit
   genesis:
-    needs: [plan, activate, general]
-    if: always() && needs.plan.result == 'success' && needs.activate.result == 'success' && needs.general.result == 'success' && needs.plan.outputs.genesis == 'true'
+    needs: [plan, activate, general, environment-generation]
+    if: always() && needs.plan.result == 'success' && needs.activate.result == 'success' && needs.general.result == 'success' && (needs.environment-generation.result == 'success' || needs.environment-generation.result == 'skipped') && needs.plan.outputs.genesis == 'true'
     runs-on: ${{ fromJSON(format('["self-hosted","Linux","X64","{0}"]', needs.activate.outputs.label)) }}
     timeout-minutes: 20
     steps:
@@ -229,7 +239,8 @@ jobs:
           restore-keys: |
             genesis-cpu-v5-${{ runner.os }}-${{ hashFiles('uv.lock', 'src/robot_cleaner/simulation/genesis/**', 'tests/conftest.py', 'tests/genesis/**', 'tests/rendering/**') }}-
             genesis-cpu-v5-${{ runner.os }}-
-      - env: {FULL: "${{ needs.plan.outputs.full }}"}
+      - name: Run sequential Genesis tests on Salad
+        env: {FULL: "${{ needs.plan.outputs.full }}"}
         run: if [[ "$FULL" == true ]]; then just salad-ci-genesis-full; else just salad-ci-genesis-affected; fi
       - if: success() || failure()
         run: uv run --locked python scripts/development/manage_genesis_cache.py --cache-root /cache/genesis --maximum-bytes 2147483648
@@ -240,7 +251,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with: {name: "genesis-${{ github.run_attempt }}", path: artifacts/ci, if-no-files-found: warn}
   health-evidence:
-    needs: [plan, general, genesis]
+    needs: [plan, general, environment-generation, genesis]
     if: always() && inputs.authoritative_full
     runs-on: [self-hosted, Linux, X64, robot-ci-control]
     steps:
@@ -249,6 +260,7 @@ jobs:
         with: {pattern: "*-${{ github.run_attempt }}", path: artifacts/ci, merge-multiple: true}
       - run: |
           uv run --no-project --with pydantic==2.13.4 python -m scripts.development.compute.tier_result --tier general --junit artifacts/ci/general-*-junit.xml --output artifacts/ci/general-tier-result.json
+          uv run --no-project --with pydantic==2.13.4 python -m scripts.development.compute.tier_result --tier environment-generation --junit artifacts/ci/environment-generation-junit.xml --output artifacts/ci/environment-generation-tier-result.json
           uv run --no-project --with pydantic==2.13.4 python -m scripts.development.compute.tier_result --tier genesis --junit artifacts/ci/genesis-junit.xml --output artifacts/ci/genesis-tier-result.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with: {name: "main-health-tiers-${{ github.run_attempt }}", path: "artifacts/ci/*-tier-result.json", if-no-files-found: error}
