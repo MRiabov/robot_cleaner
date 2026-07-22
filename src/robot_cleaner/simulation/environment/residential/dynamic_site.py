@@ -21,6 +21,11 @@ from robot_cleaner.scene.model.residential.environment import (
 )
 from robot_cleaner.simulation.environment.residential.generation.site.access_geometry import (
     point_in_polygon,
+    route_centerline_is_valid,
+    route_region_clearance,
+)
+from robot_cleaner.simulation.environment.residential.generation.site.route_obstacles import (
+    project_route_obstacles,
 )
 from robot_cleaner.simulation.environment.residential.generation.site.route_planning import (
     plan_clear_route,
@@ -29,7 +34,7 @@ from robot_cleaner.simulation.environment.residential.generation.site.spawn_samp
     RESET_ENVELOPE_RADIUS_M,
 )
 
-DYNAMIC_SITE_CONTRACT_REVISION = "m8-dynamic-site-v2"
+DYNAMIC_SITE_CONTRACT_REVISION = "m8-dynamic-site-v3"
 _BOUNDARY_MARGIN_M = 0.12
 _ROUTE_CLEARANCE_M = RESET_ENVELOPE_RADIUS_M + _BOUNDARY_MARGIN_M
 _MINIMUM_MUTATED_LEG_M = 1.5
@@ -82,6 +87,7 @@ def compile_dynamic_site_changes(
                     family,
                     candidate,
                     route,
+                    objects,
                     stay_region,
                     no_go_regions,
                 )
@@ -95,6 +101,7 @@ def _solvable_translation(
     family: DynamicSiteEventFamily,
     candidate: SceneObject,
     route: ResidentialAccessRoute,
+    objects: tuple[SceneObject, ...],
     stay_region: Polygon2D,
     no_go_regions: tuple[Polygon2D, ...],
 ) -> DynamicSiteChange | None:
@@ -113,6 +120,12 @@ def _solvable_translation(
             stay_region,
             no_go_regions,
             obstacle,
+            static_obstacles=static_route_obstacles_after_change(
+                objects,
+                (candidate.semantic_id,),
+                stay_region,
+                route,
+            ),
         )
         if replanned is None or replanned.points == route.points:
             continue
@@ -147,17 +160,61 @@ def replan_route_after_dynamic_change(
     stay_region: Polygon2D,
     no_go_regions: tuple[Polygon2D, ...],
     obstacle: Polygon2D,
+    *,
+    static_obstacles: tuple[Polygon2D, ...] = (),
 ) -> ResidentialAccessRoute | None:
     """Invalidate the stale centerline and deterministically route around a change."""
     points = plan_clear_route(
         route.points,
         stay_region,
-        (*no_go_regions, obstacle),
+        (*no_go_regions, *static_obstacles, obstacle),
         center_clearance_m=_ROUTE_CLEARANCE_M,
     )
     if points is None or points == route.points:
         return None
     return route.model_copy(update={"points": points})
+
+
+def static_route_obstacles_after_change(
+    objects: tuple[SceneObject, ...],
+    affected_object_ids: tuple[str, ...],
+    stay_region: Polygon2D,
+    baseline_route: ResidentialAccessRoute,
+) -> tuple[Polygon2D, ...]:
+    """Keep unchanged colliders already compatible with the authored route.
+
+    Some cleaning-base endpoints intentionally touch conservative structural
+    projections. Those pre-existing access-contract exceptions cannot be
+    retroactively added as dynamic obstacles, but every other collider remains
+    in the replan so a detour cannot cut through new scene geometry.
+    """
+    affected = frozenset(affected_object_ids)
+    projected = tuple(
+        region
+        for _, region in project_route_obstacles(
+            tuple(
+                (item, item.geometry.world_bounds)
+                for item in objects
+                if item.semantic_id not in affected
+            ),
+            maximum_y_m=max(point.y_m for point in stay_region.vertices),
+        )
+    )
+    return tuple(
+        region
+        for region in projected
+        if route_centerline_is_valid(
+            baseline_route.points,
+            stay_region,
+            (region,),
+        )
+        and route_region_clearance(
+            baseline_route.points,
+            stay_region,
+            (region,),
+        )
+        >= _ROUTE_CLEARANCE_M
+    )
 
 
 def translated_object_footprint(item: SceneObject, target: Point2D) -> Polygon2D:

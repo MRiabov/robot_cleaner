@@ -19,8 +19,10 @@ computed.
 
 The first implementation slice exercised loose-object interruption without
 claiming model-backed change detection. Revision v2 extends that same measured
-translation contract to customer vehicles and grounded windfall branches;
-hinged gate/door assemblies remain open.
+translation contract to customer vehicles and grounded windfall branches.
+Revision v3 also retains every unchanged projected collider already compatible
+with the accepted baseline route, preventing a detour from cutting through
+unrelated scene geometry. Hinged gate/door assemblies remain open.
 
 ## Decision Drivers
 
@@ -53,9 +55,9 @@ route before motion resumes.
 
 ## Decision
 
-Select Option 3 for the first M8 dynamic-runtime slice. Task truth revision v4
+Select Option 3 for the first M8 dynamic-runtime slice. Task truth revision v5
 records the mutation kind, site-frame target position and exact invalidated
-route IDs. Generator revision v13 authors an event only when the source object
+route IDs. Generator revision v14 authors an event only when the source object
 is independently dynamic and an alternate chassis-envelope route exists.
 
 The event family is explicit. Fixed-seed selection rotates through movable
@@ -70,7 +72,12 @@ external occupied-site change.
 At runtime, the mutation scheduler waits until the declared simulation time,
 moves the same semantic entity with zero velocity, preserves its current
 vertical coordinate, measures its AABB, and replans using the conservative
-reset-envelope clearance. Evidence binds the original and replanned route
+reset-envelope clearance. The planner retains unchanged collider projections
+that the baseline route already cleared. It does not retroactively add a
+conservative projection intersecting an already accepted approach endpoint;
+doing so would erase the established access contract, while admitting such an
+object elsewhere in a new detour would be equally unsafe. Evidence binds the
+original and replanned route
 digests, measured AABB, trigger and observation times, semantic identity, stale
 route rejection, invalidated evidence classes, and expected versus actual
 response.
@@ -85,6 +92,7 @@ change detection and must not be passed to a later model as evaluator truth.
 - The solvable-dynamic stratum now has executable mutation semantics.
 - Stale pre-change route evidence cannot authorize post-change motion.
 - Runtime replanning reflects the represented object's measured footprint.
+- Replanned paths cannot cross unrelated baseline-compatible scene colliders.
 - Unsolvable or all-blocked scenes do not receive a false `REPLAN` label.
 
 ### Negative Or Cost
@@ -94,6 +102,9 @@ change detection and must not be passed to a later model as evaluator truth.
   accepted runtime scene.
 - Static aggregate members cannot be moved independently without a separate
   gate/door materialization decision.
+- Conservative structural projections already intersected by an accepted
+  approach endpoint remain a documented compatibility exception until the
+  access contract and its geometry can be revised together.
 
 ### Follow-Up Work
 

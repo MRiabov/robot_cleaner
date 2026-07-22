@@ -43,6 +43,7 @@ from robot_cleaner.simulation.environment.residential.dynamic_site import (
     dynamic_change_for_route,
     measured_aabb_footprint,
     replan_route_after_dynamic_change,
+    static_route_obstacles_after_change,
 )
 from robot_cleaner.simulation.genesis.runtime.adapter import GenesisEnvironment
 
@@ -301,6 +302,12 @@ def _apply_dynamic_change(
         specification.stay_region,
         specification.no_go_regions,
         obstacle,
+        static_obstacles=static_route_obstacles_after_change(
+            specification.objects,
+            event.affected_object_ids,
+            specification.stay_region,
+            route,
+        ),
     )
     if replanned is None:
         raise RuntimeError(f"M8_DYNAMIC_REPLAN_UNAVAILABLE:{event.event_id}")

@@ -225,7 +225,7 @@ class M8RuntimeEvidence(BaseModel):
         tuple[M8RouteExecutionEvidence, ...], Field(min_length=1)
     ]
     dynamic_site_change_revision: Annotated[str, Field(min_length=1)] = (
-        "m8-dynamic-site-v2"
+        "m8-dynamic-site-v3"
     )
     dynamic_site_changes: tuple[M8DynamicSiteChangeEvidence, ...] = ()
 

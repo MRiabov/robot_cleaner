@@ -311,7 +311,10 @@ families remain protected but represent externally caused displacement. The
 Genesis scenario scheduler moves that same semantic entity at the declared
 simulation time, retains its measured vertical coordinate, measures the
 post-change AABB, rejects the stale route digest and replans against the measured
-footprint before motion resumes. This deterministic M8 baseline is not learned
+footprint plus every unchanged projected collider that the accepted baseline
+route already clears. Conservative structural projections already intersecting
+an accepted approach endpoint are not retroactively added to that route; all
+other colliders remain authoritative for the detour. This deterministic M8 baseline is not learned
 change detection and cannot be exposed to a later model as evaluator truth.
 Vehicle and vegetation translations now use the same identity, invalidation and
 response contract. Hinged gate/door assemblies remain separate acceptance work

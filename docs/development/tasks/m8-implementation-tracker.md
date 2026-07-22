@@ -84,13 +84,16 @@ object checklists:
    Independent O5/O6 review must also pass. Movable clutter/bicycle, protected
    customer-vehicle and grounded windfall-branch events now have explicit
    translation families, simulation-time triggers, exact invalidated routes,
-   measured-AABB replans and stale-route rejection evidence. The exact 1,000
-   neutral plan authors 132 movable-object, 51 vehicle and 90 vegetation events
-   without retry or replacement. Two complete v13 neutral materializations are
-   byte-identical across all scene files and report digest
-   `a2b97fec4da6db9757bee07421048adcb61cbe3f48539b9278b56e34220cde5b`;
+   measured-AABB replans and stale-route rejection evidence. Dynamic-site v3
+   also retains every unchanged collider projection that the accepted baseline
+   route already clears, preventing a new detour from crossing unrelated scene
+   geometry. The exact 1,000 neutral plan authors 147 movable-object, 20 vehicle
+   and 101 vegetation events without retry or replacement. Two complete v14
+   neutral materializations are byte-identical across all scene files and report
+   digest
+   `7af951cbfdb437d29a9857796a615a0ce16502a1d5a06ea97ccb63a4b9e0021e`;
    both retain 1,000 valid manifests, 1,000 unique structural signatures and no
-   coverage failures under `dynamic-neutral-v13-1000-r1` and `-r2`.
+   coverage failures under `dynamic-neutral-v14-safe-1000-r1` and `-r2`.
    Current-revision Genesis execution is still required, and assembly-correct
    hinged gate/door changes remain open.
 2. The scope-owning M8 task requires a bounded Genesis rigid-terrain versus
