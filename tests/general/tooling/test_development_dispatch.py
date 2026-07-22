@@ -61,6 +61,7 @@ def test_render_and_validation_profiles_share_capacity_and_telemetry_roots() -> 
         ("just", "lint"),
         ("just", "file-size"),
         ("just", "test-general"),
+        ("just", "test-environment-generation"),
         ("just", "test-genesis"),
         ("just", "ci"),
         (
@@ -100,6 +101,7 @@ def test_validation_command_rejects_full_ci_and_arbitrary_commands(
 
 def test_complete_ci_recipes_route_to_cloud_and_skip_redundant_setup() -> None:
     assert command_requires_remote(("just", "test-general")) is True
+    assert command_requires_remote(("just", "test-environment-generation")) is True
     assert command_requires_remote(("just", "check")) is False
     assert remote_validation_command(("just", "test-general"))[-2:] == (
         "just",

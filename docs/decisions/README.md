@@ -15,5 +15,6 @@ Do not create a decision record for ordinary local implementation choices that a
 
 Decision records describe why a consequential choice was made. Canonical architecture documents continue to describe the current system.
 
-The current developer-compute decision is [0013: Salad Native-Queue Developer
-Compute](0013-salad-developer-compute.md).
+The proposed developer-compute decision is [0015: GitHub-Scheduled Salad
+Compute](0015-github-scheduled-salad-compute.md). It supersedes ADR 0013 only
+after its live acceptance gates pass.

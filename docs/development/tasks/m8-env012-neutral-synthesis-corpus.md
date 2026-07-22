@@ -55,7 +55,7 @@ generated corpus remains an ignored evaluation artifact rather than source.
 
 ```bash
 just check
-uv run --locked pytest tests/general/simulation/test_synthesis_corpus.py -q
+uv run --locked pytest tests/environment_generation/test_synthesis_corpus.py -q
 just synthesize-m8-neutral-corpus count=1000 output_dir=<ignored-artifact-path>
 just test-general
 just ci

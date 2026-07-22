@@ -1,6 +1,8 @@
 set shell := ["bash", "-uc"]
 
-general_test_paths := "tests/general tests/genesis/robot/test_articulation_motion_contract.py tests/genesis/robot/test_brush_contact_contract.py tests/genesis/environment/test_residential_load_fixture.py tests/genesis/environment/test_residential_load_contract.py tests/genesis/environment/test_street_base_review.py tests/genesis/geometry/test_terrain_evidence.py tests/genesis/geometry/test_imported_assets_stage.py tests/genesis/geometry/test_openusd_export.py tests/genesis/robot/test_robot_description_geometry.py tests/genesis/robot/test_robot_review_contract.py tests/genesis/runtime/test_runtime_review_contract.py tests/genesis/environment/test_scene_composition_validation.py"
+general_test_paths := "tests/general tests/genesis/environment/test_residential_load_fixture.py tests/genesis/geometry/test_openusd_export.py tests/genesis/runtime/test_runtime_review_contract.py"
+environment_generation_test_paths := "tests/environment_generation tests/genesis/environment/test_residential_load_contract.py tests/genesis/environment/test_street_base_review.py tests/genesis/geometry/test_terrain_evidence.py tests/genesis/geometry/test_imported_assets_stage.py tests/genesis/environment/test_scene_composition_validation.py"
+robotics_test_paths := "tests/genesis/robot tests/rendering/robot"
 
 default: help
 
@@ -130,6 +132,10 @@ file-size:
 test-general:
     uv run --locked pytest {{general_test_paths}} -m "not genesis" --timeout=30
 
+# Construct and validate complete simulator-neutral residential environments.
+test-environment-generation:
+    uv run --locked pytest -n 4 {{environment_generation_test_paths}} -m "not genesis" --timeout=30
+
 # Run the sequential headless Genesis integration group.
 test-genesis:
     GENESIS_CI_INIT_BUDGET=1 GENESIS_CI_SCENE_BUDGET=1 GENESIS_CI_BUILD_BUDGET=1 GENESIS_CI_TERRAIN_GRID_SIZE=16 GENESIS_CI_ATLAS_TIMEOUT_SECONDS=180 PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/genesis tests/rendering -m "genesis and not genesis_qualification" --timeout=30 -o timeout_func_only=true
@@ -143,7 +149,7 @@ test-rendering:
     GENESIS_CI_ATLAS_TIMEOUT_SECONDS=180 PYOPENGL_PLATFORM=egl uv run --locked pytest tests/rendering --timeout=30 -o timeout_func_only=true
 
 # Run every currently implemented test tier locally.
-test: test-general test-genesis
+test: test-general test-environment-generation test-genesis
 
 # Run the fast local formatting and lint check.
 check: lint
@@ -170,6 +176,11 @@ salad-ci-general-affected:
     mkdir -p artifacts/ci
     uv run --locked pytest {{general_test_paths}} -m "not genesis" --testmon-forceselect --timeout=30 --durations=0 --durations-min=60.0 --junitxml=artifacts/ci/general-0-junit.xml
 
+# Run the complete general responsibility tier on one Salad worker.
+salad-ci-general-full:
+    mkdir -p artifacts/ci
+    uv run --locked pytest {{general_test_paths}} -m "not genesis" --testmon-noselect --timeout=30 --durations=0 --durations-min=60.0 --junitxml=artifacts/ci/general-junit.xml
+
 # Run every general test while refreshing testmon dependency data.
 ci-general-full: setup
     uv run --locked pytest {{general_test_paths}} -m "not genesis" --testmon-noselect --timeout=30 --durations=0 --durations-min=60.0
@@ -181,6 +192,16 @@ ci-general-shard shard count: setup
 # Run one full general shard against Salad's baked dependency environment.
 salad-ci-general-shard shard count:
     uv run --locked python -m scripts.development.compute.ci_shard --shard-index {{quote(shard)}} --shard-count {{quote(count)}} --duration-file config/developer-compute/test-durations-v1.json --junit artifacts/ci/general-{{shard}}-junit.xml {{general_test_paths}}
+
+# Run the complete owned-path environment-generation tier without testmon.
+ci-environment-generation: setup
+    mkdir -p artifacts/ci
+    uv run --locked pytest -n 4 {{environment_generation_test_paths}} -m "not genesis" --timeout=30 --durations=0 --durations-min=60.0 --junitxml=artifacts/ci/environment-generation-junit.xml
+
+# Run the complete environment-generation tier on one four-worker Salad host.
+salad-ci-environment-generation:
+    mkdir -p artifacts/ci
+    uv run --locked pytest -n 4 {{environment_generation_test_paths}} -m "not genesis" --timeout=30 --durations=0 --durations-min=60.0 --junitxml=artifacts/ci/environment-generation-junit.xml
 
 # Retain the former complete general gate for local and compatibility callers.
 ci-general: setup lint file-size
@@ -197,7 +218,7 @@ ci-genesis-affected: setup
 # Run affected Genesis tests sequentially on a Salad worker.
 salad-ci-genesis-affected:
     mkdir -p artifacts/ci
-    GENESIS_CI_INIT_BUDGET=1 GENESIS_CI_SCENE_BUDGET=1 GENESIS_CI_BUILD_BUDGET=1 GENESIS_CI_TERRAIN_GRID_SIZE=16 GENESIS_CI_ATLAS_TIMEOUT_SECONDS=180 PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/genesis tests/rendering -m "genesis and not genesis_qualification" --testmon-forceselect --timeout=30 -o timeout_func_only=true --durations=0 --durations-min=60.0 --junitxml=artifacts/ci/genesis-junit.xml
+    GENESIS_CI_INIT_BUDGET=1 GENESIS_CI_SCENE_BUDGET=1 GENESIS_CI_BUILD_BUDGET=1 GENESIS_CI_TERRAIN_GRID_SIZE=16 GENESIS_CI_ATLAS_TIMEOUT_SECONDS=180 PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/genesis tests/rendering --ignore=tests/genesis/robot --ignore=tests/rendering/robot -m "genesis and not genesis_qualification" --testmon-forceselect --timeout=30 -o timeout_func_only=true --durations=0 --durations-min=60.0 --junitxml=artifacts/ci/genesis-junit.xml
 
 # Run every Genesis test while refreshing testmon dependency data.
 ci-genesis-full: setup
@@ -206,7 +227,13 @@ ci-genesis-full: setup
 # Run the complete Genesis tier sequentially on a Salad worker.
 salad-ci-genesis-full:
     mkdir -p artifacts/ci
-    GENESIS_CI_INIT_BUDGET=1 GENESIS_CI_SCENE_BUDGET=1 GENESIS_CI_BUILD_BUDGET=1 GENESIS_CI_TERRAIN_GRID_SIZE=16 GENESIS_CI_ATLAS_TIMEOUT_SECONDS=180 PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/genesis tests/rendering -m "genesis and not genesis_qualification" --testmon-noselect --timeout=30 -o timeout_func_only=true --durations=0 --durations-min=60.0 --junitxml=artifacts/ci/genesis-junit.xml
+    GENESIS_CI_INIT_BUDGET=1 GENESIS_CI_SCENE_BUDGET=1 GENESIS_CI_BUILD_BUDGET=1 GENESIS_CI_TERRAIN_GRID_SIZE=16 GENESIS_CI_ATLAS_TIMEOUT_SECONDS=180 PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/genesis tests/rendering --ignore=tests/genesis/robot --ignore=tests/rendering/robot -m "genesis and not genesis_qualification" --testmon-noselect --timeout=30 -o timeout_func_only=true --durations=0 --durations-min=60.0 --junitxml=artifacts/ci/genesis-junit.xml
+
+salad-ci-robotics mode:
+    mkdir -p artifacts/ci
+    GENESIS_CI_INIT_BUDGET=1 GENESIS_CI_SCENE_BUDGET=1 GENESIS_CI_BUILD_BUDGET=1 GENESIS_CI_TERRAIN_GRID_SIZE=16 GENESIS_CI_ATLAS_TIMEOUT_SECONDS=180 PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 {{robotics_test_paths}} -m "not genesis_qualification" --testmon-{{mode}} --timeout=30 -o timeout_func_only=true --durations=0 --durations-min=60.0 --junitxml=artifacts/ci/robotics-junit.xml
+salad-ci-robotics-affected: (salad-ci-robotics "forceselect")
+salad-ci-robotics-full: (salad-ci-robotics "noselect")
 
 # Run the conditionally triggered rendering CI gate.
 ci-rendering: setup

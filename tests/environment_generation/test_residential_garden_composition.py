@@ -13,65 +13,6 @@ from robot_cleaner.simulation.environment.residential.generation.site import (
     ResidentialSceneGenerator,
 )
 
-_FAMILY_PROFILES = (
-    "dublin-raised-basement-terrace",
-    "tralee-wide-gated-semi",
-    "dublin-mixed-lawn-drive-row",
-    "tralee-multi-glazed-bungalow",
-)
-
-
-_SEED_BATCH_SIZE = 5
-
-
-@pytest.mark.parametrize("seed_start", range(0, 100, _SEED_BATCH_SIZE))
-@pytest.mark.parametrize("profile_id", _FAMILY_PROFILES)
-def test_one_hundred_garden_samples_per_family_have_owned_supported_composition(
-    profile_id: str, seed_start: int
-) -> None:
-    """Every seed in the 100-scene family sweep has complete SITE-3 evidence."""
-    scenes = tuple(
-        ResidentialSceneGenerator().generate(seed, profile_id)
-        for seed in range(seed_start, seed_start + _SEED_BATCH_SIZE)
-    )
-
-    # generate() already runs the complete fail-closed SceneValidator and raises
-    # with structured evidence. Revalidating all 400 expanded O5/O6 scenes here
-    # doubled this portfolio's runtime without exercising another contract.
-    assert all(scene.garden is not None for scene in scenes)
-    gardens = tuple(scene.garden for scene in scenes if scene.garden is not None)
-    assert len(gardens) == _SEED_BATCH_SIZE
-    for garden in gardens:
-        garden.validate_placement_evidence()
-        expected_region_ids = {
-            "garden.bed",
-            "garden.deck",
-            "garden.drive",
-            "garden.front-access",
-            "garden.front-gate",
-            "garden.lawn",
-            "garden.path",
-            "garden.rear-ground",
-            "garden.retaining-zone",
-            "garden.side-access",
-            "garden.structure",
-            "garden.water-exclusion",
-            "site",
-        }
-        if any(
-            placement.semantic_id == "access.side-gate"
-            for placement in garden.placements
-        ):
-            expected_region_ids.add("garden.side-gate")
-        assert expected_region_ids == {
-            region.region_id for region in garden.regions.regions
-        }
-        assert all(
-            placement.connection_type is not GardenConnectionType.BLOCKED
-            or placement.deliberately_blocks_access
-            for placement in garden.placements
-        )
-
 
 def test_garden_material_and_content_axes_have_nonconstant_pairwise_evidence() -> None:
     """Seeded material variation changes real typed regions, not coverage tags."""

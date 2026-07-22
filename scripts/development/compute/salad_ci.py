@@ -56,6 +56,13 @@ def job_specs(
                 artifact_paths=("artifacts/ci",),
             ),
         )
+    if tier == "environment-generation":
+        return (
+            SaladJobSpec(
+                command=("just", "salad-ci-environment-generation"),
+                artifact_paths=("artifacts/ci",),
+            ),
+        )
     if tier == "genesis":
         recipe = "salad-ci-genesis-full" if full else "salad-ci-genesis-affected"
         return (
@@ -121,7 +128,9 @@ def run(
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("tier", choices=("quality", "general", "genesis"))
+    parser.add_argument(
+        "tier", choices=("quality", "general", "environment-generation", "genesis")
+    )
     parser.add_argument("--full", action="store_true")
     parser.add_argument("--shard-count", type=int, choices=(1, 2, 3, 4), default=4)
     parser.add_argument("--origin", choices=tuple(JobOrigin), required=True)

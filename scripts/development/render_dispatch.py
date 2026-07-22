@@ -124,6 +124,11 @@ def local_recipe_command(recipe: str, arguments: Sequence[str]) -> tuple[str, ..
     )
 
 
+def remote_recipe_command(recipe: str, arguments: Sequence[str]) -> tuple[str, ...]:
+    """Use the baked Just binary on Salad rather than installing a tool per job."""
+    return ("just", validate_render_recipe(recipe), *arguments)
+
+
 def artifact_size(root: Path, relative_path: str) -> int | None:
     """Return total local bytes for a produced artifact path."""
     path = root / Path(relative_path)
@@ -234,7 +239,7 @@ def run_remote(
     lease: SlotLease | None = None,
 ) -> None:
     """Execute through Salad and restore the requested artifact."""
-    command = local_recipe_command(recipe, arguments)
+    command = remote_recipe_command(recipe, arguments)
     if isinstance(settings, RenderDispatchRecord):
         selected_record = settings
         provider = record
@@ -245,20 +250,19 @@ def run_remote(
         raise TypeError("RENDER_DISPATCH_RECORD_REQUIRED")
     if provider is not RemoteProvider.SALAD:
         raise ValueError("RENDER_PROVIDER_UNSUPPORTED")
-    from scripts.development.compute.salad_dispatch import submit_salad_job
+    from scripts.development.compute.github_dispatch import dispatch
 
     try:
-        _, job_id, result = submit_salad_job(
+        job_id = dispatch(
             root=root,
+            request_id=selected_record.run_id,
             command=command,
             source_revision=selected_record.source_revision,
             source_dirty=selected_record.source_dirty,
             source_digest=selected_record.source_digest,
-            source_ref=selected_record.source_ref,
-            artifact_paths=(artifact_path,),
+            artifact_path=artifact_path,
         )
-        selected_record.remote_job_id = job_id
-        selected_record.salad_result = result
+        selected_record.remote_job_id = str(job_id)
     finally:
         if lease is not None:
             lease.__exit__()

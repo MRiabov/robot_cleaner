@@ -14,18 +14,26 @@ REMOTE_JUST_RECIPES = frozenset(
         "ci-quality",
         "salad-ci-quality",
         "salad-ci-general-affected",
+        "salad-ci-environment-generation",
         "salad-ci-genesis-affected",
         "salad-ci-genesis-full",
         "salad-ci-forced-failure",
         "test",
         "test-general",
+        "test-environment-generation",
         "test-genesis",
         "test-genesis-qualification",
         "test-rendering",
     }
 )
 BROAD_PYTEST_TARGETS = frozenset(
-    {"tests", "tests/general", "tests/genesis", "tests/rendering"}
+    {
+        "tests",
+        "tests/environment_generation",
+        "tests/general",
+        "tests/genesis",
+        "tests/rendering",
+    }
 )
 RENDER_COMMAND_PREFIX = (
     "uv",
@@ -44,6 +52,12 @@ def validate_validation_command(command: Sequence[str]) -> tuple[str, ...]:
     if not checked:
         raise ValueError("provide a validation command")
     if checked[0] == "just":
+        if len(checked) >= 2 and checked[1].startswith("render-"):
+            if not _RECIPE.fullmatch(checked[1]) or any(
+                "\x00" in value for value in checked[2:]
+            ):
+                raise ValueError("render command is invalid")
+            return checked
         if (
             len(checked) == 4
             and checked[1] == "salad-ci-general-shard"

@@ -10,19 +10,54 @@ Tool and library choices are defined in the [Software Stack](./stack.md).
 6. Numeric scene, geometry, collision, terrain, image, and batch-evaluation kernels are high-performance computing code even when their orchestration is Python. Validate and annotate their external contracts, then cross once into contiguous numeric arrays. Hot paths should use structure-of-arrays layouts, NumPy broadcasting, indexed reductions, or an existing native kernel. They must not allocate Pydantic models, repeatedly chase model attributes, rebuild immutable transforms/bounds, or execute scene-scale scalar pair loops. Scalar Python is appropriate for genuinely bounded control sets; a scene-scale exception requires profile evidence and an explicit complexity/memory justification. Engineers are expected to read and maintain vectorized code.
 7. Simulator collision and intersection participation are opt-in capabilities, not defaults for scene entities. Rendering, segmentation, semantic-ID, material, normal, edge, bounds, visibility, and camera-framing evidence must use collision-disabled entities unless the test explicitly exercises physical contact, support, dynamics, navigation clearance, or the runtime collision representation itself. A `KinematicEntity` is only an entity/lifecycle choice; it is not proof that collision, SDF, inertia, convex-hull, or contact preprocessing is disabled. Every collision-enabled CI entity must name the physical assertion that requires it and should use the simplest validated primitive or conservative proxy that satisfies that assertion. Environment-rendering portfolios, including native terrain views, default to collision disabled. Dedicated collision evidence may enable only the colliders needed by its stated claim.
 8. Python implementation modules must live below a named responsibility subpackage rather than directly in an architectural package root. Internal imports name leaf modules instead of relying on package re-exports, and implementation filenames describe stable responsibilities rather than delivery milestones. The static package-layout and dependency tests enforce the inward dependency graph accepted in [decision 0014](../decisions/0014-python-package-ownership-boundaries.md).
+9. Source and test folders must expose bounded responsibility ownership that CI can route directly. A domain-owned directory should map to one downstream suite; narrowly named shared-contract directories may map to multiple suites explicitly. Do not create mixed folders or files that require broad catch-all triggers, historical milestone knowledge, or test-name inspection to decide which expensive tier owns a change. Folder-layout reviews must consider the resulting CI selection and feedback cost alongside dependency direction and runtime cohesion.
 
-Repository CI uses lightweight self-hosted queue coordinators and four Salad Batch workers,
-each with eight vCPU and 16 GB RAM. Coordinators do not execute heavy commands.
-The fixed OVH control runner owns only the serialized worker lifecycle gate;
-planning, content-addressed image resolution, queue submission, and result
-waiting use the independent `robot-ci-queue-coordinator` pool. Workers incrementally fetch the exact Git revision;
-only dirty or unpushed development state uses a deterministic overlay. A CI
-run enqueues up to four duration-balanced general shards before waiting and
-submits Genesis only after general succeeds. Genesis receives one worker because its process-global tests
+Repository CI uses a lightweight OVH planner and persistent Salad-hosted GitHub
+runners, each with eight vCPU and 16 GB RAM. OVH does not execute heavy commands.
+GitHub Actions is the only scheduler and terminal-result authority. Workers use
+ordinary exact-revision checkout; only dirty or unpushed development state uses
+a deterministic overlay. General is one responsibility-owned job rather than
+arbitrary numeric shards. After general succeeds, environment generation,
+non-robot Genesis, and robotics run as independently owned responsibility lanes.
+Each Genesis-owning lane receives one worker because
+its process-global tests
 share a sequential group and a second process would duplicate Torch and Genesis
 memory without parallelizing the gate. Workers use a read-only lockfile-pinned
 environment plus disposable local caches. Caches are not shared between
 workers; R2 carries overlays and evidence, not executable caches.
+
+General is the first universal test gate and must remain the fast feedback path:
+a warm affected run should normally complete in less than three minutes and must
+target no more than five minutes. Expensive domain suites start only after
+general succeeds, then fan out concurrently on separate bounded jobs. Environment
+generation, non-robot Genesis, and robotics are the first such lanes; future ML
+or other specialized suites follow the same shape rather than extending general
+or forming one serial expensive chain. Physical robot assertions do not share an
+atlas with environment and geometry cases because solver state can couple their
+numeric outcomes even when every test resets its declared slot.
+
+Parallel execution does not permit overlapping ownership. Every ordinary test
+node belongs to exactly one tier, and every downstream tier has an explicit path
+manifest covering only the code, tests, configuration, and scripts it owns. A
+domain-exclusive change must not trigger an unrelated suite. Shared foundations
+may intentionally select multiple downstream suites, while workflow, dependency,
+pytest-infrastructure, manual-full, and authoritative-health changes select all
+tiers. Every new or changed route needs positive owner tests and negative tests
+for each adjacent domain; catch-all routing is not acceptable because it silently
+turns selective CI back into full CI. Each fan-out lane also owns a fixed worker,
+timeout, memory, lifecycle, and artifact budget so concurrent jobs cannot borrow
+capacity or duplicate another tier's setup to hide a regression.
+
+Folder structure is therefore part of CI architecture, not only code style.
+Production packages, tests, configuration, and scripts should use parallel
+responsibility names where practical so the planner can route a changed prefix
+without reconstructing dependencies from imports. New mixed-responsibility
+folders must be split before adding another downstream lane; shared primitives
+belong in a deliberately narrow shared folder with explicit multi-tier routing.
+This is a design-time requirement because CI commonly accounts for a material
+part of the development loop—often roughly half of elapsed implementation
+feedback—and an ambiguous directory can impose expensive false triggers on
+every later change.
 
 The general tier means simulator-neutral unit and integration tests. It must
 not initialize Genesis or invoke Genesis terrain generation/meshing, scene
@@ -32,6 +67,17 @@ tier even when their assertion concerns a neutral output. Tests that require
 independent scene construction or incompatible scene-level solver options
 belong to explicit Genesis qualification. Directory placement alone does not
 define the tier; markers and the static lifecycle/boundary gate do.
+
+The environment-generation tier is also simulator-neutral, but owns every test
+that instantiates the complete residential scene generator, compiles a complete
+generated scene, or validates a complete generated corpus. Pure scene models,
+topology sampling, geometry kernels, validators, and safety contracts stay in
+general. Environment generation runs without testmon because owned-path routing
+already bounds its execution, and one pytest job uses four workers. Changes to
+scene, shared contract, environment binding/evaluation/OpenUSD, qualification,
+asset, or procedural-environment paths select it. ML, policy, runtime,
+telemetry, and unrelated tooling changes skip it unless they also touch an owned
+path. Workflow, dependency, and pytest-infrastructure changes force every tier.
 
 The ordinary Genesis atlas applies the same opt-in rule at slot registration.
 A selected render/materialization slot must not contribute colliders merely
@@ -81,7 +127,8 @@ GitHub or durable provider credential and do not expose a public listener.
 
 Change-triggered CI targets five minutes with a warm per-worker affected-test
 cache. `pytest-testmon` records executed-code dependencies separately for the
-general and Genesis tiers and reruns recorded failures. The database lives in
+general and Genesis tiers and reruns recorded failures. Environment generation
+always runs its complete selected tier. The database lives in
 the worker's disposable L1 cache and is linked into each fresh worktree. A cold
 worker or missing database safely runs the complete selected tier. Immutable
 cross-worker baseline promotion remains deferred and must not be claimed.
@@ -95,7 +142,8 @@ independent 180-second signal deadline with the stable
 separate measured limits. These are failure-containment ceilings, not accepted
 runtimes: ordinary unit tests should normally finish in milliseconds,
 integration tests in seconds, affected feedback targets five minutes, and a
-warm complete general fan-out targets five minutes on the Salad pool. CI
+warm affected general job normally targets three minutes and must remain
+below the five-minute feedback target on the Salad pool. CI
 reports every setup, call, or teardown phase
 lasting at least sixty seconds. Increasing a timeout is not the default remedy.
 
@@ -105,8 +153,8 @@ robot definitions, non-rendering tests, dependencies, and CI configuration do
 not trigger this specialized visual-regression gate; their rendering impact is
 covered by the conditional daily full suite.
 
-At 04:17 and 16:17 `Europe/Dublin`, authoritative main health runs every
-general and Genesis test without a failure cap. A separate reporter and
+At 04:17 and 16:17 `Europe/Dublin`, authoritative main health runs quality,
+general, environment generation, and Genesis without a failure cap. A separate reporter and
 one-hour-later watchdog treat missing, stuck, cancelled, timed-out, incomplete,
 or unreported tiers as red. These runs are the backstop for cache misses and
 dependencies that affected selection may not observe.

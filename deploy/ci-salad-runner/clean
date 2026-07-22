@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd /
+keep=" $$ " parent=$PPID
+while (( parent > 1 )); do
+  keep+="$parent "
+  parent=$(ps -o ppid= -p "$parent" | tr -d ' ')
+done
+for pid in $(pgrep -u 10001 || true); do
+  [[ "$keep" == *" $pid "* ]] || kill -TERM "$pid" 2>/dev/null || true
+done
+sleep 1
+for pid in $(pgrep -u 10001 || true); do
+  [[ "$keep" == *" $pid "* ]] || kill -KILL "$pid" 2>/dev/null || true
+done
+find /opt/actions-runner/_work -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +
+find /tmp -mindepth 1 -maxdepth 1 -user 10001 -exec rm -rf -- {} +

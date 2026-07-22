@@ -19,11 +19,15 @@ from scripts.development.compute.contracts import (
 from scripts.development.compute.github_api import GitHubClient
 
 HEALTH_LABEL = "ci-main-health"
-EXPECTED_TIERS = ("quality", "general", "genesis")
+EXPECTED_TIERS = tuple(
+    "quality general environment-generation genesis robotics".split()
+)
 TIER_STEP_NAMES = {
     "quality": "Run static quality on Salad",
-    "general": "Fan out general tests on Salad",
-    "genesis": "Run sequential Genesis tests on Salad",
+    "general": "Run the general responsibility tier on Salad",
+    "environment-generation": "Run environment generation on Salad",
+    "genesis": "Run genesis tests on Salad",
+    "robotics": "Run robotics tests on Salad",
 }
 _STATE_PREFIX = "<!-- main-health-incident:"
 _DUBLIN = ZoneInfo("Europe/Dublin")
