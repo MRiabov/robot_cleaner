@@ -25,6 +25,7 @@ class FakeSalad:
         self.events: list[tuple[object, ...]] = []
         self.created_scale_failures = 0
         self.start_failures = 0
+        self.unavailable: set[str] = set()
 
     def get_container_group(self, name: str) -> SaladContainerGroup:
         try:
@@ -81,6 +82,7 @@ class FakeSalad:
         if self.start_failures:
             self.start_failures -= 1
             raise SaladApiError("SALAD_API_FAILED", status=400)
+        self.unavailable.discard(name)
         self.events.append(("start", name))
 
     def stop_container_group(self, name: str) -> None:
@@ -88,6 +90,8 @@ class FakeSalad:
 
     def instances(self, name: str) -> tuple[SaladInstance, ...]:
         group = self.groups[name]
+        if name in self.unavailable:
+            return ()
         return tuple(
             SaladInstance(
                 f"{name}-{index}",
@@ -295,6 +299,24 @@ def test_prepare_starts_existing_compatible_group_exactly_once(tmp_path: Path) -
     pool.prepare(configured.worker_image, timeout_seconds=1)
 
     assert salad.events.count(("start", configured.group("a", "core"))) == 1
+
+
+def test_prepare_restores_same_image_active_slot_after_provider_loss(
+    tmp_path: Path,
+) -> None:
+    pool, salad, github, configured = controller(tmp_path)
+    RouteStore(configured.state_path).activate(0, "a", configured.worker_image)
+    name = configured.group("a", "core")
+    set_group(salad, configured, "a", "core", configured.worker_image, 2)
+    salad.unavailable.add(name)
+    github.runners = [runner("a", "core", 0), runner("a", "core", 1)]
+
+    prepared = pool.prepare(configured.worker_image, timeout_seconds=1)
+
+    assert prepared.slot == "a"
+    assert prepared.rollout is False
+    assert salad.events == [("start", name)]
+    assert configured.group("b", "core") not in salad.groups
 
 
 def test_prepare_accepts_already_running_group_after_start_conflict(

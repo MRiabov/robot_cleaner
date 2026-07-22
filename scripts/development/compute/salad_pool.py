@@ -171,6 +171,20 @@ class PoolController:
         if route.active_image == image and self._ready(route.active_slot, "core"):
             self._scale(route.active_slot, "core", 2)
             return self.route()
+        if route.active_image == image:
+            self._deploy(route.active_slot, "core", image)
+            deadline = time.monotonic() + timeout_seconds
+            while not self._ready(route.active_slot, "core"):
+                if time.monotonic() >= deadline:
+                    raise TimeoutError("SALAD_POOL_RUNNER_READY_TIMEOUT")
+                time.sleep(5)
+            return Preparation(
+                route.active_slot,
+                self.s.label(route.active_slot),
+                route.generation,
+                image,
+                False,
+            )
         slot = (
             route.active_slot if not route.active_image else _other(route.active_slot)
         )
@@ -250,7 +264,10 @@ class PoolController:
                 raise RuntimeError("SALAD_POOL_GROUP_DRAIN_BLOCKED")
             self.salad.update_container_group(name, container=container, replicas=2)
         else:
-            self._scale(slot, role, 2)
+            if group.replicas == 2:
+                self._start(name, 2)
+            else:
+                self._scale(slot, role, 2)
             return
         self._start(name, 2)
 
