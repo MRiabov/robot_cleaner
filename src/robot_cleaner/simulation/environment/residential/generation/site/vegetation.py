@@ -6,6 +6,7 @@ from collections.abc import Callable, Iterable
 from hashlib import sha256
 
 from robot_cleaner.scene.model.residential.environment import (
+    BoxGeometry,
     HeightFieldTerrain,
     InteractionRole,
     SceneObject,
@@ -36,7 +37,7 @@ def build_vegetation_objects(
         *boundary_aligned,
         *_neighbour_boundary_hedges(boundary_aligned, seed),
         *_wall_cap_hedges(boundary_aligned, seed),
-        *_front_tree(seed),
+        *_front_tree(boundary_aligned, seed),
         *_rear_tree(topology, seed),
         _windfall_branch(topology, seed),
         *_distant_tree(topology, seed),
@@ -303,16 +304,37 @@ def _tree_task_members(trunk: SceneObject, seed: int) -> tuple[SceneObject, ...]
     return (root, *branches)
 
 
-def _front_tree(seed: int) -> tuple[SceneObject, ...]:
+def _front_tree(objects: list[SceneObject], seed: int) -> tuple[SceneObject, ...]:
+    """Place the front tree inside its authored lawn, clear of the facade.
+
+    The former fixed Y coordinate put the crown at the rear edge of shorter
+    lawns, where it crowded the house and made the tree appear detached from
+    its intended garden position after frontage grading.  The lawn is the
+    stable placement authority. The crown is placed at the lawn's outer edge
+    so it does not overlap the entrance path or obscure the stair axis.
+    """
+    front_lawn = next(
+        (item for item in objects if item.semantic_id == "garden.lawn.front"), None
+    )
+    if front_lawn is None or not isinstance(front_lawn.geometry, BoxGeometry):
+        raise ValueError("O7_FRONT_TREE_REQUIRES_FRONT_LAWN")
+    lawn = front_lawn.geometry
     root = "tree.front"
-    x_m = 8.5 if seed % 4 == 3 else 10.4
+    canopy_size_x_m = 4.0
+    canopy_size_y_m = 4.0
+    minimum_x_m = lawn.world_bounds.minimum.x_m + canopy_size_x_m / 2.0
+    maximum_x_m = lawn.world_bounds.maximum.x_m - canopy_size_x_m / 2.0
+    if minimum_x_m > maximum_x_m:
+        raise ValueError("O7_FRONT_TREE_LAWN_TOO_NARROW")
+    x_m = maximum_x_m
+    y_m = lawn.center_y_m
     return (
         _vegetation_object(
             f"{root}.trunk",
             SceneObjectKind.TREE_TRUNK,
             VegetationForm.TRUNK,
             x_m,
-            5.4,
+            y_m,
             2.0,
             0.5,
             0.5,
@@ -327,11 +349,11 @@ def _front_tree(seed: int) -> tuple[SceneObject, ...]:
             SceneObjectKind.TREE_CANOPY,
             VegetationForm.CANOPY,
             x_m,
-            5.4,
-            5.0,
-            4.0,
-            4.0,
-            2.0,
+            y_m,
+            4.1,
+            canopy_size_x_m,
+            canopy_size_y_m,
+            2.1,
             seed + 2,
             "customer",
             parent_id=f"{root}.trunk",

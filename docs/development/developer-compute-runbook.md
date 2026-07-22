@@ -24,6 +24,12 @@ just development-dispatch 'just benchmark-m8-soft-ground-rigid-evidence' \
 
 # Remote render with artifact restoration.
 just render-dispatch <render-recipe> <artifact-path> '<arguments>'
+
+# A generated M8 scene on Salad uses the prepared offline cache; `generated`
+# keeps the recipe from treating the following cache path as a scene manifest.
+just render-dispatch render-m8-final-scene artifacts/milestone-8/review \
+  '200067 dublin-raised-basement-terrace -29.1 artifacts/milestone-8/review generated .salad-inputs/m8-assets' \
+  --remote
 ```
 
 Do not invoke a `render-*` recipe directly on the laptop. Do not run complete

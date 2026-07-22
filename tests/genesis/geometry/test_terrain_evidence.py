@@ -656,7 +656,7 @@ def test_o1_steep_site_varies_native_lawn_roughness_without_disturbing_support()
             ),
             1.0,
         )
-        smooth_fraction = fraction * fraction * (3.0 - 2.0 * fraction)
+        smooth_fraction = 6.0 * fraction**5 - 15.0 * fraction**4 + 10.0 * fraction**3
         return road_surface_height_m + target_rise_m * smooth_fraction
 
     def roughness_range_m(

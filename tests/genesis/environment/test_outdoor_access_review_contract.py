@@ -161,9 +161,17 @@ def test_o7_materialized_tree_preserves_assembled_crown_height() -> None:
     root = by_id["tree.front.root"].geometry
     trunk = by_id["tree.front.trunk"].geometry
     canopy = by_id["tree.front.canopy"].geometry
+    lawn = by_id["garden.lawn.front"].geometry.world_bounds
+    entrance_path = by_id["terrain.entrance-path"].geometry.world_bounds
 
     assert abs(root.world_bounds.minimum.z_m - trunk.world_bounds.minimum.z_m) < 0.01
-    assert canopy.center_z_m > trunk.center_z_m + 2.5
+    assert canopy.world_bounds.minimum.z_m < trunk.world_bounds.maximum.z_m - 0.25
+    assert canopy.world_bounds.maximum.z_m > trunk.world_bounds.maximum.z_m + 1.0
+    assert lawn.minimum.x_m <= canopy.world_bounds.minimum.x_m
+    assert canopy.world_bounds.maximum.x_m <= lawn.maximum.x_m
+    assert lawn.minimum.y_m <= canopy.world_bounds.minimum.y_m
+    assert canopy.world_bounds.maximum.y_m <= lawn.maximum.y_m
+    assert canopy.world_bounds.minimum.x_m - entrance_path.maximum.x_m >= 0.20
 
 
 def test_o7_neighbour_hedge_closeup_looks_from_the_customer_garden() -> None:

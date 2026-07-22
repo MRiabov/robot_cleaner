@@ -9,9 +9,6 @@ from robot_cleaner.scene.model.residential.environment import (
 from robot_cleaner.simulation.environment.residential.generation.site import (
     ResidentialSceneGenerator,
 )
-from robot_cleaner.simulation.environment.residential.generation.site.access_plan import (
-    compile_scene_access,
-)
 from robot_cleaner.simulation.environment.residential.generation.site.validation import (
     SceneValidator,
 )
@@ -19,6 +16,7 @@ from robot_cleaner.simulation.environment.residential.generation.site.validation
 
 def test_o7_tree_members_are_distinct_grounded_runtime_meshes() -> None:
     scene = ResidentialSceneGenerator().generate(3, "dublin-raised-basement-terrace")
+    by_id = {item.semantic_id: item for item in scene.objects}
     members = {
         item.kind: item
         for item in scene.objects
@@ -45,10 +43,21 @@ def test_o7_tree_members_are_distinct_grounded_runtime_meshes() -> None:
         )
         < 0.08
     )
+    canopy = members[SceneObjectKind.TREE_CANOPY].geometry.world_bounds
+    trunk = members[SceneObjectKind.TREE_TRUNK].geometry.world_bounds
+    lawn = by_id["garden.lawn.front"].geometry.world_bounds
+    house = by_id["house.foundation.plinth"].geometry.world_bounds
+    entrance_path = by_id["terrain.entrance-path"].geometry.world_bounds
+    assert canopy.minimum.z_m < trunk.maximum.z_m - 0.25
+    assert canopy.maximum.z_m > trunk.maximum.z_m + 1.0
     assert (
-        members[SceneObjectKind.TREE_CANOPY].geometry.center_z_m
-        > members[SceneObjectKind.TREE_TRUNK].geometry.center_z_m + 2.5
+        lawn.minimum.x_m <= canopy.minimum.x_m < canopy.maximum.x_m <= lawn.maximum.x_m
     )
+    assert (
+        lawn.minimum.y_m <= canopy.minimum.y_m < canopy.maximum.y_m <= lawn.maximum.y_m
+    )
+    assert house.minimum.y_m - canopy.maximum.y_m >= 1.0
+    assert canopy.minimum.x_m - entrance_path.maximum.x_m >= 0.20
 
 
 def test_o7_windfall_branch_is_grounded_and_independently_movable() -> None:
@@ -66,47 +75,6 @@ def test_o7_windfall_branch_is_grounded_and_independently_movable() -> None:
     assert branch.interaction_role is InteractionRole.DYNAMIC_RIGID
     assert "windfall-branch" in branch.tags
     assert abs(branch.geometry.world_bounds.minimum.z_m - support_z_m) < 1.0e-6
-
-
-def test_o7_root_envelope_changes_fixed_front_approach_position() -> None:
-    scene = ResidentialSceneGenerator().generate(3, "dublin-raised-basement-terrace")
-    without_roots = tuple(
-        item for item in scene.objects if item.kind is not SceneObjectKind.TREE_ROOT
-    )
-    first_surfaces = []
-    window_ids: set[str] = set()
-    for surface in scene.pane_surfaces:
-        if (
-            surface.approach_vector.y_m < -0.5
-            and ".lower-ground" not in surface.window_id
-            and surface.window_id not in window_ids
-        ):
-            first_surfaces.append(surface)
-            window_ids.add(surface.window_id)
-    _, without_root_approaches, _ = compile_scene_access(
-        without_roots,
-        scene.stay_region,
-        scene.no_go_regions,
-        tuple(first_surfaces),
-        scene_seed=scene.seed,
-        house_translation=scene.topology.house_translation,
-        frontage_grade_deg=scene.terrain_profile.frontage_grade_deg,
-        terrain_height_at=scene.terrain.height_at_m,
-        require_heightfield_support=True,
-    )
-
-    with_root = next(
-        pose
-        for pose in scene.approach_poses
-        if pose.window_id == "house.window.front.right"
-    )
-    without_root = next(
-        pose
-        for pose in without_root_approaches
-        if pose.window_id == "house.window.front.right"
-    )
-    assert with_root.position.x_m > without_root.position.x_m
-    assert with_root.position.y_m < without_root.position.y_m
 
 
 def test_o7_distant_vegetation_is_visual_only_and_reachable_members_are_not() -> None:
