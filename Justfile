@@ -196,12 +196,12 @@ salad-ci-general-shard shard count:
 # Run the complete owned-path environment-generation tier without testmon.
 ci-environment-generation: setup
     mkdir -p artifacts/ci
-    uv run --locked pytest -n 4 {{environment_generation_test_paths}} -m "not genesis" --timeout=30 --durations=0 --durations-min=60.0 --junitxml=artifacts/ci/environment-generation-junit.xml
+    uv run --locked pytest -n 4 {{environment_generation_test_paths}} -m "not genesis and not genesis_qualification" --timeout=30 --durations=0 --durations-min=60.0 --junitxml=artifacts/ci/environment-generation-junit.xml
 
 # Run the complete environment-generation tier on one four-worker Salad host.
 salad-ci-environment-generation:
     mkdir -p artifacts/ci
-    uv run --locked pytest -n 4 {{environment_generation_test_paths}} -m "not genesis" --timeout=30 --durations=0 --durations-min=60.0 --junitxml=artifacts/ci/environment-generation-junit.xml
+    uv run --locked pytest -n 4 {{environment_generation_test_paths}} -m "not genesis and not genesis_qualification" --timeout=30 --durations=0 --durations-min=60.0 --junitxml=artifacts/ci/environment-generation-junit.xml
 
 # Retain the former complete general gate for local and compatibility callers.
 ci-general: setup lint file-size

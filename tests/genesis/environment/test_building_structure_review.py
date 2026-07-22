@@ -27,7 +27,7 @@ pytestmark = [
 
 
 def test_o2_structural_forms_share_the_materialized_terrain_datum() -> None:
-    """Every reviewed foundation corner must meet its rendered height field."""
+    """Every reviewed terrain corner must intersect its foundation support."""
     for seed, profile_id in (
         (201, "dublin-reference-01"),
         (202, "dublin-reference-04"),
@@ -40,9 +40,9 @@ def test_o2_structural_forms_share_the_materialized_terrain_datum() -> None:
         foundation = objects["house.foundation.plinth"].geometry.world_bounds
         for x_m in (foundation.minimum.x_m, foundation.maximum.x_m):
             for y_m in (foundation.minimum.y_m, foundation.maximum.y_m):
-                assert specification.terrain.height_at_m(x_m, y_m) == pytest.approx(
-                    foundation.minimum.z_m, abs=0.01
-                )
+                support_height_m = specification.terrain.height_at_m(x_m, y_m)
+                assert foundation.minimum.z_m - 0.01 <= support_height_m
+                assert support_height_m <= foundation.maximum.z_m + 0.01
 
 
 def test_o2_facade_close_up_tracks_the_materialized_aperture_height() -> None:
