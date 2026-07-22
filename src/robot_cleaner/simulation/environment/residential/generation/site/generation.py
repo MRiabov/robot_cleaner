@@ -119,7 +119,7 @@ from robot_cleaner.simulation.environment.residential.generation.site.vegetation
     ground_vegetation,
 )
 
-GENERATOR_REVISION = "p0-residential-grammar-v11"
+GENERATOR_REVISION = "p0-residential-grammar-v12"
 ASSET_CATALOG_REVISION = "p0-primitive-residential-v2"
 TASK_TRUTH_REVISION = "m8-residential-task-truth-v2"
 
@@ -886,6 +886,9 @@ class ResidentialSceneGenerator:
         )
         objects.extend(build_o8_ordinary_objects(profile.difficulty.clutter))
         objects.extend(build_backyard_objects(objects, topology, seed=seed))
+        house = next(item for item in objects if item.semantic_id == "house.main")
+        if not isinstance(house.geometry, BoxGeometry):
+            raise TypeError("house.main must use box geometry")
         lot_left_local_x_m = topology.lot_origin.x_m - topology.house_translation.x_m
         side_passages = tuple(
             item
@@ -901,6 +904,7 @@ class ResidentialSceneGenerator:
                 objects.extend(
                     build_side_gate_objects(
                         side_passage,
+                        house.geometry,
                         topology,
                         profile.profile_id,
                         seed,
