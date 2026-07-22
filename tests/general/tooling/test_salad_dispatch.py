@@ -116,6 +116,28 @@ class _Salad:
         )
 
 
+class _OrphanedSalad(_Salad):
+    def __init__(self) -> None:
+        super().__init__(_result())
+        self.instance_observations = 0
+        self.cancelled: list[str] = []
+
+    def instances(self, _name: str) -> tuple[SaladInstance, ...]:
+        self.instance_observations += 1
+        return (
+            SaladInstance("replacement-worker", "machine-new", "running", True, ""),
+        )
+
+    def queue_job(self, queue: str, job_id: str) -> SaladQueueJob:
+        del queue
+        return SaladQueueJob(job_id, "running", "", "")
+
+    def cancel_job(self, queue: str, job_id: str) -> SaladQueueJob:
+        del queue
+        self.cancelled.append(job_id)
+        return SaladQueueJob(job_id, "cancelled", "", "")
+
+
 def _repository(tmp_path: Path) -> tuple[Path, str]:
     root = tmp_path / "repository"
     root.mkdir()
@@ -179,6 +201,51 @@ def test_salad_dispatch_settings_do_not_require_worker_image(
     assert not hasattr(settings, "worker_image")
     with pytest.raises(ValidationError, match="worker_image"):
         load_salad_settings(repository)
+
+
+def test_salad_dispatch_cancels_claim_after_worker_uuid_is_replaced(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    salad = _OrphanedSalad()
+    dispatcher = SaladDispatcher(
+        salad=salad,  # type: ignore[arg-type]
+        settings=_settings(tmp_path),
+        store=_Store(),  # type: ignore[arg-type]
+        presigner=_Presigner(),
+        claim_reader=lambda _key: "original-worker",
+    )
+    monkeypatch.setattr(
+        "scripts.development.compute.salad_dispatch.time.sleep", lambda _: None
+    )
+
+    with pytest.raises(RuntimeError, match="SALAD_WORKER_INSTANCE_LOST"):
+        dispatcher._wait(
+            "queue-job-1",
+            "salad-job-0001",
+            60,
+            claim_object_key="developer-compute/v1/salad-claims/job.json",
+            submitted_at=datetime.now(tz=UTC),
+        )
+
+    assert salad.instance_observations == 2
+    assert salad.cancelled == ["queue-job-1"]
+
+
+def test_salad_dispatch_keeps_polling_when_claim_identity_is_unavailable(
+    tmp_path: Path,
+) -> None:
+    def unavailable(_key: str) -> str | None:
+        raise RuntimeError("R2_UNAVAILABLE")
+
+    dispatcher = SaladDispatcher(
+        salad=_OrphanedSalad(),  # type: ignore[arg-type]
+        settings=_settings(tmp_path),
+        store=_Store(),  # type: ignore[arg-type]
+        presigner=_Presigner(),
+        claim_reader=unavailable,
+    )
+
+    assert not dispatcher._claimed_instance_disappeared("claim-key")
 
 
 def test_salad_dispatch_builds_expiring_object_capabilities(tmp_path: Path) -> None:

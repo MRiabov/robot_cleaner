@@ -10,8 +10,10 @@ import time
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path, PurePosixPath
-from typing import Protocol, Sequence
+from typing import Callable, Protocol, Sequence
 from uuid import uuid4
+
+from botocore.exceptions import ClientError
 
 from robot_cleaner.simulation.assets.store import R2Credentials, make_r2_client
 from scripts.assets.asset_store import credential_files
@@ -90,11 +92,13 @@ class SaladDispatcher:
         settings: SaladDispatchSettings,
         store: ImmutableObjectStore,
         presigner: PresignClient,
+        claim_reader: Callable[[str], str | None] | None = None,
     ) -> None:
         self.salad = salad
         self.settings = settings
         self.store = store
         self.presigner = presigner
+        self.claim_reader = claim_reader
 
     def submit(
         self,
@@ -194,13 +198,14 @@ class SaladDispatcher:
                         "profile": request.profile.value,
                     },
                 )
-                queued.append((request, job, created))
+                queued.append((request, job, envelope.claim.object_key, created))
             completed = []
-            for request, job, created in queued:
+            for request, job, claim_object_key, created in queued:
                 result = self._wait(
                     job.job_id,
                     request.request_id,
                     request.timeout_seconds + 1800,
+                    claim_object_key=claim_object_key,
                     submitted_at=_provider_time(job.create_time) or created,
                 )
                 self._restore_artifact(root, result, Path(directory))
@@ -289,6 +294,7 @@ class SaladDispatcher:
         request_id: str,
         timeout_seconds: int,
         *,
+        claim_object_key: str,
         submitted_at: datetime,
     ) -> SaladJobResult:
         deadline = time.monotonic() + timeout_seconds
@@ -315,10 +321,38 @@ class SaladDispatcher:
                 )
             if status in {"failed", "cancelled"}:
                 raise RuntimeError(f"SALAD_QUEUE_JOB_{status.upper()}")
+            if status == "running" and self._claimed_instance_disappeared(
+                claim_object_key
+            ):
+                current = self.salad.queue_job(self.settings.queue_name, job_id)
+                if current.status.casefold() == "running":
+                    self.salad.cancel_job(self.settings.queue_name, job_id)
+                    raise RuntimeError("SALAD_WORKER_INSTANCE_LOST")
             if time.monotonic() >= deadline:
                 self.salad.cancel_job(self.settings.queue_name, job_id)
                 raise TimeoutError("SALAD_QUEUE_JOB_TIMEOUT")
             time.sleep(self.salad.rate_limit.poll_seconds)
+
+    def _claimed_instance_disappeared(self, claim_object_key: str) -> bool:
+        """Confirm a claimed worker UUID is absent in two provider observations."""
+        if self.claim_reader is None:
+            return False
+        try:
+            instance_id = self.claim_reader(claim_object_key)
+        except Exception:
+            return False
+        if not instance_id:
+            return False
+        first = {
+            item.instance_id for item in self.salad.instances(self.settings.group_name)
+        }
+        if instance_id in first:
+            return False
+        time.sleep(self.salad.rate_limit.poll_seconds)
+        second = {
+            item.instance_id for item in self.salad.instances(self.settings.group_name)
+        }
+        return instance_id not in second
 
     def _restore_artifact(
         self, root: Path, result: SaladJobResult, temporary: Path
@@ -375,6 +409,7 @@ def submit_salad_job(
         settings=settings,
         store=store,
         presigner=client,
+        claim_reader=_claim_instance_reader(client, store.bucket),
     ).submit(
         root=root,
         command=command,
@@ -414,6 +449,7 @@ def submit_salad_batch(
         settings=settings,
         store=store,
         presigner=client,
+        claim_reader=_claim_instance_reader(client, store.bucket),
     ).submit_batch(
         root=root,
         specs=specs,
@@ -433,3 +469,27 @@ def _provider_time(value: str) -> datetime | None:
     except ValueError:
         return None
     return parsed if parsed.tzinfo is not None else parsed.replace(tzinfo=UTC)
+
+
+def _claim_instance_reader(client: object, bucket: str) -> Callable[[str], str | None]:
+    """Read only the immutable worker UUID from a coordinator-owned claim."""
+
+    def read(object_key: str) -> str | None:
+        try:
+            response = client.get_object(Bucket=bucket, Key=object_key)  # type: ignore[attr-defined]
+        except ClientError as error:
+            code = str(error.response.get("Error", {}).get("Code", ""))
+            if code in {"404", "NoSuchKey", "NotFound"}:
+                return None
+            raise
+        body = response.get("Body") if isinstance(response, dict) else None
+        if body is None or not hasattr(body, "read"):
+            raise ValueError("SALAD_CLAIM_RESPONSE_INVALID")
+        try:
+            payload = json.loads(body.read())
+        except (json.JSONDecodeError, TypeError):
+            raise ValueError("SALAD_CLAIM_RESPONSE_INVALID") from None
+        instance_id = payload.get("instance_id") if isinstance(payload, dict) else None
+        return instance_id if isinstance(instance_id, str) and instance_id else None
+
+    return read

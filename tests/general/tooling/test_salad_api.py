@@ -224,6 +224,10 @@ def test_salad_client_parses_queue_jobs_from_collection(tmp_path: Path) -> None:
                         "status": "running",
                         "create_time": "2026-07-19T10:00:00Z",
                         "update_time": "2026-07-19T10:01:00Z",
+                        "input": {
+                            "expires_at": "2026-07-19T18:00:00Z",
+                            "result": {"upload_url": "https://secret.invalid"},
+                        },
                     }
                 ]
             }
@@ -240,6 +244,8 @@ def test_salad_client_parses_queue_jobs_from_collection(tmp_path: Path) -> None:
     assert request.full_url.endswith("/queues/robot-compute/jobs?page=1&page_size=25")
     assert jobs[0].job_id == "job-1"
     assert jobs[0].status == "running"
+    assert jobs[0].expires_at == "2026-07-19T18:00:00Z"
+    assert "secret" not in repr(jobs[0])
 
 
 def test_salad_client_reads_known_queue_job_directly(tmp_path: Path) -> None:
