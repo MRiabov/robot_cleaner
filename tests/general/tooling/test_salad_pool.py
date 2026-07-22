@@ -305,7 +305,10 @@ def test_prepare_restores_same_image_active_slot_after_provider_loss(
     tmp_path: Path,
 ) -> None:
     pool, salad, github, configured = controller(tmp_path)
-    RouteStore(configured.state_path).activate(0, "a", configured.worker_image)
+    old = datetime(2026, 7, 21, tzinfo=UTC)
+    store = RouteStore(configured.state_path)
+    store.load(old)
+    store.activate(0, "a", configured.worker_image, old)
     name = configured.group("a", "core")
     set_group(salad, configured, "a", "core", configured.worker_image, 2)
     salad.unavailable.add(name)
@@ -317,6 +320,14 @@ def test_prepare_restores_same_image_active_slot_after_provider_loss(
     assert prepared.rollout is False
     assert salad.events == [("start", name)]
     assert configured.group("b", "core") not in salad.groups
+    refreshed = store.load()
+    assert refreshed.last_activity_at > old.timestamp()
+
+    pool.reconcile(
+        datetime.fromtimestamp(refreshed.last_activity_at, UTC) + timedelta(seconds=1)
+    )
+
+    assert not any(event[0] in {"stop", "replicas"} for event in salad.events)
 
 
 def test_prepare_accepts_already_running_group_after_start_conflict(

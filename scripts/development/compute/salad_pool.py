@@ -158,6 +158,7 @@ class PoolController:
         route = self.store.load()
         if route.active_image == image and self._ready(route.active_slot, "core"):
             self._scale(route.active_slot, "core", 2)
+            self.store.touch(None)
             return self.route()
         if route.active_image == image:
             self._deploy(route.active_slot, "core", image)
@@ -166,6 +167,7 @@ class PoolController:
                 if time.monotonic() >= deadline:
                     raise TimeoutError("SALAD_POOL_RUNNER_READY_TIMEOUT")
                 time.sleep(5)
+            self.store.touch(None)
             return Preparation(
                 route.active_slot,
                 self.s.label(route.active_slot),
@@ -187,6 +189,7 @@ class PoolController:
             if time.monotonic() >= deadline:
                 raise TimeoutError("SALAD_POOL_RUNNER_READY_TIMEOUT")
             time.sleep(5)
+        self.store.touch(None)
         return Preparation(slot, self.s.label(slot), route.generation, True)
 
     def activate(self, expected: int, slot: str, image: str) -> Route:

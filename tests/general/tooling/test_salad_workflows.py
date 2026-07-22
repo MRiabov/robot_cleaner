@@ -190,6 +190,7 @@ def test_main_health_and_watchdog_run_twice_daily_on_ovh() -> None:
         "issues": "write",
         "id-token": "write",
     }
+    assert health_workflow["jobs"]["full-ci"]["secrets"] == "inherit"
     assert 'cron: "17 4,16 * * *"' in health
     assert 'timezone: "Europe/Dublin"' in health
     assert "cancel-in-progress: false" in health

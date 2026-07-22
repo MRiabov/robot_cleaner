@@ -21,6 +21,7 @@ jobs:
   full-ci:
     name: Full authoritative CI
     uses: ./.github/workflows/ci.yml
+    secrets: inherit
     with:
       authoritative_full: true
       force_health_failure: ${{ inputs.force_failure || false }}
