@@ -22,9 +22,6 @@ from robot_cleaner.evaluation.evidence.environment_qualification import (
     M8VisualReviewDecision,
     M8VisualReviewSubmission,
 )
-from robot_cleaner.simulation.environment.residential.generation.site import (
-    ResidentialSceneGenerator,
-)
 from robot_cleaner.simulation.evaluation.corpus_analysis import (
     analyze_scene,
     audit_population_catalog,
@@ -32,6 +29,7 @@ from robot_cleaner.simulation.evaluation.corpus_analysis import (
     close_visual_review,
     select_visual_review_sample,
 )
+from tests.residential_scene_support import generate_residential_scene
 
 
 def test_coverage_and_review_selection_include_bins_extrema_and_outliers() -> None:
@@ -123,7 +121,7 @@ def test_review_selection_uses_one_deterministic_member_per_fixed_profile() -> N
 
 
 def test_scene_analysis_keeps_terrain_case_as_one_categorical_bucket() -> None:
-    scene = ResidentialSceneGenerator().generate(10, "dublin-mixed-lawn-drive-row")
+    scene = generate_residential_scene(10, "dublin-mixed-lawn-drive-row")
 
     analysis = analyze_scene("unit", scene)
 

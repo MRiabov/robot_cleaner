@@ -2,17 +2,15 @@
 
 from pathlib import Path
 
-from robot_cleaner.simulation.environment.residential.generation.site import (
-    ResidentialSceneGenerator,
-)
 from robot_cleaner.simulation.openusd.complex_glazing import (
     export_o4_complex_glazing_stage,
 )
 from robot_cleaner.simulation.openusd.stage import validate_fixture_stage
+from tests.residential_scene_support import generate_residential_scene
 
 
 def test_o4_stage_contains_selected_complex_glazing_branch(tmp_path: Path) -> None:
-    specification = ResidentialSceneGenerator().generate(101, "dublin-reference-13")
+    specification = generate_residential_scene(101, "dublin-reference-13")
     sidecar = export_o4_complex_glazing_stage(specification, tmp_path / "projected")
 
     validate_fixture_stage(tmp_path / "projected" / "o4-complex-glazing.usda", sidecar)
@@ -24,9 +22,7 @@ def test_o4_stage_contains_selected_complex_glazing_branch(tmp_path: Path) -> No
         "house.dormer.pane",
         "house.clerestory.pane",
     } <= ids
-    conservatory = ResidentialSceneGenerator().generate(
-        101, "tralee-multi-glazed-bungalow"
-    )
+    conservatory = generate_residential_scene(101, "tralee-multi-glazed-bungalow")
     conservatory_sidecar = export_o4_complex_glazing_stage(
         conservatory, tmp_path / "conservatory"
     )
@@ -40,7 +36,7 @@ def test_o4_stage_contains_selected_complex_glazing_branch(tmp_path: Path) -> No
 def test_o4_stage_exports_open_leaves_moving_frames_and_hardware(
     tmp_path: Path,
 ) -> None:
-    specification = ResidentialSceneGenerator().generate(801, "dublin-operable-windows")
+    specification = generate_residential_scene(801, "dublin-operable-windows")
     sidecar = export_o4_complex_glazing_stage(specification, tmp_path / "operable")
     ids = {entry.semantic_id for entry in sidecar.entries}
 

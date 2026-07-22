@@ -6,19 +6,17 @@ from robot_cleaner.scene.model.residential.environment import (
     SceneValidationReason,
     VegetationGeometry,
 )
-from robot_cleaner.simulation.environment.residential.generation.site import (
-    ResidentialSceneGenerator,
-)
 from robot_cleaner.simulation.environment.residential.generation.site.access_plan import (
     compile_scene_access,
 )
 from robot_cleaner.simulation.environment.residential.generation.site.validation import (
     SceneValidator,
 )
+from tests.residential_scene_support import generate_residential_scene
 
 
 def test_o7_tree_members_are_distinct_grounded_runtime_meshes() -> None:
-    scene = ResidentialSceneGenerator().generate(3, "dublin-raised-basement-terrace")
+    scene = generate_residential_scene(3, "dublin-raised-basement-terrace")
     members = {
         item.kind: item
         for item in scene.objects
@@ -52,7 +50,7 @@ def test_o7_tree_members_are_distinct_grounded_runtime_meshes() -> None:
 
 
 def test_o7_root_envelope_changes_fixed_front_approach_position() -> None:
-    scene = ResidentialSceneGenerator().generate(3, "dublin-raised-basement-terrace")
+    scene = generate_residential_scene(3, "dublin-raised-basement-terrace")
     without_roots = tuple(
         item for item in scene.objects if item.kind is not SceneObjectKind.TREE_ROOT
     )
@@ -91,7 +89,7 @@ def test_o7_root_envelope_changes_fixed_front_approach_position() -> None:
 
 
 def test_o7_distant_vegetation_is_visual_only_and_reachable_members_are_not() -> None:
-    scene = ResidentialSceneGenerator().generate(3, "dublin-raised-basement-terrace")
+    scene = generate_residential_scene(3, "dublin-raised-basement-terrace")
     distant = next(
         item
         for item in scene.objects
@@ -108,7 +106,7 @@ def test_o7_distant_vegetation_is_visual_only_and_reachable_members_are_not() ->
 
 
 def test_o7_neighbour_boundaries_use_grounded_hedges_and_wall_caps() -> None:
-    scene = ResidentialSceneGenerator().generate(3, "tralee-reference-12")
+    scene = generate_residential_scene(3, "tralee-reference-12")
     by_id = {item.semantic_id: item for item in scene.objects}
     neighbour_hedges = tuple(
         by_id[f"boundary.east.neighbour-hedge.{index}"] for index in (1, 2)
@@ -162,7 +160,7 @@ def test_o7_neighbour_boundaries_use_grounded_hedges_and_wall_caps() -> None:
 
 
 def test_o7_floating_tree_is_rejected_before_genesis() -> None:
-    scene = ResidentialSceneGenerator().generate(3, "dublin-raised-basement-terrace")
+    scene = generate_residential_scene(3, "dublin-raised-basement-terrace")
     validator = SceneValidator()
     baseline = validator.validate(scene)
     assert validator.validate(scene) is baseline

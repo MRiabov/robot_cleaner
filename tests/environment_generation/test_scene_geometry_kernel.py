@@ -24,9 +24,7 @@ from robot_cleaner.scene.model.residential.environment import (
     HipRoofGeometry,
     PolygonPaneGeometry,
 )
-from robot_cleaner.simulation.environment.residential.generation.site import (
-    ResidentialSceneGenerator,
-)
+from tests.residential_scene_support import generate_residential_scene
 
 
 def test_translated_axis_aligned_box_has_exact_world_bounds() -> None:
@@ -273,11 +271,9 @@ def test_invalid_polygon_and_reversed_elevation_band_have_stable_reasons() -> No
 
 
 def test_existing_scene_geometry_migrates_deterministically_to_shared_bounds() -> None:
-    scene = ResidentialSceneGenerator().generate(101, "dublin-raised-basement-terrace")
+    scene = generate_residential_scene(101, "dublin-raised-basement-terrace")
 
-    repeated = ResidentialSceneGenerator().generate(
-        101, "dublin-raised-basement-terrace"
-    )
+    repeated = generate_residential_scene(101, "dublin-raised-basement-terrace")
 
     assert scene.model_dump_json() == repeated.model_dump_json()
     assert [item.semantic_id for item in scene.objects] == [

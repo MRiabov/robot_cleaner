@@ -9,9 +9,7 @@ from robot_cleaner.scene.model.residential.garden import (
     GardenConnectionType,
     select_garden_variants,
 )
-from robot_cleaner.simulation.environment.residential.generation.site import (
-    ResidentialSceneGenerator,
-)
+from tests.residential_scene_support import generate_residential_scene
 
 
 def test_garden_material_and_content_axes_have_nonconstant_pairwise_evidence() -> None:
@@ -51,11 +49,7 @@ def test_garden_material_and_content_axes_have_nonconstant_pairwise_evidence() -
         )
     }
     for seed in witness_seeds:
-        garden = (
-            ResidentialSceneGenerator()
-            .generate(seed, "dublin-mixed-lawn-drive-row")
-            .garden
-        )
+        garden = generate_residential_scene(seed, "dublin-mixed-lawn-drive-row").garden
         assert garden is not None
         actual = tuple(
             next(
@@ -70,9 +64,7 @@ def test_garden_material_and_content_axes_have_nonconstant_pairwise_evidence() -
 
 def test_missing_owner_wrong_support_and_silent_blockage_fail_closed() -> None:
     """Placement evidence cannot encode an unsafe garden arrangement silently."""
-    garden = (
-        ResidentialSceneGenerator().generate(17, "dublin-mixed-lawn-drive-row").garden
-    )
+    garden = generate_residential_scene(17, "dublin-mixed-lawn-drive-row").garden
     assert garden is not None
 
     missing_owner = garden.model_copy(

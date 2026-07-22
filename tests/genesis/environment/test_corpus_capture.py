@@ -22,6 +22,9 @@ from robot_cleaner.simulation.genesis.environment.corpus_capture import (
     _normalize_semantic_ids,
     capture_genesis_scene_batch,
 )
+from robot_cleaner.simulation.genesis.environment.review.street_base import (
+    materialize_o1_runtime_specification,
+)
 
 pytestmark = [
     pytest.mark.filterwarnings("ignore::DeprecationWarning:torch.jit._script"),
@@ -62,7 +65,12 @@ def test_real_genesis_capture_writes_aligned_multichannel_frame(
             ),
         ),
     )
-    neutral = generate_synthesis_corpus(plan, tmp_path / "neutral", count=1)
+    neutral = generate_synthesis_corpus(
+        plan,
+        tmp_path / "neutral",
+        count=1,
+        generate_scene=materialize_o1_runtime_specification,
+    )
     scene = _load_scene(tmp_path, neutral.results[0].manifest_relative_path)
 
     captures = capture_genesis_scene_batch(

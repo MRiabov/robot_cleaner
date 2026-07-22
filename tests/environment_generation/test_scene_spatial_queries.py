@@ -22,9 +22,7 @@ from robot_cleaner.scene.queries.spatial import (
     SpatialEntry,
     SpatialIndex,
 )
-from robot_cleaner.simulation.environment.residential.generation.site import (
-    ResidentialSceneGenerator,
-)
+from tests.residential_scene_support import generate_residential_scene
 
 
 def _box(
@@ -140,7 +138,7 @@ def test_generic_query_results_do_not_depend_on_semantic_labels() -> None:
 def test_index_derives_current_generated_scene_entries_without_semantic_bounds() -> (
     None
 ):
-    scene = ResidentialSceneGenerator().generate(101, "dublin-raised-basement-terrace")
+    scene = generate_residential_scene(101, "dublin-raised-basement-terrace")
     index = SpatialIndex(
         tuple(
             SpatialEntry(

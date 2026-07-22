@@ -23,9 +23,6 @@ from robot_cleaner.scene.model.residential.operable_windows import WindowOperati
 from robot_cleaner.simulation.environment.residential.generation.architecture.operable_windows import (
     operable_motion_frame_geometries,
 )
-from robot_cleaner.simulation.environment.residential.generation.site.generation import (
-    ResidentialSceneGenerator,
-)
 from robot_cleaner.simulation.genesis.environment.review.building_structure import (
     O2_RUNTIME_VIEW_IDS,
     HouseReviewScene,
@@ -36,6 +33,9 @@ from robot_cleaner.simulation.genesis.environment.review.building_structure impo
     house_review_reference_position,
     house_semantic_colours,
     house_surface_colour,
+)
+from robot_cleaner.simulation.genesis.environment.review.street_base import (
+    materialize_o1_runtime_specification,
 )
 from robot_cleaner.simulation.genesis.geometry.openusd import (
     RuntimeEntityProtocol,
@@ -93,7 +93,7 @@ def render_o4_operable_motion(
         raise ValueError("O4_MOTION_REVIEW_FRAME_COUNT_TOO_SMALL")
     if frames_per_second < 1:
         raise ValueError("O4_MOTION_REVIEW_FRAME_RATE_INVALID")
-    specification = ResidentialSceneGenerator().generate(seed, profile_id)
+    specification = materialize_o1_runtime_specification(seed, profile_id)
     if not specification.operable_window_states:
         raise ValueError("O4_MOTION_REVIEW_REQUIRES_OPERABLE_WINDOWS")
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -252,7 +252,7 @@ def render_o4_complex_glazing_review(
     """Render compiled O4 USD meshes in neutral and diagnostic Genesis passes."""
     if resolution[0] < 64 or resolution[1] < 64:
         raise ValueError("O4_RUNTIME_REVIEW_RESOLUTION_TOO_SMALL")
-    specification = ResidentialSceneGenerator().generate(seed, profile_id)
+    specification = materialize_o1_runtime_specification(seed, profile_id)
     stage_dir = output_dir / "stage"
     sidecar = export_o4_complex_glazing_stage(specification, stage_dir)
     output_dir.mkdir(parents=True, exist_ok=True)

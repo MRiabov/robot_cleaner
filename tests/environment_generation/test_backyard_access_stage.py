@@ -2,22 +2,18 @@
 
 from pathlib import Path
 
-from robot_cleaner.simulation.environment.residential.generation.site import (
-    ResidentialSceneGenerator,
-)
 from robot_cleaner.simulation.openusd.backyard_access import (
     O6_TERRAIN_BOUND_SURFACE_IDS,
     export_o6_backyard_access_stage,
 )
 from robot_cleaner.simulation.openusd.stage import validate_fixture_stage
+from tests.residential_scene_support import generate_residential_scene
 
 
 def test_o6_stage_keeps_backyard_objects_in_access_and_house_context(
     tmp_path: Path,
 ) -> None:
-    specification = ResidentialSceneGenerator().generate(
-        3012, "dublin-raised-basement-terrace"
-    )
+    specification = generate_residential_scene(3012, "dublin-raised-basement-terrace")
 
     sidecar = export_o6_backyard_access_stage(specification, tmp_path)
 

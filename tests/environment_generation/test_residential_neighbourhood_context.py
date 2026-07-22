@@ -13,9 +13,9 @@ from robot_cleaner.scene.model.residential.environment import (
 from robot_cleaner.scene.model.residential.topology import StreetContextVariant
 from robot_cleaner.simulation.environment.residential.generation.site import (
     FIXED_PROFILES,
-    ResidentialSceneGenerator,
     SceneValidator,
 )
+from tests.residential_scene_support import generate_residential_scene
 
 _STREET_PROFILES: tuple[tuple[str, StreetContextVariant, str], ...] = (
     ("dublin-street-close", StreetContextVariant.DUBLIN_CLOSE, "context.close-end"),
@@ -73,7 +73,7 @@ def test_reviewed_street_profiles_build_bounded_kinematic_context(
     variant: StreetContextVariant,
     feature_prefix: str,
 ) -> None:
-    scene = ResidentialSceneGenerator().generate(811, profile_id)
+    scene = generate_residential_scene(811, profile_id)
     context = tuple(item for item in scene.objects if "street-context" in item.tags)
 
     assert f"street_context:{variant.value}" in scene.generation_decisions
@@ -109,7 +109,7 @@ def test_reviewed_street_profiles_build_bounded_kinematic_context(
 
 
 def test_seeded_context_properties_are_not_translated_house_copies() -> None:
-    scene = ResidentialSceneGenerator().generate(811, "dublin-street-close")
+    scene = generate_residential_scene(811, "dublin-street-close")
     roots = tuple(
         item
         for item in scene.objects
@@ -136,7 +136,7 @@ def test_seeded_context_properties_are_not_translated_house_copies() -> None:
 
 
 def test_context_lod_has_complete_primary_shells_without_adjoining_fragments() -> None:
-    scene = ResidentialSceneGenerator().generate(811, "dublin-street-close")
+    scene = generate_residential_scene(811, "dublin-street-close")
     context = tuple(item for item in scene.objects if "street-context" in item.tags)
 
     assert not any(".house.adjoining." in item.semantic_id for item in context)
@@ -164,7 +164,7 @@ def test_context_lod_has_complete_primary_shells_without_adjoining_fragments() -
 
 
 def test_nearest_context_houses_do_not_leave_an_oversized_active_property_gap() -> None:
-    scene = ResidentialSceneGenerator().generate(811, "dublin-street-close")
+    scene = generate_residential_scene(811, "dublin-street-close")
     active = next(item for item in scene.objects if item.semantic_id == "house.main")
     west = next(
         item
@@ -182,7 +182,7 @@ def test_nearest_context_houses_do_not_leave_an_oversized_active_property_gap() 
 
 
 def test_inner_urban_context_lots_clear_fixed_task_envelope_for_fixed_seed() -> None:
-    scene = ResidentialSceneGenerator().generate(300, "dublin-inner-urban-terrace")
+    scene = generate_residential_scene(300, "dublin-inner-urban-terrace")
     nearest_lots = {
         item.semantic_id: item
         for item in scene.objects
@@ -209,7 +209,7 @@ def test_inner_urban_context_lots_clear_fixed_task_envelope_for_fixed_seed() -> 
 
 
 def test_lane_datum_and_canonical_house_height_are_shared() -> None:
-    scene = ResidentialSceneGenerator().generate(811, "tralee-bungalow-estate")
+    scene = generate_residential_scene(811, "tralee-bungalow-estate")
     canonical_prefixes = {
         decision.split(":canonical_height=", 1)[0].removeprefix(
             "street_context_property:"
@@ -245,11 +245,10 @@ def test_lane_datum_and_canonical_house_height_are_shared() -> None:
 
 
 def test_context_appearance_is_seeded_but_reproducible() -> None:
-    generator = ResidentialSceneGenerator()
 
-    first = generator.generate(37, "dublin-street-close")
-    repeated = generator.generate(37, "dublin-street-close")
-    alternate = generator.generate(38, "dublin-street-close")
+    first = generate_residential_scene(37, "dublin-street-close")
+    repeated = generate_residential_scene(37, "dublin-street-close")
+    alternate = generate_residential_scene(38, "dublin-street-close")
 
     assert first == repeated
     assert tuple(
@@ -265,7 +264,7 @@ def test_context_appearance_is_seeded_but_reproducible() -> None:
 def test_visual_context_uses_full_bounds_at_task_envelope(
     center_x_m: float, expected_valid: bool
 ) -> None:
-    scene = ResidentialSceneGenerator().generate(43, "dublin-street-close")
+    scene = generate_residential_scene(43, "dublin-street-close")
     context_vehicle = next(
         item for item in scene.objects if item.semantic_id == "context.parked-vehicle.1"
     )
@@ -300,7 +299,7 @@ def test_visual_context_uses_full_bounds_at_task_envelope(
 
 
 def test_context_vehicles_never_become_task_dynamic_changes() -> None:
-    scene = ResidentialSceneGenerator().generate(40, "tralee-bungalow-estate")
+    scene = generate_residential_scene(40, "tralee-bungalow-estate")
 
     assert scene.task_truth.dynamic_site_changes
     assert all(

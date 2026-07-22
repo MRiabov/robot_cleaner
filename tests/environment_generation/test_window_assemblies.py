@@ -12,17 +12,17 @@ from robot_cleaner.simulation.environment.residential.generation.architecture.wi
     rectangular_window_grid,
 )
 from robot_cleaner.simulation.environment.residential.generation.site import (
-    ResidentialSceneGenerator,
     SceneValidator,
     compile_o3_pane_surfaces,
     select_cleanable_panes,
 )
+from tests.residential_scene_support import generate_residential_scene
 
 
 def test_o3_front_window_partitions_opening_with_frames_members_and_cleanable_panes() -> (
     None
 ):
-    scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
+    scene = generate_residential_scene(202, "dublin-raised-basement-terrace")
     by_id = {item.semantic_id: item for item in scene.objects}
     prefix = "house.window.front.left"
 
@@ -60,7 +60,7 @@ def test_o3_front_window_partitions_opening_with_frames_members_and_cleanable_pa
 
 
 def test_o3_unequal_vertical_split_mirrors_the_narrow_opening_light() -> None:
-    scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
+    scene = generate_residential_scene(202, "dublin-raised-basement-terrace")
     by_id = {item.semantic_id: item for item in scene.objects}
     left = "house.window.front.left"
     right = "house.window.front.right"
@@ -78,7 +78,7 @@ def test_o3_unequal_vertical_split_mirrors_the_narrow_opening_light() -> None:
 
 
 def test_o3_projecting_sills_span_the_complete_recess_depth() -> None:
-    scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
+    scene = generate_residential_scene(202, "dublin-raised-basement-terrace")
     by_id = {item.semantic_id: item for item in scene.objects}
 
     front_frame = by_id["house.window.front.left.frame.bottom"].geometry.world_bounds
@@ -103,7 +103,7 @@ def test_o3_projecting_sills_span_the_complete_recess_depth() -> None:
 
 
 def test_o3_reference_portfolio_contains_multiple_rectangular_topologies() -> None:
-    scene = ResidentialSceneGenerator().generate(101, "tralee-multi-glazed-bungalow")
+    scene = generate_residential_scene(101, "tralee-multi-glazed-bungalow")
     topology_tags = {
         tag
         for item in scene.objects
@@ -155,7 +155,7 @@ def test_weighted_rectangular_grid_rejects_non_positive_weights() -> None:
 
 
 def test_o3_entrance_has_a_frame_threshold_and_non_target_glazing() -> None:
-    scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
+    scene = generate_residential_scene(202, "dublin-raised-basement-terrace")
     by_id = {item.semantic_id: item for item in scene.objects}
     prefix = "house.door.front"
 
@@ -170,7 +170,7 @@ def test_o3_entrance_has_a_frame_threshold_and_non_target_glazing() -> None:
 
 
 def test_o3_rear_and_side_entrances_are_real_apertures_not_door_overlays() -> None:
-    scene = ResidentialSceneGenerator().generate(202, "dublin-zero-setback-bay")
+    scene = generate_residential_scene(202, "dublin-zero-setback-bay")
     by_id = {item.semantic_id: item for item in scene.objects}
 
     for prefix, facade, lateral_axis in (
@@ -212,7 +212,7 @@ def test_o3_rear_and_side_entrances_are_real_apertures_not_door_overlays() -> No
 
 
 def test_o3_cleanable_pane_selection_ignores_hand_authored_reachability_flags() -> None:
-    scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
+    scene = generate_residential_scene(202, "dublin-raised-basement-terrace")
     expected = tuple(
         item.semantic_id
         for item in select_cleanable_panes(scene.objects, scene.pane_surfaces)
@@ -239,7 +239,7 @@ def test_o3_cleanable_pane_selection_ignores_hand_authored_reachability_flags() 
 
 
 def test_o3_pane_truth_owns_exact_site_geometry_and_two_window_approaches() -> None:
-    scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
+    scene = generate_residential_scene(202, "dublin-raised-basement-terrace")
     surface = next(
         item
         for item in scene.pane_surfaces
@@ -263,7 +263,7 @@ def test_o3_pane_truth_owns_exact_site_geometry_and_two_window_approaches() -> N
 
 
 def test_o3_rejects_ownerless_or_reversed_pane_truth() -> None:
-    scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
+    scene = generate_residential_scene(202, "dublin-raised-basement-terrace")
     first = scene.pane_surfaces[0]
     ownerless = first.model_copy(update={"window_id": "house.window.missing"})
     reversed_surface = first.model_copy(
@@ -281,7 +281,7 @@ def test_o3_rejects_ownerless_or_reversed_pane_truth() -> None:
 
 
 def test_o3_rejects_a_pane_partition_displaced_into_its_member_grid() -> None:
-    scene = ResidentialSceneGenerator().generate(101, "dublin-reference-12")
+    scene = generate_residential_scene(101, "dublin-reference-12")
     pane_id = "house.window.front.centre-west.pane"
     displaced_objects = tuple(
         item.model_copy(
@@ -309,7 +309,7 @@ def test_o3_rejects_a_pane_partition_displaced_into_its_member_grid() -> None:
 
 
 def test_o3_front_threshold_anchor_is_owned_by_the_actual_door_assembly() -> None:
-    scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
+    scene = generate_residential_scene(202, "dublin-raised-basement-terrace")
     assert scene.composition is not None
     door_anchor = next(
         anchor for anchor in scene.composition.anchors if anchor.anchor_id == "door"
@@ -325,7 +325,7 @@ def test_o3_front_threshold_anchor_is_owned_by_the_actual_door_assembly() -> Non
 
 
 def test_o3_rejects_a_door_displaced_back_into_its_structural_facade() -> None:
-    scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
+    scene = generate_residential_scene(202, "dublin-raised-basement-terrace")
     rear_wall = next(
         item
         for item in scene.objects

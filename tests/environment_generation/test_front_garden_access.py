@@ -10,17 +10,17 @@ from robot_cleaner.scene.model.residential.environment import (
     SurfaceMaterial,
 )
 from robot_cleaner.simulation.environment.residential.generation.site import (
-    ResidentialSceneGenerator,
     SceneValidator,
 )
 from robot_cleaner.simulation.environment.residential.generation.site.operable_gates import (
     operable_gate_motion_frame_geometries,
 )
+from tests.residential_scene_support import generate_residential_scene
 
 
 def test_o5_scene_contains_complete_recognizable_front_access_assemblies() -> None:
-    dublin = ResidentialSceneGenerator().generate(0, "dublin-raised-basement-terrace")
-    tralee = ResidentialSceneGenerator().generate(0, "tralee-reference-07")
+    dublin = generate_residential_scene(0, "dublin-raised-basement-terrace")
+    tralee = generate_residential_scene(0, "tralee-reference-07")
     by_id = {item.semantic_id: item for item in dublin.objects}
     tralee_by_id = {item.semantic_id: item for item in tralee.objects}
 
@@ -73,7 +73,7 @@ def test_o5_gate_variants_keep_distinct_hinged_front_and_side_gates() -> None:
     # complete assembly contract without redundantly rebuilding 30 houses.
     variant_seeds = (0, 1, 5)  # SIDE, WIDE, FRONT
     scenes = tuple(
-        ResidentialSceneGenerator().generate(
+        generate_residential_scene(
             seed, "dublin-mixed-lawn-drive-row", frontage_grade_deg=0.0
         )
         for seed in variant_seeds
@@ -123,7 +123,7 @@ def test_o5_gate_variants_keep_distinct_hinged_front_and_side_gates() -> None:
 
 
 def test_o5_side_gate_has_bounded_hinge_motion_for_the_complete_leaf() -> None:
-    scene = ResidentialSceneGenerator().generate(1, "dublin-mixed-lawn-drive-row")
+    scene = generate_residential_scene(1, "dublin-mixed-lawn-drive-row")
     state = scene.operable_gate_states[0]
     by_id = {item.semantic_id: item for item in scene.objects}
     closed = operable_gate_motion_frame_geometries(scene.objects, state, 0.0)
@@ -147,7 +147,7 @@ def test_o5_side_gate_has_bounded_hinge_motion_for_the_complete_leaf() -> None:
 
 def test_o5_narrowed_path_still_closes_the_physical_side_passage() -> None:
     """A narrowed path must not turn its open gate into a freestanding leaf."""
-    scene = ResidentialSceneGenerator().generate(
+    scene = generate_residential_scene(
         100041,
         "dublin-raised-basement-terrace",
         frontage_grade_deg=0.1,
@@ -177,7 +177,7 @@ def test_o5_narrowed_path_still_closes_the_physical_side_passage() -> None:
 
 def test_o5_boundary_heights_vary_within_reference_family_ranges() -> None:
     scenes = tuple(
-        ResidentialSceneGenerator().generate(
+        generate_residential_scene(
             seed, "dublin-mixed-lawn-drive-row", frontage_grade_deg=0.0
         )
         for seed in range(30)
@@ -198,7 +198,7 @@ def test_o5_boundary_heights_vary_within_reference_family_ranges() -> None:
 
 
 def test_o5_side_walls_are_continuous_and_extend_to_the_scene_datum() -> None:
-    scene = ResidentialSceneGenerator().generate(0, "dublin-raised-basement-terrace")
+    scene = generate_residential_scene(0, "dublin-raised-basement-terrace")
     by_id = {item.semantic_id: item for item in scene.objects}
     front = by_id["boundary.west.front-wall"].geometry.world_bounds
     rear = by_id["boundary.west.rear-wall"].geometry.world_bounds
@@ -210,7 +210,7 @@ def test_o5_side_walls_are_continuous_and_extend_to_the_scene_datum() -> None:
 
 
 def test_o5_frontage_gates_and_boundaries_share_one_opening_plane() -> None:
-    scene = ResidentialSceneGenerator().generate(0, "tralee-reference-07")
+    scene = generate_residential_scene(0, "tralee-reference-07")
     by_id = {item.semantic_id: item for item in scene.objects}
     front_gate = by_id["access.front-gate"].geometry
     front_wall = by_id["boundary.front-wall"].geometry
@@ -252,7 +252,7 @@ def test_o5_vehicle_capable_driveways_always_have_a_complete_car_gate(
     profile_id: str,
 ) -> None:
     for seed in range(12):
-        scene = ResidentialSceneGenerator().generate(seed, profile_id)
+        scene = generate_residential_scene(seed, profile_id)
         assert scene.topology is not None
         by_id = {item.semantic_id: item for item in scene.objects}
         driveway = by_id.get("terrain.driveway")
@@ -289,7 +289,7 @@ def test_o5_vehicle_capable_driveways_always_have_a_complete_car_gate(
 
 
 def test_o5_vehicle_and_windows_clear_the_raised_entry_stair() -> None:
-    scene = ResidentialSceneGenerator().generate(0, "dublin-raised-basement-terrace")
+    scene = generate_residential_scene(0, "dublin-raised-basement-terrace")
     assert scene.topology is not None
     by_id = {item.semantic_id: item for item in scene.objects}
     vehicle = by_id["vehicle.customer"].geometry.world_bounds
@@ -312,8 +312,8 @@ def test_o5_vehicle_and_windows_clear_the_raised_entry_stair() -> None:
 
 
 def test_o5_reference_profiles_preserve_coherent_irish_gate_families() -> None:
-    dublin = ResidentialSceneGenerator().generate(0, "dublin-reference-06")
-    tralee = ResidentialSceneGenerator().generate(0, "tralee-reference-07")
+    dublin = generate_residential_scene(0, "dublin-reference-06")
+    tralee = generate_residential_scene(0, "tralee-reference-07")
     dublin_by_id = {item.semantic_id: item for item in dublin.objects}
     tralee_by_id = {item.semantic_id: item for item in tralee.objects}
 
@@ -375,8 +375,7 @@ def test_o5_reference_profiles_preserve_coherent_irish_gate_families() -> None:
 
 def test_o5_reference_family_varies_frontage_without_breaking_compatibility() -> None:
     scenes = tuple(
-        ResidentialSceneGenerator().generate(seed, "dublin-reference-06")
-        for seed in range(12)
+        generate_residential_scene(seed, "dublin-reference-06") for seed in range(12)
     )
     gate_heights: set[str] = set()
     gate_patterns: set[str] = set()
@@ -420,7 +419,7 @@ def test_o5_reference_family_varies_frontage_without_breaking_compatibility() ->
 
 
 def test_o5_full_bounds_validation_rejects_a_floating_out_of_region_planter() -> None:
-    scene = ResidentialSceneGenerator().generate(0, "dublin-raised-basement-terrace")
+    scene = generate_residential_scene(0, "dublin-raised-basement-terrace")
     objects = tuple(
         item.model_copy(
             update={

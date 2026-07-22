@@ -13,12 +13,12 @@ from robot_cleaner.scene.model.residential.environment import (
     InteractionRole,
     PolygonPaneGeometry,
 )
-from robot_cleaner.simulation.environment.residential.generation.site import (
-    ResidentialSceneGenerator,
-)
 from robot_cleaner.simulation.genesis.environment.procedural import (
     GenesisProceduralScene,
     composite_review_panorama,
+)
+from robot_cleaner.simulation.genesis.environment.review.street_base import (
+    materialize_o1_runtime_specification,
 )
 
 pytestmark = [
@@ -30,7 +30,7 @@ pytestmark = [
 
 @pytest.mark.genesis_case("procedural-scene")
 def test_generated_scene_materializes_with_stable_semantic_ids_and_steps() -> None:
-    specification = ResidentialSceneGenerator().generate(
+    specification = materialize_o1_runtime_specification(
         303, "dublin-public-green-edge"
     )
     scene = GenesisProceduralScene(specification)

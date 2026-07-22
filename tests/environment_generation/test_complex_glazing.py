@@ -18,13 +18,11 @@ from robot_cleaner.simulation.environment.residential.generation.architecture im
 from robot_cleaner.simulation.environment.residential.generation.architecture.features import (
     _add_canted_bay,
 )
-from robot_cleaner.simulation.environment.residential.generation.site import (
-    ResidentialSceneGenerator,
-)
+from tests.residential_scene_support import generate_residential_scene
 
 
 def test_o4_wide_bungalow_expands_to_four_separate_front_apertures() -> None:
-    scene = ResidentialSceneGenerator().generate(101, "tralee-multi-glazed-bungalow")
+    scene = generate_residential_scene(101, "tralee-multi-glazed-bungalow")
     identifiers = {item.semantic_id for item in scene.objects}
 
     aperture_stems = (
@@ -74,7 +72,7 @@ def test_o4_frontage_grammar_supports_six_independent_window_apertures() -> None
 def test_o4_two_storey_wide_house_has_three_windows_on_each_front_and_rear_storey() -> (
     None
 ):
-    scene = ResidentialSceneGenerator().generate(101, "dublin-reference-12")
+    scene = generate_residential_scene(101, "dublin-reference-12")
     identifiers = {item.semantic_id for item in scene.objects}
 
     for facade, names in (
@@ -95,7 +93,7 @@ def test_o4_two_storey_wide_house_has_three_windows_on_each_front_and_rear_store
 
 
 def test_o4_canted_bay_has_three_window_faces_and_exact_45_degree_walls() -> None:
-    scene = ResidentialSceneGenerator().generate(701, "dublin-zero-setback-bay")
+    scene = generate_residential_scene(701, "dublin-zero-setback-bay")
     by_id = {item.semantic_id: item for item in scene.objects}
     panes = [
         item
@@ -172,9 +170,7 @@ def test_o4_canted_bay_has_three_window_faces_and_exact_45_degree_walls() -> Non
 
 
 def test_o4_canted_bay_can_continue_through_both_storeys() -> None:
-    scene = ResidentialSceneGenerator().generate(
-        701, "tralee-car-occluded-hardstanding"
-    )
+    scene = generate_residential_scene(701, "tralee-car-occluded-hardstanding")
     panes = [
         item
         for item in scene.objects
@@ -245,7 +241,7 @@ def test_o4_canted_bay_supports_a_more_fully_glazed_window_style() -> None:
         if "corner-pier" in item.tags
     )
 
-    generated = ResidentialSceneGenerator().generate(701, "dublin-mixed-lawn-drive-row")
+    generated = generate_residential_scene(701, "dublin-mixed-lawn-drive-row")
     generated_lower_panes = [
         item
         for item in generated.objects
@@ -288,7 +284,7 @@ def test_o4_canted_bay_rejects_an_invalid_storey_count(
 
 
 def test_o4_conservatory_retains_non_target_panes_and_physical_mullions() -> None:
-    scene = ResidentialSceneGenerator().generate(101, "tralee-multi-glazed-bungalow")
+    scene = generate_residential_scene(101, "tralee-multi-glazed-bungalow")
     panes = [
         item
         for item in scene.objects
@@ -367,7 +363,7 @@ def test_o4_conservatory_retains_non_target_panes_and_physical_mullions() -> Non
 
 
 def test_o4_gable_glazing_is_a_triangular_mesh_not_a_box_fallback() -> None:
-    scene = ResidentialSceneGenerator().generate(101, "dublin-raised-basement-terrace")
+    scene = generate_residential_scene(101, "dublin-raised-basement-terrace")
     pane = next(
         item
         for item in scene.objects
@@ -379,7 +375,7 @@ def test_o4_gable_glazing_is_a_triangular_mesh_not_a_box_fallback() -> None:
 
 
 def test_o4_supported_shaped_panes_keep_exact_outlines_and_physical_surrounds() -> None:
-    scene = ResidentialSceneGenerator().generate(101, "dublin-reference-13")
+    scene = generate_residential_scene(101, "dublin-reference-13")
     by_id = {item.semantic_id: item for item in scene.objects}
 
     for form in ("arch", "circle", "ellipse", "trapezoid"):
@@ -397,7 +393,7 @@ def test_o4_supported_shaped_panes_keep_exact_outlines_and_physical_surrounds() 
 
 
 def test_o4_projected_and_high_glazing_classes_are_real_separate_panes() -> None:
-    scene = ResidentialSceneGenerator().generate(101, "dublin-reference-13")
+    scene = generate_residential_scene(101, "dublin-reference-13")
     by_id = {item.semantic_id: item for item in scene.objects}
 
     expected = (

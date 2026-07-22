@@ -6,17 +6,15 @@ from pathlib import Path
 import pytest
 from pxr import Usd
 
-from robot_cleaner.simulation.environment.residential.generation.site import (
-    ResidentialSceneGenerator,
-)
 from robot_cleaner.simulation.openusd.stage import validate_fixture_stage
 from robot_cleaner.simulation.openusd.street_base import export_o1_street_base_stage
+from tests.residential_scene_support import generate_residential_scene
 
 
 def test_o1_street_base_uses_common_usd_roots_and_keeps_terrain_native(
     tmp_path: Path,
 ) -> None:
-    specification = ResidentialSceneGenerator().generate(202, "tralee-wide-gated-semi")
+    specification = generate_residential_scene(202, "tralee-wide-gated-semi")
     sidecar = export_o1_street_base_stage(specification, tmp_path)
     stage_path = tmp_path / "o1-street-base.usda"
 
@@ -41,9 +39,7 @@ def test_o1_street_base_uses_common_usd_roots_and_keeps_terrain_native(
 
 
 def test_o1_street_base_exports_a_no_drive_access_variant(tmp_path: Path) -> None:
-    specification = ResidentialSceneGenerator().generate(
-        1, "dublin-raised-basement-terrace"
-    )
+    specification = generate_residential_scene(1, "dublin-raised-basement-terrace")
 
     sidecar = export_o1_street_base_stage(specification, tmp_path)
     exported_ids = {entry.semantic_id for entry in sidecar.entries}
@@ -58,9 +54,7 @@ def test_o1_street_base_exports_a_no_drive_access_variant(tmp_path: Path) -> Non
 def test_o1_street_base_rejects_a_missing_required_access_member(
     tmp_path: Path, missing_id: str
 ) -> None:
-    specification = ResidentialSceneGenerator().generate(
-        202, "dublin-raised-basement-terrace"
-    )
+    specification = generate_residential_scene(202, "dublin-raised-basement-terrace")
     invalid = specification.model_copy(
         update={
             "objects": tuple(

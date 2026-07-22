@@ -9,13 +9,13 @@ from typing import Any, Callable, cast
 import numpy as np
 import pytest
 
-from robot_cleaner.simulation.environment.residential.generation.site import (
-    ResidentialSceneGenerator,
-)
 from robot_cleaner.simulation.environment.residential.source import (
     load_residential_registration_manifest,
 )
 from robot_cleaner.simulation.genesis.environment import residential_preview
+from robot_cleaner.simulation.genesis.environment.review.street_base import (
+    materialize_o1_runtime_specification,
+)
 from robot_cleaner.simulation.openusd.residential_source import (
     write_development_residential_source,
 )
@@ -79,7 +79,7 @@ class FakeGenesis:
 
 
 def _source(tmp_path: Path) -> Path:
-    scene = ResidentialSceneGenerator().generate(2, "dublin-raised-basement-terrace")
+    scene = materialize_o1_runtime_specification(2, "dublin-raised-basement-terrace")
     return write_development_residential_source(
         scene,
         tmp_path / "source",

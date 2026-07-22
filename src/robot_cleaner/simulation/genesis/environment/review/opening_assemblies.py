@@ -20,9 +20,6 @@ from robot_cleaner.scene.model.residential.environment import (
     SceneObject,
 )
 from robot_cleaner.scene.model.residential.openings import PaneSoilingClass
-from robot_cleaner.simulation.environment.residential.generation.site.generation import (
-    ResidentialSceneGenerator,
-)
 from robot_cleaner.simulation.environment.residential.generation.site.soiling import (
     FILM_INSTANCE_COUNT,
 )
@@ -35,6 +32,9 @@ from robot_cleaner.simulation.genesis.environment.review.building_structure impo
     house_normal_rgb,
     house_review_reference_position,
     house_surface_colour,
+)
+from robot_cleaner.simulation.genesis.environment.review.street_base import (
+    materialize_o1_runtime_specification,
 )
 from robot_cleaner.simulation.genesis.environment.soiling_texture import (
     FILM_BOTTOM_OPACITY_FRACTION,
@@ -93,7 +93,7 @@ def render_o3_doors_windows_review(
     """Render the actual compiled O3 USD meshes in neutral and diagnostic passes."""
     if resolution[0] < 64 or resolution[1] < 64:
         raise ValueError("O3_RUNTIME_REVIEW_RESOLUTION_TOO_SMALL")
-    specification = ResidentialSceneGenerator().generate(seed, profile_id)
+    specification = materialize_o1_runtime_specification(seed, profile_id)
     by_id = {item.semantic_id: item for item in specification.objects}
     required_review_ids = {
         "house.bay.front.pane",

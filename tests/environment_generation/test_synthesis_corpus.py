@@ -20,9 +20,6 @@ from robot_cleaner.evaluation.data.synthesis_corpus import (
     structural_diversity_signature,
 )
 from robot_cleaner.scene.model.residential.environment import ResidentialSceneSpec
-from robot_cleaner.simulation.environment.residential.generation.site import (
-    ResidentialSceneGenerator,
-)
 from robot_cleaner.simulation.environment.residential.generation.site.terrain import (
     sample_frontage_grade_deg,
 )
@@ -34,6 +31,7 @@ from robot_cleaner.simulation.evaluation.data_supply import (
     synthesis_spatial_truth_source_manifest,
     synthesis_terrain_truth_source_manifest,
 )
+from tests.residential_scene_support import generate_residential_scene
 
 
 def _plan(count: int = 2) -> SynthesisPlan:
@@ -59,7 +57,9 @@ def _plan(count: int = 2) -> SynthesisPlan:
 def test_neutral_corpus_writes_every_pinned_scene_and_exact_source_units(
     tmp_path: Path,
 ) -> None:
-    report = generate_synthesis_corpus(_plan(), tmp_path, count=2)
+    report = generate_synthesis_corpus(
+        _plan(), tmp_path, count=2, generate_scene=generate_residential_scene
+    )
 
     assert report.neutral_stage_complete
     assert report.consumed_count == report.generated_count == 2
@@ -86,13 +86,12 @@ def test_generation_failure_is_retained_without_retry_or_replacement(
     tmp_path: Path,
 ) -> None:
     calls: list[tuple[int, str]] = []
-    generator = ResidentialSceneGenerator()
 
     def generate(seed: int, profile_id: str) -> ResidentialSceneSpec:
         calls.append((seed, profile_id))
         if seed == 101:
             raise RuntimeError("deliberate generation failure")
-        return generator.generate(seed, profile_id)
+        return generate_residential_scene(seed, profile_id)
 
     report = generate_synthesis_corpus(
         _plan(3), tmp_path, count=3, generate_scene=generate
@@ -111,7 +110,7 @@ def test_generation_failure_is_retained_without_retry_or_replacement(
 
 
 def test_structural_signature_excludes_identity_order_and_subthreshold_change() -> None:
-    scene = ResidentialSceneGenerator().generate(101, "tralee-multi-glazed-bungalow")
+    scene = generate_residential_scene(101, "tralee-multi-glazed-bungalow")
     first = scene.objects[0]
     geometry = first.geometry
     quantized_x = (
@@ -137,7 +136,7 @@ def test_structural_signature_excludes_identity_order_and_subthreshold_change() 
 
 
 def test_structural_signature_rejects_unresolved_approach_assembly() -> None:
-    scene = ResidentialSceneGenerator().generate(101, "tralee-multi-glazed-bungalow")
+    scene = generate_residential_scene(101, "tralee-multi-glazed-bungalow")
     invalid_pose = scene.approach_poses[0].model_copy(
         update={"window_id": "house.window.missing"}
     )
@@ -153,7 +152,7 @@ def test_structural_signature_rejects_unresolved_approach_assembly() -> None:
 
 
 def test_scene_manifest_round_trip_preserves_exact_geometry_types_and_digest() -> None:
-    scene = ResidentialSceneGenerator().generate(101, "tralee-multi-glazed-bungalow")
+    scene = generate_residential_scene(101, "tralee-multi-glazed-bungalow")
     restored = ResidentialSceneSpec.model_validate_json(scene.model_dump_json(indent=2))
 
     assert tuple(type(item.geometry) for item in restored.objects) == tuple(
@@ -211,9 +210,10 @@ def test_checked_in_plan_preregisters_exactly_one_thousand_unique_seeds() -> Non
 
 
 def test_generated_task_truth_supplies_both_water_modes_and_replayable_change() -> None:
-    generator = ResidentialSceneGenerator()
-    dynamic = generator.generate(100_000, "dublin-raised-basement-terrace")
-    alternate_water = generator.generate(100_001, "dublin-raised-basement-terrace")
+    dynamic = generate_residential_scene(100_000, "dublin-raised-basement-terrace")
+    alternate_water = generate_residential_scene(
+        100_001, "dublin-raised-basement-terrace"
+    )
 
     assert dynamic.task_truth.water_supply_mode != (
         alternate_water.task_truth.water_supply_mode
@@ -228,7 +228,10 @@ def test_generated_task_truth_supplies_both_water_modes_and_replayable_change() 
     )
 
 
+@pytest.mark.genesis
+@pytest.mark.genesis_qualification
 def test_source_catalog_is_byte_stable_across_python_hash_seeds(tmp_path: Path) -> None:
+    """Replay the production script only in the exact-terrain qualification tier."""
     plan_path = tmp_path / "plan.json"
     plan_path.write_text(_plan().model_dump_json(), encoding="utf-8")
     outputs = (tmp_path / "first", tmp_path / "second")

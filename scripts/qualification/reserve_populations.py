@@ -20,13 +20,15 @@ from robot_cleaner.evaluation.data.synthesis_corpus import (
     structural_diversity_signature,
 )
 from robot_cleaner.simulation.environment.residential.generation.site import (
-    ResidentialSceneGenerator,
     SceneValidator,
 )
 from robot_cleaner.simulation.evaluation.corpus_analysis import (
     analyze_scene,
     audit_population_catalog,
     audit_task_oracle,
+)
+from robot_cleaner.simulation.genesis.environment.review.street_base import (
+    materialize_o1_runtime_specification,
 )
 
 
@@ -40,7 +42,6 @@ def main(arguments: list[str] | None = None) -> int:
     parser.add_argument("--output-dir", type=Path, required=True)
     options = parser.parse_args(arguments)
     plan = PopulationPlan.model_validate_json(options.plan.read_text(encoding="utf-8"))
-    generator = ResidentialSceneGenerator()
     reservations = []
     failures: list[dict[str, object]] = []
     for block in plan.blocks:
@@ -50,7 +51,11 @@ def main(arguments: list[str] | None = None) -> int:
             profile_id = block.profile_ids[ordinal % len(block.profile_ids)]
             entry_id = f"{plan.plan_revision}:{block.split.value}:{ordinal}:{profile_id}:{seed}"
             try:
-                scene = generator.generate(seed, profile_id)
+                scene = materialize_o1_runtime_specification(
+                    seed,
+                    profile_id,
+                    require_executable_front_route=True,
+                )
                 validation = SceneValidator().validate(scene)
                 audit = audit_task_oracle(entry_id, scene)
                 if not validation.valid or not audit.complete:

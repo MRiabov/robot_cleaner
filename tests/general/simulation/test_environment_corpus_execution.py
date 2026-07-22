@@ -25,6 +25,7 @@ from robot_cleaner.simulation.evaluation.corpus_execution import (
     M8StageFailure,
     execute_m8_corpus,
 )
+from tests.residential_scene_support import generate_residential_scene
 
 
 def _budget() -> M8PerformanceBudget:
@@ -56,6 +57,7 @@ def _neutral(tmp_path: Path) -> tuple[SynthesisCorpusReport, Path]:
         ),
         root,
         count=1,
+        generate_scene=generate_residential_scene,
     )
     return report, root
 

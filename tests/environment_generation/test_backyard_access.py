@@ -12,13 +12,11 @@ from robot_cleaner.scene.model.residential.access import (
     BackyardAccessSide,
 )
 from robot_cleaner.scene.model.residential.environment import SceneObjectKind
-from robot_cleaner.simulation.environment.residential.generation.site import (
-    ResidentialSceneGenerator,
-)
+from tests.residential_scene_support import generate_residential_scene
 
 
 def test_o6_scene_contains_every_named_backyard_object_family() -> None:
-    scene = ResidentialSceneGenerator().generate(2, "dublin-raised-basement-terrace")
+    scene = generate_residential_scene(2, "dublin-raised-basement-terrace")
     by_id = {item.semantic_id: item for item in scene.objects}
 
     assert {
@@ -50,7 +48,7 @@ def test_o6_scene_contains_every_named_backyard_object_family() -> None:
 
 
 def test_o6_rear_door_connects_to_deck_and_closed_rear_boundary() -> None:
-    scene = ResidentialSceneGenerator().generate(16, "tralee-multi-glazed-bungalow")
+    scene = generate_residential_scene(16, "tralee-multi-glazed-bungalow")
     by_id = {item.semantic_id: item for item in scene.objects}
     threshold = by_id[
         "rear.extension.wall.garden-facing.door.1.threshold"
@@ -126,9 +124,9 @@ def test_o6_seeded_geometry_produces_expected_route_outcome(
 ) -> None:
     route = next(
         item
-        for item in ResidentialSceneGenerator()
-        .generate(seed, "dublin-raised-basement-terrace")
-        .access_plan.routes
+        for item in generate_residential_scene(
+            seed, "dublin-raised-basement-terrace"
+        ).access_plan.routes
         if item.route_id == "route.rear.access"
     )
 
@@ -140,10 +138,8 @@ def test_o6_seeded_geometry_produces_expected_route_outcome(
 def test_o6_side_utility_protrusion_is_house_mounted_and_seeded_clearance_is_real() -> (
     None
 ):
-    narrowing = ResidentialSceneGenerator().generate(
-        2, "dublin-raised-basement-terrace"
-    )
-    blocked = ResidentialSceneGenerator().generate(3, "dublin-raised-basement-terrace")
+    narrowing = generate_residential_scene(2, "dublin-raised-basement-terrace")
+    blocked = generate_residential_scene(3, "dublin-raised-basement-terrace")
 
     for scene in (narrowing, blocked):
         by_id = {item.semantic_id: item for item in scene.objects}
@@ -170,7 +166,7 @@ def test_o6_side_utility_protrusion_is_house_mounted_and_seeded_clearance_is_rea
 
 
 def test_o6_every_added_object_has_owner_and_support_evidence() -> None:
-    scene = ResidentialSceneGenerator().generate(2, "dublin-raised-basement-terrace")
+    scene = generate_residential_scene(2, "dublin-raised-basement-terrace")
     assert scene.garden is not None
     placed = {item.semantic_id for item in scene.garden.placements}
     owned_prefixes = (
@@ -201,7 +197,7 @@ def test_o6_every_added_object_has_owner_and_support_evidence() -> None:
 
 
 def test_o6_water_feature_is_physical_and_in_deterministic_no_go_truth() -> None:
-    scene = ResidentialSceneGenerator().generate(2, "dublin-raised-basement-terrace")
+    scene = generate_residential_scene(2, "dublin-raised-basement-terrace")
     water = next(
         item for item in scene.objects if item.semantic_id == "garden.water-exclusion"
     )
@@ -215,7 +211,7 @@ def test_o6_water_feature_is_physical_and_in_deterministic_no_go_truth() -> None
 
 
 def test_o6_party_wall_records_blocked_strip_without_leaving_customer_lot() -> None:
-    scene = ResidentialSceneGenerator().generate(16, "tralee-multi-glazed-bungalow")
+    scene = generate_residential_scene(16, "tralee-multi-glazed-bungalow")
     passage = next(
         item for item in scene.objects if item.semantic_id == "access.side-passage"
     )
@@ -247,17 +243,11 @@ def test_o6_party_wall_records_blocked_strip_without_leaving_customer_lot() -> N
 
 
 def test_o6_access_count_and_gate_protection_are_independent() -> None:
-    no_access = ResidentialSceneGenerator().generate(16, "tralee-multi-glazed-bungalow")
-    one_gated = ResidentialSceneGenerator().generate(
-        0, "dublin-raised-basement-terrace"
-    )
-    two_gated = ResidentialSceneGenerator().generate(
-        2, "dublin-raised-basement-terrace"
-    )
-    two_open = ResidentialSceneGenerator().generate(0, "tralee-mature-tree-gravel")
-    rural_two_gated = ResidentialSceneGenerator().generate(
-        1, "tralee-mature-tree-gravel"
-    )
+    no_access = generate_residential_scene(16, "tralee-multi-glazed-bungalow")
+    one_gated = generate_residential_scene(0, "dublin-raised-basement-terrace")
+    two_gated = generate_residential_scene(2, "dublin-raised-basement-terrace")
+    two_open = generate_residential_scene(0, "tralee-mature-tree-gravel")
+    rural_two_gated = generate_residential_scene(1, "tralee-mature-tree-gravel")
 
     assert len(no_access.access_plan.backyard_accesses) == 0
     assert len(one_gated.access_plan.backyard_accesses) == 1
@@ -284,7 +274,7 @@ def test_o6_access_count_and_gate_protection_are_independent() -> None:
 
 
 def test_o6_party_wall_boundary_segments_stop_at_the_house() -> None:
-    scene = ResidentialSceneGenerator().generate(16, "tralee-multi-glazed-bungalow")
+    scene = generate_residential_scene(16, "tralee-multi-glazed-bungalow")
     by_id = {item.semantic_id: item for item in scene.objects}
     house = by_id["house.main"].geometry.world_bounds
     side_segments = tuple(

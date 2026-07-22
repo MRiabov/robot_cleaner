@@ -16,14 +16,12 @@ from robot_cleaner.scene.model.residential.operable_windows import (
 from robot_cleaner.simulation.environment.residential.generation.architecture.operable_windows import (
     operable_motion_frame_geometries,
 )
-from robot_cleaner.simulation.environment.residential.generation.site import (
-    ResidentialSceneGenerator,
-)
+from tests.residential_scene_support import generate_residential_scene
 
 
 @pytest.fixture
 def operable_scene() -> ResidentialSceneSpec:
-    return ResidentialSceneGenerator().generate(801, "dublin-operable-windows")
+    return generate_residential_scene(801, "dublin-operable-windows")
 
 
 def test_o4_open_sections_substitute_closed_panes_and_keep_real_hardware(

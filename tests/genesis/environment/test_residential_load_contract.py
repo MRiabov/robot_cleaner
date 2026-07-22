@@ -15,9 +15,6 @@ from robot_cleaner.scene.model.residential.environment import (
     InteractionRole,
     ResidentialSceneSpec,
 )
-from robot_cleaner.simulation.environment.residential.generation.site import (
-    ResidentialSceneGenerator,
-)
 from robot_cleaner.simulation.environment.residential.source import (
     load_residential_registration_manifest,
 )
@@ -26,6 +23,9 @@ from robot_cleaner.simulation.evaluation.artifact_contracts import (
     canonical_json_sha256,
 )
 from robot_cleaner.simulation.genesis.environment import loading
+from robot_cleaner.simulation.genesis.environment.review.street_base import (
+    materialize_o1_runtime_specification,
+)
 from robot_cleaner.simulation.genesis.geometry import openusd as genesis_openusd
 from robot_cleaner.simulation.genesis.geometry.static_aggregate import (
     STATIC_COLLIDABLE_AGGREGATE_NAME,
@@ -124,7 +124,7 @@ class FakeGenesis:
 
 
 def _source(tmp_path: Path) -> tuple[Path, ResidentialSceneSpec]:
-    scene = ResidentialSceneGenerator().generate(2, "dublin-raised-basement-terrace")
+    scene = materialize_o1_runtime_specification(2, "dublin-raised-basement-terrace")
     path = write_development_residential_source(
         scene,
         tmp_path,

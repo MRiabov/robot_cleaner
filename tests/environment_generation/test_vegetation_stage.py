@@ -5,20 +5,18 @@ from pathlib import Path
 from pxr import Usd, UsdGeom
 
 from robot_cleaner.scene.model.residential.environment import InteractionRole
-from robot_cleaner.simulation.environment.residential.generation.site import (
-    ResidentialSceneGenerator,
-)
 from robot_cleaner.simulation.openusd.stage import validate_fixture_stage
 from robot_cleaner.simulation.openusd.vegetation import (
     export_o7_tree_model_stage,
     export_o7_vegetation_stage,
 )
+from tests.residential_scene_support import generate_residential_scene
 
 
 def test_o7_stage_keeps_distinct_tree_members_and_visual_only_context(
     tmp_path: Path,
 ) -> None:
-    scene = ResidentialSceneGenerator().generate(3, "dublin-raised-basement-terrace")
+    scene = generate_residential_scene(3, "dublin-raised-basement-terrace")
 
     sidecar = export_o7_vegetation_stage(scene, tmp_path)
 

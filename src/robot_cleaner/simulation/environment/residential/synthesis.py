@@ -22,9 +22,6 @@ from robot_cleaner.scene.model.residential.environment import (
     ResidentialSceneSpec,
     SceneObjectKind,
 )
-from robot_cleaner.simulation.environment.residential.generation.site.generation import (
-    ResidentialSceneGenerator,
-)
 from robot_cleaner.simulation.environment.residential.generation.site.validation import (
     SceneValidator,
 )
@@ -37,20 +34,18 @@ def generate_synthesis_corpus(
     output_dir: Path,
     *,
     count: int,
-    generate_scene: Callable[[int, str], ResidentialSceneSpec] | None = None,
+    generate_scene: Callable[[int, str], ResidentialSceneSpec],
 ) -> SynthesisCorpusReport:
     """Consume the first ``count`` pinned entries exactly once and retain failures."""
     if count < 1 or count > len(plan.entries):
         raise ValueError("SYNTHESIS_COUNT_OUTSIDE_PLAN")
-    generator = ResidentialSceneGenerator()
-    generate = generate_scene or generator.generate
     results: list[SynthesisSceneResult] = []
     for entry in plan.entries[:count]:
         unit_id = (
             f"{plan.plan_revision}:{entry.ordinal}:{entry.profile_id}:{entry.seed}"
         )
         try:
-            scene = generate(entry.seed, entry.profile_id)
+            scene = generate_scene(entry.seed, entry.profile_id)
             validation = SceneValidator().validate(scene)
             if not validation.valid:
                 results.append(

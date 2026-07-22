@@ -2,23 +2,19 @@
 
 from pathlib import Path
 
-from robot_cleaner.simulation.environment.residential.generation.site import (
-    ResidentialSceneGenerator,
-)
 from robot_cleaner.simulation.openusd.front_garden_access import (
     O5_TERRAIN_BOUND_SURFACE_IDS,
     export_o5_front_garden_access_stage,
 )
 from robot_cleaner.simulation.openusd.stage import validate_fixture_stage
+from tests.residential_scene_support import generate_residential_scene
 
 
 def test_o5_stage_keeps_front_access_in_its_actual_house_and_street_context(
     tmp_path: Path,
 ) -> None:
     """A gate or boundary never becomes an isolated box-review stage."""
-    specification = ResidentialSceneGenerator().generate(
-        3012, "dublin-raised-basement-terrace"
-    )
+    specification = generate_residential_scene(3012, "dublin-raised-basement-terrace")
 
     sidecar = export_o5_front_garden_access_stage(specification, tmp_path)
 
@@ -63,9 +59,7 @@ def test_no_drive_variant_removes_driveway_and_restores_public_surfaces(
     tmp_path: Path,
 ) -> None:
     """No-drive is physical absence, never a narrow hardstanding with a new tag."""
-    specification = ResidentialSceneGenerator().generate(
-        4, "dublin-mixed-lawn-drive-row"
-    )
+    specification = generate_residential_scene(4, "dublin-mixed-lawn-drive-row")
 
     assert specification.topology.drive_variant == "NONE"
     identifiers = {item.semantic_id for item in specification.objects}

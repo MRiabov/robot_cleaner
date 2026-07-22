@@ -29,9 +29,6 @@ from robot_cleaner.simulation.bindings.truth_binding import (
     residential_training_truth_record,
 )
 from robot_cleaner.simulation.environment.factory import EnvironmentFactoryRequest
-from robot_cleaner.simulation.environment.residential.generation.site import (
-    ResidentialSceneGenerator,
-)
 from robot_cleaner.simulation.environment.residential.source import (
     load_residential_registration_manifest,
 )
@@ -39,10 +36,11 @@ from robot_cleaner.simulation.evaluation.artifact_contracts import UsdStageSidec
 from robot_cleaner.simulation.openusd.residential_source import (
     write_development_residential_source,
 )
+from tests.residential_scene_support import generate_residential_scene
 
 
 def _source(tmp_path: Path) -> tuple[Path, PolicyObservation, str]:
-    scene = ResidentialSceneGenerator().generate(2, "dublin-raised-basement-terrace")
+    scene = generate_residential_scene(2, "dublin-raised-basement-terrace")
     registration_path = write_development_residential_source(
         scene,
         tmp_path,

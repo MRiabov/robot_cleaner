@@ -11,9 +11,6 @@ from PIL import Image
 
 from robot_cleaner.scene.model.materials import SurfaceMaterial
 from robot_cleaner.scene.model.residential.environment import ResidentialSceneSpec
-from robot_cleaner.simulation.environment.residential.generation.site import (
-    ResidentialSceneGenerator,
-)
 from robot_cleaner.simulation.genesis.environment.review import street_base
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
     O1_COLLISION_TERRAIN_SDF_RESOLUTION,
@@ -303,7 +300,7 @@ def test_o1_profile_terrain_without_the_compiled_field_fails_closed(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    specification = ResidentialSceneGenerator().generate(
+    specification = materialize_o1_runtime_specification(
         202,
         "dublin-raised-basement-terrace",
         frontage_grade_deg=30.0,
@@ -324,7 +321,7 @@ def test_o1_profile_terrain_without_the_compiled_field_fails_closed(
 
 
 def test_o1_compiled_height_field_has_distinct_ground_material_regions() -> None:
-    specification = ResidentialSceneGenerator().generate(
+    specification = materialize_o1_runtime_specification(
         4,
         "tralee-wide-gated-semi",
         frontage_grade_deg=0.0,
@@ -456,7 +453,7 @@ def test_o1_terrain_portfolio_materializes_each_case_once(
         seed: int, profile_id: str, frontage_grade_deg: float | None = None
     ) -> ResidentialSceneSpec:
         calls.append((seed, profile_id, frontage_grade_deg))
-        return ResidentialSceneGenerator().generate(
+        return materialize_o1_runtime_specification(
             seed, profile_id, frontage_grade_deg=frontage_grade_deg
         )
 

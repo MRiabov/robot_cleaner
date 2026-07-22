@@ -22,8 +22,8 @@ from robot_cleaner.scene.model.geometry import (
     world_bounds,
 )
 from robot_cleaner.scene.model.residential.environment import ResidentialSceneSpec
-from robot_cleaner.simulation.environment.residential.generation.site.generation import (
-    ResidentialSceneGenerator,
+from robot_cleaner.simulation.genesis.environment.review.street_base import (
+    materialize_o1_runtime_specification,
 )
 
 RENDERER_REVISION = "m8-bounds-diagram-debug-v1"
@@ -101,7 +101,7 @@ def render_m8_model_review(
 @lru_cache(maxsize=1)
 def _default_review_scene() -> ResidentialSceneSpec:
     """Reuse immutable debug input within one process without hiding file determinism."""
-    return ResidentialSceneGenerator().generate(101, "dublin-raised-basement-terrace")
+    return materialize_o1_runtime_specification(101, "dublin-raised-basement-terrace")
 
 
 def write_fixture_review_record(

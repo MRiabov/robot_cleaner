@@ -13,6 +13,9 @@ from robot_cleaner.simulation.evaluation.data_supply import (
     synthesis_spatial_truth_source_manifest,
     synthesis_terrain_truth_source_manifest,
 )
+from robot_cleaner.simulation.genesis.environment.review.street_base import (
+    materialize_o1_runtime_specification,
+)
 
 
 def main(arguments: list[str] | None = None) -> int:
@@ -26,6 +29,11 @@ def main(arguments: list[str] | None = None) -> int:
         plan,
         options.output_dir,
         count=options.count,
+        generate_scene=lambda seed, profile_id: materialize_o1_runtime_specification(
+            seed,
+            profile_id,
+            require_executable_front_route=True,
+        ),
     )
     if report.generated_count:
         catalog = DataSourceCatalog(

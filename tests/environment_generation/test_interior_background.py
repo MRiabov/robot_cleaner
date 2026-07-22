@@ -15,9 +15,6 @@ from robot_cleaner.simulation.environment.residential.generation.architecture.in
     interior_background_summary,
     validate_interior_background,
 )
-from robot_cleaner.simulation.environment.residential.generation.site import (
-    ResidentialSceneGenerator,
-)
 from robot_cleaner.simulation.environment.residential.generation.site.panes import (
     compile_o3_pane_surfaces,
 )
@@ -27,10 +24,11 @@ from robot_cleaner.simulation.environment.residential.generation.site.validation
 from robot_cleaner.simulation.openusd.building_structure import (
     export_o2_house_structural_stage,
 )
+from tests.residential_scene_support import generate_residential_scene
 
 
 def test_generated_house_has_full_depth_kinematic_rooms_for_head_camera() -> None:
-    scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
+    scene = generate_residential_scene(202, "dublin-raised-basement-terrace")
     background = _background(scene.objects)
 
     assert {item.kind for item in background} == {
@@ -70,7 +68,7 @@ def test_generated_house_has_full_depth_kinematic_rooms_for_head_camera() -> Non
 
 
 def test_single_storey_room_background_has_no_phantom_upper_floor() -> None:
-    scene = ResidentialSceneGenerator().generate(205, "tralee-reference-10")
+    scene = generate_residential_scene(205, "tralee-reference-10")
     background = _background(scene.objects)
 
     assert {
@@ -80,7 +78,7 @@ def test_single_storey_room_background_has_no_phantom_upper_floor() -> None:
 
 
 def test_wide_profile_interior_plant_clears_the_side_window_sill() -> None:
-    scene = ResidentialSceneGenerator().generate(3012, "tralee-wide-gated-semi")
+    scene = generate_residential_scene(3012, "tralee-wide-gated-semi")
     objects = {item.semantic_id: item for item in scene.objects}
     foliage = objects["house.interior.storey.0.room.front.plant.foliage"]
     sill = objects["house.window.side.east.front.sill"]
@@ -92,10 +90,9 @@ def test_wide_profile_interior_plant_clears_the_side_window_sill() -> None:
 
 
 def test_background_is_deterministic_but_seeded_curtain_selection_changes() -> None:
-    generator = ResidentialSceneGenerator()
-    first = generator.generate(202, "dublin-raised-basement-terrace")
-    repeated = generator.generate(202, "dublin-raised-basement-terrace")
-    changed = generator.generate(203, "dublin-raised-basement-terrace")
+    first = generate_residential_scene(202, "dublin-raised-basement-terrace")
+    repeated = generate_residential_scene(202, "dublin-raised-basement-terrace")
+    changed = generate_residential_scene(203, "dublin-raised-basement-terrace")
 
     assert _background(first.objects) == _background(repeated.objects)
     assert {
@@ -119,7 +116,7 @@ def test_background_is_deterministic_but_seeded_curtain_selection_changes() -> N
 
 
 def test_background_does_not_change_panes_cleanability_or_task_denominator() -> None:
-    scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
+    scene = generate_residential_scene(202, "dublin-raised-basement-terrace")
     exterior_objects = tuple(
         item for item in scene.objects if INTERIOR_BACKGROUND_TAG not in item.tags
     )
@@ -141,7 +138,7 @@ def test_background_does_not_change_panes_cleanability_or_task_denominator() -> 
     ),
 )
 def test_invalid_background_fails_before_genesis(mutation: str, reason: str) -> None:
-    scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
+    scene = generate_residential_scene(202, "dublin-raised-basement-terrace")
     target = next(
         item
         for item in scene.objects
@@ -183,7 +180,7 @@ def test_invalid_background_fails_before_genesis(mutation: str, reason: str) -> 
 
 
 def test_openusd_stage_preserves_visual_only_room_roles(tmp_path: Path) -> None:
-    scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
+    scene = generate_residential_scene(202, "dublin-raised-basement-terrace")
     sidecar = export_o2_house_structural_stage(scene, tmp_path)
     background_entries = tuple(
         entry

@@ -45,7 +45,7 @@ from robot_cleaner.simulation.environment.residential.generation.site.spawn_pose
     wheel_support_points,
 )
 
-SPAWN_SAMPLER_REVISION = "m8-o5-frontage-spawn-v3"
+SPAWN_SAMPLER_REVISION = "m8-o5-frontage-spawn-v4"
 # Keep the random stream stable across sampler acceptance bug fixes. The
 # sampler revision records changed qualification semantics independently.
 _SPAWN_SEED_DERIVATION_REVISION = "m8-o5-frontage-spawn-v1"
@@ -55,7 +55,10 @@ RESET_ENVELOPE_RADIUS_M = max(CHASSIS_WIDTH_M, CHASSIS_LENGTH_M) / 2.0
 SWEPT_BOUNDARY_CLEARANCE_M = RESET_ENVELOPE_RADIUS_M + BOUNDARY_MARGIN_M
 
 _MAXIMUM_SPAWN_HEIGHT_VARIATION_M = 0.17
-_MAXIMUM_WHEEL_SUPPORT_GAP_M = 0.01
+# The former 10 mm allowance admitted seed 403 with two 7.5 mm analytic gaps;
+# the rigid robot then settled on only three wheels. One half-heightfield step
+# keeps quantization tolerance without accepting that visibly unsupported pose.
+_MAXIMUM_WHEEL_SUPPORT_GAP_M = 0.0025
 # The mobility stability contract accepts natural chassis attitude through
 # 0.12 rad on either slope axis.  Spawn preflight must use that same symmetric
 # bound: a separate near-level pitch preference would reject physically valid
@@ -64,10 +67,11 @@ _MAXIMUM_PREFLIGHT_ROLL_RAD = 0.12
 _MAXIMUM_PREFLIGHT_PITCH_RAD = 0.12
 _SPAWN_COLLIDER_CLEARANCE_M = 0.05
 _SPAWN_STREET_SETBACK_M = 1.0
-_SPAWN_SAMPLE_ATTEMPTS = 1024
+_SPAWN_SAMPLE_ATTEMPTS = 2048
 _SPAWN_LATERAL_HALF_SPAN_M = 1.75
 _SPAWN_EXPANDED_LATERAL_HALF_SPAN_M = 7.0
 _SPAWN_EXPANSION_ATTEMPT = 256
+_SPAWN_MATERIAL_REGION_FALLBACK_ATTEMPT = 1024
 _MAXIMUM_SPAWN_YAW_JITTER_RAD = 90.0 * pi / 180.0
 
 
@@ -96,7 +100,6 @@ def sample_frontage_spawn(
     scene_seed: int,
     route_for_spawn: Callable[[Point2D], ResidentialAccessRoute],
     require_executable_front_route: bool,
-    require_heightfield_support: bool,
 ) -> FrontageSpawnSelection:
     """Sample one bounded support-qualified frontage pose reproducibly."""
     sampling_seed = _sampling_seed(scene_seed)
@@ -139,7 +142,9 @@ def sample_frontage_spawn(
             no_go_regions,
             terrain_height_at,
             object_bounds,
-            allow_generated_ground_support=not require_heightfield_support,
+            allow_terrain_material_region=(
+                attempt >= _SPAWN_MATERIAL_REGION_FALLBACK_ATTEMPT
+            ),
         )
         if qualified is None:
             continue
@@ -221,7 +226,7 @@ def _qualified_frontage_spawn(
     terrain_height_at: object,
     object_bounds: tuple[tuple[SceneObject, Bounds3D], ...],
     *,
-    allow_generated_ground_support: bool,
+    allow_terrain_material_region: bool,
 ) -> (
     tuple[
         RobotInitialState,
@@ -249,14 +254,13 @@ def _qualified_frontage_spawn(
         spawn,
         yaw_rad,
         object_bounds,
+        allow_terrain_material_region=allow_terrain_material_region,
     ):
         return None
     sampled_heights_m = _wheel_support_heights(
         spawn,
         terrain_height_at,
-        object_bounds,
         yaw_rad=yaw_rad,
-        include_generated_ground=allow_generated_ground_support,
     )
     if max(sampled_heights_m) - min(sampled_heights_m) > (
         _MAXIMUM_SPAWN_HEIGHT_VARIATION_M
@@ -319,51 +323,21 @@ def _robot_initial_state(
 def _wheel_support_heights(
     spawn: Point2D,
     terrain_height_at: object,
-    object_bounds: tuple[tuple[SceneObject, Bounds3D], ...],
     *,
     yaw_rad: float,
-    include_generated_ground: bool,
 ) -> tuple[float, ...]:
     return tuple(
-        _ground_support_height_at(
-            point,
-            terrain_height_at,
-            object_bounds,
-            include_generated_ground=include_generated_ground,
-        )
+        float(terrain_height_at(point.x_m, point.y_m))  # type: ignore[operator]
         for point in wheel_support_points(spawn, yaw_rad)
     )
-
-
-def _ground_support_height_at(
-    point: Point2D,
-    terrain_height_at: object,
-    object_bounds: tuple[tuple[SceneObject, Bounds3D], ...],
-    *,
-    include_generated_ground: bool,
-) -> float:
-    heights_m = [
-        float(terrain_height_at(point.x_m, point.y_m))  # type: ignore[operator]
-    ]
-    if include_generated_ground:
-        heights_m.extend(
-            bounds.maximum.z_m
-            for item, bounds in object_bounds
-            if _is_ground_support(item)
-            and bounds.minimum.x_m <= point.x_m <= bounds.maximum.x_m
-            and bounds.minimum.y_m <= point.y_m <= bounds.maximum.y_m
-        )
-    return max(heights_m)
-
-
-def _is_ground_support(item: SceneObject) -> bool:
-    return "traversable" in item.tags or "front-lawn" in item.tags
 
 
 def _spawn_static_overlap_ids(
     spawn: Point2D,
     yaw_rad: float,
     object_bounds: tuple[tuple[SceneObject, Bounds3D], ...],
+    *,
+    allow_terrain_material_region: bool,
 ) -> tuple[str, ...]:
     footprint = chassis_footprint(spawn, yaw_rad)
     minimum_x_m = min(point.x_m for point in footprint) - _SPAWN_COLLIDER_CLEARANCE_M
@@ -374,10 +348,18 @@ def _spawn_static_overlap_ids(
         item.semantic_id
         for item, bounds in object_bounds
         if item.interaction_role is InteractionRole.STATIC_COLLIDABLE
-        # At-grade hardscape and lawn semantics are materialized by the sole
-        # native terrain. Their neutral boxes describe material/ownership; they
-        # are never a second collider obstructing the same spawn footprint.
-        and not _is_ground_support(item)
+        # Lawn boxes only describe terrain material. Traversable hardscape is
+        # preferred as an excluded spawn footprint. Fully paved frontages may
+        # use the later fallback only where the object is explicitly a material
+        # region on the same terrain rather than a second support collider.
+        and "front-lawn" not in item.tags
+        and not (
+            allow_terrain_material_region
+            and (
+                item.semantic_id == "terrain.driveway"
+                or "terrain-bound-material-region" in item.tags
+            )
+        )
         and bounds.maximum.x_m > minimum_x_m
         and bounds.minimum.x_m < maximum_x_m
         and bounds.maximum.y_m > minimum_y_m

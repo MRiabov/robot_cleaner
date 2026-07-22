@@ -9,9 +9,7 @@ from robot_cleaner.evaluation.evidence.truth import (
     PolicyObservationRecord,
     TrainingTruthRecord,
 )
-from robot_cleaner.simulation.environment.residential.generation.site import (
-    ResidentialSceneGenerator,
-)
+from tests.residential_scene_support import generate_residential_scene
 
 
 def _key(sequence_id: int = 2) -> ObservationJoinKey:
@@ -60,7 +58,7 @@ def test_training_join_requires_scene_frame_time_and_sequence_identity() -> None
 
 
 def test_training_truth_retains_soiling_labels_outside_policy_serialization() -> None:
-    scene = ResidentialSceneGenerator().generate(101, "tralee-multi-glazed-bungalow")
+    scene = generate_residential_scene(101, "tralee-multi-glazed-bungalow")
     policy = PolicyObservationRecord(
         join_key=_key(),
         policy_payload_reference="fixture://observation/2",

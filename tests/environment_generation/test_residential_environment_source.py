@@ -16,9 +16,6 @@ from robot_cleaner.simulation.environment.factory import (
     EnvironmentFactoryRequest,
     RegisteredEnvironmentFactory,
 )
-from robot_cleaner.simulation.environment.residential.generation.site import (
-    ResidentialSceneGenerator,
-)
 from robot_cleaner.simulation.environment.residential.source import (
     ResidentialEnvironmentSourceRejected,
     build_residential_registration_manifest,
@@ -27,6 +24,7 @@ from robot_cleaner.simulation.environment.residential.source import (
 from robot_cleaner.simulation.openusd.residential_source import (
     write_development_residential_source,
 )
+from tests.residential_scene_support import generate_residential_scene
 
 _PROFILE_ID = "dublin-raised-basement-terrace"
 
@@ -38,7 +36,7 @@ class BuilderMustNotRun:
 
 
 def _write_source(tmp_path: Path) -> tuple[Path, ResidentialSceneSpec]:
-    scene = ResidentialSceneGenerator().generate(2, _PROFILE_ID)
+    scene = generate_residential_scene(2, _PROFILE_ID)
     registration = write_development_residential_source(
         scene,
         tmp_path,
@@ -159,4 +157,4 @@ def test_preparation_uses_exact_o1_runtime_specification() -> None:
     )
 
     assert "materialize_o1_runtime_specification(" in source
-    assert "ResidentialSceneGenerator().generate(" not in source
+    assert "generate_residential_scene(" not in source

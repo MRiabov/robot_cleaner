@@ -93,7 +93,6 @@ def compile_scene_access(
     house_translation: Point2D,
     terrain_height_at: object,
     require_executable_front_route: bool = False,
-    require_heightfield_support: bool = False,
 ) -> tuple[Point2D, tuple[WindowApproachPose, ...], ResidentialAccessPlan]:
     """Build scene poses and their robot-bound access plan as one contract."""
     object_bounds = tuple((item, item.geometry.world_bounds) for item in objects)
@@ -186,7 +185,6 @@ def compile_scene_access(
         terrain_height_at=terrain_height_at,
         object_bounds=object_bounds,
         require_executable_front_route=require_executable_front_route,
-        require_heightfield_support=require_heightfield_support,
     )
     resolved_safe_pose = next(
         route.points[-1]
@@ -207,7 +205,6 @@ def compile_residential_access_plan(
     terrain_height_at: object,
     object_bounds: tuple[tuple[SceneObject, Bounds3D], ...] | None = None,
     require_executable_front_route: bool = False,
-    require_heightfield_support: bool = False,
 ) -> ResidentialAccessPlan:
     by_id = {item.semantic_id: item for item in objects}
     path = _box(by_id, "terrain.entrance-path")
@@ -248,7 +245,6 @@ def compile_residential_access_plan(
             obstacle_regions,
         ),
         require_executable_front_route=require_executable_front_route,
-        require_heightfield_support=require_heightfield_support,
     )
     spawn_xy = selection.position
     state = selection.initial_state

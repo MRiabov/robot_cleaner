@@ -47,9 +47,9 @@ def test_o5_default_spawn_repeats_with_rigid_support_and_no_unintended_contact(
     assert manifest.physics_revision == "m8-o5-residential-rigid-v1"
     assert manifest.solver_substeps == 3
     assert manifest.spawn_scene_seed == 0
-    assert manifest.spawn_sampler_revision == "m8-o5-frontage-spawn-v1"
+    assert manifest.spawn_sampler_revision == "m8-o5-frontage-spawn-v4"
     assert manifest.spawn_sampling_seed == 4133136969219323816
-    assert max(manifest.initial_wheel_support_gaps_m) <= 0.01
+    assert max(manifest.initial_wheel_support_gaps_m) <= 0.0025
     for observation in manifest.observations:
         assert observation.minimum_final_wheels_supported == 4
         assert sum(observation.wheels_observed_in_final_contact) >= 3

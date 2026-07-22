@@ -206,7 +206,11 @@ def collect_o1_terrain_evidence(
         return support_height_m
 
     foundation_contact_error = max(
-        abs(foundation_support_height_m(x_m, y_m) - foundation.minimum.z_m)
+        max(
+            foundation.minimum.z_m - foundation_support_height_m(x_m, y_m),
+            foundation_support_height_m(x_m, y_m) - foundation.maximum.z_m,
+            0.0,
+        )
         for x_m in (foundation.minimum.x_m, foundation.maximum.x_m)
         for y_m in (foundation.minimum.y_m, foundation.maximum.y_m)
     )

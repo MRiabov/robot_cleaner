@@ -37,9 +37,6 @@ from robot_cleaner.simulation.genesis.environment.review.final_scene import (
     M8_FINAL_RENDER_REVISION,
     render_m8_final_scene,
 )
-from robot_cleaner.simulation.genesis.environment.review.street_base import (
-    materialize_o1_runtime_specification,
-)
 from robot_cleaner.simulation.genesis.environment.terrain.residential import (
     O1_TERRAIN_ADAPTER_REVISION,
 )
@@ -81,28 +78,17 @@ def execute_m8_genesis_scene(
 ) -> M8SceneExecutionResult:
     """Materialize, render, rigid-reset, and step one immutable scene."""
     source_digest = scene_manifest_digest(source_scene)
-    del task_oracle_digest
-    materialized = materialize_o1_runtime_specification(
-        source_scene.seed,
-        source_scene.profile_id,
-        source_scene.terrain_profile.frontage_grade_deg,
-    )
-    if (
-        materialized.seed != source_scene.seed
-        or materialized.profile_id != source_scene.profile_id
-        or materialized.task_truth != source_scene.task_truth
-        or tuple(item.semantic_id for item in materialized.objects)
-        != tuple(item.semantic_id for item in source_scene.objects)
-    ):
-        raise M8StageFailure(
-            M8ExecutionStage.IDENTITY,
-            "M8_MATERIALIZED_SOURCE_TASK_IDENTITY_MISMATCH",
-        )
+    materialized = source_scene
     materialized_digest = scene_manifest_digest(materialized)
     materialized_audit = audit_task_oracle(unit_id, materialized)
     if materialized_audit.failures:
         raise M8StageFailure(
             M8ExecutionStage.TASK_ORACLE, ",".join(materialized_audit.failures)
+        )
+    if materialized_audit.task_oracle_digest != task_oracle_digest:
+        raise M8StageFailure(
+            M8ExecutionStage.IDENTITY,
+            "M8_SOURCE_TASK_ORACLE_DIGEST_MISMATCH",
         )
     visual_dir = output_dir / "visual"
     render_started = perf_counter()

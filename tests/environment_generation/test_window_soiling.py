@@ -14,18 +14,16 @@ from robot_cleaner.scene.model.residential.openings import (
     PaneSoilingRegion,
     ResidentialPaneSoiling,
 )
-from robot_cleaner.simulation.environment.residential.generation.site import (
-    ResidentialSceneGenerator,
-)
 from robot_cleaner.simulation.environment.residential.generation.site.soiling import (
     removed_soiling_instance_ids,
     removed_soiling_visual_ids,
     soiling_instance_ids,
 )
+from tests.residential_scene_support import generate_residential_scene
 
 
 def test_scene_contains_clean_windows_and_four_distinct_dirty_window_strata() -> None:
-    scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
+    scene = generate_residential_scene(202, "dublin-raised-basement-terrace")
 
     dirty_windows = {item.window_id for item in scene.pane_soiling}
     all_windows = {item.window_id for item in scene.pane_surfaces}
@@ -62,10 +60,9 @@ def test_scene_contains_clean_windows_and_four_distinct_dirty_window_strata() ->
 
 
 def test_soiling_truth_is_seeded_bounded_and_labels_extra_treatment() -> None:
-    generator = ResidentialSceneGenerator()
-    first = generator.generate(101, "tralee-multi-glazed-bungalow")
-    repeated = generator.generate(101, "tralee-multi-glazed-bungalow")
-    changed = generator.generate(102, "tralee-multi-glazed-bungalow")
+    first = generate_residential_scene(101, "tralee-multi-glazed-bungalow")
+    repeated = generate_residential_scene(101, "tralee-multi-glazed-bungalow")
+    changed = generate_residential_scene(102, "tralee-multi-glazed-bungalow")
 
     assert first.pane_soiling == repeated.pane_soiling
     assert first.pane_soiling != changed.pane_soiling
@@ -93,7 +90,7 @@ def test_soiling_truth_is_seeded_bounded_and_labels_extra_treatment() -> None:
 
 
 def test_soiling_visuals_are_non_colliding_pane_children_outside_the_glass() -> None:
-    scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
+    scene = generate_residential_scene(202, "dublin-raised-basement-terrace")
     by_id = {item.semantic_id: item for item in scene.objects}
 
     for assignment in scene.pane_soiling:
@@ -138,7 +135,7 @@ def test_soiling_visuals_are_non_colliding_pane_children_outside_the_glass() -> 
 
 
 def test_film_soiling_is_removed_progressively_by_completed_vertical_passes() -> None:
-    scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
+    scene = generate_residential_scene(202, "dublin-raised-basement-terrace")
     assignment = next(
         item
         for item in scene.pane_soiling

@@ -24,7 +24,6 @@ from robot_cleaner.simulation.environment.residential.generation.site import (
     ExtensionDoorSpec,
     ExtensionWallSpec,
     ExtensionWindowSpec,
-    ResidentialSceneGenerator,
 )
 from robot_cleaner.simulation.environment.residential.generation.site.extensions import (
     _rear_extension_wall_height_m,
@@ -34,14 +33,13 @@ from robot_cleaner.simulation.openusd.building_structure import (
     export_o2_house_structural_stage,
 )
 from robot_cleaner.simulation.openusd.stage import validate_fixture_stage
+from tests.residential_scene_support import generate_residential_scene
 
 
 def test_o2_structural_stage_contains_actual_grounded_house_shell(
     tmp_path: Path,
 ) -> None:
-    specification = ResidentialSceneGenerator().generate(
-        202, "dublin-raised-basement-terrace"
-    )
+    specification = generate_residential_scene(202, "dublin-raised-basement-terrace")
     sidecar = export_o2_house_structural_stage(specification, tmp_path)
 
     validate_fixture_stage(tmp_path / "o2-house-structural.usda", sidecar)
@@ -206,7 +204,7 @@ def test_o2_structural_stage_rejects_incoherent_relationships_before_genesis(
     offset_m: float,
     reason: str,
 ) -> None:
-    specification = ResidentialSceneGenerator().generate(201, "dublin-reference-01")
+    specification = generate_residential_scene(201, "dublin-reference-01")
     moved_objects = tuple(
         item.model_copy(
             update={
@@ -238,9 +236,7 @@ def test_o2_fixed_settlement_forms_change_compiled_structural_geometry(
     stages: list[dict[str, str]] = []
     for index, profile_id in enumerate(profiles):
         stage = export_o2_house_structural_stage(
-            ResidentialSceneGenerator().generate(
-                202 + index, profile_id, frontage_grade_deg=0.0
-            ),
+            generate_residential_scene(202 + index, profile_id, frontage_grade_deg=0.0),
             tmp_path / profile_id,
         )
         stages.append(
@@ -252,13 +248,14 @@ def test_o2_fixed_settlement_forms_change_compiled_structural_geometry(
 
 
 def test_o2_lot_and_placement_axes_change_only_intended_physical_geometry() -> None:
-    generator = ResidentialSceneGenerator()
-    baseline = generator.generate(201, "dublin-reference-01", frontage_grade_deg=0.0)
+    baseline = generate_residential_scene(
+        201, "dublin-reference-01", frontage_grade_deg=0.0
+    )
     assert baseline.topology is not None
     topology = baseline.topology
     baseline_objects = {item.semantic_id: item for item in baseline.objects}
 
-    width_scene = generator.generate(
+    width_scene = generate_residential_scene(
         201,
         "dublin-reference-01",
         frontage_grade_deg=0.0,
@@ -277,7 +274,7 @@ def test_o2_lot_and_placement_axes_change_only_intended_physical_geometry() -> N
         width_objects["house.main"].geometry == baseline_objects["house.main"].geometry
     )
 
-    depth_scene = generator.generate(
+    depth_scene = generate_residential_scene(
         201,
         "dublin-reference-01",
         frontage_grade_deg=0.0,
@@ -294,7 +291,7 @@ def test_o2_lot_and_placement_axes_change_only_intended_physical_geometry() -> N
         depth_objects["house.main"].geometry == baseline_objects["house.main"].geometry
     )
 
-    setback_scene = generator.generate(
+    setback_scene = generate_residential_scene(
         201,
         "dublin-reference-01",
         frontage_grade_deg=0.0,
@@ -318,7 +315,7 @@ def test_o2_lot_and_placement_axes_change_only_intended_physical_geometry() -> N
         == baseline_objects["house.main"].geometry.size_y_m
     )
 
-    placement_scene = generator.generate(
+    placement_scene = generate_residential_scene(
         201,
         "dublin-reference-01",
         frontage_grade_deg=0.0,
@@ -340,10 +337,11 @@ def test_o2_lot_and_placement_axes_change_only_intended_physical_geometry() -> N
 
 
 def test_o2_corner_axis_changes_the_physical_lot_return_not_the_house() -> None:
-    generator = ResidentialSceneGenerator()
-    baseline = generator.generate(201, "dublin-reference-01", frontage_grade_deg=0.0)
+    baseline = generate_residential_scene(
+        201, "dublin-reference-01", frontage_grade_deg=0.0
+    )
     assert baseline.topology is not None
-    toggled = generator.generate(
+    toggled = generate_residential_scene(
         201,
         "dublin-reference-01",
         frontage_grade_deg=0.0,
@@ -386,7 +384,7 @@ def test_o2_terrace_and_semi_detached_forms_compile_physical_party_walls(
 ) -> None:
     attached_profiles = ("dublin-reference-01", "dublin-reference-04")
     for seed, profile_id in enumerate(attached_profiles, start=301):
-        specification = ResidentialSceneGenerator().generate(
+        specification = generate_residential_scene(
             seed, profile_id, frontage_grade_deg=0.0
         )
         objects = {item.semantic_id: item for item in specification.objects}
@@ -422,17 +420,17 @@ def test_o2_terrace_and_semi_detached_forms_compile_physical_party_walls(
             and semantic_id != "house.adjoining.west.outer-wall"
         )
 
-    detached = ResidentialSceneGenerator().generate(303, "tralee-reference-01")
+    detached = generate_residential_scene(303, "tralee-reference-01")
     detached_ids = {item.semantic_id for item in detached.objects}
     assert "house.wall.west" in detached_ids
     assert "house.party-wall.west" not in detached_ids
 
 
 def test_o2_rear_extensions_have_profile_driven_windows_and_garden_access() -> None:
-    ordinary = ResidentialSceneGenerator().generate(
+    ordinary = generate_residential_scene(
         201, "dublin-reference-01", frontage_grade_deg=0.0
     )
-    glazed = ResidentialSceneGenerator().generate(
+    glazed = generate_residential_scene(
         205, "tralee-reference-10", frontage_grade_deg=0.0
     )
 
@@ -480,7 +478,7 @@ def test_o2_neighbour_context_roofs_have_closed_gable_ends() -> None:
 
 
 def test_o2_structure_and_openings_share_the_finished_floor_datum() -> None:
-    specification = ResidentialSceneGenerator().generate(
+    specification = generate_residential_scene(
         301, "dublin-reference-01", frontage_grade_deg=0.0
     )
     objects = {item.semantic_id: item for item in specification.objects}
@@ -505,7 +503,7 @@ def test_o2_structure_and_openings_share_the_finished_floor_datum() -> None:
 
 def test_o2_house_support_binds_frontage_grade_and_garden_ownership() -> None:
     """The compiled terrain datum follows real support, not a nominal height."""
-    specification = ResidentialSceneGenerator().generate(
+    specification = generate_residential_scene(
         201, "dublin-reference-01", frontage_grade_deg=12.0
     )
     objects = {item.semantic_id: item for item in specification.objects}
@@ -542,7 +540,7 @@ def test_o2_fixed_form_controls_include_gable_hip_flat_and_bungalow_geometry(
     }
     for index, (profile_id, expected_ids) in enumerate(expected_roof_ids.items()):
         stage = export_o2_house_structural_stage(
-            ResidentialSceneGenerator().generate(201 + index, profile_id),
+            generate_residential_scene(201 + index, profile_id),
             tmp_path / profile_id,
         )
         semantic_ids = {entry.semantic_id for entry in stage.entries}
@@ -573,9 +571,9 @@ def test_o2_chimney_penetrates_its_roof_for_each_fixed_structural_form() -> None
     ):
         objects = {
             item.semantic_id: item
-            for item in ResidentialSceneGenerator()
-            .generate(seed, profile_id, frontage_grade_deg=0.0)
-            .objects
+            for item in generate_residential_scene(
+                seed, profile_id, frontage_grade_deg=0.0
+            ).objects
         }
         chimney_bounds = objects["house.chimney.main"].geometry.world_bounds
         roof_bounds = objects["house.roof.west"].geometry.world_bounds
@@ -586,9 +584,9 @@ def test_o2_hip_roof_chimney_remains_visible_above_its_local_roof_plane() -> Non
     """The villa's hip chimney must not be hidden inside its roof envelope."""
     objects = {
         item.semantic_id: item
-        for item in ResidentialSceneGenerator()
-        .generate(203, "dublin-reference-12", frontage_grade_deg=0.0)
-        .objects
+        for item in generate_residential_scene(
+            203, "dublin-reference-12", frontage_grade_deg=0.0
+        ).objects
     }
     chimney_bounds = objects["house.chimney.main"].geometry.world_bounds
     roof_bounds = objects["house.roof.west"].geometry.world_bounds
@@ -599,9 +597,9 @@ def test_o2_full_width_extension_recipe_compiles_a_real_rear_extension() -> None
     """A reference condition must not leave an opaque front-facade proxy."""
     objects = {
         item.semantic_id: item
-        for item in ResidentialSceneGenerator()
-        .generate(204, "tralee-reference-01", frontage_grade_deg=0.0)
-        .objects
+        for item in generate_residential_scene(
+            204, "tralee-reference-01", frontage_grade_deg=0.0
+        ).objects
     }
     assert "reference.extension.full-width" not in objects
     assert not any(
@@ -624,9 +622,7 @@ def test_o2_extension_roof_edge_clears_overlapping_upper_rear_sills(
     seed: int, profile_id: str
 ) -> None:
     """The complete roof edge must leave visible masonry below upper windows."""
-    specification = ResidentialSceneGenerator().generate(
-        seed, profile_id, frontage_grade_deg=0.0
-    )
+    specification = generate_residential_scene(seed, profile_id, frontage_grade_deg=0.0)
     objects = {item.semantic_id: item for item in specification.objects}
     extension = objects["rear.extension"].geometry.world_bounds
     overlapping_upper_sills = [
@@ -651,7 +647,7 @@ def test_o2_extension_roof_edge_clears_overlapping_upper_rear_sills(
 
 
 def test_o2_bungalow_extension_keeps_default_wall_height_without_upper_sills() -> None:
-    specification = ResidentialSceneGenerator().generate(
+    specification = generate_residential_scene(
         205, "tralee-reference-10", frontage_grade_deg=0.0
     )
     objects = {item.semantic_id: item for item in specification.objects}
@@ -668,7 +664,7 @@ def test_o2_bungalow_extension_keeps_default_wall_height_without_upper_sills() -
 
 
 def test_o2_extension_height_fails_closed_when_upper_sill_is_too_low() -> None:
-    specification = ResidentialSceneGenerator().generate(
+    specification = generate_residential_scene(
         201, "dublin-reference-01", frontage_grade_deg=0.0
     )
     objects = {item.semantic_id: item for item in specification.objects}
@@ -702,9 +698,9 @@ def test_o2_extension_window_is_a_shallow_framed_wall_local_assembly() -> None:
     """Extension glass must not become an unframed wall-depth pane slab."""
     objects = {
         item.semantic_id: item
-        for item in ResidentialSceneGenerator()
-        .generate(201, "dublin-reference-01", frontage_grade_deg=0.0)
-        .objects
+        for item in generate_residential_scene(
+            201, "dublin-reference-01", frontage_grade_deg=0.0
+        ).objects
     }
     root = "rear.extension.wall.front-right.window.1"
     pane = objects[f"{root}.pane.0.0"]
@@ -764,9 +760,9 @@ def test_o2_villa_keeps_its_conventional_hip_roof_facade_clear() -> None:
     """The fixed villa is the ordinary six-window form, not an O4 showcase."""
     identifiers = {
         item.semantic_id
-        for item in ResidentialSceneGenerator()
-        .generate(203, "dublin-reference-12", frontage_grade_deg=0.0)
-        .objects
+        for item in generate_residential_scene(
+            203, "dublin-reference-12", frontage_grade_deg=0.0
+        ).objects
     }
     assert "house.dormer.pane" not in identifiers
     assert not any(
@@ -777,9 +773,7 @@ def test_o2_villa_keeps_its_conventional_hip_roof_facade_clear() -> None:
 def test_o2_structural_relationships_keep_apertures_roofs_extensions_and_drainage_coherent() -> (
     None
 ):
-    specification = ResidentialSceneGenerator().generate(
-        202, "dublin-raised-basement-terrace"
-    )
+    specification = generate_residential_scene(202, "dublin-raised-basement-terrace")
     objects = {item.semantic_id: item for item in specification.objects}
     front_facade = [
         item
@@ -852,7 +846,7 @@ def test_o2_structural_relationships_keep_apertures_roofs_extensions_and_drainag
 
 
 def test_o2_gable_end_is_a_closed_vertical_triangle_mesh() -> None:
-    specification = ResidentialSceneGenerator().generate(201, "dublin-reference-01")
+    specification = generate_residential_scene(201, "dublin-reference-01")
     gable = next(
         item
         for item in specification.objects
@@ -873,15 +867,15 @@ def test_o2_gable_end_is_a_closed_vertical_triangle_mesh() -> None:
 def test_o2_complex_glazing_is_reserved_for_named_house_variants() -> None:
     ordinary_ids = {
         item.semantic_id
-        for item in ResidentialSceneGenerator()
-        .generate(201, "dublin-reference-01", frontage_grade_deg=0.0)
-        .objects
+        for item in generate_residential_scene(
+            201, "dublin-reference-01", frontage_grade_deg=0.0
+        ).objects
     }
     complex_ids = {
         item.semantic_id
-        for item in ResidentialSceneGenerator()
-        .generate(101, "dublin-raised-basement-terrace", frontage_grade_deg=0.0)
-        .objects
+        for item in generate_residential_scene(
+            101, "dublin-raised-basement-terrace", frontage_grade_deg=0.0
+        ).objects
     }
     assert "house.dormer.pane" not in ordinary_ids
     assert "house.window.gable.front.pane.triangle" in complex_ids
@@ -892,11 +886,9 @@ def test_o2_complex_glazing_is_reserved_for_named_house_variants() -> None:
 
 def test_o2_rejects_overlapping_distinct_window_assembly_envelopes() -> None:
     """An added window may not occupy an existing frame's exterior volume."""
-    objects = (
-        ResidentialSceneGenerator()
-        .generate(201, "dublin-reference-01", frontage_grade_deg=0.0)
-        .objects
-    )
+    objects = generate_residential_scene(
+        201, "dublin-reference-01", frontage_grade_deg=0.0
+    ).objects
     source = next(
         item
         for item in objects
@@ -918,11 +910,9 @@ def test_o2_rejects_overlapping_distinct_window_assembly_envelopes() -> None:
 
 def test_o2_allows_distinct_non_overlapping_window_assembly_envelopes() -> None:
     """The validator preserves legitimate separated facade windows."""
-    objects = (
-        ResidentialSceneGenerator()
-        .generate(201, "dublin-reference-01", frontage_grade_deg=0.0)
-        .objects
-    )
+    objects = generate_residential_scene(
+        201, "dublin-reference-01", frontage_grade_deg=0.0
+    ).objects
     left = next(
         item
         for item in objects
@@ -941,9 +931,9 @@ def test_o2_ordinary_front_elevation_stacks_upper_windows_over_lower_bays() -> N
     """Ordinary two-storey houses use shared vertical window bay lines."""
     objects = {
         item.semantic_id: item
-        for item in ResidentialSceneGenerator()
-        .generate(204, "tralee-reference-01", frontage_grade_deg=0.0)
-        .objects
+        for item in generate_residential_scene(
+            204, "tralee-reference-01", frontage_grade_deg=0.0
+        ).objects
     }
     for lower_id, upper_id in (
         ("house.window.front.left.pane", "house.window.front.upper.left.pane"),
@@ -1028,11 +1018,9 @@ def test_o2_house_level_stack_rejects_invalid_elevations_and_references(
 
 def test_o2_offset_entry_pattern_keeps_porch_clear_of_window_assemblies() -> None:
     """The most compact mirrored pattern still reserves a physical porch bay."""
-    objects = (
-        ResidentialSceneGenerator()
-        .generate(2, "tralee-wide-gated-semi", frontage_grade_deg=0.0)
-        .objects
-    )
+    objects = generate_residential_scene(
+        2, "tralee-wide-gated-semi", frontage_grade_deg=0.0
+    ).objects
     canopy = next(item for item in objects if item.semantic_id == "house.porch.canopy")
     front_windows = tuple(
         item for item in objects if item.semantic_id.startswith("house.window.front.")

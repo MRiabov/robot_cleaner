@@ -7,7 +7,6 @@ from robot_cleaner.contracts.jobs.navigation import Point2D
 from robot_cleaner.scene.model.residential.environment import (
     BoxGeometry,
     EnvironmentDifficulty,
-    HeightFieldTerrain,
     ResidentialTerrainProfile,
     SceneObject,
     SceneObjectKind,
@@ -22,35 +21,6 @@ from robot_cleaner.simulation.environment.residential.generation.site.access imp
     _moderate_grade_access_geometry,
     _steep_grade_access_geometry,
 )
-from robot_cleaner.simulation.environment.residential.generation.site.terrain_kernel import (
-    TERRAIN_HORIZONTAL_SCALE_M,
-    TERRAIN_ORIGIN_M,
-    TERRAIN_VERTICAL_SCALE_M,
-    terrain_height_samples,
-)
-
-
-def _generate_terrain(
-    seed: int,
-    difficulty: EnvironmentDifficulty,
-    house_translation: Point2D,
-    terrain_case: str,
-) -> HeightFieldTerrain:
-    """Generate a reproducible height field with flat hardscape and soft ground.
-
-    The terrain—not a display box—is the supporting collision surface.  The
-    street, footpath, driveway, entry path and building foundation are held at
-    grade; grass and unpaved ground receive bounded low-frequency variation.
-    """
-    samples = terrain_height_samples(seed, difficulty, house_translation, terrain_case)
-    return HeightFieldTerrain(
-        semantic_id="terrain.site.heightfield",
-        origin_x_m=TERRAIN_ORIGIN_M,
-        origin_y_m=TERRAIN_ORIGIN_M,
-        horizontal_scale_m=TERRAIN_HORIZONTAL_SCALE_M,
-        vertical_scale_m=TERRAIN_VERTICAL_SCALE_M,
-        height_samples=samples,
-    )
 
 
 def _terrain_profile(

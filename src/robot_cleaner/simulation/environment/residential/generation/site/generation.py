@@ -109,7 +109,6 @@ from robot_cleaner.simulation.environment.residential.generation.site.soiling im
 from robot_cleaner.simulation.environment.residential.generation.site.terrain import (
     _apply_frontage_grade,
     _bind_frontage_datums,
-    _generate_terrain,
     _place_graded_frontage_on_terrain_grid,
     _terrain_profile,
 )
@@ -119,10 +118,9 @@ from robot_cleaner.simulation.environment.residential.generation.site.validation
 )
 from robot_cleaner.simulation.environment.residential.generation.site.vegetation import (
     build_vegetation_objects,
-    ground_vegetation,
 )
 
-GENERATOR_REVISION = "p0-residential-grammar-v13"
+GENERATOR_REVISION = "p0-residential-grammar-v14"
 ASSET_CATALOG_REVISION = "p0-primitive-residential-v2"
 TASK_TRUTH_REVISION = "m8-residential-task-truth-v2"
 
@@ -142,7 +140,7 @@ class ResidentialSceneGenerator:
         *,
         frontage_grade_deg: float | None = None,
         topology_override: ResidentialSiteTopology | None = None,
-        support_compiler: SceneSupportCompiler | None = None,
+        support_compiler: SceneSupportCompiler,
         require_executable_front_route: bool = False,
     ) -> ResidentialSceneSpec:
         """Generate one scene and qualify its spawn against its final support field."""
@@ -992,11 +990,7 @@ class ResidentialSceneGenerator:
                 else ()
             )
         )
-        terrain = _generate_terrain(
-            seed, profile.difficulty, topology.house_translation, terrain_case
-        )
         objects = _apply_frontage_grade(objects, terrain_profile)
-        objects = ground_vegetation(objects, terrain)
         objects = compile_between_glass_window_grids(objects, profile.profile_id)
         objects, operable_window_states = compile_operable_window_examples(
             objects, profile.profile_id
@@ -1004,10 +998,7 @@ class ResidentialSceneGenerator:
         objects, pane_soiling = compile_window_soiling(objects, seed)
         objects, operable_gate_states = compile_operable_side_gate(objects, seed)
         compiled_objects = _compile_generated_objects(objects)
-        if support_compiler is not None:
-            terrain, compiled_objects = support_compiler(
-                terrain_profile, compiled_objects
-            )
+        terrain, compiled_objects = support_compiler(terrain_profile, compiled_objects)
         no_go = (*no_go, water_exclusion_no_go(compiled_objects))
         driveway = next(
             (
@@ -1057,7 +1048,6 @@ class ResidentialSceneGenerator:
             house_translation=topology.house_translation,
             terrain_height_at=terrain.height_at_m,
             require_executable_front_route=require_executable_front_route,
-            require_heightfield_support=support_compiler is not None,
         )
         if access_plan.usable_backyard_access_count == 0:
             rear_pane_ids = {

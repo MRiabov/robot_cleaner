@@ -21,9 +21,7 @@ from robot_cleaner.scene.model.residential.environment import (
     SceneObjectKind,
     SurfaceMaterial,
 )
-from robot_cleaner.simulation.environment.residential.generation.site import (
-    ResidentialSceneGenerator,
-)
+from tests.residential_scene_support import generate_residential_scene
 
 
 def _manifest() -> CapabilityManifest:
@@ -62,7 +60,7 @@ def test_unknown_capability_ids_are_rejected() -> None:
         manifest.capability("asset.unknown")
     with pytest.raises(ValueError, match="unknown capability ID"):
         evaluate_coverage_predicate(
-            ResidentialSceneGenerator().generate(10, "dublin-raised-basement-terrace"),
+            generate_residential_scene(10, "dublin-raised-basement-terrace"),
             manifest,
             CoveragePredicate(
                 predicate_id="unknown.asset",
@@ -75,7 +73,7 @@ def test_unknown_capability_ids_are_rejected() -> None:
 def test_removing_compiled_scene_evidence_fails_even_when_the_requested_tag_remains() -> (
     None
 ):
-    scene = ResidentialSceneGenerator().generate(0, "dublin-mixed-lawn-drive-row")
+    scene = generate_residential_scene(0, "dublin-mixed-lawn-drive-row")
     predicate = CoveragePredicate(
         predicate_id="terrain.paving_drive",
         capability_id="terrain.paving_drive",
@@ -153,7 +151,7 @@ def test_unsupported_and_deferred_are_not_pass_in_json_or_summary_counts() -> No
 
 
 def test_input_and_artifact_digests_change_for_all_qualification_inputs() -> None:
-    scene = ResidentialSceneGenerator().generate(10, "dublin-mixed-lawn-drive-row")
+    scene = generate_residential_scene(10, "dublin-mixed-lawn-drive-row")
     predicate = CoveragePredicate(
         predicate_id="terrain.paving_drive",
         capability_id="terrain.paving_drive",

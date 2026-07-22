@@ -15,9 +15,6 @@ from robot_cleaner.scene.model.residential.environment import (
     ResidentialSceneSpec,
     SceneObject,
 )
-from robot_cleaner.simulation.environment.residential.generation.site import (
-    ResidentialSceneGenerator,
-)
 from robot_cleaner.simulation.environment.residential.generation.site.access_geometry import (
     point_in_polygon,
     route_region_clearance,
@@ -34,10 +31,11 @@ from robot_cleaner.simulation.environment.residential.generation.site.route_obst
 from robot_cleaner.simulation.environment.residential.generation.site.spawn_pose import (
     terrain_aligned_reset,
 )
+from tests.residential_scene_support import generate_residential_scene
 
 
 def test_entry_extension_projects_as_one_conservative_route_obstacle() -> None:
-    scene = ResidentialSceneGenerator().generate(3012, "dublin-raised-basement-terrace")
+    scene = generate_residential_scene(3012, "dublin-raised-basement-terrace")
 
     obstacles = project_route_obstacles(
         tuple((item, item.geometry.world_bounds) for item in scene.objects),
@@ -69,7 +67,7 @@ def test_entry_extension_projects_as_one_conservative_route_obstacle() -> None:
 def test_o5_default_spawn_has_complete_robot_bound_qualification(
     profile_id: str,
 ) -> None:
-    scene = ResidentialSceneGenerator().generate(3012, profile_id)
+    scene = generate_residential_scene(3012, profile_id)
     plan = scene.access_plan
 
     candidate = next(
@@ -79,9 +77,9 @@ def test_o5_default_spawn_has_complete_robot_bound_qualification(
     )
     assert candidate.qualified
     assert candidate.scene_seed == 3012
-    assert candidate.sampler_revision == "m8-o5-frontage-spawn-v3"
+    assert candidate.sampler_revision == "m8-o5-frontage-spawn-v4"
     assert len(candidate.wheel_support_gaps_m) == 4
-    assert max(candidate.wheel_support_gaps_m) <= 0.01
+    assert max(candidate.wheel_support_gaps_m) <= 0.0025
     assert candidate.initial_state.robot_revision == plan.robot_revision
     assert sum(
         value * value for value in candidate.initial_state.quaternion_xyzw
@@ -127,7 +125,7 @@ def test_o5_default_spawn_has_complete_robot_bound_qualification(
 def test_o5_nominal_route_starts_at_default_and_visits_two_approaches_and_safe_pose() -> (
     None
 ):
-    scene = ResidentialSceneGenerator().generate(3012, "dublin-raised-basement-terrace")
+    scene = generate_residential_scene(3012, "dublin-raised-basement-terrace")
 
     route = next(
         item
@@ -158,9 +156,9 @@ def test_o6_rear_route_exposes_narrow_or_blocked_recovery_truth() -> None:
         for route in (
             next(
                 item
-                for item in ResidentialSceneGenerator()
-                .generate(seed, "dublin-mixed-lawn-drive-row")
-                .access_plan.routes
+                for item in generate_residential_scene(
+                    seed, "dublin-mixed-lawn-drive-row"
+                ).access_plan.routes
                 if item.route_id == "route.rear.access"
             ),
         )
@@ -184,7 +182,7 @@ def test_o6_rear_route_exposes_narrow_or_blocked_recovery_truth() -> None:
 
 
 def test_partial_reset_state_fails_closed() -> None:
-    scene = ResidentialSceneGenerator().generate(8, "dublin-raised-basement-terrace")
+    scene = generate_residential_scene(8, "dublin-raised-basement-terrace")
     candidate = scene.access_plan.spawn_candidates[0]
     payload = candidate.initial_state.model_dump()
     payload["actuator_positions"] = {"mast.yaw": 0.0}
@@ -196,7 +194,7 @@ def test_partial_reset_state_fails_closed() -> None:
 def test_spawn_preflight_rejects_unstable_terrain_instead_of_marking_it_passed() -> (
     None
 ):
-    scene = ResidentialSceneGenerator().generate(8, "dublin-raised-basement-terrace")
+    scene = generate_residential_scene(8, "dublin-raised-basement-terrace")
 
     with pytest.raises(
         ValueError,
@@ -214,29 +212,23 @@ def test_spawn_preflight_rejects_unstable_terrain_instead_of_marking_it_passed()
 
 
 def test_spawn_records_four_wheel_support_gaps_without_requiring_verticality() -> None:
-    scene = ResidentialSceneGenerator().generate(72, "dublin-mixed-lawn-drive-row")
+    scene = generate_residential_scene(72, "dublin-mixed-lawn-drive-row")
     candidate = scene.access_plan.spawn_candidates[0]
 
     assert len(candidate.wheel_support_gaps_m) == 4
-    assert all(0.0 <= gap_m <= 0.01 for gap_m in candidate.wheel_support_gaps_m)
+    assert all(0.0 <= gap_m <= 0.0025 for gap_m in candidate.wheel_support_gaps_m)
 
 
 def test_spawn_sampling_replays_one_seed_and_varies_across_scene_seeds() -> None:
-    first = (
-        ResidentialSceneGenerator()
-        .generate(101, "dublin-raised-basement-terrace")
-        .access_plan.spawn_candidates[0]
-    )
-    replay = (
-        ResidentialSceneGenerator()
-        .generate(101, "dublin-raised-basement-terrace")
-        .access_plan.spawn_candidates[0]
-    )
-    different = (
-        ResidentialSceneGenerator()
-        .generate(102, "dublin-raised-basement-terrace")
-        .access_plan.spawn_candidates[0]
-    )
+    first = generate_residential_scene(
+        101, "dublin-raised-basement-terrace"
+    ).access_plan.spawn_candidates[0]
+    replay = generate_residential_scene(
+        101, "dublin-raised-basement-terrace"
+    ).access_plan.spawn_candidates[0]
+    different = generate_residential_scene(
+        102, "dublin-raised-basement-terrace"
+    ).access_plan.spawn_candidates[0]
 
     assert replay == first
     assert different.sampling_seed != first.sampling_seed
@@ -259,7 +251,7 @@ def test_sloped_support_aligns_complete_reset_instead_of_dropping_level_robot() 
 
 
 def test_default_spawn_keeps_robot_envelope_clear_of_customer_vehicle() -> None:
-    scene = ResidentialSceneGenerator().generate(0, "dublin-raised-basement-terrace")
+    scene = generate_residential_scene(0, "dublin-raised-basement-terrace")
     candidate = scene.access_plan.spawn_candidates[0]
     center = candidate.initial_state.position_site_m
     vehicle = next(
@@ -276,7 +268,7 @@ def test_default_spawn_keeps_robot_envelope_clear_of_customer_vehicle() -> None:
 
 
 def test_o5_front_route_keeps_complete_chassis_clear_of_customer_vehicle() -> None:
-    scene = ResidentialSceneGenerator().generate(3012, "dublin-raised-basement-terrace")
+    scene = generate_residential_scene(3012, "dublin-raised-basement-terrace")
     route = next(
         item
         for item in scene.access_plan.routes
@@ -299,7 +291,7 @@ def test_o5_front_route_keeps_complete_chassis_clear_of_customer_vehicle() -> No
 
 
 def test_o5_front_route_reports_sealed_procedural_site_as_blocked() -> None:
-    scene = ResidentialSceneGenerator().generate(23, "dublin-mixed-lawn-drive-row")
+    scene = generate_residential_scene(23, "dublin-mixed-lawn-drive-row")
     sealed_objects = _sealed_frontage_objects(scene)
     access_plan = compile_residential_access_plan(
         sealed_objects,
@@ -348,7 +340,7 @@ def _sealed_frontage_objects(
 
 
 def test_o5_seeded_frontage_spawn_fails_when_site_has_no_qualified_route() -> None:
-    scene = ResidentialSceneGenerator().generate(23, "dublin-mixed-lawn-drive-row")
+    scene = generate_residential_scene(23, "dublin-mixed-lawn-drive-row")
     with pytest.raises(ValueError, match="O5_FRONTAGE_SPAWN_SAMPLE_EXHAUSTED"):
         compile_residential_access_plan(
             _sealed_frontage_objects(scene),
@@ -363,7 +355,7 @@ def test_o5_seeded_frontage_spawn_fails_when_site_has_no_qualified_route() -> No
 
 
 def test_atlas_reference_seed_retains_two_bounded_front_approaches() -> None:
-    scene = ResidentialSceneGenerator().generate(303, "tralee-reference-09")
+    scene = generate_residential_scene(303, "tralee-reference-09")
 
     assert len(scene.approach_poses) == 2
     assert all(
@@ -373,7 +365,7 @@ def test_atlas_reference_seed_retains_two_bounded_front_approaches() -> None:
 
 
 def test_rear_route_fails_closed_when_a_no_go_region_crosses_its_retreat() -> None:
-    scene = ResidentialSceneGenerator().generate(8, "dublin-raised-basement-terrace")
+    scene = generate_residential_scene(8, "dublin-raised-basement-terrace")
     rear = next(
         route
         for route in scene.access_plan.routes

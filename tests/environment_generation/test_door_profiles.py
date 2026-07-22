@@ -11,13 +11,11 @@ from robot_cleaner.simulation.environment.residential.generation.architecture.do
     DoorLeafProfile,
     extension_door_leaf_arrangement,
 )
-from robot_cleaner.simulation.environment.residential.generation.site import (
-    ResidentialSceneGenerator,
-)
+from tests.residential_scene_support import generate_residential_scene
 
 
 def test_main_house_uses_distinct_front_rear_and_side_door_profiles() -> None:
-    scene = ResidentialSceneGenerator().generate(202, "dublin-zero-setback-bay")
+    scene = generate_residential_scene(202, "dublin-zero-setback-bay")
     by_id = {item.semantic_id: item for item in scene.objects}
 
     assert "door-profile:paired-upper-lights" in by_id["house.door.front"].tags
@@ -44,7 +42,7 @@ def test_main_house_uses_distinct_front_rear_and_side_door_profiles() -> None:
 def test_glazed_doors_have_no_opaque_leaf_backing(
     seed: int, profile_id: str, door_roots: tuple[str, ...]
 ) -> None:
-    scene = ResidentialSceneGenerator().generate(seed, profile_id)
+    scene = generate_residential_scene(seed, profile_id)
 
     for root in door_roots:
         leaf_parts = tuple(
@@ -68,8 +66,8 @@ def test_glazed_doors_have_no_opaque_leaf_backing(
 
 
 def test_rear_extensions_include_french_and_sliding_patio_arrangements() -> None:
-    french = ResidentialSceneGenerator().generate(202, "dublin-zero-setback-bay")
-    sliding = ResidentialSceneGenerator().generate(101, "tralee-reference-10")
+    french = generate_residential_scene(202, "dublin-zero-setback-bay")
+    sliding = generate_residential_scene(101, "tralee-reference-10")
     root = "rear.extension.wall.garden-facing.door.1"
 
     french_by_id = {item.semantic_id: item for item in french.objects}

@@ -16,6 +16,7 @@ from PIL import Image, ImageDraw
 from robot_cleaner.scene.model.residential.environment import (
     HeightFieldTerrain,
     InteractionRole,
+    ResidentialGenerationProfile,
     ResidentialSceneSpec,
     ResidentialTerrainProfile,
     SceneObject,
@@ -849,22 +850,9 @@ def o1_runtime_camera_poses(
 
 
 @cache
-def materialize_o1_visual_specification(
-    seed: int, profile_id: str, frontage_grade_deg: float | None = None
-) -> ResidentialSceneSpec:
-    """Generate exact visual geometry and its spawn against one support field."""
-    return ResidentialSceneGenerator().generate(
-        seed,
-        profile_id,
-        frontage_grade_deg=frontage_grade_deg,
-        support_compiler=_materialize_o1_scene_support,
-    )
-
-
-@cache
 def materialize_o1_runtime_specification(
     seed: int,
-    profile_id: str,
+    profile_id: str | ResidentialGenerationProfile,
     frontage_grade_deg: float | None = None,
     *,
     require_executable_front_route: bool = False,
@@ -884,35 +872,90 @@ def _materialize_o1_scene_support(
 ) -> tuple[HeightFieldTerrain, tuple[SceneObject, ...]]:
     """Compile final support before the generator selects or serializes a spawn."""
     terrain = materialize_o1_terrain(profile, objects)
-    return terrain, _mount_o1_customer_objects_to_materialized_terrain(objects, terrain)
+    return terrain, _mount_o1_customer_objects_to_materialized_terrain(
+        profile, objects, terrain
+    )
 
 
 def _mount_o1_customer_objects_to_materialized_terrain(
-    objects: tuple[SceneObject, ...], terrain: HeightFieldTerrain
+    profile: ResidentialTerrainProfile,
+    objects: tuple[SceneObject, ...],
+    terrain: HeightFieldTerrain,
 ) -> tuple[SceneObject, ...]:
-    """Lift non-structural customer geometry out of replaced planning relief.
+    """Mount scene assemblies on the final terrain without rewriting its samples.
 
-    The neutral generator deliberately has no Genesis dependency. Once its
-    terrain profile is materialized, this adapter owns the final support datum
-    for garden, boundary, vehicle, and context components. Structural, route,
-    and explicit-grade assemblies retain their separately compiled joins.
+    Graded sites already carry compiler-owned structural datums. On a level
+    site the complete house assembly instead moves above the highest native
+    sample below its foundation, so natural relief is neither flattened nor
+    allowed to bury the plinth.
     """
+    support_lifts: dict[str, float] = {}
+    level_support_ids: set[str] = set()
+    if profile.frontage_grade_deg == 0.0:
+        by_id = {item.semantic_id: item for item in objects}
+        foundation = by_id.get("house.foundation.plinth") or by_id.get("house.main")
+        if foundation is None:
+            raise ValueError("O1_MISSING_FOUNDATION_SUPPORT_BOUNDARY")
+        foundation_bounds = foundation.geometry.world_bounds
+        house_lift_m = (
+            _terrain_height_extrema(terrain, foundation_bounds)[1]
+            - foundation_bounds.minimum.z_m
+        )
+        support_lifts.update(
+            {
+                item.semantic_id: house_lift_m
+                for item in objects
+                if item.semantic_id.startswith(("house.", "rear.", "access.entrance."))
+            }
+        )
+        level_support_ids.update(
+            {
+                foundation.semantic_id,
+                "access.entrance.landing",
+                "terrain.entrance-path",
+                "terrain.front-gate-path",
+            }
+        )
+        driveway = by_id.get("terrain.driveway")
+        if driveway is not None:
+            driveway_bounds = driveway.geometry.world_bounds
+            terrain_minimum_m, _ = _terrain_height_extrema(terrain, driveway_bounds)
+            # On level sites this box is only the ownership/material footprint;
+            # the textured native terrain is the physical driveway. Keep the
+            # box below that field so a fallback spawn cannot be buried in it.
+            support_lifts[driveway.semantic_id] = (
+                terrain_minimum_m
+                - terrain.vertical_scale_m
+                - driveway_bounds.maximum.z_m
+            )
+        entrance_path = next(
+            (item for item in objects if item.semantic_id == "terrain.entrance-path"),
+            None,
+        )
+        if entrance_path is not None:
+            path_bounds = entrance_path.geometry.world_bounds
+            support_lifts[entrance_path.semantic_id] = (
+                _terrain_height_extrema(terrain, path_bounds)[1]
+                - path_bounds.minimum.z_m
+            )
     tree_lifts = tree_assembly_lifts(objects, terrain.height_at_m)
 
     mounted: list[SceneObject] = []
     excluded_prefixes = ("house.", "rear.", "terrain.", "site.grade.")
     for item in objects:
         tree_id = tree_assembly_id(item.semantic_id, tree_lifts)
-        if tree_id is None and (
-            item.owner != "customer" or item.semantic_id.startswith(excluded_prefixes)
-        ):
-            mounted.append(item)
-            continue
-        if tree_id is not None:
+        if item.semantic_id in support_lifts:
+            lift_m = support_lifts[item.semantic_id]
+        elif tree_id is not None:
             # Every tree is one composed semantic assembly, including public
             # context trees. Grounding each member separately collapses
             # branches and canopy onto the support datum.
             lift_m = tree_lifts[tree_id]
+        elif item.semantic_id in level_support_ids:
+            lift_m = 0.0
+        elif item.owner != "customer" or item.semantic_id.startswith(excluded_prefixes):
+            mounted.append(item)
+            continue
         else:
             bounds = item.geometry.world_bounds
             support_height_m = terrain.height_at_m(
@@ -924,19 +967,83 @@ def _mount_o1_customer_objects_to_materialized_terrain(
         # trees, boundary pieces, and context objects visibly floating in a
         # depression.  Customer-owned context is therefore grounded in both
         # directions; structural and engineered objects remain excluded above.
-        if abs(lift_m) <= 0.01:
+        if abs(lift_m) <= 0.01 and item.semantic_id not in level_support_ids:
             mounted.append(item)
             continue
+        geometry_updates = {"center_z_m": round(item.geometry.center_z_m + lift_m, 9)}
+        if item.semantic_id in level_support_ids:
+            bounds = item.geometry.world_bounds
+            terrain_minimum_m, _ = _terrain_height_extrema(terrain, bounds)
+            downward_extension_m = max(
+                bounds.minimum.z_m + lift_m - terrain_minimum_m,
+                0.0,
+            )
+            geometry_updates.update(
+                {
+                    "center_z_m": round(
+                        item.geometry.center_z_m + lift_m - downward_extension_m / 2.0,
+                        9,
+                    ),
+                    "size_z_m": round(
+                        item.geometry.size_z_m + downward_extension_m,
+                        9,
+                    ),
+                }
+            )
         mounted.append(
             item.model_copy(
-                update={
-                    "geometry": item.geometry.model_copy(
-                        update={"center_z_m": item.geometry.center_z_m + lift_m}
-                    )
-                }
+                update={"geometry": item.geometry.model_copy(update=geometry_updates)}
             )
         )
     return tuple(mounted)
+
+
+def _terrain_height_extrema(
+    terrain: HeightFieldTerrain, bounds: Any
+) -> tuple[float, float]:
+    """Return the exact lowest and highest samples inside one support footprint."""
+    samples = np.asarray(terrain.height_samples)
+    x_start = max(
+        0,
+        int(
+            np.floor(
+                (bounds.minimum.x_m - terrain.origin_x_m) / terrain.horizontal_scale_m
+            )
+        ),
+    )
+    x_stop = min(
+        samples.shape[0],
+        int(
+            np.ceil(
+                (bounds.maximum.x_m - terrain.origin_x_m) / terrain.horizontal_scale_m
+            )
+        )
+        + 1,
+    )
+    y_start = max(
+        0,
+        int(
+            np.floor(
+                (bounds.minimum.y_m - terrain.origin_y_m) / terrain.horizontal_scale_m
+            )
+        ),
+    )
+    y_stop = min(
+        samples.shape[1],
+        int(
+            np.ceil(
+                (bounds.maximum.y_m - terrain.origin_y_m) / terrain.horizontal_scale_m
+            )
+        )
+        + 1,
+    )
+    if x_start >= x_stop or y_start >= y_stop:
+        raise ValueError("O1_SUPPORT_FOOTPRINT_OUTSIDE_TERRAIN")
+    footprint = samples[x_start:x_stop, y_start:y_stop]
+    return (
+        float(footprint.min()) * terrain.vertical_scale_m,
+        float(footprint.max()) * terrain.vertical_scale_m,
+    )
 
 
 def _review_reference_position(

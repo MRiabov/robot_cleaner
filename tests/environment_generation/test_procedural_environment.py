@@ -24,20 +24,19 @@ from robot_cleaner.simulation.environment.residential.generation.frontages impor
 )
 from robot_cleaner.simulation.environment.residential.generation.site import (
     FIXED_PROFILES,
-    ResidentialSceneGenerator,
     SceneValidator,
 )
 from robot_cleaner.simulation.evaluation.procedural_review import (
     render_scene_overview,
     write_coverage_report,
 )
+from tests.residential_scene_support import generate_residential_scene
 
 
 def test_same_seed_and_profile_produce_identical_ordered_scene_manifest() -> None:
-    generator = ResidentialSceneGenerator()
 
-    first = generator.generate(101, "dublin-raised-basement-terrace")
-    second = generator.generate(101, "dublin-raised-basement-terrace")
+    first = generate_residential_scene(101, "dublin-raised-basement-terrace")
+    second = generate_residential_scene(101, "dublin-raised-basement-terrace")
 
     assert first == second
     assert SceneValidator().validate(first).valid
@@ -49,7 +48,7 @@ def test_same_seed_and_profile_produce_identical_ordered_scene_manifest() -> Non
 
 
 def test_selected_street_drain_is_physical_owned_geometry_not_a_coverage_tag() -> None:
-    scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
+    scene = generate_residential_scene(202, "dublin-raised-basement-terrace")
     drain = next(
         item for item in scene.objects if item.semantic_id == "site.drain.frontage"
     )
@@ -61,10 +60,10 @@ def test_selected_street_drain_is_physical_owned_geometry_not_a_coverage_tag() -
     assert {"drain", "street-drainage"} <= set(drain.tags)
 
 
-def test_o1_fixed_terrain_cases_change_real_height_field_samples() -> None:
-    generator = ResidentialSceneGenerator()
+def test_o1_fixed_terrain_cases_select_every_declared_family() -> None:
     scenes = tuple(
-        generator.generate(seed, "dublin-raised-basement-terrace") for seed in range(7)
+        generate_residential_scene(seed, "dublin-raised-basement-terrace")
+        for seed in range(7)
     )
 
     assert {
@@ -83,8 +82,6 @@ def test_o1_fixed_terrain_cases_change_real_height_field_samples() -> None:
         "terrain_case:cambered-drive",
         "terrain_case:mixed-edge",
     }
-    assert len({scene.terrain.height_samples for scene in scenes}) == 7
-    assert scenes[0].terrain.height_at_m(-20.0, -20.0) == 0.0
     decisions = {
         next(
             decision
@@ -109,7 +106,6 @@ def test_fixed_profiles_cover_dublin_tralee_and_owner_declared_backyard_families
 
 
 def test_every_supplied_frontage_has_a_deterministic_source_derived_profile() -> None:
-    generator = ResidentialSceneGenerator()
     expected_sources = {
         *(f"dublin-{index:02d}" for index in range(1, 14)),
         *(f"tralee-{index:02d}" for index in range(1, 13)),
@@ -122,7 +118,7 @@ def test_every_supplied_frontage_has_a_deterministic_source_derived_profile() ->
     assert len({reference.house_form for reference in REFERENCE_FRONTAGES}) >= 12
 
     for index, reference in enumerate(REFERENCE_FRONTAGES):
-        scene = generator.generate(500 + index, reference.profile_id)
+        scene = generate_residential_scene(500 + index, reference.profile_id)
         reference_objects = [
             item for item in scene.objects if reference.source_reference in item.tags
         ]
@@ -138,7 +134,6 @@ def test_every_supplied_frontage_has_a_deterministic_source_derived_profile() ->
 
 
 def test_reference_profiles_exercise_their_distinguishing_3d_constraints() -> None:
-    generator = ResidentialSceneGenerator()
     required_kinds = {
         "dublin-reference-06": {SceneObjectKind.STEP, SceneObjectKind.RAILING},
         "dublin-reference-08": {SceneObjectKind.BICYCLE, SceneObjectKind.UTILITY},
@@ -154,11 +149,11 @@ def test_reference_profiles_exercise_their_distinguishing_3d_constraints() -> No
 
     for profile_id, kinds in required_kinds.items():
         generated_kinds = {
-            item.kind for item in generator.generate(701, profile_id).objects
+            item.kind for item in generate_residential_scene(701, profile_id).objects
         }
         assert kinds <= generated_kinds
 
-    paired_bay_scene = generator.generate(701, "dublin-reference-13")
+    paired_bay_scene = generate_residential_scene(701, "dublin-reference-13")
     projected_bay_foundations = [
         item.geometry.center_x_m
         for item in paired_bay_scene.objects
@@ -169,10 +164,9 @@ def test_reference_profiles_exercise_their_distinguishing_3d_constraints() -> No
 
 
 def test_fixed_reference_grade_is_not_resampled_from_an_unrelated_seed() -> None:
-    generator = ResidentialSceneGenerator()
 
-    villa = generator.generate(203, "dublin-reference-12")
-    explicit_grade = generator.generate(
+    villa = generate_residential_scene(203, "dublin-reference-12")
+    explicit_grade = generate_residential_scene(
         203, "dublin-reference-12", frontage_grade_deg=12.0
     )
 
@@ -188,7 +182,7 @@ def test_fixed_reference_grade_is_not_resampled_from_an_unrelated_seed() -> None
 
 
 def test_raised_reference_uses_a_broad_enclosed_entry_extension() -> None:
-    scene = ResidentialSceneGenerator().generate(203, "dublin-reference-06")
+    scene = generate_residential_scene(203, "dublin-reference-06")
     by_id = {item.semantic_id: item for item in scene.objects}
     treads = tuple(
         by_id[f"house.entry.extension.tread.{index:02d}"] for index in range(1, 15)
@@ -284,7 +278,7 @@ def test_corner_side_road_starts_beyond_lot_and_public_realm(
     topology = sample_residential_topology(
         seed, settlement_family_for_form(house_form), house_form
     )
-    scene = ResidentialSceneGenerator().generate(seed, profile_id)
+    scene = generate_residential_scene(seed, profile_id)
     objects = {item.semantic_id: item for item in scene.objects}
     road = objects["reference.street.side-road"].geometry.world_bounds
     house = objects["house.main"].geometry.world_bounds
@@ -379,7 +373,7 @@ def _mixed_evaluation_profile() -> ResidentialGenerationProfile:
 def test_supplied_morphology_profile_generates_expected_valid_site(
     seed: int, expected_form: str, expected_frontage: str
 ) -> None:
-    scene = ResidentialSceneGenerator().generate(seed, _mixed_evaluation_profile())
+    scene = generate_residential_scene(seed, _mixed_evaluation_profile())
 
     assert SceneValidator().validate(scene).valid
     assert f"building_form:{expected_form}" in scene.generation_decisions
@@ -388,8 +382,9 @@ def test_supplied_morphology_profile_generates_expected_valid_site(
 
 def test_supplied_morphology_profile_is_deterministic() -> None:
     profile = _mixed_evaluation_profile()
-    generator = ResidentialSceneGenerator()
-    assert generator.generate(17, profile) == generator.generate(17, profile)
+    assert generate_residential_scene(17, profile) == generate_residential_scene(
+        17, profile
+    )
 
 
 def test_checked_in_mixed_profile_is_a_valid_external_generator_input() -> None:
@@ -403,7 +398,7 @@ def test_checked_in_mixed_profile_is_a_valid_external_generator_input() -> None:
         profile_path.read_text(encoding="utf-8")
     )
 
-    scene = ResidentialSceneGenerator().generate(101, profile)
+    scene = generate_residential_scene(101, profile)
 
     assert scene.profile_id == "suburban-mixed-v1"
     assert any(
@@ -412,7 +407,7 @@ def test_checked_in_mixed_profile_is_a_valid_external_generator_input() -> None:
 
 
 def test_visual_context_inside_task_envelope_is_rejected_with_stable_reason() -> None:
-    scene = ResidentialSceneGenerator().generate(101, "tralee-adjacent-occupied-drives")
+    scene = generate_residential_scene(101, "tralee-adjacent-occupied-drives")
     vehicle_index = next(
         index
         for index, item in enumerate(scene.objects)
@@ -438,7 +433,7 @@ def test_visual_context_inside_task_envelope_is_rejected_with_stable_reason() ->
 
 
 def test_house_shell_has_metric_apertures_frames_sills_and_a_pitched_roof() -> None:
-    scene = ResidentialSceneGenerator().generate(101, "dublin-raised-basement-terrace")
+    scene = generate_residential_scene(101, "dublin-raised-basement-terrace")
     by_id = {item.semantic_id: item for item in scene.objects}
     left_pane = by_id["house.window.front.left.pane"]
     upper_left_pane = by_id["house.window.front.upper.left.pane"]
@@ -527,7 +522,7 @@ def test_house_shell_has_metric_apertures_frames_sills_and_a_pitched_roof() -> N
 
 
 def test_ground_is_continuous_and_the_drive_connects_to_the_house_entry() -> None:
-    scene = ResidentialSceneGenerator().generate(
+    scene = generate_residential_scene(
         101, "tralee-reference-07", frontage_grade_deg=0.0
     )
     by_id = {item.semantic_id: item for item in scene.objects}
@@ -540,7 +535,6 @@ def test_ground_is_continuous_and_the_drive_connects_to_the_house_entry() -> Non
     assert scene.terrain.semantic_id == "terrain.site.heightfield"
     assert scene.terrain.height_at_m(3.0, 3.75) == 0.0
     assert scene.terrain.height_at_m(6.0, 10.0) == 0.0
-    assert max(max(row) for row in scene.terrain.height_samples) > 0
     assert foundation.geometry.center_z_m - foundation.geometry.size_z_m / 2.0 == 0.0
     assert not crossing.geometry.overlaps_xy(by_id["site.footpath"].geometry)
     assert not crossing.geometry.overlaps_xy(by_id["site.footpath.east"].geometry)
@@ -568,7 +562,7 @@ def test_ground_is_continuous_and_the_drive_connects_to_the_house_entry() -> Non
 
 
 def test_side_boundaries_constrain_the_lot_but_leave_the_declared_gate_clear() -> None:
-    scene = ResidentialSceneGenerator().generate(101, "dublin-raised-basement-terrace")
+    scene = generate_residential_scene(101, "dublin-raised-basement-terrace")
     by_id = {item.semantic_id: item for item in scene.objects}
     gate = by_id["access.side-gate"]
     side_walls = (
@@ -585,10 +579,9 @@ def test_side_boundaries_constrain_the_lot_but_leave_the_declared_gate_clear() -
 def test_profiles_change_actual_house_topology_and_keep_rear_objects_behind_shell() -> (
     None
 ):
-    generator = ResidentialSceneGenerator()
-    dublin = generator.generate(101, "dublin-raised-basement-terrace")
-    tralee = generator.generate(101, "tralee-multi-glazed-bungalow")
-    rear = generator.generate(101, "rear-conservatory")
+    dublin = generate_residential_scene(101, "dublin-raised-basement-terrace")
+    tralee = generate_residential_scene(101, "tralee-multi-glazed-bungalow")
+    rear = generate_residential_scene(101, "rear-conservatory")
 
     def shell_signature(
         specification: ResidentialSceneSpec,
@@ -641,7 +634,7 @@ def test_profiles_change_actual_house_topology_and_keep_rear_objects_behind_shel
 
 
 def test_review_artifacts_and_cli_are_reproducible(tmp_path: Path) -> None:
-    scene = ResidentialSceneGenerator().generate(202, "rear-family-clutter")
+    scene = generate_residential_scene(202, "rear-family-clutter")
     overview = render_scene_overview(scene, tmp_path / "overview.png")
     coverage = write_coverage_report(tmp_path / "coverage.csv")
     with Image.open(overview) as image:

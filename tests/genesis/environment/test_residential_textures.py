@@ -9,9 +9,6 @@ from PIL import Image
 from pxr import Usd, UsdGeom
 
 from robot_cleaner.scene.model.materials import SurfaceMaterial
-from robot_cleaner.simulation.environment.residential.generation.site.generation import (
-    ResidentialSceneGenerator,
-)
 from robot_cleaner.simulation.environment.residential.textures import (
     PreparedResidentialTextureCatalog,
     _enhance_normal_map,
@@ -21,6 +18,9 @@ from robot_cleaner.simulation.genesis.environment.residential_textures import (
     _seeded_parameter_colour,
     _seeded_uv_transform,
     genesis_surface_for_material,
+)
+from robot_cleaner.simulation.genesis.environment.review.street_base import (
+    materialize_o1_runtime_specification,
 )
 from robot_cleaner.simulation.genesis.geometry.openusd import (
     ReviewUvMapping,
@@ -54,7 +54,7 @@ def test_review_uv_box_preserves_dimensions_and_metric_face_scales() -> None:
 
 
 def test_narrow_front_pier_keeps_facade_world_x_texture_phase() -> None:
-    scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
+    scene = materialize_o1_runtime_specification(202, "dublin-raised-basement-terrace")
     pier = next(
         item
         for item in scene.objects
@@ -111,7 +111,7 @@ def test_directional_material_variation_never_selects_a_quarter_turn() -> None:
 
 
 def test_curtain_colourways_match_within_an_opening_and_vary_across_house() -> None:
-    scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
+    scene = materialize_o1_runtime_specification(202, "dublin-raised-basement-terrace")
     curtains = tuple(
         item
         for item in scene.objects

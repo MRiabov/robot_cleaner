@@ -6,7 +6,6 @@ from collections.abc import Callable, Iterable
 from hashlib import sha256
 
 from robot_cleaner.scene.model.residential.environment import (
-    HeightFieldTerrain,
     InteractionRole,
     SceneObject,
     SceneObjectKind,
@@ -91,39 +90,6 @@ def _align_side_hedge_with_neighbour_boundary(
             )
         )
     return aligned
-
-
-def ground_vegetation(
-    objects: tuple[SceneObject, ...], terrain: HeightFieldTerrain
-) -> tuple[SceneObject, ...]:
-    """Place each rooted assembly on its sampled support without shearing members."""
-    shifts = tree_assembly_lifts(objects, terrain.height_at_m)
-    grounded: list[SceneObject] = []
-    for item in objects:
-        tree_root = tree_assembly_id(item.semantic_id, shifts)
-        if tree_root is not None:
-            delta_z_m = shifts[tree_root]
-        elif (
-            item.kind in {SceneObjectKind.HEDGE, SceneObjectKind.SHRUB}
-            and "wall-mounted" not in item.tags
-        ):
-            delta_z_m = (
-                terrain.height_at_m(item.geometry.center_x_m, item.geometry.center_y_m)
-                - item.geometry.world_bounds.minimum.z_m
-            )
-        else:
-            grounded.append(item)
-            continue
-        grounded.append(
-            item.model_copy(
-                update={
-                    "geometry": item.geometry.model_copy(
-                        update={"center_z_m": item.geometry.center_z_m + delta_z_m}
-                    )
-                }
-            )
-        )
-    return tuple(grounded)
 
 
 def _neighbour_boundary_hedges(

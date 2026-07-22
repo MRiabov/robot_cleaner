@@ -5,9 +5,6 @@ from pathlib import Path
 from pxr import Usd, UsdGeom
 
 from robot_cleaner.scene.model.residential.environment import InteractionRole
-from robot_cleaner.simulation.environment.residential.generation.site import (
-    ResidentialSceneGenerator,
-)
 from robot_cleaner.simulation.openusd.assets import (
     RuntimeAssetRequest,
     prepare_runtime_asset,
@@ -30,6 +27,7 @@ from robot_cleaner.simulation.openusd.vegetation_assets import (
     _catalog_member_path,
     foliage_placements,
 )
+from tests.residential_scene_support import generate_residential_scene
 
 _SOURCE_MANIFEST = Path(
     "config/procedural-environments/m8-o7-imported-vegetation-v2.json"
@@ -126,7 +124,7 @@ def test_o7_imported_foliage_keeps_visual_meshes_separate_from_box_proxies(
     (asset_root / O7_VEGETATION_CATALOG_FILENAME).write_text(
         catalog.model_dump_json(indent=2) + "\n", encoding="utf-8"
     )
-    scene = ResidentialSceneGenerator().generate(3, "tralee-reference-12")
+    scene = generate_residential_scene(3, "tralee-reference-12")
 
     hedge = next(
         item

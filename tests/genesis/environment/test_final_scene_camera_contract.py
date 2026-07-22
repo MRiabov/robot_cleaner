@@ -12,7 +12,6 @@ from robot_cleaner.simulation.genesis.environment.review.final_scene import (
 )
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
     materialize_o1_runtime_specification,
-    materialize_o1_visual_specification,
 )
 
 
@@ -88,8 +87,8 @@ def test_final_views_fall_back_when_optional_second_side_passage_is_absent() -> 
     assert len(poses["side-access-west"][0]) == 3
 
 
-def test_visual_batch_materialization_does_not_require_a_physics_spawn() -> None:
-    specification = materialize_o1_visual_specification(
+def test_visual_batch_materialization_uses_the_runtime_scene() -> None:
+    specification = materialize_o1_runtime_specification(
         0,
         "dublin-street-close",
         frontage_grade_deg=1.0,

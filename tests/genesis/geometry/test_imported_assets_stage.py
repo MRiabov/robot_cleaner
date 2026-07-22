@@ -6,8 +6,8 @@ from pathlib import Path
 import pytest
 from pxr import Usd, UsdGeom
 
-from robot_cleaner.simulation.environment.residential.generation.site import (
-    ResidentialSceneGenerator,
+from robot_cleaner.simulation.genesis.environment.review.street_base import (
+    materialize_o1_runtime_specification,
 )
 from robot_cleaner.simulation.genesis.geometry.openusd import build_usd_fixture_scene
 from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
@@ -33,7 +33,7 @@ def test_o8_stage_composes_hash_bound_ordinary_meshes_instead_of_boxes(
     tmp_path: Path,
 ) -> None:
     asset_root = _write_catalog(tmp_path / "assets")
-    specification = ResidentialSceneGenerator().generate(
+    specification = materialize_o1_runtime_specification(
         3012, "dublin-raised-basement-terrace"
     )
 
@@ -115,7 +115,7 @@ def test_o8_referenced_assets_materialize_when_root_has_no_rotation_op(
     tmp_path: Path,
 ) -> None:
     asset_root = _write_catalog(tmp_path / "assets")
-    specification = ResidentialSceneGenerator().generate(
+    specification = materialize_o1_runtime_specification(
         3012, "dublin-raised-basement-terrace"
     )
     sidecar = export_o8_imported_assets_stage(

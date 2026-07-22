@@ -11,8 +11,8 @@ from robot_cleaner.scene.model.residential.environment import (
     SceneObjectKind,
     SurfaceMaterial,
 )
-from robot_cleaner.simulation.environment.residential.generation.site import (
-    ResidentialSceneGenerator,
+from robot_cleaner.simulation.genesis.environment.review.street_base import (
+    materialize_o1_runtime_specification,
 )
 
 _REPOSITORY_ROOT = Path(__file__).parents[3]
@@ -28,7 +28,7 @@ def test_checked_in_qualification_result_matches_current_inputs() -> None:
             / "m8-capability-manifest-v1.json"
         ).read_text(encoding="utf-8")
     )
-    scene = ResidentialSceneGenerator().generate(0, "dublin-mixed-lawn-drive-row")
+    scene = materialize_o1_runtime_specification(0, "dublin-mixed-lawn-drive-row")
     predicate = CoveragePredicate(
         predicate_id="terrain.paving_drive",
         capability_id="terrain.paving_drive",

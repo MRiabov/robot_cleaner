@@ -142,7 +142,7 @@ test-genesis:
 
 # Run explicit multi-build Genesis evidence outside ordinary PR CI.
 test-genesis-qualification:
-    PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/genesis tests/rendering -m genesis_qualification
+    PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/genesis tests/rendering tests/environment_generation/test_synthesis_corpus.py -m genesis_qualification
 
 # Run the sequential headless camera/rendering group.
 test-rendering:
@@ -398,7 +398,7 @@ render-m8-runtime-asset prepared_manifest output_dir="artifacts/milestone-8/p4-r
 
 # Render the native height-field plus USD-compiled O1 street/lot base.
 render-m8-o1-street-base seed="202" profile="dublin-raised-basement-terrace" output_dir="artifacts/milestone-8/o1-street-base":
-    PYOPENGL_PLATFORM=egl uv run --locked robot-cleaner --logs-dir {{output_dir}} render-m8-o1-street-base --seed {{seed}} --profile {{profile}} --output-dir {{output_dir}}
+    PYOPENGL_PLATFORM=egl uv run --locked python -m robot_cleaner.orchestration.cli.main --logs-dir {{output_dir}} render-m8-o1-street-base --seed {{seed}} --profile {{profile}} --output-dir {{output_dir}}
 
 # Render every fixed O1 terrain condition through the native height-field and USD street-base path.
 render-m8-o1-terrain-cases profile="dublin-raised-basement-terrace" output_dir="artifacts/milestone-8/o1-terrain-cases":

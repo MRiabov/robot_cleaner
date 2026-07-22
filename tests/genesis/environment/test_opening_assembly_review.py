@@ -8,11 +8,11 @@ import pytest
 from PIL import Image
 
 from robot_cleaner.scene.model.residential.openings import PaneSoilingClass
-from robot_cleaner.simulation.environment.residential.generation.site import (
-    ResidentialSceneGenerator,
-)
 from robot_cleaner.simulation.genesis.environment.review.opening_assemblies import (
     render_o3_doors_windows,
+)
+from robot_cleaner.simulation.genesis.environment.review.street_base import (
+    materialize_o1_runtime_specification,
 )
 from robot_cleaner.simulation.genesis.environment.soiling_texture import (
     FILM_BOTTOM_OPACITY_FRACTION,
@@ -102,7 +102,7 @@ def test_o3_runtime_review_has_window_and_door_closeups_with_all_passes(
 
 
 def test_film_opacity_accumulates_toward_pane_top() -> None:
-    specification = ResidentialSceneGenerator().generate(713, "dublin-zero-setback-bay")
+    specification = materialize_o1_runtime_specification(713, "dublin-zero-setback-bay")
     assignment = next(
         item
         for item in specification.pane_soiling

@@ -19,7 +19,6 @@ from robot_cleaner.scene.model.residential.environment import (
 from robot_cleaner.simulation.environment.residential.generation.site import (
     FIXED_PROFILES,
     ResidentialProfile,
-    ResidentialSceneGenerator,
     SceneValidator,
 )
 from robot_cleaner.simulation.genesis.environment import procedural
@@ -30,6 +29,9 @@ from robot_cleaner.simulation.genesis.environment.procedural import (
     _morph_for_geometry,
     _render_appearance,
     _render_box_batches,
+)
+from robot_cleaner.simulation.genesis.environment.review.street_base import (
+    materialize_o1_runtime_specification,
 )
 
 
@@ -48,7 +50,7 @@ class _FakeMaterials:
 def test_overview_geometry_batches_preserve_every_source_surface(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    specification = ResidentialSceneGenerator().generate(202, "rear-family-clutter")
+    specification = materialize_o1_runtime_specification(202, "rear-family-clutter")
     monkeypatch.setattr(procedural, "gettempdir", lambda: str(tmp_path))
     batchable = tuple(
         item
@@ -80,7 +82,7 @@ def test_overview_geometry_batches_preserve_every_source_surface(
 
 
 def test_context_glazing_uses_muted_opaque_review_appearance() -> None:
-    specification = ResidentialSceneGenerator().generate(811, "dublin-street-close")
+    specification = materialize_o1_runtime_specification(811, "dublin-street-close")
     glazing = next(
         item for item in specification.objects if "non-target-glazing" in item.tags
     )
@@ -95,7 +97,7 @@ class _FakeGenesis:
 
 
 def _scene() -> ResidentialSceneSpec:
-    return ResidentialSceneGenerator().generate(101, "dublin-raised-basement-terrace")
+    return materialize_o1_runtime_specification(101, "dublin-raised-basement-terrace")
 
 
 def _reasons(scene: ResidentialSceneSpec) -> set[SceneValidationReason]:
@@ -183,8 +185,7 @@ def test_collision_disabled_procedural_entities_use_kinematic_solver() -> None:
 def test_every_fixed_scene_compiles_to_complete_composition_evidence(
     profile: ResidentialProfile,
 ) -> None:
-    generator = ResidentialSceneGenerator()
-    scene = generator.generate(300, profile.profile_id)
+    scene = materialize_o1_runtime_specification(300, profile.profile_id)
     assert scene.composition is not None
     assert set(scene.composition.compiled_object_ids) == {
         item.semantic_id for item in scene.objects

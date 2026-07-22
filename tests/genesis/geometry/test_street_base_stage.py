@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from robot_cleaner.simulation.environment.residential.generation.site import (
-    ResidentialSceneGenerator,
+from robot_cleaner.simulation.genesis.environment.review.street_base import (
+    materialize_o1_runtime_specification,
 )
 from robot_cleaner.simulation.genesis.geometry.openusd import materialize_usd_boxes
 from robot_cleaner.simulation.openusd.street_base import export_o1_street_base_stage
@@ -21,7 +21,7 @@ pytestmark = [
 def test_o1_compiled_street_base_materializes_with_native_terrain(
     tmp_path: Path,
 ) -> None:
-    specification = ResidentialSceneGenerator().generate(
+    specification = materialize_o1_runtime_specification(
         202, "dublin-raised-basement-terrace"
     )
     sidecar = export_o1_street_base_stage(specification, tmp_path)

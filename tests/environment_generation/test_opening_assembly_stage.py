@@ -4,19 +4,15 @@ from pathlib import Path
 
 import pytest
 
-from robot_cleaner.simulation.environment.residential.generation.site import (
-    ResidentialSceneGenerator,
-)
 from robot_cleaner.simulation.openusd.opening_assemblies import (
     export_o3_doors_windows_stage,
 )
 from robot_cleaner.simulation.openusd.stage import validate_fixture_stage
+from tests.residential_scene_support import generate_residential_scene
 
 
 def test_o3_stage_contains_compiled_door_and_window_assemblies(tmp_path: Path) -> None:
-    specification = ResidentialSceneGenerator().generate(
-        202, "dublin-raised-basement-terrace"
-    )
+    specification = generate_residential_scene(202, "dublin-raised-basement-terrace")
     sidecar = export_o3_doors_windows_stage(specification, tmp_path)
 
     validate_fixture_stage(tmp_path / "o3-doors-windows.usda", sidecar)
@@ -41,7 +37,7 @@ def test_o3_stage_contains_compiled_door_and_window_assemblies(tmp_path: Path) -
 def test_o3_review_profile_contains_integrated_bay_frames_and_porch(
     tmp_path: Path,
 ) -> None:
-    specification = ResidentialSceneGenerator().generate(701, "dublin-zero-setback-bay")
+    specification = generate_residential_scene(701, "dublin-zero-setback-bay")
     sidecar = export_o3_doors_windows_stage(specification, tmp_path)
     semantic_ids = {entry.semantic_id for entry in sidecar.entries}
 

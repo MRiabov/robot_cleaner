@@ -29,7 +29,7 @@ from robot_cleaner.simulation.genesis.environment.review.final_scene import (
     render_m8_final_scene,
 )
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
-    materialize_o1_visual_specification,
+    materialize_o1_runtime_specification,
 )
 from robot_cleaner.simulation.openusd.ordinary_asset_catalog import O8CatalogProfile
 from scripts.assets.asset_store import primary_checkout, repository_root
@@ -70,7 +70,7 @@ def capture_batch(options: Namespace) -> Path:
     for seed, seed_samples in by_seed.items():
         try:
             first = seed_samples[0]
-            specification = materialize_o1_visual_specification(
+            specification = materialize_o1_runtime_specification(
                 seed,
                 first.profile_id,
                 first.frontage_grade_deg,

@@ -3,19 +3,16 @@
 from robot_cleaner.evaluation.data.data_adequacy import DataSourceMaturity
 from robot_cleaner.evaluation.data.data_supply import audit_downstream_data_supply
 from robot_cleaner.evaluation.data.population import PopulationSplit
-from robot_cleaner.simulation.environment.residential.generation.site import (
-    ResidentialSceneGenerator,
-)
 from robot_cleaner.simulation.evaluation.data_supply import (
     residential_scene_source_manifest,
 )
+from tests.residential_scene_support import generate_residential_scene
 
 
 def test_residential_generator_registers_measured_unaccepted_supply() -> None:
-    generator = ResidentialSceneGenerator()
     scenes = (
-        generator.generate(101, "tralee-multi-glazed-bungalow"),
-        generator.generate(202, "dublin-raised-basement-terrace"),
+        generate_residential_scene(101, "tralee-multi-glazed-bungalow"),
+        generate_residential_scene(202, "dublin-raised-basement-terrace"),
     )
 
     source = residential_scene_source_manifest(scenes, split=PopulationSplit.SYNTHESIS)
@@ -29,7 +26,7 @@ def test_residential_generator_registers_measured_unaccepted_supply() -> None:
 
 
 def test_unaccepted_residential_supply_cannot_close_a_downstream_gate() -> None:
-    scene = ResidentialSceneGenerator().generate(101, "tralee-multi-glazed-bungalow")
+    scene = generate_residential_scene(101, "tralee-multi-glazed-bungalow")
     source = residential_scene_source_manifest(
         (scene,), split=PopulationSplit.SYNTHESIS
     )

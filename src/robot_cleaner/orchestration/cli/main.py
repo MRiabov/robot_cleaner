@@ -48,9 +48,6 @@ from robot_cleaner.scene.model.residential.environment import (
 )
 from robot_cleaner.simulation.adapters.clock import FakeSimulationClock
 from robot_cleaner.simulation.adapters.fake import FakeEnvironment
-from robot_cleaner.simulation.environment.residential.generation.site.generation import (
-    ResidentialSceneGenerator,
-)
 from robot_cleaner.simulation.environment.residential.generation.site.validation import (
     SceneValidator,
 )
@@ -101,6 +98,7 @@ from robot_cleaner.simulation.genesis.environment.review.spawn_qualification imp
     render_o5_rigid_spawn_qualification,
 )
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
+    materialize_o1_runtime_specification,
     render_o1_rigid_collision_review,
     render_o1_street_base,
     render_o1_terrain_case_portfolio,
@@ -467,7 +465,7 @@ def residential_environment_demo(
             if profile_spec is not None
             else profile
         )
-        scene = ResidentialSceneGenerator().generate(seed, selected_profile)
+        scene = materialize_o1_runtime_specification(seed, selected_profile)
     except StopIteration as error:
         raise typer.BadParameter(f"unknown procedural profile: {profile}") from error
     report = SceneValidator().validate(scene)

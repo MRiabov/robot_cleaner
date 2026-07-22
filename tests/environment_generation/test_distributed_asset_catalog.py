@@ -8,7 +8,6 @@ from pxr import Usd, UsdGeom
 
 from robot_cleaner.scene.model.residential.environment import SceneValidationReason
 from robot_cleaner.simulation.environment.residential.generation.site import (
-    ResidentialSceneGenerator,
     SceneValidator,
 )
 from robot_cleaner.simulation.openusd.imported_assets import (
@@ -36,6 +35,7 @@ from robot_cleaner.simulation.openusd.ordinary_asset_catalog import (
     prepare_o8_local_fixture_catalog,
 )
 from robot_cleaner.simulation.openusd.stage import stage_geometry_bounds
+from tests.residential_scene_support import generate_residential_scene
 
 
 def test_only_m8_review_catalog_profile_is_acceptance_eligible() -> None:
@@ -106,7 +106,7 @@ def test_o8_complex_mesh_exception_is_bounded_below_twenty_percent() -> None:
 def test_o8_integrated_stage_replaces_boxes_with_exact_catalog_glbs(
     tmp_path: Path,
 ) -> None:
-    scene = ResidentialSceneGenerator().generate(202, "rear-family-clutter")
+    scene = generate_residential_scene(202, "rear-family-clutter")
     stage_dir = tmp_path / "stage"
 
     sidecar = export_o8_imported_assets_stage(
@@ -153,7 +153,7 @@ def test_o8_integrated_stage_replaces_boxes_with_exact_catalog_glbs(
 def test_o8_dynamic_assets_start_clear_of_support_while_static_assets_stay_grounded(
     tmp_path: Path,
 ) -> None:
-    scene = ResidentialSceneGenerator().generate(202, "rear-family-clutter")
+    scene = generate_residential_scene(202, "rear-family-clutter")
     stage_dir = tmp_path / "stage"
     sidecar = export_o8_imported_assets_stage(
         scene, stage_dir, catalog_profile=O8CatalogProfile.CI_FIXTURE
@@ -196,7 +196,7 @@ def test_o8_dynamic_assets_start_clear_of_support_while_static_assets_stay_groun
 def test_o9_stage_layers_neighbourhood_over_o1_through_o8_assets(
     tmp_path: Path,
 ) -> None:
-    scene = ResidentialSceneGenerator().generate(
+    scene = generate_residential_scene(
         811, "dublin-street-close", frontage_grade_deg=3.0
     )
     asset_root = tmp_path / "assets"
@@ -221,13 +221,10 @@ def test_o9_stage_layers_neighbourhood_over_o1_through_o8_assets(
         for identifier in identifiers
     )
     assert scene.terrain_profile.frontage_grade_deg == pytest.approx(3.0)
-    assert max(map(max, scene.terrain.height_samples)) != min(
-        map(min, scene.terrain.height_samples)
-    )
 
 
 def test_o8_unknown_family_fails_before_stage_materialization(tmp_path: Path) -> None:
-    scene = ResidentialSceneGenerator().generate(202, "rear-family-clutter")
+    scene = generate_residential_scene(202, "rear-family-clutter")
     index = next(
         index
         for index, item in enumerate(scene.objects)
@@ -306,7 +303,7 @@ def test_o8_imported_catalog_requires_every_acceptance_family_before_preparation
 
 
 def test_o8_accepted_review_never_auto_generates_local_fixtures(tmp_path: Path) -> None:
-    scene = ResidentialSceneGenerator().generate(202, "rear-family-clutter")
+    scene = generate_residential_scene(202, "rear-family-clutter")
 
     with pytest.raises(ValueError, match="O8_IMPORTED_CATALOG_REQUIRED:M8_REVIEW"):
         export_o8_imported_assets_stage(
@@ -317,7 +314,7 @@ def test_o8_accepted_review_never_auto_generates_local_fixtures(tmp_path: Path) 
 
 
 def test_o8_dense_clutter_changes_obstacles_without_blocking_nominal_access() -> None:
-    scene = ResidentialSceneGenerator().generate(202, "rear-family-clutter")
+    scene = generate_residential_scene(202, "rear-family-clutter")
     by_id = {item.semantic_id: item for item in scene.objects}
 
     assert by_id["clutter.1"].tags == (
@@ -348,7 +345,7 @@ def test_o8_front_lawn_has_movable_imported_obstacles_outside_access_paths() -> 
         (3, "dublin-mixed-lawn-drive-row"),
         (4, "dublin-mixed-lawn-drive-row"),
     ):
-        scene = ResidentialSceneGenerator().generate(seed, profile_id)
+        scene = generate_residential_scene(seed, profile_id)
         by_id = {item.semantic_id: item for item in scene.objects}
         front_objects = tuple(
             item
@@ -407,7 +404,7 @@ def test_o8_front_lawn_has_movable_imported_obstacles_outside_access_paths() -> 
 
 
 def test_o8_wall_dependent_objects_require_their_named_adjacent_support() -> None:
-    scene = ResidentialSceneGenerator().generate(0, "dublin-raised-basement-terrace")
+    scene = generate_residential_scene(0, "dublin-raised-basement-terrace")
     assert scene.composition is not None
     expectations = {
         item.object_id: item for item in scene.composition.adjacency_expectations

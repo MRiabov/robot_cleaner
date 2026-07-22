@@ -9,9 +9,6 @@ import numpy as np
 import trimesh
 from PIL import Image
 
-from robot_cleaner.simulation.environment.residential.generation.site import (
-    ResidentialSceneGenerator,
-)
 from robot_cleaner.simulation.genesis.environment.assets.review import (
     render_composed_runtime_asset_reference,
     render_prepared_runtime_asset,
@@ -140,10 +137,10 @@ def genesis_scene_blueprint(
             resolution=(160, 120),
         ),
         "procedural-scene": lambda: GenesisProceduralScene(
-            ResidentialSceneGenerator().generate(303, "tralee-reference-09")
+            materialize_o1_runtime_specification(303, "tralee-reference-09")
         ),
         "procedural-render": lambda: render_procedural_scene(
-            ResidentialSceneGenerator().generate(202, "rear-family-clutter"),
+            materialize_o1_runtime_specification(202, "rear-family-clutter"),
             catalog_root / "procedural-render" / "overview.png",
         ),
         "runtime-asset-direct": lambda: render_prepared_runtime_asset(
@@ -192,7 +189,7 @@ def _required_robot_mode(
 
 
 def _prepare_o1_openusd(root: Path) -> None:
-    specification = ResidentialSceneGenerator().generate(
+    specification = materialize_o1_runtime_specification(
         202, "dublin-raised-basement-terrace"
     )
     sidecar = export_o1_street_base_stage(specification, root)

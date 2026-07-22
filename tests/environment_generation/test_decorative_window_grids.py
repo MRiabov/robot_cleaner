@@ -4,13 +4,11 @@ from robot_cleaner.scene.model.residential.environment import (
     InteractionRole,
     SceneObjectKind,
 )
-from robot_cleaner.simulation.environment.residential.generation.site import (
-    ResidentialSceneGenerator,
-)
+from tests.residential_scene_support import generate_residential_scene
 
 
 def test_o4_georgian_grids_are_between_glass_visual_members() -> None:
-    scene = ResidentialSceneGenerator().generate(801, "dublin-operable-windows")
+    scene = generate_residential_scene(801, "dublin-operable-windows")
     by_id = {item.semantic_id: item for item in scene.objects}
     bars = tuple(item for item in scene.objects if "between-glass-grid" in item.tags)
 
@@ -33,7 +31,7 @@ def test_o4_georgian_grids_are_between_glass_visual_members() -> None:
 
 
 def test_o4_review_frontage_exercises_every_reference_derived_vertical_group() -> None:
-    scene = ResidentialSceneGenerator().generate(801, "dublin-operable-windows")
+    scene = generate_residential_scene(801, "dublin-operable-windows")
     tags = {tag for item in scene.objects for tag in item.tags}
 
     assert {
@@ -47,7 +45,7 @@ def test_o4_review_frontage_exercises_every_reference_derived_vertical_group() -
 
 
 def test_o4_georgian_grids_do_not_split_cleanable_pane_truth() -> None:
-    scene = ResidentialSceneGenerator().generate(801, "dublin-operable-windows")
+    scene = generate_residential_scene(801, "dublin-operable-windows")
     bars = tuple(item for item in scene.objects if "between-glass-grid" in item.tags)
     structural_panes = tuple(
         item
@@ -69,6 +67,6 @@ def test_o4_georgian_grids_do_not_split_cleanable_pane_truth() -> None:
 
 
 def test_o4_reference_seven_carries_observed_decorative_grid() -> None:
-    scene = ResidentialSceneGenerator().generate(7, "tralee-reference-07")
+    scene = generate_residential_scene(7, "tralee-reference-07")
 
     assert any("georgian-grid" in item.tags for item in scene.objects)

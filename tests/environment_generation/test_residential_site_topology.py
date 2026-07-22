@@ -14,9 +14,7 @@ from robot_cleaner.scene.model.residential.topology import (
     SettlementFamily,
     sample_residential_topology,
 )
-from robot_cleaner.simulation.environment.residential.generation.site import (
-    ResidentialSceneGenerator,
-)
+from tests.residential_scene_support import generate_residential_scene
 
 _FAMILY_PROFILES: tuple[tuple[SettlementFamily, str], ...] = (
     (SettlementFamily.TERRACE, "dublin-raised-basement-terrace"),
@@ -144,11 +142,10 @@ def test_generated_scene_portfolio_satisfies_topology_authority_and_garden_contr
     seed_start: int,
 ) -> None:
     """Every seed in the required family sweep satisfies the complete contract."""
-    generator = ResidentialSceneGenerator()
     scenes: list[ResidentialSceneSpec] = []
     for seed in range(seed_start, seed_start + _SEED_BATCH_SIZE):
         try:
-            scene = generator.generate(seed, profile_id)
+            scene = generate_residential_scene(seed, profile_id)
             scenes.append(scene)
             _assert_portfolio_contracts(
                 scene,
