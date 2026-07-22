@@ -1,6 +1,6 @@
 # 0018: Bound The M8 Soft-Ground Experiment
 
-Status: Proposed
+Status: Accepted
 Date: 2026-07-22
 Owner: Maksym Riabov
 Related requirements: `ENV-012`
@@ -74,6 +74,14 @@ reproducibility fails or cost exceeds those bounds, the result retains rigid
 terrain plus conservative soft-ground semantics and records every reason. A
 configuration mismatch is inconclusive rather than a retention decision.
 
+The current-revision seed-812 comparison completed on the same identified host
+with configuration parity and selected `RETAIN_RIGID_TERRAIN`. The rigid
+baseline reproduced exactly. The localized PBD probe did not reproduce, showed
+no rigid-wheel/PBD coupling, and required `23.3461` times the baseline median
+step cost, while its build and peak-RSS ratios were `1.6941` and `1.1393`.
+Every failed repeat remains in the raw record; this result does not adopt PBD or
+claim a physical soil model.
+
 ## Consequences
 
 ### Positive
@@ -95,8 +103,6 @@ configuration mismatch is inconclusive rather than a retention decision.
 
 ### Follow-Up Work
 
-- Execute both modes through `development-dispatch` after the Salad Genesis
-  worker configuration is restored, then retain the raw records and comparison.
 - If localized PBD is retained rather than adopted, keep surface softness,
   confidence and sinkage risk as conservative policy semantics.
 - If it is adopted, separately define where the bounded patch may appear in

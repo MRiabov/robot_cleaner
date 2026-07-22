@@ -65,8 +65,8 @@ render-dispatch recipe artifact_path arguments="" mode="auto" local_slots="1" pr
     PYTHONPATH="src:.:${PYTHONPATH:-}" UV_NO_SYNC=1 uv run --locked python -m scripts.development.render_dispatch {{quote(recipe)}} --artifact-path {{quote(artifact_path)}} --arguments {{quote(arguments)}} --mode {{quote(mode)}} --local-slots {{quote(local_slots)}} --provider {{quote(provider)}}
 
 # Route bounded validation locally or through the shared developer-compute queue.
-development-dispatch arguments mode="auto" local_slots="1" provider="salad":
-    PYTHONPATH="src:.:${PYTHONPATH:-}" UV_NO_SYNC=1 uv run --locked python -m scripts.development.development_dispatch --arguments {{if arguments == "--provider" { quote(local_slots) } else { quote(arguments) }}} {{if arguments == "--provider" { "--remote" } else if mode == "--local-only" { "--local-only" } else if mode == "--remote" { "--remote" } else { "--mode " + quote(mode) }}} --local-slots {{if arguments == "--provider" { "1" } else { quote(local_slots) }}} --provider {{if arguments == "--provider" { quote(mode) } else { quote(provider) }}}
+development-dispatch arguments mode="auto" local_slots="1" provider="salad" artifact_path="":
+    PYTHONPATH="src:.:${PYTHONPATH:-}" UV_NO_SYNC=1 uv run --locked python -m scripts.development.development_dispatch --arguments {{if arguments == "--provider" { quote(local_slots) } else { quote(arguments) }}} {{if arguments == "--provider" { "--remote" } else if mode == "--local-only" { "--local-only" } else if mode == "--remote" { "--remote" } else { "--mode " + quote(mode) }}} --local-slots {{if arguments == "--provider" { "1" } else { quote(local_slots) }}} --provider {{if arguments == "--provider" { quote(mode) } else { quote(provider) }}} {{if artifact_path == "" { "" } else { "--artifact-path " + quote(artifact_path) }}}
 
 # Explicitly start, inspect, or stop the shared Salad worker session.
 salad-session-start:
@@ -94,8 +94,8 @@ control-m8-final-scene seed="811" profile="dublin-street-close" grade="3" runtim
     PYOPENGL_PLATFORM="${PYOPENGL_PLATFORM:-glx}" uv run --locked python -m scripts.robot.control_final_scene --seed {{quote(seed)}} --profile {{quote(profile)}} --frontage-grade-deg {{quote(grade)}} --runtime-dir {{quote(runtime_dir)}}
 
 # Measure one fresh-process full-scene visualizer mode on the local viewer host.
-benchmark-m8-final-scene mode seed="811" profile="dublin-street-close" grade="3" warmup_steps="30" steps="100" output_dir="artifacts/performance/m9-integrated-viewer" context="tiered":
-    PYOPENGL_PLATFORM="${PYOPENGL_PLATFORM:-glx}" uv run --locked python -m scripts.robot.benchmark_final_scene --visualizer-updates {{quote(mode)}} --context-materialization {{quote(context)}} --seed {{quote(seed)}} --profile {{quote(profile)}} --frontage-grade-deg {{quote(grade)}} --warmup-steps {{quote(warmup_steps)}} --steps {{quote(steps)}} --output-dir {{quote(output_dir)}}
+benchmark-m8-final-scene mode seed="811" profile="dublin-street-close" grade="3" warmup_steps="30" steps="100" output_dir="artifacts/performance/m9-integrated-viewer" context="tiered" render_mode="viewer":
+    PYOPENGL_PLATFORM="${PYOPENGL_PLATFORM:-glx}" uv run --locked python -m scripts.robot.benchmark_final_scene --visualizer-updates {{quote(mode)}} --context-materialization {{quote(context)}} --seed {{quote(seed)}} --profile {{quote(profile)}} --frontage-grade-deg {{quote(grade)}} --warmup-steps {{quote(warmup_steps)}} --steps {{quote(steps)}} --output-dir {{quote(output_dir)}} {{if render_mode == "headless" { "--headless-render" } else { "" }}}
 
 # Compare equivalent fresh-process O9 tiered and all-rigid benchmark records.
 compare-m8-o9-context-tiers tiered all_rigid output="artifacts/performance/m8-o9-context-tiers/comparison.json":
@@ -104,6 +104,19 @@ compare-m8-o9-context-tiers tiered all_rigid output="artifacts/performance/m8-o9
 # Run one fresh-process mode of the bounded M8 soft-ground decision experiment.
 benchmark-m8-soft-ground mode output seed="812" repetitions="3" settle_steps="200":
     uv run --locked python -m scripts.qualification.benchmark_soft_ground --mode {{quote(mode)}} --seed {{quote(seed)}} --repetitions {{quote(repetitions)}} --settle-steps {{quote(settle_steps)}} --output {{quote(output)}}
+
+# Execute each fresh-process soft-ground mode in a separately accounted job.
+benchmark-m8-soft-ground-rigid-evidence:
+    just benchmark-m8-soft-ground rigid-terrain artifacts/performance/m8-soft-ground/rigid-terrain.json
+
+benchmark-m8-soft-ground-localized-pbd-evidence:
+    just benchmark-m8-soft-ground localized-pbd artifacts/performance/m8-soft-ground/localized-pbd.json
+
+# Execute equivalent fresh-process O9 context modes with one real EGL frame.
+render-m8-o9-context-tier-evidence:
+    PYOPENGL_PLATFORM=egl just benchmark-m8-final-scene disabled 811 dublin-street-close 3 30 100 artifacts/performance/m8-o9-context-tiers tiered headless
+    PYOPENGL_PLATFORM=egl just benchmark-m8-final-scene disabled 811 dublin-street-close 3 30 100 artifacts/performance/m8-o9-context-tiers all-rigid headless
+    just compare-m8-o9-context-tiers artifacts/performance/m8-o9-context-tiers/benchmark-tiered-visualizer-disabled.json artifacts/performance/m8-o9-context-tiers/benchmark-all-rigid-visualizer-disabled.json artifacts/performance/m8-o9-context-tiers/comparison.json
 
 # Compare retained raw rigid-Terrain and localized-PBD experiment records.
 compare-m8-soft-ground rigid localized_pbd output="artifacts/performance/m8-soft-ground/comparison.json":

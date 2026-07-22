@@ -65,9 +65,10 @@ def add_static_visual_batches(
     runtime_meshes: Mapping[str, Path] | None = None,
     runtime_textures: Mapping[str, Path] | None = None,
     runtime_surface_resolver: Callable[[Any, Path], Any] | None = None,
+    visual_context_as_rigid: bool = False,
 ) -> VisualBatchResult:
-    """Create one Kinematic mesh per appearance group of fixed visual geometry."""
-    groups: dict[tuple[str, str, bool], list[_GeometryMember]] = defaultdict(list)
+    """Create one solver-type-preserving mesh per fixed appearance group."""
+    groups: dict[tuple[str, str, bool, bool], list[_GeometryMember]] = defaultdict(list)
     for entry in entries:
         if entry.semantic_id in excluded_semantic_ids:
             continue
@@ -129,15 +130,18 @@ def add_static_visual_batches(
             continue
         vertices, texture_coordinates, faces = geometry
         supports_uv = uv_mapping is not None or texture_path is not None
-        groups[(key, surface_mode, supports_uv)].append(
+        context_member = entry.interaction_role is InteractionRole.KINEMATIC_VISUAL
+        groups[(key, surface_mode, supports_uv, context_member)].append(
             _GeometryMember(entry, vertices, texture_coordinates, faces)
         )
 
     entities: dict[str, object] = {}
     locators: dict[str, str] = {}
-    for batch_index, ((_, surface_mode, supports_uv), members) in enumerate(
-        sorted(groups.items())
-    ):
+    sorted_groups = sorted(groups.items())
+    for batch_index, (
+        (_, surface_mode, supports_uv, context_member),
+        members,
+    ) in enumerate(sorted_groups):
         path, member_locators = _write_batch(tuple(members), batch_index)
         representative_id = members[0].entry.semantic_id
         entity = scene.add_entity(
@@ -148,7 +152,11 @@ def add_static_visual_batches(
                 convexify=False,
                 watertighten=0,
             ),
-            material=gs.materials.Kinematic(),
+            material=(
+                gs.materials.Rigid()
+                if visual_context_as_rigid and context_member
+                else gs.materials.Kinematic()
+            ),
             surface=(
                 runtime_surface_resolver(gs, Path(surface_mode))
                 if surface_mode != "resolved" and runtime_surface_resolver is not None

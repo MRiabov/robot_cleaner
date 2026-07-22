@@ -6,12 +6,19 @@ import re
 from collections.abc import Sequence
 
 LOCAL_JUST_RECIPES = frozenset(
-    {"check", "check-genesis-lifecycle", "lint", "file-size"}
+    {
+        "check",
+        "check-genesis-lifecycle",
+        "lint",
+        "file-size",
+    }
 )
 REMOTE_JUST_RECIPES = frozenset(
     {
         "ci",
         "ci-quality",
+        "benchmark-m8-soft-ground-localized-pbd-evidence",
+        "benchmark-m8-soft-ground-rigid-evidence",
         "salad-ci-quality",
         "salad-ci-general-affected",
         "salad-ci-genesis-affected",

@@ -20,6 +20,7 @@ from pydantic import BaseModel, ConfigDict
 from robot_cleaner.evaluation.evidence.environment_qualification import (
     canonical_digest,
 )
+from robot_cleaner.simulation.environment.contracts import SimulationObservation
 from robot_cleaner.simulation.genesis.environment.final_runtime import (
     M8_FINAL_RUNTIME_REVISION,
     load_m8_final_runtime_scene,
@@ -35,7 +36,7 @@ from scripts.qualification.final_scene_assets import (
 from scripts.robot.control_final_scene import _settle_stationary_reset
 
 MIB_IN_KIB = 1024.0
-SCHEMA_REVISION = "m8-o9-context-tier-benchmark-v1"
+SCHEMA_REVISION = "m8-o9-context-tier-benchmark-v3"
 VISUALIZER_MODES = ("enabled", "disabled", "scheduled")
 CONTEXT_MATERIALIZATION_MODES = ("tiered", "all-rigid")
 
@@ -53,6 +54,7 @@ class FinalSceneBenchmarkResult(BaseModel):
     profile_id: str
     frontage_grade_deg: float | None
     context_materialization: str
+    render_mode: str
     visualizer_updates: str
     opengl_platform: str | None
     viewer_resolution: tuple[int, int]
@@ -76,6 +78,8 @@ class FinalSceneBenchmarkResult(BaseModel):
     first_viewer_frame_latency_s: float | None
     median_viewer_frame_interval_s: float | None
     p95_viewer_frame_interval_s: float | None
+    headless_render_duration_s: float | None
+    headless_render_megapixels_per_s: float
     peak_rss_mib: float
     rigid_semantic_count: int
     kinematic_semantic_count: int
@@ -87,6 +91,8 @@ class FinalSceneBenchmarkResult(BaseModel):
     semantic_ids_digest: str
     reset_observation_digest: str
     final_observation_digest: str
+    reset_observation: SimulationObservation
+    final_observation: SimulationObservation
     fault_codes: tuple[str, ...]
     final_sequence_id: int
 
@@ -125,6 +131,7 @@ def main() -> None:
 
     assets = materialize_m8_final_scene_assets(arguments)
     build_started = perf_counter()
+    headless_render = arguments.headless_render
     loaded = load_m8_final_runtime_scene(
         arguments.seed,
         arguments.profile,
@@ -133,7 +140,8 @@ def main() -> None:
         texture_catalog=assets.texture_catalog,
         o7_asset_root=assets.o7_asset_root,
         o8_asset_root=assets.o8_asset_root,
-        show_viewer=True,
+        show_viewer=not headless_render,
+        headless_benchmark_camera=headless_render,
         context_materialization=arguments.context_materialization,
     )
     scene_build_duration_s = perf_counter() - build_started
@@ -144,18 +152,25 @@ def main() -> None:
         settlement = _settle_stationary_reset(environment, initial)
         reset_settle_duration_s = perf_counter() - reset_started
 
-        frame_counter = _FrameCounter()
-        environment.add_viewer_plugin(frame_counter)
-        frame_counter.begin()
+        frame_counter = None if headless_render else _FrameCounter()
         idle_viewer_started_s = perf_counter()
         idle_viewer_duration_s = 2.0
-        sleep(idle_viewer_duration_s)
-        idle_frame_timestamps_s = frame_counter.finish()
-        update_visualizer = {
-            "enabled": True,
-            "disabled": False,
-            "scheduled": None,
-        }[arguments.visualizer_updates]
+        if frame_counter is not None:
+            environment.add_viewer_plugin(frame_counter)
+            frame_counter.begin()
+            sleep(idle_viewer_duration_s)
+            idle_frame_timestamps_s = frame_counter.finish()
+        else:
+            idle_frame_timestamps_s = ()
+        update_visualizer = (
+            False
+            if headless_render
+            else {
+                "enabled": True,
+                "disabled": False,
+                "scheduled": None,
+            }[arguments.visualizer_updates]
+        )
 
         warmup_started = perf_counter()
         environment.step_for_benchmark(
@@ -165,7 +180,8 @@ def main() -> None:
         warmup_duration_s = perf_counter() - warmup_started
 
         step_samples_s: list[float] = []
-        frame_counter.begin()
+        if frame_counter is not None:
+            frame_counter.begin()
         measured_started = perf_counter()
         for _ in range(arguments.steps):
             step_started_ns = perf_counter_ns()
@@ -174,8 +190,20 @@ def main() -> None:
             )
             step_samples_s.append((perf_counter_ns() - step_started_ns) / 1e9)
         measured_duration_s = perf_counter() - measured_started
-        frame_timestamps_s = frame_counter.finish()
+        frame_timestamps_s = frame_counter.finish() if frame_counter is not None else ()
         final_observation = environment.observe()
+        headless_render_duration_s = None
+        if headless_render:
+            if loaded.benchmark_camera is None:
+                raise RuntimeError("M8_O9_HEADLESS_BENCHMARK_CAMERA_MISSING")
+            render_started = perf_counter()
+            rgb, _, _, _ = loaded.benchmark_camera.render(
+                rgb=True,
+                force_render=True,
+            )
+            headless_render_duration_s = perf_counter() - render_started
+            if rgb is None:
+                raise RuntimeError("M8_O9_HEADLESS_BENCHMARK_RGB_MISSING")
 
         frame_intervals_s = tuple(
             later - earlier
@@ -189,6 +217,7 @@ def main() -> None:
             profile_id=arguments.profile,
             frontage_grade_deg=arguments.frontage_grade_deg,
             context_materialization=arguments.context_materialization,
+            render_mode="headless-camera" if headless_render else "viewer",
             visualizer_updates=arguments.visualizer_updates,
             opengl_platform=os.environ.get("PYOPENGL_PLATFORM"),
             viewer_resolution=MANUAL_VIEWER_RESOLUTION,
@@ -230,6 +259,13 @@ def main() -> None:
             p95_viewer_frame_interval_s=(
                 _percentile(frame_intervals_s, 0.95) if frame_intervals_s else None
             ),
+            headless_render_duration_s=headless_render_duration_s,
+            headless_render_megapixels_per_s=(
+                (MANUAL_VIEWER_RESOLUTION[0] * MANUAL_VIEWER_RESOLUTION[1] / 1.0e6)
+                / headless_render_duration_s
+                if headless_render_duration_s is not None
+                else 0.0
+            ),
             peak_rss_mib=getrusage(RUSAGE_SELF).ru_maxrss / MIB_IN_KIB,
             rigid_semantic_count=loaded.rigid_semantic_count,
             kinematic_semantic_count=loaded.kinematic_semantic_count,
@@ -247,6 +283,8 @@ def main() -> None:
             ),
             reset_observation_digest=canonical_digest(settlement.observation),
             final_observation_digest=canonical_digest(final_observation),
+            reset_observation=settlement.observation,
+            final_observation=final_observation,
             fault_codes=tuple(sorted(fault.code.value for fault in environment.faults)),
             final_sequence_id=final_observation.sequence_id,
         )
@@ -285,6 +323,11 @@ def _parser() -> ArgumentParser:
         "--context-materialization",
         choices=CONTEXT_MATERIALIZATION_MODES,
         default="tiered",
+    )
+    parser.add_argument(
+        "--headless-render",
+        action="store_true",
+        help="Measure one real offscreen RGB frame without an X display.",
     )
     parser.add_argument("--warmup-steps", type=int, default=30)
     parser.add_argument("--steps", type=int, default=100)

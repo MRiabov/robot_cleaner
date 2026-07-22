@@ -56,8 +56,10 @@ start expectations but never converts a queued placement into a false failure.
 
 `just development-dispatch '<command>'` applies this policy. `--local-only`
 forces one local slot and `--remote` forces Salad. `just render-dispatch` uses
-Salad in `auto` mode. Lightning remains a manual fallback only through its
-explicit recipes.
+Salad in `auto` mode. A bounded validation recipe may declare one checked
+repository-relative artifact path for the Salad result archive; arbitrary or
+absolute paths remain invalid. Lightning remains a manual fallback only through
+its explicit recipes.
 
 Queue submission loads only the Salad organization, project, queue/group
 coordinates, and API credential. It does not require or resolve a worker-image

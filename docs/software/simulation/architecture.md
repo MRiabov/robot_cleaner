@@ -1189,11 +1189,19 @@ all-rigid-versus-tiered benchmark.
 defines the executable comparison. Each mode runs the same integrated scene in
 a fresh process. The benchmark-only all-rigid mode converts source
 `KINEMATIC_VISUAL` objects into fixed, collision-disabled `RigidEntity` objects
-and disables kinematic visual batching; accepted runtime defaults remain
-tiered. The separate comparator requires configuration, semantic-ID and exact
-task-outcome parity, zero tiered external-context rigid semantics, a positive
+while retaining the same appearance-group geometry batches; accepted runtime
+defaults remain tiered. EGL-only runners add one offscreen benchmark camera
+before the sole scene build and measure a forced RGB render; display-backed
+runners may retain the existing viewer measurements. External-context counts
+exclude terrain-bound
+surface aliases mapped to the one native rigid terrain. The separate comparator
+requires configuration and semantic-ID parity, exact discrete task state,
+bounded numeric solver-order differences under ADR 0017's
+stationary-reset-derived tolerances, zero tiered external-context rigid
+semantics, a positive
 all-rigid external-context rigid count, and at least a five-percent improvement
-in one declared build, reset, first-render, render-throughput, step or peak-RSS
+in one declared build, reset, headless-render, first-viewer-render,
+render-throughput, step or peak-RSS
 metric. Both raw records remain evidence even when comparison fails.
 
 The local integrated-scene manual-control path deliberately composes two

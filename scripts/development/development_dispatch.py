@@ -43,6 +43,7 @@ from scripts.development.lightning_studio import (
     remote_bootstrap_command,
     repository_root,
     ssh_command,
+    validate_relative_path,
 )
 from scripts.development.lightning_worktrees import (
     RemoteJobWorkspace,
@@ -119,6 +120,7 @@ class ValidationDispatchRecord(DispatchRecord):
 
     schema_version: str = "validation-dispatch-v1"
     command: list[str]
+    artifact_path: str | None = None
     requested_mode: DispatchMode
     route: DispatchMode
     remote_provider: RemoteProvider = RemoteProvider.SALAD
@@ -516,6 +518,7 @@ def run_remote_validation(
         source_dirty=record.source_dirty,
         source_digest=record.source_digest,
         source_ref=record.source_ref,
+        artifact_paths=((record.artifact_path,) if record.artifact_path else ()),
     )
     record.remote_job_id = job_id
     if isinstance(result, SaladJobResult):
@@ -526,9 +529,14 @@ def dispatch_validation(
     root: Path,
     command: Sequence[str],
     settings: ValidationDispatchSettings,
+    *,
+    artifact_path: str | None = None,
 ) -> ValidationDispatchRecord:
     """Run one focused command through shared local capacity and telemetry."""
     checked_command = validate_validation_command(command)
+    checked_artifact = (
+        validate_relative_path(artifact_path).as_posix() if artifact_path else None
+    )
     started_at = datetime.now(tz=UTC)
     revision, dirty, digest = source_state(root)
     source_ref = None
@@ -536,6 +544,7 @@ def dispatch_validation(
         run_id=f"{started_at.strftime('%Y%m%dT%H%M%SZ')}-{uuid.uuid4().hex[:8]}",
         job_kind="validation",
         command=list(checked_command),
+        artifact_path=checked_artifact,
         requested_mode=settings.mode,
         remote_provider=settings.provider,
         route=(
@@ -609,6 +618,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--local-slots", type=int, choices=(1, 2), default=None)
     parser.add_argument("--mode", choices=tuple(DispatchMode), default=None)
     parser.add_argument("--provider", choices=tuple(RemoteProvider), default=None)
+    parser.add_argument(
+        "--artifact-path",
+        help="Safe repository-relative file or directory restored from a remote job.",
+    )
     routing = parser.add_mutually_exclusive_group()
     routing.add_argument("--local-only", action="store_true")
     routing.add_argument("--remote", action="store_true")
@@ -635,7 +648,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     if arguments.remote:
         overrides["mode"] = DispatchMode.REMOTE
     settings = ValidationDispatchSettings(_env_file=env_file, **overrides)
-    dispatch_validation(root, shlex.split(arguments.arguments), settings)
+    dispatch_validation(
+        root,
+        shlex.split(arguments.arguments),
+        settings,
+        artifact_path=arguments.artifact_path,
+    )
     return 0
 
 

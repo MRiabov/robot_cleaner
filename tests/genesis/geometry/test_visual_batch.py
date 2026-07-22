@@ -102,6 +102,36 @@ def test_dynamic_and_explicitly_excluded_cubes_are_not_batched(tmp_path: Path) -
     assert not scene.entities
 
 
+def test_all_rigid_mode_preserves_batches_and_only_changes_context_solver() -> None:
+    stage = Usd.Stage.CreateInMemory()
+    context = _cube(stage, "visual.context", 0.0)
+    physical_visual = _cube(
+        stage,
+        "physical.visual",
+        2.0,
+        role=InteractionRole.STATIC_COLLIDABLE,
+    )
+    scene = _Scene()
+
+    result = add_static_visual_batches(
+        SimpleNamespace(morphs=_Factory(), materials=_Factory()),
+        scene,
+        stage,
+        (context, physical_visual),
+        aggregate_semantic_ids=frozenset({physical_visual.semantic_id}),
+        excluded_semantic_ids=frozenset(),
+        selected_semantic_ids=None,
+        batch_key_resolver=lambda _semantic_id: "same",
+        surface_resolver=None,
+        uv_resolver=None,
+        visual_context_as_rigid=True,
+    )
+
+    assert result.batch_count == 2
+    assert result.entities[context.semantic_id].material.kind == "Rigid"  # type: ignore[attr-defined]
+    assert result.entities[physical_visual.semantic_id].material.kind == "Kinematic"  # type: ignore[attr-defined]
+
+
 def test_authored_meshes_share_one_entity_and_keep_variable_triangle_locators(
     tmp_path: Path,
 ) -> None:

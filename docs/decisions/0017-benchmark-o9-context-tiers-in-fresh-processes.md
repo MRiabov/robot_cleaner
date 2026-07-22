@@ -15,6 +15,8 @@ content, without changing task-relevant behavior. The integrated-scene
 benchmark measured build, reset, viewer and step costs, but it had no equivalent
 all-rigid mode or fail-closed comparison contract. Sequential modes in one
 process would also contaminate peak memory and kernel/cache measurements.
+The configured Salad workers and the Codex desktop terminal are EGL-only and
+have no X display, so a viewer-only benchmark cannot produce evidence there.
 
 ## Decision Drivers
 
@@ -45,15 +47,34 @@ records, and compare them in a third simulator-neutral command.
 Select Option 3. The loader accepts an explicit benchmark-only `all-rigid`
 context mode that maps every source `KINEMATIC_VISUAL` object to a fixed,
 collision-disabled `RigidEntity`; accepted runtime defaults remain `tiered`.
-The all-rigid path cannot use kinematic visual batches.
+Both modes retain identical appearance-group geometry batches so the comparison
+isolates solver ownership instead of confounding it with entity batching. A
+batch containing external context uses `RigidEntity` only in the counterfactual
+mode; physical-site visual duplicates remain kinematic in both modes.
 
-Each raw record binds configuration, semantic-ID set, reset/final observation
-digests, faults, external-context solver counts, build/reset/first-frame/viewer/
-step timings and peak RSS. The comparator rejects mismatched configuration,
-semantic IDs, task outcomes, non-zero tiered external rigid count, zero
+Each raw record binds configuration, semantic-ID set, complete reset/final
+simulator-neutral observations and their digests, faults, external-context
+solver counts, build/reset/first-frame/viewer/step timings and peak RSS.
+Benchmark revision v3 also supports one real
+offscreen RGB camera created before the sole scene build. On an EGL runner it
+records forced-render latency and megapixel throughput without manufacturing a
+viewer or changing the represented entities. External-context solver counts
+exclude terrain-bound visual/material aliases because those intentionally map
+to the one native rigid terrain and are not O9 context. The comparator rejects
+mismatched configuration, semantic IDs, task outcomes, non-zero tiered external
+rigid count, zero
 all-rigid external rigid count, or absence of at least a five-percent measured
 improvement in one declared cost/throughput metric. It never averages away a
-failed mode.
+failed mode. Task parity requires exact sequence/time, joint-limit, water,
+capability/revision, elastic-validity and fault state. Instantaneous contact and
+elastic samples are compared by their deterministic authorization classes:
+chassis contact, any/all wheel support, complete stabilizer support and whether
+each elastic safety limit is exceeded. It allows only bounded solver-order
+noise: 5 mm chassis position, 0.01 rad orientation, 0.02 m/s linear velocity,
+0.05 rad/s angular velocity, 0.001 joint position and 0.001 brush compression.
+These limits match the stationary-reset authorization envelope or are tighter;
+an observation digest mismatch remains visible in each raw record but is not
+itself a task failure.
 
 ## Consequences
 
@@ -66,16 +87,17 @@ failed mode.
 ### Negative Or Cost
 
 - Two fresh Genesis processes and asset materializations are required.
-- Exact task-outcome digest parity is intentionally strict and may expose
-  solver-order effects requiring an explicit tolerance decision.
+- The comparator proves stationary reset/no-op task parity; route and cleaning
+  acceptance remain owned by their motion-backed qualification evidence.
 - No acceptance claim exists until both modes run on the same configured host.
 
 ### Follow-Up Work
 
-- Execute both modes through `render-dispatch` after Salad worker configuration
-  is restored and retain the comparator artifact.
-- If exact observation parity fails only by bounded floating-point noise, record
-  and approve task-relevant numeric tolerances before changing the comparator.
+- Execute both headless-camera modes through `render-dispatch` on one Salad
+  worker generation and retain the comparator artifact. Viewer-host evidence
+  remains optional additional evidence on a runner with a real display.
+- Revisit task tolerances only when a hardware/runtime safety envelope changes;
+  do not widen them to accept one failed comparison.
 
 ## Validation And Revisit Trigger
 

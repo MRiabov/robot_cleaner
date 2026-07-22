@@ -266,8 +266,6 @@ def build_usd_fixture_scene(
         raise ValueError("GENESIS_STATIC_VISUALS_REQUIRE_COLLIDER_AGGREGATE")
     if visual_context_as_rigid and visual_only:
         raise ValueError("GENESIS_ALL_RIGID_CONTEXT_CONFLICTS_WITH_VISUAL_ONLY")
-    if visual_context_as_rigid and visual_batch_key_resolver is not None:
-        raise ValueError("GENESIS_ALL_RIGID_CONTEXT_CANNOT_USE_KINEMATIC_BATCHES")
     if manual_viewer_controls and not show_viewer:
         raise ValueError("GENESIS_MANUAL_VIEWER_CONTROLS_REQUIRE_VIEWER")
     if realtime_manual_viewer and not manual_viewer_controls:
@@ -472,6 +470,7 @@ def build_usd_fixture_scene(
                 runtime_meshes=runtime_meshes,
                 runtime_textures=runtime_textures,
                 runtime_surface_resolver=_runtime_texture_surface,
+                visual_context_as_rigid=visual_context_as_rigid,
             )
             if visual_batch_key_resolver is not None
             else None

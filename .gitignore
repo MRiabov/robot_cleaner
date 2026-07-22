@@ -21,6 +21,9 @@ gha-creds-*.json
 # Reproducible Milestone 8 per-seed qualification output; curated evidence is
 # versioned beneath docs/evaluations/milestone-8/current/ instead.
 artifacts/milestone-8/
+# Reproducible local/remote benchmark records; accepted summaries are copied to
+# their owning tracked evaluation documents.
+artifacts/performance/
 # Locally prepared M8 source, runtime mesh, texture, and asset-layer data.
 data/
 

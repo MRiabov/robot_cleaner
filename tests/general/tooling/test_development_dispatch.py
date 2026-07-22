@@ -11,6 +11,7 @@ import pytest
 import structlog
 
 from scripts.development import development_dispatch
+from scripts.development.compute import salad_dispatch
 from scripts.development.development_dispatch import (
     DispatchMode,
     DispatchRecord,
@@ -76,6 +77,21 @@ def test_render_and_validation_profiles_share_capacity_and_telemetry_roots() -> 
 def test_validation_command_accepts_only_focused_local_checks(
     command: tuple[str, ...],
 ) -> None:
+    assert validate_validation_command(command) == command
+
+
+@pytest.mark.parametrize(
+    "recipe",
+    (
+        "benchmark-m8-soft-ground-rigid-evidence",
+        "benchmark-m8-soft-ground-localized-pbd-evidence",
+    ),
+)
+def test_soft_ground_evidence_recipes_are_bounded_remote_commands(
+    recipe: str,
+) -> None:
+    command = ("just", recipe)
+
     assert validate_validation_command(command) == command
 
 
@@ -431,6 +447,35 @@ def test_test_general_auto_mode_starts_remote_validation(
     assert record.status == "succeeded"
     assert record.route is DispatchMode.REMOTE
     assert calls == [("just", "test-general")]
+
+
+def test_remote_validation_restores_one_checked_artifact_path(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seen: dict[str, object] = {}
+
+    def submit(**kwargs: object) -> tuple[object, str, object]:
+        seen.update(kwargs)
+        return object(), "job-id", object()
+
+    monkeypatch.setattr(salad_dispatch, "submit_salad_job", submit)
+    configured = settings(tmp_path).model_copy(update={"mode": DispatchMode.REMOTE})
+    monkeypatch.setattr(
+        development_dispatch,
+        "source_state",
+        lambda root: ("a" * 40, False, "b" * 64),
+    )
+
+    record = dispatch_validation(
+        tmp_path,
+        ("just", "benchmark-m8-soft-ground-rigid-evidence"),
+        configured,
+        artifact_path="artifacts/performance/m8-soft-ground",
+    )
+
+    assert record.artifact_path == "artifacts/performance/m8-soft-ground"
+    assert seen["artifact_paths"] == ("artifacts/performance/m8-soft-ground",)
 
 
 def test_failed_validation_preserves_exit_code_and_finished_event(

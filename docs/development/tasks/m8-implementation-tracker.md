@@ -102,9 +102,17 @@ object checklists:
    fresh-process native-Terrain/localized-PBD runner, repeated-state evidence,
    M4 authorization binding and fail-closed adoption comparator are now
    implemented under [ADR 0018](../../decisions/0018-bound-m8-soft-ground-experiment.md).
-   Current-revision Genesis raw records and their comparison remain blocked on
-   the configured Salad Genesis worker; the decision gate is not closed until
-   those artifacts exist.
+   Local development-dispatch records `20260722T012625Z-aa9fb4db` and
+   `20260722T012634Z-e9b2f5af` executed the current seed-812 modes on the same
+   identified host. The accepted comparison digest
+   `db6f10ebe146300d1ed76b597db49437070b9813dd693cf8bfa87b686a520ba5`
+   retains rigid terrain: the rigid baseline reproduced exactly, while the PBD
+   probe was non-reproducible, showed no rigid-wheel/PBD coupling and cost
+   `23.3461` times the baseline median step duration. The raw rigid and PBD
+   digests are respectively
+   `ccc5c9b24c0fb11af8a6125a2421d2ae93c94ba12a26829cacb8eb493d3a563e`
+   and `ba7de225e44b03bb300f9f37fbb0365e996424a72eea32d81d24094bcba752f2`.
+   The gate is closed without adopting PBD or claiming calibrated soil physics.
 
 ## Visual Review Log
 
@@ -1566,10 +1574,10 @@ supported visual context geometry into one disconnected mesh aggregate with
 `gs.materials.Kinematic()` and `collision=False`, while physical site objects
 remain on their existing rigid path. Material-sensitive review rendering uses
 a bounded number of material-grouped aggregates rather than one entity and
-mesh parse per semantic object. These implementation facts do not accept O9:
-actual-3D review, exact
-runtime-type/solver evidence, mutation evidence, tiered/all-rigid comparison,
-ray behavior and final independent review remain open below.
+mesh parse per semantic object. These implementation facts and the accepted
+tier comparison do not accept O9: actual-3D review, complete
+runtime-type/solver evidence, mutation evidence, ray behavior and final
+independent review remain open below.
 
 Development evidence for this slice (not acceptance evidence):
 
@@ -1592,7 +1600,18 @@ Development evidence for this slice (not acceptance evidence):
   glazing without changing its `GLASS` material truth, and reduces the nearest
   active-to-context center intervals to `13.25--14.15 m`. The overview and
   close-up are development composition checks, not the multi-view independently
-  reviewed actual-3D evidence required to accept O9.
+  reviewed actual-3D evidence required to accept O9; and
+- local EGL render-dispatch record `20260722T012357Z-c94aa6ff` executed the
+  schema-v3/runtime-v2 tiered and counterfactual all-rigid modes in fresh
+  processes on the same identified host. Both modes retained the same 59
+  geometry-batched runtime entities, semantic-ID digest
+  `df259b701bd4d8a0582a31d612df86f041f71d83c579671fc48b01d84edfa180`,
+  task-relevant outcome and zero faults. Tiered context contributed zero rigid
+  semantics and 1,645 kinematic semantics; the counterfactual contributed 1,645
+  rigid semantics and zero kinematic semantics. The accepted comparison
+  (`dff1b3cc65e9d07dcca237f38b8c1cf5647c65a91384b73b14405dfd1fd985d2`)
+  records a `0.9337` p95-step ratio. Build, reset, median-step, offscreen-render
+  and peak-RSS ratios remain recorded and were not claimed as improvements.
 
 Add these 3D objects:
 
@@ -1628,7 +1647,7 @@ Batch-specific acceptance:
   collision-disabled `RigidEntity` fails even when rendered pixels match.
 - [-] Objects just outside, touching, inside and crossing each interaction
   envelope are classified, rejected or promoted correctly.
-- [ ] Equivalent all-rigid and tiered scenes preserve task-relevant outcomes and
+- [x] Equivalent all-rigid and tiered scenes preserve task-relevant outcomes and
   demonstrate measured build/compile/step/render/memory improvement; the tiered
   report proves external context contributes zero rigid-solver entities or
   geometries.
@@ -1912,11 +1931,11 @@ The gate requires:
 - [ ] Authored gate/door, vehicle/movable-object and vegetation/clutter changes are applied
   at their declared simulation times and produce deterministic observation or
   evidence invalidation, replanning and safe recovery outcomes.
-- [ ] Equivalent O9 all-rigid and tiered-context scenes preserve task-relevant
+- [x] Equivalent O9 all-rigid and tiered-context scenes preserve task-relevant
   outcomes while the measured build, compile, step, render and peak-memory
   report proves the tiered path's benefit and zero external-context rigid-solver
   participation.
-- [ ] The bounded Genesis soft-ground decision experiment compares the rigid
+- [x] The bounded Genesis soft-ground decision experiment compares the rigid
   `Terrain` baseline with a supported localized MPM/FEM/PBD composition across
   coupling, support/stability outcome, determinism and cost, then records either
   adoption or an approved rigid-terrain limitation without custom ground

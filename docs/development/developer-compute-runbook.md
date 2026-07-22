@@ -18,6 +18,10 @@ just development-dispatch 'just test-general'
 just development-dispatch 'just test-genesis'
 just development-dispatch 'just ci' --remote
 
+# Remote bounded validation with one generated artifact restored locally.
+just development-dispatch 'just benchmark-m8-soft-ground-rigid-evidence' \
+  --remote 1 salad artifacts/performance/m8-soft-ground/rigid-terrain.json
+
 # Remote render with artifact restoration.
 just render-dispatch <render-recipe> <artifact-path> '<arguments>'
 ```
@@ -25,7 +29,9 @@ just render-dispatch <render-recipe> <artifact-path> '<arguments>'
 Do not invoke a `render-*` recipe directly on the laptop. Do not run complete
 general, Genesis, rendering, or CI tiers locally during ordinary work. A focused
 selection at or below 100 simulator-neutral nodes uses one local slot; broader
-work uses Salad. Genesis remains one sequential remote job.
+work uses Salad. Genesis remains one sequential remote job. The optional fifth
+`development-dispatch` argument is one checked repository-relative artifact
+path; remote jobs archive and restore only that path.
 
 `just salad-session-start`, `status`, and `stop` are operator controls. CI starts
 or reuses four replicas automatically. Dispatch starts as soon as the first

@@ -47,6 +47,7 @@ from robot_cleaner.simulation.genesis.runtime.adapter import (
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
 from robot_cleaner.simulation.genesis.runtime.viewer_controls import (
+    MANUAL_VIEWER_RESOLUTION,
     set_manual_viewer_visible,
 )
 from robot_cleaner.simulation.openusd.front_garden_access import (
@@ -71,7 +72,7 @@ from robot_cleaner.simulation.openusd.vegetation_assets import (
     load_o7_vegetation_catalog,
 )
 
-M8_FINAL_RUNTIME_REVISION = "m8-final-o1-o9-manual-runtime-v1"
+M8_FINAL_RUNTIME_REVISION = "m8-final-o1-o9-manual-runtime-v2"
 M8ContextMaterializationMode = Literal["tiered", "all-rigid"]
 _TERRAIN_SDF_RESOLUTION = 16
 _RIGID_SDF_RESOLUTION = 16
@@ -80,7 +81,13 @@ _RIGID_SDF_RESOLUTION = 16
 class _Scene(Protocol):
     viewer: object
 
+    def add_camera(self, **kwargs: object) -> object: ...
+
     def destroy(self) -> None: ...
+
+
+class _Camera(Protocol):
+    def render(self, **kwargs: object) -> tuple[object | None, ...]: ...
 
 
 @dataclass(frozen=True)
@@ -97,6 +104,7 @@ class M8FinalRuntimeScene:
     kinematic_entity_count: int
     visual_context_rigid_semantic_count: int
     visual_context_kinematic_semantic_count: int
+    benchmark_camera: _Camera | None = None
 
 
 def load_m8_final_runtime_scene(
@@ -110,11 +118,14 @@ def load_m8_final_runtime_scene(
     o8_asset_root: Path,
     show_viewer: bool,
     defer_viewer_presentation: bool = False,
+    headless_benchmark_camera: bool = False,
     context_materialization: M8ContextMaterializationMode = "tiered",
 ) -> M8FinalRuntimeScene:
     """Build the dressed O1--O9 scene with physical terrain, colliders and robot."""
     if defer_viewer_presentation and not show_viewer:
         raise ValueError("M8_FINAL_RUNTIME_DEFERRED_VIEWER_REQUIRES_VIEWER")
+    if headless_benchmark_camera and show_viewer:
+        raise ValueError("M8_FINAL_RUNTIME_BENCHMARK_CAMERA_REQUIRES_HEADLESS")
     if context_materialization not in {"tiered", "all-rigid"}:
         raise ValueError("M8_FINAL_RUNTIME_CONTEXT_MATERIALIZATION_INVALID")
     specification = materialize_o1_runtime_specification(
@@ -184,10 +195,8 @@ def load_m8_final_runtime_scene(
         runtime_textures=runtime_textures,
         aggregate_static_collidables=True,
         static_collidable_visuals=True,
-        visual_batch_key_resolver=(
-            genesis_review_visual_batch_key_resolver(specification, texture_catalog)
-            if context_materialization == "tiered"
-            else None
+        visual_batch_key_resolver=genesis_review_visual_batch_key_resolver(
+            specification, texture_catalog
         ),
         visual_context_as_rigid=context_materialization == "all-rigid",
         review_lighting=True,
@@ -202,6 +211,22 @@ def load_m8_final_runtime_scene(
     try:
         robot = add_residential_runtime_robot(
             cast(object, typed_scene), specification, candidate
+        )
+        benchmark_camera = (
+            cast(
+                _Camera,
+                typed_scene.add_camera(
+                    res=MANUAL_VIEWER_RESOLUTION,
+                    pos=viewer_position,
+                    lookat=viewer_lookat,
+                    up=(0.0, 0.0, 1.0),
+                    fov=60.0,
+                    GUI=False,
+                    far=220.0,
+                ),
+            )
+            if headless_benchmark_camera
+            else None
         )
         build_genesis_scene(typed_scene)
         if defer_viewer_presentation:
@@ -262,6 +287,7 @@ def load_m8_final_runtime_scene(
         kinematic_entity_count=kinematic_entity_count,
         visual_context_rigid_semantic_count=visual_context_rigid_count,
         visual_context_kinematic_semantic_count=visual_context_kinematic_count,
+        benchmark_camera=benchmark_camera,
     )
 
 
@@ -333,7 +359,10 @@ def _validate_runtime_roles(
             rigid_count += 1
         else:
             kinematic_count += 1
-        if role is InteractionRole.KINEMATIC_VISUAL:
+        if (
+            role is InteractionRole.KINEMATIC_VISUAL
+            and semantic_id not in terrain_bound_ids
+        ):
             if actual == "RigidEntity":
                 visual_context_rigid_count += 1
             else:
