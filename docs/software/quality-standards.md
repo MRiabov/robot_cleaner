@@ -10,6 +10,7 @@ Tool and library choices are defined in the [Software Stack](./stack.md).
 6. Numeric scene, geometry, collision, terrain, image, and batch-evaluation kernels are high-performance computing code even when their orchestration is Python. Validate and annotate their external contracts, then cross once into contiguous numeric arrays. Hot paths should use structure-of-arrays layouts, NumPy broadcasting, indexed reductions, or an existing native kernel. They must not allocate Pydantic models, repeatedly chase model attributes, rebuild immutable transforms/bounds, or execute scene-scale scalar pair loops. Scalar Python is appropriate for genuinely bounded control sets; a scene-scale exception requires profile evidence and an explicit complexity/memory justification. Engineers are expected to read and maintain vectorized code.
 7. Simulator collision and intersection participation are opt-in capabilities, not defaults for scene entities. Rendering, segmentation, semantic-ID, material, normal, edge, bounds, visibility, and camera-framing evidence must use collision-disabled entities unless the test explicitly exercises physical contact, support, dynamics, navigation clearance, or the runtime collision representation itself. A `KinematicEntity` is only an entity/lifecycle choice; it is not proof that collision, SDF, inertia, convex-hull, or contact preprocessing is disabled. Every collision-enabled CI entity must name the physical assertion that requires it and should use the simplest validated primitive or conservative proxy that satisfies that assertion. Environment-rendering portfolios, including native terrain views, default to collision disabled. Dedicated collision evidence may enable only the colliders needed by its stated claim.
 8. Python implementation modules must live below a named responsibility subpackage rather than directly in an architectural package root. Internal imports name leaf modules instead of relying on package re-exports, and implementation filenames describe stable responsibilities rather than delivery milestones. The static package-layout and dependency tests enforce the inward dependency graph accepted in [decision 0014](../decisions/0014-python-package-ownership-boundaries.md).
+9. Source and test folders must expose bounded responsibility ownership that CI can route directly. A domain-owned directory should map to one downstream suite; narrowly named shared-contract directories may map to multiple suites explicitly. Do not create mixed folders or files that require broad catch-all triggers, historical milestone knowledge, or test-name inspection to decide which expensive tier owns a change. Folder-layout reviews must consider the resulting CI selection and feedback cost alongside dependency direction and runtime cohesion.
 
 Repository CI uses a lightweight OVH planner and persistent Salad-hosted GitHub
 runners, each with eight vCPU and 16 GB RAM. OVH does not execute heavy commands.
@@ -44,6 +45,17 @@ for each adjacent domain; catch-all routing is not acceptable because it silentl
 turns selective CI back into full CI. Each fan-out lane also owns a fixed worker,
 timeout, memory, lifecycle, and artifact budget so concurrent jobs cannot borrow
 capacity or duplicate another tier's setup to hide a regression.
+
+Folder structure is therefore part of CI architecture, not only code style.
+Production packages, tests, configuration, and scripts should use parallel
+responsibility names where practical so the planner can route a changed prefix
+without reconstructing dependencies from imports. New mixed-responsibility
+folders must be split before adding another downstream lane; shared primitives
+belong in a deliberately narrow shared folder with explicit multi-tier routing.
+This is a design-time requirement because CI commonly accounts for a material
+part of the development loop—often roughly half of elapsed implementation
+feedback—and an ambiguous directory can impose expensive false triggers on
+every later change.
 
 The general tier means simulator-neutral unit and integration tests. It must
 not initialize Genesis or invoke Genesis terrain generation/meshing, scene

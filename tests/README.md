@@ -19,6 +19,16 @@ exceptions. Adding a tier requires positive routing tests for its owned paths,
 negative routing tests for adjacent domains, and explicit worker, timeout,
 lifecycle, and artifact budgets.
 
+The directory is the primary tier-ownership signal. Keep ordinary test files
+under the folder for the one suite that executes them, and mirror production
+responsibility boundaries where practical. Do not add new mixed files whose
+ordinary test nodes are divided between tiers by markers or test names. Put
+reusable helpers in support modules without collected test nodes, and give
+genuinely shared production contracts a narrow shared path whose intentional
+multi-tier routing is covered by planner tests. This layout makes CI selection
+obvious during design and prevents false expensive triggers as ML, robotics,
+and other suites are introduced.
+
 Place a test in the narrowest tier that owns its expensive runtime dependencies.
 Shared simulator-neutral logic and static boundary enforcement belong in
 `general/`; importing or instantiating `ResidentialSceneGenerator` belongs in
