@@ -1095,6 +1095,15 @@ the remaining width is static timber infill, and narrowed route variants no
 longer leave unmodelled strips that make an open gate appear freestanding.
 This geometry change advances the residential generator to
 `p0-residential-grammar-v12` and invalidates earlier scene digests and renders.
+The exact former failure case, seed `100041` with
+`dublin-raised-basement-terrace` at `0.1` degrees, was regenerated through
+`just render-dispatch` beneath
+`artifacts/review/m8-side-gate-closure-100041/`. Original-detail shaded,
+semantic-ID, normal, and edge inspection shows the static infill joining the
+open leaf assembly to the side boundary without missing, floating, transparent,
+or clipped geometry. This is an implementer visual `PASS` for closure geometry
+only; the fast Kinematic review leaves collision, contact, navigation, and
+policy behavior `NOT_EVALUATED`.
 
 Revision v9 adds bounded placement dependencies for objects whose ordinary use
 requires a nearby support. Each bicycle, patio chair and hose reel declares a
