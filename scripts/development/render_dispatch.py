@@ -43,6 +43,16 @@ from scripts.development.lightning_studio import (
 
 __all__ = ("ensure_remote_ready",)
 
+_DEFAULT_REMOTE_TIMEOUT_SECONDS = 1_800
+_LONG_M8_RENDER_TIMEOUT_SECONDS = 28_800
+_LONG_M8_RENDER_RECIPES = frozenset(
+    {
+        "render-m8-final-qualification",
+        "render-m8-final-qualification-corpus",
+        "render-m8-final-qualification-shard",
+    }
+)
+
 
 class RenderDispatchSettings(BaseSettings):
     """Local-only controls for render concurrency and Studio lifecycle."""
@@ -128,6 +138,15 @@ def remote_recipe_command(recipe: str, arguments: Sequence[str]) -> tuple[str, .
     return ("just", validate_render_recipe(recipe), *arguments)
 
 
+def remote_timeout_seconds(recipe: str) -> int:
+    """Allow exact M8 corpus jobs to retain their full preregistered denominator."""
+    return (
+        _LONG_M8_RENDER_TIMEOUT_SECONDS
+        if validate_render_recipe(recipe) in _LONG_M8_RENDER_RECIPES
+        else _DEFAULT_REMOTE_TIMEOUT_SECONDS
+    )
+
+
 def artifact_size(root: Path, relative_path: str) -> int | None:
     """Return total local bytes for a produced artifact path."""
     path = root / Path(relative_path)
@@ -196,6 +215,7 @@ def run_remote(
             source_digest=selected_record.source_digest,
             source_ref=selected_record.source_ref,
             artifact_paths=(artifact_path,),
+            timeout_seconds=remote_timeout_seconds(recipe),
         )
         selected_record.remote_job_id = job_id
         selected_record.salad_result = result

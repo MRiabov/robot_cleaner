@@ -30,6 +30,7 @@ from scripts.development.render_dispatch import (
     ensure_remote_ready,
     local_recipe_command,
     remote_recipe_command,
+    remote_timeout_seconds,
     validate_render_recipe,
 )
 
@@ -140,13 +141,17 @@ def test_remote_command_uses_worker_just_without_network_install() -> None:
     command = remote_recipe_command(
         "render-m8-p1-fixture", ("path with spaces", "$(touch /tmp/not-run)")
     )
-
     assert command == (
         "just",
         "render-m8-p1-fixture",
         "path with spaces",
         "$(touch /tmp/not-run)",
     )
+
+
+def test_exact_m8_corpus_shards_receive_the_bounded_eight_hour_timeout() -> None:
+    assert remote_timeout_seconds("render-m8-final-qualification-shard") == 28_800
+    assert remote_timeout_seconds("render-m8-final-scene") == 1_800
 
 
 def test_slot_pool_exposes_exact_configured_capacity(tmp_path: Path) -> None:
