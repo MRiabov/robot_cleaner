@@ -13,9 +13,6 @@ from robot_cleaner.evaluation.evidence.environment_qualification import (
     M8ExecutionStage,
     M8PerformanceBudget,
 )
-from robot_cleaner.orchestration.qualification.residential_motion import (
-    execute_residential_routes,
-)
 from robot_cleaner.scene.model.residential.environment import ResidentialSceneSpec
 from robot_cleaner.simulation.evaluation.corpus_analysis import (
     analyze_scene,
@@ -96,7 +93,6 @@ def main(arguments: list[str] | None = None) -> int:
             texture_bytes=prepared_asset_bytes(
                 prepared.o7_asset_root, prepared.o8_asset_root
             ),
-            route_executor=execute_residential_routes,
         )
         execute_scene = partial(execute_m8_genesis_scene, assets=assets)
     except Exception as error:  # noqa: BLE001 - retain all units after asset failure

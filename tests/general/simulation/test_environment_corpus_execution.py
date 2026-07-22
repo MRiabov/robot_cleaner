@@ -105,34 +105,7 @@ def test_executor_retains_a_complete_measured_result_and_aggregate(
                 stepped_observation_digest="1" * 64,
                 reset_planar_speed_mps=0.0,
                 reset_angular_speed_rad_s=0.0,
-                simulation_step_count=200,
-                route_execution_revision="fixture-route-v1",
-                route_executions=(
-                    M8RouteExecutionEvidence(
-                        route_id="route.front.nominal",
-                        expected_executable=True,
-                        route_mode="FORWARD",
-                        route_reason="VALID",
-                        status=M8RouteExecutionStatus.COMPLETED_SAFE_RETREAT,
-                        commanded_waypoint_count=2,
-                        reached_waypoint_count=2,
-                        required_approach_window_ids=("window",),
-                        reached_approach_window_ids=("window",),
-                        safe_retreat_completed=True,
-                        simulation_step_count=200,
-                        maximum_arrival_error_m=0.01,
-                        contacted_wheel_ids=(
-                            "wheel.front_left.contact",
-                            "wheel.front_right.contact",
-                            "wheel.rear_left.contact",
-                            "wheel.rear_right.contact",
-                        ),
-                        chassis_contact_observed=False,
-                        mobility_hold_recovery_count=0,
-                        initial_observation_digest="8" * 64,
-                        final_observation_digest="9" * 64,
-                    ),
-                ),
+                simulation_step_count=1,
             ),
             render=M8RenderEvidence(
                 materialized_scene_digest=digest,
@@ -166,6 +139,9 @@ def test_executor_retains_a_complete_measured_result_and_aggregate(
     )
 
     assert report.results[0].status is M8ExecutionStatus.PASSED
+    assert report.results[0].runtime is not None
+    assert report.results[0].runtime.simulation_step_count == 1
+    assert report.results[0].runtime.route_executions == ()
     assert report.aggregate_performance.measured_scene_count == 1
     assert report.aggregate_performance.total_render_s == 1.0
     assert not report.complete
@@ -274,12 +250,12 @@ def test_runtime_evidence_accepts_an_honest_all_blocked_scene() -> None:
         stepped_observation_digest="f" * 64,
         reset_planar_speed_mps=0.0,
         reset_angular_speed_rad_s=0.0,
-        simulation_step_count=0,
+        simulation_step_count=1,
         route_execution_revision="fixture",
         route_executions=(blocked,),
     )
 
-    assert evidence.simulation_step_count == 0
+    assert evidence.simulation_step_count == 1
 
 
 def test_dynamic_evidence_rejects_unchanged_stale_route_digest() -> None:

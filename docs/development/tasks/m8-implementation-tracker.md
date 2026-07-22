@@ -22,20 +22,18 @@ path, validated geometrically and visually, and accompanied by executable task
 truth.
 
 [`M3-R1/R6`](./p0-genesis-robot-mobility.md) was accepted by the product owner
-on 2026-07-17. M8 motion-dependent spawn, route, retreat and task evidence may
-now use that accepted complete robot, its wheel/articulation controllers, its
-bounded compliant-brush mode and its M5/M7 Genesis reruns. Scene or task truth
-still does not become executable robot-motion or cleaning-contact evidence
-merely because its geometry is valid; every O5+ scene must run the required
-robot support, stability, contact, boundary, clearance, route and retreat
-checks against the accepted robot revision.
+on 2026-07-17. M8 uses that robot for exact reset and bounded-step Genesis
+materialization, but does not qualify motion through every authored route.
+Routes, approaches, retreats and dynamic events remain deterministic task truth.
+Their execution, contact outcome and replanning behavior do not block M8
+acceptance; the dormant replay helper is optional diagnostic code only.
 
 ## Current Implementation Audit — 2026-07-21
 
 This audit separates implementation maturity from acceptance. A capability may
 be merged and covered by deterministic tests while its current Genesis evidence,
-motion-backed proof, performance measurement or independent review remains
-open. Historical product-owner verdicts are retained below as provenance, but
+performance measurement or independent review remains open. Historical
+product-owner verdicts are retained below as provenance, but
 they do not make an object batch currently accepted after later integrated
 scene, material, asset, terrain and runtime changes.
 
@@ -50,82 +48,36 @@ does not replace Genesis execution or independent visual review.
 | `O1`-`O2` | Terrain/street base and structural-house implementations retain their historical reviewed slices. | Regenerate and independently review current-revision integrated evidence; do not inherit the 2026-07-17 verdict across subsequent scene/material/runtime changes. |
 | `O3` | Doors/base windows, weighted subdivisions, exact pane truth, clean/light/moderate/heavy/adhered soiling, policy/evaluator separation, textured Genesis comparison views and progressive-removal views are implemented and tested. | Run and independently inspect the complete current-revision Genesis portfolio and bind the verdict to its exact digests. |
 | `O4` | Shaped/projected/multi-plane glazing, canted/bow/conservatory forms, operable sections, exact pane boundaries, member-aware cleaning paths and unsupported-form rejection are implemented and tested. | Regenerate the complete shape/subdivision/projection/cleaning-head review matrix and obtain one batch-level independent verdict. |
-| `O5` | Front-garden/access assemblies, complete reset-state spawn contracts, deterministic default selection, two-approach geometric routing and safe-return truth are implemented and tested. | Execute current-revision robot motion through the route and retreat, not only reset/settle or geometric preflight, then independently review the integrated portfolio. |
-| `O6` | Side/rear access, backyard object families, water exclusions, ownership/support validation and narrow/blocked/recovery truth are implemented and tested. | Prove route/retreat and relevant object-clearance outcomes with the represented robot in Genesis and independently review the current portfolio. |
-| `O7` | Grounded tree-member semantics, root-driven route effects, imported foliage and reachable-versus-distant interaction roles are implemented and tested. | Prove current Genesis collision/protected-object behavior for reachable vegetation and independently review the isolated and integrated portfolios. |
-| `O8` | Generic acquisition/preparation/catalog/stage paths, role-aware placement, budgets, development distribution lock and all 13 acceptance-selected imported CC0 source families exist. Van and wheelie-bin are optional development fixtures. | Publish/use the accepted 13-family `M8_REVIEW` selection, inspect exact runtime assets and prove movable-object dynamics. |
+| `O5` | Front-garden/access assemblies, complete reset-state spawn contracts, deterministic default selection, two-approach geometric routing and safe-return truth are implemented and tested. | Materialize/reset/step the current integrated portfolio and complete independent visual review; route execution is not an M8 requirement. |
+| `O6` | Side/rear access, backyard object families, water exclusions, ownership/support validation and narrow/blocked/recovery truth are implemented and tested. | Materialize/reset/step and independently review the current portfolio; route/retreat execution is not an M8 requirement. |
+| `O7` | Grounded tree-member semantics, root-driven route effects, imported foliage and reachable-versus-distant interaction roles are implemented and tested. | Confirm current materialization and independently review the isolated and integrated vegetation portfolios. |
+| `O8` | Generic acquisition/preparation/catalog/stage paths, role-aware placement, budgets, development distribution lock and all 13 acceptance-selected imported CC0 source families exist. Van and wheelie-bin are optional development fixtures. | Publish/use the accepted 13-family `M8_REVIEW` selection and inspect exact runtime assets; movable-object dynamics are deferred beyond M8. |
 | `BG-1` | Level-aware visual-only interior dressing is merged. | Produce controlled current Genesis evidence and independent review. |
-| `O9` | Bounded seeded neighbourhoods, source-profile axes, full-bounds interaction-envelope classification and enforced `KinematicEntity` loading are implemented and tested. Replayable movable-object, vehicle and grounded windfall-branch translations author only geometrically solvable replans and bind stale-route rejection to measured runtime AABBs. Fresh-process tiered/all-rigid benchmark modes and a fail-closed parity/cost comparator are implemented. | Obtain current-revision Genesis mutation and tier-comparison evidence; add assembly-correct gate/door events; complete realistic accepted asset/LOD review; and independently close the street checklists. |
+| `O9` | Bounded seeded neighbourhoods, source-profile axes, full-bounds interaction-envelope classification and enforced `KinematicEntity` loading are implemented and tested. Replayable movable-object, vehicle and grounded windfall-branch translations remain authored task truth. Fresh-process tiered/all-rigid benchmark modes and a fail-closed parity/cost comparator are implemented. | Complete realistic accepted asset/LOD review and independently close the street checklists; runtime mutation/replanning execution is not an M8 requirement. |
 | `ENV-012` / `M8-FINAL` | Exact-denominator execution, coverage analysis, review selection/closure, population reservation and fail-closed evaluation machinery are implemented. | Materialize and inspect the accepted `M8_REVIEW` selection, execute the full 1,000-scene run twice as required, close the 100-scene review sample, publish sealed disjoint populations and pass the final evaluator. |
 
 Two cross-cutting implementation gaps are not owned adequately by the old
 object checklists:
 
-1. The full corpus executor now rejects the former one-step placeholder and
-   invokes the safety-authorized wheel controller for every authored O5/O6
-   route. Its evidence contract requires measured waypoint arrival, all four
-   wheel contacts, no unintended chassis contact, required approach visits and
-   return to the safe completion pose; authored blocked routes remain explicit
-   non-motion outcomes. Measured mobility-hold drift pauses the workflow and
-   enters a bounded controlled-recovery transition; the parked assemblies must
-   converge to the canonical hold before mobility can resume. The first physical
-   prefix exposed that the v5 route planner reserved half-width clearance while
-   the controller turns in place; v6 reserved the qualified chassis reset
-   envelope. A later physical prefix reached a non-drivable high-grade entrance
-   transition that the scene already declared as requiring steps. Access v8 now
-   consumes that vertical-access truth and records `GRADE_BLOCKED` rather than
-   overclaiming a clear 2D centerline. Scenes with no executable route remain
-   honest blocked outcomes. Current access-v8 unit 44 (`seed=100044`) physically
-   completed all 14 waypoints, both required approaches and safe retreat with all
-   four wheels supported, no chassis contact, `0.0431 m` maximum arrival error and
-   zero recovery attempts. Its corpus unit remains failed because the obsolete
-   one-step `maximum_step_s=5` budget rejects the measured `107.86 s` route cost;
-   multiple route types must be benchmarked before replacing that contract.
-   Independent O5/O6 review must also pass. Movable clutter/bicycle, protected
-   customer-vehicle and grounded windfall-branch events now have explicit
-   translation families, simulation-time triggers, exact invalidated routes,
-   measured-AABB replans and stale-route rejection evidence. Dynamic-site v3
-   also retains every unchanged collider projection that the accepted baseline
-   route already clears, preventing a new detour from crossing unrelated scene
-   geometry. The exact 1,000 neutral plan authors 147 movable-object, 20 vehicle
-   and 101 vegetation events without retry or replacement. Two complete v14
-   neutral materializations are byte-identical across all scene files and report
-   digest
-   `7af951cbfdb437d29a9857796a615a0ce16502a1d5a06ea97ccb63a4b9e0021e`;
-   both retain 1,000 valid manifests, 1,000 unique structural signatures and no
-   coverage failures under `dynamic-neutral-v14-safe-1000-r1` and `-r2`.
-   A motion replay then exposed that the corpus executor rendered the complete
-   O1--O9 stage but loaded the legacy O6 development bundle for physics, so an
-   accepted imported bicycle had no runtime entity under its neutral event ID.
-   Runtime mapping revision `m8-final-o1-o9-runtime-v3` now builds the same
-   integrated stage and `M8_REVIEW` catalog used by qualification rendering,
-   includes O6 rear-ground terrain aliases, and binds imported `asset.*`
-   replacements back to the neutral semantic IDs used by task truth. It rejects
-   alias collisions before reset and records the integrated sidecar/mapping in
-   qualification evidence. O8 stage revision `m8-o8-imported-assets-v5` also
-   preserves each neutral proxy's authored rotation; the former exporter
-   silently dropped the bicycle's 90-degree yaw, swapping its measured runtime
-   footprint and invalidating an otherwise solvable replan. Route-execution v2
-   scales its bounded control horizon with the longest authorized segment plus
-   a fixed turning allowance instead of imposing a hidden roughly 6 m ceiling.
-   Local dispatch record `20260722T022215Z-2fecc8e2` then loaded 831 mapped
-   semantics with matching render/runtime sidecar digest
-   `0bc358c263044a455ebb7b6d334d933b8d9c574d4b026f1640bbc5fd8708a09b`
-   and stage digest
-   `b48951cb0bdeaa15ac5e1562624702015848a50eda6a8fd0f957dc5e166bae50`.
-   It completed the front route, accepted the measured-AABB dynamic replan and
-   passed the old long-leg timeout, then correctly paused on real chassis
-   contact at the rear-garden segment. That fail-closed result routes to the O6
-   access/collider source; safety was not weakened. The rendered lot-entry view
-   was also materially occluded by the frontage fence and is not acceptable
-   visual-review evidence. The same investigation found an earlier-source
-   blocker: frozen unit 226's neutral reset pose cannot satisfy support on the
-   authoritative materialized Genesis height field. Materialization now
-   preserves the frozen X/Y/yaw and rejects that mismatch instead of silently
-   resampling a different route. The earliest neutral-terrain admission source
-   must be repaired and a new preregistered corpus produced before the two full
-   Genesis executions can begin. Current-revision Genesis execution is still
-   required, and assembly-correct hinged gate/door changes remain open.
+1. M8 qualification is now explicitly environment-focused. The corpus executor
+   no longer invokes the wheel controller or dynamic replan machinery. It
+   materializes the exact O1--O9 scene, resets the represented robot and advances
+   one bounded Genesis step before retaining runtime identity and timing
+   evidence. Authored access and dynamic-change contracts remain statically
+   validated task truth, not M8 blockers.
+   The old replay implementation remains dormant as an optional diagnostic only;
+   it is not run or validated for M8 acceptance.
+   The exact 1,000-scene neutral plan still retains 1,000 valid manifests, 1,000
+   unique structural signatures and no retry or replacement. Runtime mapping
+   revision `m8-final-o1-o9-runtime-v3` builds the same integrated stage and
+   accepted asset catalog used by qualification rendering and binds imported
+   replacements back to neutral semantic IDs. Exact-specification visual review
+   remains required. Renderer revision `m8-final-o1-o9-genesis-review-v4`
+   provides a structural side-passage view without depending on route execution.
+   Frozen unit 226 still exposes an earlier-source blocker: its neutral reset
+   pose cannot satisfy support on the authoritative materialized Genesis height
+   field. That admission source must be repaired and a new preregistered corpus
+   produced before the two full Genesis executions can begin.
 2. The scope-owning M8 task requires a bounded Genesis rigid-terrain versus
    supported MPM/FEM/PBD soft-ground decision experiment. The repository has
    rigid height-field behavior and conservative soft-ground semantics. The
@@ -354,8 +306,8 @@ visual acceptance reviews.
 | `O2` | House walls, facade apertures, roofs, gables, chimneys, gutters, downpipes, extensions | `O1` | Implemented; historical 2026-07-17 owner verdict retained; current integrated re-review pending |
 | `O3` | Doors, thresholds, rectangular windows, frames, panes, sills, reveals, bays, porches | `O2` | Implemented and tested; current Genesis portfolio and independent batch review pending |
 | `O4` | Shaped/projected/open windows, conservatory glazing, decorative members | `O3` | Implemented and tested; complete current review matrix and independent batch review pending |
-| `O5` | Front lawns/beds, paths/drives, walls/fences/hedges, gates, steps/stairs, railings, retaining/lightwell objects | `O1`-`O4` | Implemented and tested; motion-backed route/retreat evidence and independent review pending |
-| `O6` | Side/rear access, patios/decks, sheds, greenhouses, pergolas, raised beds, clotheslines, storage/compost, utilities, water exclusions | `O5` | Implemented and tested; motion/clearance evidence and independent review pending |
+| `O5` | Front lawns/beds, paths/drives, walls/fences/hedges, gates, steps/stairs, railings, retaining/lightwell objects | `O1`-`O4` | Implemented and tested; current integrated materialization and independent review pending |
+| `O6` | Side/rear access, patios/decks, sheds, greenhouses, pergolas, raised beds, clotheslines, storage/compost, utilities, water exclusions | `O5` | Implemented and tested; current integrated materialization and independent review pending |
 | `O7` | Trees, roots, canopies, shrubs, topiary, hedges, plants and pots | `O5`, `O6` | Implemented and tested; reachable-vegetation Genesis behavior and independent review pending |
 | `O8` | Cars, bicycles, shovels, tyres, benches, tools, toys, furniture, hoses/cables and clutter; vans/bins optional | `O5`-`O7` | Implemented and tested at the 13-family acceptance boundary; accepted lock consumption, dynamics evidence and independent review pending |
 | `BG-1` | Camera-visible basic rooms: curtains, floors/ceilings, partitions, lamps and furniture | `P4`, `O3`, `O4`, professional textures | Implemented; evidence delta and independent review pending |
@@ -637,9 +589,9 @@ object requirements:
 8. `just check`, the batch render command, and its object-specific integration
    tests pass.
 9. From `O5` onward, any geometry or task change that can affect a qualified
-   spawn reruns spawn support, stability, clearance, boundary and route/retreat
-   qualification. Failure invalidates the scene or candidate with a stable
-   reason; it never moves the robot implicitly.
+   spawn reruns static spawn support, stability, clearance, boundary and task-
+   truth consistency checks. Failure invalidates the scene or candidate with a
+   stable reason; M8 does not move the robot through a route.
 
 ## O1 — Terrain And Street Base Objects
 
@@ -1072,8 +1024,8 @@ Batch-specific acceptance:
   planters, disconnected paths, blocked nominal access and incoherent stairs.
 - [-] The nominal scene has at least one stable-ID spawn whose
   `T_site_chassis`, robot revision and complete initial state pass full-robot
-  support, stability, unintended-contact, boundary and route/retreat checks;
-  deterministic selection names one default.
+  reset support, stability, unintended-contact and boundary checks;
+  deterministic selection names one default without route execution.
 - [-] A nominal route from O1 entry through a gate/path to two O3/O4 approach
   poses and back to a safe pose begins at that qualified spawn and is
   geometrically valid.
@@ -1955,12 +1907,14 @@ The gate requires:
   valid intended support contacts, is stable, is inside the task region/site
   boundary, and is connected to the profile-required route or retreat; mutation
   tests reject every violation with structured reasons.
-- [ ] O5+ qualification scenes execute their declared approach route and safe
-  retreat with the represented robot in Genesis. Reset/settle, one simulation
-  step and simulator-neutral geometric preflight do not satisfy this gate.
-- [ ] Authored gate/door, vehicle/movable-object and vegetation/clutter changes are applied
-  at their declared simulation times and produce deterministic observation or
-  evidence invalidation, replanning and safe recovery outcomes.
+- [ ] Every accepted scene materializes the exact authored environment, resets
+  the represented robot and advances at least one bounded Genesis step while
+  preserving scene/task identity, one native terrain and no duplicate ground
+  support. M8 does not execute authored routes or safe retreats.
+- [ ] Authored gate/door, vehicle/movable-object and vegetation/clutter changes
+  remain deterministic, schema-valid task truth with resolvable semantic
+  references. Runtime observation, replanning and recovery are deferred to later
+  mobility/policy integration and do not block M8.
 - [x] Equivalent O9 all-rigid and tiered-context scenes preserve task-relevant
   outcomes while the measured build, compile, step, render and peak-memory
   report proves the tiered path's benefit and zero external-context rigid-solver

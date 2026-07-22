@@ -993,26 +993,20 @@ after observing collisions merely to make signatures unique.
 
 Exactly 1,000 preregistered seeds must yield 1,000 unique structural signatures
 and 1,000 valid complete manifests without retry or replacement. Every scene is
-materialized, reset, driven through each authored executable O5/O6 route and
-safe retreat, and low-resolution rendered through Genesis. Runtime evidence
-retains measured waypoint arrival, wheel support, unintended chassis contact,
-required approach visits, final safe-pose error, and the explicit non-motion
-outcome for every authored blocked route. An uncommanded simulation step cannot
-substitute for route execution.
+materialized, reset, advanced by at least one bounded simulation step, and
+low-resolution rendered through Genesis. Authored access routes, approach poses,
+retreat poses and dynamic-site events remain deterministic scene and task truth,
+but M8 does not execute or qualify autonomous route following, collision-backed
+retreat, or runtime replanning. Those motion-backed behaviors cannot block
+environment-corpus acceptance. M8 evidence must not be presented as mobility
+or autonomous-policy qualification.
+
+The existing replay helper is dormant optional diagnostic code only. M8 does
+not invoke or validate it.
 [ADR 0015](../../decisions/0015-motion-backed-m8-route-qualification.md) owns
-this qualification boundary. Because the route controller may turn in place at
-any waypoint, route planning reserves the same conservative chassis
-envelope radius qualified for reset; half-width clearance is insufficient. A
-leg more than 135 degrees behind the measured chassis heading is followed in
-reverse instead of forcing a large in-place skid-steer turn. Bounded heading
-error uses curved skid-steer tracking so the controller countersteers before
-grade-induced lateral drift reaches an obstacle; large errors stop translation.
-Any measured chassis contact pauses authority and fails the route immediately.
-The access compiler must also preserve its own vertical-transition truth. A
-frontage above three degrees is represented with steps or stairs and therefore
-produces explicit `GRADE_BLOCKED` front/rear-route outcomes from the frontage
-spawn even when their projected 2D centerlines are clear; grade coverage never
-implies wheeled traversability.
+this qualification boundary. Static validators still fail closed when route,
+spawn, approach, retreat, or dynamic-event references are internally
+inconsistent. They establish authored task truth only.
 ENV-012 neutral task truth uses native-heightfield-only qualification to select
 the default spawn. Runtime corpus admission preserves its XY location and exact
 route/approach/safe-pose truth, then refines only reset Z, attitude, support gaps

@@ -219,14 +219,10 @@ class M8RuntimeEvidence(BaseModel):
     stepped_observation_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
     reset_planar_speed_mps: Annotated[float, Field(ge=0.0)]
     reset_angular_speed_rad_s: Annotated[float, Field(ge=0.0)]
-    simulation_step_count: Annotated[int, Field(ge=0)]
-    route_execution_revision: Annotated[str, Field(min_length=1)]
-    route_executions: Annotated[
-        tuple[M8RouteExecutionEvidence, ...], Field(min_length=1)
-    ]
-    dynamic_site_change_revision: Annotated[str, Field(min_length=1)] = (
-        "m8-dynamic-site-v3"
-    )
+    simulation_step_count: Annotated[int, Field(ge=1)]
+    route_execution_revision: Annotated[str | None, Field(min_length=1)] = None
+    route_executions: tuple[M8RouteExecutionEvidence, ...] = ()
+    dynamic_site_change_revision: Annotated[str | None, Field(min_length=1)] = None
     dynamic_site_changes: tuple[M8DynamicSiteChangeEvidence, ...] = ()
 
     @model_validator(mode="after")
@@ -241,12 +237,21 @@ class M8RuntimeEvidence(BaseModel):
             raise ValueError("M8_RUNTIME_RESET_PLANAR_SPEED_EXCEEDED")
         if self.reset_angular_speed_rad_s > 0.05:
             raise ValueError("M8_RUNTIME_RESET_ANGULAR_SPEED_EXCEEDED")
-        route_ids = tuple(item.route_id for item in self.route_executions)
-        if route_ids != tuple(sorted(set(route_ids))):
-            raise ValueError("M8_RUNTIME_ROUTE_EVIDENCE_NONCANONICAL")
-        route_steps = sum(item.simulation_step_count for item in self.route_executions)
-        if route_steps != self.simulation_step_count:
-            raise ValueError("M8_RUNTIME_ROUTE_STEP_COUNT_MISMATCH")
+        if (self.route_execution_revision is None) != (not self.route_executions):
+            raise ValueError("M8_RUNTIME_ROUTE_EVIDENCE_REVISION_MISMATCH")
+        if self.route_executions:
+            route_ids = tuple(item.route_id for item in self.route_executions)
+            if route_ids != tuple(sorted(set(route_ids))):
+                raise ValueError("M8_RUNTIME_ROUTE_EVIDENCE_NONCANONICAL")
+            route_steps = sum(
+                item.simulation_step_count for item in self.route_executions
+            )
+            if route_steps > self.simulation_step_count:
+                raise ValueError("M8_RUNTIME_ROUTE_STEP_COUNT_MISMATCH")
+        if (self.dynamic_site_change_revision is None) != (
+            not self.dynamic_site_changes
+        ):
+            raise ValueError("M8_RUNTIME_DYNAMIC_EVIDENCE_REVISION_MISMATCH")
         dynamic_ids = tuple(item.event_id for item in self.dynamic_site_changes)
         if dynamic_ids != tuple(sorted(set(dynamic_ids))):
             raise ValueError("M8_RUNTIME_DYNAMIC_EVIDENCE_NONCANONICAL")

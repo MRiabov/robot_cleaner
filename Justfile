@@ -295,8 +295,8 @@ render-m8-o9-neighbourhood-context seed="811" profile="dublin-street-close" outp
 
 # Render the integrated O1--O9 scene with non-flat terrain, PBR surfaces,
 # imported vegetation/assets, and the final robot-relevant lot camera portfolio.
-render-m8-final-scene seed="811" profile="dublin-street-close" grade="3" output_dir="artifacts/milestone-8/final-scene":
-    PYOPENGL_PLATFORM=egl uv run --locked python scripts/qualification/render_final_scene.py --seed {{quote(seed)}} --profile {{quote(profile)}} --frontage-grade-deg {{quote(grade)}} --output-dir {{quote(output_dir)}}
+render-m8-final-scene seed="811" profile="dublin-street-close" grade="3" output_dir="artifacts/milestone-8/final-scene" specification="":
+    PYOPENGL_PLATFORM=egl uv run --locked python scripts/qualification/render_final_scene.py --seed {{quote(seed)}} --profile {{quote(profile)}} --frontage-grade-deg {{quote(grade)}} --output-dir {{quote(output_dir)}} {{if specification == "" { "" } else { "--specification " + quote(specification) }}}
 
 # Render an exact neutral prefix through the same O1--O9 PBR dataset materializer.
 render-m8-final-corpus neutral_report count="1" output_dir="artifacts/milestone-8/final-corpus" width="1280" height="720":

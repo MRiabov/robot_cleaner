@@ -63,7 +63,7 @@ from robot_cleaner.simulation.openusd.vegetation_assets import (
     load_o7_vegetation_catalog,
 )
 
-M8_FINAL_RENDER_REVISION = "m8-final-o1-o9-genesis-review-v3"
+M8_FINAL_RENDER_REVISION = "m8-final-o1-o9-genesis-review-v4"
 M8_FINAL_VIEW_IDS = (
     "lot-entry",
     "front-garden-traverse",
@@ -384,6 +384,31 @@ def m8_final_camera_poses(specification: ResidentialSceneSpec) -> dict[str, Came
         (rear.minimum.y_m + rear.maximum.y_m) / 2.0,
         rear.minimum.z_m + 1.1,
     )
+    passage_object = objects.get("access.side-passage")
+    passage = (
+        passage_object.geometry.world_bounds if passage_object is not None else None
+    )
+    passage_x = (
+        (passage.minimum.x_m + passage.maximum.x_m) / 2.0
+        if passage is not None
+        else rear_target[0]
+    )
+    passage_rear_y = house.maximum.y_m + 0.7
+    rear_staging_y = min(
+        rear.maximum.y_m - 0.5,
+        max(passage_rear_y + 0.5, rear.minimum.y_m + 0.8),
+    )
+    rear_route_target = (
+        passage_x,
+        (passage_rear_y + rear_staging_y) / 2.0,
+        specification.terrain.height_at_m(
+            passage_x,
+            (passage_rear_y + rear_staging_y) / 2.0,
+        )
+        + 0.65,
+    )
+    rear_camera_x = passage_x + (-1.0 if passage_x >= cx else 1.0)
+    rear_camera_y = min(rear.maximum.y_m - 0.4, rear_staging_y + 3.0)
 
     def terrain_z(x_m: float, y_m: float, offset_m: float) -> float:
         return specification.terrain.height_at_m(x_m, y_m) + offset_m
@@ -457,11 +482,18 @@ def m8_final_camera_poses(specification: ResidentialSceneSpec) -> dict[str, Came
         "side-access-east": passage_entry("access.side-passage", 1.0),
         "rear-garden-approach": (
             (
-                rear_target[0],
-                rear.maximum.y_m - 1.0,
-                terrain_z(rear_target[0], rear.maximum.y_m - 1.0, 1.2),
+                rear_camera_x,
+                rear_camera_y,
+                min(
+                    3.8,
+                    terrain_z(
+                        rear_camera_x,
+                        rear_camera_y,
+                        2.6,
+                    ),
+                ),
             ),
-            (rear_target[0], rear.minimum.y_m, rear.minimum.z_m + 1.2),
+            rear_route_target,
             (0.0, 0.0, 1.0),
         ),
         "backyard-traverse": (

@@ -88,6 +88,30 @@ def test_final_views_fall_back_when_optional_second_side_passage_is_absent() -> 
     assert len(poses["side-access-west"][0]) == 3
 
 
+def test_rear_approach_camera_is_aligned_to_the_structural_side_passage() -> None:
+    specification = materialize_o1_runtime_specification(
+        100041,
+        "dublin-raised-basement-terrace",
+        frontage_grade_deg=0.1,
+    )
+    passage = next(
+        item
+        for item in specification.objects
+        if item.semantic_id == "access.side-passage"
+    )
+    bounds = passage.geometry.world_bounds
+    passage_x = (bounds.minimum.x_m + bounds.maximum.x_m) / 2.0
+
+    position, lookat, _ = m8_final_camera_poses(specification)["rear-garden-approach"]
+
+    assert abs(position[0] - passage_x) == 1.0
+    assert abs(position[0] - lookat[0]) == 1.0
+    assert position[1] > bounds.maximum.y_m
+    assert lookat[0] == passage_x
+    assert lookat[1] > bounds.maximum.y_m - 0.5
+    assert position[2] - lookat[2] >= 1.5
+
+
 def test_visual_batch_materialization_does_not_require_a_physics_spawn() -> None:
     specification = materialize_o1_visual_specification(
         0,
