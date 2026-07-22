@@ -157,6 +157,20 @@ def test_aggregation_rejects_missing_or_failed_salad_tiers() -> None:
     assert health.failure_signature is not None
 
 
+def test_aggregation_normalizes_manual_run_to_the_afternoon_window() -> None:
+    run = {
+        "id": 42,
+        "head_sha": REVISION,
+        "html_url": "https://github.com/owner/repository/actions/runs/42",
+        "created_at": "2026-07-22T12:48:00Z",
+        "run_started_at": "2026-07-22T12:48:00Z",
+    }
+
+    health = aggregate_health_result(run=run, jobs=(), overall_result="failure")
+
+    assert health.schedule_window == "2026-07-22T16:17+01:00"
+
+
 def test_incident_deduplicates_changes_reminds_and_closes_on_recovery() -> None:
     client = FakeIssueClient()
     first = _result("a" * 64)
