@@ -8,6 +8,7 @@ import pytest
 from robot_cleaner.contracts.jobs.navigation import Point2D
 from robot_cleaner.scene.model.residential.environment import (
     BoxGeometry,
+    ResidentialSceneSpec,
 )
 from robot_cleaner.simulation.environment.residential.generation.site import (
     sample_frontage_grade_deg,
@@ -153,6 +154,35 @@ def test_o1_fixed_terrain_cases_supply_height_normal_grade_roughness_and_support
         == {"entrance-path-to-foundation", "foundation-to-terrain"}
         for report in reports_without_drive
     )
+
+
+@pytest.mark.genesis
+def test_graded_sites_preserve_the_selected_genesis_terrain_family() -> None:
+    flat = materialize_o1_runtime_specification(
+        0, "dublin-raised-basement-terrace", frontage_grade_deg=3.0
+    )
+    uneven = materialize_o1_runtime_specification(
+        3, "dublin-raised-basement-terrace", frontage_grade_deg=3.0
+    )
+
+    def natural_cross_section(scene: ResidentialSceneSpec) -> tuple[float, ...]:
+        terrain = scene.terrain
+        y_m = (
+            terrain.origin_y_m
+            + 0.8 * (len(terrain.height_samples[0]) - 1) * terrain.horizontal_scale_m
+        )
+        return tuple(
+            terrain.height_at_m(terrain.origin_x_m + 2.0 + offset_m, y_m)
+            for offset_m in range(11)
+        )
+
+    flat_heights = natural_cross_section(flat)
+    uneven_heights = natural_cross_section(uneven)
+
+    assert flat.terrain_profile.terrain_case == "flat"
+    assert uneven.terrain_profile.terrain_case == "uneven-grass"
+    assert max(flat_heights) - min(flat_heights) == pytest.approx(0.0)
+    assert max(uneven_heights) - min(uneven_heights) >= 0.05
 
 
 @pytest.mark.genesis

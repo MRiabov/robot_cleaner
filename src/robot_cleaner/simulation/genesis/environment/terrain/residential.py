@@ -19,12 +19,11 @@ from robot_cleaner.simulation.environment.residential.generation.site.vegetation
 )
 from robot_cleaner.simulation.genesis.runtime.adapter import get_genesis_module
 
-# v12 also removes the level-site object-AABB rewrite. Every terrain case now
-# retains its native Genesis samples; object mounting and spawn qualification
-# consume that field without mutating it.
+# v13 also keeps the selected Genesis family on graded sites instead of
+# replacing every family with one broadly downsampled random-uniform field.
 # Genesis uses the morph name in its terrain cache path, so this revision bump
 # prevents old raw samples from being reused for this changed terrain field.
-O1_TERRAIN_ADAPTER_REVISION = "m8-o1-genesis-terrain-v12"
+O1_TERRAIN_ADAPTER_REVISION = "m8-o1-genesis-terrain-v13"
 _ORIGIN_M = (-16.0, -16.0)
 _SUBTERRAIN_SIZE_M = (8.0, 8.0)
 _SUBTERRAIN_COUNT = (6, 6)
@@ -53,9 +52,7 @@ def materialize_o1_terrain(
         # previous patch-by-patch parser composition retained multiple large
         # intermediate meshes and also made the lawn visibly rectangular.
         # Built heights are now compiled directly into this same field.
-        native_relief = _materialize_site_wide_native_relief(
-            gs, profile, _GRADE_WORLD_WIDTH_M
-        )
+        native_relief = _materialize_site_wide_native_relief(gs, profile)
         rounded = _compile_frontage_height_map(
             profile, native_relief, controlled_objects
         )
@@ -144,6 +141,11 @@ def mount_o1_objects_to_terrain(
         elif item.owner != "customer" or item.semantic_id.startswith(excluded_prefixes):
             mounted.append(item)
             continue
+        elif "deck-or-patio" in item.tags:
+            lift_m = (
+                _terrain_height_extrema(terrain, item.geometry.world_bounds)[1]
+                - item.geometry.world_bounds.minimum.z_m
+            )
         else:
             bounds = item.geometry.world_bounds
             lift_m = (
@@ -223,25 +225,19 @@ def _terrain_height_extrema(
 
 
 def _materialize_site_wide_native_relief(
-    gs: Any, profile: ResidentialTerrainProfile, site_depth_m: float
+    gs: Any, profile: ResidentialTerrainProfile
 ) -> np.ndarray:
-    """Materialize the smooth, profile-seeded Genesis natural-ground field."""
+    """Materialize the selected Genesis family across the graded site."""
     origin_y_m = _frontage_datums(profile)[3] - _GRADE_LOWER_PAD_DEPTH_M
+    families, parameters = _genesis_family_selection(profile)
     native_morph = gs.morphs.Terrain(
         pos=(_GRADE_WORLD_MIN_X_M, origin_y_m, 0.0),
-        n_subterrains=(1, 1),
-        subterrain_size=(_GRADE_WORLD_WIDTH_M, site_depth_m),
+        n_subterrains=_SUBTERRAIN_COUNT,
+        subterrain_size=_SUBTERRAIN_SIZE_M,
         horizontal_scale=_HORIZONTAL_SCALE_M,
         vertical_scale=_VERTICAL_SCALE_M,
-        subterrain_types="random_uniform_terrain",
-        subterrain_parameters={
-            "random_uniform_terrain": {
-                "min_height": -0.12,
-                "max_height": 0.12,
-                "step": _VERTICAL_SCALE_M,
-                "downsampled_scale": 2.0,
-            }
-        },
+        subterrain_types=families,
+        subterrain_parameters=parameters,
         randomize=True,
         name=(
             f"m8-o1-{O1_TERRAIN_ADAPTER_REVISION}-site-wide-natural-relief-"
@@ -877,5 +873,8 @@ def _genesis_family_selection(
             "step": _VERTICAL_SCALE_M,
             "downsampled_scale": 0.5,
         },
-        "wave_terrain": {"num_waves": 2.0, "amplitude": difficulty_scale_m},
+        "wave_terrain": {
+            "num_waves": 2.0,
+            "amplitude": difficulty_scale_m * 2.0,
+        },
     }
