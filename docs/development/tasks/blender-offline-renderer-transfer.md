@@ -52,6 +52,94 @@ recorded transforms; it never creates scene, task, collision, or physics truth.
   3. authority/documentation cutover, removal of obsolete static Genesis paths,
      direct-render boundary enforcement, and retained acceptance evidence.
 
+## Existing Code Disposition
+
+This transfer is a replacement and consolidation, not permission to build a
+second rendering stack beside the first. Before implementation, the foundation
+PR must inventory the current symbols and call sites named below. Prefer
+editing, moving with history, renaming, or generalising the existing owner over
+adding a sibling with the same responsibility. A new module is justified only
+for the genuinely new neutral renderer contract, Blender subprocess backend,
+or URDF-to-USD presentation compiler.
+
+### Reuse the existing authority
+
+| Existing responsibility | Disposition | Required treatment |
+| --- | --- | --- |
+| `simulation/openusd/stage.py`, the O1-O9 exporters, and `residential_source.py` | Reuse and extend the current OpenUSD boundary | Compose presentation additions through these existing stage/reference, inventory, bounds, sidecar, and digest facilities. Do not add a separate Blender-specific scene exporter or copy canonical geometry into a second package format. |
+| `scripts/qualification/final_scene_assets.py`, asset lock manifests, and the neutral residential prepared-texture catalog | Reuse | Materialise the same reviewed asset closure and consume its content digests. Blender must not introduce a second downloader, asset registry, texture catalog, sky asset, or cache of source assets. Genesis-specific material wrapper objects are not a Blender dependency. |
+| `evaluation/evidence/visual_review.py` and `evaluation/evidence/visual_rendering.py` | Extend in place | Preserve review identities, criteria, manifests, and `RuntimeRenderProfile`; generalise only backend-specific fields. Do not create `BlenderVisualReviewV2` or another competing profile hierarchy. |
+| `simulation/evaluation/dqa_render_batch.py` and the existing synthesis scene-selection logic | Reuse | Keep deterministic sample, grade, group, shard, seed, and scene identities unchanged. The renderer is a consumer of this plan, not a replacement planner. |
+| The canonical robot URDF, robot-description resolver, reviewed environment assets, and `irish-overcast-sky-dome-v1.png` | Reuse exactly | Derive presentation from the authoritative files and record their digests. Do not create a Blender robot model, duplicate the sky image, or fork environment asset identity. |
+
+### Edit, move, or generalise in place
+
+| Existing responsibility | Disposition | Required treatment |
+| --- | --- | --- |
+| `evaluation/data/render_corpus.py` Genesis-named capture/result models | Generalise and rename in place | Make artifact, capture, failure, and report types renderer-neutral, update every caller in the same series, and preserve an explicit reader/migration path for retained historical manifests. Do not leave the old models active and add parallel Blender result models. |
+| `scripts/qualification/render_final_scene.py`, `capture_final_scene_corpus.py`, and `capture_dqa_render_batch.py` | Edit existing commands | Preserve command names, selection semantics, arguments where still valid, output layout, and accounting expectations. Replace their static-render internals with the offline renderer; do not add `render_*_blender.py` sibling commands. |
+| `simulation/genesis/environment/review/final_scene.py` | Split by responsibility, then supersede its static renderer | Move the canonical camera portfolio, FOVs, frame writers, semantic previews, contact-sheet logic, and claim boundary into existing renderer-neutral evidence/review owners. Update all callers, then delete the Genesis-specific `render_m8_final_scene` body and any module left with no live responsibility. Do not copy its helpers. |
+| The other static review modules under `simulation/genesis/environment/review/`, plus environment asset review and residential preview paths | Convert definitions into neutral review specifications | Preserve scene selection, camera matrices, review IDs, defect inputs, review criteria, and manifest expectations. Move them with history into neutral review owners, call the shared renderer, and remove local camera protocols, scene construction, direct renders, pass saving, digesting, semantic colour, bounds-overlay, and contact-sheet implementations after migration. |
+| `simulation/genesis/robot/model/rendering.py` | Split presentation specification from Genesis rendering | Move/reuse `RobotReviewCamera`, pose sets, camera sets, manifest fields, canonical URDF resolution, and review identities. Replace only the static Genesis rendering bodies with the neutral request plus derived USD presentation. Live articulation, motion, support, contact, and sensor evidence remain Genesis-owned. |
+| Common normal, edge, semantic-preview, bounds, image-write, digest, and contact-sheet helpers repeated across static modules | Consolidate once | Select the existing implementation that best matches the current artifact contract, move it to the narrowest neutral evidence owner, update all consumers, and delete the duplicates in the same migration series. Do not create Blender-specific copies of renderer-independent post-processing. |
+| Shared semantic normalisation and artifact descriptors currently embedded in Genesis corpus capture | Generalise narrowly | Move only renderer-independent identity/accounting code into the existing neutral evaluation/data boundary. Keep actual Genesis sensor and physics capture code in its Genesis owner. |
+
+Where a public or retained artifact name changes, prefer a bounded
+serialization migration or deprecated import alias that is removed within this
+transfer series. Do not maintain two live implementations to avoid updating
+callers.
+
+### Selectively salvage the PR 224 spike
+
+Draft PR #224 is not cherry-picked wholesale. Its host/worker subprocess
+validation, timeout handling, content-addressed cache-key design, camera-matrix
+conversion, deterministic pose variants, sample-accounting validation,
+mesh/material/image digest sharing, one-scene/one-camera reuse, multi-pass
+extraction, depth-landmark checks, timing/resource aggregation, and
+transform-only frame updates are candidate implementation material.
+
+The following spike structures are superseded by the production design and
+must not survive as a parallel production API:
+
+- benchmark-specific `BlenderBenchmark*` and `BlenderWorkerResult` contracts;
+- milestone-coded production script or worker names;
+- `blender_render_package.py` as a second OpenUSD exporter/composer;
+- the benchmark CLI as the renderer entry point; and
+- the visually defective defaults that disabled texture import, ignored
+  authored lighting, used a flat world, or disabled shadows.
+
+The benchmark remains only a thin consumer of the shared renderer and generic
+result contract. Close PR #224 as superseded once the replacement foundation
+exists and links the measurements it retained.
+
+### Delete only what the transfer actually replaces
+
+After all consumers have migrated and the parity gates pass, delete:
+
+- Genesis-specific static scene construction and `camera.render()` bodies for
+  M8/O1-O9, DQA static source, defect/diagnostic review, residential previews,
+  and basic third-person robot sheets;
+- duplicated static camera protocols and renderer-independent pass, artifact,
+  digest, semantic-preview, overlay, and contact-sheet helpers;
+- obsolete Genesis-specific static result types and compatibility aliases whose
+  retained-manifest migration has completed; and
+- any benchmark-only package, production contract, worker, or command that
+  duplicates the shared renderer.
+
+Deletion is gated by zero remaining migrated call sites, focused artifact
+compatibility tests, accepted parity evidence, and the direct-render boundary
+test. Each migration PR must name the symbols it removed; moving callers while
+leaving the former implementation available is incomplete.
+
+Do not delete or route through Blender the Genesis paths whose claims require
+live simulator state: runtime adapter and robot-atlas rendering, raw sensor
+capture, motion/contact/elastic evidence, spawn and physical qualification, or
+geometry-parity fixtures. The projected-bounds model-review renderer may remain
+as an explicitly debug-only non-3D diagnostic, but it cannot enter the
+authoritative offline path. Genesis panorama composition may remain only for
+retained Genesis visual diagnostics; Blender consumes the canonical sky asset
+directly.
+
 ## In Scope
 
 - A renderer-neutral, typed offline lifecycle and a Blender subprocess backend.
@@ -323,6 +411,13 @@ sources, or weaker Genesis motion/contact evidence.
 - [ ] Required demonstration and comparison evidence is reproducible.
 - [ ] Structured faults and rejection reasons are used.
 - [ ] Every static-review command uses the shared renderer boundary.
+- [ ] The disposition inventory is satisfied: authoritative inputs are reused,
+      existing consumers are edited, shared helpers are consolidated, and every
+      superseded implementation has a named deletion or justified retention.
+- [ ] No benchmark-specific production contract, Blender-specific OpenUSD
+      exporter, duplicate asset catalog, or parallel `*_blender` command remains.
+- [ ] Direct Genesis static rendering remains only in the documented live-state
+      allowlist, enforced by the boundary test.
 - [ ] Blender is authoritative only after the parity and performance gates pass.
 - [ ] Canonical documentation remains accurate.
 - [ ] No unrelated refactoring, online service, or deferred P2 work is included.

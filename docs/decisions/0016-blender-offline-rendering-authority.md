@@ -91,6 +91,17 @@ Prepared-scene and transform-frame identities form the only future-online
 extension seam. This decision adds no persistent worker, listener, application
 integration, or online API.
 
+The implementation consolidates existing ownership rather than adding a
+parallel Blender stack. Existing OpenUSD exporters, asset catalogs, review
+specifications, camera portfolios, artifact contracts, command entry points,
+and renderer-independent post-processing are reused or generalised in place.
+PR #224 is selectively salvaged for proven mechanics, not cherry-picked as the
+production architecture. Once callers and retained artifact readers have
+migrated and parity passes, the corresponding Genesis-only static rendering
+bodies, duplicate helpers, and benchmark-specific contracts are deleted. Live
+Genesis sensor, motion, contact, runtime, and physical-qualification render
+paths remain in their current authority.
+
 The canonical neutral scene, asset catalogs, task oracle, robot URDF, height
 field, generated OpenUSD stage, sidecar, and source digests remain authoritative.
 The render package references those artifacts and may add visual terrain,
@@ -122,6 +133,8 @@ language remains current.
 
 - Static review, integrated M8 rendering, DQA source capture, diagnostics, and
   basic robot presentation share one lifecycle and artifact contract.
+- Existing OpenUSD, asset, camera, review, and command ownership is retained,
+  while replaced static render bodies and duplicated helper code are removed.
 - A scene imports and prepares once, then reuses meshes, materials, images,
   cameras, and cached Blender state across views and frames.
 - Blender can use the declared PBR textures, sky environment, transparent glass,
@@ -135,6 +148,9 @@ language remains current.
 
 - Product requirements and M8/robot acceptance text must be revised carefully so
   static visual authority does not become physics authority.
+- The transfer must update many existing consumers and retained-manifest readers
+  in one bounded series; short-term migration complexity is preferred over
+  maintaining two permanent rendering implementations.
 - A URDF-to-USD visual derivation path is required for basic robot presentation.
 - Cross-renderer RGB cannot be compared numerically; promotion requires retained
   human visual review plus structural and geometric parity.
