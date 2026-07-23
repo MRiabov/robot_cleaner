@@ -18,6 +18,7 @@ import traceback
 from pathlib import Path
 
 import bpy
+import numpy as np
 import OpenImageIO as oiio
 from mathutils import Matrix, Vector
 
@@ -491,6 +492,7 @@ def _index_semantics_and_bounds(
         for obj in mesh_objects:
             obj.pass_index = index
             obj["offline_render_semantic_id"] = semantic_id
+            obj["offline_semantic_index"] = float(index)
         points = [
             obj.matrix_world @ Vector(corner)
             for obj in mesh_objects
@@ -581,17 +583,23 @@ def _configure_scene(lighting: dict[str, object]) -> None:
 
 def _configure_material_aovs() -> None:
     for material in bpy.data.materials:
-        if not material.use_nodes or material.node_tree is None:
-            continue
+        material.use_nodes = True
         tree = material.node_tree
-        object_info = tree.nodes.new("ShaderNodeObjectInfo")
-        for name, output_name in (
-            ("semantic_id", "Object Index"),
-            ("material_id", "Material Index"),
-        ):
-            aov = tree.nodes.new("ShaderNodeOutputAOV")
-            aov.name = name
-            tree.links.new(object_info.outputs[output_name], aov.inputs["Value"])
+        if tree is None:
+            raise ValueError(
+                f"BLENDER_WORKER_MATERIAL_NODE_TREE_MISSING:{material.name}"
+            )
+        semantic_attribute = tree.nodes.new("ShaderNodeAttribute")
+        semantic_attribute.attribute_type = "OBJECT"
+        semantic_attribute.attribute_name = "offline_semantic_index"
+        semantic_aov = tree.nodes.new("ShaderNodeOutputAOV")
+        semantic_aov.aov_name = "semantic_id"
+        tree.links.new(semantic_attribute.outputs["Fac"], semantic_aov.inputs["Value"])
+        material_value = tree.nodes.new("ShaderNodeValue")
+        material_value.outputs["Value"].default_value = float(material.pass_index)
+        material_aov = tree.nodes.new("ShaderNodeOutputAOV")
+        material_aov.aov_name = "material_id"
+        tree.links.new(material_value.outputs["Value"], material_aov.inputs["Value"])
 
 
 def _configure_world(lighting: dict[str, object]) -> None:
@@ -793,6 +801,8 @@ def _render_sample(
         if depth_artifact is not None
         else []
     )
+    semantic_counts = _indexed_pixel_counts(artifacts, "semantic_id", semantic_index)
+    material_counts = _indexed_pixel_counts(artifacts, "material_id", material_index)
     render_post = stamps.get("post", render_returned)
     return {
         "sample_id": sample["sample_id"],
@@ -807,6 +817,8 @@ def _render_sample(
             "image_write_s": max(0.0, write_s),
         },
         "depth_landmarks_m": landmarks,
+        "semantic_pixel_counts": semantic_counts,
+        "material_pixel_counts": material_counts,
     }
 
 
@@ -1048,6 +1060,35 @@ def _depth_landmarks(path: Path, far_plane_m: float) -> list[float | None]:
         return result
     finally:
         image.close()
+
+
+def _indexed_pixel_counts(
+    artifacts: list[dict[str, object]],
+    pass_id: str,
+    index: dict[int, str],
+) -> dict[str, int]:
+    artifact = next((item for item in artifacts if item["pass_id"] == pass_id), None)
+    if artifact is None:
+        return {}
+    path = Path(str(artifact["path"]))
+    image = oiio.ImageInput.open(str(path))
+    if image is None:
+        raise ValueError(f"BLENDER_WORKER_INDEX_OUTPUT_OPEN_FAILED:{pass_id}")
+    try:
+        pixels = image.read_image(0, 0, 0, 1, "float")
+        values, counts = np.unique(
+            np.rint(pixels[..., 0]).astype(np.int32), return_counts=True
+        )
+        visible = {
+            index[int(value)]: int(count)
+            for value, count in zip(values, counts, strict=True)
+            if int(value) in index and int(count) > 0
+        }
+    finally:
+        image.close()
+    if not visible:
+        raise ValueError(f"BLENDER_WORKER_INDEX_PASS_BLANK:{pass_id}")
+    return dict(sorted(visible.items()))
 
 
 def _matrix(values: list[float]) -> Matrix:

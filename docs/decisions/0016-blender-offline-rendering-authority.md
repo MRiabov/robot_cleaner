@@ -137,8 +137,11 @@ language remains current.
   while replaced static render bodies and duplicated helper code are removed.
 - A scene imports and prepares once, then reuses meshes, materials, images,
   cameras, and cached Blender state across views and frames.
-- Blender can use the declared PBR textures, sky environment, transparent glass,
-  and shadows without adding that work to the Genesis hot loop.
+- Blender can use the declared PBR textures, sky environment, deterministic
+  sky-reflective glass, and shadows without adding that work to the Genesis hot
+  loop. The foundation keeps window rasterization opaque to avoid Eevee alpha
+  sorting and stochastic transmission noise; a later quality profile may add
+  transmission without changing the renderer contract.
 - Future online work can reuse package, prepared-scene, camera, and transform
   identities without changing offline callers.
 - Backend failures and performance are measured independently from Genesis

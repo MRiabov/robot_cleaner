@@ -440,6 +440,28 @@ class RenderSampleSuccess(BaseModel):
     artifacts: tuple[RenderArtifact, ...] = Field(min_length=1)
     timings_s: dict[str, float]
     depth_landmarks_m: tuple[float | None, ...]
+    semantic_pixel_counts: dict[str, int] = Field(default_factory=dict)
+    material_pixel_counts: dict[str, int] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def validate_indexed_pixel_counts(self) -> Self:
+        """Require requested indexed outputs to contain mapped visible pixels."""
+        indexed_counts = {
+            RenderPass.SEMANTIC_ID: self.semantic_pixel_counts,
+            RenderPass.MATERIAL_ID: self.material_pixel_counts,
+        }
+        artifacts = {artifact.pass_id: artifact for artifact in self.artifacts}
+        for pass_id, counts in indexed_counts.items():
+            artifact = artifacts.get(pass_id)
+            if artifact is None:
+                if counts:
+                    raise ValueError("RENDER_SAMPLE_INDEX_COUNTS_WITHOUT_ARTIFACT")
+                continue
+            if not counts or any(value <= 0 for value in counts.values()):
+                raise ValueError("RENDER_SAMPLE_INDEX_PASS_BLANK")
+            if not set(counts).issubset(artifact.index.values()):
+                raise ValueError("RENDER_SAMPLE_INDEX_COUNTS_UNKNOWN")
+        return self
 
 
 class RenderSampleFailure(BaseModel):

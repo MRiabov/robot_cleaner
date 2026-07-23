@@ -236,6 +236,33 @@ def _benchmark_scene(
     build_s = prepared.timings_s.get("cold_usd_import_s", 0.0) + prepared.timings_s.get(
         "preparation_s", 0.0
     )
+    context_house_inventory = tuple(
+        sorted(
+            {
+                semantic_id.split(".house.", maxsplit=1)[0] + ".house"
+                for semantic_id in package.semantic_ids
+                if semantic_id.startswith("context.") and ".house." in semantic_id
+            }
+        )
+    )
+    visible_semantics = tuple(
+        sorted(
+            {
+                semantic_id
+                for sample in still_result.successes
+                for semantic_id in sample.semantic_pixel_counts
+            }
+        )
+    )
+    visible_context_houses = tuple(
+        sorted(
+            {
+                semantic_id.split(".house.", maxsplit=1)[0] + ".house"
+                for semantic_id in visible_semantics
+                if semantic_id.startswith("context.") and ".house." in semantic_id
+            }
+        )
+    )
     return {
         "scene": scene.model_dump(mode="json"),
         "package": {
@@ -264,6 +291,14 @@ def _benchmark_scene(
             "cached": cached.model_dump(mode="json"),
         },
         "stills": _result_summary(still_result),
+        "semantic_visibility": {
+            "visible_semantic_ids": visible_semantics,
+            "visible_semantic_count": len(visible_semantics),
+            "inventory_context_house_ids": context_house_inventory,
+            "inventory_context_house_count": len(context_house_inventory),
+            "visible_context_house_ids": visible_context_houses,
+            "visible_context_house_count": len(visible_context_houses),
+        },
         "parity_probe": _result_summary(parity_result),
         "parity": parity,
         "video": video_report,
@@ -391,6 +426,8 @@ def _result_summary(result: OfflineRenderResult) -> dict[str, object]:
                 "camera_matrix_world": sample.camera_matrix_world,
                 "timings_s": sample.timings_s,
                 "depth_landmarks_m": sample.depth_landmarks_m,
+                "semantic_pixel_counts": sample.semantic_pixel_counts,
+                "material_pixel_counts": sample.material_pixel_counts,
                 "artifacts": [
                     artifact.model_dump(mode="json") for artifact in sample.artifacts
                 ],

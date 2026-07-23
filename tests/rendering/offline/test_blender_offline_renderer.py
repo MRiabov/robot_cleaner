@@ -78,6 +78,12 @@ def test_blender_reuses_one_textured_scene_and_emits_aligned_passes(
         "terrain.site.heightfield",
     }
     assert artifacts[RenderPass.MATERIAL_ID].index
+    assert set(success.semantic_pixel_counts) == {
+        "fixture.one",
+        "fixture.two",
+        "terrain.site.heightfield",
+    }
+    assert success.material_pixel_counts
     with Image.open(artifacts[RenderPass.RGB].path) as image:
         assert image.size == (96, 64)
         assert max(ImageStat.Stat(image.convert("RGB")).var) > 1.0

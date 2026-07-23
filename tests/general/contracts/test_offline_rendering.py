@@ -114,6 +114,29 @@ def test_indexed_pass_requires_a_canonical_identity_map(tmp_path: Path) -> None:
         )
 
 
+def test_indexed_pass_requires_visible_mapped_pixels(tmp_path: Path) -> None:
+    semantic = RenderArtifact(
+        pass_id=RenderPass.SEMANTIC_ID,
+        path=tmp_path / "semantic.exr",
+        sha256="d" * 64,
+        media_type="image/x-exr",
+        dtype="float32",
+        shape=(64, 96),
+        index={1: "fixture"},
+    )
+
+    with pytest.raises(ValidationError, match="INDEX_PASS_BLANK"):
+        RenderSampleSuccess(
+            sample_id="one",
+            camera_id="camera",
+            frame_id="zero",
+            camera_matrix_world=_camera().matrix_world,
+            artifacts=(semantic,),
+            timings_s={},
+            depth_landmarks_m=(),
+        )
+
+
 def test_render_package_digest_ignores_local_locations(tmp_path: Path) -> None:
     first = _package(tmp_path / "first")
     second = _package(tmp_path / "second")
