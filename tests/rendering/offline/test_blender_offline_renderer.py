@@ -48,6 +48,9 @@ def test_blender_reuses_one_textured_scene_and_emits_aligned_passes(
     assert not prepared.cache_hit
     assert cached.cache_hit
     assert prepared.counts["scene_imports"] == 1
+    assert prepared.peak_rss_bytes > 0
+    assert prepared.semantic_ids == package.semantic_ids
+    assert set(prepared.semantic_bounds_m) == set(package.semantic_bounds_m)
     assert prepared.counts["reused_mesh_instances"] >= 1
     assert prepared.counts["images"] >= 1
     assert result.complete
@@ -164,8 +167,22 @@ def _package(root: Path) -> RenderScenePackage:
                 emission_strength=0.0,
                 visual_size_m=(1.0, 1.0),
             ),
+            RenderMaterial(
+                material_id="glass",
+                surface_material="GLASS",
+                base_colour=(0.78, 0.9, 0.96),
+                opacity=1.0,
+                roughness=0.12,
+                metallic=0.0,
+                emission_strength=0.0,
+                visual_size_m=(1.0, 1.0),
+            ),
         ),
-        "semantic_materials": {semantic_id: "fixture" for semantic_id in semantic_ids},
+        "semantic_materials": {
+            "fixture.one": "fixture",
+            "fixture.two": "glass",
+            "terrain.site.heightfield": "fixture",
+        },
         "render_profile": "ci_fast",
         "lighting": lighting,
         "include_robot": False,

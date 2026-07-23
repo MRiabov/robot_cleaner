@@ -49,6 +49,24 @@ def test_prepare_reuses_the_content_addressed_cache(
         }
     )
     cache = _write(tmp_path / "cache" / f"{key}.blend", "cached")
+    metadata = PreparedRenderScene(
+        prepared_scene_id=key,
+        package_digest=package.package_digest,
+        cache_key=key,
+        cache_path=cache.resolve(),
+        cache_hit=False,
+        backend_id=BLENDER_BACKEND_ID,
+        backend_version="Blender 5.2.0",
+        worker_revision=_digest(worker),
+        semantic_ids=("fixture",),
+        semantic_bounds_m={"fixture": ((0.0, 0.0, 0.0), (1.0, 1.0, 1.0))},
+        timings_s={"cold_usd_import_s": 1.0},
+        counts={"scene_imports": 1},
+        peak_rss_bytes=1024,
+    )
+    cache.with_suffix(".json").write_text(
+        metadata.model_dump_json(indent=2) + "\n", encoding="utf-8"
+    )
 
     prepared = renderer.prepare(package, tmp_path / "work")
 
@@ -152,8 +170,11 @@ def _prepared(cache_path: Path) -> PreparedRenderScene:
         backend_id=BLENDER_BACKEND_ID,
         backend_version="Blender 5.2.0",
         worker_revision="worker",
+        semantic_ids=(),
+        semantic_bounds_m={},
         timings_s={},
         counts={},
+        peak_rss_bytes=0,
     )
 
 

@@ -337,12 +337,22 @@ class PreparedRenderScene(BaseModel):
     backend_id: str = Field(min_length=1)
     backend_version: str = Field(min_length=1)
     worker_revision: str = Field(min_length=1)
+    semantic_ids: tuple[str, ...]
+    semantic_bounds_m: dict[str, Bounds3]
     timings_s: dict[str, float]
     counts: dict[str, int]
+    peak_rss_bytes: int = Field(ge=0)
 
     @model_validator(mode="after")
     def validate_measurements(self) -> Self:
-        """Require nonnegative preparation measurements."""
+        """Require canonical imported inventory and nonnegative measurements."""
+        if self.semantic_ids != tuple(sorted(set(self.semantic_ids))):
+            raise ValueError("RENDER_PREPARED_SEMANTIC_INVENTORY_NONCANONICAL")
+        if set(self.semantic_bounds_m) != set(self.semantic_ids):
+            raise ValueError("RENDER_PREPARED_SEMANTIC_BOUNDS_MISMATCH")
+        for minimum, maximum in self.semantic_bounds_m.values():
+            if any(low > high for low, high in zip(minimum, maximum, strict=True)):
+                raise ValueError("RENDER_PREPARED_BOUNDS_INVALID")
         if any(value < 0.0 for value in self.timings_s.values()):
             raise ValueError("RENDER_PREPARE_TIMING_INVALID")
         if any(value < 0 for value in self.counts.values()):

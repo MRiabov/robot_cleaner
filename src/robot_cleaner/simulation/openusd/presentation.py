@@ -176,7 +176,7 @@ def _presentation_materials(
                 material_id=_material_key(material),
                 surface_material=material.value,
                 base_colour=colour,
-                opacity=0.28 if material is SurfaceMaterial.GLASS else 1.0,
+                opacity=1.0,
                 roughness=0.08 if material is SurfaceMaterial.GLASS else 0.45,
                 metallic=1.0 if material is SurfaceMaterial.METAL else 0.0,
                 emission_strength=(

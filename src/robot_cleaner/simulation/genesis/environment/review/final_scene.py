@@ -13,6 +13,12 @@ from typing import cast
 import numpy as np
 from PIL import Image, ImageDraw
 
+from robot_cleaner.evaluation.evidence.visual_review import (
+    M8_FINAL_VIEW_IDS,
+    CameraPose,
+    m8_final_camera_fov,
+    m8_final_camera_poses,
+)
 from robot_cleaner.scene.model.residential.environment import ResidentialSceneSpec
 from robot_cleaner.simulation.environment.residential.textures import (
     PreparedResidentialTextureCatalog,
@@ -64,25 +70,6 @@ from robot_cleaner.simulation.openusd.vegetation_assets import (
 )
 
 M8_FINAL_RENDER_REVISION = "m8-final-o1-o9-genesis-review-v3"
-M8_FINAL_VIEW_IDS = (
-    "lot-entry",
-    "front-garden-traverse",
-    "front-facade-normal",
-    "front-facade-oblique",
-    "cleaning-head-facade",
-    "side-access-west",
-    "side-access-east",
-    "rear-garden-approach",
-    "backyard-traverse",
-    "rear-facade",
-    "frontage-grade",
-)
-
-CameraPose = tuple[
-    tuple[float, float, float],
-    tuple[float, float, float],
-    tuple[float, float, float],
-]
 
 
 def render_m8_final_scene(
@@ -191,7 +178,7 @@ def render_m8_final_scene(
                 pos=pose[0],
                 lookat=pose[1],
                 up=pose[2],
-                fov=_camera_fov(view_id),
+                fov=m8_final_camera_fov(view_id),
                 GUI=False,
                 far=220.0,
             )
@@ -244,7 +231,7 @@ def render_m8_final_scene(
                     view_id,
                     resolution,
                     poses[view_id],
-                    _camera_fov(view_id),
+                    m8_final_camera_fov(view_id),
                     rgb_array,
                     depth_array,
                     semantic_array,
@@ -351,155 +338,6 @@ def _claim_boundary(profile: O8CatalogProfile) -> str:
         "Development-only integrated O1--O9 visual review. The selected O8 catalog "
         f"profile {profile.value} is not M8 acceptance evidence. {dataset_boundary}"
     )
-
-
-def m8_final_camera_poses(specification: ResidentialSceneSpec) -> dict[str, CameraPose]:
-    """Derive lot-local cameras from robot-relevant compiled semantic geometry."""
-    objects = {item.semantic_id: item for item in specification.objects}
-    house = objects["house.main"].geometry.world_bounds
-    rear = objects["garden.rear-ground"].geometry.world_bounds
-    entrance = objects["terrain.entrance-path"].geometry.world_bounds
-    cx = (house.minimum.x_m + house.maximum.x_m) / 2.0
-    house_front_y = house.minimum.y_m
-    frontage_z = specification.terrain.height_at_m(cx, house_front_y)
-    windows = tuple(
-        item.geometry.world_bounds
-        for item in specification.objects
-        if item.semantic_id.startswith("house.window.front.")
-        and item.semantic_id.endswith(".pane")
-    )
-    left_windows = tuple(
-        item for item in windows if (item.minimum.x_m + item.maximum.x_m) / 2.0 < cx
-    )
-    facade_x = (
-        sum((item.minimum.x_m + item.maximum.x_m) / 2.0 for item in left_windows)
-        / len(left_windows)
-        if left_windows
-        else cx
-    )
-    facade_target = (facade_x, house_front_y, frontage_z + 2.8)
-    entrance_x = (entrance.minimum.x_m + entrance.maximum.x_m) / 2.0
-    rear_target = (
-        (rear.minimum.x_m + rear.maximum.x_m) / 2.0,
-        (rear.minimum.y_m + rear.maximum.y_m) / 2.0,
-        rear.minimum.z_m + 1.1,
-    )
-
-    def terrain_z(x_m: float, y_m: float, offset_m: float) -> float:
-        return specification.terrain.height_at_m(x_m, y_m) + offset_m
-
-    def passage_entry(semantic_id: str, fallback_side: float) -> CameraPose:
-        passage_object = objects.get(semantic_id)
-        passage = (
-            passage_object.geometry.world_bounds if passage_object is not None else None
-        )
-        x_m = (
-            (passage.minimum.x_m + passage.maximum.x_m) / 2.0
-            if passage is not None
-            else cx
-            + fallback_side * ((house.maximum.x_m - house.minimum.x_m) / 2.0 + 0.75)
-        )
-        passage_min_y = passage.minimum.y_m if passage is not None else house_front_y
-        passage_min_z = (
-            passage.minimum.z_m
-            if passage is not None
-            else specification.terrain.height_at_m(x_m, house_front_y)
-        )
-        return (
-            (
-                x_m,
-                passage_min_y - 5.0,
-                terrain_z(x_m, passage_min_y - 5.0, 1.25),
-            ),
-            (x_m, passage_min_y + 1.2, passage_min_z + 1.0),
-            (0.0, 0.0, 1.0),
-        )
-
-    return {
-        "lot-entry": (
-            (
-                entrance_x,
-                entrance.minimum.y_m - 1.0,
-                terrain_z(entrance_x, entrance.minimum.y_m - 1.0, 1.25),
-            ),
-            (entrance_x, entrance.maximum.y_m, frontage_z + 1.35),
-            (0.0, 0.0, 1.0),
-        ),
-        "front-garden-traverse": (
-            (entrance_x, 2.0, terrain_z(entrance_x, 2.0, 1.2)),
-            (entrance_x, house_front_y, frontage_z + 1.3),
-            (0.0, 0.0, 1.0),
-        ),
-        "front-facade-normal": (
-            (
-                facade_x,
-                house_front_y - 5.2,
-                terrain_z(facade_x, house_front_y - 5.2, 1.8),
-            ),
-            facade_target,
-            (0.0, 0.0, 1.0),
-        ),
-        "front-facade-oblique": (
-            (
-                house.minimum.x_m - 1.5,
-                house_front_y - 4.2,
-                terrain_z(house.minimum.x_m - 1.5, house_front_y - 4.2, 1.65),
-            ),
-            facade_target,
-            (0.0, 0.0, 1.0),
-        ),
-        "cleaning-head-facade": (
-            (facade_x, house_front_y - 1.4, frontage_z + 2.15),
-            (facade_x, house_front_y, frontage_z + 2.15),
-            (0.0, 0.0, 1.0),
-        ),
-        "side-access-west": passage_entry("access.side-passage.secondary", -1.0),
-        "side-access-east": passage_entry("access.side-passage", 1.0),
-        "rear-garden-approach": (
-            (
-                rear_target[0],
-                rear.maximum.y_m - 1.0,
-                terrain_z(rear_target[0], rear.maximum.y_m - 1.0, 1.2),
-            ),
-            (rear_target[0], rear.minimum.y_m, rear.minimum.z_m + 1.2),
-            (0.0, 0.0, 1.0),
-        ),
-        "backyard-traverse": (
-            (
-                rear_target[0] + 3.0,
-                rear_target[1] + 1.5,
-                terrain_z(rear_target[0] + 3.0, rear_target[1] + 1.5, 1.25),
-            ),
-            (rear_target[0], rear.minimum.y_m, rear.minimum.z_m + 1.4),
-            (0.0, 0.0, 1.0),
-        ),
-        "rear-facade": (
-            (
-                rear_target[0],
-                rear.minimum.y_m + 3.2,
-                terrain_z(rear_target[0], rear.minimum.y_m + 3.2, 1.8),
-            ),
-            (cx, house.maximum.y_m, house.minimum.z_m + 2.5),
-            (0.0, 0.0, 1.0),
-        ),
-        "frontage-grade": (
-            (
-                entrance.maximum.x_m + 2.0,
-                entrance.minimum.y_m,
-                terrain_z(entrance.maximum.x_m + 2.0, entrance.minimum.y_m, 1.25),
-            ),
-            (entrance_x, entrance.maximum.y_m, frontage_z + 0.35),
-            (0.0, 0.0, 1.0),
-        ),
-    }
-
-
-def _camera_fov(view_id: str) -> float:
-    if view_id in {"lot-entry", "front-garden-traverse", "rear-garden-approach"}:
-        return 58.0
-    if view_id == "cleaning-head-facade":
-        return 62.0
-    return 46.0
 
 
 def _save_pass(pixels: np.ndarray, path: Path, view_id: str, pass_id: str) -> None:

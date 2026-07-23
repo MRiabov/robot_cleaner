@@ -62,6 +62,7 @@ class BlenderOfflineRenderer:
         self, package: RenderScenePackage, work_dir: Path
     ) -> PreparedRenderScene:
         """Verify, import, optimize, and cache one immutable OpenUSD package."""
+        started = perf_counter()
         _verify_package_files(package)
         blender_version = self._blender_version()
         worker_sha256 = _sha256(self.worker_path)
@@ -83,13 +84,29 @@ class BlenderOfflineRenderer:
             "backend_version": blender_version,
             "worker_revision": worker_sha256,
         }
-        if cache_path.is_file():
-            return PreparedRenderScene(
-                **prepared_data,
-                cache_hit=True,
-                timings_s={},
-                counts={},
-            )
+        metadata_path = cache_path.with_suffix(".json")
+        if cache_path.is_file() and metadata_path.is_file():
+            try:
+                cached = PreparedRenderScene.model_validate_json(
+                    metadata_path.read_text(encoding="utf-8")
+                )
+            except (OSError, ValidationError):
+                cached = None
+            if cached is not None and (
+                cached.prepared_scene_id == cache_key
+                and cached.package_digest == package.package_digest
+                and cached.cache_path == cache_path
+                and cached.backend_version == blender_version
+                and cached.worker_revision == worker_sha256
+            ):
+                return cached.model_copy(
+                    update={
+                        "cache_hit": True,
+                        "timings_s": {
+                            "host_cache_lookup_s": perf_counter() - started,
+                        },
+                    }
+                )
 
         work_dir = work_dir.resolve()
         work_dir.mkdir(parents=True, exist_ok=True)
@@ -104,6 +121,7 @@ class BlenderOfflineRenderer:
                 "cache_path": str(prepared_data["cache_path"]),
             },
             "result_path": str(result_path),
+            "host_invoked_at_s": perf_counter(),
         }
         _write_json(config_path, config)
         try:
@@ -132,6 +150,7 @@ class BlenderOfflineRenderer:
             or not cache_path.is_file()
         ):
             raise BlenderPrepareError("BLENDER_PREPARE_RESULT_IDENTITY_MISMATCH")
+        _write_json(metadata_path, prepared.model_dump(mode="json"))
         return prepared
 
     def render(
@@ -169,6 +188,7 @@ class BlenderOfflineRenderer:
             "prepared": prepared.model_dump(mode="json"),
             "request": request.model_dump(mode="json"),
             "result_path": str(result_path.resolve()),
+            "host_invoked_at_s": perf_counter(),
         }
         _write_json(config_path, config)
         started = perf_counter()

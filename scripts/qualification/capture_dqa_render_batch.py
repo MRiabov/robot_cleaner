@@ -16,6 +16,7 @@ from robot_cleaner.evaluation.data.dqa_render_batch import (
     DqaRenderSample,
 )
 from robot_cleaner.evaluation.data.synthesis_corpus import scene_manifest_digest
+from robot_cleaner.evaluation.evidence.visual_review import M8_FINAL_VIEW_IDS
 from robot_cleaner.simulation.evaluation.dqa_render_batch import (
     DEFAULT_DQA_IMAGES_PER_SEED,
     DEFAULT_DQA_PROFILE,
@@ -25,7 +26,6 @@ from robot_cleaner.simulation.evaluation.dqa_render_batch import (
 )
 from robot_cleaner.simulation.genesis.environment.review.final_scene import (
     M8_FINAL_RENDER_REVISION,
-    M8_FINAL_VIEW_IDS,
     render_m8_final_scene,
 )
 from robot_cleaner.simulation.genesis.environment.review.street_base import (

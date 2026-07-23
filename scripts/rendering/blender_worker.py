@@ -19,10 +19,11 @@ from pathlib import Path
 
 import bpy
 import OpenImageIO as oiio
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 
 OFFLINE_RENDER_SCHEMA_REVISION = "offline-render-v1"
 BACKEND_ID = "blender-eevee"
+_IMAGE_DIGEST_CACHE: dict[tuple[str, int, int], str] = {}
 
 
 def main() -> int:
@@ -49,9 +50,15 @@ def _load_config() -> dict[str, object]:
     if not isinstance(config, dict) or config.get("mode") not in {"prepare", "render"}:
         raise ValueError("BLENDER_WORKER_CONFIG_INVALID")
     expected = (
-        {"mode", "package", "prepared", "result_path"}
+        {"mode", "package", "prepared", "result_path", "host_invoked_at_s"}
         if config["mode"] == "prepare"
-        else {"mode", "prepared", "request", "result_path"}
+        else {
+            "mode",
+            "prepared",
+            "request",
+            "result_path",
+            "host_invoked_at_s",
+        }
     )
     if set(config) != expected:
         raise ValueError("BLENDER_WORKER_CONFIG_SHAPE_INVALID")
@@ -63,6 +70,7 @@ def _prepare(config: dict[str, object]) -> dict[str, object]:
     prepared = config["prepared"]
     stage_path = str(package["stage"]["path"])
     started = time.perf_counter()
+    process_startup_s = max(0.0, started - float(config["host_invoked_at_s"]))
     _clear_scene()
     import_started = time.perf_counter()
     bpy.ops.wm.usd_import(
@@ -90,15 +98,27 @@ def _prepare(config: dict[str, object]) -> dict[str, object]:
     )
     import_s = time.perf_counter() - import_started
     optimize_started = time.perf_counter()
+    roots_started = time.perf_counter()
     semantic_roots = _semantic_roots(package)
+    root_resolution_s = time.perf_counter() - roots_started
+    uv_started = time.perf_counter()
     _ensure_missing_uvs()
+    uv_s = time.perf_counter() - uv_started
+    material_started = time.perf_counter()
     _bind_package_materials(package, semantic_roots)
+    material_bind_s = time.perf_counter() - material_started
+    sharing_started = time.perf_counter()
     image_reuse = _share_images()
     material_reuse = _share_materials()
     mesh_reuse = _share_mesh_datablocks()
-    semantic_index = _assign_semantic_indices(semantic_roots)
+    sharing_s = time.perf_counter() - sharing_started
+    indexing_started = time.perf_counter()
+    semantic_index, semantic_bounds = _index_semantics_and_bounds(semantic_roots)
     material_index = _assign_material_indices()
+    indexing_s = time.perf_counter() - indexing_started
+    scene_started = time.perf_counter()
     _configure_scene(package["lighting"])
+    scene_config_s = time.perf_counter() - scene_started
     scene = bpy.context.scene
     scene["offline_render_package_digest"] = package["package_digest"]
     scene["offline_render_semantic_roots"] = json.dumps(
@@ -118,13 +138,22 @@ def _prepare(config: dict[str, object]) -> dict[str, object]:
         **prepared,
         "cache_hit": False,
         "timings_s": {
-            "process_startup_s": 0.0,
+            "process_startup_s": process_startup_s,
             "cold_usd_import_s": import_s,
             "preparation_s": optimize_s,
+            "semantic_root_resolution_s": root_resolution_s,
+            "uv_preparation_s": uv_s,
+            "material_bind_s": material_bind_s,
+            "datablock_sharing_s": sharing_s,
+            "index_and_bounds_s": indexing_s,
+            "scene_configuration_s": scene_config_s,
             "cache_write_s": cache_write_s,
             "worker_total_s": time.perf_counter() - started,
         },
         "counts": counts,
+        "semantic_ids": sorted(semantic_roots),
+        "semantic_bounds_m": semantic_bounds,
+        "peak_rss_bytes": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024,
     }
 
 
@@ -132,6 +161,7 @@ def _render(config: dict[str, object]) -> dict[str, object]:
     prepared = config["prepared"]
     request = config["request"]
     started = time.perf_counter()
+    process_startup_s = max(0.0, started - float(config["host_invoked_at_s"]))
     cache_started = time.perf_counter()
     bpy.ops.wm.open_mainfile(filepath=prepared["cache_path"], load_ui=False)
     cache_load_s = time.perf_counter() - cache_started
@@ -158,14 +188,20 @@ def _render(config: dict[str, object]) -> dict[str, object]:
     }
     successes: list[dict[str, object]] = []
     failures: list[dict[str, str]] = []
+    dirty_semantics: set[str] = set()
     render_started = time.perf_counter()
     for sample in request["samples"]:
         try:
-            _restore_frame_state(semantic_roots, baseline)
+            _restore_frame_state(semantic_roots, baseline, dirty_semantics)
+            dirty_semantics = set()
+            frame = frames[sample["frame_id"]]
+            dirty_semantics = set(frame["semantic_transforms"]) | set(
+                frame["semantic_visibility"]
+            )
             success = _render_sample(
                 sample,
                 cameras[sample["camera_id"]],
-                frames[sample["frame_id"]],
+                frame,
                 request,
                 semantic_roots,
                 semantic_index,
@@ -183,8 +219,9 @@ def _render(config: dict[str, object]) -> dict[str, object]:
                     )[-8000:],
                 }
             )
-    _restore_frame_state(semantic_roots, baseline)
+    _restore_frame_state(semantic_roots, baseline, dirty_semantics)
     timings = {
+        "process_startup_s": process_startup_s,
         "cached_blend_load_s": cache_load_s,
         "sample_workload_s": time.perf_counter() - render_started,
         "worker_total_s": time.perf_counter() - started,
@@ -244,18 +281,15 @@ def _clear_scene() -> None:
 
 def _semantic_roots(package: dict[str, object]) -> dict[str, bpy.types.Object]:
     by_name = {obj.name: obj for obj in bpy.data.objects}
+    by_semantic: dict[str, bpy.types.Object] = {}
+    for obj in bpy.data.objects:
+        semantic_id = obj.get("renderer:semantic_id") or obj.get("renderer_semantic_id")
+        if isinstance(semantic_id, str):
+            by_semantic[semantic_id] = obj
     result: dict[str, bpy.types.Object] = {}
     for semantic_id in package["semantic_ids"]:
         prim_name = package["semantic_prim_paths"][semantic_id].rsplit("/", 1)[-1]
-        root = next(
-            (
-                obj
-                for obj in bpy.data.objects
-                if obj.get("renderer:semantic_id") == semantic_id
-                or obj.get("renderer_semantic_id") == semantic_id
-            ),
-            by_name.get(prim_name),
-        )
+        root = by_semantic.get(semantic_id, by_name.get(prim_name))
         if root is None:
             raise ValueError(f"BLENDER_WORKER_SEMANTIC_ROOT_MISSING:{semantic_id}")
         result[semantic_id] = root
@@ -335,7 +369,10 @@ def _create_package_material(record: dict[str, object]) -> bpy.types.Material:
     _set_node_input(shader, "Base Color", (*record["base_colour"], 1.0))
     _set_node_input(shader, "Roughness", float(record["roughness"]))
     _set_node_input(shader, "Metallic", float(record["metallic"]))
+    is_glass = record["surface_material"] == "GLASS"
     _set_node_input(shader, "Alpha", float(record["opacity"]))
+    if is_glass:
+        _configure_glass_shader(shader, opacity=float(record["opacity"]))
     if float(record["emission_strength"]) > 0.0:
         _set_node_input(shader, "Emission Color", (*record["base_colour"], 1.0))
         _set_node_input(shader, "Emission Strength", float(record["emission_strength"]))
@@ -372,12 +409,13 @@ def _create_package_material(record: dict[str, object]) -> bpy.types.Material:
     if float(record["opacity"]) < 1.0:
         material.diffuse_color[3] = float(record["opacity"])
         if hasattr(material, "surface_render_method"):
-            material.surface_render_method = "DITHERED"
+            material.surface_render_method = "BLENDED"
+            material.use_transparency_overlap = False
     return material
 
 
 def _set_node_input(
-    node: bpy.types.Node, name: str, value: float | tuple[float, ...]
+    node: bpy.types.Node, name: str, value: bool | float | tuple[float, ...]
 ) -> None:
     socket = node.inputs.get(name)
     if socket is not None:
@@ -427,6 +465,10 @@ def _share_mesh_datablocks() -> dict[str, int]:
         (item for item in bpy.data.objects if item.type == "MESH"),
         key=lambda item: item.name,
     ):
+        for slot in obj.material_slots:
+            assigned = slot.material
+            slot.link = "OBJECT"
+            slot.material = assigned
         digest = _mesh_digest(obj.data)
         existing = canonical.get(digest)
         if existing is None:
@@ -437,32 +479,51 @@ def _share_mesh_datablocks() -> dict[str, int]:
     return {"unique_meshes": len(canonical), "reused_mesh_instances": reused}
 
 
-def _assign_semantic_indices(
+def _index_semantics_and_bounds(
     roots: dict[str, bpy.types.Object],
-) -> dict[int, str]:
-    result = {}
+) -> tuple[dict[int, str], dict[str, list[list[float]]]]:
+    index_by_id: dict[int, str] = {}
+    bounds_by_id: dict[str, list[list[float]]] = {}
     for index, (semantic_id, root) in enumerate(sorted(roots.items()), start=1):
-        result[index] = semantic_id
+        index_by_id[index] = semantic_id
         root["offline_render_semantic_id"] = semantic_id
-        for obj in _subtree(root):
-            if obj.type == "MESH":
-                obj.pass_index = index
-                obj["offline_render_semantic_id"] = semantic_id
-    return result
+        mesh_objects = tuple(obj for obj in _subtree(root) if obj.type == "MESH")
+        for obj in mesh_objects:
+            obj.pass_index = index
+            obj["offline_render_semantic_id"] = semantic_id
+        points = [
+            obj.matrix_world @ Vector(corner)
+            for obj in mesh_objects
+            for corner in obj.bound_box
+        ]
+        if not points:
+            raise ValueError(f"BLENDER_WORKER_SEMANTIC_GEOMETRY_MISSING:{semantic_id}")
+        bounds_by_id[semantic_id] = [
+            [min(point[axis] for point in points) for axis in range(3)],
+            [max(point[axis] for point in points) for axis in range(3)],
+        ]
+    return index_by_id, dict(sorted(bounds_by_id.items()))
 
 
 def _assign_material_indices() -> dict[int, str]:
-    result = {}
-    for index, material in enumerate(
-        sorted(bpy.data.materials, key=lambda item: item.name), start=1
-    ):
+    material_ids = tuple(
+        sorted(
+            {
+                str(material.get("offline_render_material_id", material.name))
+                for material in bpy.data.materials
+            }
+        )
+    )
+    index_by_id = {
+        material_id: index for index, material_id in enumerate(material_ids, start=1)
+    }
+    for material in bpy.data.materials:
+        material_id = str(material.get("offline_render_material_id", material.name))
+        index = index_by_id[material_id]
         material.pass_index = index
-        result[index] = material.get("offline_render_material_id", material.name)
-        if "glass" in material.name.lower():
-            material.diffuse_color[3] = min(material.diffuse_color[3], 0.28)
-            if hasattr(material, "surface_render_method"):
-                material.surface_render_method = "DITHERED"
-    return result
+        if material_id == "glass" or "glass" in material.name.lower():
+            _configure_glass_material(material)
+    return {index: material_id for material_id, index in index_by_id.items()}
 
 
 def _configure_scene(lighting: dict[str, object]) -> None:
@@ -489,6 +550,7 @@ def _configure_scene(lighting: dict[str, object]) -> None:
         aov.type = "VALUE"
     _configure_material_aovs()
     _configure_world(lighting)
+    _configure_glass_reflections(lighting)
     _ensure_light(
         "OfflineRenderSun",
         "SUN",
@@ -564,6 +626,50 @@ def _configure_world(lighting: dict[str, object]) -> None:
         tree.links.new(rotate.outputs["Vector"], environment.inputs["Vector"])
 
 
+def _configure_glass_reflections(lighting: dict[str, object]) -> None:
+    sky = bpy.data.images.load(lighting["environment_map"]["path"], check_existing=True)
+    sky.colorspace_settings.name = "sRGB"
+    rotation_deg = float(lighting["environment_rotation_deg"])
+    for material in bpy.data.materials:
+        material_id = str(material.get("offline_render_material_id", material.name))
+        if material_id != "glass" and "glass" not in material.name.lower():
+            continue
+        if not material.use_nodes or material.node_tree is None:
+            continue
+        tree = material.node_tree
+        shader = next(
+            (
+                node
+                for node in tree.nodes
+                if node.bl_idname == "ShaderNodeBsdfPrincipled"
+            ),
+            None,
+        )
+        if shader is None:
+            continue
+        coordinates = tree.nodes.new("ShaderNodeTexCoord")
+        environment = tree.nodes.new("ShaderNodeTexEnvironment")
+        environment.image = sky
+        reflection_output = coordinates.outputs["Reflection"]
+        if rotation_deg:
+            rotate = tree.nodes.new("ShaderNodeVectorRotate")
+            rotate.rotation_type = "AXIS_ANGLE"
+            rotate.inputs["Axis"].default_value = (0.0, 0.0, 1.0)
+            rotate.inputs["Angle"].default_value = math.radians(rotation_deg)
+            tree.links.new(reflection_output, rotate.inputs["Vector"])
+            reflection_output = rotate.outputs["Vector"]
+        tint = tree.nodes.new("ShaderNodeMixRGB")
+        tint.blend_type = "MULTIPLY"
+        tint.inputs["Fac"].default_value = 1.0
+        tint.inputs["Color2"].default_value = (0.32, 0.42, 0.5, 1.0)
+        tree.links.new(reflection_output, environment.inputs["Vector"])
+        tree.links.new(environment.outputs["Color"], tint.inputs["Color1"])
+        base_colour = shader.inputs["Base Color"]
+        for link in tuple(base_colour.links):
+            tree.links.remove(link)
+        tree.links.new(tint.outputs["Color"], base_colour)
+
+
 def _ensure_light(
     name: str,
     light_type: str,
@@ -612,7 +718,6 @@ def _render_sample(
     scene.render.resolution_y = int(camera_record["resolution_px"][1])
     scene.eevee.taa_render_samples = int(request["samples_per_pixel"])
     _apply_frame_state(frame_record, semantic_roots)
-    scene.frame_set(int(frame_record["frame_index"]) + 1)
     bpy.context.view_layer.update()
     _configure_pass_outputs(target, set(request["passes"]))
 
@@ -752,8 +857,10 @@ def _apply_frame_state(
 def _restore_frame_state(
     roots: dict[str, bpy.types.Object],
     baseline: dict[str, tuple[Matrix, bool]],
+    semantic_ids: set[str],
 ) -> None:
-    for semantic_id, (matrix, hidden) in baseline.items():
+    for semantic_id in semantic_ids:
+        matrix, hidden = baseline[semantic_id]
         roots[semantic_id].matrix_world = matrix
         roots[semantic_id].hide_render = hidden
 
@@ -767,8 +874,6 @@ def _mesh_digest(mesh: bpy.types.Mesh) -> str:
         digest.update(struct.pack("!I", len(polygon.vertices)))
         for index in polygon.vertices:
             digest.update(struct.pack("!I", index))
-    for material in mesh.materials:
-        digest.update(_material_digest(material).encode())
     for layer in mesh.uv_layers:
         digest.update(layer.name.encode())
         for item in layer.data:
@@ -779,7 +884,13 @@ def _mesh_digest(mesh: bpy.types.Mesh) -> str:
 def _image_digest(image: bpy.types.Image) -> str:
     path = Path(bpy.path.abspath(image.filepath)) if image.filepath else None
     if path is not None and path.is_file():
-        return _digest_file(path)
+        stat = path.stat()
+        key = (str(path.resolve()), stat.st_size, stat.st_mtime_ns)
+        digest = _IMAGE_DIGEST_CACHE.get(key)
+        if digest is None:
+            digest = _digest_file(path)
+            _IMAGE_DIGEST_CACHE[key] = digest
+        return digest
     if image.packed_file is not None:
         return hashlib.sha256(bytes(image.packed_file.data)).hexdigest()
     return hashlib.sha256(
@@ -829,6 +940,28 @@ def _material_digest(material: bpy.types.Material) -> str:
     return hashlib.sha256(
         json.dumps(record, sort_keys=True, separators=(",", ":")).encode()
     ).hexdigest()
+
+
+def _configure_glass_shader(shader: bpy.types.Node, *, opacity: float = 1.0) -> None:
+    _set_node_input(shader, "Base Color", (0.08, 0.16, 0.2, 1.0))
+    _set_node_input(shader, "Roughness", 0.07)
+    _set_node_input(shader, "IOR", 1.45)
+    _set_node_input(shader, "Transmission Weight", 0.0)
+    _set_node_input(shader, "Thin Wall", True)
+    _set_node_input(shader, "Coat Weight", 0.5)
+    _set_node_input(shader, "Coat Roughness", 0.06)
+    _set_node_input(shader, "Alpha", opacity)
+
+
+def _configure_glass_material(material: bpy.types.Material) -> None:
+    material.diffuse_color = (0.08, 0.16, 0.2, 1.0)
+    if hasattr(material, "surface_render_method"):
+        material.surface_render_method = "DITHERED"
+    if not material.use_nodes or material.node_tree is None:
+        return
+    for node in material.node_tree.nodes:
+        if node.bl_idname == "ShaderNodeBsdfPrincipled":
+            _configure_glass_shader(node)
 
 
 def _scene_counts(reuse: dict[str, int]) -> dict[str, int]:
