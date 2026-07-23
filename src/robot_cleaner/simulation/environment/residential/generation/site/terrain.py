@@ -263,8 +263,9 @@ def _apply_frontage_grade(
     entrance_path = graded_by_id["terrain.entrance-path"]
 
     if drive is None:
+        front_gate_path = graded_by_id.get("terrain.front-gate-path")
         graded_foundation = _frontage_foundation_support(graded_by_id)
-        if graded_foundation is None:
+        if graded_foundation is None or front_gate_path is None:
             raise ValueError("O1_FRONTAGE_GRADE_MISSING_DATUM_OBJECT")
         return _apply_no_drive_frontage_grade(
             graded,
@@ -272,6 +273,7 @@ def _apply_frontage_grade(
             road=road,
             foundation=graded_foundation,
             entrance_path=entrance_path,
+            front_gate_path=front_gate_path,
             pad_rise_m=pad_rise_m,
         )
 
@@ -452,6 +454,7 @@ def _apply_no_drive_frontage_grade(
     road: SceneObject,
     foundation: SceneObject,
     entrance_path: SceneObject,
+    front_gate_path: SceneObject,
     pad_rise_m: float,
 ) -> list[SceneObject]:
     """Grade pedestrian access without inventing driveway hardstanding."""
@@ -466,22 +469,37 @@ def _apply_no_drive_frontage_grade(
         raise ValueError("O1_NO_DRIVE_ACCESS_NON_POSITIVE_RUN")
     road_surface_height_m = road.geometry.world_bounds.maximum.z_m
 
-    def replace_entrance_path(replacement: SceneObject) -> None:
+    def replace_path(original: SceneObject, replacement: SceneObject) -> None:
         graded[:] = [
-            replacement if item.semantic_id == entrance_path.semantic_id else item
+            replacement if item.semantic_id == original.semantic_id else item
             for item in graded
         ]
 
     if profile.frontage_transition == "continuous-slope":
-        replacement = _span_frontage_path(
+        entrance_start_y_m = entrance_path.geometry.world_bounds.minimum.y_m
+        entrance_start_top_z_m = road_surface_height_m + (
+            (pad_rise_m - road_surface_height_m)
+            * (entrance_start_y_m - access_start_y_m)
+            / (house_pad_y_m - access_start_y_m)
+        )
+        approach = _span_frontage_path(
+            front_gate_path,
+            semantic_id=front_gate_path.semantic_id,
+            start_y_m=access_start_y_m,
+            end_y_m=entrance_start_y_m,
+            start_top_z_m=road_surface_height_m + 0.015,
+            end_top_z_m=entrance_start_top_z_m + 0.015,
+        )
+        entrance = _span_frontage_path(
             entrance_path,
             semantic_id=entrance_path.semantic_id,
-            start_y_m=access_start_y_m,
+            start_y_m=entrance_start_y_m,
             end_y_m=house_pad_y_m,
-            start_top_z_m=road_surface_height_m + 0.015,
+            start_top_z_m=entrance_start_top_z_m + 0.015,
             end_top_z_m=pad_rise_m + 0.015,
         )
-        replace_entrance_path(replacement)
+        replace_path(front_gate_path, approach)
+        replace_path(entrance_path, entrance)
     elif profile.frontage_transition == "slope-steps-landing":
         landing_depth_m = min(0.55, entrance_path.geometry.size_y_m * 0.45)
         landing_start_y_m = house_pad_y_m - landing_depth_m
@@ -496,8 +514,8 @@ def _apply_no_drive_frontage_grade(
             / (house_pad_y_m - access_start_y_m)
         )
         approach = _span_frontage_path(
-            entrance_path,
-            semantic_id="site.grade.pedestrian-approach",
+            front_gate_path,
+            semantic_id=front_gate_path.semantic_id,
             start_y_m=access_start_y_m,
             end_y_m=approach_end_y_m,
             start_top_z_m=road_surface_height_m + 0.015,
@@ -517,8 +535,8 @@ def _apply_no_drive_frontage_grade(
                 )
             }
         )
-        replace_entrance_path(landing)
-        graded.append(approach)
+        replace_path(front_gate_path, approach)
+        replace_path(entrance_path, landing)
         graded.extend(_moderate_grade_access_geometry(landing, drive=approach))
     else:
         if profile.frontage_access_start_y_m is None:
@@ -537,15 +555,15 @@ def _apply_no_drive_frontage_grade(
             }
         )
         approach = _span_frontage_path(
-            entrance_path,
-            semantic_id="site.grade.pedestrian-approach",
+            front_gate_path,
+            semantic_id=front_gate_path.semantic_id,
             start_y_m=access_start_y_m,
             end_y_m=stair_start_y_m,
             start_top_z_m=road_surface_height_m,
             end_top_z_m=road_surface_height_m,
         )
-        replace_entrance_path(landing)
-        graded.append(approach)
+        replace_path(front_gate_path, approach)
+        replace_path(entrance_path, landing)
         graded.extend(
             _steep_grade_access_geometry(
                 approach,

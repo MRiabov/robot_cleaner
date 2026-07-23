@@ -6,6 +6,7 @@ from __future__ import annotations
 from typing import Any, Sequence
 
 import numpy as np
+from scipy.ndimage import distance_transform_edt
 
 from robot_cleaner.scene.model.residential.environment import (
     BoxGeometry,
@@ -19,11 +20,12 @@ from robot_cleaner.simulation.environment.residential.generation.site.vegetation
 )
 from robot_cleaner.simulation.genesis.runtime.adapter import get_genesis_module
 
-# v13 also keeps the selected Genesis family on graded sites instead of
-# replacing every family with one broadly downsampled random-uniform field.
+# v14 keeps the selected family on graded sites and joins engineered support
+# heights to the surrounding natural field instead of blending natural relief
+# against an unchanged macro field.
 # Genesis uses the morph name in its terrain cache path, so this revision bump
 # prevents old raw samples from being reused for this changed terrain field.
-O1_TERRAIN_ADAPTER_REVISION = "m8-o1-genesis-terrain-v13"
+O1_TERRAIN_ADAPTER_REVISION = "m8-o1-genesis-terrain-v14"
 _ORIGIN_M = (-16.0, -16.0)
 _SUBTERRAIN_SIZE_M = (8.0, 8.0)
 _SUBTERRAIN_COUNT = (6, 6)
@@ -367,7 +369,8 @@ def _compile_frontage_height_map(
         / _VERTICAL_SCALE_M
     ).astype(np.int64)
     custom_height_samples = natural_macro_samples.copy()
-    nearest_custom_height_m = np.full(native_relief.shape, np.inf)
+    custom_height_mask = np.zeros(native_relief.shape, dtype=bool)
+    transition_height_mask = np.zeros(native_relief.shape, dtype=bool)
 
     # The driveway crossing and the customer driveway share a zero-width
     # logical boundary. On the sampled lattice that boundary can occupy one
@@ -402,6 +405,7 @@ def _compile_frontage_height_map(
                 "site.driveway.crossing",
                 "terrain.driveway",
                 "terrain.entrance-path",
+                "terrain.front-gate-path",
                 "house.foundation.plinth",
                 "house.main",
             }
@@ -414,7 +418,12 @@ def _compile_frontage_height_map(
         # samples. A foundation and the remaining explicit hardscape still use
         # the support datum below their separate geometry.
         if (
-            item.semantic_id in {"terrain.driveway", "terrain.entrance-path"}
+            item.semantic_id
+            in {
+                "terrain.driveway",
+                "terrain.entrance-path",
+                "terrain.front-gate-path",
+            }
             and isinstance(item.geometry, BoxGeometry)
             and abs(item.geometry.roll_deg) > 1e-6
         ):
@@ -423,7 +432,12 @@ def _compile_frontage_height_map(
                 item.geometry.center_z_m
                 + (grid_y_m - item.geometry.center_y_m) * np.tan(roll_rad)
                 + item.geometry.size_z_m / (2.0 * np.cos(roll_rad))
-                - (0.015 if item.semantic_id == "terrain.entrance-path" else 0.0)
+                - (
+                    0.015
+                    if item.semantic_id
+                    in {"terrain.entrance-path", "terrain.front-gate-path"}
+                    else 0.0
+                )
             )
         elif item.semantic_id in {
             "site.road",
@@ -437,31 +451,47 @@ def _compile_frontage_height_map(
             # face therefore owns the terrain datum. The shallow continuous
             # entrance path retains its 15 mm finish separation above.
             support_height_m = np.full(native_relief.shape, bounds.minimum.z_m)
+        # HeightFieldTerrain queries the nearest lattice sample. Include the
+        # half-cell whose sample can therefore support a point on a physical
+        # foundation boundary. Do not widen adjacent thin stairs and landings:
+        # their sub-cell footprints deliberately share the same lattice.
+        sample_radius_m = (
+            _HORIZONTAL_SCALE_M / 2.0
+            if item.semantic_id in {"house.foundation.plinth", "house.main"}
+            else 0.0
+        )
         inside = (
-            (grid_x_m >= bounds.minimum.x_m)
-            & (grid_x_m <= bounds.maximum.x_m)
-            & (grid_y_m >= bounds.minimum.y_m)
-            & (grid_y_m <= bounds.maximum.y_m)
+            (grid_x_m >= bounds.minimum.x_m - sample_radius_m)
+            & (grid_x_m <= bounds.maximum.x_m + sample_radius_m)
+            & (grid_y_m >= bounds.minimum.y_m - sample_radius_m)
+            & (grid_y_m <= bounds.maximum.y_m + sample_radius_m)
         )
         custom_height_samples[inside] = np.rint(
             support_height_m[inside] / _VERTICAL_SCALE_M
         ).astype(np.int64)
-        outside_x_m = np.maximum(
-            np.maximum(bounds.minimum.x_m - grid_x_m, 0.0),
-            grid_x_m - bounds.maximum.x_m,
-        )
-        outside_y_m = np.maximum(
-            np.maximum(bounds.minimum.y_m - grid_y_m, 0.0),
-            grid_y_m - bounds.maximum.y_m,
-        )
-        nearest_custom_height_m = np.minimum(
-            nearest_custom_height_m,
-            np.hypot(outside_x_m, outside_y_m),
-        )
-    # A 1.5 m smoothstep blend band joins the custom-height surface to the
+        custom_height_mask |= inside
+        if item.semantic_id in {
+            "site.road",
+            "site.footpath",
+            "site.driveway.crossing",
+            "terrain.driveway",
+            "terrain.front-gate-path",
+        } or (
+            item.semantic_id == "terrain.entrance-path"
+            and isinstance(item.geometry, BoxGeometry)
+            and abs(item.geometry.roll_deg) > 1e-6
+        ):
+            transition_height_mask |= inside
+    # A 2 m smoothstep apron joins the custom-height surface to the
     # map-wide natural field. It blends the whole height, not only noise, so a
     # drive or path cannot acquire a sudden terrain bump at its edge.
-    transition = np.clip(nearest_custom_height_m / 1.5, 0.0, 1.0)
+    nearest_custom_height_m, nearest_custom_indices = distance_transform_edt(
+        ~transition_height_mask,
+        sampling=_HORIZONTAL_SCALE_M,
+        return_indices=True,
+    )
+    transition_height_samples = custom_height_samples[tuple(nearest_custom_indices)]
+    transition = np.clip(nearest_custom_height_m / 2.0, 0.0, 1.0)
     natural_weight = transition * transition * (3.0 - 2.0 * transition)
     foundation = next(
         (
@@ -484,10 +514,12 @@ def _compile_frontage_height_map(
     natural_height_samples = natural_macro_samples + np.rint(
         native_relief * relief_scale
     ).astype(np.int64)
-    return np.rint(
-        custom_height_samples * (1.0 - natural_weight)
+    compiled = np.rint(
+        transition_height_samples * (1.0 - natural_weight)
         + natural_height_samples * natural_weight
     ).astype(np.int64)
+    compiled[custom_height_mask] = custom_height_samples[custom_height_mask]
+    return compiled
 
 
 def o1_terrain_morph(gs: Any, profile: ResidentialTerrainProfile) -> Any:

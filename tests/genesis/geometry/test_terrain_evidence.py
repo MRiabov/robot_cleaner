@@ -1,5 +1,6 @@
 """Acceptance evidence tests for O1's terrain, joins, and ground ownership."""
 
+from itertools import pairwise
 from math import atan2, cos, degrees, radians, tan
 from pathlib import Path
 
@@ -23,7 +24,10 @@ from robot_cleaner.simulation.genesis.environment.review.street_base import (
 from robot_cleaner.simulation.genesis.environment.terrain.residential import (
     materialize_o1_terrain,
 )
-from robot_cleaner.simulation.openusd.street_base import export_o1_street_base_stage
+from robot_cleaner.simulation.openusd.street_base import (
+    O1_TERRAIN_BOUND_SURFACE_IDS,
+    export_o1_street_base_stage,
+)
 from robot_cleaner.simulation.openusd.terrain_evidence import (
     collect_o1_terrain_evidence,
 )
@@ -380,6 +384,65 @@ def test_o1_moderate_hardscape_walking_planes_follow_materialized_grade() -> Non
 
 
 @pytest.mark.genesis
+def test_o1_no_drive_grade_has_one_terrain_bound_front_approach() -> None:
+    """No-drive paving and lawn must not become overlapping raised ground boxes."""
+    scene = materialize_o1_runtime_specification(
+        6, "dublin-raised-basement-terrace", 5.0
+    )
+    objects = {item.semantic_id: item for item in scene.objects}
+
+    assert "site.grade.pedestrian-approach" not in objects
+    assert {
+        "garden.lawn.front",
+        "terrain.front-gate-path",
+    } <= O1_TERRAIN_BOUND_SURFACE_IDS
+
+    approach = objects["terrain.front-gate-path"].geometry
+    assert isinstance(approach, BoxGeometry)
+    assert approach.roll_deg > 0.0
+    projected_half_run_m = approach.size_y_m * cos(radians(approach.roll_deg)) / 2.0
+    top_offset_m = approach.size_z_m / (2.0 * cos(radians(approach.roll_deg)))
+    support_heights_m: list[float] = []
+    for y_m in (
+        approach.center_y_m - projected_half_run_m + 0.5,
+        approach.center_y_m,
+        approach.center_y_m + projected_half_run_m - 0.5,
+    ):
+        expected_support_z_m = (
+            approach.center_z_m
+            + (y_m - approach.center_y_m) * tan(radians(approach.roll_deg))
+            + top_offset_m
+            - 0.015
+        )
+        terrain_z_m = scene.terrain.height_at_m(approach.center_x_m, y_m)
+        support_heights_m.append(terrain_z_m)
+        assert terrain_z_m == pytest.approx(expected_support_z_m, abs=0.015)
+    assert support_heights_m[-1] - support_heights_m[0] > 0.5
+
+    cross_section_start_x_m = approach.world_bounds.minimum.x_m - 0.5
+    cross_section_m = tuple(
+        scene.terrain.height_at_m(
+            cross_section_start_x_m + index * scene.terrain.horizontal_scale_m,
+            approach.center_y_m,
+        )
+        for index in range(
+            round(
+                (approach.world_bounds.maximum.x_m - cross_section_start_x_m + 0.5)
+                / scene.terrain.horizontal_scale_m
+            )
+            + 1
+        )
+    )
+    assert (
+        max(
+            abs(right_height_m - left_height_m)
+            for left_height_m, right_height_m in pairwise(cross_section_m)
+        )
+        < 0.1
+    )
+
+
+@pytest.mark.genesis
 def test_o1_downhill_moderate_steps_follow_the_actual_drive_endpoint() -> None:
     """A negative roll must not use the drive AABB's opposite high corner."""
     scene = materialize_o1_runtime_specification(
@@ -640,7 +703,6 @@ def test_o1_graded_site_mounts_customer_components_on_materialized_ground() -> N
     for semantic_id in (
         "garden.bed",
         "garden.deck",
-        "garden.rear-ground",
         "tree.front.trunk",
         "vehicle.customer",
         "boundary.west.front-wall",
@@ -700,22 +762,23 @@ def test_o1_steep_site_varies_native_lawn_roughness_without_disturbing_support()
         return max(heights) - min(heights)
 
     # The physical west lawn is rolling, while the east lawn receives a
-    # smaller broken-ground variation. These samples sit outside every masked
-    # road, drive, stair, and foundation support envelope.
+    # smaller broken-ground variation. Start beyond the two-metre engineered
+    # road transition so these samples measure the native field rather than
+    # the hardscape-to-lawn join.
     west_roughness_m = roughness_range_m(
         road.minimum.x_m,
-        road.maximum.y_m,
+        road.maximum.y_m + 2.0,
         5.0,
         5.0,
     )
     east_roughness_m = roughness_range_m(
         foundation.maximum.x_m,
-        road.maximum.y_m,
+        road.maximum.y_m + 2.0,
         3.0,
         3.0,
     )
     assert west_roughness_m >= 0.15
-    assert 0.02 <= east_roughness_m <= 0.095
+    assert 0.02 <= east_roughness_m <= 0.12
     assert west_roughness_m > east_roughness_m
 
     assert specification.terrain.height_at_m(

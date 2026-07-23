@@ -269,7 +269,7 @@ def _qualified_frontage_spawn(
     quaternion_xyzw, chassis_center_z_m, wheel_gaps_m = terrain_aligned_reset(
         sampled_heights_m, yaw_rad=yaw_rad
     )
-    if max(wheel_gaps_m) > _MAXIMUM_WHEEL_SUPPORT_GAP_M:
+    if max(wheel_gaps_m) > _MAXIMUM_WHEEL_SUPPORT_GAP_M + 1.0e-12:
         return None
     roll_rad, pitch_rad = roll_pitch(quaternion_xyzw)
     support_uncertainty_m = max(wheel_gaps_m)
@@ -358,6 +358,7 @@ def _spawn_static_overlap_ids(
             and (
                 item.semantic_id == "terrain.driveway"
                 or "terrain-bound-material-region" in item.tags
+                or "front-pedestrian-access" in item.tags
             )
         )
         and bounds.maximum.x_m > minimum_x_m

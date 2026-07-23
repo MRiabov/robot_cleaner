@@ -19,10 +19,8 @@ from robot_cleaner.simulation.openusd.street_base import (
 O5_TERRAIN_BOUND_SURFACE_IDS = O1_TERRAIN_BOUND_SURFACE_IDS | frozenset(
     {
         "garden.bed",
-        "garden.lawn.front",
         "access.side-passage",
         "terrain.entrance-path",
-        "terrain.front-gate-path",
     }
 )
 """Frontage regions whose visible surface is the one native terrain.

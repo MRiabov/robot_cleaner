@@ -118,6 +118,30 @@ def test_reference_ground_finishes_are_native_terrain_material_regions(
 
 
 @pytest.mark.genesis
+def test_front_lawn_is_grass_on_native_terrain_not_a_grey_slab() -> None:
+    specification = materialize_o1_runtime_specification(
+        6, "dublin-raised-basement-terrace", 5.0
+    )
+    lawn = next(
+        item
+        for item in specification.objects
+        if item.semantic_id == "garden.lawn.front"
+    )
+    terrain = specification.terrain
+    texture = o1_terrain_material_texture(specification)
+    x_index = round(
+        (lawn.geometry.center_x_m - terrain.origin_x_m) / terrain.horizontal_scale_m
+    )
+    y_index = round(
+        (lawn.geometry.center_y_m - terrain.origin_y_m) / terrain.horizontal_scale_m
+    )
+
+    assert lawn.semantic_id in O1_TERRAIN_BOUND_SURFACE_IDS
+    row_index = texture.shape[0] - 1 - y_index
+    assert tuple(texture[row_index, x_index]) == (53, 106, 43)
+
+
+@pytest.mark.genesis
 @pytest.mark.genesis_case("o1-review")
 def test_o1_runtime_review_renders_compiled_street_base_with_native_terrain(
     tmp_path: Path,
@@ -138,7 +162,11 @@ def test_o1_runtime_review_renders_compiled_street_base_with_native_terrain(
         "edge",
         "world-bounds",
     }
-    assert set(manifest["terrain_bound_material_region_ids"]) == {"site.road"}
+    assert set(manifest["terrain_bound_material_region_ids"]) == {
+        "garden.lawn.front",
+        "site.road",
+        "terrain.front-gate-path",
+    }
     assert {
         manifest["runtime_mapping"][semantic_id]
         for semantic_id in manifest["terrain_bound_material_region_ids"]
