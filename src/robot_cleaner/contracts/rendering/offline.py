@@ -333,6 +333,7 @@ class PreparedRenderScene(BaseModel):
     package_digest: str = Field(pattern=SHA256_PATTERN)
     cache_key: str = Field(pattern=SHA256_PATTERN)
     cache_path: Path
+    cache_sha256: str = Field(pattern=SHA256_PATTERN)
     cache_hit: bool
     backend_id: str = Field(min_length=1)
     backend_version: str = Field(min_length=1)

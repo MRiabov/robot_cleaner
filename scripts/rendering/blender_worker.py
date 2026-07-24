@@ -25,6 +25,9 @@ from mathutils import Matrix, Vector
 OFFLINE_RENDER_SCHEMA_REVISION = "offline-render-v1"
 BACKEND_ID = "blender-eevee"
 _IMAGE_DIGEST_CACHE: dict[tuple[str, int, int], str] = {}
+# Maximum deviation from an integer for an indexed AOV pixel to count as a crisp
+# label. Antialiased boundary pixels land far from an integer and are dropped.
+_INDEX_LABEL_EPSILON = 1e-3
 
 
 def main() -> int:
@@ -137,6 +140,7 @@ def _prepare(config: dict[str, object]) -> dict[str, object]:
     cache_write_s = time.perf_counter() - cache_started
     return {
         **prepared,
+        "cache_sha256": _digest_file(cache_path),
         "cache_hit": False,
         "timings_s": {
             "process_startup_s": process_startup_s,
@@ -163,6 +167,12 @@ def _render(config: dict[str, object]) -> dict[str, object]:
     request = config["request"]
     started = time.perf_counter()
     process_startup_s = max(0.0, started - float(config["host_invoked_at_s"]))
+    # Verify the cached .blend content before opening it so a partially written
+    # or corrupted cache that still carries the correct embedded digest property
+    # cannot serve a stale or incomplete scene as valid.
+    cache_digest = _digest_file(Path(prepared["cache_path"]))
+    if cache_digest != prepared["cache_sha256"]:
+        raise ValueError("BLENDER_WORKER_CACHE_DIGEST_MISMATCH")
     cache_started = time.perf_counter()
     bpy.ops.wm.open_mainfile(filepath=prepared["cache_path"], load_ui=False)
     cache_load_s = time.perf_counter() - cache_started
@@ -538,6 +548,12 @@ def _configure_scene(lighting: dict[str, object]) -> None:
     scene.render.image_settings.color_mode = "RGBA"
     scene.render.image_settings.color_depth = "16"
     scene.render.image_settings.exr_codec = "ZIP"
+    # Collapse the reconstruction filter to a single pixel so the integer-indexed
+    # semantic/material AOVs and the metric depth pass are written crisp instead
+    # of blended across object boundaries. RGB is inspected, never compared
+    # numerically across renderers, so the small loss of RGB antialiasing is an
+    # accepted trade for per-pixel-usable training labels.
+    scene.render.filter_size = 0.01
     scene.view_settings.look = "AgX - Medium High Contrast"
     scene.eevee.use_raytracing = False
     scene.eevee.use_shadows = True
@@ -801,6 +817,11 @@ def _render_sample(
         if depth_artifact is not None
         else []
     )
+    # A requested depth pass that yields no finite in-range landmark is a blank or
+    # degenerate result, not a valid render; fail the sample closed so it is
+    # accounted as a structured failure instead of a success with empty depth.
+    if depth_artifact is not None and not any(value is not None for value in landmarks):
+        raise ValueError("BLENDER_WORKER_DEPTH_PASS_BLANK")
     semantic_counts = _indexed_pixel_counts(artifacts, "semantic_id", semantic_index)
     material_counts = _indexed_pixel_counts(artifacts, "material_id", material_index)
     render_post = stamps.get("post", render_returned)
@@ -1075,10 +1096,15 @@ def _indexed_pixel_counts(
     if image is None:
         raise ValueError(f"BLENDER_WORKER_INDEX_OUTPUT_OPEN_FAILED:{pass_id}")
     try:
-        pixels = image.read_image(0, 0, 0, 1, "float")
-        values, counts = np.unique(
-            np.rint(pixels[..., 0]).astype(np.int32), return_counts=True
-        )
+        raw = image.read_image(0, 0, 0, 1, "float")[..., 0]
+        # Semantic/material IDs are integer labels carried by an Eevee VALUE AOV.
+        # Antialiasing filters boundary pixels to fractional averages of the two
+        # neighbouring indices; rounding those onto the nearest integer would
+        # mislabel every object edge. Keep only pixels within a tight epsilon of
+        # an integer and drop the ambiguous blended ones rather than misassign.
+        rounded = np.rint(raw)
+        crisp = np.isfinite(raw) & (np.abs(raw - rounded) <= _INDEX_LABEL_EPSILON)
+        values, counts = np.unique(rounded[crisp].astype(np.int32), return_counts=True)
         visible = {
             index[int(value)]: int(count)
             for value, count in zip(values, counts, strict=True)
