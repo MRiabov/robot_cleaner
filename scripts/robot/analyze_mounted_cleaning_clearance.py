@@ -16,6 +16,7 @@ from robot_cleaner.contracts.control.observations import (
 from robot_cleaner.contracts.jobs.cleaning import CleaningStroke, PanePoint
 from robot_cleaner.orchestration.qualification.residential_cleaning import (
     M5_EXACT_SCENE_CLEARANCE_PARAMETERS,
+    M5_REVIEW_SWEPT_FRAME_SURFACES,
     _mounted_obstacles,
     build_m5_residential_review_scene,
 )
@@ -63,6 +64,7 @@ def _logical_targets(
     plan = TopFirstWindowPlanner(
         brush_width_m=brush.brush_size_m[1],
         brush_height_m=brush.brush_size_m[2],
+        frame_surfaces=M5_REVIEW_SWEPT_FRAME_SURFACES,
     ).plan(target.geometry, reachable_lower_y_m=0.286)
     first = plan.strokes[0]
     first_backoff = provider.backoff_head_target_for(target, first.start)
@@ -76,7 +78,7 @@ def _logical_targets(
         LogicalTarget("initial-backoff", first_backoff, first.contact_region_id),
         LogicalTarget(
             "initial-contact",
-            provider.contact_head_target_for(target, first.start),
+            provider.contact_head_target_for(target, first.start, first.surface),
             first.contact_region_id,
         ),
     ]
@@ -100,7 +102,9 @@ def _logical_targets(
                     ),
                     LogicalTarget(
                         f"stroke-{stroke.stroke_index}-contact",
-                        provider.contact_head_target_for(target, stroke.start),
+                        provider.contact_head_target_for(
+                            target, stroke.start, stroke.surface
+                        ),
                         stroke.contact_region_id,
                     ),
                 )
@@ -108,7 +112,7 @@ def _logical_targets(
         targets.extend(
             LogicalTarget(
                 f"stroke-{stroke.stroke_index}-waypoint-{point_index}",
-                provider.contact_head_target_for(target, point),
+                provider.contact_head_target_for(target, point, stroke.surface),
                 stroke.contact_region_id,
             )
             for point_index, point in enumerate(_stroke_points(stroke))

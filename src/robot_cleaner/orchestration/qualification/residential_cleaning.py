@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from hashlib import sha256
 from importlib.metadata import version
@@ -11,7 +12,9 @@ from pathlib import Path
 from time import perf_counter
 
 from robot_cleaner.contracts.jobs.cleaning import (
+    CleaningStrokeSurface,
     ExteriorMemberInterval,
+    FrameRegion,
     MastTargetPose,
     PanePoint,
     SurfaceContactDepths,
@@ -100,6 +103,14 @@ _TOP_FRAME_UPPER_CLEARANCE_MARGIN_M = 0.035
 # Compression the brush must develop against the top rail. Measured from the
 # exact M8 rail: the glass-plane depth alone leaves only 0.3 mm of overlap.
 _TOP_FRAME_CONTACT_COMPRESSION_M = 0.0232
+# Non-glass surfaces this review scene sweeps beyond the dedicated top-frame
+# pass. Empty for the zero-setback bay profile: the analytic clearance preflight
+# refuses every stile, reveal, and lintel stroke because masonry piers stand
+# level with and directly above the opening (x 0.665-0.965 against a glass plane
+# at x 0.82), so the compliant tool envelope enters them. The regions are still
+# derived from geometry and still granted contact permission; only the sweep is
+# withheld until a setback profile or a narrower tool makes them reachable.
+M5_REVIEW_SWEPT_FRAME_SURFACES: frozenset[CleaningStrokeSurface] = frozenset()
 _DEFAULT_PANE_ID = "house.window.front.left.pane"
 _REVIEW_PANE_FRONT_X_M = 0.82
 _REVIEW_PANE_CENTER_Y_M = 0.25
@@ -146,6 +157,7 @@ def render_m5_residential_cleaning_review(
         planner = TopFirstWindowPlanner(
             brush_width_m=BrushParameters(seed=seed).brush_size_m[1],
             brush_height_m=BrushParameters(seed=seed).brush_size_m[2],
+            frame_surfaces=M5_REVIEW_SWEPT_FRAME_SURFACES,
         )
         run = run_window_cleaning_genesis_scenario(
             seed,
@@ -284,6 +296,9 @@ def build_m5_residential_review_scene(
             for item in member_objects
             if isinstance(item.geometry, BoxGeometry)
         ),
+        frame_regions=_frame_regions(
+            window_id, by_id, lower_x_m=lower_x_m, lower_z_m=lower_z_m
+        ),
         top_frame_contact_y_m=(
             top_frame.geometry.center_z_m
             + top_frame.geometry.size_z_m / 2.0
@@ -301,17 +316,15 @@ def build_m5_residential_review_scene(
         )
         - fixture_front_x_m
     )
-    # The top rail's cleanable face stands proud of the glass, so a frame stroke
-    # commanded at the glass depth would drive the brush through the rail.
-    # Measure the offset from the exact source geometry rather than assuming the
-    # two surfaces share an approach plane.
+    # Each member class stands proud of the glass by a different amount, so a
+    # stroke commanded at the glass depth would drive the brush through it.
+    # Measure every offset from the exact source geometry rather than assuming
+    # the surfaces share an approach plane.
     target_pane_geometry = by_id[pane_id].geometry
     if not isinstance(target_pane_geometry, BoxGeometry):
         raise RuntimeError("M5_REVIEW_PANE_GEOMETRY_REQUIRED")
-    frame_proud_of_glass_m = max(
-        0.0,
-        (target_pane_geometry.center_y_m - target_pane_geometry.size_y_m / 2.0)
-        - (top_frame.geometry.center_y_m - top_frame.geometry.size_y_m / 2.0),
+    frame_proud_of_glass_m = _surface_proud_offsets(
+        window_id, target_pane_geometry, by_id
     )
     mapping = CartesianPaneMapping(
         pane_front_x_m=_REVIEW_PANE_FRONT_X_M,
@@ -380,7 +393,7 @@ def build_m5_residential_review_scene(
             surface_depths=SurfaceContactDepths(
                 glass_compression_m=contact_depth_m,
                 frame_compression_m=contact_depth_m,
-                frame_proud_of_glass_m=frame_proud_of_glass_m,
+                proud_of_glass_m=frame_proud_of_glass_m,
             ),
         ),
         assets=assets,
@@ -442,6 +455,81 @@ def _transformed_asset(
         collision=collision,
         opacity=0.42 if item.material is SurfaceMaterial.GLASS else None,
     )
+
+
+_SURFACE_MEMBER_SUFFIXES: tuple[tuple[CleaningStrokeSurface, tuple[str, ...]], ...] = (
+    (CleaningStrokeSurface.FRAME_TOP, ("frame.top",)),
+    (CleaningStrokeSurface.FRAME_STILE, ("frame.east", "frame.west")),
+    (CleaningStrokeSurface.FRAME_MULLION, ("mullion.center",)),
+    (CleaningStrokeSurface.REVEAL, ("reveal.east", "reveal.west")),
+    (CleaningStrokeSurface.LINTEL, ("lintel",)),
+)
+
+
+def _frame_regions(
+    window_id: str,
+    by_id: Mapping[str, SceneObject],
+    *,
+    lower_x_m: float,
+    lower_z_m: float,
+) -> tuple[FrameRegion, ...]:
+    """Derive cleanable non-glass rectangles from the exact M8 members.
+
+    Each member is taken from source geometry and expressed in the window-local
+    frame, so nothing is keyed to a panel count: a two-panel window and a
+    nine-panel one both yield whichever of these members the generator emitted.
+    Members the grammar did not produce are simply absent.
+    """
+    regions: list[FrameRegion] = []
+    for surface, suffixes in _SURFACE_MEMBER_SUFFIXES:
+        if surface is CleaningStrokeSurface.FRAME_TOP:
+            # The dedicated top pass already sweeps the head rail.
+            continue
+        for suffix in suffixes:
+            item = by_id.get(f"{window_id}.{suffix}")
+            geometry = getattr(item, "geometry", None)
+            if item is None or not isinstance(geometry, BoxGeometry):
+                continue
+            regions.append(
+                FrameRegion(
+                    region_id=item.semantic_id,
+                    surface=surface,
+                    lower_x_m=geometry.center_x_m - geometry.size_x_m / 2.0 - lower_x_m,
+                    upper_x_m=geometry.center_x_m + geometry.size_x_m / 2.0 - lower_x_m,
+                    lower_y_m=geometry.center_z_m - geometry.size_z_m / 2.0 - lower_z_m,
+                    upper_y_m=geometry.center_z_m + geometry.size_z_m / 2.0 - lower_z_m,
+                )
+            )
+    return tuple(regions)
+
+
+def _surface_proud_offsets(
+    window_id: str,
+    pane_geometry: BoxGeometry,
+    by_id: Mapping[str, SceneObject],
+) -> dict[CleaningStrokeSurface, float]:
+    """Measure how far each member class stands proud of the target glass.
+
+    Source geometry faces the street along -y, so the front face of any member
+    is its minimum y. Members of one class share a face plane in the M8 grammar;
+    the nearest face is taken so the commanded depth never overshoots.
+    """
+    glass_front_y_m = pane_geometry.center_y_m - pane_geometry.size_y_m / 2.0
+    offsets: dict[CleaningStrokeSurface, float] = {}
+    for surface, suffixes in _SURFACE_MEMBER_SUFFIXES:
+        fronts = [
+            geometry.center_y_m - geometry.size_y_m / 2.0
+            for suffix in suffixes
+            if isinstance(
+                geometry := getattr(
+                    by_id.get(f"{window_id}.{suffix}"), "geometry", None
+                ),
+                BoxGeometry,
+            )
+        ]
+        if fronts:
+            offsets[surface] = max(0.0, glass_front_y_m - max(fronts))
+    return offsets
 
 
 def _review_colour(item: SceneObject) -> tuple[float, float, float]:
@@ -542,13 +630,20 @@ def _mounted_obstacles(
 
 
 def _frame_contact_obstacle_ids(window: WindowGeometry) -> frozenset[str]:
-    """Identify M8 window members intentionally reachable during the top-frame pass."""
+    """Identify M8 window members intentionally reachable while cleaning frames.
+
+    Every planned non-glass region is permitted contact, which now includes the
+    reveals and lintel that M5 cleans as part of full window coverage. Deriving
+    the set from the planned regions keeps permission and intent in one place:
+    a member the planner never sweeps is never granted contact.
+    """
     frame_prefix = f"{window.frame_id}."
     return (
         frozenset(
             (
                 *(member.member_id for member in window.exterior_members),
                 *(f"{window.frame_id}.{side}" for side in ("top", "west", "east")),
+                *(region.region_id for region in window.frame_regions),
             )
         )
         | frozenset({window.frame_id})

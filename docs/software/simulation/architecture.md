@@ -1261,9 +1261,17 @@ does not extend to the rigid carrier, mast, adjacent facade, another window,
 vegetation, or any other protected object. The explicit top-frame phase is the
 exception: its selected contact region is the window frame assembly, so the
 clearance gate may accept rigid-carrier and compliant-brush contact with the
-top-frame/side-frame and internal member geometry named for that frame. That
-region-scoped permission still does not extend to the lintel, reveal, sill,
-facade, vegetation, mast sweep, or any glass stroke. The brush centreline
+top-frame/side-frame and internal member geometry named for that frame. Full
+reachable-window coverage extends that same region-scoped permission to the
+reveals and the lintel, which are cleanable surfaces of the opening rather than
+protected facade: the planner emits explicit frame-region strokes for them, and
+only members it actually sweeps are granted contact. The permission still does
+not extend to the sill, the wider facade, vegetation, the mast sweep, or any
+glass stroke. The sill stays excluded because it lies below the mounted reach
+floor, not because contact there would be unsafe. Residual risk is concentrated
+at the lintel, which stands furthest proud of the glass and so pushes the
+compliant envelope closest to the facade above the opening; the mast segments
+carry no permission override and are still checked against every obstacle. The brush centreline
 remains inside its assigned pane during glass boxes, and neither brush
 compliance nor a pane contact id authorizes crossing a mullion, transom, frame,
 or sill. Mast capsules use exact Euclidean segment-to-box distance rather than

@@ -291,7 +291,9 @@ def test_window_wide_boxes_are_not_repeated_for_stacked_panels() -> None:
 
     assert phases.count(CleaningStrokePhase.TOP_FRAME_PASS) == 5
     assert phases == tuple(sorted(phases, key=list(CleaningStrokePhase).index))
-    assert set(phases) == set(CleaningStrokePhase)
+    # Every coverage band is represented. FRAME_PASS names the non-glass frame
+    # members and is not part of the top-down glass band ordering.
+    assert set(phases) == set(CleaningStrokePhase) - {CleaningStrokePhase.FRAME_PASS}
 
 
 @pytest.mark.parametrize(

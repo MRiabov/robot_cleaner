@@ -733,12 +733,21 @@ Completion is hierarchical and evidence-backed:
   contact, water, and fault evidence are recorded.
 - Normal deterministic window coverage first completes four to six full
   side-to-side reciprocating passes over the top frame ledge assembly,
-  including the tops of internal frame members, then completes upper, middle,
-  and lower horizontal boxes in order. The top-frame pass is not a separate
-  all-frame cleaning phase. It uses an explicit frame-contact line above the
-  glass top and, where exact frame geometry is available, below the top rail's
-  upper edge by enough margin for the full brush envelope to clear the adjacent
-  facade/lintel. These are
+  including the tops of internal frame members. It uses an explicit
+  frame-contact line above the glass top and, where exact frame geometry is
+  available, below the top rail's upper edge by enough margin for the full brush
+  envelope to clear the adjacent facade. It then sweeps the remaining non-glass
+  cleanable regions -- side stiles, reveals, and the lintel -- before any glass,
+  so grit dislodged from a member cannot fall onto glass already cleaned beneath
+  it. Each such region is derived from measured geometry rather than named
+  members, and is swept along its own long axis by the same serpentine primitive
+  the glass uses, at a contact depth resolved from how far that member stands
+  proud of the glass plane.
+- Glass coverage then proceeds top-down in horizontal bands. The band count is
+  derived from reachable height rather than fixed: a window that fits in three
+  bands uses the historical upper/middle/lower ordering, and a taller one emits
+  further bands beneath them. Direction alternates between consecutive bands so
+  each hands off at the edge where the previous ended. These are
   window-wide boxes, not a set of boxes repeated for every panel. Each box uses
   a continuous N-like path within each safe contacted pane span:
   alternating approximately vertical coverage strokes joined by angled
@@ -748,18 +757,18 @@ Completion is hierarchical and evidence-backed:
   the path advances across the next internal member. Perception uncertainty
   inflates these approximate anchors; measured contact and clearance remain
   authoritative.
-  The upper box uses approximately `0.25 m` strokes; middle and lower boxes use
+  The first band uses approximately `0.25 m` strokes; subsequent bands use
   physical `0.50-0.75 m` strokes. An individual panel top may receive one or two
   extra strokes, but not a separately repeated panel-cleaning phase. The
   standard v1 brush is `350 mm` wide.
-  Internal glazing members are crossed in contact only during the selected
-  top-frame pass, where the stroke contact region is the full frame assembly
-  and measured force, clearance, and snag checks still authorize traversal.
-  Glass-box strokes use individual pane contact regions; crossing a mullion,
-  frame, or sill while cleaning glass instead requires a dry backed-off
-  transition. Exterior frames outside the selected top-frame phase and sills
-  remain excluded. An unreachable bottom strip is acceptable only at or above
-  `80%` confirmed glass-area coverage.
+  Internal glazing members are crossed in contact only during the top-frame pass
+  and the frame-region sweeps, where the stroke contact region is the frame
+  assembly and measured force, clearance, and snag checks still authorize
+  traversal. Glass-box strokes use individual pane contact regions; crossing a
+  mullion, frame, or sill while cleaning glass instead requires a dry backed-off
+  transition. Sills remain excluded, lying below the mounted reach floor. An
+  unreachable bottom strip is acceptable only at or above `80%` confirmed
+  glass-area coverage.
 - Backoff and free-space alignment retain full three-axis Cartesian correction.
   During contact acquisition and cleaning, measured brush compression between
   `2` and `20 mm` owns facade-normal depth: the policy does not command the

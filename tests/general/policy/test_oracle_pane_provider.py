@@ -155,7 +155,7 @@ def test_frame_strokes_reach_the_proud_frame_face_at_equal_compression() -> None
     depths = SurfaceContactDepths(
         glass_compression_m=0.0232,
         frame_compression_m=0.0232,
-        frame_proud_of_glass_m=proud_m,
+        proud_of_glass_m={CleaningStrokeSurface.FRAME_TOP: proud_m},
     )
     mapping = CartesianPaneMapping(
         pane_front_x_m=0.82,

@@ -18,17 +18,33 @@ injected cleaning faults.
 
 ![Annotated four-stage whole-window cleaning path](../../images/m5-window-cleaning-path-reference.png)
 
-The annotated reference above owns the spatial intent of the normal path:
+The annotated reference above owns the spatial intent of the normal path. It
+predates generic coverage and still draws exactly three glass bands, no
+frame-region sweep, and a single-panel window; the numbered description below is
+authoritative wherever the two disagree, and the drawing is due for
+regeneration.
 
 1. Apply four to six full side-to-side reciprocating passes (default five) over
    the top frame ledge assembly, including the tops of internal frame members,
    to dislodge the dirtier top-edge deposits and wet the assembly quickly.
-2. Complete one window-wide upper box with a continuous N-like zigzag using
+2. Sweep every remaining non-glass cleanable region -- side stiles, reveals, and
+   the lintel -- before touching glass, so grit dislodged from a member cannot
+   fall onto glass already cleaned beneath it. Regions come from measured
+   geometry, not member names, and each is swept along its own long axis by the
+   same zigzag primitive at a depth resolved from how far it stands proud of the
+   glass plane.
+3. Complete one window-wide first band with a continuous N-like zigzag using
    approximately `0.25 m` strokes.
-3. Complete one window-wide middle box with the same N-like zigzag using broader
-   `0.50-0.75 m` strokes.
-4. Complete one window-wide lower box with the same broad zigzag, subject to the
-   bottom-only `80%` reach rule.
+4. Complete the remaining window-wide bands with the same N-like zigzag using
+   broader `0.50-0.75 m` strokes, working top-down and alternating direction,
+   subject to the bottom-only `80%` reach rule.
+
+The band count follows reachable height rather than a fixed stage list: a window
+that fits in three bands reproduces the historical upper/middle/lower shape, and
+a taller one simply emits further bands beneath them. Likewise the panel count is
+free -- a two-panel window and an irregular nine-panel one use the same code
+path, because bands are window-wide and the column set is derived per intersected
+panel.
 
 One N unit is a near-vertical coverage stroke, an angled lateral advance
 (nominally around `30°`, adjusted to close coverage gaps), the opposite vertical
@@ -39,7 +55,8 @@ expresses coverage order; measured contact, force, clearance, snag, stability,
 and reach gates remain authoritative for every physical segment.
 
 The first phase targets only the top frame ledges rather than counted glass
-coverage; it is not a separate all-frame cleaning phase. The frame pass uses an
+coverage. The frame-region sweep in step 2 is what covers the remaining
+non-glass surfaces; neither phase earns glass coverage credit. The frame pass uses an
 explicit window-local top-frame contact line derived from the selected M8 top
 rail geometry. For the current `120 mm` brush and exact M8 frame, that line is
 biased below the rail's upper edge so the uncertainty-inflated brush envelope

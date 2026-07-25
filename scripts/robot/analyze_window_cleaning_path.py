@@ -407,6 +407,11 @@ def _numpy_coverage(
     phase_coverage: dict[str, float] = {}
     corner_results: list[dict[str, object]] = []
     for phase, strokes in phase_strokes.items():
+        # A phase that emitted no strokes contributes no coverage. Windows
+        # differ in which phases they need, so an empty phase is expected.
+        if not strokes:
+            phase_coverage[phase.value] = 0.0
+            continue
         phase_mask = np.zeros_like(glass_mask)
         samples = _phase_samples(strokes)
         for x_m, y_m in samples:

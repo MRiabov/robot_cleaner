@@ -157,6 +157,33 @@ class CartesianPaneMapping:
         ):
             raise ValueError("invalid cartesian pane mapping")
 
+    @staticmethod
+    def _solvable_bounds(
+        geometry: PaneGeometry | WindowGeometry,
+    ) -> tuple[float, float, float, float]:
+        """Return the pane-local area the mapping accepts targets within.
+
+        For a plain pane this is the glass rectangle. For a window it also spans
+        the declared frame regions and, when known, the top-frame contact line,
+        which sits above the glass so the rail can be reached at all.
+        """
+        if not isinstance(geometry, WindowGeometry):
+            return (0.0, geometry.width_m, 0.0, geometry.height_m)
+        maximum_y_m = (
+            geometry.top_frame_contact_y_m
+            if geometry.top_frame_contact_y_m is not None
+            else geometry.height_m
+        )
+        # Seeded with the glass extent so declared regions only ever widen the
+        # solvable area, never shrink it.
+        regions = geometry.frame_regions
+        return (
+            min((0.0, *(region.lower_x_m for region in regions))),
+            max((geometry.width_m, *(region.upper_x_m for region in regions))),
+            min((0.0, *(region.lower_y_m for region in regions))),
+            max((maximum_y_m, *(region.upper_y_m for region in regions))),
+        )
+
     def mast_target_for(
         self,
         geometry: PaneGeometry | WindowGeometry,
@@ -165,14 +192,16 @@ class CartesianPaneMapping:
         contact_depth_m: float | None = None,
     ) -> MastTargetPose:
         """Solve the yaw/elevation/extension pose for one brush-front point."""
-        maximum_y_m = (
-            geometry.top_frame_contact_y_m
-            if isinstance(geometry, WindowGeometry)
-            and geometry.top_frame_contact_y_m is not None
-            else geometry.height_m
+        # Frame regions -- reveals and the lintel -- are cleanable surfaces of
+        # the opening that legitimately lie outside the glass box, so the
+        # solvable area is the union of the glass and every declared region
+        # rather than the glass alone.
+        minimum_x_m, maximum_x_m, minimum_y_m, maximum_y_m = self._solvable_bounds(
+            geometry
         )
         if not (
-            0.0 <= point.x_m <= geometry.width_m and 0.0 <= point.y_m <= maximum_y_m
+            minimum_x_m <= point.x_m <= maximum_x_m
+            and minimum_y_m <= point.y_m <= maximum_y_m
         ):
             raise ValueError("pane-local point lies outside target geometry")
         selected_contact_depth_m = (

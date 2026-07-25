@@ -1,5 +1,6 @@
 """Typed pane/window geometry and deterministic cleaning-path contracts."""
 
+from collections.abc import Mapping
 from enum import StrEnum
 from itertools import combinations
 from typing import Annotated
@@ -115,6 +116,76 @@ class WindowPanelGeometry(BaseModel):
         return self.width_m * self.height_m
 
 
+class CleaningStrokePhase(StrEnum):
+    """Deterministic top-first phase ordering for normal window cleaning.
+
+    The band phases name the coverage order, not a fixed band count: a window
+    taller than two broad strokes emits additional `LOWER_BOX` bands, each
+    distinguished by `CleaningStroke.band_index`.
+    """
+
+    TOP_FRAME_PASS = "TOP_FRAME_PASS"
+    FRAME_PASS = "FRAME_PASS"
+    UPPER_BOX = "UPPER_BOX"
+    MIDDLE_BOX = "MIDDLE_BOX"
+    LOWER_BOX = "LOWER_BOX"
+
+
+class CleaningStrokeSurface(StrEnum):
+    """Physical surface intent for one planned stroke.
+
+    Each frame surface is distinct because members stand proud of the glass by
+    different amounts, so they do not share a commanded approach plane.
+    """
+
+    FRAME_TOP = "FRAME_TOP"
+    FRAME_STILE = "FRAME_STILE"
+    FRAME_MULLION = "FRAME_MULLION"
+    REVEAL = "REVEAL"
+    LINTEL = "LINTEL"
+    GLASS = "GLASS"
+
+
+class FrameRegion(BaseModel):
+    """One non-glass cleanable rectangle in the window-local frame.
+
+    Regions are derived from geometry rather than named members, so a window
+    with two panels and one with nine produce the same descriptor shape. A
+    region is cleaned by the same zigzag primitive the glass bands use; only
+    the surface class -- and therefore the commanded contact depth -- differs.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    region_id: Annotated[str, Field(min_length=1)]
+    surface: CleaningStrokeSurface
+    lower_x_m: float
+    upper_x_m: float
+    lower_y_m: float
+    upper_y_m: float
+
+    @model_validator(mode="after")
+    def validate_bounds(self) -> "FrameRegion":
+        if self.upper_x_m <= self.lower_x_m or self.upper_y_m <= self.lower_y_m:
+            raise ValueError("FRAME_REGION_BOUNDS_DEGENERATE")
+        if self.surface is CleaningStrokeSurface.GLASS:
+            raise ValueError("FRAME_REGION_SURFACE_MUST_NOT_BE_GLASS")
+        return self
+
+    @property
+    def width_m(self) -> float:
+        return self.upper_x_m - self.lower_x_m
+
+    @property
+    def height_m(self) -> float:
+        return self.upper_y_m - self.lower_y_m
+
+    @property
+    def runs_vertically(self) -> bool:
+        """Whether the region is taller than wide, so strokes run up its length."""
+        return self.height_m >= self.width_m
+
+
 class WindowGeometry(BaseModel):
     """Cleanable glass panels and exterior members for one window assembly."""
 
@@ -126,6 +197,9 @@ class WindowGeometry(BaseModel):
     height_m: Annotated[float, Field(gt=0.0)]
     panels: Annotated[tuple[WindowPanelGeometry, ...], Field(min_length=1)]
     exterior_members: tuple[ExteriorMemberInterval, ...] = ()
+    # Non-glass cleanable rectangles (stiles, reveals, lintel). Empty keeps the
+    # historical glass-plus-top-rail behaviour, so existing callers are unaffected.
+    frame_regions: tuple[FrameRegion, ...] = ()
     top_frame_contact_y_m: Annotated[float | None, Field(gt=0.0)] = None
 
     @model_validator(mode="after")
@@ -153,6 +227,9 @@ class WindowGeometry(BaseModel):
             for member in self.exterior_members
         ):
             raise ValueError("WINDOW_MEMBER_OUTSIDE_WINDOW")
+        region_ids = [region.region_id for region in self.frame_regions]
+        if len(set(region_ids)) != len(region_ids):
+            raise ValueError("WINDOW_FRAME_REGION_ID_DUPLICATE")
         if (
             self.top_frame_contact_y_m is not None
             and self.top_frame_contact_y_m <= self.height_m
@@ -175,22 +252,6 @@ class WindowTarget(BaseModel):
     retracted_pose: MastTargetPose
 
 
-class CleaningStrokePhase(StrEnum):
-    """Deterministic top-first phase ordering for normal window cleaning."""
-
-    TOP_FRAME_PASS = "TOP_FRAME_PASS"
-    UPPER_BOX = "UPPER_BOX"
-    MIDDLE_BOX = "MIDDLE_BOX"
-    LOWER_BOX = "LOWER_BOX"
-
-
-class CleaningStrokeSurface(StrEnum):
-    """Physical surface intent for one planned stroke."""
-
-    FRAME_TOP = "FRAME_TOP"
-    GLASS = "GLASS"
-
-
 class SurfaceContactDepths(BaseModel):
     """Brush compression per cleanable surface, resolved to one approach axis.
 
@@ -206,15 +267,19 @@ class SurfaceContactDepths(BaseModel):
 
     glass_compression_m: Annotated[float, Field(gt=0.0, le=0.05)] = 0.0232
     frame_compression_m: Annotated[float, Field(gt=0.0, le=0.05)] = 0.0232
-    frame_proud_of_glass_m: Annotated[float, Field(ge=0.0, le=0.5)] = 0.0
+    # How far each non-glass surface stands proud of the glass plane. Members
+    # differ: an M8 stile is flush with the top rail, while a reveal or lintel
+    # reaches considerably further toward the robot.
+    proud_of_glass_m: Annotated[
+        Mapping[CleaningStrokeSurface, Annotated[float, Field(ge=0.0, le=0.5)]],
+        Field(default_factory=dict),
+    ]
 
-    def for_surface(self, surface: "CleaningStrokeSurface") -> float:
+    def for_surface(self, surface: CleaningStrokeSurface) -> float:
         """Return the commanded depth from the glass plane for one surface."""
-        match surface:
-            case CleaningStrokeSurface.GLASS:
-                return self.glass_compression_m
-            case CleaningStrokeSurface.FRAME_TOP:
-                return self.frame_compression_m - self.frame_proud_of_glass_m
+        if surface is CleaningStrokeSurface.GLASS:
+            return self.glass_compression_m
+        return self.frame_compression_m - self.proud_of_glass_m.get(surface, 0.0)
 
 
 class CleaningStroke(BaseModel):
@@ -230,6 +295,9 @@ class CleaningStroke(BaseModel):
     nominal_scale_m: Annotated[float, Field(gt=0.0)]
     coverage_credit: bool = True
     surface: CleaningStrokeSurface = CleaningStrokeSurface.GLASS
+    # Top-down index of the coverage band this stroke belongs to. Bands beyond
+    # the named phases repeat LOWER_BOX, so the index is what orders them.
+    band_index: Annotated[int, Field(ge=0)] = 0
     intersected_member_ids: tuple[str, ...] = ()
     pane_edge_anchor_ids: tuple[str, ...] = ()
 
