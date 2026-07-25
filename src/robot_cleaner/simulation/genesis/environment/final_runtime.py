@@ -35,8 +35,12 @@ from robot_cleaner.simulation.genesis.environment.residential_textures import (
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
     materialize_o1_runtime_specification,
 )
+from robot_cleaner.simulation.genesis.environment.terrain.reachable import (
+    reachable_terrain_bounds,
+)
 from robot_cleaner.simulation.genesis.geometry.openusd import (
     RuntimeEntityProtocol,
+    SceneContentToggles,
     build_usd_fixture_scene,
 )
 from robot_cleaner.simulation.genesis.robot.reset import register_initial_robot_state
@@ -162,6 +166,28 @@ def load_m8_final_runtime_scene(
     runtime_entities: dict[str, RuntimeEntityProtocol] = {}
     viewer_position, viewer_lookat = _viewer_pose(candidate)
 
+    # A camera or human only looks at this scene when a viewer or benchmark
+    # camera is attached; otherwise it is an eval-only physics build. The lean
+    # preset drops every KINEMATIC_VISUAL entity and all texture work while the
+    # collidable terrain crop, static collider aggregate, and robot -- the only
+    # physics evidence the eval loop reads -- are unchanged.
+    dressed = show_viewer or add_benchmark_camera
+    content = (
+        SceneContentToggles.rendering()
+        if dressed
+        else SceneContentToggles.physics_eval_only()
+    )
+    # The reachable rectangle bounds the collidable terrain to spawn, driven
+    # routes, and structural footprints; the full 193-sample field still drives
+    # height_at_m, cameras, and spawn qualification.
+    collision_bounds = reachable_terrain_bounds(specification)
+    terrain_collision_bounds = (
+        collision_bounds.min_x_m,
+        collision_bounds.min_y_m,
+        collision_bounds.max_x_m,
+        collision_bounds.max_y_m,
+    )
+
     release_genesis_review_runtime()
     scene, mapping = build_usd_fixture_scene(
         stage_path,
@@ -170,10 +196,18 @@ def load_m8_final_runtime_scene(
         solver_substeps=RESIDENTIAL_SOLVER_SUBSTEPS,
         accepted_runtime_rigid_options=True,
         build=False,
-        surface_resolver=genesis_review_surface_resolver(
-            specification, texture_catalog
+        content=content,
+        terrain_collision_bounds=terrain_collision_bounds,
+        surface_resolver=(
+            genesis_review_surface_resolver(specification, texture_catalog)
+            if dressed
+            else None
         ),
-        review_uv_resolver=genesis_review_uv_resolver(specification, texture_catalog),
+        review_uv_resolver=(
+            genesis_review_uv_resolver(specification, texture_catalog)
+            if dressed
+            else None
+        ),
         terrain_height_field=samples,
         terrain_profile=specification.terrain_profile,
         terrain_horizontal_scale_m=specification.terrain.horizontal_scale_m,
@@ -183,23 +217,27 @@ def load_m8_final_runtime_scene(
             specification.terrain.origin_y_m,
             0.0,
         ),
-        terrain_surface_resolver=lambda gs: genesis_terrain_surface(
-            gs, specification, texture_catalog
+        terrain_surface_resolver=(
+            (lambda gs: genesis_terrain_surface(gs, specification, texture_catalog))
+            if dressed
+            else None
         ),
         terrain_sdf_resolution=_TERRAIN_SDF_RESOLUTION,
         rigid_sdf_resolution=_RIGID_SDF_RESOLUTION,
         native_terrain_semantic_id=specification.terrain.semantic_id,
         terrain_bound_semantic_ids=frozenset(terrain_bound_ids),
         runtime_entities=runtime_entities,
-        runtime_meshes=runtime_meshes,
-        runtime_textures=runtime_textures,
+        runtime_meshes=runtime_meshes if dressed else None,
+        runtime_textures=runtime_textures if dressed else None,
         aggregate_static_collidables=True,
-        static_collidable_visuals=True,
+        static_collidable_visuals=dressed,
         excluded_visual_semantic_ids=excluded_visual_ids,
-        visual_batch_key_resolver=genesis_review_visual_batch_key_resolver(
-            specification, texture_catalog
+        visual_batch_key_resolver=(
+            genesis_review_visual_batch_key_resolver(specification, texture_catalog)
+            if dressed
+            else None
         ),
-        review_lighting=True,
+        review_lighting=dressed,
         review_shadows=False,
         show_viewer=show_viewer,
         manual_viewer_controls=show_viewer,
@@ -231,10 +269,19 @@ def load_m8_final_runtime_scene(
                 typed_scene.viewer,
                 visible=False,
             )
+        # A lean physics/eval build never materializes non-terrain-bound
+        # KINEMATIC_VISUAL entities, so they are absent from runtime_entities and
+        # must not be role-validated. Terrain-bound surfaces stay: they alias the
+        # real collidable terrain entity regardless of preset.
         active_entries = tuple(
             entry
             for entry in sidecar.entries
             if entry.semantic_id not in excluded_visual_ids
+            and (
+                content.include_kinematic_visuals
+                or entry.semantic_id in terrain_bound_ids
+                or entry.interaction_role is not InteractionRole.KINEMATIC_VISUAL
+            )
         )
         rigid_count, kinematic_count = _validate_runtime_roles(
             active_entries,

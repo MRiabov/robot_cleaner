@@ -51,6 +51,81 @@ def write_ci_heightfield_mesh(
     return path, effective_scale
 
 
+def crop_index_window(
+    sample_count: int,
+    origin_m: float,
+    horizontal_scale_m: float,
+    min_m: float,
+    max_m: float,
+) -> tuple[int, int]:
+    """Return an inclusive [start, stop] sample index window covering [min,max].
+
+    The window is expanded outward to whole samples so the cropped field fully
+    contains the requested world span, then clamped to the field extent.
+    """
+    if max_m < min_m:
+        raise ValueError("GENESIS_TERRAIN_CROP_WINDOW_INVERTED")
+    start = int(np.floor((min_m - origin_m) / horizontal_scale_m))
+    stop = int(np.ceil((max_m - origin_m) / horizontal_scale_m))
+    start = max(0, min(start, sample_count - 1))
+    stop = max(start + 1, min(stop, sample_count - 1))
+    return start, stop
+
+
+def write_cropped_heightfield_mesh(
+    height_field: np.ndarray,
+    *,
+    horizontal_scale_m: float,
+    vertical_scale_m: float,
+    origin_x_m: float,
+    origin_y_m: float,
+    bounds_xy_m: tuple[float, float, float, float],
+) -> tuple[Path, tuple[float, float]]:
+    """Cache a watertight collidable mesh cropped to a world-space rectangle.
+
+    ``bounds_xy_m`` is ``(min_x, min_y, max_x, max_y)`` in the site frame.  The
+    returned mesh preserves the field's exact samples inside the crop (no
+    decimation, so collision is faithful) and the returned ``(x, y)`` origin is
+    the world position of the crop's first sample, to be added to the terrain
+    ``pos`` z when placing the entity.
+    """
+    field = np.asarray(height_field)
+    if field.ndim != 2:
+        raise ValueError("GENESIS_TERRAIN_CROP_FIELD_NOT_2D")
+    min_x_m, min_y_m, max_x_m, max_y_m = bounds_xy_m
+    x_start, x_stop = crop_index_window(
+        field.shape[0], origin_x_m, horizontal_scale_m, min_x_m, max_x_m
+    )
+    y_start, y_stop = crop_index_window(
+        field.shape[1], origin_y_m, horizontal_scale_m, min_y_m, max_y_m
+    )
+    cropped = np.ascontiguousarray(field[x_start : x_stop + 1, y_start : y_stop + 1])
+    payload = b"".join(
+        (
+            b"cropped-v1",
+            cropped.tobytes(),
+            str(cropped.dtype).encode(),
+            np.asarray(cropped.shape, dtype=np.int64).tobytes(),
+            np.asarray(
+                (horizontal_scale_m, vertical_scale_m), dtype=np.float64
+            ).tobytes(),
+        )
+    )
+    digest = sha256(payload).hexdigest()
+    path = Path(gettempdir()) / f"robot-cleaner-crop-terrain-{digest}.obj"
+    crop_origin = (
+        origin_x_m + x_start * horizontal_scale_m,
+        origin_y_m + y_start * horizontal_scale_m,
+    )
+    if path.exists():
+        return path, crop_origin
+    mesh = _heightfield_mesh(cropped, horizontal_scale_m, vertical_scale_m)
+    if not mesh.is_watertight:
+        raise RuntimeError("GENESIS_TERRAIN_CROP_MESH_NOT_WATERTIGHT")
+    path.write_text(str(mesh.export(file_type="obj")), encoding="utf-8")
+    return path, crop_origin
+
+
 def _heightfield_mesh(
     field: np.ndarray, horizontal_scale_m: float, vertical_scale_m: float
 ) -> trimesh.Trimesh:
