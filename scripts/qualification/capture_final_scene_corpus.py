@@ -18,13 +18,13 @@ from robot_cleaner.evaluation.data.synthesis_corpus import (
     SynthesisSceneStatus,
     scene_manifest_digest,
 )
-from robot_cleaner.evaluation.rendering.final_scene_offline import (
-    M8_FINAL_OFFLINE_RENDER_REVISION,
-    render_m8_final_scene_offline,
-)
 from robot_cleaner.scene.model.residential.environment import ResidentialSceneSpec
 from robot_cleaner.simulation.openusd.ordinary_asset_catalog import O8CatalogProfile
 from robot_cleaner.simulation.rendering.blender import BlenderOfflineRenderer
+from robot_cleaner.simulation.rendering.final_scene_offline import (
+    M8_FINAL_OFFLINE_RENDER_REVISION,
+    render_m8_final_scene_offline,
+)
 from scripts.assets.asset_store import primary_checkout, repository_root
 from scripts.qualification.final_scene_assets import materialize_final_scene_assets
 

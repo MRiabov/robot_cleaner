@@ -17,10 +17,6 @@ from robot_cleaner.evaluation.data.dqa_render_batch import (
 )
 from robot_cleaner.evaluation.data.synthesis_corpus import scene_manifest_digest
 from robot_cleaner.evaluation.evidence.visual_review import M8_FINAL_VIEW_IDS
-from robot_cleaner.evaluation.rendering.final_scene_offline import (
-    M8_FINAL_OFFLINE_RENDER_REVISION,
-    render_m8_final_scene_offline,
-)
 from robot_cleaner.simulation.evaluation.dqa_render_batch import (
     DEFAULT_DQA_IMAGES_PER_SEED,
     DEFAULT_DQA_PROFILE,
@@ -33,6 +29,10 @@ from robot_cleaner.simulation.genesis.environment.review.street_base import (
 )
 from robot_cleaner.simulation.openusd.ordinary_asset_catalog import O8CatalogProfile
 from robot_cleaner.simulation.rendering.blender import BlenderOfflineRenderer
+from robot_cleaner.simulation.rendering.final_scene_offline import (
+    M8_FINAL_OFFLINE_RENDER_REVISION,
+    render_m8_final_scene_offline,
+)
 from scripts.assets.asset_store import primary_checkout, repository_root
 from scripts.qualification.final_scene_assets import materialize_final_scene_assets
 

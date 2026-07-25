@@ -419,10 +419,52 @@ def _create_package_material(record: dict[str, object]) -> bpy.types.Material:
                 tree.links.new(normal.outputs["Normal"], shader.inputs["Normal"])
     if float(record["opacity"]) < 1.0:
         material.diffuse_color[3] = float(record["opacity"])
+        # Remember the authored translucency so the render loop can restore it
+        # after temporarily forcing this material opaque for the integer label
+        # passes (see _render_sample / _set_translucent_materials_opaque). A
+        # transparent surface cannot own a crisp integer semantic_id/material_id
+        # pixel -- the AOV blends with whatever is behind it -- so the label
+        # passes render this material opaque while RGB keeps the translucency.
+        material["offline_render_translucent_alpha"] = float(record["opacity"])
         if hasattr(material, "surface_render_method"):
             material.surface_render_method = "BLENDED"
             material.use_transparency_overlap = False
     return material
+
+
+def _translucent_materials() -> tuple[bpy.types.Material, ...]:
+    """Return materials authored with sub-unit opacity (e.g. soiling films)."""
+    return tuple(
+        material
+        for material in bpy.data.materials
+        if material.get("offline_render_translucent_alpha") is not None
+    )
+
+
+def _set_translucent_materials_opaque(
+    materials: tuple[bpy.types.Material, ...], *, opaque: bool
+) -> None:
+    """Force translucent materials opaque for label passes, or restore RGB alpha.
+
+    Integer semantic_id/material_id AOVs cannot be owned by a see-through
+    surface: the AOV blends with whatever is behind, so a translucent soiling
+    film would leave its region mislabelled. The label passes therefore render
+    these materials opaque (each fragment writes its crisp index) while the RGB
+    pass restores the authored translucency so the film reads as grimy glass.
+    """
+    for material in materials:
+        alpha = 1.0 if opaque else float(material["offline_render_translucent_alpha"])
+        if material.use_nodes and material.node_tree is not None:
+            for node in material.node_tree.nodes:
+                if node.bl_idname == "ShaderNodeBsdfPrincipled":
+                    _set_node_input(node, "Alpha", alpha)
+        material.diffuse_color[3] = alpha
+        # EEVEE Next has no "OPAQUE" render method enum; full opacity comes from
+        # Alpha == 1.0. For the opaque label pass use DITHERED so every fragment
+        # is drawn fully (no alpha edge blending into the integer AOV); for the
+        # RGB pass use BLENDED so the restored translucency composites smoothly.
+        if hasattr(material, "surface_render_method"):
+            material.surface_render_method = "DITHERED" if opaque else "BLENDED"
 
 
 def _set_node_input(
@@ -753,33 +795,69 @@ def _render_sample(
     def after(_scene: bpy.types.Scene) -> None:
         stamps["post"] = time.perf_counter()
 
-    bpy.app.handlers.render_pre.append(before)
-    bpy.app.handlers.render_post.append(after)
+    passes = set(request["passes"])
+    translucent = _translucent_materials()
+    # A translucent surface cannot own a crisp integer label pixel: its
+    # semantic_id/material_id/depth/normal AOV blends with whatever is behind it.
+    # So the pass-through EXRs must be rendered with translucent materials forced
+    # opaque, while RGB keeps the authored translucency. When both are requested
+    # this needs two renders; RGB is rendered first because both share the same
+    # compositor file outputs, so the opaque label render must write the EXRs last.
+    wants_rgb = "rgb" in passes
+    wants_labels = bool(passes - {"rgb"})
+    split_labels = bool(translucent) and wants_rgb and wants_labels
+
     render_call_started = time.perf_counter()
-    try:
-        bpy.ops.render.render(write_still=False)
-    finally:
-        bpy.app.handlers.render_pre.remove(before)
-        bpy.app.handlers.render_post.remove(after)
-    render_returned = time.perf_counter()
-    artifacts: list[dict[str, object]] = []
     write_s = 0.0
-    extraction_started = time.perf_counter()
     width = int(camera_record["resolution_px"][0])
     height = int(camera_record["resolution_px"][1])
+
+    def _render_once() -> float:
+        bpy.app.handlers.render_pre.append(before)
+        bpy.app.handlers.render_post.append(after)
+        try:
+            bpy.ops.render.render(write_still=False)
+        finally:
+            bpy.app.handlers.render_pre.remove(before)
+            bpy.app.handlers.render_post.remove(after)
+        return time.perf_counter()
+
+    def _save_rgb() -> None:
+        nonlocal write_s
+        rgb_path = target / "rgb.png"
+        write_started = time.perf_counter()
+        scene.render.image_settings.file_format = "PNG"
+        scene.render.image_settings.color_mode = "RGB"
+        scene.render.image_settings.color_depth = "8"
+        bpy.data.images["Render Result"].save_render(str(rgb_path), scene=scene)
+        write_s += time.perf_counter() - write_started
+
+    if split_labels:
+        _set_translucent_materials_opaque(translucent, opaque=False)
+        _render_once()
+        _save_rgb()
+        _set_translucent_materials_opaque(translucent, opaque=True)
+        render_returned = _render_once()
+        _set_translucent_materials_opaque(translucent, opaque=False)
+    elif wants_labels and translucent:
+        # Label passes only (no RGB): render opaque so the EXRs are crisp, then
+        # restore the authored translucency for later samples in this scene.
+        _set_translucent_materials_opaque(translucent, opaque=True)
+        render_returned = _render_once()
+        _set_translucent_materials_opaque(translucent, opaque=False)
+    else:
+        render_returned = _render_once()
+        if wants_rgb:
+            _save_rgb()
+
+    artifacts: list[dict[str, object]] = []
+    extraction_started = time.perf_counter()
     for pass_id in request["passes"]:
         if pass_id == "rgb":
-            rgb_path = target / "rgb.png"
-            write_started = time.perf_counter()
-            scene.render.image_settings.file_format = "PNG"
-            scene.render.image_settings.color_mode = "RGB"
-            scene.render.image_settings.color_depth = "8"
-            bpy.data.images["Render Result"].save_render(str(rgb_path), scene=scene)
-            write_s += time.perf_counter() - write_started
             artifacts.append(
                 _artifact(
                     pass_id,
-                    rgb_path,
+                    target / "rgb.png",
                     "image/png",
                     "uint8",
                     (height, width, 3),
