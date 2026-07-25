@@ -551,7 +551,11 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
                 correction_attempt=correction_attempt,
             )
             return False
-        self._record_contact_sample(compression_m)
+        self._record_contact_sample(
+            compression_m,
+            commanded_normal_m=desired_head_m[0],
+            measured_normal_m=arrival.measured_head_position_m[0],
+        )
         required_compression_m = cleaning_support.required_contact_compression(
             self.minimum_contact_compression_m,
             self.target_contact_compression_m,

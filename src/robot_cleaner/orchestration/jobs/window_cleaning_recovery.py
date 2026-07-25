@@ -105,8 +105,18 @@ class WindowContactRecoveryMixin:
         self._transition(WindowCleaningPhase.DISABLING_WATER_FOR_CONTACT_RECOVERY)
 
     def _record_contact_sample(
-        self: WindowCleaningWorkflow, compression_m: float
+        self: WindowCleaningWorkflow,
+        compression_m: float,
+        *,
+        commanded_normal_m: float | None = None,
+        measured_normal_m: float | None = None,
     ) -> None:
+        """Log one compression sample with the normals that produced it.
+
+        Compression alone cannot distinguish a retreating command from a
+        structure yielding under sustained load, and that ambiguity is exactly
+        what blocks diagnosing a decaying contact.
+        """
         self.runtime.event_log.emit(
             EventName.CLEANING_CONTACT_SAMPLE,
             self.runtime.clock.now_s,
@@ -115,6 +125,8 @@ class WindowContactRecoveryMixin:
                 "brush_compression_m": compression_m,
                 "recovery_direction": self._contact_recovery_direction,
                 "release_step": self._contact_release_steps,
+                "commanded_normal_m": commanded_normal_m,
+                "measured_normal_m": measured_normal_m,
             },
         )
 
