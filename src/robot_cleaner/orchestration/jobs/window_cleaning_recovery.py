@@ -86,6 +86,17 @@ class WindowContactRecoveryMixin:
             desired_head_target_m=desired_head_m,
         ):
             self._contact_recovery_direction = 0
+            # A recovery that actually re-seated the brush is progress, so it
+            # must not count against the budget. The PBD brush relaxes under
+            # sustained load (volume_relaxation 0.2), so compression creeps
+            # down continuously and needs correcting many times across a
+            # stroke. The budget previously reset only on a waypoint advance,
+            # which itself requires holding compression -- so creep exhausted
+            # the two attempts, the waypoint never advanced, the budget never
+            # reset, and the panel deadlocked. Resetting on success keeps the
+            # budget meaningful for a brush that genuinely cannot re-seat.
+            self._contact_recovery_attempts = 0
+            self._contact_release_steps = 0
             self._transition(WindowCleaningPhase.ENABLING_WATER)
 
     def _disable_water_for_contact_recovery(self: WindowCleaningWorkflow) -> None:
