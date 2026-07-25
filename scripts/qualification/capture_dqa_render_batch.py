@@ -17,6 +17,10 @@ from robot_cleaner.evaluation.data.dqa_render_batch import (
 )
 from robot_cleaner.evaluation.data.synthesis_corpus import scene_manifest_digest
 from robot_cleaner.evaluation.evidence.visual_review import M8_FINAL_VIEW_IDS
+from robot_cleaner.evaluation.rendering.final_scene_offline import (
+    M8_FINAL_OFFLINE_RENDER_REVISION,
+    render_m8_final_scene_offline,
+)
 from robot_cleaner.simulation.evaluation.dqa_render_batch import (
     DEFAULT_DQA_IMAGES_PER_SEED,
     DEFAULT_DQA_PROFILE,
@@ -24,16 +28,13 @@ from robot_cleaner.simulation.evaluation.dqa_render_batch import (
     build_batch_samples,
     shard_output_dir,
 )
-from robot_cleaner.simulation.genesis.environment.review.final_scene import (
-    M8_FINAL_RENDER_REVISION,
-    render_m8_final_scene,
-)
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
     materialize_o1_visual_specification,
 )
 from robot_cleaner.simulation.openusd.ordinary_asset_catalog import O8CatalogProfile
+from robot_cleaner.simulation.rendering.blender import BlenderOfflineRenderer
 from scripts.assets.asset_store import primary_checkout, repository_root
-from scripts.qualification.render_final_scene import materialize_final_scene_assets
+from scripts.qualification.final_scene_assets import materialize_final_scene_assets
 
 
 def capture_batch(options: Namespace) -> Path:
@@ -52,7 +53,7 @@ def capture_batch(options: Namespace) -> Path:
     )
     root = repository_root()
     primary = primary_checkout(root)
-    texture_catalog, o7_root, o8_root = materialize_final_scene_assets(
+    assets = materialize_final_scene_assets(
         root=root,
         primary=primary,
         texture_manifest_path=options.texture_manifest,
@@ -61,6 +62,15 @@ def capture_batch(options: Namespace) -> Path:
         cache_root=options.cache_root or primary / "data/distributed-assets",
         o7_asset_root=options.o7_asset_root,
         o8_catalog_profile=O8CatalogProfile.QUICK_PIPELINE_REVIEW,
+    )
+    renderer = BlenderOfflineRenderer(
+        blender_executable=options.blender,
+        worker_path=root / "scripts/rendering/blender_worker.py",
+        cache_dir=output_dir / ".blend-cache",
+    )
+    sky_environment_path = (
+        options.sky_environment
+        or root / "assets/environment/irish-overcast-sky-dome-v1.png"
     )
     by_seed: dict[int, list[DqaRenderSample]] = defaultdict(list)
     for sample in samples:
@@ -76,19 +86,20 @@ def capture_batch(options: Namespace) -> Path:
                 first.frontage_grade_deg,
             )
             group_dir = output_dir / "groups" / first.reconstruction_group_id
-            manifest_path = render_m8_final_scene(
+            manifest_path = render_m8_final_scene_offline(
                 seed,
                 first.profile_id,
                 first.frontage_grade_deg,
                 group_dir,
-                texture_catalog=texture_catalog,
-                o7_asset_root=o7_root,
-                o8_asset_root=o8_root,
+                renderer=renderer,
+                texture_catalog=assets.texture_catalog,
+                o7_asset_root=assets.o7_asset_root,
+                o8_asset_root=assets.o8_asset_root,
+                sky_environment_path=sky_environment_path,
                 o8_catalog_profile=O8CatalogProfile.QUICK_PIPELINE_REVIEW,
                 resolution=(options.width, options.height),
                 specification=specification,
                 view_ids=tuple(sample.camera_id for sample in seed_samples),
-                review_outputs=False,
             )
             payload = loads(manifest_path.read_text(encoding="utf-8"))
             frames = {frame["camera_id"]: frame for frame in payload["dataset_frames"]}
@@ -123,7 +134,7 @@ def capture_batch(options: Namespace) -> Path:
                 for sample in seed_samples
             )
     report = DqaRenderBatchReport(
-        renderer_revision=M8_FINAL_RENDER_REVISION,
+        renderer_revision=M8_FINAL_OFFLINE_RENDER_REVISION,
         global_seed_start=options.seed_start,
         global_seed_count=options.seed_count,
         images_per_seed=options.images_per_seed,
@@ -186,6 +197,8 @@ def parse_arguments(arguments: list[str] | None = None) -> Namespace:
     )
     parser.add_argument("--o7-asset-root", type=Path)
     parser.add_argument("--cache-root", type=Path)
+    parser.add_argument("--blender", type=Path, default=Path("blender"))
+    parser.add_argument("--sky-environment", type=Path)
     return parser.parse_args(arguments)
 
 
