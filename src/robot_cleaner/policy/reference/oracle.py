@@ -13,6 +13,10 @@ from robot_cleaner.contracts.jobs.cleaning import (
     WindowTarget,
 )
 
+# A contact reset unloads excess brush compression without breaking contact, so
+# it may only give back part of the commanded contact depth.
+_CONTACT_RESET_FRACTION = 0.5
+
 
 class PaneTargetProvider(Protocol):
     """Supplies exact scenario target data without exposing Genesis APIs."""
@@ -349,11 +353,23 @@ class DeterministicCartesianWindowProvider:
         pose = self.mapping.mast_target_for(
             target.geometry,
             point,
-            contact_depth_m=(
-                self.mapping.contact_depth_m - self.contact_reset_distance_m
-            ),
+            contact_depth_m=self._contact_reset_depth_m(),
         )
         return self.mapping.cleaning_head_target_for_pose(pose)
+
+    def _contact_reset_depth_m(self) -> float:
+        """Unload over-compression while keeping the brush loaded on the glass.
+
+        A reset that retreats further than the contact depth leaves the pane
+        entirely, so compression collapses to zero and the bounded release loop
+        can never re-enter the regulation band. Clamp the retreat to a fraction
+        of the depth so the reset stays a partial release, not a full backoff.
+        """
+        depth_m = self.mapping.contact_depth_m
+        retreat_m = min(
+            self.contact_reset_distance_m, depth_m * _CONTACT_RESET_FRACTION
+        )
+        return depth_m - retreat_m
 
     def head_target_for_pose(self, pose: MastTargetPose) -> tuple[float, float, float]:
         return self.mapping.cleaning_head_target_for_pose(pose)

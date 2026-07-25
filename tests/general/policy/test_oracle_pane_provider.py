@@ -7,10 +7,14 @@ from robot_cleaner.contracts.jobs.cleaning import (
     PaneGeometry,
     PanePoint,
     PaneTarget,
+    WindowGeometry,
+    WindowPanelGeometry,
+    WindowTarget,
 )
 from robot_cleaner.policy.reference.oracle import (
     CartesianPaneMapping,
     DeterministicCartesianPaneProvider,
+    DeterministicCartesianWindowProvider,
     DeterministicOraclePaneProvider,
 )
 
@@ -134,3 +138,59 @@ def test_cartesian_provider_rejects_points_outside_physical_workspace() -> None:
 
     with pytest.raises(ValueError, match="outside the mast workspace"):
         mapping.mast_target_for(target().geometry, PanePoint(x_m=0.6, y_m=0.5))
+
+
+def test_contact_reset_keeps_the_brush_loaded_against_the_glass() -> None:
+    """A contact reset unloads compression without breaking contact.
+
+    The default reset distance is far larger than the shallow contact depth the
+    M5 review scene commands. Retreating by the full distance leaves the pane,
+    so measured compression collapses to zero and the bounded release loop can
+    never regain the regulation band.
+    """
+    contact_depth_m = 0.0232
+    mapping = CartesianPaneMapping(
+        pane_front_x_m=0.82,
+        pane_center_y_m=0.25,
+        pane_center_z_m=2.50,
+        mast_pivot_m=(-0.27, 0.0, 0.47),
+        minimum_axis_length_m=1.56,
+        minimum_head_axis_length_m=1.50,
+        brush_normal_offset_m=0.165,
+        contact_depth_m=contact_depth_m,
+    )
+    window = WindowTarget(
+        geometry=WindowGeometry(
+            window_id="house.window.front.left",
+            frame_id="house.window.front.left.frame",
+            width_m=1.268,
+            height_m=1.43,
+            panels=(
+                WindowPanelGeometry(
+                    panel_id="house.window.front.left.pane",
+                    lower_x_m=0.0,
+                    upper_x_m=1.268,
+                    upper_y_m=1.43,
+                ),
+            ),
+        ),
+        cleaning_start_pose=MastTargetPose(
+            yaw_rad=0.0, elevation_rad=0.8, extension_m=2.0
+        ),
+        retracted_pose=MastTargetPose(yaw_rad=0.0, elevation_rad=0.2, extension_m=0.0),
+    )
+    provider = DeterministicCartesianWindowProvider(window, mapping)
+    point = PanePoint(x_m=0.634, y_m=1.12)
+
+    contact_head = provider.contact_head_target_for(window, point)
+    reset_head = provider.contact_reset_head_target_for(window, point)
+    backoff_head = provider.backoff_head_target_for(window, point)
+
+    reset_retreat_m = abs(reset_head[0] - contact_head[0])
+    assert reset_retreat_m < contact_depth_m, (
+        "contact reset must retreat less than the contact depth, "
+        "otherwise the brush leaves the glass and compression reads zero"
+    )
+    # The reset is a partial release, strictly shallower than a full backoff.
+    assert reset_retreat_m < abs(backoff_head[0] - contact_head[0])
+    assert reset_retreat_m > 0.0

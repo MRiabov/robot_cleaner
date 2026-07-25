@@ -357,6 +357,9 @@ def build_m5_residential_review_scene(
             target,
             mapping,
             backoff_distance_m=0.25,
+            # Upper bound only: the provider clamps the reset retreat to a
+            # fraction of the commanded contact depth so the brush stays
+            # loaded on the glass while excess compression is released.
             contact_reset_distance_m=0.08,
         ),
         assets=assets,

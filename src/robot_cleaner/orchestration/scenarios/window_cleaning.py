@@ -6,7 +6,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from robot_cleaner.contracts.control.events import RuntimeEvent
+from robot_cleaner.contracts.control.events import EventName, RuntimeEvent
 from robot_cleaner.contracts.control.observations import SafetyInputs
 from robot_cleaner.contracts.control.state import PhysicalMode, WorkflowState
 from robot_cleaner.contracts.jobs.cleaning import WindowTarget
@@ -73,6 +73,33 @@ class WindowCleaningScenarioRun:
     result: WindowCleaningResult
     events: tuple[RuntimeEvent, ...]
     motion_evidence: SinglePaneMotionEvidence
+
+
+def _last_cleaning_fault(runtime: RuntimeController) -> str:
+    """Summarise the most recent cleaning fault so failures stay diagnosable."""
+    for event in reversed(runtime.event_log.events):
+        if event.event_name is not EventName.CLEANING_FAULT:
+            continue
+        fields = event.fields
+        return f"{fields.get('fault_code')}({fields.get('detail')})"
+    return "NONE"
+
+
+def _dump_contact_trace(runtime: RuntimeController) -> None:
+    """Print the tail of the contact/phase trace for offline diagnosis."""
+    from sys import stderr
+
+    interesting = {
+        EventName.CLEANING_CONTACT_SAMPLE,
+        EventName.CLEANING_PHASE,
+        EventName.CLEANING_FAULT,
+    }
+    tail = [e for e in runtime.event_log.events if e.event_name in interesting][-90:]
+    for event in tail:
+        print(
+            f"M5TRACE {event.simulation_time_s:9.3f} {event.event_name} {event.fields}",
+            file=stderr,
+        )
 
 
 def run_window_cleaning_genesis_scenario(
@@ -184,10 +211,13 @@ def run_window_cleaning_genesis_scenario(
             workflow.advance()
             compressions.append(environment.observe_brush_compression())
         if workflow.phase is not WindowCleaningPhase.COMPLETED:
+            _dump_contact_trace(runtime)
             raise RuntimeError(
                 "GENESIS_WINDOW_INCOMPLETE:"
                 f"{workflow.phase}:runtime={runtime.workflow_state}:"
-                f"physical={runtime.physical_mode}"
+                f"physical={runtime.physical_mode}:"
+                f"strokes={workflow.confirmed_stroke_count}/{len(planned_path.strokes)}:"
+                f"fault={_last_cleaning_fault(runtime)}"
             )
         environment.step(
             round(brush_parameters.recovery_time_s / environment.time_step_s)
