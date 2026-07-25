@@ -8,6 +8,12 @@ Scope owner: [M8 procedural residential environment task](./p0-procedural-enviro
 Audited code revision: `71032fefd9ad26873cc392f875f5393e3fb4bcf7`
 (2026-07-21 implementation audit)
 
+Planned renderer transfer: [unify static rendering behind Blender and
+OpenUSD](./blender-offline-renderer-transfer.md). This proposed work changes no
+current acceptance status. Existing Genesis evidence requirements remain
+authoritative until the complete transfer, parity evidence, decision, and
+canonical-document cutover are accepted.
+
 ## Outcome
 
 M8 delivers a procedural generator that produces coherent residential work
