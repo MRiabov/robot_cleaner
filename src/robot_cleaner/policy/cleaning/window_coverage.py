@@ -157,10 +157,12 @@ class TopFirstWindowPlanner:
         strokes and a wide lintel horizontal ones. Lane spacing reuses the glass
         overlap rule, so a member narrower than one brush needs a single lane
         down its centre and nothing wider is left unswept.
+
+        Regions are visited highest-first, then left to right, so consecutive
+        sweeps are neighbours. Declaration order would send the brush back and
+        forth across the whole opening between members.
         """
-        for region in window.frame_regions:
-            if region.surface not in self.frame_surfaces:
-                continue
+        for region in self._ordered_frame_regions(window):
             for stroke_index, (start, end) in enumerate(self._region_lanes(region)):
                 if hypot(end.x_m - start.x_m, end.y_m - start.y_m) <= 1.0e-9:
                     # A region shorter than the brush along its own long axis is
@@ -177,6 +179,19 @@ class TopFirstWindowPlanner:
                     coverage_credit=False,
                     surface=region.surface,
                 )
+
+    def _ordered_frame_regions(self, window: WindowGeometry) -> tuple[FrameRegion, ...]:
+        """Order swept regions so the brush moves between adjacent members."""
+        return tuple(
+            sorted(
+                (
+                    region
+                    for region in window.frame_regions
+                    if region.surface in self.frame_surfaces
+                ),
+                key=lambda region: (-region.upper_y_m, region.lower_x_m),
+            )
+        )
 
     def _region_lanes(
         self, region: FrameRegion

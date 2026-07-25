@@ -1,5 +1,10 @@
 """Plan-shape smoke check across 2-, 4-, and irregular 9-panel windows.
 
+For a visual check use `plot_window_coverage_map.py`, which draws the swept
+footprint face-on at true scale. Do not judge coverage from the 3D preview: a
+perspective projection makes swept density depend on the viewing angle, and it
+has already produced a confident false report of an uncovered band.
+
 Runs the real planner with no simulator, so it is the fastest signal that the
 generic coverage path still produces sane geometry for every window shape M5
 must handle. Reports stroke counts, band counts, per-panel and per-region
@@ -8,7 +13,11 @@ coverage, and fails loudly if any cleanable surface receives nothing.
 
 from __future__ import annotations
 
+from argparse import ArgumentParser
+from pathlib import Path
+
 from robot_cleaner.contracts.jobs.cleaning import (
+    CleaningStroke,
     CleaningStrokeSurface,
     FrameRegion,
     WindowGeometry,
@@ -22,6 +31,7 @@ STILE_WIDTH_M = 0.06
 REVEAL_WIDTH_M = 0.05
 LINTEL_HEIGHT_M = 0.12
 MINIMUM_MEASURED_COVERAGE = 0.98
+COVERAGE_GRID = 340
 
 
 def grid_window(
@@ -108,7 +118,7 @@ def frame_regions(
     )
 
 
-def report(window: WindowGeometry, label: str) -> bool:
+def report(window: WindowGeometry, label: str, out_dir: Path | None = None) -> bool:
     planner = TopFirstWindowPlanner(
         brush_width_m=BRUSH_WIDTH_M,
         brush_height_m=BRUSH_HEIGHT_M,
@@ -138,6 +148,10 @@ def report(window: WindowGeometry, label: str) -> bool:
     measured = planner.measured_coverage_ratio(window, plan.strokes)
     print(f"{label}: {len(plan.strokes)} strokes, bands={bands}")
     print(f"  measured glass coverage {measured:.3f}")
+    if out_dir is not None:
+        path = out_dir / f"{label.replace(' ', '-').replace('.', '')}.png"
+        coverage_png(window, plan.strokes, planner, path)
+        print(f"  wrote {path}")
     print(f"  panels {len(window.panels) - len(missed_panels)}/{len(window.panels)}")
     print(
         f"  regions {len(window.frame_regions) - len(missed_regions)}"
@@ -157,15 +171,92 @@ def report(window: WindowGeometry, label: str) -> bool:
     )
 
 
+def coverage_png(
+    window: WindowGeometry,
+    plan_strokes: tuple[CleaningStroke, ...],
+    planner: TopFirstWindowPlanner,
+    path: Path,
+) -> float:
+    """Draw the swept glass footprint face-on and return reachable coverage.
+
+    Sampling covers the whole window box, so the mullion gaps between panels
+    read as uncovered -- they are frame, not glass. Panel outlines are drawn so
+    a genuine hole inside a pane is distinguishable from that expected gap.
+    """
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.patches as patches
+    import matplotlib.pyplot as plt
+    import numpy as np
+
+    swept = tuple(
+        (stroke.start, stroke.end)
+        for stroke in plan_strokes
+        if stroke.coverage_credit and stroke.surface is CleaningStrokeSurface.GLASS
+    )
+    xs = np.linspace(0.0, window.width_m, COVERAGE_GRID)
+    ys = np.linspace(0.0, window.height_m, COVERAGE_GRID)
+    covered = np.array(
+        [
+            [
+                any(
+                    planner._point_within_stroke(x_m, y_m, start, end)
+                    for start, end in swept
+                )
+                for x_m in xs
+            ]
+            for y_m in ys
+        ]
+    )
+    figure, axes = plt.subplots(figsize=(7, 7 * window.height_m / window.width_m))
+    axes.imshow(
+        covered,
+        origin="lower",
+        extent=(0.0, window.width_m, 0.0, window.height_m),
+        cmap="Greens",
+        vmin=0.0,
+        vmax=1.4,
+        interpolation="nearest",
+    )
+    for panel in window.panels:
+        axes.add_patch(
+            patches.Rectangle(
+                (panel.lower_x_m, panel.lower_y_m),
+                panel.width_m,
+                panel.height_m,
+                fill=False,
+                edgecolor="#1b4f72",
+                linewidth=1.4,
+            )
+        )
+    ratio = planner.measured_coverage_ratio(window, plan_strokes)
+    axes.set_title(f"{path.stem} — glass coverage {ratio:.3f}", fontsize=10)
+    figure.tight_layout()
+    figure.savefig(path, dpi=100)
+    plt.close(figure)
+    return ratio
+
+
 def main() -> int:
     cases = (
         ("2-panel 1.27x1.43", grid_window("w2", 1.268, 1.43, (2,))),
         ("4-panel 2.40x1.60", grid_window("w4", 2.40, 1.60, (2, 2))),
         ("9-panel irregular 3.00x2.10", grid_window("w9", 3.00, 2.10, (2, 3, 4))),
     )
+    parser = ArgumentParser()
+    parser.add_argument(
+        "--maps",
+        type=Path,
+        default=None,
+        help="directory to write face-on coverage maps into",
+    )
+    args = parser.parse_args()
+    if args.maps is not None:
+        args.maps.mkdir(parents=True, exist_ok=True)
     ok = True
     for label, window in cases:
-        ok = report(window, label) and ok
+        ok = report(window, label, args.maps) and ok
         print()
     print("ALL COVERED" if ok else "COVERAGE GAPS FOUND")
     return 0 if ok else 1
