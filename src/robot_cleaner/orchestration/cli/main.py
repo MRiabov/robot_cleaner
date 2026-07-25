@@ -366,10 +366,31 @@ def render_m5_residential_cleaning(
     output_dir: Path = typer.Option(
         Path("artifacts/milestone-5/residential-cleaning-review"), "--output-dir"
     ),
+    capture_stride_steps: int = typer.Option(
+        50,
+        "--capture-stride-steps",
+        min=1,
+        help=(
+            "Simulation steps between captured video frames. Raising this "
+            "trades review-video smoothness for wall time and never changes "
+            "the physics; use it when iterating on policy behaviour."
+        ),
+    ),
+    capture_width: int = typer.Option(
+        1200, "--capture-width", min=160, help="Review video width in pixels."
+    ),
+    capture_height: int = typer.Option(
+        720, "--capture-height", min=90, help="Review video height in pixels."
+    ),
 ) -> None:
     """Record M5 full-physics motion against one exact M8 window assembly."""
     manifest_path = render_m5_residential_cleaning_review(
-        seed, profile, output_dir, pane_id=pane_id
+        seed,
+        profile,
+        output_dir,
+        pane_id=pane_id,
+        resolution=(capture_width, capture_height),
+        capture_stride_steps=capture_stride_steps,
     )
     typer.echo(f"wrote M5 residential cleaning review to {manifest_path}")
 

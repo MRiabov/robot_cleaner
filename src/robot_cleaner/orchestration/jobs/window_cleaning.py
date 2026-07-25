@@ -637,7 +637,18 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
                 )
                 return False
             self._clear_pending_correction()
-            if self._contact_normal_head_m is None:
+            # Lock the panel's facade-normal command only once the brush is
+            # genuinely seated. Locking on the first *accepted* sample captures
+            # whatever depth the mast happened to be at while still flexing, and
+            # that shallow normal is then replayed for every remaining waypoint,
+            # so compression decays across the panel and never recovers. Waiting
+            # for the regulation band keeps the deliberate "do not chase
+            # compliant deflection" behaviour while refusing to freeze a depth
+            # that is already too shallow to clean at.
+            if (
+                self._contact_normal_head_m is None
+                and compression_m >= self.contact_regulation_minimum_m
+            ):
                 self._contact_normal_head_m = self.window_provider.head_target_for_pose(
                     commanded_pose
                 )[0]
