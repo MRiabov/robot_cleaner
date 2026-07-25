@@ -12,6 +12,11 @@ import trimesh
 from robot_cleaner.simulation.genesis.geometry import terrain_proxy
 from robot_cleaner.simulation.genesis.geometry.openusd import SceneContentToggles
 
+# These assertions never initialize Genesis (dataclass presets + trimesh geometry
+# only), but they import genesis-package modules, so they belong to the Genesis
+# test tier rather than the simulator-neutral general tier.
+pytestmark = pytest.mark.genesis
+
 
 def test_default_toggles_preserve_full_dressing() -> None:
     default = SceneContentToggles()
