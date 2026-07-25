@@ -26,6 +26,22 @@ class WindowContactRecoveryMixin:
         if self._contact_recovery_direction < 0:
             self._reset_contact_at(self._current_waypoint())
             return
+        # Re-acquisition is bounded on the same budget as release. Without this
+        # the loop is unbounded whenever the brush cannot reach the acquisition
+        # threshold: `_reset_contact_at` owns the only other increment, and it
+        # is unreachable while the direction is non-negative, so a brush that
+        # stalls just short of the threshold retries forever instead of
+        # faulting. Budget is spent per re-acquisition attempt, not per motion
+        # step, so an in-flight correction does not consume it.
+        if self._pending_correction_pose is None:
+            if self._contact_release_steps >= self.maximum_contact_release_steps:
+                self._pause(
+                    CleaningFaultCode.CONTACT_LOSS,
+                    "brush did not regain the acquisition compression within the "
+                    "bounded recovery budget",
+                )
+                return
+            self._contact_release_steps += 1
         self._acquire_contact_at(self._current_waypoint())
 
     def _reset_contact_at(self: WindowCleaningWorkflow, point: PanePoint) -> None:
