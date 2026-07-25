@@ -57,6 +57,11 @@ def write_static_dataset_frame(
 
     rgb = _read_rgb(artifacts[RenderPass.RGB])
     depth = _read_scalar(artifacts[RenderPass.DEPTH])
+    # Sky/background "no-hit" pixels come back as a large sentinel; bound them to
+    # the far plane so the stored depth is finite and usable as ML truth.
+    depth = np.minimum(np.nan_to_num(depth, posinf=far_plane_m), far_plane_m).astype(
+        np.float32, copy=False
+    )
     normal = _read_vector(artifacts[RenderPass.NORMAL])
     semantic, semantic_index = _read_indexed(artifacts[RenderPass.SEMANTIC_ID])
 
