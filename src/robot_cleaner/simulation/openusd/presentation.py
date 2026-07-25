@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import os
 from hashlib import sha256
 from pathlib import Path
 
@@ -78,7 +79,13 @@ def compose_offline_render_package(
     root = UsdGeom.Xform.Define(stage, "/Render")
     stage.SetDefaultPrim(root.GetPrim())
     environment = UsdGeom.Xform.Define(stage, "/Render/Environment")
-    environment.GetPrim().GetReferences().AddReference(str(source_stage_path))
+    # Reference the source stage by a path relative to this presentation stage so
+    # the authored USD (and therefore the package digest) is location-independent.
+    # Embedding an absolute path here made the digest vary with output_dir, which
+    # defeated the content-addressed .blend prepare cache across scene runs.
+    environment.GetPrim().GetReferences().AddReference(
+        _relative_reference(source_stage_path, stage_path)
+    )
 
     materials = _presentation_materials(texture_catalog)
     _author_materials(stage, materials)
@@ -414,6 +421,13 @@ def _artifact(artifact_id: str, path: Path) -> ArtifactIdentity:
     return ArtifactIdentity(
         artifact_id=artifact_id, path=resolved, sha256=_sha256(resolved)
     )
+
+
+def _relative_reference(target: Path, referrer_stage: Path) -> str:
+    """Return a USD asset reference to target relative to the referrer stage."""
+    relative = os.path.relpath(target.resolve(), referrer_stage.resolve().parent)
+    posix = Path(relative).as_posix()
+    return posix if posix.startswith((".", "/")) else f"./{posix}"
 
 
 def _remap_source_path(path: str) -> str:
