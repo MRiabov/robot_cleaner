@@ -41,7 +41,7 @@ _SEED = 811
 _PROFILE = "dublin-street-close"
 _GRADE = 3.0
 _TERRAIN_SDF_RESOLUTION = 16
-_REPEATS = 3
+_REPEATS = 6
 
 
 def _build_once(
@@ -153,16 +153,22 @@ def main() -> None:
                 f"baseline={b_s:.2f}s  lean={l_s:.2f}s"
             )
 
-    base_med = median(baseline)
-    lean_med = median(lean)
+    # Drop the first run of each: it pays one-time Genesis kernel JIT that is
+    # shared by both paths and is not part of the terrain/content delta.
+    warm_baseline = baseline[1:] or baseline
+    warm_lean = lean[1:] or lean
+    base_med = median(warm_baseline)
+    lean_med = median(warm_lean)
     print()
-    print("=== scene build (scene.build()) ===")
+    print(f"=== scene build (scene.build()), warm of {_REPEATS} (first run dropped) ===")
     print(
-        f"baseline (full terrain + full content): median {base_med:.2f}s  "
+        f"baseline (full terrain + full content): "
+        f"median {base_med:.2f}s  min {min(warm_baseline):.2f}s  "
         f"rigid={baseline_counts[0]} kinematic={baseline_counts[1]}"
     )
     print(
-        f"lean     (cropped terrain + physics_eval_only): median {lean_med:.2f}s  "
+        f"lean     (cropped terrain + physics_eval_only): "
+        f"median {lean_med:.2f}s  min {min(warm_lean):.2f}s  "
         f"rigid={lean_counts[0]} kinematic={lean_counts[1]}"
     )
     if lean_med > 0:
