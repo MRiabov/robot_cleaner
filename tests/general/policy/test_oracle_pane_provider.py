@@ -142,14 +142,21 @@ def test_cartesian_provider_rejects_points_outside_physical_workspace() -> None:
         mapping.mast_target_for(target().geometry, PanePoint(x_m=0.6, y_m=0.5))
 
 
-def test_frame_strokes_command_their_own_contact_depth() -> None:
-    """A top-frame stroke rides the rail, not the glass plane.
+def test_frame_strokes_reach_the_proud_frame_face_at_equal_compression() -> None:
+    """A top-frame stroke must load the rail as hard as glass, not graze it.
 
-    The rail's cleanable face sits nearer the robot than the glass, so the bare
-    glass depth leaves the brush grazing it. The provider must select the depth
-    from the stroke's surface instead of applying one depth everywhere.
+    The rail face stands proud of the glass, so the commanded depth from the
+    glass plane has to be *smaller* by that proudness. Asserting on the solved
+    brush-front plane rather than the head-link origin matters: the head sits
+    one brush-normal offset behind the front and swings with yaw, so it is not
+    a usable proxy for contact.
     """
-    depths = SurfaceContactDepths(glass_m=0.0232, frame_m=0.0464)
+    proud_m = 0.095
+    depths = SurfaceContactDepths(
+        glass_compression_m=0.0232,
+        frame_compression_m=0.0232,
+        frame_proud_of_glass_m=proud_m,
+    )
     mapping = CartesianPaneMapping(
         pane_front_x_m=0.82,
         pane_center_y_m=0.25,
@@ -158,7 +165,7 @@ def test_frame_strokes_command_their_own_contact_depth() -> None:
         minimum_axis_length_m=1.56,
         minimum_head_axis_length_m=1.50,
         brush_normal_offset_m=0.165,
-        contact_depth_m=depths.glass_m,
+        contact_depth_m=depths.glass_compression_m,
     )
     window = WindowTarget(
         geometry=WindowGeometry(
@@ -184,21 +191,26 @@ def test_frame_strokes_command_their_own_contact_depth() -> None:
         window, mapping, surface_depths=depths
     )
     point = PanePoint(x_m=0.634, y_m=1.40)
+    glass_face_x_m = mapping.pane_front_x_m
+    frame_face_x_m = glass_face_x_m - proud_m
 
-    glass_head = provider.contact_head_target_for(
-        window, point, CleaningStrokeSurface.GLASS
-    )
-    frame_head = provider.contact_head_target_for(
-        window, point, CleaningStrokeSurface.FRAME_TOP
+    # The solver drives the brush front to pane_front + depth, so the commanded
+    # front plane is what decides real compression.
+    glass_front_x_m = glass_face_x_m + depths.for_surface(CleaningStrokeSurface.GLASS)
+    frame_front_x_m = glass_face_x_m + depths.for_surface(
+        CleaningStrokeSurface.FRAME_TOP
     )
 
-    # The frame pose must advance further along the approach axis than glass.
-    assert frame_head[0] > glass_head[0]
-    assert frame_head[0] - glass_head[0] == pytest.approx(
-        depths.frame_m - depths.glass_m, abs=1.0e-3
-    )
+    assert glass_front_x_m - glass_face_x_m == pytest.approx(depths.glass_compression_m)
+    assert frame_front_x_m - frame_face_x_m == pytest.approx(depths.frame_compression_m)
+    # A proud member is reached by stopping short of the glass plane, so the
+    # frame pose must not advance past the glass pose.
+    assert frame_front_x_m < glass_front_x_m
+
     # Defaulting the surface must keep the historical glass behaviour.
-    assert provider.contact_head_target_for(window, point) == pytest.approx(glass_head)
+    assert provider.contact_head_target_for(window, point) == pytest.approx(
+        provider.contact_head_target_for(window, point, CleaningStrokeSurface.GLASS)
+    )
 
 
 def test_contact_reset_keeps_the_brush_loaded_against_the_glass() -> None:

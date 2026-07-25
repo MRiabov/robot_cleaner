@@ -301,6 +301,18 @@ def build_m5_residential_review_scene(
         )
         - fixture_front_x_m
     )
+    # The top rail's cleanable face stands proud of the glass, so a frame stroke
+    # commanded at the glass depth would drive the brush through the rail.
+    # Measure the offset from the exact source geometry rather than assuming the
+    # two surfaces share an approach plane.
+    target_pane_geometry = by_id[pane_id].geometry
+    if not isinstance(target_pane_geometry, BoxGeometry):
+        raise RuntimeError("M5_REVIEW_PANE_GEOMETRY_REQUIRED")
+    frame_proud_of_glass_m = max(
+        0.0,
+        (target_pane_geometry.center_y_m - target_pane_geometry.size_y_m / 2.0)
+        - (top_frame.geometry.center_y_m - top_frame.geometry.size_y_m / 2.0),
+    )
     mapping = CartesianPaneMapping(
         pane_front_x_m=_REVIEW_PANE_FRONT_X_M,
         pane_center_y_m=_REVIEW_PANE_CENTER_Y_M,
@@ -365,13 +377,10 @@ def build_m5_residential_review_scene(
             # fraction of the commanded contact depth so the brush stays
             # loaded on the glass while excess compression is released.
             contact_reset_distance_m=0.08,
-            # The frame pass rides the top rail, whose upper face sits one
-            # brush-front offset nearer the robot than the glass plane. At the
-            # bare glass depth the brush only grazes the rail by 0.3 mm, so the
-            # frame depth carries its own compression allowance.
             surface_depths=SurfaceContactDepths(
-                glass_m=contact_depth_m,
-                frame_m=contact_depth_m + _TOP_FRAME_CONTACT_COMPRESSION_M,
+                glass_compression_m=contact_depth_m,
+                frame_compression_m=contact_depth_m,
+                frame_proud_of_glass_m=frame_proud_of_glass_m,
             ),
         ),
         assets=assets,
