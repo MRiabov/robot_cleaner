@@ -24,6 +24,7 @@ from robot_cleaner.simulation.genesis.geometry.static_aggregate import (
 )
 from robot_cleaner.simulation.genesis.geometry.terrain_proxy import (
     write_ci_heightfield_mesh,
+    write_cropped_heightfield_mesh,
 )
 from robot_cleaner.simulation.genesis.geometry.usd_meshes import runtime_mesh_path
 from robot_cleaner.simulation.genesis.geometry.visual_batch import (
@@ -77,6 +78,57 @@ class ReviewUvMapping:
     rotation_quadrants: int
     offset_u: float
     offset_v: float
+
+
+@dataclass(frozen=True)
+class SceneContentToggles:
+    """Granular selection of what visual dressing a build materializes.
+
+    Collision is governed separately by ``visual_only``; these toggles only add
+    or remove *visual* work materialized inside the entity loop, so a
+    physics/eval build can drop everything a camera would need without touching
+    contact evidence.  Review lighting and neighbourhood (O9) dressing stay
+    caller-level concerns (``review_lighting`` and ``excluded_visual_semantic_ids``
+    on :func:`build_usd_fixture_scene`); the presets below set matching values
+    for those where the caller wires them.  Every field defaults to ``True`` so
+    an unmodified build is byte-identical to the historical behaviour.  Combine
+    the named presets with :func:`dataclasses.replace` for intermediate
+    combinations (e.g. textures on, neighbourhood dressing off).
+    """
+
+    # Materialize KINEMATIC_VISUAL entities at all.  When false they are never
+    # added; they carry no collision, so omitting them cannot change contacts.
+    include_kinematic_visuals: bool = True
+    # Resolve surface/UV/opacity/runtime textures.  When false, entities fall
+    # back to flat colours only.
+    include_textures: bool = True
+    # Add the low-poly surrounding terrain ring outside the collidable crop.
+    # Only meaningful when a terrain collision crop is supplied.
+    include_surround_terrain_visual: bool = True
+
+    @classmethod
+    def physics_eval_only(cls) -> "SceneContentToggles":
+        """Colours and collidables only; all KINEMATIC_VISUAL dressing gone."""
+        return cls(
+            include_kinematic_visuals=False,
+            include_textures=False,
+            include_surround_terrain_visual=False,
+        )
+
+    @classmethod
+    def rendering(cls) -> "SceneContentToggles":
+        """Full visual dressing (the historical default)."""
+        return cls()
+
+    @classmethod
+    def fast_rendering(cls) -> "SceneContentToggles":
+        """Dressed cameras with textures but without neighbourhood dressing.
+
+        The neighbourhood (O9) drop is applied by the caller via
+        ``excluded_visual_semantic_ids``; this preset keeps textures and
+        KINEMATIC_VISUAL entities so the frame still reads as a real scene.
+        """
+        return cls()
 
 
 def _terrain_surface(
@@ -167,6 +219,9 @@ def build_usd_fixture_scene(
     gravity: tuple[float, float, float] = (0.0, 0.0, -9.81),
     freeze_runtime_entities: bool = False,
     visual_only: bool = False,
+    content: SceneContentToggles = SceneContentToggles(),
+    terrain_collision_bounds: tuple[float, float, float, float] | None = None,
+    terrain_surround_visual_grid_size: int = 33,
     selected_semantic_ids: frozenset[str] | None = None,
     excluded_visual_semantic_ids: frozenset[str] = frozenset(),
     custom_vertex_semantic_ids: frozenset[str] = frozenset(),
@@ -273,6 +328,14 @@ def build_usd_fixture_scene(
             raise ValueError("GENESIS_SURFACE_OPACITY_VARIANTS_REQUIRE_VISUAL_ONLY")
     if terrain_bound_semantic_ids and terrain_height_field is None:
         raise ValueError("GENESIS_TERRAIN_BOUND_SURFACES_REQUIRE_HEIGHT_FIELD")
+    if terrain_collision_bounds is not None:
+        if terrain_height_field is None:
+            raise ValueError("GENESIS_TERRAIN_COLLISION_CROP_REQUIRES_HEIGHT_FIELD")
+        crop_min_x, crop_min_y, crop_max_x, crop_max_y = terrain_collision_bounds
+        if crop_max_x <= crop_min_x or crop_max_y <= crop_min_y:
+            raise ValueError("GENESIS_TERRAIN_COLLISION_CROP_DEGENERATE")
+    if terrain_surround_visual_grid_size < 4:
+        raise ValueError("GENESIS_TERRAIN_SURROUND_GRID_TOO_SMALL")
     if static_collidable_visuals and not aggregate_static_collidables:
         raise ValueError("GENESIS_STATIC_VISUALS_REQUIRE_COLLIDER_AGGREGATE")
     if manual_viewer_controls and not show_viewer:
@@ -332,6 +395,16 @@ def build_usd_fixture_scene(
             and not visual_only
             and terrain_height_field is not None
         )
+        # A collidable crop applies only to physics builds; a visual_only build
+        # keeps its full kinematic field so cameras see continuous ground.  The
+        # CI proxy path already bounds collision globally, so the crop composes
+        # only with the ordinary (non-CI) collidable path.
+        use_cropped_terrain = (
+            terrain_collision_bounds is not None
+            and not visual_only
+            and not use_ci_mesh
+            and terrain_height_field is not None
+        )
         if use_ci_mesh:
             terrain_mesh_path, _ = write_ci_heightfield_mesh(
                 terrain_height_field,
@@ -342,6 +415,22 @@ def build_usd_fixture_scene(
             terrain_morph = gs.morphs.Mesh(
                 file=str(terrain_mesh_path),
                 pos=terrain_position,
+                fixed=True,
+                collision=True,
+            )
+        elif use_cropped_terrain:
+            assert terrain_collision_bounds is not None
+            crop_mesh_path, crop_origin_xy = write_cropped_heightfield_mesh(
+                terrain_height_field,
+                horizontal_scale_m=terrain_horizontal_scale_m,
+                vertical_scale_m=terrain_vertical_scale_m,
+                origin_x_m=terrain_position[0],
+                origin_y_m=terrain_position[1],
+                bounds_xy_m=terrain_collision_bounds,
+            )
+            terrain_morph = gs.morphs.Mesh(
+                file=str(crop_mesh_path),
+                pos=(crop_origin_xy[0], crop_origin_xy[1], terrain_position[2]),
                 fixed=True,
                 collision=True,
             )
@@ -393,6 +482,39 @@ def build_usd_fixture_scene(
         )
         if runtime_entities is not None:
             runtime_entities[native_terrain_semantic_id] = terrain_entity
+        # When the collidable terrain is cropped to the reachable rectangle, add
+        # a low-poly, collision-free KinematicEntity spanning the full field so
+        # cameras still see continuous surrounding ground.  It is omitted in the
+        # lean physics/eval preset (nothing looks at it) and never carries
+        # collision, so it cannot influence contact evidence.
+        if use_cropped_terrain and content.include_surround_terrain_visual:
+            surround_mesh_path, _ = write_ci_heightfield_mesh(
+                terrain_height_field,
+                horizontal_scale_m=terrain_horizontal_scale_m,
+                vertical_scale_m=terrain_vertical_scale_m,
+                grid_size=terrain_surround_visual_grid_size,
+            )
+            scene.add_entity(
+                gs.morphs.Mesh(
+                    file=str(surround_mesh_path),
+                    pos=terrain_position,
+                    fixed=True,
+                    collision=False,
+                ),
+                material=gs.materials.Kinematic(),
+                surface=(
+                    terrain_surface_resolver(gs)
+                    if terrain_surface_resolver is not None
+                    else _terrain_surface(
+                        gs,
+                        terrain_colour=terrain_colour,
+                        terrain_diffuse_texture=terrain_diffuse_texture,
+                    )
+                    if terrain_colour is not None or terrain_diffuse_texture is not None
+                    else None
+                ),
+                name=f"{native_terrain_semantic_id}.surround-visual",
+            )
         if review_reference_position is not None:
             scene.add_entity(
                 gs.morphs.Box(
@@ -482,7 +604,7 @@ def build_usd_fixture_scene(
                 runtime_textures=runtime_textures,
                 runtime_surface_resolver=_runtime_texture_surface,
             )
-            if visual_batch_key_resolver is not None
+            if visual_batch_key_resolver is not None and content.include_textures
             else None
         )
         if visual_batches is not None:
@@ -510,6 +632,14 @@ def build_usd_fixture_scene(
                 mapping[entry.semantic_id] = native_terrain_semantic_id
                 continue
             if entry.semantic_id in excluded_visual_semantic_ids:
+                continue
+            # A lean physics/eval build drops purely visual entities entirely.
+            # KINEMATIC_VISUAL entities carry no collision, so never adding them
+            # cannot change contact evidence; nothing renders them here.
+            if (
+                not content.include_kinematic_visuals
+                and entry.interaction_role is InteractionRole.KINEMATIC_VISUAL
+            ):
                 continue
             if (
                 visual_batches is not None
@@ -551,21 +681,25 @@ def build_usd_fixture_scene(
                 if surface_colours is not None and entry.semantic_id in surface_colours
                 else None
             )
+            # A lean build keeps flat colours only: collapse every textured
+            # surface source so the entity renders with its debug colour.
             runtime_surface = (
                 _runtime_texture_surface(gs, runtime_textures[entry.geometry_digest])
-                if runtime_textures is not None
+                if content.include_textures
+                and runtime_textures is not None
                 and entry.geometry_digest in runtime_textures
                 else None
             )
             opacity_texture = (
                 surface_opacity_textures[entry.semantic_id]
-                if surface_opacity_textures is not None
+                if content.include_textures
+                and surface_opacity_textures is not None
                 and entry.semantic_id in surface_opacity_textures
                 else None
             )
             uv_mapping = (
                 review_uv_resolver(entry.semantic_id)
-                if review_uv_resolver is not None
+                if content.include_textures and review_uv_resolver is not None
                 else None
             )
             supports_uv = (
@@ -575,7 +709,7 @@ def build_usd_fixture_scene(
             )
             resolved_surface = (
                 surface_resolver(gs, entry.semantic_id, supports_uv)
-                if surface_resolver is not None
+                if content.include_textures and surface_resolver is not None
                 else None
             )
             surface = (
