@@ -183,12 +183,10 @@ def run_window_cleaning_genesis_scenario(
             reachable_lower_y_m=reachable_lower_y_m,
             contact_compression_provider=environment.observe_brush_compression,
             clearance_gate=PredictiveMountedClearanceGate(
-                pose_provider=(
-                    lambda: environment.observe().measured_cleaning_head_pose
-                ),
-                mast_geometry_provider=(
-                    lambda: environment.observe().measured_mast_geometry
-                ),
+                # Narrow getters: the gate samples these on every authorization,
+                # and observe() deep-copies the whole observation on each call.
+                pose_provider=environment.observe_cleaning_head_pose,
+                mast_geometry_provider=environment.observe_mast_geometry,
                 mast_pivot_m=mast_pivot_m,
                 obstacles=mounted_obstacles,
                 parameters=clearance_parameters,

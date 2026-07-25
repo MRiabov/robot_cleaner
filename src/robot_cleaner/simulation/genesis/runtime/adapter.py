@@ -546,6 +546,25 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
         qpos = _float_list(self._robot.get_qpos())
         return (qpos[0], qpos[1], qpos[2]), (qpos[3], qpos[4], qpos[5], qpos[6])
 
+    def observe_cleaning_head_pose(self) -> MeasuredToolPose:
+        """Read only the tool pose the clearance gate authorizes against.
+
+        The gate samples this once per authorization, so going through
+        `observe()` would deep-copy the whole observation twice per check just
+        to read two fields.
+        """
+        if self._observation_cache is not None:
+            return self._observation_cache.measured_cleaning_head_pose
+        return self._measure_cleaning_head_pose()
+
+    def observe_mast_geometry(self) -> MeasuredMastGeometry:
+        """Read only the measured mast centerline for clearance authorization."""
+        if self._observation_cache is not None:
+            return self._observation_cache.measured_mast_geometry
+        return self._measure_mast_geometry(
+            elastic_state_valid=self._mechanism_observation().elastic_mast.state_valid
+        )
+
     def observe_brush_compression(self) -> float | None:
         """Read compliant-brush compression without collecting a full snapshot."""
         if self._observation_cache is not None:
