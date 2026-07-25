@@ -111,6 +111,13 @@ _TOP_FRAME_CONTACT_COMPRESSION_M = 0.0232
 # derived from geometry and still granted contact permission; only the sweep is
 # withheld until a setback profile or a narrower tool makes them reachable.
 M5_REVIEW_SWEPT_FRAME_SURFACES: frozenset[CleaningStrokeSurface] = frozenset()
+# Lowest window-local y the clearance gate authorizes for glass contact. This is
+# a sill limit, not a mast-reach limit: the mast solves poses down to y=0, and
+# the sill top (world z 1.700) is below the glass bottom (1.785), but the sill
+# protrudes to x 0.475 against a glass plane at x 0.82, so the inflated tool
+# envelope reaches it well before the brush does. Probing the gate panel by
+# panel puts the true limit at y=0.31; this sits just below it.
+_REVIEW_REACHABLE_LOWER_Y_M = 0.286
 _DEFAULT_PANE_ID = "house.window.front.left.pane"
 _REVIEW_PANE_FRONT_X_M = 0.82
 _REVIEW_PANE_CENTER_Y_M = 0.25
@@ -172,7 +179,7 @@ def render_m5_residential_cleaning_review(
             mounted_obstacles=_mounted_obstacles(review),
             mast_pivot_m=review.window_provider.mapping.mast_pivot_m,
             clearance_parameters=M5_EXACT_SCENE_CLEARANCE_PARAMETERS,
-            reachable_lower_y_m=0.286,
+            reachable_lower_y_m=_REVIEW_REACHABLE_LOWER_Y_M,
         )
     except RuntimeError as error:
         render_duration_s = perf_counter() - started_at
