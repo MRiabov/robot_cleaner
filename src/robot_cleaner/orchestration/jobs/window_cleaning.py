@@ -249,7 +249,7 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
         )
         point = waypoints[self._waypoint_index]
         desired_head_m = self.window_provider.contact_head_target_for(
-            self._required_target(), point
+            self._required_target(), point, stroke.surface
         )
         if self._contact_normal_head_m is not None:
             desired_head_m = (self._contact_normal_head_m, *desired_head_m[1:])

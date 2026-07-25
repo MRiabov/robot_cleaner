@@ -191,6 +191,35 @@ class CleaningStrokeSurface(StrEnum):
     GLASS = "GLASS"
 
 
+class SurfaceContactDepths(BaseModel):
+    """Approach-axis contact depths, one per cleanable surface.
+
+    Glass and frame surfaces do not share an approach plane: an M8 frame member
+    stands proud of the glass, so a single depth measured from the glass plane
+    leaves the brush tangent to the frame instead of loaded against it. Each
+    surface therefore carries its own depth, measured from that surface.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    glass_m: Annotated[float, Field(gt=0.0, le=0.05)] = 0.0232
+    frame_m: Annotated[float, Field(gt=0.0, le=0.05)] = 0.0232
+
+    def for_surface(self, surface: "CleaningStrokeSurface") -> float:
+        """Return the commanded contact depth for one stroke surface.
+
+        Both depths are measured along the same facade-normal axis from the
+        glass plane. The top-frame pass rides the rail's upper face at the
+        window-local contact line, so its depth is an independent compression
+        setting rather than an offset derived from the rail's proudness.
+        """
+        match surface:
+            case CleaningStrokeSurface.GLASS:
+                return self.glass_m
+            case CleaningStrokeSurface.FRAME_TOP:
+                return self.frame_m
+
+
 class CleaningStroke(BaseModel):
     """One contacted window-region stroke; transitions are never implicit."""
 

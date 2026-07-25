@@ -14,6 +14,7 @@ from robot_cleaner.contracts.jobs.cleaning import (
     ExteriorMemberInterval,
     MastTargetPose,
     PanePoint,
+    SurfaceContactDepths,
     WindowGeometry,
     WindowPanelGeometry,
     WindowTarget,
@@ -96,6 +97,9 @@ M5_EXACT_SCENE_CLEARANCE_PARAMETERS = MountedClearanceParameters(
 # the glass top but low enough that the inflated brush envelope clears the
 # facade/lintel above the frame.
 _TOP_FRAME_UPPER_CLEARANCE_MARGIN_M = 0.035
+# Compression the brush must develop against the top rail. Measured from the
+# exact M8 rail: the glass-plane depth alone leaves only 0.3 mm of overlap.
+_TOP_FRAME_CONTACT_COMPRESSION_M = 0.0232
 _DEFAULT_PANE_ID = "house.window.front.left.pane"
 _REVIEW_PANE_FRONT_X_M = 0.82
 _REVIEW_PANE_CENTER_Y_M = 0.25
@@ -361,6 +365,14 @@ def build_m5_residential_review_scene(
             # fraction of the commanded contact depth so the brush stays
             # loaded on the glass while excess compression is released.
             contact_reset_distance_m=0.08,
+            # The frame pass rides the top rail, whose upper face sits one
+            # brush-front offset nearer the robot than the glass plane. At the
+            # bare glass depth the brush only grazes the rail by 0.3 mm, so the
+            # frame depth carries its own compression allowance.
+            surface_depths=SurfaceContactDepths(
+                glass_m=contact_depth_m,
+                frame_m=contact_depth_m + _TOP_FRAME_CONTACT_COMPRESSION_M,
+            ),
         ),
         assets=assets,
         source_panes=source_panes,

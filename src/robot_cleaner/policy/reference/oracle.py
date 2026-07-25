@@ -5,10 +5,12 @@ from math import atan2, cos, isfinite, sin, sqrt
 from typing import Protocol
 
 from robot_cleaner.contracts.jobs.cleaning import (
+    CleaningStrokeSurface,
     MastTargetPose,
     PaneGeometry,
     PanePoint,
     PaneTarget,
+    SurfaceContactDepths,
     WindowGeometry,
     WindowTarget,
 )
@@ -36,7 +38,10 @@ class WindowTargetProvider(Protocol):
     def target_for(self, window_id: str) -> WindowTarget: ...
 
     def contact_target_for(
-        self, target: WindowTarget, point: PanePoint
+        self,
+        target: WindowTarget,
+        point: PanePoint,
+        surface: CleaningStrokeSurface = CleaningStrokeSurface.GLASS,
     ) -> MastTargetPose: ...
 
     def backoff_target_for(
@@ -44,7 +49,10 @@ class WindowTargetProvider(Protocol):
     ) -> MastTargetPose: ...
 
     def contact_head_target_for(
-        self, target: WindowTarget, point: PanePoint
+        self,
+        target: WindowTarget,
+        point: PanePoint,
+        surface: CleaningStrokeSurface = CleaningStrokeSurface.GLASS,
     ) -> tuple[float, float, float]: ...
 
     def backoff_head_target_for(
@@ -304,6 +312,7 @@ class DeterministicCartesianWindowProvider:
     mapping: CartesianPaneMapping
     backoff_distance_m: float = 0.08
     contact_reset_distance_m: float = 0.08
+    surface_depths: SurfaceContactDepths = SurfaceContactDepths()
 
     def __post_init__(self) -> None:
         if self.backoff_distance_m <= 0.0 or self.contact_reset_distance_m <= 0.0:
@@ -317,10 +326,17 @@ class DeterministicCartesianWindowProvider:
         return self.target
 
     def contact_target_for(
-        self, target: WindowTarget, point: PanePoint
+        self,
+        target: WindowTarget,
+        point: PanePoint,
+        surface: CleaningStrokeSurface = CleaningStrokeSurface.GLASS,
     ) -> MastTargetPose:
         self._validate_target(target)
-        return self.mapping.mast_target_for(target.geometry, point)
+        return self.mapping.mast_target_for(
+            target.geometry,
+            point,
+            contact_depth_m=self.surface_depths.for_surface(surface),
+        )
 
     def backoff_target_for(
         self, target: WindowTarget, point: PanePoint
@@ -333,10 +349,13 @@ class DeterministicCartesianWindowProvider:
         )
 
     def contact_head_target_for(
-        self, target: WindowTarget, point: PanePoint
+        self,
+        target: WindowTarget,
+        point: PanePoint,
+        surface: CleaningStrokeSurface = CleaningStrokeSurface.GLASS,
     ) -> tuple[float, float, float]:
         return self.mapping.cleaning_head_target_for_pose(
-            self.contact_target_for(target, point)
+            self.contact_target_for(target, point, surface)
         )
 
     def backoff_head_target_for(

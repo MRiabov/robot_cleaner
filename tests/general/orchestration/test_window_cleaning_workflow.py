@@ -12,6 +12,7 @@ from robot_cleaner.contracts.control.results import ActuatorCommandResult
 from robot_cleaner.contracts.control.state import PhysicalMode, WorkflowState
 from robot_cleaner.contracts.jobs.cleaning import (
     CleaningStrokePhase,
+    CleaningStrokeSurface,
     ExteriorMemberInterval,
     MastTargetPose,
     PanePoint,
@@ -40,6 +41,7 @@ class LinearWindowProvider:
     target: WindowTarget
     backoff_extension_m: float = 0.62
     contact_reset_extension_m: float = 0.62
+    frame_extension_delta_m: float = 0.0
 
     def target_for(self, window_id: str) -> WindowTarget:
         if window_id != self.target.geometry.window_id:
@@ -47,13 +49,20 @@ class LinearWindowProvider:
         return self.target
 
     def contact_target_for(
-        self, target: WindowTarget, point: PanePoint
+        self,
+        target: WindowTarget,
+        point: PanePoint,
+        surface: CleaningStrokeSurface = CleaningStrokeSurface.GLASS,
     ) -> MastTargetPose:
         del target
         return MastTargetPose(
             yaw_rad=(point.x_m - 0.6) * 0.1,
             elevation_rad=0.45 + point.y_m * 0.1,
-            extension_m=0.7,
+            extension_m=(
+                0.7
+                if surface is CleaningStrokeSurface.GLASS
+                else 0.7 + self.frame_extension_delta_m
+            ),
         )
 
     def backoff_target_for(
@@ -63,9 +72,12 @@ class LinearWindowProvider:
         return contact.model_copy(update={"extension_m": self.backoff_extension_m})
 
     def contact_head_target_for(
-        self, target: WindowTarget, point: PanePoint
+        self,
+        target: WindowTarget,
+        point: PanePoint,
+        surface: CleaningStrokeSurface = CleaningStrokeSurface.GLASS,
     ) -> tuple[float, float, float]:
-        pose = self.contact_target_for(target, point)
+        pose = self.contact_target_for(target, point, surface)
         return (pose.extension_m, pose.yaw_rad, pose.elevation_rad)
 
     def backoff_head_target_for(

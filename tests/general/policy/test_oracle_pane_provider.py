@@ -3,10 +3,12 @@
 import pytest
 
 from robot_cleaner.contracts.jobs.cleaning import (
+    CleaningStrokeSurface,
     MastTargetPose,
     PaneGeometry,
     PanePoint,
     PaneTarget,
+    SurfaceContactDepths,
     WindowGeometry,
     WindowPanelGeometry,
     WindowTarget,
@@ -138,6 +140,65 @@ def test_cartesian_provider_rejects_points_outside_physical_workspace() -> None:
 
     with pytest.raises(ValueError, match="outside the mast workspace"):
         mapping.mast_target_for(target().geometry, PanePoint(x_m=0.6, y_m=0.5))
+
+
+def test_frame_strokes_command_their_own_contact_depth() -> None:
+    """A top-frame stroke rides the rail, not the glass plane.
+
+    The rail's cleanable face sits nearer the robot than the glass, so the bare
+    glass depth leaves the brush grazing it. The provider must select the depth
+    from the stroke's surface instead of applying one depth everywhere.
+    """
+    depths = SurfaceContactDepths(glass_m=0.0232, frame_m=0.0464)
+    mapping = CartesianPaneMapping(
+        pane_front_x_m=0.82,
+        pane_center_y_m=0.25,
+        pane_center_z_m=2.50,
+        mast_pivot_m=(-0.27, 0.0, 0.47),
+        minimum_axis_length_m=1.56,
+        minimum_head_axis_length_m=1.50,
+        brush_normal_offset_m=0.165,
+        contact_depth_m=depths.glass_m,
+    )
+    window = WindowTarget(
+        geometry=WindowGeometry(
+            window_id="house.window.front.left",
+            frame_id="house.window.front.left.frame",
+            width_m=1.268,
+            height_m=1.43,
+            panels=(
+                WindowPanelGeometry(
+                    panel_id="house.window.front.left.pane",
+                    lower_x_m=0.0,
+                    upper_x_m=1.268,
+                    upper_y_m=1.43,
+                ),
+            ),
+        ),
+        cleaning_start_pose=MastTargetPose(
+            yaw_rad=0.0, elevation_rad=0.8, extension_m=2.0
+        ),
+        retracted_pose=MastTargetPose(yaw_rad=0.0, elevation_rad=0.2, extension_m=0.0),
+    )
+    provider = DeterministicCartesianWindowProvider(
+        window, mapping, surface_depths=depths
+    )
+    point = PanePoint(x_m=0.634, y_m=1.40)
+
+    glass_head = provider.contact_head_target_for(
+        window, point, CleaningStrokeSurface.GLASS
+    )
+    frame_head = provider.contact_head_target_for(
+        window, point, CleaningStrokeSurface.FRAME_TOP
+    )
+
+    # The frame pose must advance further along the approach axis than glass.
+    assert frame_head[0] > glass_head[0]
+    assert frame_head[0] - glass_head[0] == pytest.approx(
+        depths.frame_m - depths.glass_m, abs=1.0e-3
+    )
+    # Defaulting the surface must keep the historical glass behaviour.
+    assert provider.contact_head_target_for(window, point) == pytest.approx(glass_head)
 
 
 def test_contact_reset_keeps_the_brush_loaded_against_the_glass() -> None:

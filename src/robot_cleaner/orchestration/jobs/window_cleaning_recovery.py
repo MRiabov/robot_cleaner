@@ -56,7 +56,7 @@ class WindowContactRecoveryMixin:
     def _acquire_contact_at(self: WindowCleaningWorkflow, point: PanePoint) -> None:
         stroke = self._current_stroke()
         desired_head_m = self.window_provider.contact_head_target_for(
-            self._required_target(), point
+            self._required_target(), point, stroke.surface
         )
         head_target = cleaning_support.apply_tangent_offset(
             desired_head_m, self._contact_tangent_command_offset_m
