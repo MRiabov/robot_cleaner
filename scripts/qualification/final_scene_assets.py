@@ -76,10 +76,33 @@ def materialize_m8_final_scene_assets(arguments: Namespace) -> M8FinalSceneAsset
     """Fetch, verify and prepare the locked final-scene asset inputs."""
     root = repository_root()
     primary = primary_checkout(root)
-    cache_root = arguments.cache_root or primary / "data/distributed-assets"
+    return materialize_final_scene_assets(
+        root=root,
+        primary=primary,
+        texture_manifest_path=arguments.texture_manifest,
+        o8_manifest_path=arguments.o8_manifest,
+        o7_source_manifest_path=arguments.o7_source_manifest,
+        cache_root=arguments.cache_root or primary / "data/distributed-assets",
+        o7_asset_root=arguments.o7_asset_root,
+        o8_catalog_profile=arguments.o8_profile,
+    )
+
+
+def materialize_final_scene_assets(
+    *,
+    root: Path,
+    primary: Path,
+    texture_manifest_path: Path,
+    o8_manifest_path: Path,
+    o7_source_manifest_path: Path,
+    cache_root: Path,
+    o7_asset_root: Path | None,
+    o8_catalog_profile: O8CatalogProfile,
+) -> M8FinalSceneAssets:
+    """Fetch, verify and prepare the locked final-scene asset inputs."""
     store = load_store_config(root / "config/assets/r2-development-v1.json")
-    texture_manifest = load_manifest(arguments.texture_manifest)
-    o8_manifest = load_manifest(arguments.o8_manifest)
+    texture_manifest = load_manifest(texture_manifest_path)
+    o8_manifest = load_manifest(o8_manifest_path)
     if texture_manifest.store != store or o8_manifest.store != store:
         raise ValueError("ASSET_STORE_CONFIG_MANIFEST_MISMATCH")
     client = make_r2_client(R2Credentials(_env_file=credential_files(root)))
@@ -94,11 +117,11 @@ def materialize_m8_final_scene_assets(arguments: Namespace) -> M8FinalSceneAsset
         client=client,
         manifest=o8_manifest,
         output_root=cache_root,
-        profile=arguments.o8_profile,
+        profile=o8_catalog_profile,
     )
-    o7_root = arguments.o7_asset_root or cache_root / "m8-o7-imported-vegetation-v2"
+    o7_root = o7_asset_root or cache_root / "m8-o7-imported-vegetation-v2"
     if not (o7_root / "o7-vegetation-catalog.json").is_file():
-        prepare_o7_vegetation_catalog(arguments.o7_source_manifest, o7_root)
+        prepare_o7_vegetation_catalog(o7_source_manifest_path, o7_root)
     return M8FinalSceneAssets(
         texture_catalog=texture_catalog,
         o7_asset_root=o7_root,

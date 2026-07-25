@@ -18,14 +18,15 @@ from robot_cleaner.evaluation.data.synthesis_corpus import (
     SynthesisSceneStatus,
     scene_manifest_digest,
 )
-from robot_cleaner.scene.model.residential.environment import ResidentialSceneSpec
-from robot_cleaner.simulation.genesis.environment.review.final_scene import (
-    M8_FINAL_RENDER_REVISION,
-    render_m8_final_scene,
+from robot_cleaner.evaluation.rendering.final_scene_offline import (
+    M8_FINAL_OFFLINE_RENDER_REVISION,
+    render_m8_final_scene_offline,
 )
+from robot_cleaner.scene.model.residential.environment import ResidentialSceneSpec
 from robot_cleaner.simulation.openusd.ordinary_asset_catalog import O8CatalogProfile
+from robot_cleaner.simulation.rendering.blender import BlenderOfflineRenderer
 from scripts.assets.asset_store import primary_checkout, repository_root
-from scripts.qualification.render_final_scene import materialize_final_scene_assets
+from scripts.qualification.final_scene_assets import materialize_final_scene_assets
 
 
 def main(arguments: list[str] | None = None) -> int:
@@ -54,6 +55,8 @@ def main(arguments: list[str] | None = None) -> int:
     )
     parser.add_argument("--o7-asset-root", type=Path)
     parser.add_argument("--cache-root", type=Path)
+    parser.add_argument("--blender", type=Path, default=Path("blender"))
+    parser.add_argument("--sky-environment", type=Path)
     options = parser.parse_args(arguments)
     neutral = SynthesisCorpusReport.model_validate_json(
         options.neutral_report.read_text(encoding="utf-8")
@@ -62,7 +65,7 @@ def main(arguments: list[str] | None = None) -> int:
         raise ValueError("FINAL_CAPTURE_COUNT_OUTSIDE_NEUTRAL_REPORT")
     root = repository_root()
     primary = primary_checkout(root)
-    texture_catalog, o7_root, o8_root = materialize_final_scene_assets(
+    assets = materialize_final_scene_assets(
         root=root,
         primary=primary,
         texture_manifest_path=options.texture_manifest,
@@ -71,6 +74,15 @@ def main(arguments: list[str] | None = None) -> int:
         cache_root=options.cache_root or primary / "data/distributed-assets",
         o7_asset_root=options.o7_asset_root,
         o8_catalog_profile=O8CatalogProfile.QUICK_PIPELINE_REVIEW,
+    )
+    renderer = BlenderOfflineRenderer(
+        blender_executable=options.blender,
+        worker_path=root / "scripts/rendering/blender_worker.py",
+        cache_dir=options.output_dir / ".blend-cache",
+    )
+    sky_environment_path = (
+        options.sky_environment
+        or root / "assets/environment/irish-overcast-sky-dome-v1.png"
     )
     captures: list[FinalSceneCorpusCapture] = []
     failures: list[GenesisCaptureFailure] = []
@@ -91,14 +103,16 @@ def main(arguments: list[str] | None = None) -> int:
             if scene_manifest_digest(specification) != result.manifest_digest:
                 raise ValueError("FINAL_CAPTURE_SCENE_MANIFEST_DIGEST_MISMATCH")
             unit_dir = options.output_dir / "units" / f"{result.ordinal:04d}"
-            manifest_path = render_m8_final_scene(
+            manifest_path = render_m8_final_scene_offline(
                 specification.seed,
                 specification.profile_id,
                 specification.terrain_profile.frontage_grade_deg,
                 unit_dir,
-                texture_catalog=texture_catalog,
-                o7_asset_root=o7_root,
-                o8_asset_root=o8_root,
+                renderer=renderer,
+                texture_catalog=assets.texture_catalog,
+                o7_asset_root=assets.o7_asset_root,
+                o8_asset_root=assets.o8_asset_root,
+                sky_environment_path=sky_environment_path,
                 o8_catalog_profile=O8CatalogProfile.QUICK_PIPELINE_REVIEW,
                 resolution=(options.width, options.height),
             )
@@ -108,7 +122,7 @@ def main(arguments: list[str] | None = None) -> int:
                 FinalSceneCorpusCapture(
                     unit_id=result.unit_id,
                     scene_manifest_digest=result.manifest_digest,
-                    renderer_revision=M8_FINAL_RENDER_REVISION,
+                    renderer_revision=M8_FINAL_OFFLINE_RENDER_REVISION,
                     render_manifest_relative_path=manifest_path.relative_to(
                         options.output_dir
                     ).as_posix(),

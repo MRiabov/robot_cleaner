@@ -19,6 +19,7 @@ dependencies = [
     "torch==2.13.0",
     "trimesh==4.12.2",
     "typer>=0.26.8",
+    "openimageio>=3.0",
 ]
 
 [project.scripts]
