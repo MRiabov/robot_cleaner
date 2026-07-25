@@ -1502,6 +1502,32 @@ wheels = [
 ]
 
 [[package]]
+name = "openimageio"
+version = "3.1.15.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/b2/bf/276d904c8a51a3df77990978d09ec9877f8bb68e726233479b68b311168d/openimageio-3.1.15.0.tar.gz", hash = "sha256:9370e4ec9b308258584e934b14d3b5d92a256a5a5c9b7a93be57587b91cfcb0e", size = 6619347, upload-time = "2026-07-01T14:50:10.348Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/1d/ce/e58a5a4b6b0e0e9cc016f3e898c5979bd2314c8a453d63a19abc4df5e539/openimageio-3.1.15.0-cp312-cp312-macosx_10_15_x86_64.whl", hash = "sha256:af4582bde952f610409c4710abd8e2015226f413d1c16139552cc4fb21790d4b", size = 7038829, upload-time = "2026-07-01T14:49:24.742Z" },
+    { url = "https://files.pythonhosted.org/packages/8d/27/e0967f83eafbd34fc4454290c8b12edd1be0dd08ff45eb01f17510028e7e/openimageio-3.1.15.0-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:0c9ff094dfd4636f08f612967829d778d2cffa736ee93abaeb3595603fddeea2", size = 6628669, upload-time = "2026-07-01T14:49:26.766Z" },
+    { url = "https://files.pythonhosted.org/packages/98/8a/514fd6245d2901aa1782248a89dcbfda391cf3250c2a66de13d5b75f7ea3/openimageio-3.1.15.0-cp312-cp312-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:de48733a1959ef3e25a254b7472fa4ad80360212e0cd21940328fca64020dfbf", size = 6588019, upload-time = "2026-07-01T14:49:28.741Z" },
+    { url = "https://files.pythonhosted.org/packages/92/2a/e0503401cc9a2244e21f3c1d5e65a402d129a464dec0266a9f39a932fc42/openimageio-3.1.15.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:1a06b5318795aabf63f93804ff982aaf4b9ba45fc2833cef60ea12b2095fa08c", size = 6879541, upload-time = "2026-07-01T14:49:30.663Z" },
+    { url = "https://files.pythonhosted.org/packages/b9/72/6543545147839ce697ff5c23cf05cbe7a9bef5f78c156027ed4a3252a071/openimageio-3.1.15.0-cp312-cp312-win_amd64.whl", hash = "sha256:ef6ee4f6c0480cf9ec657e3fc83fd6779aac7462a0d14d3ed35e2d23610e8c04", size = 7664437, upload-time = "2026-07-01T14:49:32.885Z" },
+    { url = "https://files.pythonhosted.org/packages/b3/38/56c7f02c71000ca70411292b08ff3a095757cec599e6127259c0cf8c61cc/openimageio-3.1.15.0-cp313-cp313-macosx_10_15_x86_64.whl", hash = "sha256:bf4f7111f2bf401e76d6243b44749dd039686aefa6cb04c3761291975cc4decf", size = 7039010, upload-time = "2026-07-01T14:49:34.886Z" },
+    { url = "https://files.pythonhosted.org/packages/ee/d7/e95feba334febfc7f76414f67b9cf5748ed37ffdb0c95a43181b4ef0ed68/openimageio-3.1.15.0-cp313-cp313-macosx_11_0_arm64.whl", hash = "sha256:88f4e97e8aa7311c7780d95b9bacfbb916cce220ce2e512ce48c8f9c8a369b46", size = 6628701, upload-time = "2026-07-01T14:49:37.01Z" },
+    { url = "https://files.pythonhosted.org/packages/47/45/4274e272e777e057859ab9032ece49240dc43fcca2e8f9a5c755e07f80b2/openimageio-3.1.15.0-cp313-cp313-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:9bdbb2acb664e544f0c0d3a986951dab0fe10b8921bff877ef70dbe4a18e3667", size = 6588046, upload-time = "2026-07-01T14:49:39.102Z" },
+    { url = "https://files.pythonhosted.org/packages/ca/b2/a09bf5e6fc2a7362890eb0e4929bdb788c1d6210d667464287a740c3809c/openimageio-3.1.15.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:a4fc72d2493f1fc0ee19a69f43fd62a40d0ecc2ac8b68153d43b6bd501e170c8", size = 6879597, upload-time = "2026-07-01T14:49:41.204Z" },
+    { url = "https://files.pythonhosted.org/packages/db/f0/aeaf22edcd799b7deec1c5ff2992fa93cd76ad2dc6659149169baabce362/openimageio-3.1.15.0-cp313-cp313-win_amd64.whl", hash = "sha256:eed8bbe8b465525b50a4c380fd5b440ef213197ccdbb81ebddc8112e2a2159be", size = 7663331, upload-time = "2026-07-01T14:49:43.329Z" },
+    { url = "https://files.pythonhosted.org/packages/0b/82/1f69756164d32cb1d62b3ce3968c624ffae6118ad7ea0f62a13f057391de/openimageio-3.1.15.0-cp314-cp314-macosx_10_15_x86_64.whl", hash = "sha256:3552fd9df85b22fabf09628721026d272e30b54b30164471f64294a8a697728c", size = 7035789, upload-time = "2026-07-01T14:49:45.35Z" },
+    { url = "https://files.pythonhosted.org/packages/65/c5/81022d1c4b4b763e543ca8ba48aa0b2efdf7aefe17e9e7a44035dc634ee7/openimageio-3.1.15.0-cp314-cp314-macosx_11_0_arm64.whl", hash = "sha256:bef43b6f8b801b2ccbb04e2567bbe923a63bae0967cbbdd739c1006a2de1b775", size = 6623487, upload-time = "2026-07-01T14:49:47.55Z" },
+    { url = "https://files.pythonhosted.org/packages/70/d4/0b453044e21f1a08744a83033d5f216245fcbd93f8f7da5e65b0cbfbe332/openimageio-3.1.15.0-cp314-cp314-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:43dbf0927012ac4183f06c7eef8fcea88c9653eb9e95ba158d44b8e5cc6f7670", size = 6587939, upload-time = "2026-07-01T14:49:51.015Z" },
+    { url = "https://files.pythonhosted.org/packages/8b/fe/1e9ce91cfe5228f9408a1255175826cf2c403679cfcee205290a0159ef71/openimageio-3.1.15.0-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:2c10baecd38877861473939d96a1cadcdace51a6e10ee1e06f7933d534cef1a1", size = 6879697, upload-time = "2026-07-01T14:49:53.964Z" },
+    { url = "https://files.pythonhosted.org/packages/a1/c0/c8a7df0729e16b9b7cf78ae49d44b321aecfa66d7c286f4b99b0a1855e65/openimageio-3.1.15.0-cp314-cp314-win_amd64.whl", hash = "sha256:380ff999b1640b6713d446d7c9a94393b423564ca7c773414e04de7701560b5a", size = 7970370, upload-time = "2026-07-01T14:49:56.263Z" },
+]
+
+[[package]]
 name = "packaging"
 version = "26.2"
 source = { registry = "https://pypi.org/simple" }
@@ -2199,6 +2225,7 @@ dependencies = [
     { name = "genesis-world", extra = ["usd"] },
     { name = "huggingface-hub" },
     { name = "numpy" },
+    { name = "openimageio" },
     { name = "pillow" },
     { name = "pydantic" },
     { name = "pydantic-settings" },
@@ -2238,6 +2265,7 @@ requires-dist = [
     { name = "genesis-world", extras = ["usd"], specifier = "==1.2.2" },
     { name = "huggingface-hub", specifier = ">=1.23.0" },
     { name = "numpy", specifier = ">=2.4.0" },
+    { name = "openimageio", specifier = ">=3.0" },
     { name = "pillow", specifier = ">=11.3.0" },
     { name = "pydantic", specifier = ">=2.13.4" },
     { name = "pydantic-settings", specifier = ">=2.14.2" },

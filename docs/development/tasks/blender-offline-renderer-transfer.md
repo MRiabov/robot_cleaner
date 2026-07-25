@@ -150,7 +150,10 @@ directly.
   and integrated portfolios, defect/diagnostic reviews, corpus and DQA static
   captures, and basic third-person robot sheets.
 - Correct PBR texture loading, authored imported-asset materials, UV scale,
-  glass, deterministic Eevee shadows, and the checked-in Irish overcast sky dome.
+  deterministic opaque sky-reflective glass, Eevee shadows, and the checked-in
+  Irish overcast sky dome. The foundation deliberately avoids alpha-blended or
+  stochastic window transmission; future quality profiles may add it behind the
+  same material contract.
 - RGB, metric depth, view-normal, stable semantic-instance, and material-ID
   channels, plus derived semantic, edge, bounds, and requested collision-proxy
   review images.

@@ -4,11 +4,13 @@ from pathlib import Path
 
 import numpy as np
 
-from robot_cleaner.simulation.genesis.environment.review.final_scene import (
+from robot_cleaner.evaluation.evidence.visual_review import (
     M8_FINAL_VIEW_IDS,
+    m8_final_camera_poses,
+)
+from robot_cleaner.simulation.genesis.environment.review.final_scene import (
     _runtime_entity_semantics,
     _write_dataset_frame,
-    m8_final_camera_poses,
 )
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
     materialize_o1_runtime_specification,
