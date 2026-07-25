@@ -6,13 +6,21 @@ from pathlib import Path
 import pytest
 from pxr import Usd, UsdGeom
 
-from robot_cleaner.scene.model.geometry import world_bounds
+from robot_cleaner.scene.model.geometry import (
+    OrientedBox,
+    Transform3D,
+    Vec3,
+    world_bounds,
+)
 from robot_cleaner.scene.model.residential.environment import InteractionRole
 from robot_cleaner.simulation.genesis.geometry.fixture import (
     p1_fixture_geometry,
 )
 from robot_cleaner.simulation.openusd.stage import (
+    StageInventory,
+    append_geometry_to_stage,
     export_fixture_stage,
+    export_geometry_stage,
     measure_fixture_export,
     validate_fixture_stage,
     verify_fixture_export_parity,
@@ -214,3 +222,58 @@ def test_parity_report_records_two_deterministic_stage_exports(tmp_path: Path) -
     assert report.inventory_digest
     assert report.stage_inventory_digest
     assert (tmp_path / "p1-fixture.parity.json").is_file()
+
+
+def _box(cx: float) -> OrientedBox:
+    return OrientedBox(
+        size_x_m=1.0,
+        size_y_m=1.0,
+        size_z_m=1.0,
+        transform=Transform3D(translation=Vec3(x_m=cx, y_m=0.0, z_m=0.5)),
+    )
+
+
+def test_incremental_inventory_digest_matches_full_readback(tmp_path: Path) -> None:
+    """Carrying a StageInventory across composition layers yields the same digest
+    as reading the whole stage back at each layer, so the persisted parity value
+    is unchanged while each prim is read exactly once."""
+    layers = [
+        {f"a.{index}": _box(float(index)) for index in range(4)},
+        {f"b.{index}": _box(float(index) + 10.0) for index in range(4)},
+        {f"c.{index}": _box(float(index) + 20.0) for index in range(4)},
+    ]
+
+    def build(use_inventory: bool) -> str:
+        roles0 = {k: InteractionRole.STATIC_COLLIDABLE for k in layers[0]}
+        inventory = StageInventory() if use_inventory else None
+        base_dir = tmp_path / ("carry" if use_inventory else "plain")
+        sidecar = export_geometry_stage(
+            base_dir, "scene.usda", layers[0], roles0, inventory=inventory
+        )
+        stage_path = base_dir / "scene.usda"
+        for index in (1, 2):
+            roles = {k: InteractionRole.STATIC_COLLIDABLE for k in layers[index]}
+            sidecar = append_geometry_to_stage(
+                stage_path,
+                sidecar,
+                base_dir / f"scene.{index}.sidecar.json",
+                layers[index],
+                roles,
+                export_revision="test-incremental",
+                inventory=inventory,
+            )
+        return sidecar.stage_inventory_digest
+
+    assert build(use_inventory=True) == build(use_inventory=False)
+
+
+def test_validate_fixture_stage_still_fails_closed_without_inventory(
+    tmp_path: Path,
+) -> None:
+    """The inventory fast path is internal; a stage loaded from disk is still
+    fully re-read, so a tampered stage-inventory digest is rejected."""
+    roles = {"only": InteractionRole.STATIC_COLLIDABLE}
+    sidecar = export_geometry_stage(tmp_path, "scene.usda", {"only": _box(0.0)}, roles)
+    tampered = sidecar.model_copy(update={"stage_inventory_digest": "0" * 64})
+    with pytest.raises(ValueError, match="USD_STAGE_STALE_INVENTORY"):
+        validate_fixture_stage(tmp_path / "scene.usda", tampered)

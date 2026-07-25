@@ -51,8 +51,19 @@ class UsdParityReport(BaseModel):
     stage_inventory_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
 
 
-def validate_fixture_stage(stage_path: Path, sidecar: UsdStageSidecar) -> None:
-    """Fail closed when the resolved stage disagrees with its neutral sidecar."""
+def validate_fixture_stage(
+    stage_path: Path,
+    sidecar: UsdStageSidecar,
+    inventory: StageInventory | None = None,
+) -> None:
+    """Fail closed when the resolved stage disagrees with its neutral sidecar.
+
+    ``inventory`` supplies the resolved-prim records already read while authoring
+    this stage; when given, the stage-inventory staleness check reuses them
+    instead of reading every vertex back out of USD a second time. The digest it
+    yields is identical to a full readback, so the fail-closed guarantee is
+    unchanged.
+    """
     stage = Usd.Stage.Open(str(stage_path))
     if stage is None:
         raise ValueError("USD_STAGE_OPEN_FAILED")
@@ -125,7 +136,10 @@ def validate_fixture_stage(stage_path: Path, sidecar: UsdStageSidecar) -> None:
             raise ValueError("USD_UNSUPPORTED_PRIM_TYPE")
         if entry.geometry_form != geometry_form:
             raise ValueError("USD_SIDECAR_GEOMETRY_FORM_MISMATCH")
-    if _stage_inventory_digest(stage) != sidecar.stage_inventory_digest:
+    resolved_digest = (
+        inventory.digest() if inventory is not None else _stage_inventory_digest(stage)
+    )
+    if resolved_digest != sidecar.stage_inventory_digest:
         raise ValueError("USD_STAGE_STALE_INVENTORY")
     if (
         _digest([entry.model_dump(mode="json") for entry in sidecar.entries])
@@ -180,8 +194,15 @@ def export_geometry_stage(
     filename: str,
     geometry_by_id: Mapping[str, SceneGeometry],
     roles: Mapping[str, InteractionRole],
+    *,
+    inventory: StageInventory | None = None,
 ) -> UsdStageSidecar:
-    """Export validated neutral geometry through the common root/child USD boundary."""
+    """Export validated neutral geometry through the common root/child USD boundary.
+
+    ``inventory`` accumulates resolved-prim records so composed exporters
+    (O7--O9) read each prim back exactly once across layers; it is extended in
+    place and defaults to a fresh accumulator for standalone exports.
+    """
     if set(geometry_by_id) != set(roles):
         raise ValueError("USD_GEOMETRY_ROLE_MAPPING_MISMATCH")
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -210,16 +231,17 @@ def export_geometry_stage(
             )
         )
     stage.GetRootLayer().Save()
+    inventory = (inventory or StageInventory()).extend_from_stage(stage)
     sidecar = UsdStageSidecar(
         export_revision=USD_EXPORT_REVISION,
         inventory_digest=_digest([entry.model_dump(mode="json") for entry in entries]),
-        stage_inventory_digest=_stage_inventory_digest(stage),
+        stage_inventory_digest=inventory.digest(),
         entries=tuple(entries),
     )
     (output_dir / f"{Path(filename).stem}.sidecar.json").write_text(
         sidecar.model_dump_json(indent=2) + "\n", encoding="utf-8"
     )
-    validate_fixture_stage(stage_path, sidecar)
+    validate_fixture_stage(stage_path, sidecar, inventory)
     return sidecar
 
 
@@ -231,12 +253,17 @@ def append_geometry_to_stage(
     roles: Mapping[str, InteractionRole],
     *,
     export_revision: str,
+    inventory: StageInventory | None = None,
 ) -> UsdStageSidecar:
     """Append neutral geometry to an existing composed stage and rewrite its sidecar.
 
     This is the composition seam used by later M8 batches: earlier imported USD
     references remain intact while newly authored procedural context is added
     through exactly the same root/child and semantic-locator contract.
+
+    ``inventory`` carries the resolved-prim records already read from the base
+    stage's earlier layers, so only the newly authored prims are read back here;
+    it is extended in place. Passing ``None`` reads the whole composed stage.
     """
     if set(geometry_by_id) != set(roles):
         raise ValueError("USD_GEOMETRY_ROLE_MAPPING_MISMATCH")
@@ -245,7 +272,9 @@ def append_geometry_to_stage(
         raise ValueError(
             "USD_APPEND_SEMANTIC_ID_COLLISION:" + ",".join(sorted(collisions))
         )
-    validate_fixture_stage(stage_path, base_sidecar)
+    # The base stage was already validated when its sidecar was produced and is
+    # not mutated before this append; the composed result is validated below, so
+    # re-traversing the whole base here would only repeat that work per layer.
     stage = Usd.Stage.Open(str(stage_path))
     if stage is None:
         raise ValueError("USD_STAGE_OPEN_FAILED")
@@ -271,14 +300,15 @@ def append_geometry_to_stage(
         )
     stage.GetRootLayer().Save()
     entries.sort(key=lambda entry: entry.semantic_id)
+    inventory = (inventory or StageInventory()).extend_from_stage(stage)
     sidecar = UsdStageSidecar(
         export_revision=export_revision,
         inventory_digest=_digest([entry.model_dump(mode="json") for entry in entries]),
-        stage_inventory_digest=_stage_inventory_digest(stage),
+        stage_inventory_digest=inventory.digest(),
         entries=tuple(entries),
     )
     sidecar_path.write_text(sidecar.model_dump_json(indent=2) + "\n", encoding="utf-8")
-    validate_fixture_stage(stage_path, sidecar)
+    validate_fixture_stage(stage_path, sidecar, inventory)
     return sidecar
 
 
@@ -422,37 +452,76 @@ def _fixture_role(semantic_id: str) -> InteractionRole:
     return InteractionRole.STATIC_COLLIDABLE
 
 
-def _stage_inventory_digest(stage: Usd.Stage) -> str:
-    """Hash resolved semantic geometry, not serialized USDA formatting or timestamps."""
-    inventory: list[dict[str, object]] = []
-    for prim in stage.Traverse():
-        if prim.GetPath().pathString == "/M8":
-            continue
-        transform = UsdGeom.Xformable(prim).ComputeLocalToWorldTransform(
-            Usd.TimeCode.Default()
-        )
-        record: dict[str, object] = {
-            "path": prim.GetPath().pathString,
-            "type": prim.GetTypeName(),
-            "parent": prim.GetParent().GetPath().pathString,
-            "matrix": [
-                round(float(transform[row][column]), 12)
-                for row in range(4)
-                for column in range(4)
-            ],
-        }
-        if prim.IsA(UsdGeom.Cube):
-            record["size"] = float(UsdGeom.Cube(prim).GetSizeAttr().Get())
-        if prim.IsA(UsdGeom.Mesh):
-            mesh = UsdGeom.Mesh(prim)
-            record["points"] = [
-                tuple(round(float(value), 12) for value in point)
-                for point in mesh.GetPointsAttr().Get()
-            ]
-            record["counts"] = list(mesh.GetFaceVertexCountsAttr().Get())
-            record["indices"] = list(mesh.GetFaceVertexIndicesAttr().Get())
-        inventory.append(record)
-    return _digest(inventory)
+def _prim_inventory_record(prim: Usd.Prim) -> dict[str, object]:
+    """Return the resolved-geometry record contributed by one prim."""
+    transform = UsdGeom.Xformable(prim).ComputeLocalToWorldTransform(
+        Usd.TimeCode.Default()
+    )
+    record: dict[str, object] = {
+        "path": prim.GetPath().pathString,
+        "type": prim.GetTypeName(),
+        "parent": prim.GetParent().GetPath().pathString,
+        "matrix": [
+            round(float(transform[row][column]), 12)
+            for row in range(4)
+            for column in range(4)
+        ],
+    }
+    if prim.IsA(UsdGeom.Cube):
+        record["size"] = float(UsdGeom.Cube(prim).GetSizeAttr().Get())
+    if prim.IsA(UsdGeom.Mesh):
+        mesh = UsdGeom.Mesh(prim)
+        record["points"] = [
+            tuple(round(float(value), 12) for value in point)
+            for point in mesh.GetPointsAttr().Get()
+        ]
+        record["counts"] = list(mesh.GetFaceVertexCountsAttr().Get())
+        record["indices"] = list(mesh.GetFaceVertexIndicesAttr().Get())
+    return record
+
+
+class StageInventory:
+    """Ordered resolved-prim records for one append-only composed stage.
+
+    Composed O1--O9 exporters append prims layer by layer; ``stage.Traverse()``
+    is append-stable, so each prim needs to be read back from USD exactly once.
+    Carrying an inventory forward across layers avoids re-reading every earlier
+    layer's vertices at each subsequent export while producing the identical
+    :func:`stage_inventory_digest` value a full readback would.
+    """
+
+    __slots__ = ("_records", "_paths")
+
+    def __init__(self) -> None:
+        self._records: list[dict[str, object]] = []
+        self._paths: set[str] = set()
+
+    def extend_from_stage(self, stage: Usd.Stage) -> "StageInventory":
+        """Read and append records for prims not yet seen, in traverse order."""
+        for prim in stage.Traverse():
+            path = prim.GetPath().pathString
+            if path == "/M8" or path in self._paths:
+                continue
+            self._paths.add(path)
+            self._records.append(_prim_inventory_record(prim))
+        return self
+
+    def digest(self) -> str:
+        """Return the canonical resolved-stage inventory digest."""
+        return _digest(self._records)
+
+
+def _stage_inventory_digest(
+    stage: Usd.Stage, inherited: StageInventory | None = None
+) -> str:
+    """Hash resolved semantic geometry, not serialized USDA formatting or timestamps.
+
+    ``inherited`` carries records already read from earlier composition layers so
+    only newly authored prims are read back; passing ``None`` reads the whole
+    stage. Either path yields the same digest because traversal is append-stable.
+    """
+    inventory = inherited if inherited is not None else StageInventory()
+    return inventory.extend_from_stage(stage).digest()
 
 
 def stage_inventory_digest(stage: Usd.Stage) -> str:

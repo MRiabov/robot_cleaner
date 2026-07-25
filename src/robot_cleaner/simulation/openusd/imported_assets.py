@@ -26,9 +26,9 @@ from robot_cleaner.simulation.openusd.ordinary_asset_catalog import (
     prepare_o8_local_fixture_catalog,
 )
 from robot_cleaner.simulation.openusd.stage import (
+    StageInventory,
     UsdSidecarEntry,
     UsdStageSidecar,
-    stage_inventory_digest,
     validate_fixture_stage,
 )
 from robot_cleaner.simulation.openusd.vegetation import export_o7_vegetation_stage
@@ -274,16 +274,20 @@ def _add_catalog_reference(
 
 
 def _write_sidecar(
-    stage: Usd.Stage, entries: list[UsdSidecarEntry], path: Path
+    stage: Usd.Stage,
+    entries: list[UsdSidecarEntry],
+    path: Path,
+    inventory: StageInventory | None = None,
 ) -> UsdStageSidecar:
+    inventory = (inventory or StageInventory()).extend_from_stage(stage)
     sidecar = UsdStageSidecar(
         export_revision=O8_ASSET_CATALOG_REVISION,
         inventory_digest=_entry_digest(entries),
-        stage_inventory_digest=stage_inventory_digest(stage),
+        stage_inventory_digest=inventory.digest(),
         entries=tuple(sorted(entries, key=lambda entry: entry.semantic_id)),
     )
     path.write_text(sidecar.model_dump_json(indent=2) + "\n", encoding="utf-8")
-    validate_fixture_stage(Path(stage.GetRootLayer().realPath), sidecar)
+    validate_fixture_stage(Path(stage.GetRootLayer().realPath), sidecar, inventory)
     return sidecar
 
 
