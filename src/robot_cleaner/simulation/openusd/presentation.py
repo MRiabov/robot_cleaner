@@ -21,6 +21,7 @@ from robot_cleaner.scene.model.residential.environment import (
     HeightFieldTerrain,
     ResidentialSceneSpec,
 )
+from robot_cleaner.scene.model.residential.openings import PaneSoilingClass
 from robot_cleaner.simulation.environment.residential.textures import (
     PreparedResidentialTextureCatalog,
 )
@@ -45,7 +46,41 @@ _PARAMETER_COLOURS: dict[SurfaceMaterial | None, tuple[float, float, float]] = {
     SurfaceMaterial.TEXTILE: (0.72, 0.70, 0.65),
     SurfaceMaterial.CERAMIC: (0.75, 0.73, 0.69),
     SurfaceMaterial.WARM_LIGHT: (1.0, 0.58, 0.22),
+    # Grimy brown-grey so an unclassified soiling deposit reads as dirt rather
+    # than the mauve fallback. The severity-driven per-class variants below
+    # override this for the film/spot proxies actually present in the scene.
+    SurfaceMaterial.SOIL: (0.42, 0.36, 0.24),
 }
+
+# Presentation appearance for each pane-soiling proxy, kept in parity with the
+# Genesis static review (opening_assemblies._o3_surface_colour and
+# soiling_texture.FILM_OPACITY_BY_CLASS). A soiling film mesh legitimately spans
+# the whole pane in the neutral scene (its removable grime lives in a texture,
+# not the geometry, per Decision 0016), so the presentation layer must render it
+# mostly translucent: opacity scales with severity so a light film reads as faint
+# grime over visible glass instead of an opaque near-black occluder. Colour
+# darkens with severity to match the review strata.
+_SOIL_FILM_PRESENTATION: dict[
+    PaneSoilingClass, tuple[tuple[float, float, float], float]
+] = {
+    PaneSoilingClass.LIGHT_FILM: ((0.55, 0.50, 0.36), 0.24),
+    PaneSoilingClass.MODERATE_FILM: ((0.44, 0.36, 0.22), 0.42),
+    PaneSoilingClass.HEAVY_FILM: ((0.31, 0.24, 0.13), 0.62),
+    # Adhered spots are already region-sized geometry (not a whole-pane box), so
+    # a dense but not fully opaque deposit is faithful without occluding glass.
+    PaneSoilingClass.ADHERED_SPOT: ((0.20, 0.16, 0.09), 0.88),
+}
+
+
+def _soil_material_key(soiling_class: PaneSoilingClass) -> str:
+    """Return the ``soil_*`` material id for one soiling class.
+
+    All variants share the ``soil`` prefix so the material_id label pass groups
+    every pane-soiling proxy under a single recognisable family while still
+    distinguishing severity strata. The separator is ``_`` (not ``.``) because
+    the id is authored as a USD prim-path segment, which forbids ``.``.
+    """
+    return f"{_material_key(SurfaceMaterial.SOIL)}_{soiling_class.value.lower()}"
 
 
 def compose_offline_render_package(
@@ -90,6 +125,11 @@ def compose_offline_render_package(
     materials = _presentation_materials(texture_catalog)
     _author_materials(stage, materials)
     object_by_id = {item.semantic_id: item for item in specification.objects}
+    soiling_class_by_visual_id = {
+        visual_id: assignment.soiling_class
+        for assignment in specification.pane_soiling
+        for visual_id in assignment.visual_object_ids
+    }
     semantic_prim_paths: dict[str, str] = {}
     semantic_materials: dict[str, str] = {}
     source_stage = Usd.Stage.Open(str(source_stage_path))
@@ -104,7 +144,12 @@ def compose_offline_render_package(
         item = object_by_id.get(entry.semantic_id)
         if item is None or _retains_authored_material(source_root):
             continue
-        material_key = _material_key(item.material)
+        soiling_class = soiling_class_by_visual_id.get(entry.semantic_id)
+        material_key = (
+            _soil_material_key(soiling_class)
+            if soiling_class is not None
+            else _material_key(item.material)
+        )
         target_geometry = stage.OverridePrim(
             _remap_source_path(entry.geometry_prim_path)
         )
@@ -218,6 +263,19 @@ def _presentation_materials(
             visual_size_m=(1.0, 1.0),
         )
     )
+    for soiling_class, (colour, opacity) in _SOIL_FILM_PRESENTATION.items():
+        result.append(
+            RenderMaterial(
+                material_id=_soil_material_key(soiling_class),
+                surface_material=SurfaceMaterial.SOIL.value,
+                base_colour=colour,
+                opacity=opacity,
+                roughness=0.62,
+                metallic=0.0,
+                emission_strength=0.0,
+                visual_size_m=(1.0, 1.0),
+            )
+        )
     return tuple(sorted(result, key=lambda item: item.material_id))
 
 

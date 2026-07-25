@@ -10,10 +10,10 @@ from pathlib import Path
 
 import pytest
 
-from robot_cleaner.evaluation.rendering.final_scene_offline import (
+from robot_cleaner.simulation.rendering.blender import BlenderOfflineRenderer
+from robot_cleaner.simulation.rendering.final_scene_offline import (
     render_m8_final_scene_offline,
 )
-from robot_cleaner.simulation.rendering.blender import BlenderOfflineRenderer
 
 
 def _renderer(tmp_path: Path) -> BlenderOfflineRenderer:
