@@ -18,3 +18,8 @@ Decision records describe why a consequential choice was made. Canonical archite
 The proposed developer-compute decision is [0015: GitHub-Scheduled Salad
 Compute](0015-github-scheduled-salad-compute.md). It supersedes ADR 0013 only
 after its live acceptance gates pass.
+
+The proposed static-rendering transfer is [0016: Blender Offline Rendering
+Authority](0016-blender-offline-rendering-authority.md). It becomes authoritative
+only after the linked parity, visibility, visual-quality, channel, and
+performance gates pass.
