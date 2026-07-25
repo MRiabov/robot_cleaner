@@ -35,7 +35,7 @@ from robot_cleaner.simulation.genesis.geometry.openusd import (
     build_usd_fixture_scene,
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
-from robot_cleaner.simulation.openusd.stage import export_fixture_stage
+from robot_cleaner.simulation.openusd.stage import UsdStageSidecar, export_fixture_stage
 
 _SEED = 811
 _PROFILE = "dublin-street-close"
@@ -46,7 +46,7 @@ _REPEATS = 6
 
 def _build_once(
     stage_path: Path,
-    sidecar: Any,
+    sidecar: UsdStageSidecar,
     samples: np.ndarray,
     terrain_position: tuple[float, float, float],
     *,
@@ -148,10 +148,7 @@ def main() -> None:
             )
             lean.append(l_s)
             lean_counts = (l_r, l_k)
-            print(
-                f"  run {index + 1}/{_REPEATS}: "
-                f"baseline={b_s:.2f}s  lean={l_s:.2f}s"
-            )
+            print(f"  run {index + 1}/{_REPEATS}: baseline={b_s:.2f}s  lean={l_s:.2f}s")
 
     # Drop the first run of each: it pays one-time Genesis kernel JIT that is
     # shared by both paths and is not part of the terrain/content delta.
@@ -160,7 +157,9 @@ def main() -> None:
     base_med = median(warm_baseline)
     lean_med = median(warm_lean)
     print()
-    print(f"=== scene build (scene.build()), warm of {_REPEATS} (first run dropped) ===")
+    print(
+        f"=== scene build (scene.build()), warm of {_REPEATS} (first run dropped) ==="
+    )
     print(
         f"baseline (full terrain + full content): "
         f"median {base_med:.2f}s  min {min(warm_baseline):.2f}s  "
