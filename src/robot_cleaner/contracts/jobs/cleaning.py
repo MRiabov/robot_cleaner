@@ -307,6 +307,49 @@ class CleaningStroke(BaseModel):
     pane_edge_anchor_ids: tuple[str, ...] = ()
 
 
+class PanelCoverage(BaseModel):
+    """Swept fraction of one panel, split into top and bottom bands."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    panel_id: Annotated[str, Field(min_length=1)]
+    coverage_ratio: Annotated[float, Field(ge=0.0, le=1.0)]
+    top_band_coverage_ratio: Annotated[float, Field(ge=0.0, le=1.0)]
+    bottom_band_coverage_ratio: Annotated[float, Field(ge=0.0, le=1.0)]
+    # Lowest glass this panel's sweep could reach, and how much sits below it.
+    reachable_lower_y_m: Annotated[float, Field(ge=0.0)]
+    unreached_lower_band_m: Annotated[float, Field(ge=0.0)]
+
+
+class WindowCoverageBreakdown(BaseModel):
+    """Per-panel, per-band swept coverage for one window.
+
+    A window-level mean is not evidence that any particular region was cleaned: a
+    run scoring 0.827 overall had one panel at 0.612 with its whole bottom third
+    untouched, carried over the bar by a 0.935 sibling. Acceptance is judged on
+    the weakest panel and on the top band, not on this object's average.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    window_id: Annotated[str, Field(min_length=1)]
+    top_band_fraction: Annotated[float, Field(gt=0.0, le=1.0)]
+    panels: Annotated[tuple[PanelCoverage, ...], Field(min_length=1)]
+
+    @property
+    def worst_panel_coverage_ratio(self) -> float:
+        return min(panel.coverage_ratio for panel in self.panels)
+
+    @property
+    def worst_panel_top_band_coverage_ratio(self) -> float:
+        return min(panel.top_band_coverage_ratio for panel in self.panels)
+
+    @property
+    def mean_coverage_ratio(self) -> float:
+        """Reported for continuity with older runs; never use it as the gate."""
+        return sum(panel.coverage_ratio for panel in self.panels) / len(self.panels)
+
+
 class WindowCleaningPathPlan(BaseModel):
     """Window-wide normal pattern and its cleanable-glass coverage contract."""
 

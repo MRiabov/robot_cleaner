@@ -10,8 +10,10 @@ from robot_cleaner.contracts.jobs.cleaning import (
     CleaningStrokePhase,
     CleaningStrokeSurface,
     FrameRegion,
+    PanelCoverage,
     PanePoint,
     WindowCleaningPathPlan,
+    WindowCoverageBreakdown,
     WindowGeometry,
     WindowPanelGeometry,
 )
@@ -31,6 +33,10 @@ _CORNER_REPEAT_PASSES = 2
 # proud mullions held measured compression to 2.9 mm against a 9 mm acquisition
 # threshold and failed a whole window at zero strokes.
 _SEATING_OVERHANG_LIMIT_M = 0.010
+
+
+def _ratio(covered: int, total: int) -> float:
+    return covered / total if total else 0.0
 
 
 @dataclass(frozen=True)
@@ -808,6 +814,71 @@ class TopFirstWindowPlanner:
         if total == 0:
             return 0.0
         return covered / total
+
+    def swept_coverage_breakdown(
+        self,
+        window: WindowGeometry,
+        contact_points: tuple[PanePoint, ...],
+        *,
+        reachable_lower_y_m: float = 0.0,
+        top_band_fraction: float = 0.60,
+        samples_across: int = 160,
+        samples_up: int = 160,
+        max_join_m: float = 0.30,
+    ) -> WindowCoverageBreakdown:
+        """Measure swept glass per panel, and per band within each panel.
+
+        A window-level mean is not evidence that any particular region was
+        cleaned. A run scoring 0.827 overall had its right panel at 0.612 with the
+        whole bottom third of it never touched: the wide panel's 0.935 carried the
+        average over the bar. Averaging is exactly the wrong operation for a
+        question of the form "was every part of it swept".
+
+        The top band is reported separately because it is the part that matters
+        most -- it is the dirtiest, and water sheeting down means a missed strip at
+        the sill is far less costly than a missed strip at the head.
+        """
+        swept: list[tuple[PanePoint, PanePoint]] = []
+        for start, end in zip(contact_points, contact_points[1:]):
+            if hypot(end.x_m - start.x_m, end.y_m - start.y_m) <= max_join_m:
+                swept.append((start, end))
+        swept.extend((point, point) for point in contact_points)
+
+        panels: list[PanelCoverage] = []
+        for panel in window.panels:
+            lower_y_m = max(panel.lower_y_m, reachable_lower_y_m)
+            if lower_y_m >= panel.upper_y_m:
+                continue
+            reachable_height_m = panel.upper_y_m - lower_y_m
+            band_split_y_m = panel.upper_y_m - reachable_height_m * top_band_fraction
+            counts = {"all": [0, 0], "top": [0, 0], "bottom": [0, 0]}
+            for across in range(samples_across):
+                x_m = panel.lower_x_m + panel.width_m * (across + 0.5) / samples_across
+                for up in range(samples_up):
+                    y_m = lower_y_m + reachable_height_m * ((up + 0.5) / samples_up)
+                    hit = any(
+                        self._point_within_stroke(x_m, y_m, start, end)
+                        for start, end in swept
+                    )
+                    band = "top" if y_m >= band_split_y_m else "bottom"
+                    for key in ("all", band):
+                        counts[key][1] += 1
+                        counts[key][0] += 1 if hit else 0
+            panels.append(
+                PanelCoverage(
+                    panel_id=panel.panel_id,
+                    coverage_ratio=_ratio(*counts["all"]),
+                    top_band_coverage_ratio=_ratio(*counts["top"]),
+                    bottom_band_coverage_ratio=_ratio(*counts["bottom"]),
+                    reachable_lower_y_m=lower_y_m,
+                    unreached_lower_band_m=max(0.0, lower_y_m - panel.lower_y_m),
+                )
+            )
+        return WindowCoverageBreakdown(
+            window_id=window.window_id,
+            top_band_fraction=top_band_fraction,
+            panels=tuple(panels),
+        )
 
     def measured_coverage_ratio(
         self,
