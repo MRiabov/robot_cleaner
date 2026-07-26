@@ -19,6 +19,7 @@ matplotlib.use("Agg")
 import matplotlib.animation as animation  # noqa: E402
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
+from mpl_toolkits.mplot3d.art3d import Poly3DCollection  # noqa: E402
 
 import robot_cleaner.orchestration.qualification.residential_cleaning as rc  # noqa: E402
 from robot_cleaner.contracts.jobs.cleaning import (  # noqa: E402
@@ -44,6 +45,26 @@ ALL_FRAME_SURFACES = frozenset(
         CleaningStrokeSurface.LINTEL,
     )
 )
+# Real member thickness along the facade normal, measured from the exact M8
+# source geometry. Drawing members as solid boxes of the right depth is what
+# makes occlusion readable: a flat plane cannot show the brush stopping on a
+# proud face versus passing through it.
+MEMBER_DEPTH_M = {
+    "FRAME_TOP": 0.080,
+    "FRAME_STILE": 0.080,
+    "FRAME_MULLION": 0.080,
+    "REVEAL": 0.060,
+    "LINTEL": 0.340,
+}
+# Drawn depth cap. The lintel is genuinely 340 mm deep, which at these view
+# angles swamps the window and hides the members behind it. Its *proud face* --
+# the surface the brush has to reach -- is positioned from real geometry either
+# way, so truncating the body it extends back into costs no fidelity where it
+# matters.
+MAXIMUM_DRAWN_DEPTH_M = 0.10
+# Exact-M8 top rail height: it spans glass top (z 2.596) to lintel bottom
+# (z 2.706). Short, because it is let in between full-height stiles.
+TOP_RAIL_HEIGHT_M = 0.110
 SURFACE_COLOURS = {
     "FRAME_TOP": "#8e44ad",
     "FRAME_STILE": "#2980b9",
@@ -174,25 +195,71 @@ def main() -> int:
                     linewidth=1.2,
                     alpha=0.9,
                 )
+        # The top rail is NOT a frame_region -- the dedicated top-frame pass
+        # owns it, so the planner deliberately leaves it out -- but omitting it
+        # from the drawing leaves a gap between the glass top and the lintel and
+        # makes the frame look broken. Draw it from the same measured proudness
+        # as the other members. It is a short piece let in between full-height
+        # stiles (110 mm tall against their 1650 mm), which is how the real M8
+        # frame is jointed.
+        top_proud_m = provider.surface_depths.proud_of_glass_m.get(
+            CleaningStrokeSurface.FRAME_TOP, 0.0
+        )
+        top_face_x = pane_x - top_proud_m
+        top_depth_m = min(
+            MEMBER_DEPTH_M["FRAME_TOP"], MAXIMUM_DRAWN_DEPTH_M
+        )
+        axes.add_collection3d(
+            Poly3DCollection(
+                box_faces(
+                    (
+                        top_face_x + top_depth_m / 2.0,
+                        (y_lo + y_hi) / 2.0,
+                        z_top + TOP_RAIL_HEIGHT_M / 2.0,
+                    ),
+                    (top_depth_m, y_hi - y_lo, TOP_RAIL_HEIGHT_M),
+                ),
+                facecolor=SURFACE_COLOURS["FRAME_TOP"],
+                edgecolor="#33333355",
+                linewidths=0.4,
+                alpha=0.55,
+            )
+        )
+
         # Frame regions (stiles, reveals, lintel) drawn at their own proud
         # depth, so it is visible whether the brush reaches each member's face
         # rather than the glass plane behind it.
         for region in geometry.frame_regions:
+            surface_name = str(region.surface).split(".")[-1]
             proud_m = provider.surface_depths.proud_of_glass_m.get(region.surface, 0.0)
-            region_x = pane_x - proud_m
-            edge_y = [
+            depth_m = min(
+                MEMBER_DEPTH_M.get(surface_name, 0.08), MAXIMUM_DRAWN_DEPTH_M
+            )
+            edge_y = sorted(
                 mapping.pane_center_y_m
                 + mapping.pane_x_to_world_y_sign * (edge_x - half_w)
                 for edge_x in (region.lower_x_m, region.upper_x_m)
-            ]
-            region_z = [z_bottom + region.lower_y_m, z_bottom + region.upper_y_m]
-            axes.plot_surface(
-                np.full((2, 2), region_x),
-                np.array([[min(edge_y), max(edge_y)], [min(edge_y), max(edge_y)]]),
-                np.array([[region_z[0], region_z[0]], [region_z[1], region_z[1]]]),
-                color=SURFACE_COLOURS.get(str(region.surface).split(".")[-1], "#999"),
-                alpha=0.30,
-                shade=False,
+            )
+            z_lo = z_bottom + region.lower_y_m
+            z_hi = z_bottom + region.upper_y_m
+            # The proud face sits `proud_m` in front of the glass; the body
+            # extends back from there by the member's real thickness.
+            face_x = pane_x - proud_m
+            axes.add_collection3d(
+                Poly3DCollection(
+                    box_faces(
+                        (
+                            face_x + depth_m / 2.0,
+                            (edge_y[0] + edge_y[1]) / 2.0,
+                            (z_lo + z_hi) / 2.0,
+                        ),
+                        (depth_m, edge_y[1] - edge_y[0], z_hi - z_lo),
+                    ),
+                    facecolor=SURFACE_COLOURS.get(surface_name, "#999"),
+                    edgecolor="#33333355",
+                    linewidths=0.4,
+                    alpha=0.55,
+                )
             )
 
         # Reachable lower limit — everything below is never cleaned.
@@ -232,7 +299,6 @@ def main() -> int:
             )
 
         # Brush box (non-colliding, drawn at the commanded head pose).
-        from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 
         faces = box_faces(item["head"], brush.brush_size_m)
         axes.add_collection3d(
@@ -249,7 +315,13 @@ def main() -> int:
         axes.set_ylim(y_lo - pad, y_hi + pad)
         axes.set_zlim(z_bottom - pad, z_top + pad)
         axes.set_xlabel("x (m)  ← robot side", labelpad=2, fontsize=8)
-        axes.set_ylabel("y (m)  window width", labelpad=6, fontsize=8)
+        # The mapping flips pane-x into world-y (pane_x_to_world_y_sign = -1),
+        # so the WEST member appears on the RIGHT of this plot. Say so on the
+        # axis: without it a "region=west" title next to a brush on the right
+        # reads as a bug.
+        axes.set_ylabel(
+            "y (m)  window width  (west → right)", labelpad=6, fontsize=8
+        )
         axes.set_zlabel("z (m)  height", labelpad=6, fontsize=8)
         axes.tick_params(labelsize=7, pad=1)
         axes.view_init(elev=args.elev, azim=args.azim)
