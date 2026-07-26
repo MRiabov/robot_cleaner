@@ -814,6 +814,33 @@ Completion is hierarchical and evidence-backed:
   budget: a plan that needs a fourth position has found something the machine
   cannot economically clean.
 
+  **Repositioning does not help when every column fails the same way.** Measured
+  against a true-height second-floor window (glass `4.500-5.630 m`), the best
+  single standoff reaches `0.1416` of the glass and the best union of *three*
+  standoffs reaches `0.1416` -- identical, not merely close. Standoff changes the
+  boom angle for every column at once, so the per-column reach floors move
+  together (`1.03 -> 0.97 -> 0.89` across standoffs `-0.35/-0.40/-0.45` on a
+  `1.130 m` window). Multiple setups pay off only when different positions fail on
+  *different* parts of the window; against a failure that is uniform across it,
+  N positions equal the best single position. Check that the failure varies with
+  position before spending a reposition on it.
+
+  The second-floor blocker is the same sill mechanism as the ground floor but far
+  worse. With the mast pivot at `z 0.47` and the head needing `z ~6.0`, the boom
+  climbs steeply and its lower length crosses the sill shelf beneath the window:
+  the gate names the window's own `sill` blocking `measured_mast` and
+  `predicted_mast`, not the tool, for every row below `y ~0.96`. The steeper the
+  climb, the more boom sits below the sill, so height makes this monotonically
+  worse rather than better. Note also that the viable band is narrow and bounded
+  from both sides -- too far and `predicted_mast` clips the sill, too close
+  (`-0.6`, `-0.8`) and `compliant_tool_sweep` enters the facade -- so "stand closer"
+  is not monotonically better upstairs as it is downstairs.
+
+  A ground-standing machine with this boom therefore cannot clean a real
+  second-floor window. That is a measured hardware conclusion. It is not to be
+  answered by lowering the coverage bar, and not by an elevated base, which is not
+  specified hardware for this robot.
+
   Repositioning does not relax any bound. Every setup is subject to the same
   clearance gate, the same `80%` whole-window coverage bar measured across the
   union of setups, and the same stability contract; a window is complete when the
