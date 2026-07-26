@@ -78,6 +78,26 @@ class WindowContactRecoveryMixin:
         head_target = cleaning_support.apply_tangent_offset(
             desired_head_m, self._contact_tangent_command_offset_m
         )
+        # Record what the retreat is asking for against where the head actually
+        # is. All policy-level causes of a failed reset are eliminated (clean
+        # target, measurement-sized retreat, full budget) and this path emits no
+        # contact samples, so this is the only way to tell a head that moves and
+        # stops short -- an arrival-tolerance problem -- from a head that does
+        # not move at all, which would be mast retraction authority against the
+        # loaded brush.
+        measured = self._last_measured_head_m
+        self.runtime.event_log.emit(
+            EventName.CLEANING_CONTACT_SAMPLE,
+            self.runtime.clock.now_s,
+            {
+                "phase": self.phase,
+                "brush_compression_m": measured_compression_m or 0.0,
+                "recovery_direction": self._contact_recovery_direction,
+                "release_step": self._contact_release_steps,
+                "reset_target_x_m": head_target[0],
+                "reset_measured_x_m": measured[0] if measured is not None else None,
+            },
+        )
         if self._execute_safe_mast(
             self.window_provider.pose_for_head_target(head_target),
             self._current_stroke().contact_region_id,

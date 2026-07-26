@@ -106,6 +106,10 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
     _contact_regulation_excursion: bool | None = field(default=None, init=False)
     _contact_recovery_direction: int = field(default=0, init=False)
     _contact_release_steps: int = field(default=0, init=False)
+    # Last measured head position seen by an arrival check. The reset path emits
+    # no contact samples, so without this there is no evidence whether the head
+    # moves at all while backing off.
+    _last_measured_head_m: HeadPosition | None = field(default=None, init=False)
 
     def __post_init__(self) -> None:
         if self.mast_pose_confirmation_tolerance <= 0.0:
@@ -482,6 +486,8 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
                 at_s=self.runtime.clock.now_s,
                 contact_region_id=panel_id,
             )
+            if arrival.measured_head_position_m is not None:
+                self._last_measured_head_m = arrival.measured_head_position_m
             if contact_motion:
                 contact_result = self._accept_or_correct_contact_arrival(
                     commanded_pose,
