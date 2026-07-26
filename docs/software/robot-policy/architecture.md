@@ -769,6 +769,14 @@ Completion is hierarchical and evidence-backed:
   transition. Sills remain excluded, lying below the mounted reach floor. An
   unreachable bottom strip is acceptable only at or above `80%` confirmed
   glass-area coverage.
+  `measured_executed_coverage_ratio` rasterises the swept footprints of the
+  strokes that were actually confirmed, so an execution that stops early scores
+  below its plan. It is still geometry derived from commanded stroke endpoints,
+  not from observed brush contact, so it bounds *where the policy drove* and does
+  not by itself establish that glass was wetted or soil removed; the recording's
+  `claim_boundary` remains the authority on that. Each contact sample additionally
+  records the measured pane-tangent position, so executed coverage can be
+  reconstructed from observation rather than intent.
 - Backoff and free-space alignment retain full three-axis Cartesian correction.
   During contact acquisition and cleaning, measured brush compression between
   `2` and `20 mm` owns facade-normal depth: the policy does not command the
