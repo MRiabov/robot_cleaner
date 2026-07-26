@@ -12,8 +12,8 @@ from robot_cleaner.policy.cleaning.mounted_clearance import (
     MountedClearanceReason,
     MountedObstacle,
     PredictiveMountedClearanceGate,
-    _oriented_box_intersects_axis_aligned_box,
     _mast_radii_for_paths,
+    _oriented_box_intersects_axis_aligned_box,
     _segment_intersects_inflated_bounds,
 )
 from robot_cleaner.scene.model.geometry import Bounds3D, Vec3
