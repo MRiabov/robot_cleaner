@@ -316,13 +316,6 @@ def test_each_n_box_explicitly_anchors_both_edges_of_every_pane(
     strokes = strokes_for(planner().plan(window()).strokes, phase)
     vertical = tuple(stroke for stroke in strokes if stroke.start.x_m == stroke.end.x_m)
 
-    built = planner()
-    # Columns are inset by the width the sweep is *credited* over, not by half
-    # the geometric brush: yaw foreshortening means the brush presents less face
-    # than it is wide, and insetting by the full half-width crowded both columns
-    # of a narrow panel against one edge, leaving the rest of it unswept.
-    inset_m = min(built._credited_half_width_m(), 0.35 / 2.0)
-
     for panel in window().panels:
         anchors = tuple(
             stroke
@@ -330,61 +323,13 @@ def test_each_n_box_explicitly_anchors_both_edges_of_every_pane(
             if panel.panel_id in stroke.pane_edge_anchor_ids
         )
         assert len(anchors) == 2
-        anchored_x_m = tuple(sorted(stroke.start.x_m for stroke in anchors))
-        # Clamped so the brush stays inside the window even when a panel edge
-        # coincides with the window edge.
-        window_inset_m = 0.35 / 2.0
-        assert anchored_x_m == pytest.approx(
-            (
-                max(window_inset_m, panel.lower_x_m + inset_m),
-                min(window().width_m - window_inset_m, panel.upper_x_m - inset_m),
-            )
+        expected_x_m = (
+            panel.lower_x_m + 0.35 / 2.0,
+            panel.upper_x_m - 0.35 / 2.0,
         )
-        # The property that matters: the credited footprints of the outer
-        # columns reach both panel edges, up to the coverage margin. A narrower
-        # inset is what buys this -- insetting by the geometric half-width left a
-        # real 382 mm panel's columns 32 mm apart and its bottom third unswept.
-        # Where a panel edge is also the window edge the column is clamped
-        # inboard so the brush stays on the glass, so allow the margin there.
-        credited_m = built._credited_half_width_m()
-        reach_tolerance_m = built.coverage_margin_m + 1e-9
-        assert anchored_x_m[0] - credited_m <= panel.lower_x_m + reach_tolerance_m
-        assert anchored_x_m[1] + credited_m >= panel.upper_x_m - reach_tolerance_m
-
-
-def test_narrow_panel_columns_do_not_crowd_against_one_edge() -> None:
-    """A panel barely wider than the brush must still be swept end to end.
-
-    Regression: the 382 mm right panel is only 32 mm wider than the 350 mm brush,
-    so insetting each column by the geometric half-width put both at 1.061 and
-    1.093 -- 32 mm apart, hard against the panel's right edge. The plan looked
-    complete because two 350 mm footprints still span the panel geometrically,
-    and the window-level coverage ratio passed at 0.827 because the wide left
-    panel carried it. Video review showed the entire bottom third of the right
-    panel was never touched.
-    """
-    built = TopFirstWindowPlanner(
-        brush_width_m=0.35, brush_height_m=0.12, coverage_width_fraction=0.783
-    )
-    geometry = window()
-    narrow = geometry.panels[1]
-    assert narrow.width_m == pytest.approx(0.38176)
-
-    bounds = built._panel_center_bounds(geometry, narrow)
-    assert len(bounds) == 2
-    separation_m = bounds[1] - bounds[0]
-    # The old geometric inset gave 32 mm here.
-    assert separation_m > 0.05
-
-    credited_m = built._credited_half_width_m()
-    assert bounds[0] - credited_m <= narrow.lower_x_m + built.coverage_margin_m
-    # The far edge here is also the WINDOW edge, where the column is clamped by
-    # the geometric half-width so the brush stays on the glass. Coverage is
-    # credited over the foreshortened face, which is narrower, so the outermost
-    # strip cannot be credited from a clamped column. Pin the residual rather
-    # than assert it away: it is a real limit of a yawed brush at a window edge.
-    uncredited_edge_m = narrow.upper_x_m - (bounds[1] + credited_m)
-    assert 0.0 < uncredited_edge_m < 0.05
+        assert tuple(sorted(stroke.start.x_m for stroke in anchors)) == pytest.approx(
+            expected_x_m
+        )
 
 
 def test_true_two_dimensional_panel_overlap_is_rejected() -> None:
@@ -444,10 +389,7 @@ def test_episode_horizon_is_derived_from_the_corner_anchored_path() -> None:
         fixed_workflow_overhead=0,
         recovery_allowance=0,
     )
-    # 489, not 491: the outer columns are inset by the credited half-width rather
-    # than the geometric one, which moves them slightly inboard and shortens the
-    # traverse by two waypoints.
-    assert nominal == 489
+    assert nominal == 491
     assert budget == nominal + 128 + MAXIMUM_CONTACT_RECOVERY_ATTEMPTS * (
         MAXIMUM_CONTACT_RELEASE_NORMAL_STEPS * (MAXIMUM_CONTACT_RELEASE_HOLD_CALLS + 1)
         + MAXIMUM_CONTACT_RELEASE_STEPS

@@ -14,21 +14,6 @@ CONTACT_REGULATION_MAXIMUM_M = 0.015
 CONTACT_TANGENTIAL_TOLERANCE_M = 0.005
 CONTACT_APPROACH_WAYPOINT_SPACING_M = 0.005
 CONTACT_MOTION_WAYPOINT_SPACING_M = 0.050
-# Mirrors `MountedClearanceParameters.maximum_head_step_m`. Duplicated rather than
-# imported so `orchestration` keeps sizing its own steps without reaching into the
-# policy layer's parameter object.
-MAXIMUM_MOUNTED_HEAD_STEP_M = 0.25
-# Fixed portion of the mast axis, before the extension joint contributes.
-MINIMUM_HEAD_AXIS_LENGTH_M = 1.500
-# How much of a commanded move the compliant head actually follows. Measured, not
-# assumed: the head tracks about 72% of command, so the remainder is lag the
-# clearance gate sees as extra step length.
-COMPLIANT_HEAD_FOLLOW_FRACTION = 0.72
-# Floor on approach subdivision. Without it a long boom drives the spacing toward
-# zero and the approach never finishes.
-MINIMUM_MOUNTED_STEP_SPACING_M = 0.020
-# Extension-joint travel, used to scale the compliance allowance with reach.
-MAXIMUM_MAST_EXTENSION_M = 5.0
 MAXIMUM_CONTACT_RECOVERY_ATTEMPTS = 2
 # Motion attempts one recovery half may spend. Re-acquisition needs the same
 # headroom as release for the same reason: compression tracks commanded depth at

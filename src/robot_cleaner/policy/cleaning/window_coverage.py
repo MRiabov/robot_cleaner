@@ -622,19 +622,21 @@ class TopFirstWindowPlanner:
         self, window: WindowGeometry, panel: WindowPanelGeometry
     ) -> tuple[float, ...]:
         window_lower_x_m, window_upper_x_m = self._horizontal_center_bounds(window)
-        # Inset by the width the sweep is actually *credited* over, not by half
-        # the geometric brush. Yaw foreshortening means a 350 mm brush presents
-        # only `coverage_width_fraction` of its face, so insetting by the full
-        # 175 mm on a 382 mm panel left its two columns 32 mm apart, hard against
-        # the panel's right edge. Geometrically that still spanned the panel --
-        # which is why the plan looked complete and the window-level ratio passed
-        # -- but the credited sweep covered 0.775 of it against 0.894 on the wide
-        # panel, and video showed the whole bottom third of it never touched.
-        # Insetting by the credited half-width instead puts the outer columns
-        # where coverage is really earned, and keeps the brush on the panel
-        # because the credited face is narrower than the physical one.
-        inset_m = min(self._credited_half_width_m(), self.brush_width_m / 2.0)
-        if panel.width_m <= 2.0 * inset_m:
+        # Inset by half the PHYSICAL brush. Coverage is credited over the narrower
+        # foreshortened face, and insetting by that credited half-width instead
+        # does spread the columns further out -- but on this window it put two of
+        # them at 1.0183 and 0.6792, whose 350 mm footprints straddle the 95 mm
+        # proud mullion at [0.8112, 0.8862]. The brush cannot seat on glass while
+        # riding a member that proud, and a window that had been cleaning 37/37
+        # dropped to 21/37 on MOUNTED_OBSTACLE_CLEARANCE.
+        #
+        # Clamping the columns off the mullion afterwards was tried and is not
+        # worth its complexity: it reintroduces the boundary cases the plain inset
+        # never had, for a few percent of edge coverage. The narrow-panel shortfall
+        # this was meant to address is real but belongs in stroke *count* or an
+        # explicit edge pass, not in moving the outer column onto a member.
+        inset_m = self.brush_width_m / 2.0
+        if panel.width_m <= self.brush_width_m:
             center_x_m = (panel.lower_x_m + panel.upper_x_m) / 2.0
             return (min(window_upper_x_m, max(window_lower_x_m, center_x_m)),)
         return (
