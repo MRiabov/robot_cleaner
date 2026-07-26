@@ -168,6 +168,9 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
     execution_profile: GenesisExecutionProfile = GenesisExecutionProfile.DEVELOPMENT
     mobility_hold_velocity_gain: float = 50.0
     prebuilt_assembly: GenesisPrebuiltAssembly | None = None
+    # Height added under the chassis for an elevated-base configuration. Must
+    # match the lift applied to the cleaning mapping's mast pivot.
+    base_lift_m: float = 0.0
     tool_pose_position_error_bound_m: float = 0.0
     tool_pose_orientation_error_bound_rad: float = 0.0
     clock: GenesisSimulationClock = field(init=False)
@@ -262,6 +265,7 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
                 render_review_frames=self.render_review_frames,
                 show_viewer=self.show_viewer,
                 manual_viewer_controls=self.manual_viewer_controls,
+                base_lift_m=self.base_lift_m,
             ),
         )
         self._scene = built.scene

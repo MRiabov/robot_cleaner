@@ -201,9 +201,10 @@ def render_m5_residential_cleaning_review(
     resolution: tuple[int, int] = (1200, 720),
     frames_per_second: int = 10,
     capture_stride_steps: int = 50,
+    base_lift_m: float = 0.0,
 ) -> Path:
     """Record the real M5 workflow against one exact generated M8 pane."""
-    review = build_m5_residential_review_scene(seed, profile_id, pane_id)
+    review = build_m5_residential_review_scene(seed, profile_id, pane_id, base_lift_m)
     output_dir.mkdir(parents=True, exist_ok=True)
     video_path = output_dir / "m5-residential-cleaning.mp4"
     camera = GenesisCameraSpec(
@@ -232,6 +233,7 @@ def render_m5_residential_cleaning_review(
             recording_capture_stride_steps=capture_stride_steps,
             mounted_obstacles=_mounted_obstacles(review),
             mast_pivot_m=review.window_provider.mapping.mast_pivot_m,
+            base_lift_m=base_lift_m,
             clearance_parameters=M5_EXACT_SCENE_CLEARANCE_PARAMETERS,
             reachable_lower_y_m=_REVIEW_REACHABLE_LOWER_Y_M,
         )
@@ -270,8 +272,21 @@ def render_m5_residential_cleaning_review(
     return manifest_path
 
 
+def _lifted_mast_pivot(base_lift_m: float) -> tuple[float, float, float]:
+    """Raise the cleaning pivot with the chassis so command and hardware agree.
+
+    Shifting one without the other is not a smaller version of the same change --
+    it desynchronises the commanded head from the physical mast, which silently
+    invalidates every clearance result. That mistake produced a flat zero across
+    an entire probe sweep before it was caught.
+    """
+    pivot = mast_pivot()
+    return (pivot[0], pivot[1], pivot[2] + base_lift_m)
+
+
 def build_m5_residential_review_scene(
-    seed: int, profile_id: str, pane_id: str = _DEFAULT_PANE_ID
+    seed: int, profile_id: str, pane_id: str = _DEFAULT_PANE_ID,
+    base_lift_m: float = 0.0,
 ) -> M5ResidentialReviewScene:
     """Bind the complete exact M8 window assembly containing ``pane_id``."""
     specification = ResidentialSceneGenerator().generate(seed, profile_id)
@@ -391,7 +406,7 @@ def build_m5_residential_review_scene(
         pane_front_x_m=_REVIEW_PANE_FRONT_X_M,
         pane_center_y_m=_REVIEW_PANE_CENTER_Y_M,
         pane_center_z_m=_review_pane_center_z_m(source_window_anchor),
-        mast_pivot_m=mast_pivot(),
+        mast_pivot_m=_lifted_mast_pivot(base_lift_m),
         minimum_axis_length_m=minimum_brush_axis_length(parameters),
         minimum_head_axis_length_m=minimum_head_axis_length(),
         brush_normal_offset_m=brush_normal_offset(parameters),

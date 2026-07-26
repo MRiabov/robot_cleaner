@@ -379,6 +379,16 @@ def render_m5_residential_cleaning(
     capture_width: int = typer.Option(
         1200, "--capture-width", min=160, help="Review video width in pixels."
     ),
+    base_lift_m: float = typer.Option(
+        0.0,
+        "--base-lift-m",
+        min=0.0,
+        help=(
+            "Height added under the chassis for an elevated-base configuration. "
+            "Zero is the ground-standing machine. Probing the clearance gate puts "
+            "the upper-storey threshold at 2.0 m."
+        ),
+    ),
     capture_height: int = typer.Option(
         720, "--capture-height", min=90, help="Review video height in pixels."
     ),
@@ -391,6 +401,7 @@ def render_m5_residential_cleaning(
         pane_id=pane_id,
         resolution=(capture_width, capture_height),
         capture_stride_steps=capture_stride_steps,
+        base_lift_m=base_lift_m,
     )
     typer.echo(f"wrote M5 residential cleaning review to {manifest_path}")
 

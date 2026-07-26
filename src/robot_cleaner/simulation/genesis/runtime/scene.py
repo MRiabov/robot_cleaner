@@ -56,6 +56,14 @@ class GenesisRuntimeSceneConfig:
     render_review_frames: bool
     show_viewer: bool
     manual_viewer_controls: bool
+    # Height added under the chassis, representing an elevated or scissor base.
+    # Zero keeps the ground-standing machine. A raised base is the only measured
+    # way to clean above a protruding sill: the boom shaft, not the brush, is what
+    # clips the sill shelf, and probing the clearance gate puts the threshold at a
+    # 2.0 m lift for the upper-storey window. The mapping's mast pivot must be
+    # raised by the same amount or the commanded head and the physical mast
+    # disagree.
+    base_lift_m: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -159,8 +167,8 @@ def build_runtime_scene(
     robot = scene.add_entity(
         genesis.morphs.URDF(
             file=str(robot_description_path()),
-            pos=(0.0, 0.0, 0.155),
-            fixed=False,
+            pos=(0.0, 0.0, 0.155 + config.base_lift_m),
+            fixed=config.base_lift_m > 0.0,
             merge_fixed_links=False,
         ),
         name="p0_robot",
