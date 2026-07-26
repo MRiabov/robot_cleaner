@@ -47,9 +47,20 @@ class WindowContactRecoveryMixin:
     def _reset_contact_at(self: WindowCleaningWorkflow, point: PanePoint) -> None:
         if self._pending_correction_pose is None:
             if self._contact_release_steps >= self.maximum_contact_release_steps:
+                # Name what the reset was chasing. The bare message cannot
+                # distinguish "budget started short" from "target unreachable",
+                # and the reset path emits no contact samples, so a failure here
+                # is otherwise opaque. The tangent offset is included because it
+                # is accumulated during CLEANING and only cleared on entry to
+                # ACQUIRING_CONTACT -- never on entry to RECOVERING_CONTACT --
+                # so a stale cleaning-phase correction can ride into a backoff.
+                offset_y_m, offset_z_m = self._contact_tangent_command_offset_m
                 self._pause(
                     CleaningFaultCode.MOTION_FEEDBACK_INVALID,
-                    "brush did not reach the bounded full-backoff contact reset",
+                    "brush did not reach the bounded full-backoff contact reset "
+                    f"(tangent_offset_y_m={offset_y_m:.4f} "
+                    f"tangent_offset_z_m={offset_z_m:.4f} "
+                    f"release_steps={self._contact_release_steps})",
                 )
                 return
             self._contact_release_steps += 1
