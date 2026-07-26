@@ -73,7 +73,14 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
     stroke_waypoint_spacing_m: float = 0.25
     mounted_motion_waypoint_spacing_m: float = 0.20
     contact_motion_waypoint_spacing_m: float = CONTACT_MOTION_WAYPOINT_SPACING_M
-    maximum_cartesian_correction_attempts: int = 3
+    # Clamping each correction to a reachable step (see `_reachable_correction_pose`)
+    # makes every attempt smaller, so convergence needs more of them: measured on
+    # the upper-storey approach the lag fell 272 -> 46 mm over three attempts and
+    # was still 1.26 mm outside the 45 mm bound when the budget expired. This
+    # bounds how long a correction may take, not how far it may go -- the
+    # tracking bound, the step limit and the clamp are all untouched. Same shape
+    # as the release budget going 32 -> 64 for the same reason.
+    maximum_cartesian_correction_attempts: int = 8
     maximum_contact_recovery_attempts: int = MAXIMUM_CONTACT_RECOVERY_ATTEMPTS
     maximum_contact_release_steps: int = MAXIMUM_CONTACT_RELEASE_STEPS
     contact_release_step_m: float = CONTACT_RELEASE_STEP_M
