@@ -80,6 +80,9 @@ from robot_cleaner.simulation.genesis.robot.cleaning.geometry import (
     pane_front_x,
 )
 from robot_cleaner.simulation.genesis.runtime.adapter import robot_description_path
+from robot_cleaner.simulation.genesis.runtime.lifecycle import (
+    genesis_compute_backend,
+)
 from robot_cleaner.simulation.genesis.runtime.types import (
     GenesisCameraSpec,
     GenesisStaticBoxAsset,
@@ -705,7 +708,11 @@ def _review_manifest(
         "profile_id": review.specification.profile_id,
         "generator_revision": GENERATOR_REVISION,
         "genesis_version": version("genesis-world"),
+        # Both backends: the renderer platform and the solver device are separate
+        # axes, and solver kernels are only deterministic within one device, so
+        # evidence has to name the hardware that produced it.
         "renderer_backend": environ.get("PYOPENGL_PLATFORM", "unspecified"),
+        "compute_backend": genesis_compute_backend().value,
         "scene_spec_digest": review.scene_spec_digest,
         "target_window_id": review.target.geometry.window_id,
         "target_panel_ids": tuple(
@@ -808,7 +815,11 @@ def _failed_review_manifest(
         "profile_id": review.specification.profile_id,
         "generator_revision": GENERATOR_REVISION,
         "genesis_version": version("genesis-world"),
+        # Both backends: the renderer platform and the solver device are separate
+        # axes, and solver kernels are only deterministic within one device, so
+        # evidence has to name the hardware that produced it.
         "renderer_backend": environ.get("PYOPENGL_PLATFORM", "unspecified"),
+        "compute_backend": genesis_compute_backend().value,
         "scene_spec_digest": review.scene_spec_digest,
         "target_window_id": review.target.geometry.window_id,
         "target_panel_ids": tuple(
