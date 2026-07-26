@@ -21,6 +21,9 @@ gha-creds-*.json
 # Reproducible Milestone 8 per-seed qualification output; curated evidence is
 # versioned beneath docs/evaluations/milestone-8/current/ instead.
 artifacts/milestone-8/
+# Milestone 5 review renders follow the same rule: the manifest, video and event
+# log for a run are reproducible from its seed and profile, so they stay local.
+artifacts/milestone-5/
 # Locally prepared M8 source, runtime mesh, texture, and asset-layer data.
 data/
 
