@@ -63,6 +63,7 @@ from robot_cleaner.simulation.genesis.runtime.conversions import (
 from robot_cleaner.simulation.genesis.runtime.lifecycle import (
     GENESIS_CONTROL_TIME_STEP_S,
     GENESIS_SOLVER_SUBSTEPS,
+    genesis_compute_backend,
     release_genesis_runtime,
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import (
@@ -312,7 +313,7 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
         self._record_brush_rest_depth()
         logger.info(
             "simulation.environment_ready",
-            backend="cpu",
+            backend=genesis_compute_backend().value,
             seed=self.seed,
             time_step_s=self.time_step_s,
             robot_description=str(robot_description_path()),

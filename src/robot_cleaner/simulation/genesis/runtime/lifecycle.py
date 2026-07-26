@@ -7,6 +7,7 @@ from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
+from enum import StrEnum
 from functools import wraps
 from importlib import import_module
 from os import environ
@@ -19,6 +20,8 @@ logger = structlog.get_logger(__name__)
 
 GENESIS_CONTROL_TIME_STEP_S = 0.01
 GENESIS_SOLVER_SUBSTEPS = 2
+
+GENESIS_BACKEND_ENVIRONMENT_NAME = "GENESIS_COMPUTE_BACKEND"
 
 GenesisBlueprintPreparation = Callable[[], None]
 
@@ -141,6 +144,32 @@ class _TranslatedMorphs:
             return _TranslatedMorph(constructor(*args, **kwargs), local)
 
         return translated
+
+
+class GenesisComputeBackend(StrEnum):
+    """Device that executes Genesis solver kernels."""
+
+    CPU = "cpu"
+    GPU = "gpu"
+
+
+def genesis_compute_backend() -> GenesisComputeBackend:
+    """Return the requested solver device, defaulting to the portable CPU one.
+
+    The backend is explicit rather than autodetected. Solver kernels are only
+    deterministic within one device, so a run that silently switched to
+    whatever accelerator happened to be present would make recorded evidence
+    incomparable between machines. CPU stays the default so CI and laptops keep
+    the committed behaviour; a GPU host opts in and the choice is logged with
+    the run.
+    """
+    raw_backend = environ.get(GENESIS_BACKEND_ENVIRONMENT_NAME)
+    if raw_backend is None:
+        return GenesisComputeBackend.CPU
+    try:
+        return GenesisComputeBackend(raw_backend.strip().lower())
+    except ValueError as error:
+        raise RuntimeError(f"GENESIS_COMPUTE_BACKEND_INVALID:{raw_backend}") from error
 
 
 def genesis_ci_terrain_grid_size() -> int | None:
@@ -610,9 +639,10 @@ def get_genesis_module(seed: int) -> Any:
     if _genesis_module is None:
         _enforce_budget("GENESIS_CI_INIT_BUDGET", _initialization_count + 1)
         module = import_module("genesis")
+        backend = genesis_compute_backend()
         started = perf_counter_ns()
         module.init(
-            backend=module.cpu,
+            backend=getattr(module, backend.value),
             seed=seed,
             logging_level="warning",
             performance_mode=False,
@@ -620,7 +650,7 @@ def get_genesis_module(seed: int) -> Any:
         _initialization_ns += perf_counter_ns() - started
         _initialization_count += 1
         _genesis_module = module
-        logger.info("simulation.genesis_initialized", backend="cpu", seed=seed)
+        logger.info("simulation.genesis_initialized", backend=backend.value, seed=seed)
     else:
         _genesis_module.set_random_seed(seed)
     call = _ACTIVE_ATLAS_CALL.get()
