@@ -231,12 +231,19 @@ class WindowContactRecoveryMixin:
         *,
         commanded_normal_m: float | None = None,
         measured_normal_m: float | None = None,
+        measured_tangent_m: tuple[float, float] | None = None,
     ) -> None:
         """Log one compression sample with the normals that produced it.
 
         Compression alone cannot distinguish a retreating command from a
         structure yielding under sustained load, and that ambiguity is exactly
         what blocks diagnosing a decaying contact.
+
+        The measured pane-tangent pair is recorded because every other field here
+        is normal-axis. Without it the log says how hard the brush pressed but
+        never where, so an independent reviewer cannot tell whether the swept area
+        matches the plan -- coverage can only be recomputed from the commands that
+        were issued, which is not evidence that the glass was reached.
         """
         self.runtime.event_log.emit(
             EventName.CLEANING_CONTACT_SAMPLE,
@@ -248,6 +255,12 @@ class WindowContactRecoveryMixin:
                 "release_step": self._contact_release_steps,
                 "commanded_normal_m": commanded_normal_m,
                 "measured_normal_m": measured_normal_m,
+                "measured_tangent_y_m": (
+                    measured_tangent_m[0] if measured_tangent_m is not None else None
+                ),
+                "measured_tangent_z_m": (
+                    measured_tangent_m[1] if measured_tangent_m is not None else None
+                ),
             },
         )
 
