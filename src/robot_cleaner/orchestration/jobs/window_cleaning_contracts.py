@@ -14,6 +14,14 @@ CONTACT_REGULATION_MAXIMUM_M = 0.015
 CONTACT_TANGENTIAL_TOLERANCE_M = 0.005
 CONTACT_APPROACH_WAYPOINT_SPACING_M = 0.005
 CONTACT_MOTION_WAYPOINT_SPACING_M = 0.050
+# Mirrors `MountedClearanceParameters.maximum_head_step_m`, duplicated so
+# `orchestration` can bound its own corrections without reaching into the policy
+# layer's parameter object.
+MAXIMUM_MOUNTED_HEAD_STEP_M = 0.25
+# Headroom left under that limit when clamping a Cartesian correction. The gate
+# adds the measured pose's own error bound to the limit, so a correction sized
+# exactly at the limit can still be refused.
+CORRECTION_STEP_MARGIN_M = 0.010
 MAXIMUM_CONTACT_RECOVERY_ATTEMPTS = 2
 # Motion attempts one recovery half may spend. Re-acquisition needs the same
 # headroom as release for the same reason: compression tracks commanded depth at

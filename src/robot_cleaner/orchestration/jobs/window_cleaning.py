@@ -34,11 +34,13 @@ from robot_cleaner.orchestration.jobs.window_cleaning_contracts import (
     CONTACT_REGULATION_MINIMUM_M,
     CONTACT_RELEASE_STEP_M,
     CONTACT_TANGENTIAL_TOLERANCE_M,
+    CORRECTION_STEP_MARGIN_M,
     MAXIMUM_CONTACT_COMPRESSION_M,
     MAXIMUM_CONTACT_RECOVERY_ATTEMPTS,
     MAXIMUM_CONTACT_RELEASE_HOLD_CALLS,
     MAXIMUM_CONTACT_RELEASE_NORMAL_STEPS,
     MAXIMUM_CONTACT_RELEASE_STEPS,
+    MAXIMUM_MOUNTED_HEAD_STEP_M,
     MINIMUM_CONTACT_COMPRESSION_M,
     TARGET_CONTACT_COMPRESSION_M,
     HeadPosition,
@@ -610,6 +612,9 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
                     correction_attempt=correction_attempt,
                 )
                 return False
+            self._pending_correction_pose = self._reachable_correction_pose(
+                self._pending_correction_pose, arrival.measured_head_position_m
+            )
             self._pending_correction_head_m = self.window_provider.head_target_for_pose(
                 self._pending_correction_pose
             )
@@ -833,6 +838,9 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
                 correction_attempt=correction_attempt,
             )
             return False
+        self._pending_correction_pose = self._reachable_correction_pose(
+            self._pending_correction_pose, measured_head_m
+        )
         self._pending_correction_head_m = self.window_provider.head_target_for_pose(
             self._pending_correction_pose
         )
@@ -912,6 +920,39 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
             return True
         self._pause(CleaningFaultCode.SAFETY_GATE_REJECTED, reason)
         return False
+
+    def _reachable_correction_pose(
+        self, pose: MastTargetPose, measured_head_m: HeadPosition
+    ) -> MastTargetPose:
+        """Clamp a Cartesian correction to one step the clearance gate will pass.
+
+        Compensation adds the whole measured error back into the command --
+        `nominal + (desired - measured)` -- so the corrected pose sits roughly one
+        lag beyond nominal while the gate measures the step from the *measured*
+        head. The commanded step is therefore about twice the lag, and any lag over
+        half of `MAXIMUM_MOUNTED_HEAD_STEP_M` is unreachable in a single move by
+        construction. On a stiff mast the lag is millimetres and this never shows;
+        at 5.8 m of compliant boom the lag was 136 mm, the correction asked for a
+        272 mm step against a 250 mm limit, and the upper-storey approach was
+        refused three times and paused at 0/37.
+
+        Clamping the *commanded* correction rather than widening the gate keeps the
+        guard intact: the head still converges, just over more than one attempt,
+        which is what the correction-attempt budget is for.
+        """
+        corrected_head_m = self.window_provider.head_target_for_pose(pose)
+        step_m = dist(measured_head_m, corrected_head_m)
+        limit_m = MAXIMUM_MOUNTED_HEAD_STEP_M - CORRECTION_STEP_MARGIN_M
+        if step_m <= limit_m or step_m <= 0.0:
+            return pose
+        scale = limit_m / step_m
+        clamped_head_m = tuple(
+            measured + (corrected - measured) * scale
+            for measured, corrected in zip(
+                measured_head_m, corrected_head_m, strict=True
+            )
+        )
+        return self.window_provider.pose_for_head_target(clamped_head_m)
 
     def _pose_confirmed(
         self, result: ActuatorCommandResult, requested: MastTargetPose
