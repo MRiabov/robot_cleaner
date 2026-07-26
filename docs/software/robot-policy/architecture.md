@@ -875,8 +875,12 @@ Completion is hierarchical and evidence-backed:
   micrometres of its bound, and unlike contact reaction it is directional and
   sustained for a whole stroke. Base-drift and tilt evidence recorded before this
   force existed understates the real load and is not comparable with evidence
-  recorded after it. See the simulation architecture doc for the sizing and how
-  the force is applied.
+  recorded after it. No review render has been completed since the force landed,
+  so whether the `20 mm` bound still passes under it is **unverified**: modelling
+  the load is not the same as re-validating the bound against it, and no
+  pre-thrust drift figure may be cited as evidence that it holds. See the
+  simulation architecture doc for the sizing, how the force is applied, and why
+  the effect is expected -- but not shown -- to be small.
 - **Ground-floor margins do not generalise to the upper storey, and current
   evidence is the mildest available load case.** The cantilever is the *total*
   mast axis, `1.500 m` of fixed head axis plus the extension joint's `0-5 m`, so
