@@ -830,6 +830,19 @@ Completion is hierarchical and evidence-backed:
   base-drift budget that already fails within micrometres of its bound. Base-drift
   and tilt evidence recorded today therefore understates the real load. See the
   simulation architecture doc for the sizing and what closing the gap requires.
+- **Ground-floor margins do not generalise to the upper storey, and current
+  evidence is the mildest available load case.** Cleanable glass sits at world z
+  `1.166` on the ground floor and `3.316` above it, so mast extension goes from a
+  measured `0.448-1.353 m` to roughly `2.6-3.5 m`: a `2.59x` longer cantilever,
+  hence about `17x` the tip deflection at fixed load and `2.6x` the wind moment.
+  Measured ground-floor mast flex is already `24.9 mm` mean and `35.7 mm` worst
+  against a `45 mm` tracking bound, so the same terms scaled by `L^3` land far
+  outside every bound in this document. The upper storey is a different regime,
+  not a scaled-down version of the one being validated. Compounding this, M5
+  review renders default to `--wind-force-n 0.0` and water applies no thrust, so
+  recorded results carry neither lateral load. Prefer contact and path fixes that
+  hold at long extension and under lateral load -- geometry, sweep direction, load
+  reduction -- over any tolerance tuned to a short-extension constant.
 - A pane receives a final outcome only through the deterministic job policy.
 - A window outcome derives from its required pane outcomes.
 - A job reaches terminal state when every required target has an explicit final
