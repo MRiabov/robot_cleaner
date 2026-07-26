@@ -127,12 +127,19 @@ _TOP_FRAME_CONTACT_COMPRESSION_M = 0.0232
 M5_REVIEW_SWEPT_FRAME_SURFACES: frozenset[CleaningStrokeSurface] = frozenset()
 # Worst-case brush width that actually meets the glass in this scene, as a
 # fraction of the geometric width. The mast yaws to reach across the opening and a
-# yawed brush presents a foreshortened face: measured across the exact M8 window
-# the yaw runs 0.567 rad at the leftmost column down to 0.0 near the mullion, so
-# 350 mm of bristle covers 295 mm of pane at worst. Crediting the full width
-# overstates coverage by 55 mm precisely at the outermost strokes, which is where
-# the corners live. cos(0.567) = 0.843.
-M5_REVIEW_COVERAGE_WIDTH_FRACTION = 0.843
+# yawed brush presents a foreshortened face.
+#
+# The base is not centred on the window: the mast pivot sits 250 mm to one side,
+# nearer the door, so the yaw needed to reach the opening is strongly asymmetric
+# -- +38.5 deg at the left edge against -19.0 deg at the right, with the window
+# centre already at +12.7 deg. At the far edge 350 mm of bristle covers only
+# 274 mm of pane, losing 76 mm; a centred base would lose 19 mm at worst, so the
+# offset costs about four times the foreshortening on one side.
+#
+# cos(0.6711) = 0.783. An earlier value of 0.843 was taken from yaw 0.567 rad,
+# which was the worst *stroke centreline*, not the worst point the footprint is
+# credited over -- it left the left edge about 2% over-credited.
+M5_REVIEW_COVERAGE_WIDTH_FRACTION = 0.783
 # Lowest window-local y the clearance gate authorizes for glass contact. This is
 # a sill limit, not a mast-reach limit: the mast solves poses down to y=0, and
 # the sill top (world z 1.700) is below the glass bottom (1.785), but the sill

@@ -759,8 +759,21 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
                 and current_stroke.coverage_credit
                 and current_stroke.surface is CleaningStrokeSurface.GLASS
             ):
+                swept_point = self._current_waypoint()
                 self._contact_waypoint_residuals.append(
-                    (self._current_waypoint(), dist(measured, desired_head_m))
+                    (swept_point, dist(measured, desired_head_m))
+                )
+                self.runtime.event_log.emit(
+                    EventName.CLEANING_CONTACT_SAMPLE,
+                    self.runtime.clock.now_s,
+                    {
+                        "phase": self.phase,
+                        "brush_compression_m": compression_m,
+                        "recovery_direction": self._contact_recovery_direction,
+                        "release_step": self._contact_release_steps,
+                        "swept_pane_x_m": swept_point.x_m,
+                        "swept_pane_y_m": swept_point.y_m,
+                    },
                 )
             # Lock the panel's facade-normal command only once the brush is
             # genuinely seated. Locking on the first *accepted* sample captures
