@@ -132,6 +132,21 @@ def release_genesis_review_runtime() -> None:
     release_genesis_runtime()
 
 
+# Solver slack allowed when fitting a measured joint into a commanded pose model.
+# Wide enough for the observed 0.18 mm settle past a hard limit, far too narrow
+# to absorb a real out-of-range joint.
+_MEASURED_JOINT_TOLERANCE = 1.0e-3
+
+
+def _clamped_measurement(value: float, lower: float, upper: float) -> float:
+    """Fit a measured joint into its commandable range, or fail loudly."""
+    if value < lower - _MEASURED_JOINT_TOLERANCE:
+        raise ValueError(f"MEASURED_JOINT_BELOW_RANGE:{value}<{lower}")
+    if value > upper + _MEASURED_JOINT_TOLERANCE:
+        raise ValueError(f"MEASURED_JOINT_ABOVE_RANGE:{value}>{upper}")
+    return min(upper, max(lower, value))
+
+
 @dataclass
 class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
     """CPU Genesis environment implementing runtime command contracts."""
@@ -527,12 +542,26 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
         )
 
     def observe_mast_pose(self) -> MastTargetPose:
-        """Read only the measured mast joints for command-arrival confirmation."""
+        """Read only the measured mast joints for command-arrival confirmation.
+
+        `MastTargetPose` bounds a *commanded* pose, so its limits are exact. A
+        measured joint can sit a hair outside them without anything being wrong:
+        retracting to the 0.02 m home position settled the extension at
+        -0.000178 m, a 0.18 mm undershoot of a hard 0.0 lower bound, and reading
+        it raised a validation error that aborted the run after every stroke had
+        already been cleaned. Clamp the measurement into the commandable domain
+        rather than widening the command contract, and only within the solver
+        tolerance -- a genuinely out-of-range joint still surfaces.
+        """
         positions = self.observe_joint_positions()
         return MastTargetPose(
-            yaw_rad=positions[ActuatorId.MAST_YAW],
-            elevation_rad=positions[ActuatorId.MAST_ELEVATION],
-            extension_m=positions[ActuatorId.MAST_EXTENSION],
+            yaw_rad=_clamped_measurement(positions[ActuatorId.MAST_YAW], -3.14, 3.14),
+            elevation_rad=_clamped_measurement(
+                positions[ActuatorId.MAST_ELEVATION], 0.0, 1.57
+            ),
+            extension_m=_clamped_measurement(
+                positions[ActuatorId.MAST_EXTENSION], 0.0, 6.0
+            ),
         )
 
     def observe_base_pose(
