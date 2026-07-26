@@ -31,9 +31,11 @@ from robot_cleaner.orchestration.jobs.window_cleaning_contracts import (
     CONTACT_MOTION_WAYPOINT_SPACING_M,
     CONTACT_REGULATION_MAXIMUM_M,
     CONTACT_REGULATION_MINIMUM_M,
+    CONTACT_RELEASE_STEP_M,
     CONTACT_TANGENTIAL_TOLERANCE_M,
     MAXIMUM_CONTACT_COMPRESSION_M,
     MAXIMUM_CONTACT_RECOVERY_ATTEMPTS,
+    MAXIMUM_CONTACT_RELEASE_NORMAL_STEPS,
     MAXIMUM_CONTACT_RELEASE_STEPS,
     MINIMUM_CONTACT_COMPRESSION_M,
     TARGET_CONTACT_COMPRESSION_M,
@@ -70,6 +72,8 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
     maximum_cartesian_correction_attempts: int = 3
     maximum_contact_recovery_attempts: int = MAXIMUM_CONTACT_RECOVERY_ATTEMPTS
     maximum_contact_release_steps: int = MAXIMUM_CONTACT_RELEASE_STEPS
+    contact_release_step_m: float = CONTACT_RELEASE_STEP_M
+    maximum_contact_release_normal_steps: int = MAXIMUM_CONTACT_RELEASE_NORMAL_STEPS
     contact_compression_provider: Callable[[], float | None] | None = None
     minimum_contact_compression_m: float = MINIMUM_CONTACT_COMPRESSION_M
     target_contact_compression_m: float = TARGET_CONTACT_COMPRESSION_M
@@ -110,6 +114,14 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
     # no contact samples, so without this there is no evidence whether the head
     # moves at all while backing off.
     _last_measured_head_m: HeadPosition | None = field(default=None, init=False)
+    # Guarded normal-release steps already spent on the current over-compression
+    # recovery. Bounded separately from `_contact_release_steps`, which counts
+    # motion attempts rather than command retreats.
+    _contact_release_normal_steps: int = field(default=0, init=False)
+    # Whether a guarded release retreat is still being executed. One retreat can
+    # take several `_execute_safe_mast` calls, and each must re-issue the same
+    # target instead of stepping the command again.
+    _contact_release_in_flight: bool = field(default=False, init=False)
 
     def __post_init__(self) -> None:
         if self.mast_pose_confirmation_tolerance <= 0.0:

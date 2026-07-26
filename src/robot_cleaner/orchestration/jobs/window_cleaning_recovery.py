@@ -45,46 +45,74 @@ class WindowContactRecoveryMixin:
         self._acquire_contact_at(self._current_waypoint())
 
     def _reset_contact_at(self: WindowCleaningWorkflow, point: PanePoint) -> None:
-        if self._pending_correction_pose is None:
-            if self._contact_release_steps >= self.maximum_contact_release_steps:
-                # Name what the reset was chasing. The bare message cannot
-                # distinguish "budget started short" from "target unreachable",
-                # and the reset path emits no contact samples, so a failure here
-                # is otherwise opaque. The tangent offset is included because it
-                # is accumulated during CLEANING and only cleared on entry to
-                # ACQUIRING_CONTACT -- never on entry to RECOVERING_CONTACT --
-                # so a stale cleaning-phase correction can ride into a backoff.
-                offset_y_m, offset_z_m = self._contact_tangent_command_offset_m
-                self._pause(
-                    CleaningFaultCode.MOTION_FEEDBACK_INVALID,
-                    "brush did not reach the bounded full-backoff contact reset "
-                    f"(tangent_offset_y_m={offset_y_m:.4f} "
-                    f"tangent_offset_z_m={offset_z_m:.4f} "
-                    f"release_steps={self._contact_release_steps})",
-                )
-                return
-            self._contact_release_steps += 1
-        # Size the retreat to what the brush is actually carrying. A fixed
-        # fraction of the commanded depth releases 11.6 mm, which cannot clear a
-        # measured 17.9 mm, so the release loop never regains the band.
         measured_compression_m = (
             self.contact_compression_provider()
             if self.contact_compression_provider is not None
             else None
         )
-        desired_head_m = self.window_provider.contact_reset_head_target_for(
-            self._required_target(), point, measured_compression_m
+        # Terminate the release on the compression criterion, not on positional
+        # arrival. The documented behaviour is to back the normal command away
+        # "until compression is at or below the 10 mm target", and compression is
+        # the quantity the release exists to change. Judging it by arrival
+        # instead asks the extension axis to hold a position error it cannot:
+        # the flexible mast trails its command by 8-31 mm under load, so an
+        # absolute retreat demanded ~26 mm when 200 N against an 80 kN/m gain
+        # holds only 2.5 mm, and the loop drained its budget at 0.2 mm/step.
+        if (
+            measured_compression_m is not None
+            and measured_compression_m <= self.target_contact_compression_m
+        ):
+            self._finish_contact_release()
+            return
+        if self._contact_release_normal_steps >= (
+            self.maximum_contact_release_normal_steps
+        ):
+            offset_y_m, offset_z_m = self._contact_tangent_command_offset_m
+            self._pause(
+                CleaningFaultCode.MOTION_FEEDBACK_INVALID,
+                "brush did not release to the target compression within the "
+                "bounded guarded normal-step budget "
+                f"(compression_m={measured_compression_m or 0.0:.4f} "
+                f"normal_steps={self._contact_release_normal_steps} "
+                f"tangent_offset_y_m={offset_y_m:.4f} "
+                f"tangent_offset_z_m={offset_z_m:.4f})",
+            )
+            return
+        # Retreat one guarded step from the *current* normal command rather than
+        # solving an absolute depth. Each step is small enough for the loaded
+        # mast to follow, and repeated steps compose into as much release as the
+        # measured compression actually calls for.
+        nominal_head_m = self.window_provider.contact_head_target_for(
+            self._required_target(), point, self._current_stroke().surface
+        )
+        current_normal_m = (
+            self._contact_normal_head_m
+            if self._contact_normal_head_m is not None
+            else nominal_head_m[0]
+        )
+        # Advance the commanded normal only when no motion is still in flight.
+        # `_execute_safe_mast` may need several calls to land one step, and those
+        # continuation calls must re-issue the *same* target: recomputing a fresh
+        # retreat on each of them would walk the command away from the head. The
+        # budget is likewise spent per committed retreat, not per call -- in
+        # run03 it counted four steps while the target stayed frozen at one, so
+        # the release shed 1.6 mm instead of 20 mm and then faulted.
+        if (
+            self._pending_correction_pose is None
+            and not self._contact_release_in_flight
+        ):
+            self._contact_release_normal_steps += 1
+            self._contact_normal_head_m = current_normal_m - self.contact_release_step_m
+            self._contact_release_in_flight = True
+        desired_head_m = (
+            self._contact_normal_head_m
+            if self._contact_normal_head_m is not None
+            else current_normal_m - self.contact_release_step_m,
+            *nominal_head_m[1:],
         )
         head_target = cleaning_support.apply_tangent_offset(
             desired_head_m, self._contact_tangent_command_offset_m
         )
-        # Record what the retreat is asking for against where the head actually
-        # is. All policy-level causes of a failed reset are eliminated (clean
-        # target, measurement-sized retreat, full budget) and this path emits no
-        # contact samples, so this is the only way to tell a head that moves and
-        # stops short -- an arrival-tolerance problem -- from a head that does
-        # not move at all, which would be mast retraction authority against the
-        # loaded brush.
         measured = self._last_measured_head_m
         self.runtime.event_log.emit(
             EventName.CLEANING_CONTACT_SAMPLE,
@@ -94,6 +122,7 @@ class WindowContactRecoveryMixin:
                 "brush_compression_m": measured_compression_m or 0.0,
                 "recovery_direction": self._contact_recovery_direction,
                 "release_step": self._contact_release_steps,
+                "release_normal_step": self._contact_release_normal_steps,
                 "reset_target_x_m": head_target[0],
                 "reset_measured_x_m": measured[0] if measured is not None else None,
             },
@@ -105,12 +134,21 @@ class WindowContactRecoveryMixin:
             contact_motion=False,
             waypoint_spacing_m=self.contact_approach_waypoint_spacing_m,
         ):
-            # The release half of the recovery is done; hand its remaining
-            # budget to the re-acquisition half rather than carrying the spent
-            # count forward.
-            self._contact_release_steps = 0
-            self._contact_recovery_direction = 1
-            self._contact_normal_head_m = None
+            # This retreat has landed. Release the in-flight latch so the next
+            # call issues a fresh step; the lock keeps the retreated command so
+            # the next step composes from it rather than restoring glass depth.
+            self._contact_release_in_flight = False
+
+    def _finish_contact_release(self: WindowCleaningWorkflow) -> None:
+        """Hand a completed release over to the re-acquisition half."""
+        # Hand the remaining budget to re-acquisition rather than carrying the
+        # spent count forward, and drop the retreated normal lock so the next
+        # acquisition re-establishes depth from the nominal contact target.
+        self._contact_release_steps = 0
+        self._contact_release_normal_steps = 0
+        self._contact_release_in_flight = False
+        self._contact_recovery_direction = 1
+        self._contact_normal_head_m = None
 
     def _acquire_contact_at(self: WindowCleaningWorkflow, point: PanePoint) -> None:
         stroke = self._current_stroke()
@@ -137,14 +175,23 @@ class WindowContactRecoveryMixin:
             # full-backoff reset. A budget is meant to bound one recovery, not
             # to accumulate across successful ones.
             self._contact_release_steps = 0
+            self._contact_release_normal_steps = 0
+            self._contact_release_in_flight = False
             self._transition(WindowCleaningPhase.ENABLING_WATER)
 
     def _disable_water_for_contact_recovery(self: WindowCleaningWorkflow) -> None:
         if not self._execute_water(False):
             return
         self.runtime.transition_workflow(WorkflowState.READY_TO_CLEAN)
-        self._contact_normal_head_m = None
         self._contact_release_steps = 0
+        self._contact_release_normal_steps = 0
+        self._contact_release_in_flight = False
+        # Keep the locked normal for an over-compression release: it is the
+        # command the guarded retreat steps down from. Clearing it would restore
+        # the nominal glass depth and push the brush back in, which is the
+        # opposite of a release. Re-acquisition clears it on success.
+        if self._contact_recovery_direction >= 0:
+            self._contact_normal_head_m = None
         # Drop the tangential command compensation accumulated while cleaning.
         # It is a correction for tracking error against a *cleaning* waypoint
         # and is meaningless against a backoff target, but it was only cleared

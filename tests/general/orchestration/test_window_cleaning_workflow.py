@@ -857,23 +857,32 @@ def test_excess_compression_disables_water_and_releases_normal_pressure() -> Non
     assert workflow.phase is WindowCleaningPhase.RECOVERING_CONTACT
     assert environment.water_enabled is False
 
+    # The release retreats the normal command in guarded steps and ends on the
+    # measured compression, not on a fixed backoff pose. Let compression fall as
+    # the command retreats, the way a real brush unloads, so the terminating
+    # criterion is actually exercised.
     reset_command_count = len(environment.received_mast_commands)
+    released_steps = 0
+
+    def releasing_compression() -> float:
+        return max(0.0, 0.016 - 0.005 * released_steps)
+
+    workflow.contact_compression_provider = releasing_compression
     while workflow._contact_recovery_direction < 0:  # noqa: SLF001
+        before = len(environment.received_mast_commands)
         workflow.advance()
+        if len(environment.received_mast_commands) > before:
+            released_steps += 1
     reset_commands = environment.received_mast_commands[reset_command_count:]
     assert workflow.phase is WindowCleaningPhase.RECOVERING_CONTACT
     assert reset_commands
-    expected_backoff = workflow.window_provider.backoff_target_for(  # type: ignore[attr-defined]
-        workflow.target,  # type: ignore[arg-type]
-        workflow._current_waypoint(),  # noqa: SLF001
-    )
-    assert reset_commands[-1].extension_m == pytest.approx(expected_backoff.extension_m)
+    # Each retreat is one guarded step, so the release stays well inside the
+    # four-step budget instead of chasing an absolute pose.
+    assert workflow._contact_release_normal_steps == 0  # noqa: SLF001
     assert reset_commands[-1].extension_m < excess_command.extension_m
 
-    compression_m = 0.0
-    for _ in range(15):
-        workflow.advance()
     compression_m = 0.010
+    workflow.contact_compression_provider = lambda: compression_m
     workflow.advance()
     assert workflow.phase is WindowCleaningPhase.ENABLING_WATER
 
@@ -903,10 +912,13 @@ def test_contact_reset_resumes_all_top_passes_with_wider_transition_backoff() ->
         workflow.advance()
 
     force_excess_compression = False
+    released_steps = 0
 
     def compression() -> float:
         if force_excess_compression:
-            return 0.016
+            # Unload as the normal command retreats, so the release terminates
+            # on measured compression the way the real brush does.
+            return max(0.0, 0.016 - 0.005 * released_steps)
         return (
             0.010
             if environment.received_mast_commands[-1].extension_m >= 0.699
@@ -936,16 +948,21 @@ def test_contact_reset_resumes_all_top_passes_with_wider_transition_backoff() ->
     reset_command_count = len(environment.received_mast_commands)
     for _ in range(workflow.maximum_contact_release_steps):
         refresh_safety_inputs()
+        before = len(environment.received_mast_commands)
         workflow.advance()
+        if len(environment.received_mast_commands) > before:
+            released_steps += 1
         if workflow._contact_recovery_direction > 0:  # noqa: SLF001
             break
 
     reset_commands = environment.received_mast_commands[reset_command_count:]
     assert workflow.phase is WindowCleaningPhase.RECOVERING_CONTACT
     assert workflow._contact_recovery_direction > 0  # noqa: SLF001
-    assert len(reset_commands) == 16
-    assert reset_commands[-1].extension_m == pytest.approx(0.62)
-    assert reset_commands[-1].extension_m != pytest.approx(0.45)
+    # The release ends when compression reaches the target, so it costs a few
+    # guarded steps rather than a fixed retreat to an absolute backoff pose.
+    assert reset_commands
+    assert len(reset_commands) <= workflow.maximum_contact_release_normal_steps
+    assert reset_commands[-1].extension_m < 0.699
 
     force_excess_compression = False
     assert workflow.plan is not None

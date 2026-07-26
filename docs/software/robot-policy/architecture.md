@@ -799,6 +799,18 @@ Completion is hierarchical and evidence-backed:
   turns off and the normal command backs away in at most four guarded `5 mm`
   steps until compression is at or below the `10 mm` target. Tangent targets,
   clearance checks, and the hard upper bound remain unchanged.
+  Each release step retreats the *currently commanded* normal by one guarded
+  increment and the release terminates on measured compression, never on
+  positional arrival at an absolute backoff depth. This is a physical
+  requirement, not a stylistic one: the flexible mast trails its commanded head
+  by a measured `8-31 mm` under load, so an absolute retreat asks the extension
+  axis to hold a ~`26 mm` position error when its `200 N` limit against an
+  `80 kN/m` position gain can hold only `2.5 mm`. The observed result was a
+  release that moved `0.202 mm` per step -- against a `6.00 mm` per-step
+  velocity ceiling, so the limit is force, not speed -- and drained its budget
+  while compression *rose*. Relative steps keep each demand inside the
+  actuator's authority and compose into as much release as the measurement
+  actually calls for.
   Missing contact continues guarded acquisition only until the nominal contact
   endpoint. Missing feedback, contact loss during cleaning, excessive
   compression, unsafe measured geometry, or exhausted correction budget fails

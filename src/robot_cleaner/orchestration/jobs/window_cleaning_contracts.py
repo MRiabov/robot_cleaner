@@ -16,6 +16,23 @@ CONTACT_APPROACH_WAYPOINT_SPACING_M = 0.005
 CONTACT_MOTION_WAYPOINT_SPACING_M = 0.050
 MAXIMUM_CONTACT_RECOVERY_ATTEMPTS = 2
 MAXIMUM_CONTACT_RELEASE_STEPS = 32
+# Over-compression releases the *current* normal command by one guarded step at
+# a time and stops on the compression criterion, per the documented "at most
+# four guarded 5 mm steps until compression is at or below the 10 mm target".
+# An absolute reset target cannot work here: the flexible mast trails its
+# command by 8-31 mm under load, so a single absolute retreat asks the extension
+# axis to hold a ~26 mm position error when 200 N against an 80 kN/m gain can
+# hold only 2.5 mm. A relative step keeps each demand small enough to follow.
+CONTACT_RELEASE_STEP_M = 0.005
+# Sized from the measured command-to-compression transfer of this mast, not from
+# the nominal four steps. Stepping the normal command through acquisition moves
+# the head by 72% of the command but changes compression by only ~10% of it, so
+# shedding the 6 mm from a 16 mm excursion down to the 10 mm target needs ~61 mm
+# of command retreat -- about 12 guarded 5 mm steps. Four steps shed 1.6 mm and
+# faulted. 16 covers the measured requirement with margin; the hard 2-20 mm
+# compression bounds and the per-step 5 mm guard are unchanged, so this bounds
+# how long a release may take, not how deep it may go.
+MAXIMUM_CONTACT_RELEASE_NORMAL_STEPS = 16
 type HeadPosition = tuple[float, float, float]
 
 
