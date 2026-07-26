@@ -125,6 +125,15 @@ class WindowContactRecoveryMixin:
         self.runtime.transition_workflow(WorkflowState.READY_TO_CLEAN)
         self._contact_normal_head_m = None
         self._contact_release_steps = 0
+        # Drop the tangential command compensation accumulated while cleaning.
+        # It is a correction for tracking error against a *cleaning* waypoint
+        # and is meaningless against a backoff target, but it was only cleared
+        # on entry to ACQUIRING_CONTACT. Measured at the run-12 fault it had
+        # reached 48.8 mm in y -- nearly ten times the 5 mm tangential
+        # tolerance -- so the reset target was displaced far outside what
+        # arrival will accept and the release could never confirm, whatever the
+        # retreat depth.
+        self._contact_tangent_command_offset_m = (0.0, 0.0)
         self._transition(WindowCleaningPhase.RECOVERING_CONTACT)
 
     def _begin_contact_recovery(
