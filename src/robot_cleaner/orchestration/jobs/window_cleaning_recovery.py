@@ -232,6 +232,7 @@ class WindowContactRecoveryMixin:
         commanded_normal_m: float | None = None,
         measured_normal_m: float | None = None,
         measured_tangent_m: tuple[float, float] | None = None,
+        desired_tangent_m: tuple[float, float] | None = None,
     ) -> None:
         """Log one compression sample with the normals that produced it.
 
@@ -260,6 +261,18 @@ class WindowContactRecoveryMixin:
                 ),
                 "measured_tangent_z_m": (
                     measured_tangent_m[1] if measured_tangent_m is not None else None
+                ),
+                # Log the desired pair too. Recording only the measured position
+                # leaves the executor's own 5 mm tangential acceptance check
+                # unverifiable from evidence: an observer can see where the brush
+                # was but not where it was asked to be, so a large lateral
+                # shortfall cannot be told from correct tracking of a short
+                # command.
+                "desired_tangent_y_m": (
+                    desired_tangent_m[0] if desired_tangent_m is not None else None
+                ),
+                "desired_tangent_z_m": (
+                    desired_tangent_m[1] if desired_tangent_m is not None else None
                 ),
             },
         )

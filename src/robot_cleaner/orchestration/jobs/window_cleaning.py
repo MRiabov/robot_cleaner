@@ -302,6 +302,26 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
         self._contact_recovery_attempts = 0
         if self._waypoint_index < len(waypoints):
             return
+        # Record how far the head actually was from this stroke's terminal
+        # waypoint. Confirmation counts commanded-and-accepted waypoints, not
+        # arrival, so a stroke can be confirmed with the head well short of its
+        # endpoint: measured on seed 701 the lowest band ended 163 mm above its
+        # planned bottom while every stroke still reported confirmed. Emitting the
+        # residual makes that visible in evidence instead of only in a
+        # reconstruction of the log.
+        measured_head_m = self._last_measured_head_m
+        if measured_head_m is not None:
+            self.runtime.event_log.emit(
+                EventName.CLEANING_STROKE_CONFIRMED,
+                self.runtime.clock.now_s,
+                {
+                    "stroke_index": stroke.stroke_index,
+                    "band_index": stroke.band_index,
+                    "terminal_residual_m": dist(measured_head_m, desired_head_m),
+                    "terminal_desired_normal_m": desired_head_m[0],
+                    "terminal_measured_normal_m": measured_head_m[0],
+                },
+            )
         self.confirmed_stroke_count += 1
         self._waypoint_index = 0
         plan = self._required_plan()
@@ -310,7 +330,18 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
             self._transition(WindowCleaningPhase.DISABLING_WATER)
             return
         next_stroke = self._current_stroke()
-        if next_stroke.contact_region_id != stroke.contact_region_id:
+        # Transition dry on a band change as well as a panel change. Descending to
+        # the next band shortens the mast -- band 1 sits at extension 0.593 m and
+        # band 2's bottom needs 0.448 m -- and retracting 145 mm while the brush is
+        # loaded demands 11.6 kN against a 200 N force limit, so the head simply
+        # stops. Measured: the brush never descended below pane_y 0.518 against a
+        # planned 0.346, leaving a 163 mm band unswept while every stroke still
+        # reported confirmed. Backing off first makes the retraction unloaded,
+        # which is what the existing panel transition already relies on.
+        if (
+            next_stroke.contact_region_id != stroke.contact_region_id
+            or next_stroke.band_index != stroke.band_index
+        ):
             self._transitioning_panel = True
             self._transition(WindowCleaningPhase.DISABLING_WATER)
 
@@ -594,6 +625,7 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
                 arrival.measured_head_position_m[1],
                 arrival.measured_head_position_m[2],
             ),
+            desired_tangent_m=(desired_head_m[1], desired_head_m[2]),
         )
         required_compression_m = cleaning_support.required_contact_compression(
             self.minimum_contact_compression_m,

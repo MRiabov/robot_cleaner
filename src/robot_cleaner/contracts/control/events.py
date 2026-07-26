@@ -27,6 +27,11 @@ class EventName(StrEnum):
     ABORT = "runtime.abort"
     CLEANING_PHASE = "cleaning.phase_transition"
     CLEANING_CONTACT_SAMPLE = "cleaning.contact_sample"
+    # Emitted when a stroke is confirmed, carrying how far the head actually was
+    # from that stroke's terminal waypoint. Confirmation counts commanded-and-
+    # accepted waypoints rather than arrival, so without this a stroke that ended
+    # well short of its endpoint is indistinguishable from one that completed.
+    CLEANING_STROKE_CONFIRMED = "cleaning.stroke_confirmed"
     CLEANING_FAULT = "cleaning.fault"
     CLEANING_RESULT = "cleaning.result"
     JOB_STARTED = "job.started"
