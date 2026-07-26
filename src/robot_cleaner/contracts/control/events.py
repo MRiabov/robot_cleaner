@@ -32,6 +32,12 @@ class EventName(StrEnum):
     # accepted waypoints rather than arrival, so without this a stroke that ended
     # well short of its endpoint is indistinguishable from one that completed.
     CLEANING_STROKE_CONFIRMED = "cleaning.stroke_confirmed"
+    # Commanded versus measured mast joints for one approach step. Without this a
+    # head that stops short is only visible as a Cartesian tracking error, which
+    # cannot distinguish "the axis was told the wrong thing" from "the axis was
+    # told the right thing and did not get there" -- six candidate mechanisms were
+    # each ruled out by offline arithmetic before this existed.
+    CLEANING_MAST_SAMPLE = "cleaning.mast_sample"
     CLEANING_FAULT = "cleaning.fault"
     CLEANING_RESULT = "cleaning.result"
     JOB_STARTED = "job.started"

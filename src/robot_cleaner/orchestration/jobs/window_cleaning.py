@@ -468,12 +468,40 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
             raise RuntimeError("window-cleaning commanded mast pose is unavailable")
         start_head_m = self.window_provider.head_target_for_pose(start_pose)
         start_desired_head_m = self._last_desired_head_m or start_head_m
-        remaining_distance_m = dist(start_head_m, head_target_m)
         selected_spacing_m = waypoint_spacing_m or (
             self.contact_motion_waypoint_spacing_m
             if contact_motion
             else self.mounted_motion_waypoint_spacing_m
         )
+        # Interpolate from the head the clearance gate will actually measure, not
+        # from the pose we last commanded. The mast is compliant -- the head
+        # follows about 72% of command -- so at long extension it sits behind and
+        # to one side of the commanded pose. Subdividing the commanded-to-target
+        # line then emits steps that are nominally within `maximum_head_step_m`
+        # yet longer than that when measured from where the head really is: at
+        # 5.8 m of boom a 200 mm subdivision arrived as a 272 mm step against the
+        # 250 mm limit and the upper-storey approach was rejected on its very
+        # first move, before any cleaning contact.
+        #
+        # Counting more steps along the commanded line does not fix it. The lag is
+        # partly lateral, and no subdivision of a line the head is not standing on
+        # closes a 212 mm offset -- that attempt still produced a 323 mm first
+        # step. The interpolation itself has to start where the head is.
+        #
+        # The ground floor is unaffected because at 2.3 m the head tracks closely
+        # enough that both anchors agree to within a few millimetres.
+        #
+        # Free-space approach only. Contact motion keeps the commanded pose as its
+        # origin: its corrections are expressed relative to the commanded normal
+        # and tangent, and re-anchoring them to the measured head inverts the
+        # tangent compensation -- it flipped a correction's yaw from +0.0245 to
+        # -0.0393 rad, steering away from the intended edge.
+        step_origin_head_m = (
+            start_head_m
+            if contact_motion or self._last_measured_head_m is None
+            else self._last_measured_head_m
+        )
+        remaining_distance_m = dist(step_origin_head_m, head_target_m)
         step_count = max(
             1,
             ceil(max(0.0, remaining_distance_m - 1.0e-12) / selected_spacing_m),
@@ -481,7 +509,7 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
         fraction = 1.0 / step_count
         intermediate_head_m = tuple(
             start + (target - start) * fraction
-            for start, target in zip(start_head_m, head_target_m, strict=True)
+            for start, target in zip(step_origin_head_m, head_target_m, strict=True)
         )
         intermediate_pose = (
             pose
