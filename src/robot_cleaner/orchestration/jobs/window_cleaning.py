@@ -138,6 +138,9 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
     _contact_waypoint_residuals: list[tuple[PanePoint, float]] = field(
         default_factory=list, init=False
     )
+    # How many contact observations had accumulated when the previous stroke was
+    # confirmed, so each stroke reports only its own swept waypoints.
+    _stroke_contact_mark: int = field(default=0, init=False)
 
     def __post_init__(self) -> None:
         if self.mast_pose_confirmation_tolerance <= 0.0:
@@ -330,11 +333,14 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
         # across a stroke once seated.
         measured_head_m = self._last_measured_head_m
         if measured_head_m is not None:
-            swept_here = sum(
-                1
-                for waypoint, _residual_m in self._contact_waypoint_residuals
-                if waypoint in waypoints
+            # Count only what this stroke contributed. Matching the accumulated
+            # list against the current waypoints also matches identical points
+            # from earlier strokes -- the bands revisit the same pane-x lines --
+            # which reported 19 observed waypoints for a 5-waypoint stroke.
+            swept_here = (
+                len(self._contact_waypoint_residuals) - self._stroke_contact_mark
             )
+            self._stroke_contact_mark = len(self._contact_waypoint_residuals)
             self.runtime.event_log.emit(
                 EventName.CLEANING_STROKE_CONFIRMED,
                 self.runtime.clock.now_s,

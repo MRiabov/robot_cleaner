@@ -115,7 +115,17 @@ class TopFirstWindowPlanner:
                 _band_phase(band_index),
                 upper_y_m=band_upper_y_m,
                 lower_y_m=band_lower_y_m,
-                starts_at_top=True,
+                # Sweep each column upward, not downward. Descending a stroke
+                # requires the mast to retract: measured 0.87-0.91 mm of
+                # retraction per mm of descent, so a band-2 down-stroke asks for
+                # 430 mm of retraction while the brush is loaded. The extension
+                # axis cannot do that -- 200 N against an 80 kN/m gain holds
+                # 2.5 mm of error -- and the head stalls exactly where it runs
+                # out: at extension 0.593 m, head z 2.3264 against a measured
+                # 2.3243, leaving 163 mm of the band unswept while every stroke
+                # still reported confirmed. Extending under load is instead
+                # *assisted* by the brush reaction.
+                starts_at_top=False,
                 left_to_right=band_index % 2 == 1,
                 band_index=band_index,
                 strokes=strokes,
