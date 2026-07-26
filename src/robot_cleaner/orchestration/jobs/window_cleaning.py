@@ -126,6 +126,18 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
     _contact_release_in_flight: bool = field(default=False, init=False)
     # Calls the current retreat has spent waiting to be reported complete.
     _contact_release_hold_calls: int = field(default=0, init=False)
+    # Waypoints at which the brush was *measured* in accepted cleaning contact,
+    # with the head's residual distance from that waypoint's target. Coverage
+    # computed from commanded stroke geometry alone is a deterministic function of
+    # the plan: it reports the same number whether the brush reached the glass or
+    # stopped a hand's breadth short, which is how a 163 mm unswept band passed as
+    # a complete run. Pairing the waypoint with its residual keeps the pane-local
+    # frame the planner already uses -- inverting the mast kinematics to recover
+    # pane coordinates from a world head position is the error that produced a
+    # spurious 93 mm offset in my own analysis.
+    _contact_waypoint_residuals: list[tuple[PanePoint, float]] = field(
+        default_factory=list, init=False
+    )
 
     def __post_init__(self) -> None:
         if self.mast_pose_confirmation_tolerance <= 0.0:
@@ -222,9 +234,13 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
         return WindowCleaningResult(
             window_id=plan.window_id,
             planned_coverage_ratio=plan.planned_coverage_ratio,
-            measured_executed_coverage_ratio=self.planner.measured_coverage_ratio(
+            measured_executed_coverage_ratio=self.planner.swept_coverage_ratio(
                 self._required_target().geometry,
-                plan.strokes[: self.confirmed_stroke_count],
+                tuple(
+                    waypoint
+                    for waypoint, residual_m in self._contact_waypoint_residuals
+                    if residual_m <= self.contact_tangential_tolerance_m
+                ),
                 reachable_lower_y_m=self.reachable_lower_y_m,
             ),
             confirmed_stroke_count=self.confirmed_stroke_count,
@@ -712,6 +728,14 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
                 )
                 return False
             self._clear_pending_correction()
+            # This waypoint is genuinely swept: compression is in band, tangential
+            # error is inside tolerance and measured clearance authorised it.
+            # Record it with the head's residual so executed coverage can be
+            # measured from observation rather than recomputed from the plan.
+            if self.phase is WindowCleaningPhase.CLEANING:
+                self._contact_waypoint_residuals.append(
+                    (self._current_waypoint(), dist(measured, desired_head_m))
+                )
             # Lock the panel's facade-normal command only once the brush is
             # genuinely seated. Locking on the first *accepted* sample captures
             # whatever depth the mast happened to be at while still flexing, and

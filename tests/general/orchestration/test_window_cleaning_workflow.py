@@ -499,11 +499,14 @@ def test_window_executes_all_window_wide_top_first_strokes() -> None:
 
     assert workflow.phase is WindowCleaningPhase.COMPLETED
     result = workflow.result()
-    # Not 1.0: coverage credits only the footprint that survives tracking
-    # error, and the brush must stay inside the opening, so the outer ~5 mm of
-    # every glass edge cannot be swept by this tool at all. A perfect score
-    # here was an artefact of crediting an idealised brush outline.
-    assert result.measured_executed_coverage_ratio == pytest.approx(0.969, abs=0.01)
+    # Zero, and that is the point. Executed coverage is now measured from the
+    # waypoints where contact was *observed*, and this fake clearance gate
+    # reports no measured head position, so nothing is ever confirmed swept. A
+    # plan-derived metric scored this same run 0.969 -- it could not tell a
+    # complete sweep from a simulated one that never touched glass. The planned
+    # ratio still reflects the intended path.
+    assert result.measured_executed_coverage_ratio == 0.0
+    assert result.planned_coverage_ratio == pytest.approx(1.0)
     assert result.confirmed_stroke_count == len(workflow.plan.strokes)  # type: ignore[union-attr]
     assert result.confirmed_top_stroke_count > 0
     assert result.panel_transition_count > 0

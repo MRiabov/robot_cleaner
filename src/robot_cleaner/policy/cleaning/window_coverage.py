@@ -718,6 +718,53 @@ class TopFirstWindowPlanner:
         )
         return min(1.0, covered_area_m2 / window.cleanable_area_m2)
 
+    def swept_coverage_ratio(
+        self,
+        window: WindowGeometry,
+        contact_points: tuple[PanePoint, ...],
+        *,
+        reachable_lower_y_m: float = 0.0,
+        samples_across: int = 160,
+        samples_up: int = 160,
+    ) -> float:
+        """Measure reachable glass swept by *observed* in-contact brush positions.
+
+        Unlike `measured_coverage_ratio`, which rasterises commanded stroke
+        geometry and so is a deterministic function of the plan, this takes the
+        waypoints at which contact was actually measured and accepted. An
+        execution that stops short scores lower even though its plan was complete:
+        that distinction is what a 163 mm unswept band needed and did not have.
+
+        Each accepted point contributes one brush footprint rather than a swept
+        segment, so the result is a **lower bound** -- motion between samples also
+        sweeps, and a coarse capture stride understates coverage. It is honest in
+        the safe direction.
+        """
+        covered = 0
+        total = 0
+        usable_half_width_m = self.brush_width_m / 2.0 - self.coverage_margin_m
+        usable_half_height_m = self.brush_height_m / 2.0 - self.coverage_margin_m
+        for panel in window.panels:
+            lower_y_m = max(panel.lower_y_m, reachable_lower_y_m)
+            if lower_y_m >= panel.upper_y_m:
+                continue
+            for across in range(samples_across):
+                x_m = panel.lower_x_m + panel.width_m * (across + 0.5) / samples_across
+                for up in range(samples_up):
+                    y_m = lower_y_m + (panel.upper_y_m - lower_y_m) * (
+                        (up + 0.5) / samples_up
+                    )
+                    total += 1
+                    if any(
+                        abs(x_m - point.x_m) <= usable_half_width_m + 1.0e-9
+                        and abs(y_m - point.y_m) <= usable_half_height_m + 1.0e-9
+                        for point in contact_points
+                    ):
+                        covered += 1
+        if total == 0:
+            return 0.0
+        return covered / total
+
     def measured_coverage_ratio(
         self,
         window: WindowGeometry,
