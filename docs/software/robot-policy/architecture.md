@@ -823,13 +823,17 @@ Completion is hierarchical and evidence-backed:
   endpoint. Missing feedback, contact loss during cleaning, excessive
   compression, unsafe measured geometry, or exhausted correction budget fails
   closed with water off.
-  Water is currently a boolean supply state that exerts no reaction force, so the
-  stability envelope the policy reasons against omits the nozzle thrust the real
-  machine carries whenever water flows -- a sustained `0.09` to `0.8 N` pushing
-  the robot off the glass, small beside contact reaction but acting on the same
-  base-drift budget that already fails within micrometres of its bound. Base-drift
-  and tilt evidence recorded today therefore understates the real load. See the
-  simulation architecture doc for the sizing and what closing the gap requires.
+  Water now carries its nozzle reaction into the stability envelope the policy
+  reasons against. The water command carries flow rate and nozzle area, and the
+  simulator applies `F = rho * Q^2 / A` -- a sustained `0.09` to `0.8 N`, `0.35 N`
+  at the commanded defaults -- at the cleaning head along the spray axis whenever
+  water flows, pushing the robot off the glass. It is small beside contact
+  reaction but acts on the same base-drift budget that has failed within
+  micrometres of its bound, and unlike contact reaction it is directional and
+  sustained for a whole stroke. Base-drift and tilt evidence recorded before this
+  force existed understates the real load and is not comparable with evidence
+  recorded after it. See the simulation architecture doc for the sizing and how
+  the force is applied.
 - **Ground-floor margins do not generalise to the upper storey, and current
   evidence is the mildest available load case.** Cleanable glass sits at world z
   `1.166` on the ground floor and `3.316` above it, so mast extension goes from a
