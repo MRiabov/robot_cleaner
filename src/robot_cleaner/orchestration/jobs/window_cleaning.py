@@ -429,23 +429,13 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
         correction_attempt = self._pending_correction_attempt
         if not self._safe_to_clean(commanded_pose, panel_id):
             return False
-        # Contact recovery is itself a bounded correction sweep from measured
-        # feedback, so it is authorized as one from its very first command. The
-        # plain `authorize` path judges tracking against where the head was last
-        # authorized to be, using the tight `maximum_tracking_error_m` bound;
-        # entering recovery the head is already tens of millimetres behind that
-        # position because the flexible mast lags under contact load (measured
-        # 21.9-35.6 mm across a healthy stroke against a 30 mm bound). The first
-        # recovery command therefore tripped the gate before any correction
-        # could be attempted, even though the command was legitimate.
-        recovering = self.phase is WindowCleaningPhase.RECOVERING_CONTACT
         clearance = (
             self.clearance_gate.authorize(
                 clearance_target_m,
                 at_s=self.runtime.clock.now_s,
                 contact_region_id=panel_id,
             )
-            if correction_attempt == 0 and not recovering
+            if correction_attempt == 0
             else self.clearance_gate.authorize_correction(
                 clearance_target_m,
                 desired_head_m,
