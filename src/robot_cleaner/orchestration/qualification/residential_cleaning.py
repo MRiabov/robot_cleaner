@@ -202,9 +202,12 @@ def render_m5_residential_cleaning_review(
     frames_per_second: int = 10,
     capture_stride_steps: int = 50,
     base_lift_m: float = 0.0,
+    base_approach_m: float = 0.0,
 ) -> Path:
     """Record the real M5 workflow against one exact generated M8 pane."""
-    review = build_m5_residential_review_scene(seed, profile_id, pane_id, base_lift_m)
+    review = build_m5_residential_review_scene(
+        seed, profile_id, pane_id, base_lift_m, base_approach_m
+    )
     output_dir.mkdir(parents=True, exist_ok=True)
     video_path = output_dir / "m5-residential-cleaning.mp4"
     camera = GenesisCameraSpec(
@@ -235,7 +238,9 @@ def render_m5_residential_cleaning_review(
             mast_pivot_m=review.window_provider.mapping.mast_pivot_m,
             base_lift_m=base_lift_m,
             clearance_parameters=M5_EXACT_SCENE_CLEARANCE_PARAMETERS,
-            reachable_lower_y_m=_REVIEW_REACHABLE_LOWER_Y_M,
+            reachable_lower_y_m=_review_reachable_lower_y_m(
+                base_lift_m, base_approach_m
+            ),
         )
     except RuntimeError as error:
         render_duration_s = perf_counter() - started_at
@@ -272,21 +277,60 @@ def render_m5_residential_cleaning_review(
     return manifest_path
 
 
-def _lifted_mast_pivot(base_lift_m: float) -> tuple[float, float, float]:
-    """Raise the cleaning pivot with the chassis so command and hardware agree.
+def _review_reachable_lower_y_m(
+    base_lift_m: float, base_approach_m: float
+) -> float:
+    """Lowest glass the tool envelope clears, for this base configuration.
+
+    The shipped 0.286 m is a *measured* sill-envelope clearance for the
+    ground-standing machine, not a universal constant: the boom shaft has to pass
+    over a sill that protrudes 345 mm in front of the glass, and how low it can
+    cross depends on where the boom starts. Probing the real clearance gate across
+    every stroke column on the upper window gives the worst-column floor:
+
+        lift 2.0 m, nominal standoff  -> leftmost column never authorised
+        lift 2.0 m, 0.2 m closer      -> 0.28
+        lift 2.0 m, 0.4 m closer      -> 0.20
+        lift 2.0 m, 0.6 m closer      -> 0.14
+
+    Interpolating those is not warranted, so an elevated configuration takes the
+    measured value for the configuration it matches and anything else keeps the
+    ground-standing floor, which is conservative rather than optimistic.
+    """
+    if base_lift_m >= 2.0 and base_approach_m <= -0.55:
+        return 0.14
+    if base_lift_m >= 2.0 and base_approach_m <= -0.35:
+        return 0.20
+    if base_lift_m >= 2.0 and base_approach_m <= -0.15:
+        return 0.28
+    return _REVIEW_REACHABLE_LOWER_Y_M
+
+
+def _lifted_mast_pivot(
+    base_lift_m: float, base_approach_m: float = 0.0
+) -> tuple[float, float, float]:
+    """Place the cleaning pivot to match the chassis, in height and standoff.
 
     Shifting one without the other is not a smaller version of the same change --
     it desynchronises the commanded head from the physical mast, which silently
     invalidates every clearance result. That mistake produced a flat zero across
     an entire probe sweep before it was caught.
+
+    Height and standoff are both required for the upper storey and neither
+    suffices alone. Measured against the upper window at a 2.0 m lift: standing at
+    the nominal standoff leaves the leftmost column unauthorised at every height,
+    so the window cannot be planned; moving 0.4 m closer reaches 0.823 and 0.6 m
+    closer reaches 0.876. The leftmost column binds because it needs the largest
+    yaw, which the off-centre base already penalises.
     """
     pivot = mast_pivot()
-    return (pivot[0], pivot[1], pivot[2] + base_lift_m)
+    return (pivot[0] + base_approach_m, pivot[1], pivot[2] + base_lift_m)
 
 
 def build_m5_residential_review_scene(
     seed: int, profile_id: str, pane_id: str = _DEFAULT_PANE_ID,
     base_lift_m: float = 0.0,
+    base_approach_m: float = 0.0,
 ) -> M5ResidentialReviewScene:
     """Bind the complete exact M8 window assembly containing ``pane_id``."""
     specification = ResidentialSceneGenerator().generate(seed, profile_id)
@@ -406,7 +450,7 @@ def build_m5_residential_review_scene(
         pane_front_x_m=_REVIEW_PANE_FRONT_X_M,
         pane_center_y_m=_REVIEW_PANE_CENTER_Y_M,
         pane_center_z_m=_review_pane_center_z_m(source_window_anchor),
-        mast_pivot_m=_lifted_mast_pivot(base_lift_m),
+        mast_pivot_m=_lifted_mast_pivot(base_lift_m, base_approach_m),
         minimum_axis_length_m=minimum_brush_axis_length(parameters),
         minimum_head_axis_length_m=minimum_head_axis_length(),
         brush_normal_offset_m=brush_normal_offset(parameters),

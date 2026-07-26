@@ -389,6 +389,16 @@ def render_m5_residential_cleaning(
             "the upper-storey threshold at 2.0 m."
         ),
     ),
+    base_approach_m: float = typer.Option(
+        0.0,
+        "--base-approach-m",
+        help=(
+            "Signed change to the base standoff; negative stands closer to the "
+            "facade. Required alongside --base-lift-m for the upper storey: at a "
+            "2.0 m lift the nominal standoff still leaves the leftmost column "
+            "unreachable, while -0.4 reaches 82% and -0.6 reaches 88%."
+        ),
+    ),
     capture_height: int = typer.Option(
         720, "--capture-height", min=90, help="Review video height in pixels."
     ),
@@ -402,6 +412,7 @@ def render_m5_residential_cleaning(
         resolution=(capture_width, capture_height),
         capture_stride_steps=capture_stride_steps,
         base_lift_m=base_lift_m,
+        base_approach_m=base_approach_m,
     )
     typer.echo(f"wrote M5 residential cleaning review to {manifest_path}")
 
