@@ -35,6 +35,7 @@ from robot_cleaner.orchestration.jobs.window_cleaning_contracts import (
     CONTACT_TANGENTIAL_TOLERANCE_M,
     MAXIMUM_CONTACT_COMPRESSION_M,
     MAXIMUM_CONTACT_RECOVERY_ATTEMPTS,
+    MAXIMUM_CONTACT_RELEASE_HOLD_CALLS,
     MAXIMUM_CONTACT_RELEASE_NORMAL_STEPS,
     MAXIMUM_CONTACT_RELEASE_STEPS,
     MINIMUM_CONTACT_COMPRESSION_M,
@@ -74,6 +75,7 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
     maximum_contact_release_steps: int = MAXIMUM_CONTACT_RELEASE_STEPS
     contact_release_step_m: float = CONTACT_RELEASE_STEP_M
     maximum_contact_release_normal_steps: int = MAXIMUM_CONTACT_RELEASE_NORMAL_STEPS
+    maximum_contact_release_hold_calls: int = MAXIMUM_CONTACT_RELEASE_HOLD_CALLS
     contact_compression_provider: Callable[[], float | None] | None = None
     minimum_contact_compression_m: float = MINIMUM_CONTACT_COMPRESSION_M
     target_contact_compression_m: float = TARGET_CONTACT_COMPRESSION_M
@@ -122,6 +124,8 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
     # take several `_execute_safe_mast` calls, and each must re-issue the same
     # target instead of stepping the command again.
     _contact_release_in_flight: bool = field(default=False, init=False)
+    # Calls the current retreat has spent waiting to be reported complete.
+    _contact_release_hold_calls: int = field(default=0, init=False)
 
     def __post_init__(self) -> None:
         if self.mast_pose_confirmation_tolerance <= 0.0:

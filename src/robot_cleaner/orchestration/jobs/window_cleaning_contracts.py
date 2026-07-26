@@ -33,6 +33,11 @@ CONTACT_RELEASE_STEP_M = 0.005
 # compression bounds and the per-step 5 mm guard are unchanged, so this bounds
 # how long a release may take, not how deep it may go.
 MAXIMUM_CONTACT_RELEASE_NORMAL_STEPS = 16
+# Calls one guarded retreat may spend waiting to be reported complete before the
+# command advances anyway. Without this bound a step whose motion never reports
+# completion stalls the release without spending its budget: run04 spun 263 calls
+# on step 1. Progress or a fault, never a spin.
+MAXIMUM_CONTACT_RELEASE_HOLD_CALLS = 4
 type HeadPosition = tuple[float, float, float]
 
 

@@ -90,20 +90,30 @@ class WindowContactRecoveryMixin:
             if self._contact_normal_head_m is not None
             else nominal_head_m[0]
         )
-        # Advance the commanded normal only when no motion is still in flight.
-        # `_execute_safe_mast` may need several calls to land one step, and those
+        # Hold one retreat target across the calls it takes to land, then advance.
+        # `_execute_safe_mast` can need several calls for one step, and those
         # continuation calls must re-issue the *same* target: recomputing a fresh
-        # retreat on each of them would walk the command away from the head. The
-        # budget is likewise spent per committed retreat, not per call -- in
-        # run03 it counted four steps while the target stayed frozen at one, so
-        # the release shed 1.6 mm instead of 20 mm and then faulted.
-        if (
-            self._pending_correction_pose is None
-            and not self._contact_release_in_flight
-        ):
-            self._contact_release_normal_steps += 1
-            self._contact_normal_head_m = current_normal_m - self.contact_release_step_m
-            self._contact_release_in_flight = True
+        # retreat on each would walk the command away from the head, which is how
+        # run03 counted four steps against a target frozen at one and shed 1.6 mm
+        # instead of 20 mm. The hold is bounded because a step that never reports
+        # completion must not stall the release: run04 spun 263 calls on step 1
+        # when the latch waited for a completion that never came. After
+        # `maximum_contact_release_hold_calls` the command advances regardless, so
+        # the release always makes progress or spends its budget and faults.
+        if self._pending_correction_pose is None:
+            if (
+                not self._contact_release_in_flight
+                or self._contact_release_hold_calls
+                >= self.maximum_contact_release_hold_calls
+            ):
+                self._contact_release_normal_steps += 1
+                self._contact_normal_head_m = (
+                    current_normal_m - self.contact_release_step_m
+                )
+                self._contact_release_in_flight = True
+                self._contact_release_hold_calls = 0
+            else:
+                self._contact_release_hold_calls += 1
         desired_head_m = (
             self._contact_normal_head_m
             if self._contact_normal_head_m is not None
@@ -134,10 +144,11 @@ class WindowContactRecoveryMixin:
             contact_motion=False,
             waypoint_spacing_m=self.contact_approach_waypoint_spacing_m,
         ):
-            # This retreat has landed. Release the in-flight latch so the next
-            # call issues a fresh step; the lock keeps the retreated command so
-            # the next step composes from it rather than restoring glass depth.
+            # This retreat has landed. Release the hold so the next call issues a
+            # fresh step; the lock keeps the retreated command so the next step
+            # composes from it rather than restoring glass depth.
             self._contact_release_in_flight = False
+            self._contact_release_hold_calls = 0
 
     def _finish_contact_release(self: WindowCleaningWorkflow) -> None:
         """Hand a completed release over to the re-acquisition half."""
@@ -147,6 +158,7 @@ class WindowContactRecoveryMixin:
         self._contact_release_steps = 0
         self._contact_release_normal_steps = 0
         self._contact_release_in_flight = False
+        self._contact_release_hold_calls = 0
         self._contact_recovery_direction = 1
         self._contact_normal_head_m = None
 
@@ -177,6 +189,7 @@ class WindowContactRecoveryMixin:
             self._contact_release_steps = 0
             self._contact_release_normal_steps = 0
             self._contact_release_in_flight = False
+            self._contact_release_hold_calls = 0
             self._transition(WindowCleaningPhase.ENABLING_WATER)
 
     def _disable_water_for_contact_recovery(self: WindowCleaningWorkflow) -> None:
@@ -186,6 +199,7 @@ class WindowContactRecoveryMixin:
         self._contact_release_steps = 0
         self._contact_release_normal_steps = 0
         self._contact_release_in_flight = False
+        self._contact_release_hold_calls = 0
         # Keep the locked normal for an over-compression release: it is the
         # command the guarded retreat steps down from. Clearing it would restore
         # the nominal glass depth and push the brush back in, which is the
