@@ -15,7 +15,15 @@ CONTACT_TANGENTIAL_TOLERANCE_M = 0.005
 CONTACT_APPROACH_WAYPOINT_SPACING_M = 0.005
 CONTACT_MOTION_WAYPOINT_SPACING_M = 0.050
 MAXIMUM_CONTACT_RECOVERY_ATTEMPTS = 2
-MAXIMUM_CONTACT_RELEASE_STEPS = 32
+# Motion attempts one recovery half may spend. Re-acquisition needs the same
+# headroom as release for the same reason: compression tracks commanded depth at
+# only ~10%, so climbing back to the 9 mm acquisition threshold takes tens of
+# guarded 5 mm approaches. Measured re-acquisitions on seed 701 took 19 and 23
+# attempts and succeeded; a third was still climbing (5.42 -> 7.51 mm) when 32
+# expired, so 32 sits just under what this mast needs. 64 keeps the loop bounded
+# with real margin while the compression bounds and 5 mm approach guard are
+# untouched -- it bounds how long a recovery may take, not how deep it may go.
+MAXIMUM_CONTACT_RELEASE_STEPS = 64
 # Over-compression releases the *current* normal command by one guarded step at
 # a time and stops on the compression criterion, per the documented "at most
 # four guarded 5 mm steps until compression is at or below the 10 mm target".
