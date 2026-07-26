@@ -379,24 +379,14 @@ def render_m5_residential_cleaning(
     capture_width: int = typer.Option(
         1200, "--capture-width", min=160, help="Review video width in pixels."
     ),
-    base_lift_m: float = typer.Option(
-        0.0,
-        "--base-lift-m",
-        min=0.0,
-        help=(
-            "Height added under the chassis for an elevated-base configuration. "
-            "Zero is the ground-standing machine. Probing the clearance gate puts "
-            "the upper-storey threshold at 2.0 m."
-        ),
-    ),
     base_approach_m: float = typer.Option(
         0.0,
         "--base-approach-m",
         help=(
-            "Signed change to the base standoff; negative stands closer to the "
-            "facade. Required alongside --base-lift-m for the upper storey: at a "
-            "2.0 m lift the nominal standoff still leaves the leftmost column "
-            "unreachable, while -0.4 reaches 82% and -0.6 reaches 88%."
+            "Signed change to the base standoff; negative parks closer to the "
+            "facade. The machine drives, so this is a real degree of freedom, and "
+            "it is the only one available for the upper storey: how low the boom "
+            "can cross the protruding sill depends on where the boom starts."
         ),
     ),
     capture_height: int = typer.Option(
@@ -411,7 +401,6 @@ def render_m5_residential_cleaning(
         pane_id=pane_id,
         resolution=(capture_width, capture_height),
         capture_stride_steps=capture_stride_steps,
-        base_lift_m=base_lift_m,
         base_approach_m=base_approach_m,
     )
     typer.echo(f"wrote M5 residential cleaning review to {manifest_path}")
