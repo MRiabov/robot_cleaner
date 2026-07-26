@@ -28,6 +28,7 @@ from robot_cleaner.contracts.jobs.cleaning import (
 )
 from robot_cleaner.orchestration.jobs.pane_cleaning import WaterState
 from robot_cleaner.orchestration.jobs.window_cleaning_contracts import (
+    COMPLIANT_HEAD_FOLLOW_FRACTION,
     CONTACT_APPROACH_WAYPOINT_SPACING_M,
     CONTACT_MOTION_WAYPOINT_SPACING_M,
     CONTACT_REGULATION_MAXIMUM_M,
@@ -39,7 +40,10 @@ from robot_cleaner.orchestration.jobs.window_cleaning_contracts import (
     MAXIMUM_CONTACT_RELEASE_HOLD_CALLS,
     MAXIMUM_CONTACT_RELEASE_NORMAL_STEPS,
     MAXIMUM_CONTACT_RELEASE_STEPS,
+    MAXIMUM_MAST_EXTENSION_M,
+    MAXIMUM_MOUNTED_HEAD_STEP_M,
     MINIMUM_CONTACT_COMPRESSION_M,
+    MINIMUM_MOUNTED_STEP_SPACING_M,
     TARGET_CONTACT_COMPRESSION_M,
     HeadPosition,
     WindowCleaningPhase,
@@ -483,25 +487,22 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
         # 250 mm limit and the upper-storey approach was rejected on its very
         # first move, before any cleaning contact.
         #
-        # Counting more steps along the commanded line does not fix it. The lag is
-        # partly lateral, and no subdivision of a line the head is not standing on
-        # closes a 212 mm offset -- that attempt still produced a 323 mm first
-        # step. The interpolation itself has to start where the head is.
+        # The interpolation still runs from the commanded pose. Re-anchoring it to
+        # `_last_measured_head_m` is wrong: that value is captured at whichever
+        # waypoint most recently confirmed, which is generally neither current nor
+        # on this motion's path (see the note in `_confirm_stroke`). Using it as a
+        # trajectory origin walked the upper-storey approach 1132 mm backward and
+        # down, away from the window.
         #
-        # The ground floor is unaffected because at 2.3 m the head tracks closely
-        # enough that both anchors agree to within a few millimetres.
-        #
-        # Free-space approach only. Contact motion keeps the commanded pose as its
-        # origin: its corrections are expressed relative to the commanded normal
-        # and tangent, and re-anchoring them to the measured head inverts the
-        # tangent compensation -- it flipped a correction's yaw from +0.0245 to
-        # -0.0393 rad, steering away from the intended edge.
-        step_origin_head_m = (
-            start_head_m
-            if contact_motion or self._last_measured_head_m is None
-            else self._last_measured_head_m
-        )
-        remaining_distance_m = dist(step_origin_head_m, head_target_m)
+        # Instead keep the geometry and shorten the steps: the gate allows
+        # `maximum_head_step_m` measured from the real head, so a commanded step
+        # must leave room for the lag. Subdividing to a fraction of the spacing
+        # bounds the realised step without moving where the head is aimed.
+        remaining_distance_m = dist(start_head_m, head_target_m)
+        if not contact_motion:
+            selected_spacing_m = min(
+                selected_spacing_m, self._compliant_step_spacing_m(start_pose)
+            )
         step_count = max(
             1,
             ceil(max(0.0, remaining_distance_m - 1.0e-12) / selected_spacing_m),
@@ -509,7 +510,7 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
         fraction = 1.0 / step_count
         intermediate_head_m = tuple(
             start + (target - start) * fraction
-            for start, target in zip(step_origin_head_m, head_target_m, strict=True)
+            for start, target in zip(start_head_m, head_target_m, strict=True)
         )
         intermediate_pose = (
             pose
@@ -940,6 +941,33 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
             return True
         self._pause(CleaningFaultCode.SAFETY_GATE_REJECTED, reason)
         return False
+
+    def _compliant_step_spacing_m(self, pose: MastTargetPose) -> float:
+        """Largest commanded step that still lands inside the gate's step limit.
+
+        The gate measures each step from the *measured* head while the step is
+        commanded from the commanded pose, and a compliant mast only closes about
+        `COMPLIANT_HEAD_FOLLOW_FRACTION` of each commanded step within one move.
+        The residue is lag the gate charges against the next step, so a step of
+        `s` can be realised as roughly `s / COMPLIANT_HEAD_FOLLOW_FRACTION`. At
+        5.8 m of extension a 200 mm subdivision arrived as 272 mm -- almost
+        exactly 200/0.72 -- and the upper-storey approach was rejected on its
+        first move.
+
+        Scale the allowance by extension so the ground floor is untouched: the
+        deficit only matters once the boom is long enough for the lag to eat the
+        margin between the nominal spacing and the gate's limit.
+        """
+        extension_fraction = min(
+            1.0, max(0.0, pose.extension_m) / MAXIMUM_MAST_EXTENSION_M
+        )
+        follow_fraction = 1.0 - (1.0 - COMPLIANT_HEAD_FOLLOW_FRACTION) * (
+            extension_fraction
+        )
+        return max(
+            MINIMUM_MOUNTED_STEP_SPACING_M,
+            MAXIMUM_MOUNTED_HEAD_STEP_M * follow_fraction,
+        )
 
     def _pose_confirmed(
         self, result: ActuatorCommandResult, requested: MastTargetPose
