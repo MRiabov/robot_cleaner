@@ -858,6 +858,18 @@ Completion is hierarchical and evidence-backed:
   result. A refusal that lands within a couple of millimetres of the clearance is
   a signal to check the geometry model before accepting it as physics.
 
+  Lateral load makes this strictly worse, measured rather than assumed. Wind is
+  not carried in `SafetyInputs`, but the clearance gate consumes a measured mast
+  centerline, so the load can be applied where it acts: bending the boom in a
+  cantilever shape and re-probing gives `0.1770` coverage at zero deflection, two
+  columns entirely unreachable at `50 mm` of tip deflection, three at `100 mm`,
+  and no authorised column at all by `300 mm`. The deflection projected for this
+  cantilever upstairs is around `193 mm`. So the still-air figure is the
+  optimistic bound, not a figure that survives wind, and the window stops being
+  plannable well before the projected load. Note how small the deflection is that
+  starts removing columns -- `50 mm` -- which is why this needs measuring rather
+  than estimating.
+
   Repositioning does not relax any bound. Every setup is subject to the same
   clearance gate, the same `80%` whole-window coverage bar measured across the
   union of setups, and the same stability contract; a window is complete when the
