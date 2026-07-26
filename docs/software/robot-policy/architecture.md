@@ -823,6 +823,13 @@ Completion is hierarchical and evidence-backed:
   endpoint. Missing feedback, contact loss during cleaning, excessive
   compression, unsafe measured geometry, or exhausted correction budget fails
   closed with water off.
+  Water is currently a boolean supply state that exerts no reaction force, so the
+  stability envelope the policy reasons against omits the nozzle thrust the real
+  machine carries whenever water flows -- a sustained `0.09` to `0.8 N` pushing
+  the robot off the glass, small beside contact reaction but acting on the same
+  base-drift budget that already fails within micrometres of its bound. Base-drift
+  and tilt evidence recorded today therefore understates the real load. See the
+  simulation architecture doc for the sizing and what closing the gap requires.
 - A pane receives a final outcome only through the deterministic job policy.
 - A window outcome derives from its required pane outcomes.
 - A job reaches terminal state when every required target has an explicit final

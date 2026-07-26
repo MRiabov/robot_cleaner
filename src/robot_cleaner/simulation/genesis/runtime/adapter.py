@@ -737,7 +737,22 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
         )
 
     def execute_water(self, command: WaterSetCommand) -> ActuatorCommandResult:
-        """Represent the simulator water contract without detailed fluid physics."""
+        """Represent the simulator water contract without detailed fluid physics.
+
+        Water is a boolean here and applies no force. Real flow leaves the nozzle
+        and pushes back with `F = rho * Q * v`: 0.09 N at 1 L/min through a 2 mm
+        orifice, 0.8 N at 6 L/min through 4 mm. That is negligible against the
+        200 N extension limit but not obviously so against the 20 mm base-drift
+        bound, which a run has already tripped by 7 micrometres -- and unlike the
+        brush reaction it is sustained and directional, pushing the robot off the
+        glass for as long as water is on.
+
+        Modelling it needs no CFD: a constant external force along the spray axis
+        at the nozzle is the whole of it. It is not implemented because
+        `WaterSetCommand` carries only `enabled` and no flow rate exists anywhere
+        in the contracts, so the magnitude cannot be derived from the command
+        today. See the water-reaction note in the simulation architecture doc.
+        """
         elastic_mast = self._mechanism_observation().elastic_mast
         if command.enabled and not elastic_mast.state_valid:
             self._reconcile_elastic_mast(elastic_mast)
