@@ -1303,6 +1303,16 @@ passes all `188` interpolated steps while intentionally omitting the sill-
 blocked bottom `0.286 m`, preserving exactly `80%` planned glass coverage.
 This cheap result is a precondition for rendering, not Genesis dynamics,
 contact, stability, wind, or cleaning-quality evidence.
+That `0.286 m` is the floor for *this* standoff, not a property of the machine.
+The boom must cross a sill protruding `345 mm` in front of the glass, so how low
+it can cross depends on where the boom starts, and the scene therefore carries
+`base_approach_m`: a signed shift of both the spawned chassis and the cleaning
+mapping's mast pivot, which must move together or the commanded head and the
+physical mast silently disagree. Where one standoff cannot authorize every row,
+the window is cleaned from more than one parking position, with the mast stowed
+across every base move; coverage is judged over the union of setups. A raised
+chassis is deliberately *not* offered: no lift is specified for this robot, and
+simulating one measures a machine that does not exist.
 
 The first 2026-07-19 remote run remains failed evidence. It paused during top
 backoff after a `0.063587 m` Cartesian correction because the renderer had

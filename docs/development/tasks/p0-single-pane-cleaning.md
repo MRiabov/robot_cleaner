@@ -134,6 +134,16 @@ backed-off transition before entering the next pane span.
 - Glass panels alone form the coverage denominator. Only an unreachable bottom
   strip may be omitted, and only while confirmed execution covers at least
   `80%` of total glass area.
+- A window may be cleaned from more than one parking position. Where a single
+  standoff cannot authorize every row -- the boom must cross a protruding sill,
+  and how low it crosses depends on where the boom starts -- the machine
+  retracts, stows, drives, redeploys, and resumes. The mast never moves while
+  the base does. Coverage is judged over the union of setups against the same
+  `80%` bar; the bar is not lowered because one setup fell short.
+- Repositioning is expected but not free, and a single setup is preferred. Each
+  reposition costs a retract/stow/drive/deploy/settle cycle and restarts base
+  drift accounting, so take a second setup when geometry requires it, not to
+  recover from tuning.
 - Every mast movement and water-enable transition consumes M4's current `StabilityAssessment`; M5 does not derive stability from its own inputs.
 - M4's missing, stale, future-dated, uncertain, denied, or out-of-envelope result fails closed: water is disabled and the workflow pauses before another cleaning command.
 - Water may be enabled only while runtime workflow state is `CLEANING`, physical mode is `MAST_OPERATION`, the safety decision is current, and water state is available.

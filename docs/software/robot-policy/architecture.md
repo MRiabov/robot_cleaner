@@ -784,16 +784,34 @@ Completion is hierarchical and evidence-backed:
   The uncertainty inflation is `3.5 mm` and the rigid tool box is `60 mm` front by
   `120 mm` lateral half-extent, so neither conservatism nor tool size explains a
   `345 mm` sill shelf. The boom simply has to cross that shelf to reach glass above
-  it. Standoff is monotonic and offers no escape: standing closer stands the boom
-  more upright and recovers coverage (`0.646` reachable with the pivot at the glass
-  plane, which is physically impossible), standing farther lays it flatter onto the
-  shelf and then into the storey below, where the blocker becomes the ground-floor
-  lintel. At the closest physically achievable standoff -- about `0.8 m`, being the
-  `345 mm` sill protrusion plus `450 mm` of chassis half-depth -- roughly `23%` of
-  the upper window is reachable. A ground-standing robot with this boom therefore
-  cannot clean above a protruding sill at all; that needs a boom able to approach
-  from above or offset around the sill, an elevated base, or the upper storey
-  declared out of scope.
+  it, and how low it can cross depends on where the boom starts: standing closer
+  stands it more upright, standing farther lays it flatter onto the shelf and then
+  into the storey below, where the blocker becomes the ground-floor lintel.
+  The conclusion to draw from that is *not* that the coverage bar should fall. A
+  bar of `70%` would be the right answer only for a machine pinned to one spot,
+  and this machine is not pinned: it drives. What a single standoff cannot cover,
+  two can.
+
+  **A robot may reposition during one window.** Cleaning a window is not required
+  to happen from a single parking position. The machine retracts the mast, stows
+  the stabilizers, drives to a new standoff, redeploys, and resumes on the rows
+  the first position could not authorize. This is ordinary -- a person cleaning
+  the same window moves the ladder -- and it is the supported answer to a window
+  whose reach floor varies with standoff.
+
+  It is nonetheless the more expensive option and should be avoided where a single
+  setup suffices. Each reposition costs a full retract/stow/drive/deploy/settle
+  cycle, and re-establishes the base pose that `maximum_base_drift_m` guards, so
+  drift accounting restarts rather than carrying across. Prefer one setup; take a
+  second when the geometry, not the tuning, requires it.
+
+  Repositioning does not relax any bound. Every setup is subject to the same
+  clearance gate, the same `80%` whole-window coverage bar measured across the
+  union of setups, and the same stability contract; a window is complete when the
+  confirmed coverage over all setups clears the bar, not when each setup
+  individually does. A raised or elevated base remains a different machine and is
+  not in scope: no lift is specified for this robot, and results obtained by
+  inventing one describe a machine that does not exist.
   `measured_executed_coverage_ratio` rasterises the swept footprints of the
   strokes that were actually confirmed, so an execution that stops early scores
   below its plan. It is still geometry derived from commanded stroke endpoints,
