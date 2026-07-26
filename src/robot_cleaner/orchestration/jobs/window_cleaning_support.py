@@ -11,6 +11,10 @@ from robot_cleaner.contracts.jobs.cleaning import (
 )
 from robot_cleaner.orchestration.jobs.window_cleaning_contracts import (
     CONTACT_TARGET_TOLERANCE_M,
+    MAXIMUM_CONTACT_RECOVERY_ATTEMPTS,
+    MAXIMUM_CONTACT_RELEASE_HOLD_CALLS,
+    MAXIMUM_CONTACT_RELEASE_NORMAL_STEPS,
+    MAXIMUM_CONTACT_RELEASE_STEPS,
 )
 from robot_cleaner.policy.cleaning.mounted_clearance import (
     MountedClearanceAssessment,
@@ -94,12 +98,28 @@ def episode_step_budget(
     stroke_waypoint_spacing_m: float,
     contact_motion_waypoint_spacing_m: float,
     fixed_workflow_overhead: int = 128,
+    recovery_allowance: int = MAXIMUM_CONTACT_RECOVERY_ATTEMPTS
+    * (
+        MAXIMUM_CONTACT_RELEASE_NORMAL_STEPS * (MAXIMUM_CONTACT_RELEASE_HOLD_CALLS + 1)
+        + MAXIMUM_CONTACT_RELEASE_STEPS
+    ),
 ) -> int:
-    """Bound nominal contact commands plus non-coverage workflow overhead."""
+    """Bound nominal contact commands, workflow overhead, and allowed recovery.
+
+    The budget has to cover the recoveries the policy is explicitly permitted to
+    run, not just the nominal path. One recovery costs up to
+    `MAXIMUM_CONTACT_RECOVERY_ATTEMPTS` cycles of a bounded release plus a
+    bounded re-acquisition, which is far more than the fixed overhead alone: with
+    a 128-step overhead a 33-stroke plan budgeted 538 steps and stopped at 28/33
+    with `fault=NONE` after seven legitimate recoveries simply exhausted it.
+    Attributing recovery cost to the recovery bounds keeps the episode finite
+    while letting a run that recovers correctly still finish.
+    """
     if (
         stroke_waypoint_spacing_m <= 0.0
         or contact_motion_waypoint_spacing_m <= 0.0
         or fixed_workflow_overhead < 0
+        or recovery_allowance < 0
     ):
         raise ValueError("invalid window-cleaning episode budget parameters")
     previous = plan.strokes[0].start
@@ -114,7 +134,7 @@ def episode_step_budget(
                 ),
             )
             previous = point
-    return contact_command_count + fixed_workflow_overhead
+    return contact_command_count + fixed_workflow_overhead + recovery_allowance
 
 
 def unsafe_stability_reason(

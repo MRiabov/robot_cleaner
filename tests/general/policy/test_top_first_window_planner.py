@@ -12,6 +12,12 @@ from robot_cleaner.contracts.jobs.cleaning import (
     WindowGeometry,
     WindowPanelGeometry,
 )
+from robot_cleaner.orchestration.jobs.window_cleaning_contracts import (
+    MAXIMUM_CONTACT_RECOVERY_ATTEMPTS,
+    MAXIMUM_CONTACT_RELEASE_HOLD_CALLS,
+    MAXIMUM_CONTACT_RELEASE_NORMAL_STEPS,
+    MAXIMUM_CONTACT_RELEASE_STEPS,
+)
 from robot_cleaner.orchestration.jobs.window_cleaning_support import (
     episode_step_budget,
 )
@@ -367,13 +373,26 @@ def test_bottom_only_omission_requires_at_least_80_percent_coverage() -> None:
 def test_episode_horizon_is_derived_from_the_corner_anchored_path() -> None:
     plan = planner().plan(window(), reachable_lower_y_m=0.286)
 
-    assert (
-        episode_step_budget(
-            plan,
-            stroke_waypoint_spacing_m=0.25,
-            contact_motion_waypoint_spacing_m=0.05,
-        )
-        == 537
+    budget = episode_step_budget(
+        plan,
+        stroke_waypoint_spacing_m=0.25,
+        contact_motion_waypoint_spacing_m=0.05,
+    )
+    # The horizon is the nominal path plus the fixed overhead plus the recovery
+    # the policy is allowed to perform. Assert that decomposition rather than a
+    # magic total, so a deliberate change to a recovery bound does not read as a
+    # planner regression.
+    nominal = episode_step_budget(
+        plan,
+        stroke_waypoint_spacing_m=0.25,
+        contact_motion_waypoint_spacing_m=0.05,
+        fixed_workflow_overhead=0,
+        recovery_allowance=0,
+    )
+    assert nominal == 409
+    assert budget == nominal + 128 + MAXIMUM_CONTACT_RECOVERY_ATTEMPTS * (
+        MAXIMUM_CONTACT_RELEASE_NORMAL_STEPS * (MAXIMUM_CONTACT_RELEASE_HOLD_CALLS + 1)
+        + MAXIMUM_CONTACT_RELEASE_STEPS
     )
 
 
