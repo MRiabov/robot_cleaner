@@ -2,7 +2,7 @@
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from math import ceil
+from math import ceil, isfinite
 from typing import Protocol, cast
 
 from robot_cleaner.contracts.control.stability import WindProfile, sample_wind
@@ -60,6 +60,16 @@ class MobilityHoldViolation(ValueError):
         )
 
 
+CLEANING_HEAD_LINK_NAME = "cleaning_head"
+
+SPRAY_AXIS_IN_HEAD = (1.0, 0.0, 0.0)
+"""Nozzle spray direction in `cleaning_head` local coordinates.
+
+The brush tufts and spray face project along the head's local `+X` toward the
+glass, so the reaction thrust acts along `-X`, pushing the robot off the pane.
+"""
+
+
 class _Joint(Protocol):
     name: str
     dofs_idx_local: tuple[int, ...] | list[int]
@@ -79,12 +89,24 @@ class _Geom(Protocol):
 
 class _Link(Protocol):
     name: str
+    idx: int
     geoms: tuple[_Geom, ...] | list[_Geom]
+
+
+class _RigidSolver(Protocol):
+    def apply_links_external_force(
+        self,
+        force: list[list[float]],
+        links_idx: list[int],
+        *,
+        local: bool,
+    ) -> None: ...
 
 
 class _Robot(Protocol):
     joints: tuple[_Joint, ...] | list[_Joint]
     links: tuple[_Link, ...] | list[_Link]
+    solver: _RigidSolver
 
     def get_dofs_position(self) -> _TensorLike: ...
 
@@ -181,6 +203,8 @@ class GenesisRuntimeMechanisms:
         self._applied_axis_targets: tuple[float, ...] | None = None
         self._mast_velocities = {axis.name: 0.0 for axis in self._mast_axes}
         self._wind_profile: WindProfile | None = None
+        self._water_thrust_n = 0.0
+        self._cleaning_head_index = self._links[CLEANING_HEAD_LINK_NAME].idx
         self._configure_controllers(ground)
         self._elastic_mast = GenesisRuntimeElasticMast(robot)
 
@@ -306,6 +330,28 @@ class GenesisRuntimeMechanisms:
         )
         self._mast_velocities = requested
 
+    @property
+    def water_thrust_n(self) -> float:
+        """Return the nozzle reaction magnitude currently applied each step."""
+        return self._water_thrust_n
+
+    def set_water_thrust(self, thrust_n: float) -> None:
+        """Install the sustained nozzle reaction applied while water flows."""
+        if not isfinite(thrust_n) or thrust_n < 0.0:
+            raise ValueError("water reaction thrust must be finite and non-negative")
+        self._water_thrust_n = thrust_n
+
+    def _apply_water_thrust(self) -> None:
+        """Re-apply the nozzle reaction, which Genesis clears every step."""
+        if self._water_thrust_n == 0.0:
+            return
+        force = [-axis * self._water_thrust_n for axis in SPRAY_AXIS_IN_HEAD]
+        self._robot.solver.apply_links_external_force(
+            [force],
+            [self._cleaning_head_index],
+            local=True,
+        )
+
     def prepare_step(self, *, simulation_time_s: float) -> None:
         """Ramp wheel targets by the accepted R2 acceleration bound before stepping."""
         delta = (
@@ -323,6 +369,7 @@ class GenesisRuntimeMechanisms:
         self._command_wheels(self._current_wheel_targets)
         self._advance_mast_velocity_targets()
         self._command_all_axes()
+        self._apply_water_thrust()
         wind_force = (
             (0.0, 0.0)
             if self._wind_profile is None

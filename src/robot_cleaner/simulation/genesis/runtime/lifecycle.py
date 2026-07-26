@@ -175,9 +175,16 @@ def genesis_compute_backend() -> GenesisComputeBackend:
 def genesis_performance_mode() -> bool:
     """Return whether Genesis should optimise stepping over build time.
 
-    Off by default so CI keeps its fast builds. A long render sets
-    `GENESIS_PERFORMANCE_MODE=1`, where a one-off compilation cost buys faster
-    stepping across minutes of simulation.
+    Off by default, and measurement says leave it off. An identical seed-701
+    render took 516 s with it on against 403 s with it off. Splitting that by
+    phase disposes of the obvious explanation: build plus startup was 9.9 s on
+    against 8.3 s off, while the stepped render itself went 394.7 s to 506.1 s.
+    The penalty is in stepping, not compilation, so this is not a build-cost
+    trade that a longer run would amortise -- Genesis already caches kernels in
+    a shared 127 MB store and the scene is identical every run.
+
+    Kept as an explicit switch rather than deleted, because the flag's effect is
+    evidently workload-dependent and a different solver mix may invert it.
     """
     raw_mode = environ.get("GENESIS_PERFORMANCE_MODE")
     if raw_mode is None:
@@ -658,11 +665,8 @@ def get_genesis_module(seed: int) -> Any:
             backend=getattr(module, backend.value),
             seed=seed,
             logging_level="warning",
-            # Trade kernel-compilation time for stepping speed. Review renders
-            # step for minutes against a one-off build, so the build cost is paid
-            # once and returned many times over; ordinary CI, which builds a scene
-            # atlas and steps it briefly, is the opposite trade and keeps the
-            # default.
+            # Measured, not assumed: performance mode made an identical seed-701
+            # render 28% slower, and the cost is in stepping rather than build.
             performance_mode=genesis_performance_mode(),
         )
         _initialization_ns += perf_counter_ns() - started

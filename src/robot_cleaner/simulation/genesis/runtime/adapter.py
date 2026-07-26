@@ -419,7 +419,7 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
         self._scene.reset()
         self.clock.reset()
         self._sequence_id = 0
-        self._water_enabled = False
+        self._set_water_flow(enabled=False)
         self._observation_cache = None
         self._mechanism_observation_cache = None
         self._faults.clear()
@@ -739,25 +739,17 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
     def execute_water(self, command: WaterSetCommand) -> ActuatorCommandResult:
         """Represent the simulator water contract without detailed fluid physics.
 
-        Water is a boolean here and applies no force. Real flow leaves the nozzle
-        and pushes back with `F = rho * Q * v`: 0.09 N at 1 L/min through a 2 mm
-        orifice, 0.8 N at 6 L/min through 4 mm. That is negligible against the
-        200 N extension limit but not obviously so against the 20 mm base-drift
-        bound, which a run has already tripped by 7 micrometres -- and unlike the
-        brush reaction it is sustained and directional, pushing the robot off the
-        glass for as long as water is on.
-
-        Modelling it needs no CFD: a constant external force along the spray axis
-        at the nozzle is the whole of it. It is not implemented because
-        `WaterSetCommand` carries only `enabled` and no flow rate exists anywhere
-        in the contracts, so the magnitude cannot be derived from the command
-        today. See the water-reaction note in the simulation architecture doc.
+        Supply state stays a boolean, but the nozzle reaction is real: the
+        command carries flow rate and nozzle area, and `F = rho * Q^2 / A` is
+        applied as a constant external force at the cleaning head along the
+        spray axis for as long as water flows. No CFD is involved. Rejected and
+        halted commands leave the thrust cleared.
         """
         elastic_mast = self._mechanism_observation().elastic_mast
         if command.enabled and not elastic_mast.state_valid:
             self._reconcile_elastic_mast(elastic_mast)
             self._mechanisms.halt()
-            self._water_enabled = False
+            self._set_water_flow(enabled=False)
             return ActuatorCommandResult(
                 command_sequence_id=command.sequence_id,
                 completed_at_s=self.clock.now_s,
@@ -769,7 +761,9 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
                     else ElasticMastFaultCode.INVALID_MECHANICS.value
                 ),
             )
-        self._water_enabled = command.enabled
+        self._set_water_flow(
+            enabled=command.enabled, thrust_n=command.reaction_thrust_n
+        )
         self._sequence_id += 1
         self._observation_cache = None
         return ActuatorCommandResult(
@@ -778,10 +772,15 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
             command_type="water_set",
         )
 
+    def _set_water_flow(self, *, enabled: bool, thrust_n: float = 0.0) -> None:
+        """Keep supply state and the applied nozzle reaction in lockstep."""
+        self._water_enabled = enabled
+        self._mechanisms.set_water_thrust(thrust_n if enabled else 0.0)
+
     def halt_motion(self) -> None:
         """Zero wheel targets and hold measured mast positions without stepping."""
         self._mechanisms.halt()
-        self._water_enabled = False
+        self._set_water_flow(enabled=False)
         self._sequence_id += 1
         self._observation_cache = None
 
@@ -856,7 +855,7 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
             )
             self._elastic_faults_seen.add(fault)
         self._mechanisms.halt()
-        self._water_enabled = False
+        self._set_water_flow(enabled=False)
 
     def _record_brush_rest_depth(self) -> None:
         if self._brush is None:

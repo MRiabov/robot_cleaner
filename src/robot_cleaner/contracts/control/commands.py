@@ -5,6 +5,9 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
 
+WATER_DENSITY_KG_M3 = 1000.0
+"""Density of water used to size the nozzle reaction thrust."""
+
 
 class CommandAuthority(StrEnum):
     """Actor proposing a bounded command."""
@@ -48,6 +51,30 @@ class MastVelocityCommand(SemanticCommand):
 
 
 class WaterSetCommand(SemanticCommand):
-    """Explicit water-flow request, valid only during mast operation."""
+    """Explicit water-flow request, valid only during mast operation.
+
+    Flow rate and nozzle area are carried because they size the nozzle reaction
+    thrust `F = rho * Q^2 / A`, which the simulator applies while water flows.
+    `enabled` alone cannot yield a magnitude. Both terms are ignored when
+    `enabled` is false.
+    """
 
     enabled: bool
+    flow_rate_l_min: Annotated[float, Field(ge=0.0, le=6.0)] = 3.0
+    nozzle_area_mm2: Annotated[float, Field(gt=0.0, le=50.0)] = 7.07
+
+    @property
+    def reaction_thrust_n(self) -> float:
+        """Return the nozzle reaction magnitude in newtons, zero when disabled.
+
+        `rho * Q^2 / A` with water density `1000 kg/m^3`, litres per minute
+        converted to `m^3/s` and square millimetres to `m^2`.
+        """
+        if not self.enabled:
+            return 0.0
+        volumetric_flow_m3_s = self.flow_rate_l_min / 60_000.0
+        return (
+            WATER_DENSITY_KG_M3
+            * volumetric_flow_m3_s**2
+            / (self.nozzle_area_mm2 * 1e-6)
+        )
