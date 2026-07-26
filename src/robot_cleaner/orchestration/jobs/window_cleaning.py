@@ -20,6 +20,7 @@ from robot_cleaner.contracts.control.state import PhysicalMode, WorkflowState
 from robot_cleaner.contracts.jobs.cleaning import (
     CleaningStroke,
     CleaningStrokePhase,
+    CleaningStrokeSurface,
     MastTargetPose,
     PanePoint,
     WindowCleaningPathPlan,
@@ -744,7 +745,20 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
             # error is inside tolerance and measured clearance authorised it.
             # Record it with the head's residual so executed coverage can be
             # measured from observation rather than recomputed from the plan.
-            if self.phase is WindowCleaningPhase.CLEANING:
+            #
+            # Only strokes that carry coverage credit on glass count. Recording
+            # every accepted contact -- frame passes, and the lateral advances
+            # that deliberately carry no credit -- put 118 points into a metric
+            # whose denominator is glass, and the join-gap rule then stitched
+            # segments between unrelated strokes. That reported 0.180 for a run
+            # whose every waypoint was observed in contact and whose ideal score
+            # is 0.864.
+            current_stroke = self._current_stroke()
+            if (
+                self.phase is WindowCleaningPhase.CLEANING
+                and current_stroke.coverage_credit
+                and current_stroke.surface is CleaningStrokeSurface.GLASS
+            ):
                 self._contact_waypoint_residuals.append(
                     (self._current_waypoint(), dist(measured, desired_head_m))
                 )
