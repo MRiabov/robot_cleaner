@@ -841,6 +841,23 @@ Completion is hierarchical and evidence-backed:
   answered by lowering the coverage bar, and not by an elevated base, which is not
   specified hardware for this robot.
 
+  The blocker is one member, established by ablation rather than inferred.
+  Removing the target window's own sill moves the reach floor from `0.89` to
+  `0.10` -- from roughly `18%` reachable to the whole window, with the next
+  blocker becoming `frame.bottom`, the ordinary ground-floor limit. Removing the
+  reveals changes nothing, and removing the inter-storey masonry pier changes
+  nothing even though it protrudes *further* than the sill (`x 0.965` against
+  `0.975`), because it does not sit on the path the boom takes to the glass. So
+  the design question is specifically "can the boom cross a `500 mm` sill shelf to
+  reach glass `85 mm` above it", not a general question about reach or tool size.
+
+  One caution for anyone re-deriving this: the refusal margin is small enough that
+  modelling detail decides it. The boom clears the sill by `37.9 mm`, and the
+  binding mast segment's inflation is `27.5 mm` once the declared taper is applied
+  -- but `39.5 mm` if the root radius is used for the whole boom, which flips the
+  result. A refusal that lands within a couple of millimetres of the clearance is
+  a signal to check the geometry model before accepting it as physics.
+
   Repositioning does not relax any bound. Every setup is subject to the same
   clearance gate, the same `80%` whole-window coverage bar measured across the
   union of setups, and the same stability contract; a window is complete when the
