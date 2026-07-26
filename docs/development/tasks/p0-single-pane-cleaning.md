@@ -144,6 +144,10 @@ backed-off transition before entering the next pane span.
   reposition costs a retract/stow/drive/deploy/settle cycle and restarts base
   drift accounting, so take a second setup when geometry requires it, not to
   recover from tuning.
+- At most two setups per window, three at the outside. Mast compaction dominates
+  the cost and a job spans many windows, so the count multiplies across the site.
+  A window needing a fourth position is reported as a tool or geometry limit
+  rather than covered by a longer sequence.
 - Every mast movement and water-enable transition consumes M4's current `StabilityAssessment`; M5 does not derive stability from its own inputs.
 - M4's missing, stale, future-dated, uncertain, denied, or out-of-envelope result fails closed: water is disabled and the workflow pauses before another cleaning command.
 - Water may be enabled only while runtime workflow state is `CLEANING`, physical mode is `MAST_OPERATION`, the safety decision is current, and water state is available.

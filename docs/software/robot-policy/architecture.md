@@ -805,6 +805,15 @@ Completion is hierarchical and evidence-backed:
   drift accounting restarts rather than carrying across. Prefer one setup; take a
   second when the geometry, not the tuning, requires it.
 
+  **Budget: two setups per window, three at the outside.** Compacting and
+  decompacting the mast dominates the cost, and a job is many windows rather than
+  one, so per-window setup count multiplies across the site. A window that still
+  cannot be covered in three setups is not a planning problem to solve with more
+  setups -- it is evidence of a tool or geometry limit, and should be reported as
+  such rather than absorbed by a longer sequence. Treat the count as a planning
+  budget: a plan that needs a fourth position has found something the machine
+  cannot economically clean.
+
   Repositioning does not relax any bound. Every setup is subject to the same
   clearance gate, the same `80%` whole-window coverage bar measured across the
   union of setups, and the same stability contract; a window is complete when the
