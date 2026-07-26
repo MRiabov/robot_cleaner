@@ -25,6 +25,12 @@ _COVERAGE_TRACKING_MARGIN_M = 0.005
 # there is both the least overlapped and the most tracking-sensitive part of the
 # window.
 _CORNER_REPEAT_PASSES = 2
+# Overhang onto a proud glazing member that still lets the brush seat on glass.
+# Mirrors the 10 mm target contact compression: a shallower overhang cannot lift
+# the bristles clear of the glass plane, while a 34 mm overhang onto two 95 mm
+# proud mullions held measured compression to 2.9 mm against a 9 mm acquisition
+# threshold and failed a whole window at zero strokes.
+_SEATING_OVERHANG_LIMIT_M = 0.010
 
 
 @dataclass(frozen=True)
@@ -196,6 +202,8 @@ class TopFirstWindowPlanner:
         for panel in window.panels:
             if panel.upper_y_m <= upper_y_m:
                 continue
+            if not self._panel_is_sweepable(window, panel):
+                continue
             bounds = self._panel_center_bounds(window, panel)
             if len(bounds) == 1:
                 continue
@@ -339,6 +347,7 @@ class TopFirstWindowPlanner:
                     if self._panel_intersects_box(
                         panel, upper_y_m=upper_y_m, lower_y_m=lower_y_m
                     )
+                    and self._panel_is_sweepable(window, panel)
                 ),
                 key=lambda panel: panel.lower_x_m,
                 reverse=not left_to_right,
@@ -540,6 +549,43 @@ class TopFirstWindowPlanner:
             )
         )
 
+    def _panel_is_sweepable(
+        self, window: WindowGeometry, panel: WindowPanelGeometry
+    ) -> bool:
+        """Whether the brush can seat on this panel without riding a proud member.
+
+        A panel narrower than the brush is swept from a single centre line, so the
+        footprint overhangs both edges. Where those edges are proud glazing
+        members that is not a harmless overhang: the members stand about 95 mm in
+        front of the glass, so the brush rides up on them and never reaches the
+        glass plane at all. Measured on a 282 mm panel between two 75 mm mullions
+        the brush overhung 34 mm onto each and compression peaked at 2.9 mm
+        against a 9 mm acquisition threshold, so the window failed at 0 of 28
+        strokes.
+
+        Declining the panel keeps the rest of the window cleanable and reports the
+        shortfall through the coverage ratio, which is a truthful partial result
+        rather than a whole-window fault. A narrower tool is what would actually
+        reach these panels.
+        """
+        if panel.width_m + 1.0e-9 >= self.brush_width_m:
+            return True
+        # Judge the *depth* of the overhang, not merely that one exists. A brush
+        # a fraction of a millimetre wider than its panel grazes the neighbouring
+        # member and still seats on glass; the failure needs enough of the
+        # footprint up on a proud member to hold the bristles off the glass. The
+        # threshold is the compression the policy must develop to call contact
+        # acquired, since an overhang shallower than that cannot rob it.
+        half_width_m = self.brush_width_m / 2.0
+        center_x_m = (panel.lower_x_m + panel.upper_x_m) / 2.0
+        lower_x_m = center_x_m - half_width_m
+        upper_x_m = center_x_m + half_width_m
+        return not any(
+            min(upper_x_m, member.upper_x_m) - max(lower_x_m, member.lower_x_m)
+            > _SEATING_OVERHANG_LIMIT_M
+            for member in window.exterior_members
+        )
+
     def _panel_center_bounds(
         self, window: WindowGeometry, panel: WindowPanelGeometry
     ) -> tuple[float, ...]:
@@ -650,9 +696,8 @@ class TopFirstWindowPlanner:
             else window.height_m - self.brush_height_m / 2.0
         )
 
-    @staticmethod
     def _reachable_coverage_ratio(
-        window: WindowGeometry, reachable_lower_y_m: float
+        self, window: WindowGeometry, reachable_lower_y_m: float
     ) -> float:
         """Return the fraction of glass lying above the reach floor.
 
@@ -660,11 +705,16 @@ class TopFirstWindowPlanner:
         is mostly out of reach before any stroke is emitted. It deliberately does
         not measure the emitted path; `measured_coverage_ratio` does that, and
         the two are compared once strokes exist.
+
+        A panel the brush cannot seat on counts as uncovered here rather than
+        being silently dropped, so a window whose narrow panels put it under the
+        minimum is refused up front instead of running to a partial result.
         """
         covered_area_m2 = sum(
             panel.width_m
             * max(0.0, panel.upper_y_m - max(panel.lower_y_m, reachable_lower_y_m))
             for panel in window.panels
+            if self._panel_is_sweepable(window, panel)
         )
         return min(1.0, covered_area_m2 / window.cleanable_area_m2)
 
