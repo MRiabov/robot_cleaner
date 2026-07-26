@@ -8,7 +8,10 @@ from robot_cleaner.simulation.environment.contracts import ActuatorId, SensorId
 from robot_cleaner.simulation.genesis.robot.actuation.mechanisms import (
     GenesisMechanismObservation,
 )
-from robot_cleaner.simulation.genesis.runtime.adapter import GenesisEnvironment
+from robot_cleaner.simulation.genesis.runtime.adapter import (
+    GenesisEnvironment,
+    _clamped_measurement,
+)
 from robot_cleaner.simulation.genesis.runtime.benchmarking import (
     GENESIS_STEP_STAGE,
     MECHANISM_PREPARATION_STAGE,
@@ -276,3 +279,23 @@ def test_brush_compression_read_skips_base_velocity_and_contact_tensors() -> Non
 
     assert environment.observe_brush_compression() is None
     assert robot.reads == {"qpos": 0, "position": 1, "velocity": 0, "contact": 0}
+
+
+def test_measured_joint_settling_past_a_hard_limit_is_clamped_not_rejected() -> None:
+    """A joint may settle just outside a commanded bound without being a fault.
+
+    Retracting to the 0.02 m home position settled the extension at -0.000178 m,
+    and reading it through the command-bounded `MastTargetPose` aborted a render
+    that had already cleaned every stroke.
+    """
+    assert _clamped_measurement(-0.000178, 0.0, 6.0) == 0.0
+    assert _clamped_measurement(6.0004, 0.0, 6.0) == 6.0
+    assert _clamped_measurement(0.4, 0.0, 6.0) == 0.4
+
+
+def test_measured_joint_genuinely_out_of_range_still_fails() -> None:
+    """The clamp is solver slack, not a way to hide a real out-of-range joint."""
+    with pytest.raises(ValueError, match="MEASURED_JOINT_BELOW_RANGE"):
+        _clamped_measurement(-0.05, 0.0, 6.0)
+    with pytest.raises(ValueError, match="MEASURED_JOINT_ABOVE_RANGE"):
+        _clamped_measurement(6.5, 0.0, 6.0)
