@@ -64,8 +64,16 @@ class WindowContactRecoveryMixin:
                 )
                 return
             self._contact_release_steps += 1
+        # Size the retreat to what the brush is actually carrying. A fixed
+        # fraction of the commanded depth releases 11.6 mm, which cannot clear a
+        # measured 17.9 mm, so the release loop never regains the band.
+        measured_compression_m = (
+            self.contact_compression_provider()
+            if self.contact_compression_provider is not None
+            else None
+        )
         desired_head_m = self.window_provider.contact_reset_head_target_for(
-            self._required_target(), point
+            self._required_target(), point, measured_compression_m
         )
         head_target = cleaning_support.apply_tangent_offset(
             desired_head_m, self._contact_tangent_command_offset_m

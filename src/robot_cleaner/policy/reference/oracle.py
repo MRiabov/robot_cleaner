@@ -18,6 +18,10 @@ from robot_cleaner.contracts.jobs.cleaning import (
 # A contact reset unloads excess brush compression without breaking contact, so
 # it may only give back part of the commanded contact depth.
 _CONTACT_RESET_FRACTION = 0.5
+# Hard ceiling on a measurement-sized retreat. Beyond this the brush unloads
+# entirely and measured compression collapses to zero, which is the failure the
+# fraction above was introduced to prevent.
+_MAXIMUM_CONTACT_RESET_FRACTION = 0.75
 
 
 class PaneTargetProvider(Protocol):
@@ -60,7 +64,10 @@ class WindowTargetProvider(Protocol):
     ) -> tuple[float, float, float]: ...
 
     def contact_reset_head_target_for(
-        self, target: WindowTarget, point: PanePoint
+        self,
+        target: WindowTarget,
+        point: PanePoint,
+        measured_compression_m: float | None = None,
     ) -> tuple[float, float, float]: ...
 
     def head_target_for_pose(
@@ -395,28 +402,46 @@ class DeterministicCartesianWindowProvider:
         )
 
     def contact_reset_head_target_for(
-        self, target: WindowTarget, point: PanePoint
+        self,
+        target: WindowTarget,
+        point: PanePoint,
+        measured_compression_m: float | None = None,
     ) -> tuple[float, float, float]:
         self._validate_target(target)
         pose = self.mapping.mast_target_for(
             target.geometry,
             point,
-            contact_depth_m=self._contact_reset_depth_m(),
+            contact_depth_m=self._contact_reset_depth_m(measured_compression_m),
         )
         return self.mapping.cleaning_head_target_for_pose(pose)
 
-    def _contact_reset_depth_m(self) -> float:
+    def _contact_reset_depth_m(
+        self, measured_compression_m: float | None = None
+    ) -> float:
         """Unload over-compression while keeping the brush loaded on the glass.
 
         A reset that retreats further than the contact depth leaves the pane
         entirely, so compression collapses to zero and the bounded release loop
         can never re-enter the regulation band. Clamp the retreat to a fraction
         of the depth so the reset stays a partial release, not a full backoff.
+
+        A fixed fraction is not enough on its own. The flexible mast can load
+        the brush harder than the commanded depth -- 17.9 mm measured against a
+        23.2 mm command -- and half of 23.2 mm only gives back 11.6 mm, leaving
+        the brush over-compressed and the release loop waiting for a band it can
+        never reach. When a measured compression is supplied, size the retreat
+        to that instead, still never retreating so far that the brush unloads.
         """
         depth_m = self.mapping.contact_depth_m
-        retreat_m = min(
-            self.contact_reset_distance_m, depth_m * _CONTACT_RESET_FRACTION
-        )
+        nominal_retreat_m = depth_m * _CONTACT_RESET_FRACTION
+        retreat_m = min(self.contact_reset_distance_m, nominal_retreat_m)
+        if measured_compression_m is not None:
+            retreat_m = min(
+                self.contact_reset_distance_m,
+                max(nominal_retreat_m, measured_compression_m),
+                # Keep the brush loaded whatever the measurement says.
+                depth_m * _MAXIMUM_CONTACT_RESET_FRACTION,
+            )
         return depth_m - retreat_m
 
     def head_target_for_pose(self, pose: MastTargetPose) -> tuple[float, float, float]:

@@ -87,8 +87,12 @@ class LinearWindowProvider:
         return (pose.extension_m, pose.yaw_rad, pose.elevation_rad)
 
     def contact_reset_head_target_for(
-        self, target: WindowTarget, point: PanePoint
+        self,
+        target: WindowTarget,
+        point: PanePoint,
+        measured_compression_m: float | None = None,
     ) -> tuple[float, float, float]:
+        del measured_compression_m
         pose = self.contact_target_for(target, point)
         return (
             self.contact_reset_extension_m,
