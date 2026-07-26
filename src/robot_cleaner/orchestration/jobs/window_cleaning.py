@@ -318,24 +318,34 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
         self._contact_recovery_attempts = 0
         if self._waypoint_index < len(waypoints):
             return
-        # Record how far the head actually was from this stroke's terminal
-        # waypoint. Confirmation counts commanded-and-accepted waypoints, not
-        # arrival, so a stroke can be confirmed with the head well short of its
-        # endpoint: measured on seed 701 the lowest band ended 163 mm above its
-        # planned bottom while every stroke still reported confirmed. Emitting the
-        # residual makes that visible in evidence instead of only in a
-        # reconstruction of the log.
+        # Record the normal-axis error at the stroke's terminal waypoint, plus how
+        # many of its waypoints were ever observed in accepted contact.
+        #
+        # Deliberately *not* the total distance to the terminal target. The last
+        # measured head position is captured at whichever waypoint most recently
+        # confirmed, which is generally not the terminal one, so a total distance
+        # is dominated by that tangential lag and reads 300-600 mm on healthy
+        # strokes -- an artefact of the sampling, not a shortfall. The normal-axis
+        # component is comparable because the normal command is held constant
+        # across a stroke once seated.
         measured_head_m = self._last_measured_head_m
         if measured_head_m is not None:
+            swept_here = sum(
+                1
+                for waypoint, _residual_m in self._contact_waypoint_residuals
+                if waypoint in waypoints
+            )
             self.runtime.event_log.emit(
                 EventName.CLEANING_STROKE_CONFIRMED,
                 self.runtime.clock.now_s,
                 {
                     "stroke_index": stroke.stroke_index,
                     "band_index": stroke.band_index,
-                    "terminal_residual_m": dist(measured_head_m, desired_head_m),
-                    "terminal_desired_normal_m": desired_head_m[0],
-                    "terminal_measured_normal_m": measured_head_m[0],
+                    "waypoint_count": len(waypoints),
+                    "observed_contact_waypoints": swept_here,
+                    "terminal_normal_error_m": abs(
+                        measured_head_m[0] - desired_head_m[0]
+                    ),
                 },
             )
         self.confirmed_stroke_count += 1
