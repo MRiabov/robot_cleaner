@@ -138,10 +138,32 @@ class WindowContactRecoveryMixin:
             or self._contact_recovery_attempts >= self.maximum_contact_recovery_attempts
         ):
             return False
+        # Confirm a soft-band excursion on consecutive samples before paying for
+        # a full recovery cycle. Measured compression is noisy at the scale of
+        # the band itself -- a healthy stroke sampled 10.6, 10.4, 8.7, 8.9, 5.8,
+        # 8.5, 7.5 mm -- so a single dip is not evidence that contact is lost,
+        # and reacting to one costs water-off, backoff and re-acquisition. The
+        # 2-20 mm hard limits are unaffected and still pause on the first
+        # sample; this only governs the soft 5-15 mm regulation band.
         if compression_m < self.contact_regulation_minimum_m:
+            if not self._contact_regulation_excursion_confirmed(low=True):
+                return False
             self._begin_contact_recovery(direction=1)
             return True
         if compression_m > self.contact_regulation_maximum_m:
+            if not self._contact_regulation_excursion_confirmed(low=False):
+                return False
             self._begin_contact_recovery(direction=-1)
             return True
+        self._contact_regulation_excursion = None
         return False
+
+    def _contact_regulation_excursion_confirmed(
+        self: WindowCleaningWorkflow, *, low: bool
+    ) -> bool:
+        """Return whether the same-side excursion has now repeated."""
+        if self._contact_regulation_excursion != low:
+            self._contact_regulation_excursion = low
+            return False
+        self._contact_regulation_excursion = None
+        return True

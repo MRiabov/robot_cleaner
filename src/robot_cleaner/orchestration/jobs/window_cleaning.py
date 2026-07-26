@@ -101,6 +101,9 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
         default=(0.0, 0.0), init=False
     )
     _contact_recovery_attempts: int = field(default=0, init=False)
+    # Side of the pending soft-band excursion (True low, False high, None none),
+    # used to confirm it on consecutive samples before recovering.
+    _contact_regulation_excursion: bool | None = field(default=None, init=False)
     _contact_recovery_direction: int = field(default=0, init=False)
     _contact_release_steps: int = field(default=0, init=False)
 

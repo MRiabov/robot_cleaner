@@ -839,7 +839,11 @@ def test_excess_compression_disables_water_and_releases_normal_pressure() -> Non
     workflow.advance()
     workflow.advance()
 
+    # A soft-band excursion is confirmed on consecutive samples, so a single
+    # high reading is not enough to pay for a recovery cycle.
     compression_m = 0.016
+    workflow.advance()
+    assert workflow.phase is WindowCleaningPhase.CLEANING
     workflow.advance()
     excess_command = environment.received_mast_commands[-1]
     assert workflow.phase is WindowCleaningPhase.DISABLING_WATER_FOR_CONTACT_RECOVERY
@@ -915,6 +919,10 @@ def test_contact_reset_resumes_all_top_passes_with_wider_transition_backoff() ->
     assert workflow.phase is WindowCleaningPhase.CLEANING
 
     force_excess_compression = True
+    # One extra sample: a soft-band excursion is confirmed on consecutive
+    # readings before a recovery cycle is paid for.
+    refresh_safety_inputs()
+    workflow.advance()
     refresh_safety_inputs()
     workflow.advance()
     refresh_safety_inputs()
