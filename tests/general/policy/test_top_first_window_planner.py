@@ -389,7 +389,7 @@ def test_episode_horizon_is_derived_from_the_corner_anchored_path() -> None:
         fixed_workflow_overhead=0,
         recovery_allowance=0,
     )
-    assert nominal == 409
+    assert nominal == 472
     assert budget == nominal + 128 + MAXIMUM_CONTACT_RECOVERY_ATTEMPTS * (
         MAXIMUM_CONTACT_RELEASE_NORMAL_STEPS * (MAXIMUM_CONTACT_RELEASE_HOLD_CALLS + 1)
         + MAXIMUM_CONTACT_RELEASE_STEPS

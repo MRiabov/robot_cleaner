@@ -16,6 +16,16 @@ from robot_cleaner.contracts.jobs.cleaning import (
     WindowPanelGeometry,
 )
 
+# Footprint edge that coverage does not credit. Mirrors the executor's
+# `CONTACT_TANGENTIAL_TOLERANCE_M`; duplicated rather than imported because
+# `policy` must not depend on `orchestration`.
+_COVERAGE_TRACKING_MARGIN_M = 0.005
+# Extra end-to-end passes over the top corner strokes. The corners are the only
+# glass with no neighbouring stroke on one side, so a single tangential pass
+# there is both the least overlapped and the most tracking-sensitive part of the
+# window.
+_CORNER_REPEAT_PASSES = 2
+
 
 @dataclass(frozen=True)
 class TopFirstWindowPlanner:
@@ -36,10 +46,20 @@ class TopFirstWindowPlanner:
     # the compliant tool envelope of the stiles, reveals, and lintel. Callers
     # widen this only on measured clearance evidence.
     frame_surfaces: frozenset[CleaningStrokeSurface] = frozenset()
+    # Footprint edge that coverage does not credit, because the brush cannot be
+    # relied on to arrive there. Sized to the contract's tangential tolerance:
+    # a commanded stroke may sit this far off in the pane plane and still be
+    # accepted, so anything closer than this to the footprint edge is not
+    # evidence of a swept surface. The window's extreme corners are the only
+    # samples with no neighbouring stroke to fall back on, so they are exactly
+    # where an over-generous footprint shows up as a real miss.
+    coverage_margin_m: float = _COVERAGE_TRACKING_MARGIN_M
 
     def __post_init__(self) -> None:
         if self.brush_width_m <= 0.0 or self.brush_height_m <= 0.0:
             raise ValueError("brush footprint must be positive")
+        if self.coverage_margin_m < 0.0:
+            raise ValueError("coverage margin must not be negative")
         if not 0.0 <= self.overlap_ratio < 1.0:
             raise ValueError("overlap ratio must be in [0.0, 1.0)")
         if not 4 <= self.top_sweep_count <= 6:
@@ -95,6 +115,8 @@ class TopFirstWindowPlanner:
                 strokes=strokes,
             )
 
+        self._add_top_corner_scrubs(window, upper_y_m, strokes)
+
         path_within_window = all(
             self._stroke_footprint_within_window(stroke, window) for stroke in strokes
         )
@@ -145,6 +167,57 @@ class TopFirstWindowPlanner:
                 coverage_credit=False,
                 surface=CleaningStrokeSurface.FRAME_TOP,
             )
+
+    def _add_top_corner_scrubs(
+        self,
+        window: WindowGeometry,
+        upper_y_m: float,
+        strokes: list[CleaningStroke],
+    ) -> None:
+        """Scrub the top corners with repeated full-width end-to-end passes.
+
+        The vertical band strokes reach the top corners only with the outermost
+        corner of the brush, on a single tangential pass, with no neighbouring
+        stroke on either the outboard or the upper side. Measured against the
+        exact M8 window the rightmost band centreline stops 160 mm short of the
+        glass edge in x and 45 mm short in y, so the corner was credited purely
+        by an idealised half-brush overhang landing exactly on both edges -- zero
+        margin, against 18.8 mm mean measured mast lag.
+
+        A horizontal pass along a panel's full width covers both of that panel's
+        top corners in one continuous motion and overlaps every vertical band it
+        crosses, so a corner stops depending on a single pass arriving perfectly.
+        The pass is emitted per panel, not across the window: a glass stroke may
+        not cross a mullion in contact, which requires a dry backed-off
+        transition. They come last so the least-certain glass is revisited after
+        the bands have finished, and they repeat because one pass at the least
+        overlapped part of the window is what created this gap.
+        """
+        for panel in window.panels:
+            if panel.upper_y_m <= upper_y_m:
+                continue
+            bounds = self._panel_center_bounds(window, panel)
+            if len(bounds) == 1:
+                continue
+            left_x_m, right_x_m = bounds
+            if right_x_m <= left_x_m:
+                continue
+            for index in range(_CORNER_REPEAT_PASSES):
+                start = PanePoint(x_m=left_x_m, y_m=upper_y_m)
+                end = PanePoint(x_m=right_x_m, y_m=upper_y_m)
+                # Alternate so the second pass returns along the same line rather
+                # than dry-transiting the panel width to restart at the same edge.
+                if index % 2:
+                    start, end = end, start
+                self._append_stroke(
+                    window,
+                    CleaningStrokePhase.TOP_CORNER_SCRUB,
+                    start,
+                    end,
+                    strokes,
+                    contact_region_id=panel.panel_id,
+                    surface=CleaningStrokeSurface.GLASS,
+                )
 
     def _add_frame_region_strokes(
         self,
@@ -471,12 +544,13 @@ class TopFirstWindowPlanner:
         self, window: WindowGeometry, panel: WindowPanelGeometry
     ) -> tuple[float, ...]:
         window_lower_x_m, window_upper_x_m = self._horizontal_center_bounds(window)
+        inset_m = self.brush_width_m / 2.0
         if panel.width_m <= self.brush_width_m:
             center_x_m = (panel.lower_x_m + panel.upper_x_m) / 2.0
             return (min(window_upper_x_m, max(window_lower_x_m, center_x_m)),)
         return (
-            max(window_lower_x_m, panel.lower_x_m + self.brush_width_m / 2.0),
-            min(window_upper_x_m, panel.upper_x_m - self.brush_width_m / 2.0),
+            max(window_lower_x_m, panel.lower_x_m + inset_m),
+            min(window_upper_x_m, panel.upper_x_m - inset_m),
         )
 
     def _panel_intersects_box(
@@ -654,9 +728,23 @@ class TopFirstWindowPlanner:
             travel = min(1.0, max(0.0, travel))
             nearest_x_m = start.x_m + travel * segment_x_m
             nearest_y_m = start.y_m + travel * segment_y_m
+        # Credit only the part of the footprint that survives tracking error.
+        # Crediting the full half-brush assumes the brush arrives exactly where it
+        # was commanded, and the extreme corners of a window are covered by
+        # nothing else: the top-right sample sat at stroke centre + 0.175 m in x
+        # and + 0.060 m in y, both exactly the half-brush, so the credit had zero
+        # margin in either axis. Measured mast lag during cleaning is 18.8 mm mean
+        # and 35.7 mm peak, and the contract tolerates 5 mm of tangential error,
+        # so that corner was scored as swept while the brush never reached it.
+        # A rectangle that the brush must overlap by `effective_margin_m` is the
+        # honest footprint.
+        usable_half_width_m = self.brush_width_m / 2.0 - self.coverage_margin_m
+        usable_half_height_m = self.brush_height_m / 2.0 - self.coverage_margin_m
+        if usable_half_width_m <= 0.0 or usable_half_height_m <= 0.0:
+            raise ValueError("coverage margin exceeds the brush footprint")
         return (
-            abs(x_m - nearest_x_m) <= self.brush_width_m / 2.0 + 1.0e-9
-            and abs(y_m - nearest_y_m) <= self.brush_height_m / 2.0 + 1.0e-9
+            abs(x_m - nearest_x_m) <= usable_half_width_m + 1.0e-9
+            and abs(y_m - nearest_y_m) <= usable_half_height_m + 1.0e-9
         )
 
 

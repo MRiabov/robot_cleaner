@@ -129,6 +129,11 @@ class CleaningStrokePhase(StrEnum):
     UPPER_BOX = "UPPER_BOX"
     MIDDLE_BOX = "MIDDLE_BOX"
     LOWER_BOX = "LOWER_BOX"
+    # Repeated wide horizontal passes along a panel's top edge, emitted after the
+    # bands. Distinct from the band phases because they are not part of a
+    # zigzag: counting them as band strokes would break the N-pattern invariant
+    # that each band has one more vertical stroke than it has lateral advances.
+    TOP_CORNER_SCRUB = "TOP_CORNER_SCRUB"
 
 
 class CleaningStrokeSurface(StrEnum):
