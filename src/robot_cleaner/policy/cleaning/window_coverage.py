@@ -616,8 +616,19 @@ class TopFirstWindowPlanner:
         self, window: WindowGeometry, panel: WindowPanelGeometry
     ) -> tuple[float, ...]:
         window_lower_x_m, window_upper_x_m = self._horizontal_center_bounds(window)
-        inset_m = self.brush_width_m / 2.0
-        if panel.width_m <= self.brush_width_m:
+        # Inset by the width the sweep is actually *credited* over, not by half
+        # the geometric brush. Yaw foreshortening means a 350 mm brush presents
+        # only `coverage_width_fraction` of its face, so insetting by the full
+        # 175 mm on a 382 mm panel left its two columns 32 mm apart, hard against
+        # the panel's right edge. Geometrically that still spanned the panel --
+        # which is why the plan looked complete and the window-level ratio passed
+        # -- but the credited sweep covered 0.775 of it against 0.894 on the wide
+        # panel, and video showed the whole bottom third of it never touched.
+        # Insetting by the credited half-width instead puts the outer columns
+        # where coverage is really earned, and keeps the brush on the panel
+        # because the credited face is narrower than the physical one.
+        inset_m = min(self._credited_half_width_m(), self.brush_width_m / 2.0)
+        if panel.width_m <= 2.0 * inset_m:
             center_x_m = (panel.lower_x_m + panel.upper_x_m) / 2.0
             return (min(window_upper_x_m, max(window_lower_x_m, center_x_m)),)
         return (
