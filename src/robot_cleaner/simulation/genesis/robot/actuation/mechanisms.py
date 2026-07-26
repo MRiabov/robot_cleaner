@@ -384,6 +384,12 @@ class GenesisRuntimeMechanisms:
             ),
         )
 
+    def _elastic_head_is_quiet(self, residual_speed_m_s: float) -> bool:
+        """Whether the compliant head has stopped moving, not just the joints."""
+        observation = self.observe_elastic_mast(simulation_time_s=0.0)
+        speed_m_s = observation.estimated_head_speed_m_s
+        return speed_m_s is None or speed_m_s <= residual_speed_m_s
+
     def observe_elastic_mast(
         self, *, simulation_time_s: float
     ) -> RuntimeElasticMastObservation:
@@ -474,17 +480,34 @@ class GenesisRuntimeMechanisms:
         requests: tuple[tuple[AxisParameters, float], ...],
         step_once: Callable[[], None],
     ) -> MastExecutionOutcome:
-        """Settle every requested axis together before reporting success."""
+        """Settle every requested axis together before reporting success.
+
+        The joints settling is not the same as the machine settling. The elastic
+        boom lags its own joints, so at long extension every axis can be inside
+        `axis.tolerance` and under `axis.residual_speed` while the head is still
+        travelling at 15.7 mm/s. Reporting success there hands the caller a
+        transient: measured on the upper-storey pose the head read 2.78 deg of tilt
+        against 9.45 deg commanded when sampled immediately, and 8.47 deg -- within
+        1 deg -- once allowed ~200 steps to converge. The cleaning workflow saw the
+        transient as hundreds of millimetres of tracking error and spent its whole
+        correction budget chasing a target that was still moving.
+
+        So also require the elastic head to be quiet, using the beam's own
+        `residual_speed_m_s` that `elastic_evaluation` already enforces. The ground
+        floor is unaffected: at short extension deflection is under a millimetre and
+        the head is quiet as soon as the joints are.
+        """
         maximum_steps = max(
             ceil(axis.timeout_s / self.articulation_parameters.timestep_s)
             for axis, _ in requests
         )
+        elastic_residual_speed_m_s = self._elastic_mast.parameters.residual_speed_m_s
         for _ in range(maximum_steps):
             if all(
                 abs(self._semantic_position(axis) - requested) <= axis.tolerance
                 and self._semantic_speed(axis) <= axis.residual_speed
                 for axis, requested in requests
-            ):
+            ) and self._elastic_head_is_quiet(elastic_residual_speed_m_s):
                 return MastExecutionOutcome(completed=True)
             self._command_all_axes()
             step_once()
