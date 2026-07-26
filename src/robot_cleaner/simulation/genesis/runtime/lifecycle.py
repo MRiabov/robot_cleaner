@@ -172,6 +172,19 @@ def genesis_compute_backend() -> GenesisComputeBackend:
         raise RuntimeError(f"GENESIS_COMPUTE_BACKEND_INVALID:{raw_backend}") from error
 
 
+def genesis_performance_mode() -> bool:
+    """Return whether Genesis should optimise stepping over build time.
+
+    Off by default so CI keeps its fast builds. A long render sets
+    `GENESIS_PERFORMANCE_MODE=1`, where a one-off compilation cost buys faster
+    stepping across minutes of simulation.
+    """
+    raw_mode = environ.get("GENESIS_PERFORMANCE_MODE")
+    if raw_mode is None:
+        return False
+    return raw_mode.strip().lower() in {"1", "true", "yes", "on"}
+
+
 def genesis_ci_terrain_grid_size() -> int | None:
     """Return the explicit ordinary-CI terrain proxy size, when enabled."""
     raw_limit = environ.get("GENESIS_CI_TERRAIN_GRID_SIZE")
@@ -645,7 +658,12 @@ def get_genesis_module(seed: int) -> Any:
             backend=getattr(module, backend.value),
             seed=seed,
             logging_level="warning",
-            performance_mode=False,
+            # Trade kernel-compilation time for stepping speed. Review renders
+            # step for minutes against a one-off build, so the build cost is paid
+            # once and returned many times over; ordinary CI, which builds a scene
+            # atlas and steps it briefly, is the opposite trade and keeps the
+            # default.
+            performance_mode=genesis_performance_mode(),
         )
         _initialization_ns += perf_counter_ns() - started
         _initialization_count += 1
