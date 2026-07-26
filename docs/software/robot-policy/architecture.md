@@ -779,6 +779,21 @@ Completion is hierarchical and evidence-backed:
   `1.430 m` therefore fails by construction. This is a tool-and-geometry
   limitation to resolve by reducing the envelope clearance on evidence, or by a
   shorter tool -- not by lowering the acceptance bar.
+  Probing the real clearance gate settles what blocks it, and it is not the brush:
+  the gate names `predicted_mast`, the boom shaft, at every base position tried.
+  The uncertainty inflation is `3.5 mm` and the rigid tool box is `60 mm` front by
+  `120 mm` lateral half-extent, so neither conservatism nor tool size explains a
+  `345 mm` sill shelf. The boom simply has to cross that shelf to reach glass above
+  it. Standoff is monotonic and offers no escape: standing closer stands the boom
+  more upright and recovers coverage (`0.646` reachable with the pivot at the glass
+  plane, which is physically impossible), standing farther lays it flatter onto the
+  shelf and then into the storey below, where the blocker becomes the ground-floor
+  lintel. At the closest physically achievable standoff -- about `0.8 m`, being the
+  `345 mm` sill protrusion plus `450 mm` of chassis half-depth -- roughly `23%` of
+  the upper window is reachable. A ground-standing robot with this boom therefore
+  cannot clean above a protruding sill at all; that needs a boom able to approach
+  from above or offset around the sill, an elevated base, or the upper storey
+  declared out of scope.
   `measured_executed_coverage_ratio` rasterises the swept footprints of the
   strokes that were actually confirmed, so an execution that stops early scores
   below its plan. It is still geometry derived from commanded stroke endpoints,
