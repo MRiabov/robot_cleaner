@@ -25,6 +25,12 @@ from robot_cleaner.simulation.genesis.runtime.viewer_controls import (
 )
 from robot_cleaner.simulation.robot.brush import BrushCapabilityMode, BrushParameters
 
+# How far the deployed stabiliser feet reach below the chassis spawn height:
+# 0.285 m of travel from a mount 0.05 m under the origin, which sits 0.155 m up.
+# An elevated support must top out this far below the spawn so the legs rest on
+# it exactly as they rest on the ground plate at ground level.
+_STABILIZER_REACH_BELOW_SPAWN_M = 0.285 + 0.05 - 0.155
+
 
 @dataclass(frozen=True)
 class GenesisPrebuiltAssembly:
@@ -176,10 +182,17 @@ def build_runtime_scene(
         # topples: the gate reported a base tilt of 3.118 rad, which is upside
         # down, not a tilt. A support volume also keeps the stabilisers loaded
         # against something, which is what the stability contract assumes.
+        # Put the support top where the ground plate would be for this chassis,
+        # not level with the chassis itself. The stabilisers deploy 0.285 m below
+        # a mount 0.05 m under the origin, reaching 0.18 m below the spawn height;
+        # a support flush with the chassis is 0.18 m too tall, so the legs drive
+        # into it and lever the machine over. That read as a base tilt of
+        # 1.099 rad -- 63 degrees, a topple rather than a tilt.
+        support_top_m = config.base_lift_m - _STABILIZER_REACH_BELOW_SPAWN_M
         scene.add_entity(
             genesis.morphs.Box(
-                pos=(config.base_approach_m, 0.0, config.base_lift_m / 2.0),
-                size=(1.2, 1.2, config.base_lift_m),
+                pos=(config.base_approach_m, 0.0, support_top_m / 2.0),
+                size=(1.6, 1.6, max(support_top_m, 1.0e-3)),
                 fixed=True,
                 collision=True,
             ),
