@@ -769,6 +769,16 @@ Completion is hierarchical and evidence-backed:
   transition. Sills remain excluded, lying below the mounted reach floor. An
   unreachable bottom strip is acceptable only at or above `80%` confirmed
   glass-area coverage.
+  That bar and the mounted reach floor were co-fitted to one window and do not
+  generalise: the floor is an absolute tool-envelope clearance above the sill, and
+  the sill sits `85 mm` below the glass bottom on every storey, so the same
+  `0.286 m` strip is excluded regardless of window height. Against the `1.430 m`
+  ground-floor window that is exactly `20.0%`, i.e. the bar is met with **zero**
+  margin; against the `1.130 m` upper-storey window it is `25.3%`, so that window
+  is refused at plan time with `74.7%` reachable. Any window shorter than
+  `1.430 m` therefore fails by construction. This is a tool-and-geometry
+  limitation to resolve by reducing the envelope clearance on evidence, or by a
+  shorter tool -- not by lowering the acceptance bar.
   `measured_executed_coverage_ratio` rasterises the swept footprints of the
   strokes that were actually confirmed, so an execution that stops early scores
   below its plan. It is still geometry derived from commanded stroke endpoints,
