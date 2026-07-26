@@ -21,6 +21,12 @@ class HouseLevel:
     floor_z_m: float
 
 
+# Height a top storey needs above its own floor: a 0.25 m sill, roughly 1.4 m of
+# glass, and the head/structure above it. Profiles author their own eaves, but a
+# storey may not be taller than the wall containing it.
+_TOP_LEVEL_EAVES_CLEARANCE_M = 2.2
+
+
 @dataclass(frozen=True)
 class HouseShellProfile:
     """Parameters defining a grounded, level-aware architectural shell."""
@@ -83,7 +89,14 @@ class HouseShellProfile:
 
     @property
     def wall_height_m(self) -> float:
-        return self.eaves_z_m - self.base_floor_z_m
+        # Eaves are authored per profile, but a level stack that rises has to
+        # carry the wall up with it or the top storey's openings fall off the
+        # facade -- raising the upper floor to a realistic height failed
+        # generation with HOUSE_OPENING_OUTSIDE_FACADE_2D until the eaves
+        # followed. Take whichever is higher: the authored eaves, or the
+        # clearance the top level actually needs for a window and its head.
+        required_eaves_z_m = self.levels[-1].floor_z_m + _TOP_LEVEL_EAVES_CLEARANCE_M
+        return max(self.eaves_z_m, required_eaves_z_m) - self.base_floor_z_m
 
     @property
     def entrance_floor_z_m(self) -> float:

@@ -58,7 +58,13 @@ def _standard_levels(storeys: int) -> tuple[HouseLevel, ...]:
     if storeys == 1:
         return (HouseLevel("ground", 0.1),)
     if storeys == 2:
-        return (HouseLevel("ground", 0.1), HouseLevel("upper", 2.9))
+        # A 2.8 m floor-to-floor put upper glass at 3.26-4.39 m, which is a
+        # mezzanine rather than a storey: real two-storey dwellings clear the
+        # ground-floor head height, its structure, and a floor build-up, so upper
+        # glass starts around 4.5 m. Under-modelling that height understates the
+        # whole second-floor problem -- the cantilever, and therefore the tip
+        # deflection that dominates it, scales with reach.
+        return (HouseLevel("ground", 0.1), HouseLevel("upper", 4.14))
     raise ValueError("HOUSE_STANDARD_STOREY_COUNT_UNSUPPORTED")
 
 
