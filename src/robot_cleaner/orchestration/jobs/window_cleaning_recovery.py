@@ -66,6 +66,10 @@ class WindowContactRecoveryMixin:
             contact_motion=False,
             waypoint_spacing_m=self.contact_approach_waypoint_spacing_m,
         ):
+            # The release half of the recovery is done; hand its remaining
+            # budget to the re-acquisition half rather than carrying the spent
+            # count forward.
+            self._contact_release_steps = 0
             self._contact_recovery_direction = 1
             self._contact_normal_head_m = None
 
@@ -86,6 +90,14 @@ class WindowContactRecoveryMixin:
             desired_head_target_m=desired_head_m,
         ):
             self._contact_recovery_direction = 0
+            # Clear the release budget on a *successful* re-acquisition. It is
+            # otherwise only reset when entering recovery, so a recovery that
+            # succeeded after N steps leaves the counter at N: run8 cleaned for
+            # 70 s with release_step stuck at 18, so the next recovery began
+            # with 14 of its 32 steps already spent and paused on the bounded
+            # full-backoff reset. A budget is meant to bound one recovery, not
+            # to accumulate across successful ones.
+            self._contact_release_steps = 0
             self._transition(WindowCleaningPhase.ENABLING_WATER)
 
     def _disable_water_for_contact_recovery(self: WindowCleaningWorkflow) -> None:
