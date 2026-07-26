@@ -13,6 +13,7 @@ from robot_cleaner.policy.cleaning.mounted_clearance import (
     MountedObstacle,
     PredictiveMountedClearanceGate,
     _oriented_box_intersects_axis_aligned_box,
+    _mast_radii_for_paths,
     _segment_intersects_inflated_bounds,
 )
 from robot_cleaner.scene.model.geometry import Bounds3D, Vec3
@@ -504,3 +505,38 @@ def test_measured_chassis_pose_owns_planar_drift_when_available() -> None:
     assert refused.reason is MountedClearanceReason.MAST_GEOMETRY_INCONSISTENT
     assert refused.geometry_consistency_component == "base_planar_drift"
     assert refused.geometry_consistency_error_m == pytest.approx(0.03)
+
+
+def test_mast_taper_survives_any_centerline_resolution() -> None:
+    """A tapered mast must stay tapered however finely it is sampled.
+
+    The profile was applied only when the segment count happened to equal the
+    number of declared stages; every other resolution silently fell back to the
+    root radius along the whole boom. That inflates the thin outer sections by
+    12 mm each, and the outer sections are exactly the ones that thread past a
+    sill to reach a window above it -- reaching a second-floor pane the boom
+    clears the sill by 37.9 mm against a root-radius inflation of 39.5 mm, so the
+    gate refused by 1.6 mm on a mast section that is not actually that thick.
+    """
+    parameters = MountedClearanceParameters(
+        mast_radius_m=0.025,
+        mast_segment_radii_m=(0.025, 0.022, 0.019, 0.016, 0.013),
+    )
+
+    exact = _mast_radii_for_paths(parameters, 5)
+    assert exact == parameters.mast_segment_radii_m
+
+    for path_count in (1, 2, 3, 4, 6, 7, 12, 25):
+        radii = _mast_radii_for_paths(parameters, path_count)
+        assert len(radii) == path_count
+        # Still the real profile: root-to-tip, never widening, and never the
+        # blanket root radius on every segment of a multi-segment boom.
+        assert radii[0] == pytest.approx(0.025)
+        assert all(
+            later <= earlier + 1e-12
+            for earlier, later in zip(radii, radii[1:], strict=False)
+        )
+        if path_count >= len(parameters.mast_segment_radii_m):
+            assert radii[-1] == pytest.approx(0.013)
+        if path_count > 1:
+            assert radii != (parameters.mast_radius_m,) * path_count

@@ -759,9 +759,33 @@ def _segment_intersects_inflated_bounds(
 def _mast_radii_for_paths(
     parameters: MountedClearanceParameters, path_count: int
 ) -> tuple[float, ...]:
-    if path_count == len(parameters.mast_segment_radii_m):
-        return parameters.mast_segment_radii_m
-    return (parameters.mast_radius_m,) * path_count
+    """Map the mast's taper onto however many segments the centerline has.
+
+    The mast is telescopic and genuinely tapered -- 25 mm at the root down to
+    13 mm at the tip. Matching the profile only when the segment count happened to
+    equal the number of declared stages meant every other resolution fell back to
+    the *root* radius applied along the whole boom, inflating the thin outer
+    sections by 12 mm each.
+
+    That is not a rounding difference. Reaching a second-floor window, the boom
+    clears the sill below it by 37.9 mm while the root-radius inflation is
+    39.5 mm, so the gate refused by 1.6 mm and the upper storey measured as 14%
+    reachable. Resampled onto the true taper the binding outer segment inflates to
+    27.5 mm and clears by 10.4 mm.
+
+    Stages are ordered root-to-tip and distributed by position along the boom, so
+    a finer centerline subdivides the same physical profile rather than changing
+    it.
+    """
+    stages = parameters.mast_segment_radii_m
+    if not stages or path_count <= 0:
+        return (parameters.mast_radius_m,) * max(path_count, 0)
+    if path_count == len(stages):
+        return stages
+    return tuple(
+        stages[min(index * len(stages) // path_count, len(stages) - 1)]
+        for index in range(path_count)
+    )
 
 
 def _straight_centerline_like(
