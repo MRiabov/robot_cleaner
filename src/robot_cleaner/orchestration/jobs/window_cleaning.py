@@ -362,18 +362,14 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
             self._transition(WindowCleaningPhase.DISABLING_WATER)
             return
         next_stroke = self._current_stroke()
-        # Transition dry on a band change as well as a panel change. Descending to
-        # the next band shortens the mast -- band 1 sits at extension 0.593 m and
-        # band 2's bottom needs 0.448 m -- and retracting 145 mm while the brush is
-        # loaded demands 11.6 kN against a 200 N force limit, so the head simply
-        # stops. Measured: the brush never descended below pane_y 0.518 against a
-        # planned 0.346, leaving a 163 mm band unswept while every stroke still
-        # reported confirmed. Backing off first makes the retraction unloaded,
-        # which is what the existing panel transition already relies on.
-        if (
-            next_stroke.contact_region_id != stroke.contact_region_id
-            or next_stroke.band_index != stroke.band_index
-        ):
+        # Dry transition on a panel change only. Band changes were briefly routed
+        # here too, on the theory that descending to the next band forced a loaded
+        # mast retraction. Sweeping columns upward removed that retraction at its
+        # source, so the extra transitions bought nothing and cost real base drift:
+        # they raised the count from 5 to 8, and each one travels with the mast
+        # extended, which is where the chassis actually walks. The run tripped the
+        # 20 mm base-drift bound 0.33 s into the acquisition following one.
+        if next_stroke.contact_region_id != stroke.contact_region_id:
             self._transitioning_panel = True
             self._transition(WindowCleaningPhase.DISABLING_WATER)
 
