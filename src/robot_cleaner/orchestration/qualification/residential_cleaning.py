@@ -125,6 +125,14 @@ _TOP_FRAME_CONTACT_COMPRESSION_M = 0.0232
 # derived from geometry and still granted contact permission; only the sweep is
 # withheld until a setback profile or a narrower tool makes them reachable.
 M5_REVIEW_SWEPT_FRAME_SURFACES: frozenset[CleaningStrokeSurface] = frozenset()
+# Worst-case brush width that actually meets the glass in this scene, as a
+# fraction of the geometric width. The mast yaws to reach across the opening and a
+# yawed brush presents a foreshortened face: measured across the exact M8 window
+# the yaw runs 0.567 rad at the leftmost column down to 0.0 near the mullion, so
+# 350 mm of bristle covers 295 mm of pane at worst. Crediting the full width
+# overstates coverage by 55 mm precisely at the outermost strokes, which is where
+# the corners live. cos(0.567) = 0.843.
+M5_REVIEW_COVERAGE_WIDTH_FRACTION = 0.843
 # Lowest window-local y the clearance gate authorizes for glass contact. This is
 # a sill limit, not a mast-reach limit: the mast solves poses down to y=0, and
 # the sill top (world z 1.700) is below the glass bottom (1.785), but the sill
@@ -179,6 +187,7 @@ def render_m5_residential_cleaning_review(
             brush_width_m=BrushParameters(seed=seed).brush_size_m[1],
             brush_height_m=BrushParameters(seed=seed).brush_size_m[2],
             frame_surfaces=M5_REVIEW_SWEPT_FRAME_SURFACES,
+            coverage_width_fraction=M5_REVIEW_COVERAGE_WIDTH_FRACTION,
         )
         run = run_window_cleaning_genesis_scenario(
             seed,

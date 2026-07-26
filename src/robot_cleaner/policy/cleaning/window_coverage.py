@@ -60,6 +60,15 @@ class TopFirstWindowPlanner:
     # samples with no neighbouring stroke to fall back on, so they are exactly
     # where an over-generous footprint shows up as a real miss.
     coverage_margin_m: float = _COVERAGE_TRACKING_MARGIN_M
+    # Fraction of the brush width that survives the worst mast yaw in this scene.
+    # A yawed brush presents a foreshortened face to the glass: at the leftmost
+    # column of the exact M8 window the mast yaws 0.567 rad and 350 mm of bristle
+    # covers only 295 mm of pane, so crediting the full width overstates coverage
+    # by 55 mm exactly where the outermost strokes are. The planner cannot compute
+    # this -- yaw is mast geometry, which lives outside the policy layer -- so the
+    # caller that owns the mapping supplies it. 1.0 keeps the geometric width for
+    # scenes that have not measured their own.
+    coverage_width_fraction: float = 1.0
 
     def __post_init__(self) -> None:
         if self.brush_width_m <= 0.0 or self.brush_height_m <= 0.0:
@@ -559,6 +568,13 @@ class TopFirstWindowPlanner:
             )
         )
 
+    def _credited_half_width_m(self) -> float:
+        """Half-width coverage may credit, after yaw foreshortening and margin."""
+        return (
+            self.brush_width_m * self.coverage_width_fraction / 2.0
+            - self.coverage_margin_m
+        )
+
     def _panel_is_sweepable(
         self, window: WindowGeometry, panel: WindowPanelGeometry
     ) -> bool:
@@ -852,7 +868,7 @@ class TopFirstWindowPlanner:
         # so that corner was scored as swept while the brush never reached it.
         # A rectangle that the brush must overlap by `effective_margin_m` is the
         # honest footprint.
-        usable_half_width_m = self.brush_width_m / 2.0 - self.coverage_margin_m
+        usable_half_width_m = self._credited_half_width_m()
         usable_half_height_m = self.brush_height_m / 2.0 - self.coverage_margin_m
         if usable_half_width_m <= 0.0 or usable_half_height_m <= 0.0:
             raise ValueError("coverage margin exceeds the brush footprint")
