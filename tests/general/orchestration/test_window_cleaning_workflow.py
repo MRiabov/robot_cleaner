@@ -1,5 +1,6 @@
 """Measured execution tests for the top-first multi-panel window workflow."""
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 import pytest
@@ -21,12 +22,14 @@ from robot_cleaner.contracts.jobs.cleaning import (
     WindowTarget,
 )
 from robot_cleaner.orchestration.jobs.window_cleaning import (
+    TARGET_CONTACT_COMPRESSION_M,
     WindowCleaningPhase,
     WindowCleaningWorkflow,
 )
 from robot_cleaner.policy.cleaning.mounted_clearance import (
     FakeMountedClearanceGate,
     MountedClearanceAssessment,
+    MountedClearanceGate,
     MountedClearanceReason,
 )
 from robot_cleaner.policy.cleaning.safety import FakeCleaningSafetyGate
@@ -409,7 +412,81 @@ class RecordingRegionClearanceGate(SafeMeasuredContactGate):
         )
 
 
-def make_workflow() -> tuple[WindowCleaningWorkflow, FakeEnvironment]:
+@dataclass
+class CompliantHeadClearanceGate(FakeMountedClearanceGate):
+    """Report a head that lags along the normal axis, as a real mast does.
+
+    The default fake reports no measured pose at all, so every waypoint is
+    discarded and executed coverage is always 0.0 -- true, but it means no test
+    exercises the path where contact *is* observed. This gate tracks the command
+    perfectly in the pane-tangent axes and lags only along the normal, which is
+    what mast compliance actually does: the head follows about 72% of commanded
+    normal travel.
+    """
+
+    normal_lag_m: float = 0.05
+
+    def confirm_arrival(
+        self,
+        target_head_position_m: tuple[float, float, float],
+        *,
+        at_s: float,
+        contact_region_id: str | None = None,
+    ) -> MountedClearanceAssessment:
+        del at_s, contact_region_id
+        return self._assessment().model_copy(
+            update={
+                "measured_head_position_m": (
+                    target_head_position_m[0] - self.normal_lag_m,
+                    target_head_position_m[1],
+                    target_head_position_m[2],
+                )
+            }
+        )
+
+
+def test_normal_axis_lag_does_not_erase_measured_coverage() -> None:
+    """A compliant mast must not read as an uncleaned window.
+
+    Executed coverage filters recorded waypoints against the *tangential*
+    tolerance. Storing the full 3-D head residual folded the normal-axis lag into
+    that comparison, so waypoints that had already passed the tangential check
+    were dropped from the coverage denominator. Two 37/37 GPU runs of the same
+    configuration scored 0.1413 and 0.1803 that way -- unstable between identical
+    runs, because it measured compliance rather than sweep.
+
+    The lag here (50 mm) deliberately exceeds the tangential tolerance, so this
+    test fails outright on the old behaviour.
+    """
+    workflow, _ = make_workflow(
+        clearance_gate=CompliantHeadClearanceGate(),
+        # Without a compression provider the whole measured-contact branch is
+        # inert, so the general tier never reaches the code that records swept
+        # waypoints at all. Report a compression inside the regulation band.
+        contact_compression_provider=lambda: TARGET_CONTACT_COMPRESSION_M,
+    )
+    for _ in range(800):
+        if workflow.phase is WindowCleaningPhase.COMPLETED:
+            break
+        current = workflow.runtime.safety_inputs
+        assert current is not None
+        workflow.runtime.update_safety_inputs(
+            current.model_copy(update={"observed_at_s": workflow.runtime.clock.now_s})
+        )
+        workflow.advance()
+
+    assert workflow.phase is WindowCleaningPhase.COMPLETED
+    result = workflow.result()
+    assert result.confirmed_stroke_count == len(workflow.plan.strokes)  # type: ignore[union-attr]
+    # The sweep is complete and tangential tracking is exact, so coverage must
+    # reflect the plan rather than collapsing toward zero.
+    assert result.measured_executed_coverage_ratio > 0.75
+
+
+def make_workflow(
+    clearance_gate: MountedClearanceGate | None = None,
+    contact_compression_provider: Callable[[], float | None] | None = None,
+) -> tuple[WindowCleaningWorkflow, FakeEnvironment]:
     clock = FakeSimulationClock()
     environment = FakeEnvironment(clock=clock, command_duration_s=0.01)
     runtime = RuntimeController(
@@ -468,7 +545,8 @@ def make_workflow() -> tuple[WindowCleaningWorkflow, FakeEnvironment]:
         window_provider=LinearWindowProvider(target),
         safety_gate=FakeCleaningSafetyGate(),
         planner=TopFirstWindowPlanner(brush_width_m=0.35, brush_height_m=0.12),
-        clearance_gate=FakeMountedClearanceGate(),
+        clearance_gate=clearance_gate or FakeMountedClearanceGate(),
+        contact_compression_provider=contact_compression_provider,
     )
     workflow.start(geometry.window_id)
     return workflow, environment
@@ -1103,7 +1181,9 @@ def test_clearance_fault_flattens_coordinate_evidence_into_event_scalars() -> No
     assert "target_head_position_m" not in event.fields
 
 
-def test_measured_coverage_is_measured_from_strokes_not_restated_from_the_plan() -> None:
+def test_measured_coverage_is_measured_from_strokes_not_restated_from_the_plan() -> (
+    None
+):
     """The measured field must be able to disagree with the planned one.
 
     It previously returned `plan.planned_coverage_ratio` verbatim, so it read the

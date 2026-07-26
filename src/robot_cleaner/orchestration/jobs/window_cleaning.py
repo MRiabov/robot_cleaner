@@ -760,8 +760,18 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
                 and current_stroke.surface is CleaningStrokeSurface.GLASS
             ):
                 swept_point = self._current_waypoint()
+                # Store the *tangential* error, which is what the coverage filter
+                # re-tests against `contact_tangential_tolerance_m`. Storing the
+                # full 3-D distance mixed in the normal-axis lag, and that lag is
+                # mast compliance rather than tracking error: the head follows
+                # about 72% of the commanded normal travel, so the residual
+                # exceeded a tangential tolerance on waypoints that had already
+                # passed the tangential test twenty lines above. Every one of them
+                # was then dropped from the coverage denominator, which scored two
+                # 37/37 runs at 0.1413 and 0.1803 -- unstable between identical
+                # configurations, which is the tell that it measured lag, not sweep.
                 self._contact_waypoint_residuals.append(
-                    (swept_point, dist(measured, desired_head_m))
+                    (swept_point, tangential_error_m)
                 )
                 self.runtime.event_log.emit(
                     EventName.CLEANING_CONTACT_SAMPLE,
