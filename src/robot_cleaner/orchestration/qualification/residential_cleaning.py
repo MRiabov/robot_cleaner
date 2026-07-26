@@ -143,7 +143,31 @@ _REVIEW_REACHABLE_LOWER_Y_M = 0.286
 _DEFAULT_PANE_ID = "house.window.front.left.pane"
 _REVIEW_PANE_FRONT_X_M = 0.82
 _REVIEW_PANE_CENTER_Y_M = 0.25
+# Task-local height of the ground-floor reference window. Kept as the anchor for
+# that window so its recorded evidence stays comparable across revisions, but it
+# is no longer applied to *every* target: see `_review_pane_center_z_m`.
 _REVIEW_PANE_CENTER_Z_M = 2.50
+# World z of the ground-floor reference window's centre, the height the constant
+# above was measured at. A target from another storey is placed at the same
+# offset from the robot as it really stands, by carrying its own world-z
+# difference into the task frame.
+_REVIEW_REFERENCE_SOURCE_CENTER_Z_M = 1.8814
+
+
+def _review_pane_center_z_m(source_window_anchor: BoxGeometry) -> float:
+    """Place a target at its true height relative to the reference window.
+
+    A constant here flattens the site: an upper-storey window would be re-anchored
+    to the ground-floor height and cleaned at ground-floor mast extension, so a
+    passing run would say nothing about the storey it came from. The cantilever is
+    the whole difficulty -- 1.75x the length upstairs is roughly 5.4x the tip
+    deflection -- so the height has to survive into the task frame.
+
+    The robot base stays on the ground; only the window rises.
+    """
+    return _REVIEW_PANE_CENTER_Z_M + (
+        source_window_anchor.center_z_m - _REVIEW_REFERENCE_SOURCE_CENTER_Z_M
+    )
 
 
 @dataclass(frozen=True)
@@ -359,7 +383,7 @@ def build_m5_residential_review_scene(
     mapping = CartesianPaneMapping(
         pane_front_x_m=_REVIEW_PANE_FRONT_X_M,
         pane_center_y_m=_REVIEW_PANE_CENTER_Y_M,
-        pane_center_z_m=_REVIEW_PANE_CENTER_Z_M,
+        pane_center_z_m=_review_pane_center_z_m(source_window_anchor),
         mast_pivot_m=mast_pivot(),
         minimum_axis_length_m=minimum_brush_axis_length(parameters),
         minimum_head_axis_length_m=minimum_head_axis_length(),
@@ -369,7 +393,7 @@ def build_m5_residential_review_scene(
     target_center = (
         _REVIEW_PANE_FRONT_X_M + source_window_anchor.size_y_m / 2.0,
         _REVIEW_PANE_CENTER_Y_M,
-        _REVIEW_PANE_CENTER_Z_M,
+        _review_pane_center_z_m(source_window_anchor),
     )
     context = tuple(
         item
