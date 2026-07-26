@@ -120,7 +120,7 @@ def test_renderer_retains_video_when_physics_episode_fails(
     assert "COMPRESSION_OUT_OF_BOUNDS" in manifest["failure"]
     assert (
         manifest["executor"]["clearance_parameter_revision"]
-        == "m5-mounted-clearance-exact-m8-review-v2"
+        == "m5-mounted-clearance-exact-m8-review-v3"
     )
     assert manifest["executor"]["contact_compression_bounds_m"] == [0.002, 0.02]
     assert manifest["executor"]["target_contact_compression_m"] == 0.01
@@ -212,7 +212,7 @@ def test_renderer_separates_planned_measured_and_visual_evidence(
     assert manifest["task_local_transform"]["target_window_center_y_m"] == 0.25
     assert (
         manifest["executor"]["clearance_parameter_revision"]
-        == "m5-mounted-clearance-exact-m8-review-v2"
+        == "m5-mounted-clearance-exact-m8-review-v3"
     )
     assert manifest["executor"]["contact_compression_bounds_m"] == [0.002, 0.02]
     assert manifest["executor"]["target_contact_compression_m"] == 0.01

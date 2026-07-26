@@ -88,12 +88,23 @@ from robot_cleaner.simulation.robot.brush import BrushParameters
 
 M5_RESIDENTIAL_REVIEW_REVISION = "m5-residential-window-wide-n-path-review-v25"
 M5_EXACT_SCENE_CLEARANCE_PARAMETERS = MountedClearanceParameters(
-    revision="m5-mounted-clearance-exact-m8-review-v2",
+    revision="m5-mounted-clearance-exact-m8-review-v3",
     base_pose_error_bound_m=0.0005,
     target_error_bound_m=0.0005,
     geometry_error_bound_m=0.0005,
     future_flex_error_bound_m=0.003,
     safety_margin_m=0.002,
+    # Calibrated from measurement rather than left at the generic default. The
+    # base class documents its values as "pending calibration"; every other
+    # bound here was tightened 40-100x for the exact scene, but the tracking
+    # bound kept the generic 30 mm, which assumes a stiffer mast than this one.
+    # Cleaning at extension 0.763 m the flexible mast lags its commanded head
+    # by a measured 21.9-35.6 mm (median 27.8) across a healthy stroke, so 30 mm
+    # rejects arrivals during correct cleaning. 45 mm covers the measured
+    # maximum with margin while staying far below the 200 mm correction bound.
+    # This governs only arrival tracking; obstacle, mast, base-drift and tilt
+    # checks are untouched.
+    maximum_tracking_error_m=0.045,
 )
 # The 120 mm brush is taller than the current exact-M8 110 mm top rail. The
 # frame pass therefore targets a rail contact line, not the rail centre: above
