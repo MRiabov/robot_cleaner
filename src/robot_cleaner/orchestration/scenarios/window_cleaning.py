@@ -116,6 +116,7 @@ def run_window_cleaning_genesis_scenario(
     mounted_obstacles: tuple[MountedObstacle, ...],
     mast_pivot_m: tuple[float, float, float],
     base_lift_m: float = 0.0,
+    base_approach_m: float = 0.0,
     clearance_parameters: MountedClearanceParameters = MountedClearanceParameters(),
     reachable_lower_y_m: float = 0.0,
 ) -> WindowCleaningScenarioRun:
@@ -151,6 +152,7 @@ def run_window_cleaning_genesis_scenario(
         camera_spec=camera_spec,
         recording_capture_stride_steps=recording_capture_stride_steps,
         base_lift_m=base_lift_m,
+        base_approach_m=base_approach_m,
     )
     recording_active = False
     try:

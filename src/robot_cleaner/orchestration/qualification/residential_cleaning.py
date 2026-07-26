@@ -237,6 +237,7 @@ def render_m5_residential_cleaning_review(
             mounted_obstacles=_mounted_obstacles(review),
             mast_pivot_m=review.window_provider.mapping.mast_pivot_m,
             base_lift_m=base_lift_m,
+            base_approach_m=base_approach_m,
             clearance_parameters=M5_EXACT_SCENE_CLEARANCE_PARAMETERS,
             reachable_lower_y_m=_review_reachable_lower_y_m(
                 base_lift_m, base_approach_m
