@@ -835,18 +835,24 @@ Completion is hierarchical and evidence-backed:
   recorded after it. See the simulation architecture doc for the sizing and how
   the force is applied.
 - **Ground-floor margins do not generalise to the upper storey, and current
-  evidence is the mildest available load case.** Cleanable glass sits at world z
-  `1.166` on the ground floor and `3.316` above it, so mast extension goes from a
-  measured `0.448-1.353 m` to roughly `2.6-3.5 m`: a `2.59x` longer cantilever,
-  hence about `17x` the tip deflection at fixed load and `2.6x` the wind moment.
+  evidence is the mildest available load case.** The cantilever is the *total*
+  mast axis, `1.500 m` of fixed head axis plus the extension joint's `0-5 m`, so
+  it spans `1.5-6.5 m`; the extension value alone understates it badly. Cleanable
+  glass sits at world z `1.166` on the ground floor and `3.316` above it, so the
+  axis goes from a measured `1.95-2.85 m` over the validated window to about
+  `4.10-5.00 m` upstairs, and to `6.5 m` fully extended. Worst case to worst case
+  that is `1.75x` the length upstairs and `2.28x` at full reach, so roughly `5.4x`
+  and `11.8x` the tip deflection at fixed load, with wind moment scaling linearly.
   Measured ground-floor mast flex is already `24.9 mm` mean and `35.7 mm` worst
-  against a `45 mm` tracking bound, so the same terms scaled by `L^3` land far
-  outside every bound in this document. The upper storey is a different regime,
-  not a scaled-down version of the one being validated. Compounding this, M5
-  review renders default to `--wind-force-n 0.0` and water applies no thrust, so
-  recorded results carry neither lateral load. Prefer contact and path fixes that
-  hold at long extension and under lateral load -- geometry, sweep direction, load
-  reduction -- over any tolerance tuned to a short-extension constant.
+  against a `45 mm` tracking bound: scaled by `L^3` that worst case reaches about
+  `193 mm` upstairs and `422 mm` at full extension, and the `20 mm` base-drift
+  bound is exceeded by an order of magnitude on the same basis. The upper storey
+  is a different regime, not a scaled-down version of the one being validated.
+  Compounding this, M5 review renders default to `--wind-force-n 0.0` and water
+  applies no thrust, so recorded results carry neither lateral load. Prefer
+  contact and path fixes that hold at long extension and under lateral load --
+  geometry, sweep direction, load reduction -- over any tolerance tuned to a
+  short-extension constant.
 - A pane receives a final outcome only through the deterministic job policy.
 - A window outcome derives from its required pane outcomes.
 - A job reaches terminal state when every required target has an explicit final
