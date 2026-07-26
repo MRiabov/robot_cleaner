@@ -1094,3 +1094,30 @@ def test_clearance_fault_flattens_coordinate_evidence_into_event_scalars() -> No
     assert event.fields["geometry_consistency_component"] == "pivot"
     assert event.fields["geometry_consistency_error_m"] == 0.024
     assert "target_head_position_m" not in event.fields
+
+
+def test_measured_coverage_is_measured_from_strokes_not_restated_from_the_plan() -> None:
+    """The measured field must be able to disagree with the planned one.
+
+    It previously returned `plan.planned_coverage_ratio` verbatim, so it read the
+    same whether every stroke swept the glass or none did, and no test could tell
+    the difference. Feed the planner's own measurement an empty stroke tuple: a
+    real measurement collapses to zero, a restatement of the plan does not.
+    """
+    workflow, _ = make_workflow()
+    assert workflow.plan is not None
+    assert workflow.target is not None
+    geometry = workflow.target.geometry
+
+    measured_none = workflow.planner.measured_coverage_ratio(
+        geometry, (), reachable_lower_y_m=workflow.reachable_lower_y_m
+    )
+    measured_all = workflow.planner.measured_coverage_ratio(
+        geometry,
+        workflow.plan.strokes,
+        reachable_lower_y_m=workflow.reachable_lower_y_m,
+    )
+
+    assert measured_none == 0.0
+    assert measured_all > 0.9
+    assert measured_none != workflow.plan.planned_coverage_ratio

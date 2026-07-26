@@ -213,10 +213,20 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
             in (CleaningStrokePhase.TOP_FRAME_PASS, CleaningStrokePhase.UPPER_BOX)
             for stroke in plan.strokes
         )
+        # Measure the swept footprints of the strokes that were actually
+        # confirmed. Reporting `plan.planned_coverage_ratio` here made the
+        # "measured" field a restatement of intent: it was identical to the
+        # planned ratio by construction and would have read the same had no glass
+        # been touched, so it could never contradict the plan. An independent
+        # review of a passing run caught exactly that.
         return WindowCleaningResult(
             window_id=plan.window_id,
             planned_coverage_ratio=plan.planned_coverage_ratio,
-            measured_executed_coverage_ratio=plan.planned_coverage_ratio,
+            measured_executed_coverage_ratio=self.planner.measured_coverage_ratio(
+                self._required_target().geometry,
+                plan.strokes[: self.confirmed_stroke_count],
+                reachable_lower_y_m=self.reachable_lower_y_m,
+            ),
             confirmed_stroke_count=self.confirmed_stroke_count,
             confirmed_top_stroke_count=top_count,
             panel_transition_count=self.panel_transition_count,
