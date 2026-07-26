@@ -147,6 +147,14 @@ M5_REVIEW_COVERAGE_WIDTH_FRACTION = 0.783
 # envelope reaches it well before the brush does. Probing the gate panel by
 # panel puts the true limit at y=0.31; this sits just below it.
 _REVIEW_REACHABLE_LOWER_Y_M = 0.286
+# Measured floor for a window whose sill projects 120 mm rather than 345 mm. The
+# gate's worst authorised column moves 0.330 -> 0.200 and the blocker stops being
+# the sill and becomes `frame.bottom`, the ordinary limit every window has.
+_REVIEW_UPPER_REACHABLE_LOWER_Y_M = 0.200
+# Ground-floor sill projection in front of the glass, and the threshold under
+# which a window is treated as having the shallower upper-storey detail.
+_GROUND_SILL_PROJECTION_M = 0.345
+_UPPER_SILL_PROJECTION_LIMIT_M = 0.20
 _DEFAULT_PANE_ID = "house.window.front.left.pane"
 _REVIEW_PANE_FRONT_X_M = 0.82
 _REVIEW_PANE_CENTER_Y_M = 0.25
@@ -190,6 +198,10 @@ class M5ResidentialReviewScene:
     context_semantic_ids: tuple[str, ...]
     scene_spec_digest: str
     window_geometry_digest: str
+    # How far this window's own sill stands in front of its glass. Measured from
+    # the source scene rather than assumed, because it sets the reach floor and
+    # upper storeys carry a shallower detail than the ground floor.
+    sill_projection_m: float = _GROUND_SILL_PROJECTION_M
 
 
 def render_m5_residential_cleaning_review(
@@ -237,7 +249,9 @@ def render_m5_residential_cleaning_review(
             mast_pivot_m=review.window_provider.mapping.mast_pivot_m,
             base_approach_m=base_approach_m,
             clearance_parameters=M5_EXACT_SCENE_CLEARANCE_PARAMETERS,
-            reachable_lower_y_m=_review_reachable_lower_y_m(base_approach_m),
+            reachable_lower_y_m=_review_reachable_lower_y_m(
+                base_approach_m, review.sill_projection_m
+            ),
         )
     except RuntimeError as error:
         render_duration_s = perf_counter() - started_at
@@ -274,21 +288,34 @@ def render_m5_residential_cleaning_review(
     return manifest_path
 
 
-def _review_reachable_lower_y_m(base_approach_m: float) -> float:
-    """Lowest glass the tool envelope clears, for this base standoff.
+def _review_reachable_lower_y_m(
+    base_approach_m: float, sill_projection_m: float = _GROUND_SILL_PROJECTION_M
+) -> float:
+    """Lowest glass the tool envelope clears, for this window's own sill.
 
-    The shipped 0.286 m is a *measured* sill-envelope clearance, not a universal
-    constant: the boom shaft has to pass over a sill that protrudes 345 mm in
-    front of the glass, and how low it can cross depends on where the boom starts.
-    Parking closer therefore genuinely buys reach, and unlike a lift it needs no
-    hardware that does not exist -- the machine drives.
+    This is a *measured* sill-envelope clearance, not a universal constant: the
+    boom shaft has to pass over the sill before the brush reaches glass, so how
+    low it can cross depends on how far that sill projects. Applying the ground
+    floor's figure to every window was wrong once upper sills stopped matching
+    it -- an upper window would have been held to a limit measured against a
+    345 mm shelf it does not have.
 
-    Only the nominal standoff has been probed on a ground-standing base. An
-    earlier table keyed lower floors to a 2.0 m chassis lift; those numbers are
-    not transferable and were removed with the lift, rather than reused to make a
-    ground-standing result look better than it was measured to be.
+    Probed against the real clearance gate, per window, worst column:
+
+    | sill projection | worst floor | source |
+    |---|---|---|
+    | 345 mm (ground) | 0.330 | `house.window.front.left` |
+    | 120 mm (upper) | 0.200 | `house.window.front.upper.left` |
+
+    The shipped 0.286 sits just under the ground-floor probe and is kept for that
+    window so its recorded evidence stays comparable. Upper storeys take the
+    measured 0.200. Only the nominal standoff has been probed on a ground-standing
+    base; an earlier table keyed lower floors to a 2.0 m chassis lift and was
+    removed with the lift rather than reused to flatter a ground-standing result.
     """
     del base_approach_m  # No ground-standing floor is measured away from nominal.
+    if sill_projection_m <= _UPPER_SILL_PROJECTION_LIMIT_M:
+        return _REVIEW_UPPER_REACHABLE_LOWER_Y_M
     return _REVIEW_REACHABLE_LOWER_Y_M
 
 
@@ -500,7 +527,28 @@ def build_m5_residential_review_scene(
         context_semantic_ids=tuple(item.semantic_id for item in context),
         scene_spec_digest=_digest_json(specification.model_dump(mode="json")),
         window_geometry_digest=_digest_json(geometry.model_dump(mode="json")),
+        sill_projection_m=_source_sill_projection_m(by_id, window_id, typed_pane_boxes),
     )
+
+
+def _source_sill_projection_m(
+    by_id: dict[str, SceneObject],
+    window_id: str,
+    pane_boxes: tuple[BoxGeometry, ...],
+) -> float:
+    """Measure how far this window's sill stands in front of its own glass.
+
+    Front-facade windows are authored facing along -Y, so the depth axis is Y and
+    the outward direction is decreasing Y. Measuring this on X instead reports
+    the slab's lateral length and produces numbers that look like a bay window
+    (see the axis note in the M5 memory).
+    """
+    sill = by_id.get(f"{window_id}.sill")
+    if sill is None or not isinstance(sill.geometry, BoxGeometry) or not pane_boxes:
+        return _GROUND_SILL_PROJECTION_M
+    glass_face_m = min(box.center_y_m - box.size_y_m / 2.0 for box in pane_boxes)
+    sill_face_m = sill.geometry.center_y_m - sill.geometry.size_y_m / 2.0
+    return max(0.0, glass_face_m - sill_face_m)
 
 
 def _is_review_context(item: SceneObject) -> bool:

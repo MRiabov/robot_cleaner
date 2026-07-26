@@ -12,6 +12,7 @@ from robot_cleaner.orchestration.jobs.window_cleaning_contracts import (
 )
 from robot_cleaner.orchestration.qualification.residential_cleaning import (
     M5_EXACT_SCENE_CLEARANCE_PARAMETERS,
+    _review_reachable_lower_y_m,
     build_m5_residential_review_scene,
     render_m5_residential_cleaning_review,
 )
@@ -57,6 +58,43 @@ def test_review_scene_reuses_exact_m8_pane_and_window_assembly() -> None:
     assert review.window_provider.mapping.pane_front_x_m == pytest.approx(0.82)
     assert review.window_provider.mapping.pane_center_y_m == pytest.approx(0.25)
     assert review.target.cleaning_start_pose.extension_m > 0.0
+
+
+def test_upper_storey_sills_project_less_and_lower_the_reach_floor() -> None:
+    """Upper windows carry a shallower cill, and the reach floor follows it.
+
+    The ground floor's 345 mm projection is a Georgian-scale cill and it is the
+    single reason an upper window measured unreachable: the boom crosses that
+    shelf before the brush meets glass starting only 85 mm above it. Above the
+    ground floor the deep cill has no splash duty, so it projects 120 mm and the
+    gate's worst authorised column moves 0.330 -> 0.200, with the blocker
+    becoming `frame.bottom` -- the ordinary limit every window has.
+    """
+    ground = build_m5_residential_review_scene(
+        701, "dublin-zero-setback-bay", "house.window.front.left.pane"
+    )
+    upper = build_m5_residential_review_scene(
+        701, "dublin-zero-setback-bay", "house.window.front.upper.left.pane"
+    )
+
+    assert ground.sill_projection_m == pytest.approx(0.345)
+    assert upper.sill_projection_m == pytest.approx(0.120)
+
+    assert _review_reachable_lower_y_m(0.0, ground.sill_projection_m) == pytest.approx(
+        0.286
+    )
+    assert _review_reachable_lower_y_m(0.0, upper.sill_projection_m) == pytest.approx(
+        0.200
+    )
+
+    # The shallower sill is what makes the shorter upper window plannable at all:
+    # at the ground floor's floor a 1.130 m window tops out at 0.7469.
+    upper_geometry = upper.target.geometry
+    assert upper_geometry.height_m == pytest.approx(1.130)
+    ceiling = (upper_geometry.height_m - 0.286) / upper_geometry.height_m
+    assert ceiling < 0.80
+    lifted = (upper_geometry.height_m - 0.200) / upper_geometry.height_m
+    assert lifted > 0.80
 
 
 def test_review_top_frame_pass_targets_exact_frame_contact_line_above_glass() -> None:

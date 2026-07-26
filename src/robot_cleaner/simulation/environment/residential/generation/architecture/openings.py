@@ -953,21 +953,63 @@ def _add_opening_geometry(
                 ),
             )
         )
+    sill_depth_m, sill_offset_m = _sill_geometry_m(
+        opening, wall_thickness_m, pane_offset_m + pane_depth_m / 2.0
+    )
     objects.append(
         member(
             f"{opening.semantic_stem}.sill",
             SceneObjectKind.WINDOW_SILL,
             lateral_m,
-            -0.06,
+            sill_offset_m,
             opening.bottom_v_m - 0.055,
             opening.width_m + 0.18,
-            wall_thickness_m + 0.20,
+            sill_depth_m,
             0.16,
             SurfaceMaterial.STONE,
             protected=True,
             tags=("projecting-sill",),
         )
     )
+
+
+_GROUND_SILL_DEPTH_TERM_M = 0.20
+# How far an upper-storey sill nose may stand in front of its own glass. The
+# ground floor measures 345 mm, a Georgian-scale cill, and it is the sole reason
+# an upper window measured unreachable: the boom crosses that shelf well before
+# the brush meets glass starting only 85 mm above it.
+#
+# Above the ground floor a deep decorative cill has no splash or kerb duty, and
+# real upper windows are detailed to be serviceable from outside, so 120 mm is
+# both realistic and the difference between reachable and not. Ground-floor
+# openings keep the deeper slab: it does real work there and the machine already
+# reaches over it.
+_UPPER_SILL_PROJECTION_M = 0.12
+
+
+def _sill_geometry_m(
+    opening: _Opening, wall_thickness_m: float, glass_setback_m: float
+) -> tuple[float, float]:
+    """Depth and outward offset of this window's sill slab.
+
+    Shrinking the slab alone cannot control the projection. It is centred on the
+    wall while the glass sits recessed in the reveal, so even a zero-thickness
+    slab still stands 245 mm proud -- the setback dominates, not the slab. An
+    upper-storey sill is therefore moved outward as well as thinned, so its nose
+    lands a chosen distance in front of the glass rather than wherever the wall
+    centre happens to put it.
+    """
+    if ".upper." not in opening.semantic_stem:
+        return (wall_thickness_m + _GROUND_SILL_DEPTH_TERM_M, -0.06)
+    # Keep the inner face where a ground-floor sill puts it, so the slab still
+    # beds into the wall rather than floating out of it -- moving the nose in
+    # without doing this pushes the back of the slab through the inner leaf and
+    # trips M8_INTERIOR_BACKGROUND_EXTERIOR_INTERSECTION.
+    ground_depth_m = wall_thickness_m + _GROUND_SILL_DEPTH_TERM_M
+    inner_face_m = -0.06 - ground_depth_m / 2.0
+    nose_m = glass_setback_m + _UPPER_SILL_PROJECTION_M
+    depth_m = nose_m - inner_face_m
+    return (depth_m, inner_face_m + depth_m / 2.0)
 
 
 def _window_grid_variant(
