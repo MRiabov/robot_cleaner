@@ -169,11 +169,28 @@ def build_runtime_scene(
             ),
             name=asset.name,
         )
+    if config.base_lift_m > 0.0:
+        # Stand the lifted machine on an actual plinth rather than pinning it.
+        # Spawning it in the air and setting `fixed=True` pins only the URDF base
+        # link while the chassis stays a free body beneath, so the robot hangs and
+        # topples: the gate reported a base tilt of 3.118 rad, which is upside
+        # down, not a tilt. A support volume also keeps the stabilisers loaded
+        # against something, which is what the stability contract assumes.
+        scene.add_entity(
+            genesis.morphs.Box(
+                pos=(config.base_approach_m, 0.0, config.base_lift_m / 2.0),
+                size=(1.2, 1.2, config.base_lift_m),
+                fixed=True,
+                collision=True,
+            ),
+            surface=genesis.surfaces.Rough(color=(0.30, 0.32, 0.36)),
+            name="elevated_base_support",
+        )
     robot = scene.add_entity(
         genesis.morphs.URDF(
             file=str(robot_description_path()),
             pos=(config.base_approach_m, 0.0, 0.155 + config.base_lift_m),
-            fixed=config.base_lift_m > 0.0,
+            fixed=False,
             merge_fixed_links=False,
         ),
         name="p0_robot",
