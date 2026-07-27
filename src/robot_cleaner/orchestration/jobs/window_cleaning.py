@@ -99,6 +99,10 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
     target: WindowTarget | None = field(default=None, init=False)
     plan: WindowCleaningPathPlan | None = field(default=None, init=False)
     confirmed_stroke_count: int = field(default=0, init=False)
+    # Strokes that were commanded and completed but never measured in contact.
+    # Kept separate so the confirmed count stays evidence of swept glass while the
+    # run still advances and reports the shortfall.
+    _unswept_stroke_count: int = field(default=0, init=False)
     panel_transition_count: int = field(default=0, init=False)
     _waypoint_index: int = field(default=0, init=False)
     _next_sequence_id: int = field(default=1, init=False)
@@ -342,15 +346,13 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
         # component is comparable because the normal command is held constant
         # across a stroke once seated.
         measured_head_m = self._last_measured_head_m
+        # Count only what this stroke contributed. Matching the accumulated list
+        # against the current waypoints also matches identical points from earlier
+        # strokes -- the bands revisit the same pane-x lines -- which reported 19
+        # observed waypoints for a 5-waypoint stroke.
+        swept_here = len(self._contact_waypoint_residuals) - self._stroke_contact_mark
+        self._stroke_contact_mark = len(self._contact_waypoint_residuals)
         if measured_head_m is not None:
-            # Count only what this stroke contributed. Matching the accumulated
-            # list against the current waypoints also matches identical points
-            # from earlier strokes -- the bands revisit the same pane-x lines --
-            # which reported 19 observed waypoints for a 5-waypoint stroke.
-            swept_here = (
-                len(self._contact_waypoint_residuals) - self._stroke_contact_mark
-            )
-            self._stroke_contact_mark = len(self._contact_waypoint_residuals)
             self.runtime.event_log.emit(
                 EventName.CLEANING_STROKE_CONFIRMED,
                 self.runtime.clock.now_s,
@@ -364,10 +366,34 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
                     ),
                 },
             )
-        self.confirmed_stroke_count += 1
+        # A stroke counts as confirmed only if the brush was ever measured in
+        # accepted contact along it. Incrementing unconditionally is how a
+        # PASS at 37/37 coexisted with the bottom 340-375 mm of the narrow panel
+        # having zero brush contact across all 632 frames of the video: the
+        # planner emits credited strokes to y=0.346 on both panels, the executor
+        # commanded them, and strokes that swept nothing were counted the same as
+        # strokes that swept everything. `observed_contact_waypoints` was already
+        # being recorded -- it simply gated nothing.
+        # Only gate where contact evidence actually exists. Without a compression
+        # provider no waypoint is ever recorded as observed, so requiring evidence
+        # would mark every stroke unswept -- including in the fake-driven tests,
+        # which is how this scoping was caught rather than shipped.
+        contact_evidence_available = self.contact_compression_provider is not None
+        stroke_swept = swept_here > 0 or not stroke.coverage_credit
+        if stroke_swept or not contact_evidence_available:
+            self.confirmed_stroke_count += 1
+        else:
+            self._unswept_stroke_count += 1
         self._waypoint_index = 0
         plan = self._required_plan()
-        if self.confirmed_stroke_count == len(plan.strokes):
+        # Advance on strokes *attempted*, not strokes confirmed: an unswept stroke
+        # must not re-run forever, it must be reported. `confirmed_stroke_count` is
+        # now the evidence of what was actually swept and the scenario contract
+        # compares it against the plan, so a run that skips glass fails its own
+        # stroke-count gate instead of passing with a full tally.
+        if self.confirmed_stroke_count + self._unswept_stroke_count == len(
+            plan.strokes
+        ):
             self._transitioning_panel = False
             self._transition(WindowCleaningPhase.DISABLING_WATER)
             return
@@ -1007,7 +1033,12 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
         return sequence_id
 
     def _current_stroke(self) -> CleaningStroke:
-        return self._required_plan().strokes[self.confirmed_stroke_count]
+        # Indexed by strokes *attempted*. Using `confirmed_stroke_count` alone made
+        # an unswept stroke repeat forever once confirmation started requiring
+        # measured contact.
+        return self._required_plan().strokes[
+            self.confirmed_stroke_count + self._unswept_stroke_count
+        ]
 
     def _current_waypoint(self) -> PanePoint:
         return cleaning_support.stroke_waypoints(
