@@ -153,7 +153,16 @@ _REVIEW_REACHABLE_LOWER_Y_M = 0.286
 # Measured floor for a window whose sill projects 120 mm rather than 345 mm. The
 # gate's worst authorised column moves 0.330 -> 0.200 and the blocker stops being
 # the sill and becomes `frame.bottom`, the ordinary limit every window has.
-_REVIEW_UPPER_REACHABLE_LOWER_Y_M = 0.200
+# Probed with the real clearance gate, calibrated first on the ground floor (which
+# returns floor 0.300 / ceiling 1.430, i.e. no top loss, matching its 17 confirmed
+# top strokes). The upper window returns floor 0.110 and ceiling 1.090. 0.120 keeps
+# a 10 mm margin under the authorised floor.
+_REVIEW_UPPER_REACHABLE_LOWER_Y_M = 0.120
+# Highest glass the tool envelope occupies on a window tucked under the eaves. The
+# roof fascia sits 345-465 mm IN FRONT of the glass plane rather than above it, so
+# what the sweep clips is the approach, not the top band's height -- the measured
+# loss is 40 mm, not the 100 mm an envelope-plus-brush-half-height estimate gives.
+_REVIEW_UPPER_REACHABLE_UPPER_Y_M = 1.090
 # Ground-floor sill projection in front of the glass, and the threshold under
 # which a window is treated as having the shallower upper-storey detail.
 _GROUND_SILL_PROJECTION_M = 0.345
@@ -256,6 +265,9 @@ def render_m5_residential_cleaning_review(
             reachable_lower_y_m=_review_reachable_lower_y_m(
                 base_approach_m, review.sill_projection_m
             ),
+            reachable_upper_y_m=_review_reachable_upper_y_m(
+                review.target.geometry.height_m, review.sill_projection_m
+            ),
         )
     except RuntimeError as error:
         render_duration_s = perf_counter() - started_at
@@ -334,6 +346,20 @@ def _top_frame_pass_is_clear(review: M5ResidentialReviewScene) -> bool:
             if bounds.maximum.z_m >= head_m[2]:
                 return False
     return True
+
+
+def _review_reachable_upper_y_m(
+    window_height_m: float, sill_projection_m: float = _GROUND_SILL_PROJECTION_M
+) -> float:
+    """Highest glass the tool envelope reaches, for this window's surroundings.
+
+    Mirrors `_review_reachable_lower_y_m`. The ground floor is unbounded above --
+    probed ceiling equals the full height, consistent with its 17 confirmed top
+    strokes -- while a window under the eaves loses a measured 40 mm.
+    """
+    if sill_projection_m <= _UPPER_SILL_PROJECTION_LIMIT_M:
+        return min(window_height_m, _REVIEW_UPPER_REACHABLE_UPPER_Y_M)
+    return window_height_m
 
 
 def _review_reachable_lower_y_m(

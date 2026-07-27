@@ -118,12 +118,14 @@ def run_window_cleaning_genesis_scenario(
     base_approach_m: float = 0.0,
     clearance_parameters: MountedClearanceParameters = MountedClearanceParameters(),
     reachable_lower_y_m: float = 0.0,
+    reachable_upper_y_m: float | None = None,
 ) -> WindowCleaningScenarioRun:
     """Run the real runtime/controller path and retain measured terminal evidence."""
     stability_parameters = load_stability_parameters(stability_parameter_path())
     planned_path = planner.plan(
         target.geometry,
         reachable_lower_y_m=reachable_lower_y_m,
+        reachable_upper_y_m=reachable_upper_y_m,
     )
     workflow_step_budget = episode_step_budget(
         planned_path,
