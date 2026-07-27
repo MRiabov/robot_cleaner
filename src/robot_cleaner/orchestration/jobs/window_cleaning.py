@@ -603,6 +603,25 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
                 correction_attempt=correction_attempt,
             )
             return False
+        # Emit what was actually commanded, before the gate sees it. Every
+        # second-floor failure this session took multiple 10-minute renders to
+        # localise because the trace carried only contact/phase/fault events: a
+        # refused target could not be matched to the move that produced it, and
+        # offline reconstructions of the planner disagreed with each other.
+        self.runtime.event_log.emit(
+            EventName.CLEANING_MAST_SAMPLE,
+            self.runtime.clock.now_s,
+            {
+                "phase": self.phase,
+                "contact_motion": contact_motion,
+                "correction_attempt": correction_attempt,
+                "commanded_head_x_m": clearance_target_m[0],
+                "commanded_head_y_m": clearance_target_m[1],
+                "commanded_head_z_m": clearance_target_m[2],
+                "elevation_rad": commanded_pose.elevation_rad,
+                "extension_m": commanded_pose.extension_m,
+            },
+        )
         result = self.runtime.execute_mast(
             MastPositionCommand(
                 sequence_id=self._sequence_id(),

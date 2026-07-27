@@ -93,6 +93,10 @@ def _dump_contact_trace(runtime: RuntimeController) -> None:
         EventName.CLEANING_CONTACT_SAMPLE,
         EventName.CLEANING_PHASE,
         EventName.CLEANING_FAULT,
+        # Without the commanded pose, a refused target cannot be matched to the
+        # move that produced it, which is what made each second-floor failure cost
+        # several renders to localise.
+        EventName.CLEANING_MAST_SAMPLE,
     }
     tail = [e for e in runtime.event_log.events if e.event_name in interesting][-90:]
     for event in tail:
