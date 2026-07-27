@@ -417,11 +417,26 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
 
     def _back_off(self) -> None:
         previous = self._required_plan().strokes[self.confirmed_stroke_count - 1]
+        # Retreat from a point low enough that the swept path out clears whatever
+        # overhangs the window. Backing off retracts along the pane normal, moving
+        # the head ~245 mm toward the facade, so under eaves the *sweep* between the
+        # contact pose and the retreated pose passes through the fascia's x-band.
+        # Measured on the upper storey: the retreat from y=0.980 subdivides into two
+        # steps and the second lands at x 0.4268 inside a fascia spanning
+        # x 0.355-0.475, with 157 mm of clearance beneath -- refused on
+        # `compliant_tool_sweep`. Rows retreating with ~355 mm cleared in the same
+        # run.
+        #
+        # Height alone is not the constraint: clearance is ~155 mm at every step of
+        # that path, which is why moving the reach ceiling changed nothing. Dropping
+        # the retreat point down the glass first buys real clearance -- 336 mm from
+        # y=0.800 -- because the head descends while still outside the band.
+        retreat_point = self._clear_retreat_point(previous.end)
         pose = self.window_provider.backoff_target_for(
-            self._required_target(), previous.end
+            self._required_target(), retreat_point
         )
         head_target = self.window_provider.backoff_head_target_for(
-            self._required_target(), previous.end
+            self._required_target(), retreat_point
         )
         if not self._execute_safe_mast(pose, previous.contact_region_id, head_target):
             return
@@ -430,6 +445,31 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
             if self._transitioning_panel
             else WindowCleaningPhase.RETRACTING
         )
+
+    def _clear_retreat_point(self, stroke_end: PanePoint) -> PanePoint:
+        """Lower the retreat point until the gate authorises backing off from it.
+
+        Keeps the pane x, so the head descends along the glass it just cleaned
+        before pulling away, and never goes below the reachable floor.
+        """
+        target = self._required_target()
+        candidate_y_m = stroke_end.y_m
+        while candidate_y_m > self.reachable_lower_y_m:
+            point = PanePoint(x_m=stroke_end.x_m, y_m=candidate_y_m)
+            head_m = self.window_provider.backoff_head_target_for(target, point)
+            verdict = self.clearance_gate.authorize(
+                head_m,
+                at_s=self.runtime.clock.now_s,
+                contact_region_id=self._required_plan()
+                .strokes[self.confirmed_stroke_count - 1]
+                .contact_region_id,
+            )
+            if verdict.safe or verdict.reason is not (
+                MountedClearanceReason.OBSTACLE_CLEARANCE
+            ):
+                return point
+            candidate_y_m -= self.stroke_waypoint_spacing_m
+        return stroke_end
 
     def _transit_panel(self) -> None:
         stroke = self._current_stroke()
