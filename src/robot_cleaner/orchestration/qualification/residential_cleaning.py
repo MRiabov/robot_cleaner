@@ -348,6 +348,39 @@ def _top_frame_pass_is_clear(review: M5ResidentialReviewScene) -> bool:
     return True
 
 
+# Nominal retreat from the glass after a stroke, deep enough that the brush is
+# unambiguously clear of the pane before the mast travels along it.
+_REVIEW_BACKOFF_DISTANCE_M = 0.25
+# Retreat used where an eaves overhang stands in front of the window. Backing off
+# does NOT lift the head: it retracts along the pane normal, moving the head 245 mm
+# *toward the facade* in x while lowering z by only 7 mm. Under the eaves that
+# carries the head into the fascia's x-band -- measured, the retreat from the top
+# stroke row ends at x 0.4305 inside a fascia spanning x 0.355-0.475, with 106 mm
+# under it, and the compliant sweep envelope spans that gap. Rows that retreat to
+# 355 mm of clearance were accepted in the same run, which is why the first three
+# strokes completed and the fourth did not.
+#
+# 0.20 m puts the head at x 0.4793, clear of the 0.475 edge, and still leaves 177 mm
+# of glass clearance -- 2.2x the 0.08 m contact-reset distance. A shorter retreat is
+# a smaller separation, never an unsafe one.
+#
+# Keyed to the sill projection, the same measured signal that already selects this
+# window's reach floor and ceiling. An earlier attempt derived it by scanning assets
+# in front of the retreated head; that matched the facade and the window's own frame
+# -- everything the head faces -- and would have shortened every retreat on every
+# window.
+_OVERHANG_BACKOFF_DISTANCE_M = 0.20
+
+
+def _review_backoff_distance_m(
+    sill_projection_m: float = _GROUND_SILL_PROJECTION_M,
+) -> float:
+    """Retreat depth that does not pull the head into an overhang."""
+    if sill_projection_m <= _UPPER_SILL_PROJECTION_LIMIT_M:
+        return _OVERHANG_BACKOFF_DISTANCE_M
+    return _REVIEW_BACKOFF_DISTANCE_M
+
+
 def _review_reachable_upper_y_m(
     window_height_m: float, sill_projection_m: float = _GROUND_SILL_PROJECTION_M
 ) -> float:
@@ -578,13 +611,14 @@ def build_m5_residential_review_scene(
             extension_m=0.0,
         ),
     )
+    sill_projection_m = _source_sill_projection_m(by_id, window_id, typed_pane_boxes)
     return M5ResidentialReviewScene(
         specification=specification,
         target=target,
         window_provider=DeterministicCartesianWindowProvider(
             target,
             mapping,
-            backoff_distance_m=0.25,
+            backoff_distance_m=_review_backoff_distance_m(sill_projection_m),
             # Upper bound only: the provider clamps the reset retreat to a
             # fraction of the commanded contact depth so the brush stays
             # loaded on the glass while excess compression is released.
@@ -601,7 +635,7 @@ def build_m5_residential_review_scene(
         context_semantic_ids=tuple(item.semantic_id for item in context),
         scene_spec_digest=_digest_json(specification.model_dump(mode="json")),
         window_geometry_digest=_digest_json(geometry.model_dump(mode="json")),
-        sill_projection_m=_source_sill_projection_m(by_id, window_id, typed_pane_boxes),
+        sill_projection_m=sill_projection_m,
     )
 
 
