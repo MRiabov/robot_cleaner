@@ -503,12 +503,29 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
             raise RuntimeError("window-cleaning commanded mast pose is unavailable")
         start_head_m = self.window_provider.head_target_for_pose(start_pose)
         start_desired_head_m = self._last_desired_head_m or start_head_m
-        remaining_distance_m = dist(start_head_m, head_target_m)
         selected_spacing_m = waypoint_spacing_m or (
             self.contact_motion_waypoint_spacing_m
             if contact_motion
             else self.mounted_motion_waypoint_spacing_m
         )
+        # Size the subdivision against the larger of the commanded gap and the gap
+        # the clearance gate will actually measure, which it takes from the measured
+        # head. Sizing on the commanded gap alone under-counts steps whenever the
+        # head is behind its commanded pose: on the first upper-storey glass
+        # approach the head sat at x=-0.029, nearly stowed, and one nominal step
+        # arrived as 289 mm against the 250 mm limit. Taking the measured gap gives
+        # two steps and a 145 mm first move.
+        #
+        # Only the step COUNT uses the measured head. The interpolation origin stays
+        # the commanded pose: anchoring that to `_last_measured_head_m` walked an
+        # approach 1132 mm backwards, because the value is captured at whichever
+        # waypoint most recently confirmed and is generally not on this path.
+        measured_head_m = self._last_measured_head_m
+        remaining_distance_m = dist(start_head_m, head_target_m)
+        if measured_head_m is not None and not contact_motion:
+            remaining_distance_m = max(
+                remaining_distance_m, dist(measured_head_m, head_target_m)
+            )
         step_count = max(
             1,
             ceil(max(0.0, remaining_distance_m - 1.0e-12) / selected_spacing_m),
