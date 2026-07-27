@@ -682,6 +682,7 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
             elevation_rad=command.elevation_rad,
             extension_m=command.extension_m,
             step_once=self._step_once,
+            require_settled_head=command.require_settled_head,
         )
         if not outcome.completed:
             failure = SimulationFault(

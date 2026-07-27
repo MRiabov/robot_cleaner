@@ -40,6 +40,17 @@ class MastPositionCommand(SemanticCommand):
     yaw_rad: Annotated[float, Field(ge=-3.14, le=3.14)]
     elevation_rad: Annotated[float, Field(ge=0.0, le=1.57)]
     extension_m: Annotated[float, Field(ge=0.0, le=6.0)]
+    # Whether the caller needs the compliant head to have stopped moving, not just
+    # the joints, before this command reports completion. A long boom lags its own
+    # joints: every axis can be inside tolerance while the head still travels at
+    # 15.7 mm/s, and a free-space move that reports arrival there hands the caller a
+    # transient it then measures as hundreds of millimetres of tracking error.
+    #
+    # False for contact motion, and that is not an optimisation. While the brush is
+    # loaded against glass the head never goes quiet, so requiring stillness makes
+    # every contact command burn its settle budget -- measured, it took the ground
+    # floor from 37/37 to 1/37 with CONTACT_LOSS.
+    require_settled_head: bool = False
 
 
 class MastVelocityCommand(SemanticCommand):

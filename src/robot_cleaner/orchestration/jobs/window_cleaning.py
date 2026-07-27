@@ -594,6 +594,10 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
                 yaw_rad=commanded_pose.yaw_rad,
                 elevation_rad=commanded_pose.elevation_rad,
                 extension_m=commanded_pose.extension_m,
+                # Free-space moves must land settled, or the next step is planned
+                # from a pose the head has not reached yet. Contact motion must
+                # not: a loaded brush never goes quiet.
+                require_settled_head=not contact_motion,
             )
         )
         if isinstance(result, ActuatorCommandResult) and (

@@ -384,6 +384,13 @@ class GenesisRuntimeMechanisms:
             ),
         )
 
+    def _elastic_head_is_quiet(self, residual_speed_m_s: float) -> bool:
+        """Whether the compliant head has stopped, not merely the joints."""
+        speed_m_s = self.observe_elastic_mast(
+            simulation_time_s=0.0
+        ).estimated_head_speed_m_s
+        return speed_m_s is None or speed_m_s <= residual_speed_m_s
+
     def observe_elastic_mast(
         self, *, simulation_time_s: float
     ) -> RuntimeElasticMastObservation:
@@ -425,6 +432,7 @@ class GenesisRuntimeMechanisms:
         elevation_rad: float,
         extension_m: float,
         step_once: Callable[[], None],
+        require_settled_head: bool = False,
     ) -> MastExecutionOutcome:
         """Deploy supports and run accepted bounded servos to a measured terminal pose."""
         self._desired_wheel_targets = (0.0, 0.0, 0.0, 0.0)
@@ -464,7 +472,9 @@ class GenesisRuntimeMechanisms:
             if not outcome.completed:
                 self.halt()
                 return outcome
-        outcome = self._confirm_terminal_axes(requests, step_once)
+        outcome = self._confirm_terminal_axes(
+            requests, step_once, require_settled_head=require_settled_head
+        )
         if not outcome.completed:
             self.halt()
         return outcome
@@ -473,8 +483,22 @@ class GenesisRuntimeMechanisms:
         self,
         requests: tuple[tuple[AxisParameters, float], ...],
         step_once: Callable[[], None],
+        *,
+        require_settled_head: bool = False,
     ) -> MastExecutionOutcome:
-        """Settle every requested axis together before reporting success."""
+        """Settle every requested axis together before reporting success.
+
+        `require_settled_head` additionally waits for the compliant head to stop.
+        The joints settling is not the machine settling: a long boom lags them, so
+        every axis can be inside `axis.tolerance` and under `axis.residual_speed`
+        while the head still travels at 15.7 mm/s. Measured on the upper-storey
+        pose, sampling there reads 2.78 deg of tilt against 9.45 deg commanded, and
+        8.47 deg once given ~200 steps.
+
+        Callers pass False for contact motion. A loaded brush never goes quiet, and
+        requiring stillness there took the ground floor from 37/37 to 1/37 with
+        CONTACT_LOSS.
+        """
         maximum_steps = max(
             ceil(axis.timeout_s / self.articulation_parameters.timestep_s)
             for axis, _ in requests
@@ -484,6 +508,11 @@ class GenesisRuntimeMechanisms:
                 abs(self._semantic_position(axis) - requested) <= axis.tolerance
                 and self._semantic_speed(axis) <= axis.residual_speed
                 for axis, requested in requests
+            ) and (
+                not require_settled_head
+                or self._elastic_head_is_quiet(
+                    self._elastic_mast.parameters.beam.residual_speed_m_s
+                )
             ):
                 return MastExecutionOutcome(completed=True)
             self._command_all_axes()
