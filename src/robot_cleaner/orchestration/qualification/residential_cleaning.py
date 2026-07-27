@@ -117,6 +117,9 @@ _TOP_FRAME_UPPER_CLEARANCE_MARGIN_M = 0.035
 # Compression the brush must develop against the top rail. Measured from the
 # exact M8 rail: the glass-plane depth alone leaves only 0.3 mm of overlap.
 _TOP_FRAME_CONTACT_COMPRESSION_M = 0.0232
+# Half the brush height, the distance the tool envelope reaches above the commanded
+# head when sweeping the frame line. The brush is 120 mm tall in this scene.
+_TOP_FRAME_ENVELOPE_HALF_HEIGHT_M = 0.060
 # Non-glass surfaces this review scene sweeps beyond the dedicated top-frame
 # pass. Empty for the zero-setback bay profile: the analytic clearance preflight
 # refuses every stile, reveal, and lintel stroke because masonry piers stand
@@ -234,6 +237,7 @@ def render_m5_residential_cleaning_review(
             brush_height_m=BrushParameters(seed=seed).brush_size_m[2],
             frame_surfaces=M5_REVIEW_SWEPT_FRAME_SURFACES,
             coverage_width_fraction=M5_REVIEW_COVERAGE_WIDTH_FRACTION,
+            sweep_top_frame=_top_frame_pass_is_clear(review),
         )
         run = run_window_cleaning_genesis_scenario(
             seed,
@@ -286,6 +290,50 @@ def render_m5_residential_cleaning_review(
         dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
     return manifest_path
+
+
+def _top_frame_pass_is_clear(review: M5ResidentialReviewScene) -> bool:
+    """Whether the above-glass top-frame pass has room over the glass head.
+
+    The pass sweeps at `top_frame_contact_y_m`, above the glass, so on an opening
+    tucked under the eaves it is the one stroke set that cannot be reached: at the
+    upper-storey window it wants head z 6.2907 while the roof fascia hangs down to
+    6.273. Being stroke 0 that failed the whole window at 0/37 before any glass was
+    touched, though every glass stroke there tops out at 6.2184 and is clear -- 97.2%
+    of the pane (1098 of 1130 mm) was reachable and none of it attempted.
+
+    Deliberately a simple vertical-headroom test rather than a clearance-gate probe.
+    Two gate-probe attempts both failed here in opposite directions: stubbing the
+    pose provider returns MOUNTED_TOOL_POSE_MISSING, a different refusal reason that
+    falls through to True; supplying a straight pivot-to-head centreline collides on
+    *every* window, including the ground floor whose top pass demonstrably works
+    (17 confirmed top strokes). A faithful preflight needs the real measured mast,
+    which only exists inside a run.
+
+    So compare the commanded frame-line head height against the lowest obstacle
+    directly above it. That is the geometry that actually differs between the two
+    windows and it needs no mast model.
+    """
+    geometry = review.target.geometry
+    frame_line_y_m = geometry.top_frame_contact_y_m
+    if frame_line_y_m is None:
+        return True
+    head_m = review.window_provider.contact_head_target_for(
+        review.target,
+        PanePoint(x_m=geometry.width_m / 2.0, y_m=frame_line_y_m),
+        CleaningStrokeSurface.FRAME_TOP,
+    )
+    envelope_top_z_m = head_m[2] + _TOP_FRAME_ENVELOPE_HALF_HEIGHT_M
+    for obstacle in _mounted_obstacles(review):
+        bounds = obstacle.bounds
+        spans_head = (
+            bounds.minimum.x_m <= head_m[0] <= bounds.maximum.x_m
+            and bounds.minimum.y_m <= head_m[1] <= bounds.maximum.y_m
+        )
+        if spans_head and bounds.minimum.z_m <= envelope_top_z_m:
+            if bounds.maximum.z_m >= head_m[2]:
+                return False
+    return True
 
 
 def _review_reachable_lower_y_m(

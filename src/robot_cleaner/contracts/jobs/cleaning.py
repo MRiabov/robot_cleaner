@@ -357,7 +357,9 @@ class WindowCleaningPathPlan(BaseModel):
 
     window_id: Annotated[str, Field(min_length=1)]
     strokes: Annotated[tuple[CleaningStroke, ...], Field(min_length=1)]
-    top_sweep_count: Annotated[int, Field(ge=4, le=6)]
+    # Zero when the top-frame pass is withheld because the tool envelope cannot
+    # reach above the glass -- an opening tucked under the eaves. Otherwise 4-6.
+    top_sweep_count: Annotated[int, Field(ge=0, le=6)]
     planned_coverage_ratio: Annotated[float, Field(ge=0.0, le=1.0)]
     minimum_coverage_ratio: Annotated[float, Field(ge=0.8, le=1.0)]
     reachable_lower_y_m: Annotated[float, Field(ge=0.0)]

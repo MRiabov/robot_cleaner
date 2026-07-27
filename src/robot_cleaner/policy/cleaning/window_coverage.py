@@ -75,6 +75,19 @@ class TopFirstWindowPlanner:
     # caller that owns the mapping supplies it. 1.0 keeps the geometric width for
     # scenes that have not measured their own.
     coverage_width_fraction: float = 1.0
+    # Whether the dedicated top-frame pass is emitted. It sweeps *above* the glass,
+    # at `top_frame_contact_y_m`, so on an opening tucked under the eaves it is the
+    # one stroke set that cannot clear: at the upper-storey window the pass wants
+    # head z 6.2907 while the roof fascia hangs to 6.273, and being stroke 0 it
+    # failed the whole window at 0/37 before any glass was touched. Every GLASS
+    # stroke there tops out at 6.2184 and is clear, so 97.2% of the pane
+    # (1098 of 1130 mm) is reachable once the frame pass is withheld.
+    #
+    # This mirrors `frame_surfaces`, which is already empty on this profile because
+    # the preflight refuses stiles, reveals and lintels: the region is still derived
+    # from geometry and still granted contact permission, only the sweep is
+    # withheld where the tool envelope cannot reach it.
+    sweep_top_frame: bool = True
 
     def __post_init__(self) -> None:
         if self.brush_width_m <= 0.0 or self.brush_height_m <= 0.0:
@@ -156,7 +169,7 @@ class TopFirstWindowPlanner:
         return WindowCleaningPathPlan(
             window_id=window.window_id,
             strokes=tuple(strokes),
-            top_sweep_count=self.top_sweep_count,
+            top_sweep_count=(self.top_sweep_count if self.sweep_top_frame else 0),
             planned_coverage_ratio=planned_coverage_ratio,
             minimum_coverage_ratio=self.minimum_coverage_ratio,
             reachable_lower_y_m=reachable_lower_y_m,
@@ -179,6 +192,8 @@ class TopFirstWindowPlanner:
         window: WindowGeometry,
         strokes: list[CleaningStroke],
     ) -> None:
+        if not self.sweep_top_frame:
+            return
         left_x_m, right_x_m = self._horizontal_center_bounds(window)
         y_positions = tuple(
             self._top_frame_contact_y(window) for _ in range(self.top_sweep_count)
