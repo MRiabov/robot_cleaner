@@ -823,6 +823,17 @@ def _mounted_obstacles(
         semantic_id = asset.name.removeprefix("m8-review::")
         if semantic_id in selected_panels:
             continue
+        # Visual-only context is not an obstacle. Every asset used to be fed to the
+        # gate, which refused the upper window's top rows against
+        # `house.roof.fascia.front.west` -- a non-colliding roof trim whose real
+        # underside is z 7.992, 1.7 m above the commanded head. The refusal came
+        # from `world_bounds` taking an axis-aligned box around a 34-degree pitched
+        # slab: the AABB floor drops to 6.273 and swallows the head at 6.291. That
+        # 6.273 figure was recorded in the comments here as the fascia's height and
+        # reasoned from as though it were real geometry. 74 of 86 obstacles carried
+        # `collision=False`, so the gate was mostly guarding against decoration.
+        if not asset.collision:
+            continue
         geometry = OrientedBox(
             size_x_m=asset.size_m[0],
             size_y_m=asset.size_m[1],
