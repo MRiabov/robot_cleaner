@@ -660,6 +660,23 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
                 "commanded_head_z_m": clearance_target_m[2],
                 "elevation_rad": commanded_pose.elevation_rad,
                 "extension_m": commanded_pose.extension_m,
+                # The MEASURED head alongside the commanded one. Without it a
+                # stalled correction cannot be told apart from a correction being
+                # asked for something unreachable: run21's recovery converged into a
+                # 2 mm band and I read that as the correction misbehaving, clamped
+                # its upward travel, and broke contact acquisition on both floors
+                # (37/37 -> 0/37) because that upward travel is how a sagging
+                # compliant head reaches its target at all.
+                "measured_head_known": self._last_measured_head_m is not None,
+                "measured_head_x_m": (
+                    0.0 if self._last_measured_head_m is None
+                    else self._last_measured_head_m[0]
+                ),
+                "measured_head_z_m": (
+                    0.0 if self._last_measured_head_m is None
+                    else self._last_measured_head_m[2]
+                ),
+                "desired_head_z_m": desired_head_m[2],
             },
         )
         result = self.runtime.execute_mast(
