@@ -131,6 +131,27 @@ def run_window_cleaning_genesis_scenario(
         reachable_lower_y_m=reachable_lower_y_m,
         reachable_upper_y_m=reachable_upper_y_m,
     )
+    # Print the plan the run will actually execute. Recomputing it offline with the
+    # same inputs produced different stroke endpoints and backoff heights than the
+    # render commanded, and three consecutive renders were spent on fixes validated
+    # only against that reconstruction. Emit the ground truth once, cheaply.
+    from sys import stderr as _plan_stderr
+
+    print(
+        f"M5PLAN strokes={len(planned_path.strokes)} "
+        f"cov={planned_path.planned_coverage_ratio:.4f} "
+        f"floor={reachable_lower_y_m} ceiling={reachable_upper_y_m} "
+        f"top_sweep={planned_path.top_sweep_count}",
+        file=_plan_stderr,
+    )
+    for _stroke in planned_path.strokes[:6]:
+        print(
+            f"M5PLAN   {_stroke.stroke_index} {_stroke.phase.name} "
+            f"{_stroke.surface.name} "
+            f"({_stroke.start.x_m:.3f},{_stroke.start.y_m:.3f})"
+            f"->({_stroke.end.x_m:.3f},{_stroke.end.y_m:.3f})",
+            file=_plan_stderr,
+        )
     workflow_step_budget = episode_step_budget(
         planned_path,
         stroke_waypoint_spacing_m=0.25,
