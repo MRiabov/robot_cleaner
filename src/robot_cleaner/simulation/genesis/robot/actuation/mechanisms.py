@@ -501,7 +501,9 @@ class GenesisRuntimeMechanisms:
             ceil(axis.timeout_s / self.articulation_parameters.timestep_s)
             for axis, _ in requests
         )
-        elastic_residual_speed_m_s = self._elastic_mast.parameters.residual_speed_m_s
+        elastic_residual_speed_m_s = (
+            self._elastic_mast.parameters.beam.residual_speed_m_s
+        )
         for _ in range(maximum_steps):
             if all(
                 abs(self._semantic_position(axis) - requested) <= axis.tolerance
