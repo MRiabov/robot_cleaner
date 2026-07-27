@@ -726,7 +726,9 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
                 )
                 return False
             self._pending_correction_pose = self._reachable_correction_pose(
-                self._pending_correction_pose, arrival.measured_head_position_m
+                self._pending_correction_pose,
+                arrival.measured_head_position_m,
+                desired_head_m,
             )
             self._pending_correction_head_m = self.window_provider.head_target_for_pose(
                 self._pending_correction_pose
@@ -952,7 +954,7 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
             )
             return False
         self._pending_correction_pose = self._reachable_correction_pose(
-            self._pending_correction_pose, measured_head_m
+            self._pending_correction_pose, measured_head_m, desired_head_m
         )
         self._pending_correction_head_m = self.window_provider.head_target_for_pose(
             self._pending_correction_pose
@@ -1035,7 +1037,10 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
         return False
 
     def _reachable_correction_pose(
-        self, pose: MastTargetPose, measured_head_m: HeadPosition
+        self,
+        pose: MastTargetPose,
+        measured_head_m: HeadPosition,
+        desired_head_m: HeadPosition | None = None,
     ) -> MastTargetPose:
         """Clamp a Cartesian correction to one step the clearance gate will pass.
 
@@ -1054,6 +1059,25 @@ class WindowCleaningWorkflow(WindowContactRecoveryMixin):
         which is what the correction-attempt budget is for.
         """
         corrected_head_m = self.window_provider.head_target_for_pose(pose)
+        # Never command the head ABOVE the point the stroke actually wants. Contact
+        # compensation adds `desired - measured` on the tangential axes, so a head
+        # sagging below its target is corrected upward -- and under an eaves
+        # overhang that drives it into the fascia. Measured on the upper storey:
+        # recovery stalled at head z 6.2225, which is 39 mm above the contact height
+        # of even the topmost row (6.1836) and only 49 mm under a fascia at 6.273,
+        # and the gate refused seven successive attempts on `compliant_tool_sweep`
+        # while z hovered in a 2 mm band. The correction was converging on a pose the
+        # geometry does not allow.
+        #
+        # Clamping only the upward direction keeps the correction free to pull the
+        # head down or sideways, which is where the tangential error usually is.
+        if desired_head_m is not None and corrected_head_m[2] > desired_head_m[2]:
+            corrected_head_m = (
+                corrected_head_m[0],
+                corrected_head_m[1],
+                desired_head_m[2],
+            )
+            pose = self.window_provider.pose_for_head_target(corrected_head_m)
         step_m = dist(measured_head_m, corrected_head_m)
         limit_m = MAXIMUM_MOUNTED_HEAD_STEP_M - CORRECTION_STEP_MARGIN_M
         if step_m <= limit_m or step_m <= 0.0:
