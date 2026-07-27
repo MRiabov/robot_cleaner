@@ -16,7 +16,7 @@ injected cleaning faults.
 
 ## Authoritative Normal Path Reference
 
-![Annotated four-stage whole-window cleaning path](../../images/m5-window-cleaning-path-reference.png)
+![Annotated whole-window cleaning path, predating generic region coverage](../../images/m5-window-cleaning-path-reference.png)
 
 The annotated reference above owns the spatial intent of the normal path. It
 predates generic coverage and still draws exactly three glass bands, no
