@@ -114,16 +114,28 @@ class TopFirstWindowPlanner:
         window: WindowGeometry,
         *,
         reachable_lower_y_m: float = 0.0,
+        reachable_upper_y_m: float | None = None,
     ) -> WindowCleaningPathPlan:
-        """Return top-frame strokes and ordered upper, middle, and lower N boxes."""
-        self._validate_window(window, reachable_lower_y_m)
+        """Return top-frame strokes and ordered upper, middle, and lower N boxes.
+
+        `reachable_upper_y_m` is the mirror of `reachable_lower_y_m`: the highest
+        glass the tool envelope can occupy. It exists because an opening tucked
+        under the eaves is bounded from above exactly as a projecting sill bounds
+        it from below -- at the upper-storey window the roof fascia hangs to
+        z 6.273 against glass topping at 6.305, and the compliant sweep envelope
+        clips it until the top band drops about 100 mm. None keeps the full height.
+        """
+        ceiling_y_m = (
+            window.height_m if reachable_upper_y_m is None else reachable_upper_y_m
+        )
+        self._validate_window(window, reachable_lower_y_m, ceiling_y_m)
         planned_coverage_ratio = self._reachable_coverage_ratio(
-            window, reachable_lower_y_m
+            window, reachable_lower_y_m, ceiling_y_m
         )
         if planned_coverage_ratio + 1.0e-9 < self.minimum_coverage_ratio:
             raise ValueError("reachable glass coverage is below 80 percent")
 
-        upper_y_m = window.height_m - self.brush_height_m / 2.0
+        upper_y_m = ceiling_y_m - self.brush_height_m / 2.0
         lower_y_m = reachable_lower_y_m + self.brush_height_m / 2.0
         upper_box_lower_y_m = upper_y_m - self.top_box_stroke_m
         body_boxes = self._body_boxes(upper_box_lower_y_m, lower_y_m)
@@ -177,13 +189,20 @@ class TopFirstWindowPlanner:
         )
 
     def _validate_window(
-        self, window: WindowGeometry, reachable_lower_y_m: float
+        self,
+        window: WindowGeometry,
+        reachable_lower_y_m: float,
+        reachable_upper_y_m: float,
     ) -> None:
         if not 0.0 <= reachable_lower_y_m < window.height_m:
             raise ValueError("reachable lower bound lies outside the window")
+        if not reachable_lower_y_m < reachable_upper_y_m <= window.height_m:
+            raise ValueError("reachable upper bound lies outside the window")
         if window.width_m + 1.0e-9 < self.brush_width_m:
             raise ValueError("brush footprint exceeds the complete window")
-        usable_height_m = window.height_m - reachable_lower_y_m - self.brush_height_m
+        usable_height_m = (
+            reachable_upper_y_m - reachable_lower_y_m - self.brush_height_m
+        )
         if usable_height_m + 1.0e-9 < self.top_box_stroke_m:
             raise ValueError("reachable window cannot contain the upper cleaning box")
 
@@ -757,7 +776,10 @@ class TopFirstWindowPlanner:
         )
 
     def _reachable_coverage_ratio(
-        self, window: WindowGeometry, reachable_lower_y_m: float
+        self,
+        window: WindowGeometry,
+        reachable_lower_y_m: float,
+        reachable_upper_y_m: float,
     ) -> float:
         """Return the fraction of glass lying above the reach floor.
 
@@ -772,7 +794,11 @@ class TopFirstWindowPlanner:
         """
         covered_area_m2 = sum(
             panel.width_m
-            * max(0.0, panel.upper_y_m - max(panel.lower_y_m, reachable_lower_y_m))
+            * max(
+                0.0,
+                min(panel.upper_y_m, reachable_upper_y_m)
+                - max(panel.lower_y_m, reachable_lower_y_m),
+            )
             for panel in window.panels
             if self._panel_is_sweepable(window, panel)
         )
