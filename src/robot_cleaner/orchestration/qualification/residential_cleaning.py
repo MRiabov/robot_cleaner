@@ -162,7 +162,16 @@ _REVIEW_UPPER_REACHABLE_LOWER_Y_M = 0.120
 # roof fascia sits 345-465 mm IN FRONT of the glass plane rather than above it, so
 # what the sweep clips is the approach, not the top band's height -- the measured
 # loss is 40 mm, not the 100 mm an envelope-plus-brush-half-height estimate gives.
-_REVIEW_UPPER_REACHABLE_UPPER_Y_M = 1.090
+# Lowered from the gate-probed 1.090 because the probe measures *contact* poses and
+# the run fails on the *retreat* from them: backing off pulls the head 245 mm toward
+# the facade, into the fascia's x-band, and the top row at y=1.030 retreats to only
+# 106 mm under the fascia. 1.040 puts the top row at y=0.980, which retreats to
+# 156 mm, and keeps planned coverage at 0.8142 -- above the 0.80 bar.
+#
+# 156 mm is untested middle ground: 106 mm was refused and 355 mm accepted in the
+# same run. Chosen over another offline estimate because one render settles it and
+# the alternative -- dropping a whole band to 1.000 -- refuses at plan time.
+_REVIEW_UPPER_REACHABLE_UPPER_Y_M = 1.040
 # Ground-floor sill projection in front of the glass, and the threshold under
 # which a window is treated as having the shallower upper-storey detail.
 _GROUND_SILL_PROJECTION_M = 0.345
