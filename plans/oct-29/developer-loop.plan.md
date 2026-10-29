@@ -157,14 +157,22 @@ In scope:
   code. There is deliberately no directory-size target: a line budget would
   reward deleting a working gate to hit a number, which is the opposite of the
   rule.
-- Split `[project.dependencies]` into a base set plus `sim` and `ml` extras.
-  `torch` is imported by zero `src/` files and one test; it is transitive from
-  `genesis-world` and leaves the base set now.
-- `usd-core` is not a direct dependency at all: it arrives through
-  `genesis-world[usd]`. The USD/Blender decision keeps rendering, so `usd-core`
-  and `openimageio` become an explicit `render` extra in this PR. Removing the
-  transitive and leaving the importer is how the package breaks silently; this
-  is a dependency bug, not evidence that the USD path is Genesis-coupled.
+- Split `[project.dependencies]` into `base` plus `sim`, `ml`, and `render`
+  extras. The current environment is 3.7 GB and 324 site-packages directories;
+  the base target is roughly 250 MB, because scipy (87 MB), numpy (34 MB), and
+  the typed/CLI stack are the only heavy base packages.
+- `torch` (711 MB), `huggingface-hub`, and `seaborn` have **zero** imports in
+  `src/`, `tests/`, and `scripts/`; `torch` is also not required by
+  `genesis-world`. They are direct dependencies today and leave the base
+  immediately. `torch` and `huggingface-hub` go to `ml`.
+- `genesis-world[usd]` is a `sim` extra, not base. Drop the `[usd]` extra and
+  make `usd-core`/`pxr` and `openimageio` a `render` extra, where the Blender
+  worker is their only consumer. `openimageio` is imported as `OpenImageIO`,
+  which a package-name grep misses.
+- The Typer app imports Genesis today. Until those commands leave with Genesis,
+  the base cannot import `robot_cleaner.orchestration.cli.main`; either the CLI
+  tests install `sim`, or the Genesis command imports become lazy. That is a
+  known base/CLI boundary, not a reason to keep Genesis in base.
 
 Out of scope:
 - Removing `genesis-world` from the lock; that happens in the MuJoCo migration.
