@@ -71,6 +71,21 @@ In scope:
   docs), or it **is an operational tool that an owning document explains**. A
   one-off that produced a picture once, or that nothing invokes and nothing
   documents, is deleted. Git keeps it.
+- Scripts that exist to prove a stage behaves are separated into
+  `scripts/verification/<stage>/`, keyed by the same stage names as
+  `docs/pipeline/testing/<stage>.md`. That directory is the canonical
+  verification of that stage: the stage document names its scripts, and
+  `docs-check` fails on drift in either direction. A verification script that
+  belongs to no stage is either a gate, an evidence run, or dead.
+- The first population is the M8 building-modelling and scene-review entry
+  points, which today are `render-m8-o2-house-structural`, `index-m8-o2-*`,
+  `render-m8-o1-*` on the Typer app. They move to
+  `scripts/verification/01-environment-source/`: the review content (what to
+  look at, the camera portfolios, the defect criteria) survives, the Genesis
+  renderer plumbing does not.
+- Do not invent further buckets now. Verification is separated because it binds
+  to a stage document; the rest stay in their area directory until one of them
+  earns a second justification.
 - Delete now, by that rule: `scripts/assets/export_blender_glb.py`,
   `prepare_imported_asset_catalog.py`, `prepare_polyhaven_catalog.py`,
   `prepare_residential_textures.py`, `prepare_vegetation_catalog.py`,
@@ -97,6 +112,12 @@ Acceptance:
 - Running any action needs no tool beyond `uv run`.
 - Every remaining script is named in an owning document, and `docs-check` fails
   a script that is not. No script in `scripts/` is unreferenced.
+- Every `scripts/verification/<stage>/` script appears in
+  `docs/pipeline/testing/<stage>.md`, and every script that document names
+  exists. Both directions fail the check.
+- Most of the bucket is empty on merge, because almost all current verification
+  is Genesis-bound. It is populated by the MuJoCo re-proof, and that is the
+  point: the directory states honestly what has been verified and what has not.
 - A cold base install is under a minute and does not fetch `torch`,
   `usd-core`, `openimageio`, or `genesis-world`.
 
