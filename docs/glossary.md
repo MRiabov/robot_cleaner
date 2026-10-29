@@ -94,7 +94,7 @@ heading. Where a code named a capability, use the capability's term; where it
 named nothing, it is deleted. The map is under Internal, delivery code.
 
 **A command is rejected; everything else is refused.** A gate that stops a
-command returns a `CommandRejectionReason`. A scene bundle, a proposal, or an
+command returns a `CommandRejectionReason`. Scene admission, a proposal, or an
 input that a gate will not accept is refused. Both mean the gate said no; use the
 verb that matches the gate, and never a bare "blocked" or "failed".
 
@@ -667,6 +667,38 @@ entity instead of hundreds and the scene keeps one collision owner per region.
 
 ---
 
+### Scene stages
+
+The stages a scene passes through between a manifest and a running simulation.
+Each one takes the output of the one before it and hands on a single result, so
+"scene assembly" or "scene loading" in a document always means the stage, never
+its output.
+
+#### Scene assembly
+
+The stage that turns a [scene manifest](#scene-manifest) into a scene: profile
+selection, job site topology, terrain, house shell, openings and glazing, garden,
+dressing, neighbourhood context, and the OpenUSD stage.
+
+---
+
+#### Scene admission
+
+The stage that checks a [scene bundle](#scene-bundle) before a backend may load
+it: manifest, OpenUSD stage, sidecar, asset closure, and revisions. A mismatched
+or stale bundle is refused, never repaired or padded with a fallback.
+
+---
+
+#### Scene loading
+
+The stage that builds an admitted scene in a simulator backend: the OpenUSD
+stage, the native terrain, the collision aggregate, the articulated robot, and
+the initial joint, mast, and stabilizer positions, with a semantic-to-entity
+mapping the runtime and the episode trace can both use.
+
+---
+
 ### Building
 
 The house and the ground it sits on, as the generator models them: how far the
@@ -1045,7 +1077,7 @@ that produced it, and the evidence that produced it. A fault is not a log line.
 
 #### Refusal
 
-The negative answer of any gate that is not command authority: a scene bundle, a
+The negative answer of any gate that is not command authority: scene admission, a
 proposal, an input, a plan. A refusal carries a reason; only a command is
 rejected.
 
@@ -1290,8 +1322,8 @@ label of the same shape is a delivery code under the same rule.
 | `O7` | vegetation | named |
 | `O8` | imported assets | named |
 | `O9` | neighbourhood context | named |
-| `ENVF-1` | verifying a scene bundle | retired |
-| `LOAD-1` | building a scene in a backend | retired |
+| `ENVF-1` | scene admission | named |
+| `LOAD-1` | scene loading | named |
 | `OBS-1` | policy observation | named |
 | `TRUTH-1` | truth separation | named |
 | `TRACE-1` | episode trace | named |
@@ -1366,8 +1398,8 @@ recorded decision, not an edit. See
 | orchestration | window order |
 | oracle | oracle truth, or oracle reference policy — say which |
 | model | data model, model provider, mechanism description — say which |
-| pipeline | scene generation, or qualification |
-| stage | OpenUSD stage, or scene generation |
+| pipeline | scene assembly, or qualification |
+| stage | OpenUSD stage, or one of the scene stages — say which |
 | handler / service / manager / engine / util | name what it does |
 | config | configuration, and name the setting |
 
