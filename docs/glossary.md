@@ -93,8 +93,8 @@ code is a bookmark in delivery. It is never a noun, a package name, a field, or 
 heading. Where a code named a capability, use the capability's term; where it
 named nothing, it is deleted. The map is under Internal, delivery code.
 
-**A command is rejected; everything else is refused.** A gate that stops a
-command returns a `CommandRejectionReason`. Anything a gate will not accept is
+**An actuator command is rejected; everything else is refused.** A gate that
+stops one returns a `CommandRejectionReason`. Anything a gate will not accept is
 refused: a scene bundle at the scene admission stage, a policy proposal, an input. Both
 mean the gate said no; use the verb that matches the gate, and never a bare
 "blocked" or "failed".
@@ -498,8 +498,8 @@ meaningful with the set it came from.
 
 ### Command rejection reason
 
-Why a command was rejected before it reached an adapter. Every rejection carries
-one of these, and none of them is a log line.
+Why an actuator command was rejected before it reached an adapter. Every rejection
+carries one of these, and none of them is a log line.
 
 - `E_STOP_ACTIVE`
 - `INVALID_WORKFLOW_STATE`
@@ -926,7 +926,8 @@ current, authorized, stable, and collision-free.
 `In code:` no single type; `Trajectory2D` is a navigation proposal, and
 `ProviderKind` records what produced each one.
 
-Distinct from: command (what is sent to an actuator after authorization).
+Distinct from: [actuator command](#actuator-command), what is sent to an actuator
+after authorization.
 
 ---
 
@@ -1081,9 +1082,9 @@ Distinct from: firmware telemetry, which is what the board measures and reports.
 
 ---
 
-#### Command
+#### Actuator command
 
-A bounded request to change an actuator target, with an actor, a sequence, a
+A bounded request to change one actuator's target, with an actor, a sequence, a
 timestamp, and an age limit. It is accepted, rejected with a reason code, or
 dropped for being stale; there is no fourth outcome.
 
@@ -1096,7 +1097,7 @@ dropped for being stale; there is no fourth outcome.
 
 The runtime's own state at one step, as the safety gate reads it: sequence,
 simulation time, workflow state, physical mode, and whether the e-stop is active.
-It answers whether a command may run, and it is not what the policy sees.
+It answers whether an actuator command may run, and it is not what the policy sees.
 
 Distinct from: [policy observation](#policy-observation).
 
@@ -1125,7 +1126,8 @@ Stability does not authorize; it refuses.
 
 #### Safety review
 
-The record of why a command or a policy proposal was refused, and the measurement
+The record of why an actuator command or a policy proposal was refused, and the
+measurement
 behind the refusal, as a structured reason code. It is what turns "the robot
 stopped" into an answer someone can act on.
 
@@ -1133,7 +1135,8 @@ stopped" into an answer someone can act on.
 
 #### Freshness bound
 
-The limit on how long a command, an observation, or a support-load measurement
+The limit on how long an actuator command, an observation, or a support-load
+measurement
 stays valid. Expiry is a refusal with a reason code, never a silent stop. It is
 the `watchdog` in the rejection reasons.
 
@@ -1171,7 +1174,7 @@ line.
 
 The negative answer of any gate that is not command authority: a scene bundle at
 the scene admission stage, a policy proposal, an input, a plan. A refusal carries a
-reason; only a command is rejected.
+reason; only an actuator command is rejected.
 
 ### Robot mechanism
 
@@ -1461,6 +1464,7 @@ recorded decision, not an edit. See
 | task truth | job specification |
 | truth separation | record audience |
 | run record | job record |
+| command | actuator command |
 | evidence | name the record: job record, episode trace, qualification result, data-adequacy audit |
 | object | scene object, or name the thing: pane, door, obstacle |
 | agent | robot agent |
