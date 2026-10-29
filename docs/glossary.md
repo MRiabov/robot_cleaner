@@ -1005,10 +1005,10 @@ whole account of the site, not one object).
 The robot's own estimate of the job site, built from its observations and kept up
 to date as more arrive: geometry, occupancy, and the uncertainty each observation
 supports. It is what navigation plans against and what the localization estimate
-corrects to, and it is never the truth.
+corrects to, and it is never the scene.
 
-Distinct from: the [scene](#scene), which is what the robot is trying to infer; [3D detection](#3d-detection), which resolves one object at
-one moment.
+Distinct from: the [scene](#scene), which is what the robot is trying to infer;
+[3D detection](#3d-detection), which resolves one object at one moment.
 
 ---
 
