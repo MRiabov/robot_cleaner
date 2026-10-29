@@ -114,15 +114,14 @@ In scope:
   and `scripts/development/compute/{salad_state,salad_worker_server}.py` - 1,389
   lines invoked by nothing and documented nowhere.
 - Everything else is judged by the same three claims, one file at a time, in
-  this PR. The count is the acceptance, not the intention: `scripts/` must not
-  end this PR above 4,000 lines.
-- Produce the inventory first: every file in `scripts/`, its lines, its claim
-  (reproduction, gate, documented operation), and its fate. After the named
-  deletions the remainder is about 6,700 lines, so the 4,000 target is not met
-  by the current list - it needs another ~2,700 lines judged dead. Write that
-  list before deleting, the same rule PR 6 of the restructure applies to code.
-  If the table cannot reach 4,000 without deleting something that passes a
-  claim, the target moves, not the rule.
+  this PR. The acceptance is the inventory, not a line count: every file either
+  passes a claim and names the document that justifies it, or is deleted.
+- Produce the inventory before deleting: every file in `scripts/`, its lines,
+  its claim (reproduction, gate, documented operation), the document that names
+  it, and its fate. This is the same rule PR 6 of the restructure applies to
+  code. There is deliberately no directory-size target: a line budget would
+  reward deleting a working gate to hit a number, which is the opposite of the
+  rule.
 - Split `[project.dependencies]` into a base set plus `sim` and `ml` extras.
   `torch` is imported by zero `src/` files and one test; it is transitive from
   `genesis-world` and leaves the base set now.
