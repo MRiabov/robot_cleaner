@@ -62,7 +62,7 @@ path; do not tune a replacement to make that old command-result object pass.
 
 - Product requirements: [ROB-001 through ROB-006](../../product/prd.md#1112-p0-robot-simulation-qualification), [MOB-008, MOB-014, MOB-015, and MOB-017](../../product/prd.md#111-mobility), and [ARM-010, ARM-012, and ARM-013](../../product/prd.md#112-arm-and-reach).
 - Implementation milestone: [Milestone 3](../../software/implementation-plan.md#milestone-3-robot-simulation-foundation).
-- Owning architecture: [P0 Genesis robot model and motion](../../software/simulation/architecture.md#11-p0-genesis-robot-model-and-motion) and [runtime integration](../../software/simulation/architecture.md#7-runtime-integration).
+- Owning architecture: [P0 Genesis robot model and motion](../../software/simulation/architecture.md#11-p0-robot-model-and-motion) and [runtime integration](../../software/simulation/architecture.md#7-runtime-integration).
 - Hardware inputs: [chassis](../../hardware/architecture.md#4-chassis), [mast axes](../../hardware/architecture.md#51-axes-of-motion), [chassis concept drawing](../../images/chassis_concept_draft.png), and [mast concept drawing](../../images/mast_angle_guidance_cad_draft.png).
 - Decisions: [URDF/Xacro robot description](../../decisions/0001-genesis-robot-description-format.md) and [P0 articulated model and drive abstraction](../../decisions/0006-genesis-p0-robot-model-and-drive.md).
 

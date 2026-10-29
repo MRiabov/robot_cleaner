@@ -9,11 +9,45 @@ Robot runtime companion: [Robot Runtime Architecture](../robot-runtime/architect
 Policy companion: [Robotic Policy Architecture](../robot-policy/architecture.md)
 AI/ML companion: [AI/ML Architecture](../ai-ml/architecture.md)
 
-## 1. Genesis Simulator
+## 1. Simulation Backend
 
-Use Genesis simulator for verification and iteration before risky real-world tests.
+Use the P0 simulator for verification and iteration before risky real-world tests.
 
-The first implementation iteration is software-only and treats Genesis as the primary execution environment. Its reference target is a fully autonomous end-to-end job inside a validated simulated operating domain under human supervision, without routine human driving or per-pane confirmation. It requires no physical robot hardware; physical prototypes and hardware-in-the-loop verification follow in later iterations.
+[Decision 0018](../../decisions/0018-mujoco-simulation-backend.md) selects
+**MuJoCo** as the P0 physics and in-loop simulation backend, replacing Genesis.
+The P0 workload is at most about four concurrent environments, each a large,
+heterogeneous residential scene with one articulated robot. That suits a serial
+CPU simulator, not a GPU-batched one. On the developer laptop, MuJoCo compiled
+complete generated scenes in 4-7 ms and stepped them at 4.5-15x real time with
+brush contact. The recorded Genesis cost on the same machine was 99-221 s
+`Scene.build` and below real time; see the
+[benchmark](../../development/mujoco-cpu-benchmark.md).
+
+Backend boundaries under Decision 0018:
+
+- **Robot.** The canonical URDF is loaded through `MjSpec`. The free base,
+  actuators, passive mast stiffness and damping, brush tufts, and collision
+  filters are added at model-build time; no MJCF is hand-maintained.
+- **Scene.** The physics scene is built directly from the simulator-neutral
+  `ResidentialSceneSpec`:
+  - the height field becomes a native `hfield`;
+  - boxes become native boxes;
+  - prisms and hip roofs become convex meshes;
+  - vegetation collides through its conservative bounds;
+  - dynamic clutter becomes free bodies;
+  - visual-only objects never collide.
+
+  OpenUSD remains one-way delivery to offline renderers.
+- **Ownership.** MuJoCo owns reset, stepping, and simulation time behind the
+  existing simulator-neutral environment contracts.
+- **Genesis is legacy.** It is frozen and remains the runnable reference until
+  the MuJoCo migration (`MJ-0`-`MJ-5` in the
+  [implementation plan](../implementation-plan.md#milestone-3-robot-simulation-foundation))
+  reaches M5/M7 rerun parity. Below, Genesis-specific mechanisms describe the
+  legacy implementation until their owning migration batch rewrites them;
+  backend-neutral requirements apply to MuJoCo unchanged.
+
+The first implementation iteration is software-only and treats the simulator as the primary execution environment. Its reference target is a fully autonomous end-to-end job inside a validated simulated operating domain under human supervision, without routine human driving or per-pane confirmation. It requires no physical robot hardware; physical prototypes and hardware-in-the-loop verification follow in later iterations.
 
 Wind is a high-priority, field-trial-blocking simulation axis. The first simulator does not need CFD; it should apply equivalent distributed forces along the mast plus concentrated brush/camera-head loads using realistic mean, gust, direction, timing, uncertainty, and latency profiles.
 
@@ -34,12 +68,12 @@ Simulation should cover:
 
 The simulator does not need perfect photorealism at first. It needs to expose failure modes and let the team test safety logic under realistic timing and geometry.
 
-### 1.1 P0 Genesis Robot Model And Motion
+### 1.1 P0 Robot Model And Motion
 
 P0 requires both the robot and its movement. An accepted drive command,
 incremented simulation clock, changed task-localization field, colored chassis
 box, decorative wheel, or directly assigned body/joint state cannot substitute
-for a represented mechanism moving in Genesis.
+for a represented mechanism moving in the simulator.
 
 The canonical P0 robot is one free articulated URDF entity. Its visual assembly
 contains the chassis, four wheel/tyre and hub assemblies, mast yaw base,
@@ -73,6 +107,12 @@ under bounded joint controllers. The visible feet, yaw stage, trunnion,
 actuator depiction, nested mast stages, cleaning head, camera, and their active
 collision shapes remain connected and coherent through minimum, intermediate,
 and maximum poses. Direct joint assignment is permitted only for reset fixtures.
+
+Under Decision 0018 the brush medium described next (a Genesis PBD volume) is
+replaced by a compliant tuft array: sprung, damped, travel-limited slide-joint
+tufts with explicit contact stiffness. `MJ-2` re-expresses the R4 compression,
+recovery, step-time, and memory gates for it. The paragraph below records the
+legacy Genesis mechanism.
 
 The cleaning head separates its rigid articulated backing from its brush
 medium. A low-polygon tufted surface makes the brush visible without rendering
@@ -1179,9 +1219,9 @@ This allows verification of safety gating before running high-risk physical test
 
 ## 7. Runtime Integration
 
-- For the MVP, Genesis and the policy runner execute in the same Python CPU application process; they are modules of the runtime monolith, not separate microservices.
-- The policy runner does not depend directly on Genesis APIs. The simulation orchestrator exchanges typed observations, action proposals, validated commands, command results, and faults between the policy, runtime safety gates, and Genesis environment.
-- Genesis owns simulation reset, stepping, and simulation time. Policy code should not assume wall-clock progression.
+- For the MVP, the simulator backend (MuJoCo; legacy Genesis) and the policy runner execute in the same Python CPU application process; they are modules of the runtime monolith, not separate microservices. Concurrent environments are separate processes.
+- The policy runner does not depend directly on simulator APIs. The simulation orchestrator exchanges typed observations, action proposals, validated commands, command results, and faults between the policy, runtime safety gates, and simulator environment.
+- The simulator backend owns simulation reset, stepping, and simulation time. Policy code should not assume wall-clock progression.
 - Genesis full observations are immutable, step-coherent snapshots. The adapter
   may reuse a snapshot until simulator or command state changes, and hot-path
   consumers should use narrow semantic reads when they need only base pose,
@@ -1357,6 +1397,11 @@ measured interval.
 
 ### 7.1 Milestone 3 CI Strategy
 
+This section describes the legacy Genesis tier. MuJoCo compiles a complete
+scene in milliseconds, so `MJ-4` replaces the single-atlas lifecycle, SDF
+budgets, and terrain CI proxy below with MuJoCo-tier rules. Until then these
+rules bind only the Genesis tier.
+
 Tests are divided by expensive runtime boundary:
 
 - `tests/general/` owns deterministic tests that do not import or initialize Genesis and runs in the always-on Python quality job.
@@ -1478,11 +1523,11 @@ The Genesis CPU job uses dedicated `GS_CACHE_FILE_PATH` and `QD_OFFLINE_CACHE_FI
 
 ## 9. Open Questions
 
-1. Which Genesis scenarios should block field trials if they fail?
-2. What simulation scope should be explicitly excluded from early Genesis work, such as detailed water flow, dirt removal, streaking, or photorealistic cleaning quality?
-3. Which Genesis tests are required for stability, stabilizer leg collision, latency, pole swept volume, protected-object avoidance, and failure recovery before physical field trials?
+1. Which simulation scenarios should block field trials if they fail?
+2. What simulation scope should be explicitly excluded from early simulation work, such as detailed water flow, dirt removal, streaking, or photorealistic cleaning quality?
+3. Which simulation tests are required for stability, stabilizer leg collision, latency, pole swept volume, protected-object avoidance, and failure recovery before physical field trials?
 4. Which lateral-wind and gust scenarios, parameter ranges, sensor faults, and recovery outcomes are mandatory field-trial blockers for each mast extension/support envelope?
-5. Should the canonical Genesis dynamics model use URDF/Xacro or MJCF after comparing import fidelity, primitive collision behavior, joint/actuator support, contact stability, tooling, and maintainability on the pinned Genesis version?
+5. Resolved by Decisions 0001 and 0018: URDF stays canonical and MuJoCo loads it through `MjSpec`. The in-loop camera renderer is a configurable backend (none, MuJoCo native, MuJoCo Filament, or remote Blender Eevee) per Decision 0018. Open instead: the default backend for each workflow, and whether the compliant tuft array or a MuJoCo flex body is the accepted brush.
 6. Which CAD-to-dynamics parameters can be exported automatically, which require measured overrides, and what tolerances should fail the model-parity checks?
 7. Which robot-description fields and identifiers are generated from CAD/model configuration, and which are owned by firmware or calibrated from the physical prototype?
 8. What prediction intervals and maximum sim-to-real error are acceptable for each transfer metric before physical autonomy testing may proceed?

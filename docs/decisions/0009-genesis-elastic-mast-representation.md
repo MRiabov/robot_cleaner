@@ -1,6 +1,6 @@
 # 0009: Use A Passive Reduced Rigid Beam For The P0 Elastic Mast
 
-Status: Accepted
+Status: Accepted; simulator-specific parts superseded by [0018](0018-mujoco-simulation-backend.md) (the reduced rigid beam stands, expressed as MuJoCo passive hinge stiffness and damping)
 Date: 2026-07-16
 Owner: Maksym Riabov
 Related requirements: `ARM-013`, `M3-R1/R3E`
