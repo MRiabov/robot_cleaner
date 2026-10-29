@@ -101,7 +101,7 @@ In scope:
   evaluation/
     infrastructure/      run records, evidence store, corpus tooling
     features/            qualification  evidence
-  kernel/                Vec3, Bounds3D, Transform3D, units - no behaviour, no owner
+  kernel/                geometry primitives, units, seeds, step index - no behaviour, no owner
   ```
 
   Import rules, by *what* is imported rather than by *where* it sits:
@@ -140,6 +140,26 @@ In scope:
   `evaluation/` is a part, not a verb. Qualification and evidence are its
   features, they own the denominator, and `policy` depends on them rather than
   the reverse.
+
+  `kernel/` has an admission test, because a shared kernel either stays tiny or
+  becomes the new `contracts/`: **would this type belong in a generic library
+  that knows nothing about cleaning robots?** Geometry primitives, units, seeds,
+  and a step index pass. Anything that has an *emitter* - a part that produces it
+  and is therefore its owner - fails, and is published instead of shared.
+
+  | In `kernel/` | Published by its producer |
+  | --- | --- |
+  | `Vec3`, `Bounds3D`, `Transform3D`, `OrientedBox`, `Point2D`, `Polygon2D` | `SceneObject`, `ResidentialSceneSpec` on the scene side |
+  | `Metres`, `Seconds`, `Radians` and the unit conventions | `Command`, `Observation`, `CommandResult` from runtime and the backend |
+  | `Seed`, `StepIndex` | `PhysicalMode`, `WorkflowState`, `FaultCode`, `CommandRejectionReason` from runtime |
+  | dimensionless scalars: confidence, probability, budget | anything named after a pane, a frontage, or a plinth |
+
+  A thing needed by three parts is not a reason to move it into `kernel/`; it is a
+  reason for one part to publish it and three to declare the dependency. That is
+  what keeps the shared surface from growing with the feature count, and it is
+  also the only version that stays checkable: a kernel module may be imported by
+  anything, so every addition to it is a silent widening of every part's
+  dependency set.
 
   **Data models are owned by their producer and shaped by the consumer's
   requirements.** Not by a layer, not by a central registry. The producer is the
