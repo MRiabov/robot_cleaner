@@ -158,8 +158,8 @@ In scope:
 
   | File | Lines | Fate |
   | --- | --- | --- |
-  | `mujoco-cpu-benchmark.md` | 300 | keep - the evidence Decision 0018 rests on. Move to the simulation evidence document and pair it with `scripts/benchmarks/mujoco/`, which reproduces it. |
-  | `r2-asset-store.md` | 191 | keep - the store survives the developer-loop cutover. Move to `infrastructure/assets.md`. |
+  | `mujoco-cpu-benchmark.md` | 300 | keep - it is the evidence Decision 0018 rests on, it calls itself an experiment, and `scripts/benchmarks/mujoco/` reproduces it. Move to `experiments/2026-10-29-mujoco-cpu-benchmark.md`, the dated-experiment convention used by the reference.
+  | `r2-asset-store.md` | 191 | **open decision** - not automatically keep. See below. |
   | `developer-compute-runbook.md` | 184 | mostly delete. The R2 overlay and transfer rules fold into `infrastructure/assets.md`; the pool, dispatch, and Studio sections die with the CI apparatus. |
   | `genesis-scene-content-cull.md` | 253 | delete - a Genesis build optimisation for a backend being removed. |
   | `lightning-studio.md` | 68 | delete - superseded provider. |
@@ -167,7 +167,29 @@ In scope:
   | `milestone-4-stability-policy.md` | 66 | delete as a document. Its invariants are owned by the runtime architecture and Decision 0002; its acceptance scenarios move to the runtime stage's `testing/` mirror if they are not already there. Check before deleting. |
   | 10 x `m8-*.md` | 1,142 | delete the evidence, extract the criteria. Several record "accepted O1/O2/P1-P4"; that status is void, because Genesis-produced acceptance is historical and every gate is re-proven on MuJoCo. What survives is what defined acceptance: the review criteria, camera portfolios, and defect classes, into `scripts/verification/01-environment-source/` and its stage testing document. |
 
-  Net: 491 lines survive, 2,133 are deleted.
+  Net: 300 lines certainly survive, 2,133 are deleted, and 191 are held by
+  the R2 decision below.
+
+- **The R2 store is an open decision, not a survivor.** I claimed it survives
+  without checking, and that was wrong. The store exists to solve two problems,
+  in its own words: keep large source packages out of Git history, and avoid
+  "repeatedly transferring them between worktrees". The second problem dies with
+  the compute platform in the developer-loop plan. The first only matters if
+  imported assets survive - and the four scripts that prepare them
+  (`prepare_polyhaven_catalog.py`, `prepare_vegetation_catalog.py`,
+  `prepare_imported_asset_catalog.py`, `prepare_residential_textures.py`) plus
+  both `render_distributed_*` scripts are already in the unreferenced-deletion
+  list, so deleting them and keeping the store contradicts itself.
+  The document also states that runtime, ordinary tests, and CI never fetch from
+  R2, so it delivers nothing to the P0 gate. What remains is a private bucket,
+  three lock manifests, 605 lines under `simulation/assets/`, 208 lines of
+  `scripts/assets/asset_store.py`, and `.env.r2` credentials - to supply
+  optional PBR realism, which P0 explicitly does not claim.
+  Recommendation: park it. Keep the lock manifests as the record, delete the
+  fetch/publish tooling, and bring the store back only if imported assets return.
+  This is the owner's call, because it is a private service with credentials.
+  Either way it belongs under `infrastructure/`, never under `simulation/`.
+
 - `docs/todo/` becomes a one-table ledger, `Item | Owner action | Blocks`,
   entries of twenty to a hundred lines, deleted when done.
 - Delete `docs/software/`, `docs/product/`, `docs/hardware/`,
