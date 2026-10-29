@@ -114,11 +114,37 @@ In scope:
   approval), `stability.md` (is the machine physically able - mass, slope,
   support, wind), `review.md` (refusal reason codes and their evidence).
 
-- The glossary is selective. The reference's is 2,384 lines, which is the
-  failure mode, not the target. A term enters only if two readers could
-  reasonably mean different things by it - here that is architectural vocabulary
-  (pane / sash / casement, frontage / setback, plinth / foundation, mast / pole)
-  and the milestone codes, not every noun in the repository.
+- The glossary is a first-class document, and its length tracks the domain's
+  external terminology weight rather than editorial taste. Calibration from the
+  four places this convention runs:
+
+  | Repository | Lines | Why that length |
+  | --- | --- | --- |
+  | RunAudit | 2,384 | audit and compliance: ISACA and IIA standard vocabularies, pinned as corpora |
+  | placis | 2,014 | contractor and marketing: many near-synonyms a customer would use one way and the code another |
+  | CAD-QA | 762 | mostly technical, few borrowed standards |
+
+  robot_cleaner has none today, and its vocabulary is pulled in three
+  directions: Irish/UK residential construction (`frontage` 72 uses, `pane` 36,
+  `bay` 32, `reveal`, `sash`, `casement`, `transom`, `mullion`, `dormer`,
+  `setback`, `plinth`, `coping`), robotics (`mast`, `pole`, `brush`, `tuft`,
+  `compliance`, `skid-steer`), and ML (`grounding`, `reconstruction`,
+  `proposal`). Expect somewhere in the 800-1,500 range.
+
+  The rule is **anchored, not selective**: a term enters because an external
+  source uses it and the code has to agree with that source, not because it
+  feels important. The architectural half anchors to
+  `docs/research/procedural-environments/` (the Dublin and Tralee typologies),
+  the way the reference anchors to its pinned ISACA and IIA corpora; that
+  research tree is a corpus, not decoration, and it should be marked as a source
+  of terms rather than discarded as background reading.
+
+  Format is the same in all three: `## Why`, `## The rule`, `## Domain`,
+  `## Enums`, `## Internal`, `## Don't say`, plus placis's `## Proposed
+  additions` for terms awaiting a decision. Parent terms are `###`, children
+  `####`. Exactly one `glossary.md` in the repository - `demo.placis.com` carries
+  two 1,624-line copies at `glossary.md` and `docs/glossary.md`, and that is the
+  failure to avoid.
 
 - The check is a bijection between the doc areas and the packages, but the
   authority runs one way: a disagreement is fixed by moving the code, or by
