@@ -227,7 +227,7 @@ The migration route, one PR per batch, is:
 | `MJ-0` | Decision 0018, [benchmark evidence](../development/mujoco-cpu-benchmark.md), and canonical documentation updates |
 | `MJ-1` | Locked `mujoco` dependency. `simulation/mujoco/` builds the robot from `p0_robot.urdf` and the scene from `ResidentialSceneSpec`, implements the existing environment protocols, and has an import-boundary check and an end-to-end test |
 | `MJ-2` | R1-R5E re-proven on MuJoCo. R3E is checked against the existing analytic mast oracle. R4 is re-expressed for the compliant tuft-array brush, including compression range, recovery, step-time, and memory bounds |
-| `MJ-3` | R6 M5/M7 motion-backed reruns pass on MuJoCo; M9 LOAD/OBS binding moves to MuJoCo after the in-loop camera renderer is chosen |
+| `MJ-3` | R6 M5/M7 motion-backed reruns pass on MuJoCo; M9 LOAD/OBS binding moves to MuJoCo once the configurable camera backend and its per-workflow defaults exist |
 | `MJ-4` | The MuJoCo CI tier replaces the Genesis atlas tier and its lifecycle/performance rules |
 | `MJ-5` | Genesis adapter, tests, scripts, and dependencies removed; Genesis-specific task documents marked superseded |
 

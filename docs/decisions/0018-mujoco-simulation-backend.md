@@ -148,6 +148,19 @@ array: sprung, damped, travel-limited slide-joint tufts with an explicit contact
 stiffness. A MuJoCo flex body remains the measured alternative if tuft
 granularity proves insufficient.
 
+**Camera rendering.** The in-loop camera renderer is a configurable backend,
+selected per run in configuration and never inferred from the environment:
+
+- `none`: no camera images (physics-only runs);
+- MuJoCo native OpenGL;
+- MuJoCo Filament;
+- Blender (Eevee) on a remote GPU worker.
+
+Every backend renders the same MuJoCo state at the same simulation time, and
+the simulation waits for frames, so the backend changes wall time and image
+realism but never simulated behaviour. Each run records the backend and its
+revision with its other parameters. Physics never depends on the renderer.
+
 **Ownership of simulation time.** MuJoCo owns reset, stepping, and simulation
 time. It implements the same simulator-neutral environment contracts. Policy and
 runtime code must not import `mujoco`, just as they must not import `genesis`.
@@ -195,8 +208,8 @@ removed.
     `solref` stiffness.
   - Elastic-mast compliance transfer is untuned. A 25 mm commanded press gave
     only about 1 mm of compression on the 5-stage URDF mast.
-- The in-loop camera observation renderer must be chosen anew (see Follow-Up
-  Work). MuJoCo's native renderer is not photoreal.
+- The in-loop camera observation renderer must be re-provided. It becomes a
+  configurable backend rather than a single choice (see Decision).
 - The roughly 25k-line Genesis adapter is ported, not reused. The benchmark
   showed that scene generation, OpenUSD, and contracts (about 30k lines)
   transfer unchanged.
@@ -229,8 +242,8 @@ Each step is a separate PR:
 
 Open choices to settle before the steps that need them:
 
-- In-loop policy camera renderer (before MJ-3): MuJoCo's native OpenGL
-  renderer, Blender offline, or another option.
+- Default camera backend per workflow (before MJ-3): settled by measured
+  per-frame time and side-by-side image review of the configurable backends.
 - Tuft array or flex brush (MJ-2): settled by R4 evidence.
 - Whether torch remains a core dependency once Genesis no longer pulls it in.
 
