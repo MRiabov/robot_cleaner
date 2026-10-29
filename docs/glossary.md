@@ -962,11 +962,16 @@ face a sensor or a bracket is fixed to).
 
 ---
 
-#### Grounding
+#### 3D detection
 
-Turning a 2D observation into a 3D one: a detected pane, door, obstacle, or
-feature gets a position, an extent, and an uncertainty in the job site frame, and
-keeps the same identity across views.
+A pane, door, obstacle, or feature found in an image, placed in the world: a
+position, an extent, and an uncertainty in the job site frame, plus an identity
+that stays the same when it is seen again from another view. Collision checks,
+reach checks, and task identity all read this, never the 2D box it came from.
+
+Distinct from: 2D detection (a region in one image, with no depth), instruction
+grounding (linking a spoken instruction to the site), reconstruction (the whole
+account of the site, not one object).
 
 ---
 
@@ -975,7 +980,8 @@ keeps the same identity across views.
 Building a persistent spatial account of the job site from observations:
 geometry, occupancy, and the uncertainty each observation supports.
 
-Distinct from: grounding, which resolves one thing at one moment.
+Distinct from: [3D detection](#3d-detection), which resolves one object at one
+moment.
 
 ---
 
@@ -1341,7 +1347,7 @@ label of the same shape is a delivery code under the same rule.
 | `M11` | closed-loop reference policy scored against truth | retired |
 | `M12` | first realistic evaluations | retired |
 | `M13` | model-backed 2D perception | retired |
-| `M14` | 3D grounding and persistent task identity | retired |
+| `M14` | 3D detection and persistent task identity | retired |
 | `M15` | reconstruction, localization, and dynamic belief | retired |
 | `M16` | model-backed terrain and support estimation | retired |
 | `M17` | completion, wind, brush contact, hose, and water estimation | retired |
@@ -1369,7 +1375,7 @@ label of the same shape is a delivery code under the same rule.
 | `DQA-11` | reference-loop data-adequacy audit | named |
 | `DQA-12` | paired comparison data-adequacy audit | named |
 | `DQA-13` | 2D perception data-adequacy audit | named |
-| `DQA-14` | 3D grounding data-adequacy audit | named |
+| `DQA-14` | 3D detection data-adequacy audit | named |
 | `DQA-15` | temporal and map data-adequacy audit | named |
 | `DQA-16` | terrain and support data-adequacy audit | named |
 | `DQA-17` | completion, wind, and hose data-adequacy audit | named |
@@ -1399,6 +1405,7 @@ recorded decision, not an edit. See
 | observation | policy observation, or runtime state snapshot — say which |
 | proposal | policy proposal |
 | belief | belief state |
+| grounding | 3D detection, or instruction grounding — say which |
 | suite | qualification suite |
 | coverage | pane coverage |
 | completion | job completion, or pane completion — say which |
