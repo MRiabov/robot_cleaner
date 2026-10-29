@@ -36,15 +36,17 @@ These numbers fixed the order and are not re-litigated:
 1,366 are docs, 772 are tests, 253 are scripts, and the rest of `src` is naming.
 The rename is a script, not a rewrite.
 
-## Open questions
-
-Each is unresolved. `Blocks` says what cannot start until it is settled.
+## Open question
 
 | Question | Settled by | Blocks |
 | --- | --- | --- |
-| ML area name: `ml/`, `ai-ml/`, or `policy/` | PR 1 glossary | PR 2 tree |
-| Scene part location: top-level `scene/` or `simulation/scene/` | PR 2 tree; see the recommendation under the tree | part-restructure PR 6; 20,276 lines follow it |
 | R2 asset store: park the tooling and keep lock manifests, or keep both | PR 4 | nothing in P0 |
+
+The parts are settled: `simulation`, with `simulation/scene` (the assembled
+scene and its content), `simulation/infrastructure` (backend, renderer, OpenUSD),
+and `simulation/hardware-definition` (the URDF and mechanism models) as its
+sub-parts; `policy`, which owns both the robot policy and the AI/ML architecture;
+`runtime`, `evaluation`, and `kernel`.
 
 Deferred, not open: the type checker (intended pair Pyrefly + Ruff, recorded in
 `docs/software/stack.md`; selecting it is an amendment to Decision 0008) and the
@@ -114,7 +116,7 @@ In scope:
   `job-sequencing` and to `rendering`, and they never share a directory.
 
   **Every part of the app has its own `infrastructure/`.** That is why the tree
-  is nested: the nesting is not taxonomy, it is recuring machinery. The backend
+  is nested: the nesting is not taxonomy, it is recurring machinery. The backend
   adapter, the scene geometry kernel, and the policy's sequencing plumbing have
   nothing to do with each other, and none of them may be imported by another
   part. A part is a slice of the app with its own lifecycle; it contains its own
@@ -132,6 +134,7 @@ In scope:
   policy/
     infrastructure/      sequencing engine, plan structures, proposal plumbing
     features/            job-sequencing  cleaning  navigation
+                         (perception and proposal features when their code exists)
   runtime/
     infrastructure/      controller plumbing, safety evaluation
     features/            control-loop  authority  stability
@@ -140,14 +143,6 @@ In scope:
     features/            qualification  evidence
   kernel/                geometry primitives, units, seeds, step index - no behaviour, no owner
   ```
-
-  **One open question the move map cannot survive:** this tree nests `scene/`
-  under `simulation/`, while part-restructure PR 7 moves
-  `src/robot_cleaner/scene/` to a top-level `scene/`. The two must agree before
-  PR 6 is written, because 20,276 lines of content generation now under
-  `simulation/environment/residential/` follow whichever wins. Recommendation:
-  top level - the content is independent of the backend, and `simulation/`
-  should be the engine only - but the taxonomy is the owner's call.
 
   Import rules, by *what* is imported rather than by *where* it sits:
 
@@ -168,9 +163,9 @@ In scope:
   publishing internals and the boundary is wrong.
 
   Infrastructure never crosses a part boundary, which is the point of having one
-  per part. `scene` and `policy` are distinct parts, so nothing in `policy/` may
-  depend on scene materialization - only on the assembled scene specification
-  that `scene` publishes.
+  per part. `simulation/scene` and `policy` are distinct parts, so nothing in
+  `policy/` may depend on scene materialization - only on the assembled scene
+  specification that `simulation/scene` publishes.
 
   This matches what the code already does: every cross-part import in `runtime/`
   (12 modules) and `policy/` (9) targets models only, never behaviour.
@@ -226,7 +221,7 @@ In scope:
   - `scene/` splits three ways - `Vec3`, `Bounds3D`, `Transform3D`, `OrientedBox`
     and the units go to `kernel/`; `ResidentialSceneSpec`, `SceneObject`,
     `HeightFieldTerrain` and the assembled-scene models go to
-    `simulation/scene/` (or `scene/`, if the open decision moves it); and each
+    `simulation/scene/`; and each
     geometry descriptor goes to the content feature that emits it
     (`GablePrismGeometry` to `house-structure`, `PolygonPaneGeometry` to
     `openings`, and so on).
@@ -424,8 +419,9 @@ In scope:
   milestone-era prefixes: `simulation/`, `robot-policy/`, `robot-runtime/`,
   `ai-ml/`, `platform/`. The move is a flattening, not a rewrite:
   `docs/software/simulation/` -> `docs/simulation/`,
-  `docs/software/robot-runtime/` -> `docs/runtime/`,
-  `docs/software/robot-policy/` -> `docs/policy/`.
+  `docs/software/robot-runtime/` -> `docs/runtime/`, and
+  `docs/software/robot-policy/` plus `docs/software/ai-ml/` -> `docs/policy/`.
+  The policy area owns both the robot policy and the AI/ML architecture.
 
 - Within `simulation/`, the environment is **engine and content**, the two
   orthogonal shapes:
@@ -498,7 +494,7 @@ In scope:
 - Measurements live in `<area>/experiments/<YYYY-MM-DD>-<slug>.md`, one file per
   measurement, dated because the numbers are hardware- and package-version
   specific. There is no global experiments tree: an experiment is owned by the
-  area whose question it answers. The ML area is expected to hold the most of
+  area whose question it answers. `policy/` is expected to hold the most of
   them, by a wide margin - model, data, and policy measurements are the bulk of
   the evidence this project will ever produce.
 - The language is Python for every sub-step. The reference's stage docs carry a
@@ -511,9 +507,10 @@ In scope:
   sub-step documents that own their own models. The count grows with the code
   instead of compressing it.
 - The cross-cutting directories `general-architecture/`, `infrastructure/`,
-  `ml/`, `reference/`, `todo/`, each with `README.md` and `ADR.md`, initialised
+  `reference/`, `todo/`, each with `README.md` and `ADR.md`, initialised
   empty the way the reference does it - an `ADR.md` may carry no numbered
-  decision yet.
+  decision yet. `policy/` is a part, not a cross-cutting directory: it holds
+  the AI/ML architecture alongside the job and cleaning policy.
 
 The file set is deliberately **not** the reference's web file set. There is no
 HTTP and no database here, so `api.md` becomes `contract.md` (the Pydantic
@@ -575,8 +572,8 @@ Acceptance:
 Goal: the specification lives in `docs/`, and the journals are gone.
 
 In scope:
-- Fill `pipeline/`, `infrastructure/`, `general-architecture/`, `ml/` from
-  the existing `docs/software/`, `docs/hardware/`, `docs/product/`, and
+- Fill `pipeline/`, `infrastructure/`, `general-architecture/`, and the parts
+  from the existing `docs/software/`, `docs/hardware/`, `docs/product/`, and
   `docs/evaluation/` content, one fact one home, in glossary words.
 - Rewrite prose to the `## Don't say` table. PR 5 makes the table a gate over
   `docs/`, so `gate`, `artifact`, `provenance`, `deterministic`, `fail closed`
@@ -659,7 +656,7 @@ In scope:
   | `implementation-plan.md` | 1,914 | **survives at roughly a seventh of its length**, as two documents - see below. |
   | `simulation/architecture.md` | 1,534 | the simulation area: `architecture.md`, `io-contracts.md`, `backend-mujoco.md`, `timing.md`. Split by subject, not by section number. |
   | `robot-policy/architecture.md` | 1,089 | the policy area: `architecture.md`, `jobs.md`, `cleaning.md`, `navigation.md` |
-  | `ai-ml/architecture.md` | 846 | the ML area: `architecture.md`, `data.md`, `perception.md`; its measurements go to `ml/experiments/` |
+  | `ai-ml/architecture.md` | 846 | the policy area, merged with `robot-policy/`: `architecture.md`, `data.md`, `perception.md`; its measurements go to `policy/experiments/` |
   | `robot-runtime/architecture.md` | 836 | the runtime area: `architecture.md`, `control-loop.md`, `safety.md` |
   | `stack.md` | 188 | `general-architecture/stack.md` |
   | `quality-standards.md` | 163 | `general-architecture/testing.md` and `verification.md` |

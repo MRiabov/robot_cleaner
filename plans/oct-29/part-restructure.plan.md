@@ -7,10 +7,9 @@ authority; this plan is the code moving to them.
 Status (2026-10-29): not started. Blocked on docs-cutover PRs 1-5 - the target
 structure must exist as documents before any module moves, because the whole
 point is that the destination is decided by a document rather than by whoever is
-moving the file. It is also blocked on one taxonomy decision that docs-cutover
-PR 2 currently states two ways: whether the scene part is top-level `scene/` or
-`simulation/scene/`. Twenty thousand lines of content generation follow that
-answer, and the move map cannot be written before it is settled.
+moving the file. The taxonomy is settled: the scene is `simulation/scene`, the
+backend and renderer are `simulation/infrastructure`, and the AI/ML architecture
+lives under `policy/`.
 
 Context and decisions:
 - [Docs conventions](../../docs/docs-conventions.md) - the parts, features, and
@@ -64,7 +63,7 @@ Acceptance:
   wc -l`.
 - Every destination names a part and, where applicable, a feature.
 
-## PR 7 - Extract `kernel/` and the scene part
+## PR 7 - Extract `kernel/` and `simulation/scene`
 
 Goal: the shared primitives are separated, and the largest single source of
 model leakage stops leaking.
@@ -73,8 +72,9 @@ In scope:
 - `Vec3`, `Bounds3D`, `Transform3D`, `OrientedBox`, `Point2D`, `Polygon2D` and the
   unit conventions into `kernel/`.
 - The geometry kernel, assembly, queries, validation, and anchors into
-  `scene/infrastructure/`.
-- Each content family into `scene/features/<feature>/`, with its own models.
+  `simulation/scene/infrastructure/`.
+- Each content family into `simulation/scene/features/<feature>/`, with its own
+  models.
 - Every import rewritten mechanically; `git mv` throughout so history follows.
 
 Out of scope:
@@ -83,9 +83,11 @@ Out of scope:
   tree green within one PR.
 
 Acceptance:
-- No module outside `scene/features/` imports a scene feature's internals.
+- No module outside `simulation/scene/features/` imports a scene feature's
+  internals.
 - The full test suite passes with no test edits beyond import paths.
-- `docs/scene/**` and `src/robot_cleaner/scene/**` have the same path suffixes.
+- `docs/simulation/scene/**` and `src/robot_cleaner/simulation/scene/**` have the
+  same path suffixes.
 
 ## PR 8 - Split `runtime/` and `policy/`
 
@@ -96,7 +98,9 @@ In scope:
 - `runtime/features/{control-loop,authority,stability}/` and
   `runtime/infrastructure/`.
 - `policy/features/{job-sequencing,cleaning,navigation}/`, absorbing
-  `orchestration/jobs/` and the policy parts of `evaluation/`.
+  `orchestration/jobs/` and the policy parts of `evaluation/`. `policy/` also
+  owns the AI/ML architecture and its model providers; perception and proposal
+  features are added when their code exists, not as empty directories here.
 - `CommandResult`, `ActuatorCommandResult`, the stability models, and the reason
   codes published from `runtime/`; the job and target models from `policy/`.
 - `runtime/ports/environment.py` becomes runtime's published requirement on the
@@ -133,12 +137,13 @@ In scope:
   developer script.
 - `simulation/hardware-definition/` takes `p0_robot.urdf` out of
   `simulation/genesis/assets/`, plus the mechanism models and gates.
-- The scene part takes the neutral content generation under
+- `simulation/scene/` takes the neutral content generation under
   `simulation/environment/` (20,276 lines, 48 files) and
   `simulation/evaluation/`, because neither imports a simulator. Verify the
   import boundary before each move; if a file does import one, it belongs in
   `simulation/infrastructure/`, not in the scene.
-- Whatever remains of `scene/` after PR 7 is wired to the new location.
+- Whatever remains of the current `src/robot_cleaner/scene/` package after PR 7
+  moves under `simulation/scene/`.
 
 Out of scope:
 - MuJoCo work. This PR moves Genesis where it is, then the MuJoCo plan replaces
