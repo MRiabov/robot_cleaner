@@ -49,6 +49,7 @@ treated as settled by a later reader.
 | ML area name | `ml/`, `ai-ml/`, or `policy/` | the repo uses all three today; the glossary (docs cutover PR 1) settles it |
 | Area taxonomy | settled in shape, open in detail | parts: `scene`, `simulation`, `runtime`, `policy`, `evaluation`, `kernel`, and the ML area (name open). `contracts/` and `orchestration/` dissolve; `cli/` and `scenarios/` become the composition root. Doc-only: `general-architecture`, `hardware`, `infrastructure`, `reference`, `todo`. The names come from the glossary; the package move is PRs 6-10. |
 | Scene part location | **blocks the move map** | docs-cutover PR 2 nests `scene/` under `simulation/`; part-restructure PR 7 moves it to top level. 20,276 lines of content generation follow the answer. Recommendation: top level, because the content does not depend on the backend. |
+| USD and Blender | **must be decided before `genesis-world[usd]` leaves** | MuJoCo removes Genesis, which is USD's authoring source and Blender's render authority. ADR 0016 (Blender authoritative static renderer) is still **Proposed**, with its transfer series pending. The three real options are in the note below. |
 | Type checker | revisit Decision 0008 | it was removed deliberately; returning it is an ADR amendment, not a tool addition |
 | CircleCI | deferred | trigger: if 2,000 minutes/month or 2 vCPU binds |
 | Anchor-to-frame scene model | conditional | start only if the integrity gate reports a high violation rate |
@@ -82,6 +83,23 @@ not been enumerated yet:
 and said nothing about the system that decides whether a run succeeded. It is now
 a part with the denominator owned once in `qualification`, because the P0 gate is
 a measured 90% and that system is the instrument the whole milestone depends on.
+
+### USD and Blender
+
+Genesis is currently both the scene authoring source for OpenUSD and the physics
+backend Blender's review images are validated against. MuJoCo is not a USD
+consumer, so the migration leaves three coherent options:
+
+| Option | Keeps | Costs |
+| --- | --- | --- |
+| **Blender as an optional review renderer** (recommended) | `simulation/openusd/`, `simulation/rendering/`, Blender for M8/DQA imagery; `usd-core` and `openimageio` become a `render` extra | `stage.py` drops its Genesis fixture import; `genesis_locator` becomes a backend-neutral semantic id; ADR 0016 is superseded, so no parity corpus is required |
+| **Authoritative Blender** | the full ADR 0016 transfer | the parity corpus and Blender-vs-MuJoCo visual gate, which P0 does not need |
+| **Drop both** | one renderer (MuJoCo), one source of truth, ~8k lines and two heavy dependencies gone | review image quality drops; the M8 camera portfolios and defect classes are re-expressed against MuJoCo renders |
+
+What is not coherent is the current state: `usd-core` is only present as a
+transitive of `genesis-world[usd]`, so deleting Genesis without deciding this
+breaks `simulation/openusd/` at import. The decision belongs to the MuJoCo plan,
+before the dependency leaves the lock.
 
 ## Plan format
 
@@ -133,7 +151,7 @@ Measured, so they are not re-litigated:
 | `tests/genesis/` | 9,883 | re-expressed |
 | Genesis scripts (42) | 9,986 | deleted |
 | scene generation | 20,276 | untouched |
-| OpenUSD (one-way to Blender) | 6,107 | untouched |
+| OpenUSD (one-way to Blender) | 6,107 | **fate undecided** - `stage.py` imports the Genesis fixture and uses `genesis_locator` as a semantic id; `usd-core` is transitive from `genesis-world[usd]`, so it disappears with Genesis unless made explicit |
 
 `genesis` appears 4,004 times in 341 files, but only **212 are API calls**:
 1,366 are docs, 772 are tests, 253 are scripts, and the rest of `src` is naming.

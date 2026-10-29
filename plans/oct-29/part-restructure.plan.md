@@ -116,9 +116,12 @@ Goal: the backend machinery and the simulation's scene sub-part stop sharing one
 name.
 
 In scope:
-- `simulation/infrastructure/` takes the backend adapter, bindings, assets,
-  rendering, OpenUSD export, and the `adapters/`, `bindings/`, `assets/`,
-  `rendering/`, `openusd/`, `robot/` packages as they stand.
+- `simulation/infrastructure/` takes the backend adapter, bindings, assets, and
+  the `adapters/`, `bindings/`, `assets/`, `robot/` packages as they stand.
+  `rendering/` and `openusd/` move here only if the USD/Blender decision in the
+  batch index keeps them. They are not moved on the assumption that they
+  survive: `simulation/openusd/stage.py` imports the Genesis fixture today, so
+  the package is not neutral yet.
 - `simulation/hardware-definition/` takes `p0_robot.urdf` out of
   `simulation/genesis/assets/`, plus the mechanism models and gates.
 - The scene part takes the neutral content generation under

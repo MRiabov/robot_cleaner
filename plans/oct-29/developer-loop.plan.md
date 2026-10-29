@@ -135,6 +135,12 @@ In scope:
 - Split `[project.dependencies]` into a base set plus `sim` and `ml` extras.
   `torch` is imported by zero `src/` files and one test; it is transitive from
   `genesis-world` and leaves the base set now.
+- `usd-core` is not a direct dependency at all: it arrives through
+  `genesis-world[usd]`. Do not let this PR claim it is gone. Either the
+  USD/Blender decision keeps rendering, in which case `usd-core` and
+  `openimageio` become an explicit `render` extra in this PR, or it drops
+  rendering, in which case `simulation/openusd/` is deleted first. Removing the
+  transitive and leaving the importer is how the package breaks silently.
 
 Out of scope:
 - Removing `genesis-world` from the lock; that happens in the MuJoCo migration.
@@ -155,9 +161,12 @@ Acceptance:
 - Most of the bucket is empty on merge, because almost all current verification
   is Genesis-bound. It is populated by the MuJoCo re-proof, and that is the
   point: the directory states honestly what has been verified and what has not.
-- A cold base install does not fetch `torch`, `usd-core`, `openimageio`, or
-  `genesis-world`. The package set is the acceptance; wall-clock time is
-  recorded on the first run rather than asserted here.
+- A cold base install does not fetch `torch`, `genesis-world`, or the rest of
+  the simulator extra. `usd-core` and `openimageio` are absent only if the
+  USD/Blender decision has moved them to `render` or deleted the package that
+  imports them; state which, because one of those must be true. The package set
+  is the acceptance; wall-clock time is recorded on the first run rather than
+  asserted here.
 
 ## PR 3 - Delete the CI apparatus
 
