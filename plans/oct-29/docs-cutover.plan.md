@@ -109,35 +109,42 @@ In scope:
   area, they own the denominator, and `policy` depends on them rather than the
   reverse.
 
-  Type layers are **not** areas. `contracts/` and `scene/` are shared models; a
-  directory that enumerates types is a struct glossary and rots. They are
-  described where their models are used, plus one cross-cutting document each:
+  **Data models are owned by their producer and shaped by the consumer's
+  requirements.** Not by a layer, not by a central registry. The producer is the
+  code that has to keep the model true; the consumer states what it needs.
 
-  Models follow the reference's persistence pattern exactly, in three levels:
+  Under verticality that resolves cleanly:
 
-  | File | Holds | Reference analogue |
-  | --- | --- | --- |
-  | `contracts/models.md` | the conventions that bind **every** area - what may cross a boundary, units in field names, no bare dicts, no `Any` at edges, one model one home - plus the index of every model and its owner | `general-architecture/persistence.md` |
-  | `<area>/models.md` | the models that area **owns**, with their fields, units, enums, and the invariants they enforce | `features/<feature>/persistence.md` |
-  | `<area>/<pipeline>/io-contracts.md` | the subset that crosses stage boundaries, and which stage writes and reads it | none - the reference has no stages |
+  - each feature documents the models it produces in its own `data-models.md`,
+    with fields, units, enums, and the invariants it enforces;
+  - a feature's `README.md` lists the models it consumes from other features,
+    with a link to the producer - which is what makes a dependency visible
+    instead of hidden in an import;
+  - `general-architecture/data-models.md` holds only the conventions that bind
+    every area - what may cross a feature boundary, units in field names, no
+    bare dicts, no `Any` at edges - plus the index of every model and its owner.
+    It owns no models itself.
 
-  **A model is owned by its producer, and shaped by the consumer's
-  requirements.** Not by a layer, and not by a central registry. The producer is
-  the code that has to keep the model true; the consumer states what it needs.
-  So the scene specification is owned by the environment generator, the
-  observation model by the simulation backend, the command result by the runtime.
+  This dissolves both existing type-layer packages:
+  - `scene/` splits three ways - `Vec3`, `Bounds3D`, `Transform3D`, `OrientedBox`
+    and the units go to `kernel/`; `ResidentialSceneSpec`, `SceneObject`,
+    `HeightFieldTerrain` and the assembled-scene models go to
+    `simulation/environment/`; and each geometry descriptor goes to the content
+    feature that emits it (`GablePrismGeometry` to `house-structure`,
+    `PolygonPaneGeometry` to `openings`, and so on).
+  - `contracts/` dissolves the same way: `CommandResult`, `ActuatorCommandResult`
+    and the stability models to `runtime/`, the job and target models to
+    `policy/`, the observation model to simulation's backend.
 
-  This means the existing `contracts/` package is the thing to examine, not the
-  thing to build on. It gathers every boundary model into one place, which moves
-  each of them away from the code that keeps it correct. Two constraints on the
-  answer: models genuinely shared by several producers may still need one home,
-  and the reference model for this is the persistence pattern - the owner
-  describes its own, and one index names every model and its owner.
+  Which also answers the descriptor question: `BoxGeometry` and its siblings stop
+  being visible to ten areas. Inside scene assembly they are implementation; the
+  only thing that crosses into materialization is the assembled scene
+  specification.
 
   Naming caution: `implementation-plan.md` §4 used `models/` for the model
   *providers* (oracle, protocol, replay), not for data models. Two different
-  things called models is how a document starts lying. Use `data-models.md` for
-  the boundary types, or keep `models/` for providers only.
+  things called models is how a document starts lying, so boundary types are
+  `data-models.md` and `models/` stays for providers.
 
   **The test is not the design.** `ALLOWED_LAYERS` in
   `tests/general/tooling/test_dependency_boundaries.py` enforces seven layers
@@ -145,8 +152,10 @@ In scope:
   `domain/` became `contracts/`, `models/` and `telemetry/` dissolved, and
   `scene/`, `evaluation/`, `orchestration/` were invented during delivery. The
   test ratifies that drift because no document was updated to own the structure.
-  The cutover must state the intended structure once, then make the test enforce
-  the document. Never the reverse.
+  The cutover states the intended structure once, then the test enforces the
+  document. Never the reverse. Under verticality the test's job changes anyway:
+  it stops policing a layer ladder and starts enforcing that a feature imports
+  only `kernel/` and the features it declares in its `README.md`.
 
   The index is what makes it checkable: `docs-check` fails a model that appears in
   code and in no `models.md`, and fails an `io-contracts.md` that names a model
