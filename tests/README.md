@@ -1,51 +1,50 @@
 # Test Tiers
 
-- `general/` contains fast deterministic runtime, safety, telemetry, scene-model,
-  geometry-kernel, validator, and repository-tooling tests. This tier runs for
-  every code pull request.
-- `environment_generation/` constructs or compiles complete simulator-neutral
-  residential scenes and validates complete generated corpora. It runs as one
-  four-worker job, without testmon, for environment-owned paths, explicit full
-  runs, and twice-daily main health.
-- `genesis/` owns environment, geometry, runtime, and non-robot adapter behavior
-  under `src/robot_cleaner/simulation/genesis/`. Compatible cases run
-  sequentially in one process-scoped scene atlas.
-- `genesis/robot/` and `rendering/robot/` form the robotics responsibility lane
-  and run sequentially in their own process-scoped robot atlas. Non-robot
-  `rendering/` cases remain in the Genesis lane.
+The test tree is organised by ownership tier. The directory a test lives in is
+the primary signal: it names the one suite that executes it, and it keeps CI
+selection obvious without markers or test-name routing.
 
-General is the universal fast gate: a warm affected run should normally finish
-within three minutes and must target five minutes or less. After it succeeds,
-selected expensive suites fan out in parallel. Their wall-clock execution may
-overlap, but their test nodes and domain-only path triggers must not. Shared
-foundation paths and authoritative full runs are the explicit multi-tier
-exceptions. Adding a tier requires positive routing tests for its owned paths,
-negative routing tests for adjacent domains, and explicit worker, timeout,
-lifecycle, and artifact budgets.
+- `general/` is the always-on gate. It holds simulator-neutral unit and
+  integration coverage: runtime and safety contracts, telemetry, scene models,
+  geometry kernels, validators, and repository tooling. It runs on every pull
+  request and at pre-commit and must finish in minutes, not tens of minutes.
+- `environment_generation/` constructs or compiles complete residential scene
+  specifications and validates generated corpora. It is slower than `general`
+  because it materialises whole environments, but it is still simulator-neutral:
+  it needs no physics engine and no GPU. CI runs it as one four-worker job.
+- `qualification/` holds checked-in derived evidence whose input digest must
+  match the current generators and configuration. It is not part of the
+  always-on pull-request gate; run it explicitly when changing the inputs to
+  the evidence it verifies.
 
-The directory is the primary tier-ownership signal. Keep ordinary test files
-under the folder for the one suite that executes them, and mirror production
-responsibility boundaries where practical. Do not add new mixed files whose
-ordinary test nodes are divided between tiers by markers or test names. Put
-reusable helpers in support modules without collected test nodes, and give
-genuinely shared production contracts a narrow shared path whose intentional
-multi-tier routing is covered by planner tests. This layout makes CI selection
-obvious during design and prevents false expensive triggers as ML, robotics,
-and other suites are introduced.
+## Simulator-neutral means no simulator
 
-Place a test in the narrowest tier that owns its expensive runtime dependencies.
-Shared simulator-neutral logic and static boundary enforcement belong in
-`general/`; importing or instantiating `ResidentialSceneGenerator` belongs in
-`environment_generation/`; importing Genesis APIs makes a test part of
-`genesis/`. Direct project or third-party Genesis imports, Genesis markers, and
-dynamic Genesis imports are forbidden under both simulator-neutral directories.
-`genesis_qualification` is limited to assertions whose purpose is independent
-construction or incompatible scene-level solver behavior; run those explicitly
-with `just test-genesis-qualification`.
+`general/` and `environment_generation/` must not import or initialise a
+simulator, generate or mesh simulator terrain, construct or build a scene, step
+physics, render, or perform simulator teardown. Static gates under
+`general/scene/` and `general/simulation/` enforce the import boundary. A test
+that needs a physics engine belongs in a simulator tier, not in these two.
 
-Until the deferred functional folder reorganization, the Justfile explicitly
-includes neutral adapter/compiler contract cases that still live under
-`tests/genesis/` in either `general_test_paths` or
-`environment_generation_test_paths`. Complete-scene cases join environment
-generation; only individually marked real-scene, adapter-materialization, and
-explicit qualification cases belong to the sequential Genesis tier.
+The Genesis and rendering test tiers, their markers, fixtures, and
+process-scoped scene catalog were deleted when Decision 0018 replaced Genesis
+with MuJoCo. The mechanism claims those tests made are recorded in
+[the mechanism test inventory](../docs/mechanism-test-inventory.md); that
+inventory is the checklist a future simulator tier must satisfy, and it is not
+evidence that anything is currently verified.
+
+## Rules for adding tests
+
+- Put a test under the folder for the one suite that executes it, and mirror
+  production responsibility boundaries where practical.
+- Do not add a mixed file whose test nodes would be divided between tiers by
+  markers or test names.
+- Put reusable helpers in support modules without collected test nodes.
+- Place a test in the narrowest tier that owns its expensive runtime
+  dependencies. Shared simulator-neutral logic and static boundary enforcement
+  belong in `general/`.
+- Name tests after the observable requirement or safety invariant they pin.
+- Every stochastic test uses a fixed seed and records its parameters.
+
+A new tier needs an owning document, a CI job, and explicit worker, timeout,
+lifecycle, and artifact budgets before it is added. Do not create a tier by
+adding a marker to the existing ones.
