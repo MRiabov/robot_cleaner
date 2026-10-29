@@ -46,9 +46,10 @@ Each is unresolved. `Blocks` says what cannot start until it is settled.
 | Scene part location: top-level `scene/` or `simulation/scene/` | PR 2 tree; see the recommendation under the tree | part-restructure PR 6; 20,276 lines follow it |
 | R2 asset store: park the tooling and keep lock manifests, or keep both | PR 4 | nothing in P0 |
 
-Deferred, not open: the type checker (needs an amendment to Decision 0008, not a
-new tool) and the anchor-to-frame scene model (trigger: a high violation rate in
-the scene-integrity gate; part-restructure PR 7).
+Deferred, not open: the type checker (intended pair Pyrefly + Ruff, recorded in
+`docs/software/stack.md`; selecting it is an amendment to Decision 0008) and the
+anchor-to-frame scene model (trigger: a high violation rate in the
+scene-integrity gate; part-restructure PR 7).
 
 ## PR 1 - Glossary and taxonomy (blocking)
 
