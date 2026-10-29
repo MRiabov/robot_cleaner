@@ -95,6 +95,11 @@ make provider-specific output canonical acceptance evidence.
 
 Ruff enforces annotation presence, not type compatibility. [Decision 0008](../decisions/0008-ruff-only-python-quality-gate.md) records this boundary. If a future P0 milestone requires static compatibility analysis, it must select and document a type checker through a new decision record rather than assuming Ruff provides one.
 
+When that trigger fires, the intended pair is **Pyrefly** for type compatibility
+and **Ruff** for formatting and linting. Pyrefly is not installed and no gate
+runs it today; selecting it is an amendment to Decision 0008, not an addition to
+the current toolchain.
+
 Do not add Black, Flake8, isort, mypy, Pyright, Pylint, or another linter for responsibilities already covered by this toolchain without a demonstrated gap.
 
 ## Data Validation And Configuration
