@@ -53,7 +53,7 @@ technical documents and code, and never on screen or in the product story.
 **The test for Domain is the pitch.** Would a window cleaner say this word about
 their own work and mean the same thing? *Pane*, *sash*, *sill*, *job*, *skip* —
 yes. *Frontage*, *setback*, *reveal*, *transom*, *mast*, *outrigger*,
-*compliance*, *denominator* — no. The second list is not less important; it is
+*compliance*, *episode* — no. The second list is not less important; it is
 simply ours. When a word passes as a trade word but the design means something
 narrower by it, the trade word stays Domain and the narrow concept gets a second,
 qualified name (see below).
@@ -302,8 +302,8 @@ is used so the glass dries without spotting.
 #### Job completion
 
 The judgement that a job is done: every window on the list is cleaned, skipped, or
-manually cleaned, and the record says which. It is a claim with a denominator, and
-the job specification defines what counts.
+manually cleaned, and the record says which. It is a claim about the whole list, and
+the [job specification](#job-specification) defines what counts.
 
 Distinct from: pane coverage and pane completion (Internal), and dirt (what is
 left on the glass).
@@ -1038,7 +1038,7 @@ revision, a licence, and a failure mode. A model provider is not a data model.
 #### Oracle truth
 
 The task answers held away from the policy: the exact target, the expected
-outcome, the spawn transform, and the job's denominator. Available to
+outcome, the spawn transform, and which job attempts count. Available to
 training and evaluation, never to a policy input.
 
 Distinct from: [job specification](#job-specification), which is the scene's own
@@ -1062,7 +1062,7 @@ the plumbing, not a learned capability.
 
 The scene's own record of what the job is: which panes are targets, which are
 expected to be manual or out of scope, and therefore what job completion means
-for that scene. Every denominator is derived from it, and it is created with the
+for that scene. Which job attempts count is derived from it, and it is created with the
 scene rather than chosen by the policy.
 
 Distinct from: [oracle truth](#oracle-truth), which is the evaluator's privileged
@@ -1229,18 +1229,18 @@ rejected actuator command rather than a warning.
 #### Job attempt
 
 One execution of one job by one policy candidate, from start to a single recorded
-outcome. Every job attempt has exactly one outcome and exactly one entry in the
-denominator, whether it succeeded, timed out, failed, crashed, or ended safely
-incomplete.
+outcome. Every job attempt has exactly one outcome and exactly one entry in
+[counted job attempts](#counted-job-attempts), whether it succeeded, timed out,
+failed, crashed, or ended safely incomplete.
 
 ---
 
-#### Denominator
+#### Counted job attempts
 
-The set of completion-eligible job attempts a success rate is computed over. It is
-defined once, from the job specification, and it includes every failed, timed-out,
-provider-failed, and safely-incomplete job attempt. Nothing is removed from it after
-the run.
+The [job attempts](#job-attempt) that a success rate is computed over. They are fixed
+once, from the [job specification](#job-specification), before the run, and include
+every failed, timed-out, provider-failed, and safely-incomplete job attempt.
+Nothing is removed afterwards, so a rate cannot be improved by dropping a result.
 
 ---
 
@@ -1318,10 +1318,9 @@ the earliest owner of the data and invalidates what depended on it.
 
 #### Job record
 
-One durable row per [job attempt](#job-attempt): how it ended, why, and its single
-entry in the [denominator](#denominator). It is the accounting record, not the
-trace: it says whether the attempt counted, and points at the trace that shows what
-happened.
+One durable row per [job attempt](#job-attempt): how it ended, why, and whether it
+counts towards a success rate. It is the accounting record, not the trace: it says
+whether the attempt counted, and points at the trace that shows what happened.
 
 Distinct from: [episode trace](#episode-trace), which is the step-by-step record
 of the same attempt and is replayable; the [job attempt](#job-attempt) itself,
@@ -1494,6 +1493,7 @@ recorded decision, not an edit. See
 | suite | qualification suite |
 | coverage | pane coverage |
 | completion | job completion, or pane completion — say which |
+| denominator | counted job attempts |
 | leaf | opening panel |
 | facade | front elevation, or rear elevation — say which |
 | instantiate / instantiation / populate / population | create / copy / seed |
