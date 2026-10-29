@@ -92,11 +92,17 @@ consumer, so the migration leaves three coherent options:
 
 | Option | Keeps | Costs |
 | --- | --- | --- |
-| **Blender as an optional review renderer** (recommended) | `simulation/openusd/`, `simulation/rendering/`, Blender for M8/DQA imagery; `usd-core` and `openimageio` become a `render` extra | `stage.py` drops its Genesis fixture import; `genesis_locator` becomes a backend-neutral semantic id; ADR 0016 is superseded, so no parity corpus is required |
+| **Blender as an optional review renderer** (recommended) | `simulation/openusd/`, `simulation/rendering/`, Blender for M8/DQA imagery; `usd-core` and `openimageio` become a `render` extra | move one fixture function out of `genesis/`; rename two sidecar fields; supersede ADR 0016, so no parity corpus is required. No rewrite: the USD authoring path does not call Genesis |
 | **Authoritative Blender** | the full ADR 0016 transfer | the parity corpus and Blender-vs-MuJoCo visual gate, which P0 does not need |
 | **Drop both** | one renderer (MuJoCo), one source of truth, ~8k lines and two heavy dependencies gone | review image quality drops; the M8 camera portfolios and defect classes are re-expressed against MuJoCo renders |
 
-What is not coherent is the current state: `usd-core` is only present as a
+The renderer-neutral lifecycle already exists: `contracts/rendering/offline.py`
+defines prepare / render / release, and `BlenderOfflineRenderer` is one
+implementation of it. That is the seam to keep. Blender can be optional while the
+contract stays, so a later Cycles, Filament, or cloud renderer implements the
+same three calls without touching callers.
+
+The one incoherence is the dependency: `usd-core` is present only as a
 transitive of `genesis-world[usd]`, so deleting Genesis without deciding this
 breaks `simulation/openusd/` at import. The decision belongs to the MuJoCo plan,
 before the dependency leaves the lock.
@@ -151,7 +157,7 @@ Measured, so they are not re-litigated:
 | `tests/genesis/` | 9,883 | re-expressed |
 | Genesis scripts (42) | 9,986 | deleted |
 | scene generation | 20,276 | untouched |
-| OpenUSD (one-way to Blender) | 6,107 | **fate undecided** - `stage.py` imports the Genesis fixture and uses `genesis_locator` as a semantic id; `usd-core` is transitive from `genesis-world[usd]`, so it disappears with Genesis unless made explicit |
+| OpenUSD (one-way to Blender) | 6,107 | **fate undecided, but nearly neutral** - authors from `scene.model` with no Genesis API calls. The only module import is `stage.py` pulling a neutral fixture function that happens to live under `genesis/`; the sidecar fields `genesis_entity_name`/`genesis_locator` are Genesis-flavoured names. `usd-core` is transitive from `genesis-world[usd]` |
 
 `genesis` appears 4,004 times in 341 files, but only **212 are API calls**:
 1,366 are docs, 772 are tests, 253 are scripts, and the rest of `src` is naming.

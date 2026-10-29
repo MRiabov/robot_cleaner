@@ -140,7 +140,9 @@ In scope:
   USD/Blender decision keeps rendering, in which case `usd-core` and
   `openimageio` become an explicit `render` extra in this PR, or it drops
   rendering, in which case `simulation/openusd/` is deleted first. Removing the
-  transitive and leaving the importer is how the package breaks silently.
+  transitive and leaving the importer is how the package breaks silently. This
+  is a dependency bug, not evidence that the USD path is Genesis-coupled: the
+  path authors from `scene.model` and calls no Genesis API.
 
 Out of scope:
 - Removing `genesis-world` from the lock; that happens in the MuJoCo migration.
