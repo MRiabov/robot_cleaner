@@ -40,7 +40,7 @@ documents, on screen, in user stories, and in code where the code names that
 concept.
 
 **The parties have names.** A cleaning company buys and operates the robots; a
-field technician operates one on site; an end customer owns or occupies the
+field technician operates one on site; a property owner is responsible for the
 property being cleaned. A sentence says which party it is about.
 
 **Enums** are the closed value sets. They live together under Enums, each with
@@ -353,7 +353,7 @@ Distinct from: mast (the robot's column).
 ### Robot
 
 The machine that does the work. The product is one robot; a company operates a
-fleet of them. Only the parts an end customer or a technician names out loud are here;
+fleet of them. Only the parts a property owner or a technician names out loud are here;
 the mechanism names are under Internal, robot mechanism.
 
 ---
@@ -392,7 +392,7 @@ The parties the product names.
 #### Cleaning company
 
 The business that buys the robots and sells the cleaning: the buyer, the employer
-of the field technician, and the owner of the fleet. It is not the end customer.
+of the field technician, and the owner of the fleet. It is not the property owner.
 
 ---
 
@@ -412,10 +412,14 @@ site.
 
 ---
 
-#### End customer
+#### Property owner
 
-The person or business that owns or occupies the job site being cleaned. Not the
+The person or business responsible for the property being cleaned: its owner, or
+the tenant, managing agent, or facilities manager who speaks for it. Not the
 buyer: the buyer is the cleaning company.
+
+Distinct from: [cleaning company](#cleaning-company) (the buyer and the robot's
+operator).
 
 ## Enums
 
@@ -573,7 +577,8 @@ One generated and simulated residential environment: one job site plus the
 surroundings a camera or a route can see, with its content, task truth, and
 semantic identifiers.
 
-Distinct from: [job site](#job-site) (the property as the end customer knows it).
+Distinct from: [job site](#job-site) (the property as the property owner knows
+it).
 
 `In code:` `ResidentialSceneSpec`.
 
@@ -738,7 +743,7 @@ detached house with a front garden. Plain words: how far back the house sits.
 #### Front elevation
 
 The face of the house that meets the street: the wall, its finish, its openings,
-and the ground in front of it. It is what the end customer means by the front of the
+and the ground in front of it. It is what the property owner means by the front of the
 house, and the face most jobs are sold on.
 
 Distinct from: [frontage](#frontage) (the street edge of the property, not the
@@ -1072,7 +1077,7 @@ rejected.
 
 ### Robot mechanism
 
-The machine's mechanism names. The product shows the end customer a brush and a tank, and
+The machine's mechanism names. The product shows the property owner a brush and a tank, and
 technicians learn the rest, but these are engineering words for engineering parts.
 
 ---
@@ -1373,9 +1378,9 @@ recorded decision, not an edit. See
 | provider | name the service, or the model provider |
 | knob / knobs | option, or the field or variable that holds it |
 | kind | name the kind of what |
-| user / operator | name the role: cleaning company, field technician, remote supervisor, end customer |
-| customer | end customer, or the cleaning company — say which |
-| homeowner | end customer, who owns or occupies the job site |
+| user / operator | name the role: cleaning company, field technician, remote supervisor, property owner |
+| customer | property owner, or the cleaning company — say which |
+| homeowner | property owner |
 | blueprint / skeleton | the actual thing |
 | overlay | name the source |
 | what-if, in dev, live preview | the named result or status |
