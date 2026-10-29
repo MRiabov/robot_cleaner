@@ -586,10 +586,10 @@ resolves to the recorded default, and the resolved value is recorded.
 
 #### Scene bundle
 
-The manifest, OpenUSD stage, sidecar, and asset closure that travel together, so
-that a scene can be checked and loaded as one unit. A bundle whose revisions
-disagree with its manifest cannot be loaded, which is why the four are kept
-together rather than fetched one at a time.
+The manifest, OpenUSD stage, OpenUSD stage sidecar, and asset closure that travel
+together, so that a scene can be checked and loaded as one unit. A bundle whose
+revisions disagree with its manifest cannot be loaded, which is why the four are
+kept together rather than fetched one at a time.
 
 `In code:` `EnvironmentArtifactBundle`, `EnvironmentFactoryRequest`.
 
@@ -606,8 +606,8 @@ neighbourhood context, and the OpenUSD stage.
 #### Scene admission stage
 
 Checks a [scene bundle](#scene-bundle) before a backend may load it: manifest,
-OpenUSD stage, sidecar, asset closure, and revisions. A mismatched or stale
-bundle is refused, never repaired or padded with a fallback.
+OpenUSD stage, OpenUSD stage sidecar, asset closure, and revisions. A mismatched
+or stale bundle is refused, never repaired or padded with a fallback.
 
 ---
 
@@ -657,19 +657,22 @@ scene, and never leaves the backend.
 
 #### OpenUSD stage
 
-The exported Universal Scene Description for one scene, plus its sidecar. A
-renderer, a review run, and a backend all load this rather than rebuilding the
-scene.
+The exported Universal Scene Description for one scene, plus its
+[OpenUSD stage sidecar](#openusd-stage-sidecar). A renderer, a review run, and a
+backend all load this rather than rebuilding the scene.
 
 `In code:` `simulation/openusd/stage.py`.
 
 ---
 
-#### Sidecar
+#### OpenUSD stage sidecar
 
-The companion record of an OpenUSD stage: semantic id to prim and runtime entity,
-bounds, visibility, collision role, and geometry form. The stage without its
-sidecar cannot be loaded.
+The companion record of an [OpenUSD stage](#openusd-stage): semantic id to prim
+and runtime entity, bounds, visibility, collision role, and geometry form. A stage
+and its sidecar are loaded together or not at all, because the sidecar is what
+turns a prim into something the runtime can name.
+
+Distinct from: a container sidecar, which shares the word and nothing else.
 
 `In code:` `UsdStageSidecar`.
 
