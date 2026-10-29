@@ -1290,20 +1290,20 @@ aligned on simulation time.
 #### Episode trace
 
 The append-only record of one episode, kept as locked hash-chained entries and
-replayable to the same digests. It holds the policy-visible view, the
-training-only view, and the evaluator-only view as physically separate records
-joined only by an authorized key.
+replayable to the same digests. It holds one record per
+[record reader](#record-reader) — the policy, training, and the evaluator —
+physically separate and joined only by an authorized key.
 
 `In code:` `evaluation/evidence/trace.py`.
 
 ---
 
-#### Record audience
+#### Record reader
 
-Who may read one record: the policy, training, or the evaluator. The audience
-decides the record's type, its store, and what is allowed to serialize it, so the
-three are physically separate rather than one type with a field that says who is
-looking. Naming a field "internal" is not a separation.
+Which of the three may read a record: the policy, training, or the evaluator. The
+reader decides the record's type, where it is stored, and what may serialize it,
+so the three are physically separate rather than one type with a field that says
+who is looking. Naming a field "internal" is not a separation.
 
 `In code:` `evaluation/evidence/truth.py`.
 
@@ -1449,7 +1449,7 @@ label of the same shape is a delivery code under the same rule.
 | `ENVF-1` | scene admission stage | named |
 | `LOAD-1` | scene loading stage | named |
 | `OBS-1` | policy observation | named |
-| `TRUTH-1` | record audience | named |
+| `TRUTH-1` | record reader | named |
 | `TRACE-1` | episode trace | named |
 | `DQA-9` | common-source data-adequacy audit | named |
 | `DQA-10` | model-program input data-adequacy audit | named |
@@ -1487,7 +1487,8 @@ recorded decision, not an edit. See
 | proposal | policy proposal |
 | belief | belief state |
 | task truth | job specification |
-| truth separation | record audience |
+| truth separation | record reader |
+| audience | record reader |
 | run record | job record |
 | command | actuator command |
 | evidence | name the record: job record, episode trace, qualification result, data-adequacy audit |
