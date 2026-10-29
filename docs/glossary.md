@@ -641,6 +641,15 @@ ground bodies.
 
 ---
 
+#### Scene object
+
+A thing the scene contains that a document can name: a pane, a door, a wall, an
+obstacle, a vehicle, a piece of clutter. The scene gives each one a
+[semantic id](#semantic-id), and a reference to a scene object is a reference to
+that id.
+
+---
+
 #### Semantic id
 
 The stable name we give a thing the scene and the runtime both refer to — a scene
@@ -983,9 +992,10 @@ face a sensor or a bracket is fixed to).
 #### 3D detection
 
 A pane, door, obstacle, or feature found in an image, placed in the world: a
-position, an extent, and an uncertainty in the job site frame, plus an identity
-that stays the same when it is seen again from another view. Collision checks,
-reach checks, and object identity all read this, never the 2D box it came from.
+position, an extent, and an uncertainty in the job site frame, plus the
+[scene object](#scene-object) it is, so that the same pane seen from another
+view is still the same pane. Collision checks, reach checks, and identity all
+read this, never the 2D box it came from.
 
 Distinct from: 2D detection (a region in one image, with no depth), instruction
 grounding (linking a spoken instruction to the site), and the estimated map (the
@@ -1394,7 +1404,7 @@ label of the same shape is a delivery code under the same rule.
 | `M11` | closed-loop reference policy scored against truth | retired |
 | `M12` | first realistic evaluations | retired |
 | `M13` | model-backed 2D perception | retired |
-| `M14` | 3D detection and persistent object identity | retired |
+| `M14` | 3D detection and persistent scene object identity | retired |
 | `M15` | estimated map, localization, and belief state | retired |
 | `M16` | model-backed terrain and support estimation | retired |
 | `M17` | completion, wind, brush contact, hose, and water estimation | retired |
@@ -1453,6 +1463,7 @@ recorded decision, not an edit. See
 | proposal | policy proposal |
 | belief | belief state |
 | task truth | job specification |
+| object | scene object, or name the thing: pane, door, obstacle |
 | agent | robot agent |
 | grounding | 3D detection, or instruction grounding — say which |
 | reconstruction | estimated map |
@@ -1464,7 +1475,7 @@ recorded decision, not an edit. See
 | instantiate / instantiation / populate / population | create / copy / seed |
 | materialize / materialized / materialization | name the concrete output |
 | normalize / normalized / normalization | combine / turn into |
-| payload | the object or the request body |
+| payload | the typed record or the request body |
 | DTO / `JsonRecord` / `JsonPayload` / `map[string]any` / `dict[str, Any]` | the typed record |
 | slug | path label or prefix |
 | repo | repository |
