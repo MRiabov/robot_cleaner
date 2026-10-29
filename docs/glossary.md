@@ -36,8 +36,8 @@ Two consequences shape everything below:
 ## The rule
 
 **Domain** terms are the words the work is done and sold in. Use them in product
-documents, on screen, in user stories, and in code where the code names that
-concept.
+documents, on screen, in acceptance stories, and in code where the code names
+that concept.
 
 **The parties have names.** A cleaning company buys and operates the robots; a
 field technician operates one at the job site; a property owner is responsible for the
@@ -336,7 +336,8 @@ It is recorded, because it changes what job completion means.
 
 #### Water-fed pole
 
-The manual tool the robot replaces: a telescopic pole carrying a brush head and a
+The manual tool the robot replaces: a telescopic water-fed pole carrying a brush
+head and a
 water line, worked from the ground by a cleaner. It is not the robot's mast.
 
 Distinct from: mast (the robot's column).
@@ -407,7 +408,7 @@ site.
 #### Property owner
 
 The person or business responsible for the property being cleaned: its owner, or
-the tenant, managing company, or facilities manager who speaks for it. Not the
+the tenant, managing company, or facilities team that speaks for it. Not the
 buyer: the buyer is the cleaning company.
 
 Distinct from: [cleaning company](#cleaning-company) (the buyer, and the company
@@ -628,7 +629,7 @@ the episode trace can both use.
 The adapter that implements the simulator-neutral contracts for one physics
 simulator: MuJoCo, with Genesis as the frozen reference until the migration
 lands. It owns reset, stepping, and simulation time, and exposes semantic
-actuator, sensor, fault, and observation identifiers instead of its own indexes.
+actuator, sensor, and fault identifiers instead of its own indexes.
 
 `In code:` `EnvironmentAdapter`, `simulation/environment/factory.py`.
 
@@ -678,7 +679,8 @@ backend all load this rather than rebuilding the scene.
 
 #### OpenUSD prim
 
-One node of a stage's scene graph: a mesh, a transform, a material, or a grouping
+One node of an OpenUSD stage's scene graph: a mesh, a transform, a material, or a
+grouping
 node, addressed by a path such as `/World/House/FrontWall`. It is what a renderer
 draws and what a backend imports, and a semantic id points at one.
 
@@ -693,7 +695,8 @@ belongs to the export).
 
 The companion record of an [OpenUSD stage](#openusd-stage): semantic id to
 [OpenUSD prim](#openusd-prim) and runtime entity, bounds, visibility, collision
-role, and geometry form. A stage and its sidecar are loaded together or not at
+role, and geometry form. An OpenUSD stage and its sidecar are loaded together or
+not at
 all, because the sidecar is what turns a prim into something the runtime can name.
 
 Distinct from: a container sidecar, which shares the word and nothing else.
@@ -746,8 +749,8 @@ it).
 
 The height difference between the road datum and the house pad across the
 frontage. Positive grade means the house sits above the road. It decides
-approach, access, and stability, and it is the site relationship Irish houses
-vary most.
+approach, access, and stability, and it is the job site relationship Irish
+houses vary most.
 
 In code: `frontage_grade_deg`.
 
@@ -925,7 +928,8 @@ not a queue: what is left can be reordered, and what is done cannot.
 
 A bounded suggestion from a model provider's answer or from a rule the policy
 holds:
-a target, a pose, a trajectory, a label, a completion judgement. A policy proposal
+a target, a pose, a trajectory, a label, a judgement that a pane or a job is
+complete. A policy proposal
 is an input to a decision and never the decision; authority decides whether it is
 current, authorized, stable, and collision-free.
 
@@ -974,7 +978,7 @@ stale, or failed channel. It never carries the exact simulated pose, and the
 record of it is what training and evaluation keep.
 
 Distinct from: [runtime state snapshot](#runtime-state-snapshot), which is the
-runtime's own state and not what the policy sees; [agent state](#agent-state),
+runtime's own status and not what the policy sees; [agent state](#agent-state),
 which is both slices together.
 
 `In code:` `PolicyObservation`, `contracts/control/policy_observation.py`;
@@ -1003,20 +1007,20 @@ view is still the same pane. Collision checks, reach checks, and identity all
 read this, never the 2D box it came from.
 
 Distinct from: 2D detection (a region in one image, with no depth), instruction
-grounding (linking a spoken instruction to the site), and the estimated map (the
-whole account of the site, not one object).
+grounding (linking a spoken instruction to the job site), and the estimated map
+(the whole account of the job site, not one scene object).
 
 ---
 
 #### Estimated map
 
 The robot's own estimate of the job site, built from its observations and kept up
-to date as more arrive: geometry, occupancy, and the uncertainty each observation
+to date as more arrive: geometry, occupancy, and the uncertainty each policy observation
 supports. It is what navigation plans against and what the localization estimate
 corrects to, and it is never the scene.
 
 Distinct from: the [scene](#scene), which is what the robot is trying to infer;
-[3D detection](#3d-detection), which resolves one object at one moment.
+[3D detection](#3d-detection), which resolves one scene object at one moment.
 
 ---
 
@@ -1033,7 +1037,7 @@ revision, a licence, and a failure mode. A model provider is not a data model.
 #### Oracle truth
 
 The task answers held away from the policy: the exact target, the expected
-outcome, the spawn transform, and the completion denominator. Available to
+outcome, the spawn transform, and the job's denominator. Available to
 training and evaluation, never to a policy input.
 
 Distinct from: [job specification](#job-specification), which is the scene's own
@@ -1056,8 +1060,8 @@ the plumbing, not a learned capability.
 #### Job specification
 
 The scene's own record of what the job is: which panes are targets, which are
-expected to be manual or out of scope, and therefore what completion means for
-that scene. Every denominator is derived from it, and it is created with the
+expected to be manual or out of scope, and therefore what job completion means
+for that scene. Every denominator is derived from it, and it is created with the
 scene rather than chosen by the policy.
 
 Distinct from: [oracle truth](#oracle-truth), which is the evaluator's privileged
@@ -1082,7 +1086,8 @@ and reads.
 
 Everything the robot agent knows at one step: workflow state and physical mode,
 the e-stop, the estimated map and its version, the job site edge margin,
-localization and model confidence with their freshness, and whether manual transit
+localization and model provider confidence with their freshness, and whether
+manual transit
 is authorized. It is the runtime state snapshot and the internal representation
 together, plus the edge and confidence facts that both of them read.
 
@@ -1103,7 +1108,8 @@ dropped for being stale; there is no fourth outcome.
 
 #### Runtime state snapshot
 
-The runtime's own state at one step, as the safety gate reads it: sequence,
+What the runtime knows about itself at one step, as the safety gate reads it:
+sequence,
 simulation time, workflow state, physical mode, and whether the e-stop is active.
 It answers whether an actuator command may run, and it is not what the policy sees.
 
@@ -1256,7 +1262,8 @@ is regression data and cannot be used as a qualification suite again.
 The one run that decides whether the policy meets the 90% bar: a frozen
 [qualification suite](#qualification-suite) of jobs the policy was never tuned
 against, run once, with every eligible [job attempt](#job-attempt) counted. It is
-sealed because a suite you may tune against stops measuring anything: after a
+sealed because a qualification suite you may tune against stops measuring
+anything: after a
 result it is regression data, and the next attempt needs a new one.
 
 Distinct from: a development run, which is not sealed and may be tuned against.
@@ -1421,7 +1428,7 @@ label of the same shape is a delivery code under the same rule.
 | `M19` | fast embodied action and cleaning supervision | retired |
 | `M20` | integrated model-backed robotic policy | retired |
 | `M21` | integrated reliability evaluation and improvement | retired |
-| `M22` | 90% autonomous completion qualification and paper result | retired |
+| `M22` | 90% autonomous job completion qualification and paper result | retired |
 | `O1` | terrain and street base | named |
 | `O2` | house structure | named |
 | `O3` | openings | named |
