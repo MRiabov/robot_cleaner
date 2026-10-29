@@ -104,12 +104,31 @@ In scope:
   kernel/                Vec3, Bounds3D, Transform3D, units - no behaviour, no owner
   ```
 
-  Import rules follow from that: a feature may import `kernel/`, its own part's
-  `infrastructure/`, and the features its `README.md` declares. It may not import
-  another part's `infrastructure/`, and it may not reach into another feature's
-  internals. `scene` is a part distinct from `policy`, so nothing in `policy/`
-  can depend on scene materialization code - only on the assembled scene
-  specification that `scene` publishes.
+  Import rules, by *what* is imported rather than by *where* it sits:
+
+  | Surface | Cross-part? | Declaration needed |
+  | --- | --- | --- |
+  | `kernel/` | yes | none - it holds no behaviour |
+  | another part's public surface: `models.py`, `api.py`, `__init__.py` | **yes** | yes - the importing feature lists it in its `README.md`, and the global model index records the consumer |
+  | another part's `infrastructure/` | **never** | - |
+  | another feature's modules other than its public surface | **never** | - |
+  | its own part's `infrastructure/` | yes | none |
+
+  So models may cross parts, but only through a **published surface**, not through
+  any module that happens to define a class. The distinction matters because
+  cross-part model imports are the invisible kind of coupling: with no type
+  checker, a changed field fails at runtime in a part nobody edited. Declaring it
+  in the importer's `README.md` and indexing the consumer makes it visible, and
+  keeps the count honest - if a part ends up with twenty published models, it is
+  publishing internals and the boundary is wrong.
+
+  Infrastructure never crosses a part boundary, which is the point of having one
+  per part. `scene` and `policy` are distinct parts, so nothing in `policy/` may
+  depend on scene materialization - only on the assembled scene specification
+  that `scene` publishes.
+
+  This matches what the code already does: every cross-part import in `runtime/`
+  (12 modules) and `policy/` (9) targets models only, never behaviour.
 
   Each feature directory carries its own README, requirements, design,
   `data-models.md`, `ADR.md`, `testing.md`, and `file-trees.md`. Its code is
