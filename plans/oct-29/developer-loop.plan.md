@@ -130,6 +130,15 @@ In scope:
 - Delete `scripts/development/compute/`, `lightning_studio.py`,
   `lightning_worktrees.py`, `development_dispatch.py`, `render_dispatch.py`.
 - Delete `deploy/ci-salad-runner/` and `deploy/developer-compute-salad/`.
+- Delete the R2 transport that only exists to serve this pool:
+  `scripts/development/compute/object_store.py` ("immutable R2 storage for
+  source overlays and CI artifacts"), the overlay archive in `salad_source.py`,
+  the presigned overlay/artifact URLs in `github_dispatch.py` and
+  `salad_dispatch.py`, and the `overlay_*` / `artifact_*` inputs in
+  `salad-manual.yml`. Hosted runners replace all of it with
+  `actions/upload-artifact` and `actions/cache`, which need no bucket and no
+  credentials. The development *asset* store is a separate question and stays
+  open in the docs cutover.
 - Delete the empty sharded-test machinery: `ci_shard.py`, `test_planner.py`,
   and `config/developer-compute/test-durations-v1.json`, whose
   `durations_seconds` is `{}`.
