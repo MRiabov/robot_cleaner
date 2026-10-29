@@ -668,7 +668,9 @@ In scope:
   destination, then delete. No directory disappears without its contents
   accounted for.
 - Write `docs/general-architecture/ci-cd.md` from what the developer-loop plan
-  actually built, not from what was once intended.
+  actually built, not from what was once intended. It records that there is no
+  custom plan job: this repository is one package, the tiers are fixed jobs, and
+  path filtering is GitHub's, not a script's.
 
 Out of scope:
 - Re-proving engineering claims. This PR moves prose. A claim that is now false
@@ -707,10 +709,14 @@ In scope:
 - `docs-check` runs with the general test tier. It is not an entry point and
   there is no wrapper command: the CLI is itself a feature, and the gate is a
   test. `robot-cleaner check` does not exist today and is not created.
+  Because developer-loop PR 1 points the pre-commit `pytest` hook at the general
+  tier, the same test runs at pre-commit and in CI; there is no second hook and
+  no duplicated rule.
 
 Acceptance:
 - A broken link, a missing `README.md`, an over-long file, and a glossary term
-  that is not in `## Domain` each fail the general test tier.
+  that is not in `## Domain` each fail the general tier, at pre-commit and in
+  CI.
 - `AGENTS.md` is under 100 lines.
 
 ## Order and handoff

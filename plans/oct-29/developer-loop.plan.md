@@ -32,6 +32,16 @@ In scope:
   `ubuntu-latest` running `uv sync --locked`, lint, file size, the general tier,
   and the environment-generation tier. It replaces the self-hosted control,
   image, prepare, activate, and shard jobs in place.
+- Do not carry over the `plan` job or a path-routing script. RunAudit needs one
+  because it is a monorepo whose services can be built independently; this is
+  one Python package, so the only split is general and environment-generation,
+  and both are fixed jobs. Where the environment tier should skip a docs-only
+  change, use the workflow's `paths` filter. `ci_plan.py` is deleted in PR 3 and
+  is not replaced.
+- Point the pre-commit `pytest` hook at the general tier
+  (`pytest tests/general`) instead of bare `pytest`. That is what makes every
+  gate in this plan - `docs-check` included - run at pre-commit as well as in
+  CI, through one test suite rather than a second entry point.
 - Disable the schedules for the Salad reconciler, main-health watchdog,
   main-health, and qualification evidence.
 - Drop all four Genesis markers from `pyproject.toml` (`genesis`,
@@ -171,9 +181,10 @@ In scope:
   and `config/developer-compute/test-durations-v1.json`, whose
   `durations_seconds` is `{}`.
 - Delete the compute-platform tests: 23 of the 35 files under
-  `tests/general/tooling/` cover the Salad pool, Lightning Studio, and the
-  dispatchers. They go with the code they test, which drops that directory from
-  6,534 lines to roughly 1,000 and leaves the static gates.
+  `tests/general/tooling/` cover the Salad pool, Lightning Studio, the
+  dispatchers, and the CI planner. They go with the code they test, which drops
+  that directory from 6,534 lines to roughly 1,000 and leaves the static gates.
+  `test_ci_plan.py` goes with `ci_plan.py`; there is no planner to test.
 - Rewrite `AGENTS.md` pre-commit instructions to point at the scripts.
 
 Out of scope:
