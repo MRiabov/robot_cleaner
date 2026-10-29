@@ -63,13 +63,33 @@ In scope:
   built on: docs are the spec and change before code; a script earns its place
   by reproduction, gate, or documented operation; verification is a predicate,
   not a picture; a decision lives in the narrowest owning document.
-- `docs/pipeline/` as the linear spine: `README.md`, `ADR.md`, `file-trees.md`,
-  and numbered stages `01-environment-source` through `06-evaluation`, each with
-  `README.md` and `contract.md`.
-- `docs/pipeline/testing/` with one mirror per stage, no exceptions. Each mirror
-  names the `scripts/verification/<stage>/` entry points that prove that stage,
-  and is the index for them: a script with no stage document, or a stage
-  document naming a script that does not exist, fails `docs-check`.
+- A pipeline doc set for every area that has a staged artifact flow. Model:
+  `~/Work/proj/Problemologist/CAD-QA/docs/dataset/implementation/pipeline/`.
+  Per area, `<area>/implementation/pipeline/`:
+  - `00-end-to-end.md` - narrative: why a pipeline, the stages table, the flow
+    as a diagram, supporting docs, and an explicit **What is not here** section
+    pointing at the owning documents.
+  - `io-contracts.md` - **authoritative** typed stage interfaces: one row per
+    stage with responsibility, input model, output model; a sub-steps table;
+    and contract invariants. A stage document that disagrees with this file is
+    wrong.
+  - `NN-<stage>.md` - `Purpose`, a pointer to `io-contracts.md` rather than a
+    copy of it, a sub-steps table, a **sub-step contracts** table
+    (`Sub-step | Input model | Output model | Persisted artifact`), a
+    **Language and parallelism** section, and the stage's domain semantics.
+  - `NNx-<substep>.md` - the sub-step owns its fields and algorithms.
+  - `testing/` - one mirror per stage. Each mirror names the
+    `scripts/verification/<stage>/` entry points that prove that stage and is
+    their index: a script with no stage document, or a stage document naming a
+    script that does not exist, both fail `docs-check`.
+- A stage stays a file until it earns a directory, on the reference's test: its
+  own sub-steps, its own persisted artifacts, and enough content that one
+  document would pass the line cap. CAD-QA has exactly one such directory
+  (`extraction/`) across five stages.
+- `io-contracts.md` is the file that answers "you cannot put all the code into
+  six docs": the top level stays one page per stage, and depth moves into
+  sub-step documents that own their own models. The count grows with the code
+  instead of compressing it.
 - The cross-cutting directories `general-architecture/`, `infrastructure/`,
   `ml/`, `reference/`, `todo/`, each with `README.md` and `ADR.md`, initialised
   empty the way the reference does it - an `ADR.md` may carry no numbered
