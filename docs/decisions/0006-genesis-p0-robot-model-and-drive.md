@@ -1,6 +1,6 @@
 # 0006: Use An Articulated URDF, Differential Drive, And Coarse PBD Brush For P0
 
-Status: Accepted
+Status: Accepted; simulator-specific parts superseded by [0018](0018-mujoco-simulation-backend.md) (the articulated URDF and differential drive stand; the coarse PBD brush is replaced by a compliant tuft array)
 Date: 2026-07-14
 Owner: Maksym Riabov
 Related requirements: `ROB-001` through `ROB-006`, `MOB-017`, `ARM-012`

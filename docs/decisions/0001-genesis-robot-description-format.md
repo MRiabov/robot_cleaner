@@ -1,6 +1,6 @@
 # 0001: Use URDF/Xacro For The Initial Genesis Robot Description
 
-Status: Accepted
+Status: Accepted; simulator-specific parts superseded by [0018](0018-mujoco-simulation-backend.md) (URDF remains canonical; the Genesis-specific adapter clauses move to MuJoCo)
 Date: 2026-07-11
 Owner: Maksym Riabov
 Related requirements: Software implementation plan, Milestone 3

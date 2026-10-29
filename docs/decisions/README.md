@@ -23,3 +23,9 @@ The proposed static-rendering transfer is [0016: Blender Offline Rendering
 Authority](0016-blender-offline-rendering-authority.md). It becomes authoritative
 only after the linked parity, visibility, visual-quality, channel, and
 performance gates pass.
+
+[0018: Replace Genesis With MuJoCo As The P0 Simulation
+Backend](0018-mujoco-simulation-backend.md) is accepted. It partially supersedes
+0001, 0006, and 0009: their model choices stand, while their Genesis-specific
+mechanisms move to MuJoCo. Genesis is frozen and is removed after the MuJoCo
+migration reaches M5/M7 rerun parity.
