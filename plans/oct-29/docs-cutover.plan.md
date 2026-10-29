@@ -59,7 +59,10 @@ In scope:
 - `docs/README.md` as a router: reading order plus a canonical-references table.
 - `docs/docs-conventions.md`: the layout, the stage file set, the nesting test,
   the ADR entry format, the closed headings, the line caps.
-- `docs/development-principles.md`.
+- `docs/development-principles.md`, carrying the rules this cutover is
+  built on: docs are the spec and change before code; a script earns its place
+  by reproduction, gate, or documented operation; verification is a predicate,
+  not a picture; a decision lives in the narrowest owning document.
 - `docs/pipeline/` as the linear spine: `README.md`, `ADR.md`, `file-trees.md`,
   and numbered stages `01-environment-source` through `06-evaluation`, each with
   `README.md` and `contract.md`.
