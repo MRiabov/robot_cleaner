@@ -11,27 +11,47 @@ Context and decisions:
 - [Decision 0018](../../docs/pipeline/ADR.md) - MuJoCo replaces Genesis; the CI
   topology exists to pay for Genesis and is deleted with it.
 
-## PR 1 - A gate that runs
+## PR 1 - Delete Genesis from CI and the test tree
 
-Goal: every PR gets a real pass/fail in under 15 minutes on a GitHub-hosted
-runner.
+Goal: the Genesis job is gone, its tests are gone, and what remains is a gate
+that actually runs.
 
 In scope:
-- A new `.github/workflows/ci.yml` on `ubuntu-latest`: `uv sync --locked`,
-  lint, file size, the general tier, the environment-generation tier.
+- Delete `tests/genesis/` (9,883 lines) and `tests/rendering/` (287 lines).
+- Delete the Genesis CI job, the rendering job, the Genesis cache
+  (`manage_genesis_cache.py`), and `check_genesis_lifecycle.py`, which currently
+  runs as the first step of the `plan` job and gates the lifecycle AST rules.
+- Delete the recipes that now point at nothing: `test-genesis`,
+  `test-genesis-qualification`, `test-rendering`, `ci-genesis*`,
+  `salad-ci-genesis*`, `salad-ci-robotics*`, `ci-rendering`, and the genesis
+  paths in the `general_test_paths` / `environment_generation_test_paths`
+  variables.
+- Strip the Genesis fixtures and atlas teardown out of `tests/conftest.py`, and
+  drop the `genesis` and `genesis_qualification` markers.
+- Replace the dead workflows with one `.github/workflows/ci.yml` on
+  `ubuntu-latest` running `uv sync --locked`, lint, file size, the general tier,
+  and the environment-generation tier.
 - Disable the schedules for the Salad reconciler, main-health watchdog,
   main-health, and qualification evidence.
-- Move the Genesis and rendering lanes behind `workflow_dispatch` so they stop
-  sitting in `queued`.
-- Keep the existing quality commands; do not invent new ones yet.
 
 Out of scope:
-- Deleting the Salad scripts. That is PR 3, after the hosted gate is proven.
+- Deleting the Salad and Lightning scripts, and the `deploy/` images. That is
+  PR 3, once the hosted gate has proven itself.
+- Deleting Genesis production code. That is the MuJoCo migration's final PR; this
+  one only removes the test tree that cannot pass.
 - Any MuJoCo work.
 
+Note - before deleting the tests, keep what they assert. A one-off script that
+prints each test module, test name, and the behaviour it checks, into
+`docs/pipeline/testing/03-robot.md`, turns the MuJoCo re-proof into a checklist
+instead of archaeology. It is a ten-minute mechanical extraction and it is the
+only copy of those mechanism claims.
+
 Acceptance:
-- A trivial PR shows a completed run with a verdict in under 15 minutes.
+- `.github/workflows/` contains one file plus any deliberately manual ones.
+- A trivial PR gets a completed verdict in under 15 minutes.
 - The general and environment-generation tiers pass unchanged.
+- `rg -i genesis tests .github Justfile` returns nothing.
 
 ## PR 2 - One command surface, layered dependencies
 
@@ -44,7 +64,8 @@ In scope:
 - Split `[project.dependencies]` into a base set plus `sim` and `ml` extras.
   `torch` is imported by zero `src/` files and one test; it is transitive from
   `genesis-world` and leaves the base set now.
-- Collapse the `just ci*` and `salad-ci-*` recipe pairs into one set.
+- Collapse the remaining `just ci*` and `salad-ci-*` recipe pairs into one set;
+  the Genesis members are already gone from PR 1.
 
 Out of scope:
 - Removing `genesis-world` from the lock; that happens in the MuJoCo migration.
@@ -57,7 +78,7 @@ Acceptance:
 
 ## PR 3 - Delete the CI apparatus
 
-Goal: two workflows remain, and the compute platform is gone.
+Goal: one workflow remains, and the compute platform is gone.
 
 In scope:
 - Delete `.github/workflows/{salad-manual,salad-reconcile,main-health,main-health-watchdog,qualification-evidence}.yml`.
@@ -75,7 +96,7 @@ Out of scope:
 Acceptance:
 - `rg -i 'salad|lightning' .github scripts deploy` returns nothing but
   historical ADR text.
-- `.github/workflows/` contains two files.
+- `.github/workflows/` contains one file.
 - The repository still passes `./run check` and `./run test`.
 
 ## Order and handoff
