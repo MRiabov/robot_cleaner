@@ -924,24 +924,25 @@ Distinct from: command (what is sent to an actuator after authorization).
 
 ---
 
-#### Policy state
+#### Internal representation
 
-The policy's own internal representation between steps: the estimated map, the
-observations that produced it, how far the job has got, and the uncertainty on
-each of those. It is what makes the policy closed-loop rather than a per-step
-function, and what a replay has to reproduce to show a decision was made for the
-recorded reasons.
+Everything the policy carries between steps that is not the observation in front
+of it: the estimated map, the observations behind it, how far the job has got, and
+the uncertainty on each of those. It is what makes the policy closed-loop rather
+than a per-step function, and what a replay has to reproduce to show a decision
+was made for the recorded reasons.
 
-Distinct from: a world model, which also predicts what an action would cause and
-which this policy does not have; [runtime state snapshot](#runtime-state-snapshot),
-which is what the runtime knows about itself, not what the policy knows about the
-world.
+Distinct from: [policy observation](#policy-observation), what the policy is handed
+at one step, and [policy proposal](#policy-proposal), what it hands back; a world
+model, which also predicts what an action would cause and which this policy does
+not have; [runtime state snapshot](#runtime-state-snapshot), which is what the
+runtime knows about itself rather than what the policy knows about the world.
 
 ---
 
 #### Belief state
 
-The uncertain part of the [policy state](#policy-state): what the policy currently
+The uncertain part of the [internal representation](#internal-representation): what the policy currently
 thinks is true about the world, where each field came from — measured, inferred, or
 proposed by a model provider — and how much to trust it. A conflict becomes an
 ambiguity or a refusal, never a last-writer-wins overwrite.
