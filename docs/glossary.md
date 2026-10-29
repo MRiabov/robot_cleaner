@@ -94,9 +94,10 @@ heading. Where a code named a capability, use the capability's term; where it
 named nothing, it is deleted. The map is under Internal, delivery code.
 
 **A command is rejected; everything else is refused.** A gate that stops a
-command returns a `CommandRejectionReason`. Scene admission, a proposal, or an
-input that a gate will not accept is refused. Both mean the gate said no; use the
-verb that matches the gate, and never a bare "blocked" or "failed".
+command returns a `CommandRejectionReason`. Anything a gate will not accept is
+refused: a scene bundle at the scene admission stage, a proposal, an input. Both
+mean the gate said no; use the verb that matches the gate, and never a bare
+"blocked" or "failed".
 
 **The Don't say table is the checkable half of this file.** The definitions are
 for readers; the ban list is for the machine, checked in documents and in code —
@@ -594,6 +595,31 @@ together rather than fetched one at a time.
 
 ---
 
+#### Scene assembly stage
+
+Turns a [scene manifest](#scene-manifest) into a scene: profile selection, job
+site topology, terrain, house shell, openings and glazing, garden, dressing,
+neighbourhood context, and the OpenUSD stage.
+
+---
+
+#### Scene admission stage
+
+Checks a [scene bundle](#scene-bundle) before a backend may load it: manifest,
+OpenUSD stage, sidecar, asset closure, and revisions. A mismatched or stale
+bundle is refused, never repaired or padded with a fallback.
+
+---
+
+#### Scene loading stage
+
+Builds an admitted scene in a simulator backend: the OpenUSD stage, the native
+terrain, the collision aggregate, the articulated robot, and the initial joint,
+mast, and stabilizer positions, with a semantic-to-entity mapping the runtime and
+the episode trace can both use.
+
+---
+
 #### Simulator backend
 
 The adapter that implements the simulator-neutral contracts for one physics
@@ -664,38 +690,6 @@ rather than assumed, so a gap or an overlap is refused.
 
 One collision body carrying many static scene objects, so the solver sees one
 entity instead of hundreds and the scene keeps one collision owner per region.
-
----
-
-### Scene stages
-
-The stages a scene passes through between a manifest and a running simulation.
-Each one takes the output of the one before it and hands on a single result, so
-"scene assembly" or "scene loading" in a document always means the stage, never
-its output.
-
-#### Scene assembly
-
-The stage that turns a [scene manifest](#scene-manifest) into a scene: profile
-selection, job site topology, terrain, house shell, openings and glazing, garden,
-dressing, neighbourhood context, and the OpenUSD stage.
-
----
-
-#### Scene admission
-
-The stage that checks a [scene bundle](#scene-bundle) before a backend may load
-it: manifest, OpenUSD stage, sidecar, asset closure, and revisions. A mismatched
-or stale bundle is refused, never repaired or padded with a fallback.
-
----
-
-#### Scene loading
-
-The stage that builds an admitted scene in a simulator backend: the OpenUSD
-stage, the native terrain, the collision aggregate, the articulated robot, and
-the initial joint, mast, and stabilizer positions, with a semantic-to-entity
-mapping the runtime and the episode trace can both use.
 
 ---
 
@@ -792,8 +786,8 @@ storey of Irish and UK houses, and often the highest pane on the job site.
 #### Opening
 
 The aperture in the shell and the assembly that fills it: the hole, the frame,
-the sill, the lintel, the reveal, and the opening panel, in its closed, open, obstructed,
-or restricted condition.
+the sill, the lintel, the reveal, and the opening panel, in its closed, open,
+obstructed, or restricted condition.
 
 ---
 
@@ -1077,14 +1071,15 @@ that produced it, and the evidence that produced it. A fault is not a log line.
 
 #### Refusal
 
-The negative answer of any gate that is not command authority: scene admission, a
-proposal, an input, a plan. A refusal carries a reason; only a command is
-rejected.
+The negative answer of any gate that is not command authority: a scene bundle at
+the scene admission stage, a proposal, an input, a plan. A refusal carries a
+reason; only a command is rejected.
 
 ### Robot mechanism
 
-The machine's mechanism names. The product shows the property owner a brush and a tank, and
-technicians learn the rest, but these are engineering words for engineering parts.
+The machine's mechanism names. The product shows the property owner a brush and a
+tank, and technicians learn the rest, but these are engineering words for
+engineering parts.
 
 ---
 
@@ -1322,8 +1317,8 @@ label of the same shape is a delivery code under the same rule.
 | `O7` | vegetation | named |
 | `O8` | imported assets | named |
 | `O9` | neighbourhood context | named |
-| `ENVF-1` | scene admission | named |
-| `LOAD-1` | scene loading | named |
+| `ENVF-1` | scene admission stage | named |
+| `LOAD-1` | scene loading stage | named |
 | `OBS-1` | policy observation | named |
 | `TRUTH-1` | truth separation | named |
 | `TRACE-1` | episode trace | named |
@@ -1398,8 +1393,8 @@ recorded decision, not an edit. See
 | orchestration | window order |
 | oracle | oracle truth, or oracle reference policy — say which |
 | model | data model, model provider, mechanism description — say which |
-| pipeline | scene assembly, or qualification |
-| stage | OpenUSD stage, or one of the scene stages — say which |
+| pipeline | scene assembly stage, or qualification |
+| stage | OpenUSD stage, or the named scene stage — say which |
 | handler / service / manager / engine / util | name what it does |
 | config | configuration, and name the setting |
 
