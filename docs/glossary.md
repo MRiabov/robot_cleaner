@@ -634,10 +634,17 @@ ground bodies.
 
 #### Semantic id
 
-The stable name of one scene object or pane, carried through generation,
-OpenUSD export, loading, and runtime so that a reference survives a rebuild.
+The stable name we give a thing the scene and the runtime both refer to — a scene
+object, a pane, an actuator, a sensor, a fault — and carry through generation,
+OpenUSD export, loading, and runtime so that a reference survives a rebuild. It is
+the name a document or an episode trace quotes, and it is deliberately not
+positional.
 
-`In code:` `SceneObject.semantic_id`, `UsdStageSidecar`.
+Distinct from: the simulator's own index, which is positional, changes with the
+scene, and never leaves the backend.
+
+`In code:` `SceneObject.semantic_id`, `UsdStageSidecar`,
+`SimulationFault.semantic_id`.
 
 ---
 
