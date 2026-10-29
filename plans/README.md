@@ -58,7 +58,7 @@ Rules:
 - A PR that only deletes is a valid PR, and preferred.
 - The `Status` line is rewritten every time the plan is touched; it is the only
   part of a plan that is allowed to go stale without the plan being wrong.
-- A decision does not live here. If a plan produces a consequential choice,
-  record it in the owning feature's `ADR.md` - or in
-  `docs/decisions/NNNN-*` until the tree exists - and link to it. Plans are
-  deleted; decisions are not.
+- A plan may record a decision; it is a staging place, not the permanent home.
+  Every consequential choice names where it will live - the owning feature's
+  `ADR.md`, or `docs/decisions/NNNN-*` until the tree exists - and is transferred
+  there before the plan is deleted. Plans are deleted; decisions are not.
