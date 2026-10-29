@@ -3,28 +3,65 @@
 Status (2026-10-29): nothing written yet. `docs/` is 113 files and 29,382 lines
 - 49 development-task journals with 37 distinct status strings, 20 separate
 decision files, and canonical architecture documents that still describe
-Genesis as the backend in 113/61/35 places. The ADR format is one file per
-decision with a context section, considered options, and a follow-up work plan.
+Genesis as the backend in 113/61/35 places. Naming is not stable: milestone
+codes (`O1`-`O9`, `M8`, `M9`, `ENVF-1`, `LOAD-1`, `DQA-10`, `R3E`) act as
+identifiers for capabilities, and the same concept appears as `environment`,
+`scene`, `site`, and `layout` in different modules.
 
 Context and decisions:
-- The working reference tree is `~/Work/job/RunAudit/runaudit/docs/`, whose
-  `develop` branch carries the current convention.
+- The working reference tree is `~/Work/job/RunAudit/runaudit/docs/`; the
+  `develop` worktree carries the current convention and its own cutover plan
+  (`plans/clarify-docs-structure.md`) is the model for this one.
 - [Decision 0018](../docs/simulation/ADR.md) - the simulator decision, whose
   implementation backlog moves out of the ADR and into a plan.
 
-## PR 1 - The skeleton and the conventions
+## PR 1 - Glossary and taxonomy (blocking)
 
-Goal: the tree exists, empty, with the rules written down.
+Goal: one word per concept, written down, before anything is moved.
+
+The reference is explicit that this phase blocks every content phase: the
+glossary and the gates are what stop a restructured tree drifting back. Moving
+files under unstable names only relocates the confusion.
+
+In scope:
+- `docs/glossary.md` with the reference's closed sections: `## Why`,
+  `## The rule`, `## Domain`, `## Enums`, `## Internal`, `## Don't say`.
+  Domain entries are the terms the product and code actually use; parent terms
+  are `###`, their children `####`.
+- A rename map for the milestone codes, which are currently load-bearing
+  identifiers: each of `O1`-`O9`, `ENVF-1`, `LOAD-1`, `TRACE-1`, `TRUTH-1`,
+  `DQA-9`, `DQA-10`, `R3E` either becomes a capability name in Domain/Internal
+  or is deleted as a milestone label that should never have been a noun.
+- `environment` / `scene` / `site` / `layout` resolved to one term each, with
+  `Don't say` entries for the losers. This decides package names in a later
+  PR, so it must precede them.
+- A `docs/reference/` home for the Dublin/Tralee typology research, which is
+  the domain authority here the way the pinned corpora are in the reference.
+  It gets the banner: background, not a PRD, not a source of requirements.
+
+Out of scope:
+- Renaming code. The glossary is normative for code, but the code sweep is a
+  separate PR after the tree is stable.
+
+Acceptance:
+- Every term in `## Domain` appears in the current source or product docs, or
+  is explicitly marked as a term being introduced.
+- No milestone code is used as a noun in any `## Domain` entry.
+- The rename map is complete: every code found by
+  `rg -o '\b(O[1-9]|M[0-9]{1,2}|ENVF-1|LOAD-1|DQA-[0-9]+|R3E)\b' docs` is
+  either mapped or deleted.
+
+## PR 2 - The skeleton and the conventions
+
+Goal: the tree exists with the rules written down, additively.
 
 In scope:
 - `docs/README.md` as a router: reading order plus a canonical-references table.
 - `docs/docs-conventions.md`: the layout, the per-area file set, the nesting
-  test, the ADR entry format, the line caps.
-- `docs/development-principles.md` and `docs/glossary.md`.
-- The area directories with their `README.md` and `ADR.md`, initialised empty
-  the way the reference does it, plus `.gitkeep`-free placeholders that state
-  what the area owns.
-- Move the existing research corpora to `docs/reference/` unchanged.
+  test, the ADR entry format, the closed headings, the line caps.
+- `docs/development-principles.md`.
+- The area directories with `README.md` and `ADR.md`, initialised empty the way
+  the reference does it - an `ADR.md` may carry no numbered decision yet.
 
 Out of scope:
 - Moving any canonical content. This PR adds structure and removes nothing.
@@ -34,7 +71,7 @@ Acceptance:
 - A structure check script passes over it.
 - No existing file is edited or deleted, so the diff is additive only.
 
-## PR 2 - Relocate the decisions
+## PR 3 - Relocate the decisions
 
 Goal: `docs/decisions/` is gone and every decision has exactly one home.
 
@@ -44,8 +81,9 @@ In scope:
   `general-architecture/ADR.md`.
 - Entries are rewritten to the five-to-fifteen-line shape: bold decision, one
   paragraph, `Why:`, `Rejected:`, date.
-- Superseded decisions keep their old text and gain the supersession date
-  in place. Nothing is deleted for being superseded.
+- Superseded decisions keep their old text and gain the supersession date in
+  place, the way the reference amends rather than appends. Nothing is deleted
+  for being superseded.
 - The implementation backlog inside ADR 0018 moves to
   `plans/mujoco-migration.plan.md`; its benchmark table moves to
   `docs/simulation/evidence.md`; its open choices move to the PR that must
@@ -53,61 +91,65 @@ In scope:
 - Delete `docs/decisions/`.
 
 Acceptance:
-- `rg -N '^\+?Status:' docs/**/ADR.md` shows no per-decision status lines.
+- No `ADR.md` carries per-decision status lines.
 - Every former decision number resolves to exactly one entry, recorded in the
   PR description as a mapping table.
 - No `ADR.md` exceeds 200 lines.
 
-## PR 3 - Move the canonical content and delete the journals
+## PR 4 - Move the canonical content and delete the journals
 
 Goal: the specification lives in `docs/`, and the journals are gone.
 
 In scope:
 - Fill `simulation/`, `infrastructure/`, `general-architecture/`, `ml/` from
   the existing `docs/software/`, `docs/hardware/`, `docs/product/`, and
-  `docs/evaluation/` content, one fact one home.
+  `docs/evaluation/` content, one fact one home, in glossary words.
 - Delete `docs/development/tasks/` entirely. Anything in it that still matters
-  is either a plan in `plans/` or an entry in `docs/todo/README.md`.
+  is a plan in `plans/` or an owner action in `docs/todo/README.md`.
 - `docs/todo/` becomes a one-table ledger, `Item | Owner action | Blocks`,
-  with entries of twenty to a hundred lines. An entry is deleted when done.
+  entries of twenty to a hundred lines, deleted when done.
 - Delete `docs/software/`, `docs/product/`, `docs/hardware/`,
-  `docs/evaluation/`, `docs/research/` after their content is re-homed.
-- Write `docs/general-architecture/ci-cd.md` from what PR 1 of the developer
-  loop actually built, not from what was once intended.
+  `docs/evaluation/`, `docs/research/` once their content is re-homed.
+- Write `docs/general-architecture/ci-cd.md` from what the developer-loop plan
+  actually built, not from what was once intended.
 
 Out of scope:
-- Rewriting the engineering claims. This PR moves prose; it does not re-prove
-  anything. A claim that is now false is deleted, not softened.
+- Re-proving engineering claims. This PR moves prose. A claim that is now false
+  is deleted, not softened.
 
 Acceptance:
-- `docs/` contains no file over 1,200 lines and warns over 800.
+- No file over 1,200 lines; over 800 warns.
 - No document references a milestone number, a task document, or a JSON
   evidence blob as its acceptance.
 - Every internal link resolves.
 
-## PR 4 - The gates, and AGENTS.md
+## PR 5 - The gates, and AGENTS.md
 
-Goal: the documentation cannot silently drift again.
+Goal: the tree cannot silently drift again.
 
 In scope:
-- A `docs-check` script enforcing the per-area file set, the presence of
-  `README.md` and `ADR.md`, link resolution, and the line caps.
+- A `docs-check` script enforcing the per-area file set, the closed headings,
+  the presence of `README.md` and `ADR.md`, link resolution, and the line caps.
 - Markdown lint and format, with `plans/` excluded.
-- `AGENTS.md` cut to under 100 lines: the entry rules, the doc router, the
-  verification command, and the worktree rule. Everything else moves into the
+- `AGENTS.md` cut to under 100 lines: entry rules, the doc router, the
+  verification command, the worktree rule. Everything else moves into the
   document that owns it.
 - Wire `docs-check` into `./run check`.
 
 Acceptance:
-- A broken link, a missing `README.md`, and an over-long file each fail
-  `./run check`.
+- A broken link, a missing `README.md`, an over-long file, and a glossary term
+  that is not in `## Domain` each fail `./run check`.
 - `AGENTS.md` is under 100 lines.
 
 ## Order and handoff
 
-PR 1 → PR 2 → PR 3 → PR 4. PR 1 is additive and safe on its own; PR 3 is the
-destructive one and must not start until PR 2 has given every decision a home,
-because PR 3 deletes the directory those decisions came from.
+PR 1 → PR 2 → PR 3 → PR 4 → PR 5. PR 1 blocks everything: moving files under
+unstable names only relocates the confusion, and PR 2's directory names are
+decided by PR 1's glossary.
+
+PR 2 is additive and safe on its own. PR 4 is the destructive one and must not
+start until PR 3 has given every decision a home, because PR 4 deletes the
+directory those decisions came from.
 
 Do not translate the journals. A task document that matters is a plan in
 `plans/` or an owner action in `docs/todo/`. Everything else is deleted, and git
