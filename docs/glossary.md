@@ -649,40 +649,30 @@ sidecar cannot be loaded.
 
 ---
 
-#### Anchor
+#### Scene join
 
-A declared join between two scene objects that must stay connected in the world
-frame, checked against measured bounds rather than assumed, and refused rather
-than repaired when the two faces disagree.
+Where two built things meet and have to actually touch: a foundation meeting the
+terrain, a door meeting its step, a gate meeting the path, an extension meeting
+the house. The join names both sides, and it is checked against measured bounds
+rather than assumed, so a gap or an overlap is refused.
 
-`In code:` `ResidentialAnchor`, `AnchorConnectionKind`.
+`In code:` `ResidentialAnchor`, `AnchorKind`, `AnchorConnectionKind`.
 
 ---
 
-#### Aggregate
+#### Collision aggregate
 
 One collision body carrying many static scene objects, so the solver sees one
 entity instead of hundreds and the scene keeps one collision owner per region.
 
 ---
 
-#### Atlas
+### Building
 
-The set of scene templates one test process builds once and reuses, so a whole
-test tier performs one backend start, one scene build, and one teardown.
-
----
-
-#### Case
-
-One named input to a generated scene — a profile, a seed, a grade, and the
-parameters derived from them — used to speak about one run without naming a seed.
-Not a product object.
-
-### Building and plot
-
-The plot and the building fabric as the generator models them. A cleaner works on
-these things but does not use these words for them.
+The house and the ground it sits on, as the generator models them: how far the
+building sits back from the street, where its parts meet, and how the fabric is
+put together. A cleaner works on these things but does not use these words for
+them.
 
 ---
 
