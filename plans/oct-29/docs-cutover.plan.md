@@ -515,6 +515,10 @@ In scope:
 - Superseded decisions keep their old text and gain the supersession date in
   place, the way the reference amends rather than appends. Nothing is deleted
   for being superseded.
+- ADR 0016 (Blender authoritative static renderer) was **Proposed and never
+  accepted**. Record it as rejected in `simulation/ADR.md`, keeping its context
+  and the measured PR #224 findings: the authority claim and the parity corpus
+  are dropped, while the renderer-neutral lifecycle and OpenUSD are kept.
 - The implementation backlog inside ADR 0018 becomes owner actions in
   `docs/todo/`; it is not a pre-written plan. The MuJoCo plan is written when
   that initiative starts, as `plans/<batch>/mujoco-migration.plan.md`, per the

@@ -136,13 +136,10 @@ In scope:
   `torch` is imported by zero `src/` files and one test; it is transitive from
   `genesis-world` and leaves the base set now.
 - `usd-core` is not a direct dependency at all: it arrives through
-  `genesis-world[usd]`. Do not let this PR claim it is gone. Either the
-  USD/Blender decision keeps rendering, in which case `usd-core` and
-  `openimageio` become an explicit `render` extra in this PR, or it drops
-  rendering, in which case `simulation/openusd/` is deleted first. Removing the
-  transitive and leaving the importer is how the package breaks silently. This
-  is a dependency bug, not evidence that the USD path is Genesis-coupled: the
-  path authors from `scene.model` and calls no Genesis API.
+  `genesis-world[usd]`. The USD/Blender decision keeps rendering, so `usd-core`
+  and `openimageio` become an explicit `render` extra in this PR. Removing the
+  transitive and leaving the importer is how the package breaks silently; this
+  is a dependency bug, not evidence that the USD path is Genesis-coupled.
 
 Out of scope:
 - Removing `genesis-world` from the lock; that happens in the MuJoCo migration.
@@ -163,10 +160,8 @@ Acceptance:
 - Most of the bucket is empty on merge, because almost all current verification
   is Genesis-bound. It is populated by the MuJoCo re-proof, and that is the
   point: the directory states honestly what has been verified and what has not.
-- A cold base install does not fetch `torch`, `genesis-world`, or the rest of
-  the simulator extra. `usd-core` and `openimageio` are absent only if the
-  USD/Blender decision has moved them to `render` or deleted the package that
-  imports them; state which, because one of those must be true. The package set
+- A cold base install does not fetch `torch`, `genesis-world`, `usd-core`, or
+  `openimageio`. The last two are fetched by the `render` extra. The package set
   is the acceptance; wall-clock time is recorded on the first run rather than
   asserted here.
 

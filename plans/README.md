@@ -49,7 +49,6 @@ treated as settled by a later reader.
 | ML area name | `ml/`, `ai-ml/`, or `policy/` | the repo uses all three today; the glossary (docs cutover PR 1) settles it |
 | Area taxonomy | settled in shape, open in detail | parts: `scene`, `simulation`, `runtime`, `policy`, `evaluation`, `kernel`, and the ML area (name open). `contracts/` and `orchestration/` dissolve; `cli/` and `scenarios/` become the composition root. Doc-only: `general-architecture`, `hardware`, `infrastructure`, `reference`, `todo`. The names come from the glossary; the package move is PRs 6-10. |
 | Scene part location | **blocks the move map** | docs-cutover PR 2 nests `scene/` under `simulation/`; part-restructure PR 7 moves it to top level. 20,276 lines of content generation follow the answer. Recommendation: top level, because the content does not depend on the backend. |
-| USD and Blender | **must be decided before `genesis-world[usd]` leaves** | MuJoCo removes Genesis, which is USD's authoring source and Blender's render authority. ADR 0016 (Blender authoritative static renderer) is still **Proposed**, with its transfer series pending. The three real options are in the note below. |
 | Type checker | revisit Decision 0008 | it was removed deliberately; returning it is an ADR amendment, not a tool addition |
 | CircleCI | deferred | trigger: if 2,000 minutes/month or 2 vCPU binds |
 | Anchor-to-frame scene model | conditional | start only if the integrity gate reports a high violation rate |
@@ -74,7 +73,8 @@ not been enumerated yet:
 | Code | Lines | Note |
 | --- | --- | --- |
 | `evaluation/` | 5,657 | **decided:** a part, with `features/{qualification,evidence}/`; it owns the 90% denominator |
-| `simulation/rendering/` | 643 | **decided:** `simulation/infrastructure/` |
+| `simulation/rendering/` | 643 | **decided:** `simulation/infrastructure/`, behind `contracts/rendering/offline.py`; Blender is one optional implementation |
+| `simulation/openusd/` | 6,107 | **decided:** `simulation/infrastructure/`; backend-neutral, with a fixture move and two sidecar field renames |
 | `simulation/assets/` | 605 | held by the R2 decision |
 | `orchestration/jobs/` | 643 | **decided:** `policy/features/job-sequencing/` |
 | `policy/` | 834 | grows when `orchestration/jobs/` and the policy half of `evaluation/` move in; `policy/jobs/__init__.py` (46 bytes) is replaced, not moved |
@@ -84,28 +84,37 @@ and said nothing about the system that decides whether a run succeeded. It is no
 a part with the denominator owned once in `qualification`, because the P0 gate is
 a measured 90% and that system is the instrument the whole milestone depends on.
 
-### USD and Blender
+### USD and Blender - decided 2026-10-29
 
-Genesis is currently both the scene authoring source for OpenUSD and the physics
-backend Blender's review images are validated against. MuJoCo is not a USD
-consumer, so the migration leaves three coherent options:
+**Keep OpenUSD and the renderer-neutral offline lifecycle. Blender is one
+optional implementation, not the authority.**
 
-| Option | Keeps | Costs |
-| --- | --- | --- |
-| **Blender as an optional review renderer** (recommended) | `simulation/openusd/`, `simulation/rendering/`, Blender for M8/DQA imagery; `usd-core` and `openimageio` become a `render` extra | move one fixture function out of `genesis/`; rename two sidecar fields; supersede ADR 0016, so no parity corpus is required. No rewrite: the USD authoring path does not call Genesis |
-| **Authoritative Blender** | the full ADR 0016 transfer | the parity corpus and Blender-vs-MuJoCo visual gate, which P0 does not need |
-| **Drop both** | one renderer (MuJoCo), one source of truth, ~8k lines and two heavy dependencies gone | review image quality drops; the M8 camera portfolios and defect classes are re-expressed against MuJoCo renders |
+Why: the useful part is the boundary, not the renderer.
+`contracts/rendering/offline.py` already defines prepare / render / release, and
+`BlenderOfflineRenderer` is one implementation. A later Cycles, Filament, or
+cloud renderer implements the same three calls without touching callers. The USD
+export authors from `scene.model` and makes no Genesis API calls, so it is not
+Genesis-coupled; it was only living next to Genesis.
 
-The renderer-neutral lifecycle already exists: `contracts/rendering/offline.py`
-defines prepare / render / release, and `BlenderOfflineRenderer` is one
-implementation of it. That is the seam to keep. Blender can be optional while the
-contract stays, so a later Cycles, Filament, or cloud renderer implements the
-same three calls without touching callers.
+**Rejected:**
 
-The one incoherence is the dependency: `usd-core` is present only as a
-transitive of `genesis-world[usd]`, so deleting Genesis without deciding this
-breaks `simulation/openusd/` at import. The decision belongs to the MuJoCo plan,
-before the dependency leaves the lock.
+- **Authoritative Blender** (ADR 0016 as written). It puts an external
+  executable on the acceptance path and requires the Blender-vs-simulator parity
+  corpus. P0 does not need either.
+- **Dropping both.** It removes the structured review imagery and the
+  high-quality renderer seam for no structural gain, now that the USD path is
+  already neutral.
+
+**Consequences, all small:**
+
+| Change | Where |
+| --- | --- |
+| `usd-core` and `openimageio` become a `render` extra. `usd-core` is transitive from `genesis-world[usd]` today and must be made explicit | dependency split, developer-loop PR 2 |
+| `p1_fixture_geometry` and its digest move out of `simulation/genesis/geometry/` into the package that uses them | part-restructure PR 9 |
+| `genesis_entity_name` / `genesis_locator` become `entity_name` / `entity_locator`; the validator follows | part-restructure PR 9 |
+| The review constant `final_scene_offline.py` takes from `genesis/environment/review/street_base.py` moves to rendering | part-restructure PR 9 |
+| `scripts/rendering/blender_worker.py` is the renderer's subprocess entry point, not a developer script; it moves under the renderer package | part-restructure PR 9 |
+| ADR 0016 is recorded as **rejected**, keeping its measured PR #224 findings | docs cutover PR 3 |
 
 ## Plan format
 

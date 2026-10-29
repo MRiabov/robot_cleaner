@@ -116,14 +116,21 @@ Goal: the backend machinery and the simulation's scene sub-part stop sharing one
 name.
 
 In scope:
-- `simulation/infrastructure/` takes the backend adapter, bindings, assets, and
-  the `adapters/`, `bindings/`, `assets/`, `robot/` packages as they stand.
-  `rendering/` and `openusd/` move here only if the USD/Blender decision in the
-  batch index keeps them. They are close to neutral already: `openusd/` authors
-  from `scene.model` and calls no Genesis API, and `rendering/blender.py`
-  implements the neutral `contracts/rendering/offline.py` lifecycle. The two
-  Genesis references - a fixture function in `stage.py`, one review constant in
-  `final_scene_offline.py` - are moves, not rewrites.
+- `simulation/infrastructure/` takes the backend adapter, bindings, assets,
+  `rendering/`, `openusd/`, and the `adapters/`, `bindings/`, `assets/`,
+  `robot/` packages as they stand. The USD/Blender decision keeps both:
+  `openusd/` authors from `scene.model` and calls no Genesis API, and
+  `rendering/blender.py` implements the neutral `contracts/rendering/offline.py`
+  lifecycle.
+- Finish making the render path backend-neutral: move `p1_fixture_geometry` and
+  its digest out of `simulation/genesis/geometry/`, rename
+  `genesis_entity_name` / `genesis_locator` to `entity_name` / `entity_locator`
+  (and the validator in `artifact_contracts.py`), and move the review constant
+  that `final_scene_offline.py` takes from
+  `genesis/environment/review/street_base.py`.
+- Move `scripts/rendering/blender_worker.py` under the renderer package. It is
+  the renderer's subprocess entry point, invoked by library code, not a
+  developer script.
 - `simulation/hardware-definition/` takes `p0_robot.urdf` out of
   `simulation/genesis/assets/`, plus the mechanism models and gates.
 - The scene part takes the neutral content generation under
@@ -139,6 +146,10 @@ Out of scope:
 
 Acceptance:
 - The canonical URDF is outside any backend package.
+- `simulation/openusd` and `simulation/rendering` import nothing from
+  `simulation.genesis`.
+- `contracts/rendering/offline.py` has one implementation, and no caller
+  references Blender directly.
 - Test suite green with import-path edits only.
 
 ## PR 10 - `evaluation/`, and dissolve the leftovers
