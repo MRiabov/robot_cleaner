@@ -1007,8 +1007,7 @@ to date as more arrive: geometry, occupancy, and the uncertainty each observatio
 supports. It is what navigation plans against and what the localization estimate
 corrects to, and it is never the truth.
 
-Distinct from: the [scene](#scene), which is the generated ground truth the robot
-is trying to infer; [3D detection](#3d-detection), which resolves one object at
+Distinct from: the [scene](#scene), which is what the robot is trying to infer; [3D detection](#3d-detection), which resolves one object at
 one moment.
 
 ---
@@ -1282,11 +1281,12 @@ joined only by an authorized key.
 
 ---
 
-#### Truth separation
+#### Record audience
 
-The rule that policy-visible, training-only, and evaluator-only records are
-different types, in different stores, with different serialization permissions.
-Naming a field "internal" is not a separation.
+Who may read one record: the policy, training, or the evaluator. The audience
+decides the record's type, its store, and what is allowed to serialize it, so the
+three are physically separate rather than one type with a field that says who is
+looking. Naming a field "internal" is not a separation.
 
 `In code:` `evaluation/evidence/truth.py`.
 
@@ -1422,7 +1422,7 @@ label of the same shape is a delivery code under the same rule.
 | `ENVF-1` | scene admission stage | named |
 | `LOAD-1` | scene loading stage | named |
 | `OBS-1` | policy observation | named |
-| `TRUTH-1` | truth separation | named |
+| `TRUTH-1` | record audience | named |
 | `TRACE-1` | episode trace | named |
 | `DQA-9` | common-source data-adequacy audit | named |
 | `DQA-10` | model-program input data-adequacy audit | named |
@@ -1460,6 +1460,7 @@ recorded decision, not an edit. See
 | proposal | policy proposal |
 | belief | belief state |
 | task truth | job specification |
+| truth separation | record audience |
 | object | scene object, or name the thing: pane, door, obstacle |
 | agent | robot agent |
 | grounding | 3D detection, or instruction grounding — say which |
