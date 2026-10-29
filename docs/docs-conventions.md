@@ -1,0 +1,631 @@
+# Docs conventions
+
+How `docs/` is structured and written. This is the meta-document: every other
+document follows it, and the checks under `tests/general/tooling/` enforce the
+parts that can be checked. Read it before adding or editing a document.
+
+The rule behind every other rule is **one fact, one home**. A fact written twice
+will disagree with itself; a fact written once can be found. A document that is
+complete but needs a follow-up question has failed.
+
+## Two readers
+
+- **The repository owner** reads a document without pausing to ask what a term
+  means. That is the readability bar.
+- **The implementing assistant** reads the same documents to build and change
+  the code, and writes and updates them.
+
+One standard serves both: precise prose in the project's ubiquitous language
+([glossary](glossary.md)). Every load-bearing term is defined there. A term that
+is not in the glossary is either an ordinary English word doing ordinary work,
+or a name that has not been coined yet.
+
+## Words
+
+The [glossary](glossary.md) is the only place a product name is coined. A new
+name is added there before it appears in a product requirements document, a
+design, or code.
+
+One concept, one word; one word, one concept. A synonym is a second name for the
+same thing, and the reader has to guess which is authoritative. A homonym is one
+name for two things, and the reader has to guess which is meant. Both are
+defects.
+
+The `## Don't say` table is the enforced half. Every entry bans the bare term,
+and qualification is the escape: `surface` is banned, `pane surface` is a
+defined term. The table is data, not a schema. It only grows; removing a row is
+a recorded decision. It binds documents and code — identifiers, docstrings,
+inline code, and paths. `src/` and `scripts/` join the scan after the code move.
+
+There is exactly one `glossary.md` in the repository. A second copy is a fork,
+not a glossary.
+
+A definition taken from an external source keeps its source. The typology
+research in `reference/` is one such source: background, not a requirement.
+
+## The tree
+
+The tree mirrors the application. A **part** is a slice of the application with
+its own lifecycle. A **feature** is a vertical slice of a part: its code, tests,
+and documents share one path suffix. A **sub-part** is a part nested inside
+another part, and follows the same rules. `shared/` is the exception: it is the
+names every part uses, with no lifecycle and no owner.
+
+```text
+docs/
+  README.md                  the router: reading order and canonical references
+  docs-conventions.md        this file
+  development-principles.md  how a reviewed development task is defined
+  development-plan.md        the delivery route, milestones, and their checks
+  development-context.md     what is true now: proven, assumed, gaps
+  glossary.md                the ubiquitous language
+  prd.md                     the product requirements
+  general-architecture/      rules that bind every area
+  infrastructure/            shared machinery: compute, assets, rendering
+  hardware/                  the physical machine
+  reference/                 Dublin and Tralee typology research
+  paper/                     the LaTeX paper and its figures
+  todo/                      the owner-action ledger
+  simulation/                part
+  policy/                    part
+  runtime/                   part
+  evaluation/                part
+  shared/                    names every part uses; no behaviour, no owner
+```
+
+This is the target tree. Until the content move lands, `docs/README.md` is the
+map of what exists today.
+
+### Parts
+
+| Part | What it owns | Its `infrastructure/` | Its features |
+| --- | --- | --- | --- |
+| `simulation/` | building and running a scene | MuJoCo backend, bindings, assets, rendering, OpenUSD export | `scene/` (sub-part), `hardware-definition/` |
+| `policy/` | what to clean and where next | window-order plumbing, plan structures, policy proposal plumbing | `window-order`, `cleaning`, `navigation`; perception and policy proposal when their code exists |
+| `runtime/` | whether and how an actuator command runs | controller plumbing, safety evaluation | `control-loop`, `command-authorization`, `stability` |
+| `evaluation/` | whether a job attempt counted and succeeded | job record store, corpus tooling | `qualification`, `job-records` |
+| `shared/` | geometry primitives, units, seeds, step index | none | none |
+
+`evaluation/` is a part, not a verb. Qualification and job records are its
+features. The [counted job attempts](glossary.md#counted-job-attempts) have
+exactly one definition, in `evaluation/features/qualification/data-models.md`,
+and every other area links to it. `general-architecture/record-readers.md` holds
+only the conventions that bind every area; it never holds the number.
+
+Every part except `shared/` has its own `infrastructure/`. The backend adapter,
+the scene geometry, and the window-order plumbing have nothing to do with each
+other, and none of them may be imported by another part. A part other than
+`shared/` that contains no `infrastructure/` is a folder, not a part.
+
+Each part's documents:
+
+| Part | Documents |
+| --- | --- |
+| `simulation/` | `README.md`, `ADR.md`, `architecture.md`, `timing.md`, `backend-mujoco.md`, `steps/`, `experiments/` |
+| `policy/` | `README.md`, `ADR.md`, `architecture.md`, `data.md`, `perception.md`, `jobs.md`, `cleaning.md`, `navigation.md`, `experiments/` |
+| `runtime/` | `README.md`, `ADR.md`, `architecture.md`, `control-loop.md`, `command-authorization.md`, `stability.md`, `safety-review.md`, `experiments/` |
+| `evaluation/` | `README.md`, `ADR.md`, `architecture.md`, `experiments/` |
+| `shared/` | `README.md` |
+
+`simulation/scene/` is a sub-part: it owns the assembled scene, its own
+`infrastructure/` (assembly, queries, validation, scene joins), and its content
+features. `simulation/scene/features/` holds `terrain`, `street-base`,
+`house-structure`, `openings`, `glazing`, `vegetation`, `front-garden`,
+`backyard`, `interior-dressing`, and `imported-assets`. A family that fails
+the nesting test is a section in `simulation/scene/architecture.md`, not a
+directory.
+
+`simulation/hardware-definition/` owns the URDF, the mechanism descriptions, and
+the mechanism checks; the URDF is the simulation's description of the hardware,
+not the hardware document.
+
+`simulation/steps/` is not a part. It holds the step documents for the scene
+build: assembly, admission, and loading. Its code lives in
+`simulation/scene/infrastructure/` and `simulation/infrastructure/`.
+
+### Cross-cutting directories
+
+Six directories have no package and must not have one:
+
+| Directory | What it holds |
+| --- | --- |
+| `general-architecture/` | rules that are true for every feature and name no single feature |
+| `infrastructure/` | shared machinery: compute, assets, rendering |
+| `hardware/` | the physical machine: chassis, water system, power, stability |
+| `reference/` | the Dublin and Tralee typology research; source material, not requirements |
+| `paper/` | the manuscript, its LaTeX source, and its figures |
+| `todo/` | the owner-action ledger |
+
+The list is short on purpose. Adding a directory needs a reason, not a heading.
+
+`general-architecture/` holds `README.md`, `ADR.md`, `data-models.md`,
+`record-readers.md`, `stack.md`, `testing.md`, `verification.md`, and
+`ci-cd.md`.
+`infrastructure/` holds `README.md`, `ADR.md`, `compute.md`, `assets.md`, and
+`rendering.md`. `hardware/` holds `README.md`, `architecture.md`, `images/`, and
+`research/base-internal-mass-layout/`. `reference/` holds `README.md`,
+`ADR.md`, and `procedural-environments/`. `todo/` holds `README.md` and
+`ADR.md`. `paper/` holds `README.md`, the LaTeX source, and `images/`.
+
+### The product
+
+`prd.md` is the one product requirements document. It states the problem, the
+roles, and the observable outcome in domain language. It does not name modules,
+data models, or file paths.
+
+## The router
+
+`README.md` is the entry point. It gives a reading order — principles, this
+file, the glossary, the product, the plan, then the area for the work at hand —
+and a canonical-references table that maps a topic to the one document that owns
+it. It does not repeat the tree; it points into it.
+
+## Parts and features
+
+**Verticality.** When working on feature A, its code, tests, and documents are
+all at `.../<area>/.../feature-a/...`, and nothing about A lives anywhere else.
+The same path suffix appears in all three trees:
+
+```text
+docs/simulation/scene/features/openings/
+src/robot_cleaner/simulation/scene/features/openings/
+tests/simulation/scene/features/openings/
+```
+
+A feature's name comes from the domain, not from the work that delivered it.
+`openings` is a feature; `o3-window-assembly` is a milestone code and is not a
+name.
+
+**A feature is not a layer.** A part does not get one directory for all data
+models, one for all behaviour, and one for all tests. A feature is one complete
+slice from its requirements through its code and tests.
+
+**The nesting test.** A directory becomes a feature only when all four hold:
+
+1. it has its own scene-object family or semantic-id prefix, or its own
+   published data models and reason codes;
+2. it has its own acceptance review: a `scripts/verification/<feature>/` entry
+   point, or a named end-to-end test in its `testing.md`;
+3. it has at least one numbered decision in its own `ADR.md`;
+4. it has enough content that one document set would exceed the line cap.
+
+A family that fails any of these is a section in its parent, not a directory.
+Nesting is expensive: a child directory implies its own document set, its own
+reading path, and its own checks.
+
+**One feature per concern.** `terrain` and `house-structure` are orthogonal to
+`window-order` and to rendering. They never share a directory, and a change to
+one never requires editing the other's documents.
+
+### What crosses a part
+
+| Interface | May cross a part? | Declaration |
+| --- | --- | --- |
+| `shared/` | yes | none; it holds no behaviour |
+| another part's published modules (`__init__.py`, `models.py`, a named `contract.py`) | yes | the importing feature lists it in its `README.md` |
+| another part's `infrastructure/` | never | none |
+| another feature's modules other than its published models and functions | never | none |
+| its own part's `infrastructure/` | yes | none |
+
+A cross-part import is the invisible sort of coupling: with no type checker, a
+changed field fails at run time in a part nobody edited. Listing the import in
+the importing feature's `README.md` and indexing the consumer makes it visible,
+and keeps the count honest. If a part publishes twenty data models, it is
+publishing internals and the split is wrong.
+
+**`shared/` has an admission test.** A name belongs there only if it would
+belong in a generic library that knows nothing about cleaning robots. Geometry
+primitives, units, seeds, and a step index pass. Anything with an emitter — a
+part that produces it and is therefore its owner — fails, and is published by
+that part instead.
+
+| In `shared/` | Published by its producer |
+| --- | --- |
+| `Vec3`, `Bounds3D`, `Transform3D`, `OrientedBox`, `Point2D`, `Polygon2D` | `SceneObject`, `ResidentialSceneSpec` |
+| `Metres`, `Seconds`, `Radians` and the unit suffixes | `ActuatorCommand`, `PolicyObservation`, `CommandResult` |
+| `Seed`, `StepIndex` | `PhysicalMode`, `WorkflowState`, `CommandRejectionReason`, the four fault-code enums |
+| dimensionless scalars: confidence, probability, budget | anything named after a pane, a front elevation, or a plinth |
+
+A name needed by three parts is not a reason to move it into `shared/`. It is a
+reason for one part to publish it and three to declare the dependency.
+
+**Data models are owned by their producer and shaped by the consumer's
+requirements.** Not by a layer, not by a central registry. The producer is the
+code that has to keep the data model true; the consumer states what it needs.
+
+- A feature documents the data models it produces in its own `data-models.md`,
+  with fields, units, enums, and the invariants it enforces.
+- A feature's `README.md` lists the data models it consumes from other
+  features, with a link to the producer.
+- `general-architecture/data-models.md` holds only the conventions that bind
+  every area and the index of every published data model with its owner. It
+  owns no data model itself.
+
+**The document decides, not the current tree.** This document states
+the intended structure once. A disagreement between it and the package tree is
+fixed by moving the code, or by amending this document and then moving the code.
+It is never fixed by editing a document to describe whatever the tree happens to
+be.
+
+## Per-feature structure
+
+A feature directory is created with the same seven files, whether or not each
+one has content yet. `ADR.md` may carry no numbered decision. `testing.md` may
+name no end-to-end test yet. The seven are always present. An optional file is
+not created until it has content, so an empty file is never a placeholder.
+
+| File | Purpose |
+| --- | --- |
+| `README.md` | what the feature is, its reading path, and the data models it consumes |
+| `requirements.md` | the outcome, required behaviour, acceptance, and out of scope, in domain language |
+| `design.md` | the logic: entities, flows, and what changes when |
+| `data-models.md` | every data model the feature produces: fields, units, enums, invariants, and which are published |
+| `ADR.md` | numbered decisions; may carry none yet |
+| `testing.md` | the end-to-end and integration test contract |
+| `file-trees.md` | the files the feature owns or will own, in code, tests, and documents |
+
+These files are added only when the feature has that content:
+
+| File | Add when |
+| --- | --- |
+| `contract.md` | the feature publishes data models or functions to another feature |
+| `storage.md` | the feature writes stored records |
+| `behaviour.md` | a person can see the feature, or it moves the machine |
+| `steps/` | the feature has a staged flow of stored records |
+| `experiments/` | the feature measures something |
+| `images/` | a document in the feature uses a figure |
+
+An optional file that would be empty is not created. The `README.md` says which
+optional files do not apply, so their absence is a decision rather than an
+oversight.
+
+A directory is a **feature** when it has `requirements.md`. A directory that
+only groups features is a **container** and needs only `README.md`. A directory
+with neither is neither, and is a defect.
+
+### `README.md`
+
+The entry point. It answers three questions in one screen: what this is, what to
+read next, and what it takes from elsewhere. It never defines a data model; it
+names one and links to its owner.
+
+### `requirements.md`
+
+The outcome in domain language. It states what must be true, not how the code
+does it. Acceptance uses concrete scenarios — given, when, then — including at
+least one meaningful failure. "It compiles" and "the unit tests pass" are not
+acceptance.
+
+### `design.md`
+
+The logic: entities, flows, and what changes when. This is where a reader learns
+how the feature works without reading the code. It does not repeat the fields
+from `data-models.md` or the decisions from `ADR.md`; it links to them.
+
+### `data-models.md`
+
+One entry per data model the feature produces. Each entry names the data model,
+its fields with units, its enum values, and the invariants the producer
+enforces. This is the source of truth for the data model's shape; code and tests
+use the same names.
+
+### `contract.md`
+
+The published side of the feature: the data models and functions another
+feature may import, and who consumes each one. It is the declaration the import
+table depends on. "Do not publish" is a real section: it names the tempting
+things that stay inside, so the next reader does not add a dependency by
+accident.
+
+### `storage.md`
+
+The records the feature writes: path, format, writer, reader, and retention. A
+stored record has one home. A record that no one reads is deleted, not
+documented.
+
+### `behaviour.md`
+
+What a person sees, what the machine does, and what happens when it cannot
+proceed. It is the observable side of the feature, distinct from `design.md`,
+which explains the machinery. Motion behaviour belongs here: which physical
+mode, which sequence, and what the machine does at a limit.
+
+### `testing.md`
+
+The machine-checked contract for the delivered behaviour. Unit tests live beside
+the code they exercise and are not listed here. This file lists end-to-end and
+integration tests only, named after the observable requirement or safety
+invariant they prove.
+
+An end-to-end test exercises the whole path with only an external paid service
+mocked. An integration test exercises the feature against its real stored
+records. A test that needs neither is a unit test.
+
+### `file-trees.md`
+
+The feature's files, and the document each one belongs to. With several hundred
+modules, this is the only thing that answers "if I change this file, whose
+document must I update". It is mandatory in every feature.
+
+### `steps/`
+
+A staged flow of stored records gets a `steps/` directory, described below.
+
+### `experiments/`
+
+One dated record per measurement:
+`experiments/<YYYY-MM-DD>-<path-label>.md`. There is no global experiments
+directory; a measurement belongs to the area whose question it answers. The date
+is part of the name because the numbers belong to a hardware and package
+revision. Each record states the
+question, hypothesis, data and splits, configuration, exact commands, hardware,
+outcomes, failures, and the paths of the records it produced. A decision links
+to the measurement; it never copies the numbers.
+
+## Step documents
+
+A part or feature with a staged flow of stored records gets a `steps/`
+directory. The directory is the contract between the steps; the code is
+elsewhere.
+
+| File | Purpose |
+| --- | --- |
+| `00-end-to-end.md` | why the sequence exists, the steps table, the flow as a diagram, supporting documents, and **What is not here** |
+| `io-contracts.md` | the authoritative typed interfaces between steps |
+| `NN-<step>.md` | one step: purpose, trigger, preconditions, work, stored records, failure, output, invariants |
+| `NNx-<substep>.md` | a sub-step that owns its own fields and algorithm |
+| `testing/` | one mirror per step |
+
+`io-contracts.md` is authoritative. It has one row per step with responsibility,
+input data model, and output data model; a sub-step table with input, output,
+and stored record; and the invariants that hold across the step edge. A step
+document that disagrees with it is wrong. The top level stays one page per step;
+depth moves into sub-step documents that own their own data models.
+
+A step document points at `io-contracts.md`; it never copies the table. It names
+the function that does the work in the first sentence of `## Do`.
+
+`testing/` mirrors the steps one for one. Each mirror names the
+`scripts/verification/<step>/` entry points that prove that step, and is their
+index. A script with no step document, or a step document naming a script that
+does not exist, fails the docs check.
+
+A step stays a file until it earns a directory: it has its own sub-steps, its
+own stored records, and enough content that one document would exceed the line
+cap.
+
+The language is Python for every sub-step. `## Parallelism` records process
+count, CPU or GPU, and fan-out. A non-Python sub-step needs a decision record,
+not a section in a step document.
+
+## Closed headings
+
+`##` lists are closed. An extra `##` is how an unstructured essay returns. The
+docs check parses the headings and fails a file whose `##` set is not the one
+below. `###` and `####` are open unless a file says otherwise.
+
+**`README.md`** — `## What this is`, `## Read next`, `## Consumes`, `## Owns`.
+A container README needs only `## Read next`.
+
+**`requirements.md`** — `## Outcome`, `## Requirements`, `## Acceptance`,
+`## Out of scope`.
+
+**`design.md`** — `## Context`, `## Design`, `## Failure behaviour`.
+
+**`data-models.md`** — `## Models`, `## Enums`, `## Invariants`.
+
+**`contract.md`** — `## Published data models`, `## Published functions`,
+`## Do not publish`.
+
+**`storage.md`** — `## Records`, `## Paths`, `## Retention`.
+
+**`behaviour.md`** — `## Visible behaviour`, `## Motion behaviour`,
+`## Failure behaviour`.
+
+**`testing.md`** — H1 and intro, then only `## E2E` and/or `## Integration`.
+`###` is one test. `####` is closed: **Setup**, **Exercise**, and **Verify** are
+required in that order; **Fail**, **Mocked**, and **Teardown** are optional
+after Verify, in that relative order, at most one each.
+
+**`file-trees.md`** — `## Owned`, `## Documents`, `## Shared`, `## Generated`.
+
+**`00-end-to-end.md`** — `## Why a sequence`, `## Steps`, `## Flow`,
+`## Supporting documents`, `## What is not here`.
+
+**`io-contracts.md`** — `## Step contracts`, `## Sub-step contracts`,
+`## Invariants`.
+
+**Step documents** — required: `## Purpose`, `## Trigger`, `## Pre`,
+`## Must not`, `## Do`, `## Persist`, `## Fail`, `## Out`, `## Invariants`.
+Optional: `## Reads`, `## Loads`, `## Sends`, `## Calls`, `## Parallelism`.
+
+**`ADR.md`** — H1 and intro, then `### NNNN. <decision>` entries. It has no
+`##` at all; an entry that needs a section is a decision that is not narrow
+enough.
+
+## Decisions
+
+There is no central decisions directory. A decision is an entry in the `ADR.md`
+of the area that owns it:
+
+1. a feature decision goes in the feature's `ADR.md`;
+2. a decision that spans a part's features goes in the part's `ADR.md`;
+3. a decision that spans parts goes in
+   `general-architecture/ADR.md`.
+
+The narrowest owner wins. A decision that applies to one feature is not recorded
+at the top because it is important.
+
+Each entry is five to fifteen lines:
+
+```markdown
+### 0007. A scene build starts from its manifest
+
+**One scene build is fully described by its manifest.** Seed, profile,
+generator revision, asset catalogue revision, terrain, simulator backend
+revision, sensor rig, robot revision, and job revision are recorded.
+
+Why: the record is what makes a scene reproducible after the code changes.
+
+Rejected: rebuilding from the seed alone, which made the asset catalogue
+revision invisible.
+
+2026-10-29
+```
+
+The title is the decision, the bold sentence is the rule, and the paragraph
+bounds it. `Why:` gives the reason; `Rejected:` names the alternative that was
+considered, so the next reader does not propose it again. The date is the day
+the decision was made.
+
+No status line. An entry is not "proposed", "accepted", or "done"; it is the
+decision that holds until a later entry supersedes it. A superseded entry keeps
+its text and gains the supersession date in place. Nothing is deleted for being
+superseded.
+
+An `ADR.md` is capped at 200 lines. A longer one is a document, not a decision
+list.
+
+## Named identifiers
+
+A feature is ill-defined until its data models, enums, reason codes, published
+functions, stored record paths, step names, and verification entry points are
+named in its own documents, before the code exists.
+
+Every identifier is backticked, glossary-derived, and spelled the same in the
+specification, the code, and the tests. Do not paste a Pydantic class body into
+a document; name the data model and its fields in a table. Do not say "uses" or
+"accepts" where a named verb says what happens.
+
+| Verb | Meaning |
+| --- | --- |
+| **produces** | this feature creates the data model or stored record |
+| **reads** | this feature reads the stored record |
+| **persists into** | this feature writes the stored record |
+| **publishes** | another feature may import the data model or function |
+| **consumes** | this feature imports a published data model or function |
+| **calls** | this feature calls a named function it does not own |
+| **must not write** | this feature may read the record but never write it |
+| **emits** | this feature produces the event or log record |
+
+### Pairing rules
+
+1. A step document names only data models that exist in an `io-contracts.md` or
+   a `data-models.md`. A name that exists nowhere is a name to coin first.
+2. A data model has one producer. A consumer links to the producer; it never
+   copies the fields.
+3. A stored record in `storage.md` names its writer and its reader. A record
+   with no reader is deleted.
+4. A `testing.md` test names the requirement or invariant it proves. A test
+   with no named requirement is a unit test, and unit tests live beside the
+   code.
+5. Code names only documented data models, functions, records, and paths. A
+   documented but unimplemented name is held in a `leftover_*.py` list that may
+   only shrink.
+6. A `scripts/verification/<step>/` entry point names its step document, and the
+   step document names the entry point.
+
+## Markdown
+
+- One H1, and it is the document's title.
+- Wrap prose at 80 columns. Tables, fenced code, headings, and links are not
+  wrapped. Do not hand-wrap a table; if a cell is a paragraph, the table is the
+  wrong shape.
+- Tables use compact separators: `| --- | --- |`.
+- File names are lowercase and hyphenated. Code package directories use
+  underscores because they are Python imports. A path uses one convention:
+  hyphens under `docs/`, underscores under `src/` and `tests/`.
+- Links are relative and resolve. Link to a heading anchor, never a line
+  number. Cite code as `path::symbol`, and a decision as `ADR.md#NNNN`.
+- No HTML, no emoji, and no callout blocks. The document is the message.
+- No "TODO" in a canonical document. An open action belongs in `todo/`.
+- A canonical document describes what is true or required, not how far along
+  the work is. Delivery progress lives in `development-context.md`; open work
+  lives in `todo/`.
+
+### Size
+
+| Limit | Value | Applies to |
+| --- | --- | --- |
+| warning | 800 lines | every Markdown document |
+| hard failure | 1,200 lines | every Markdown document |
+| exception | no split | `glossary.md`; one ubiquitous-language file, always |
+| separate cap | 200 lines | `ADR.md` |
+| folder fan-out | 16 entries | one directory, counting files and child directories, excluding `images/` |
+
+A document that exceeds the warning is split by subject, not by section number.
+A folder that exceeds its limit is grouped by a real distinction, not by an
+alphabet.
+
+## Writing
+
+- **Describe the logic and the decision, not the code.** Code changes; the
+  reason it was written that way is what a later reader needs.
+- **Name the actor and the action.** A sentence names the actor: "the runtime
+  rejects a stale actuator command" is a sentence; "a stale actuator command is
+  rejected" is a mood.
+- **One claim per sentence.** A sentence with "and/or" is two claims that have
+  not been separated.
+- **Define a term at first use, or link it.** Never both. The glossary owns the
+  definition; the document owns the use.
+- **A disagreement is a finding.** If a document and the code disagree, record
+  it in `todo/` and fix the earlier owner. If the document states a requirement,
+  the code moves. If the document states a measurement, the measurement is
+  re-run and the document is corrected. A document is never edited to describe
+  whatever the tree happens to be.
+- **A test proves only what it asserts.** A passing unit test is not a
+  qualification result, and a schema-valid stub is not delivered behaviour.
+- **Do not translate a journal.** A task document that matters becomes a plan in
+  `plans/` or an owner action in `todo/`. Everything else is deleted; git keeps
+  it.
+
+## Images
+
+An image lives beside the document that uses it, in an `images/` directory
+inside that document's directory. There is no global image tree. Name the image
+for what it shows, and say in the document what it proves. An image with no
+referrer is deleted.
+
+## Plans and the ledger
+
+`plans/<batch>/<path-label>.plan.md` is a route to a change: scope, order,
+steps, acceptance, and what is out of scope. A plan is not canonical
+documentation and is deleted or archived when the change lands.
+
+`todo/README.md` is one table: `Item | Owner action | Blocks`. An entry is
+twenty to a hundred lines, is deleted when done, and records its durable outcome
+in the document that owns the behaviour. `todo/` is the only place an open
+action lives.
+
+## The checks
+
+A rule that is not checked is a preference. These checks exist or are added with
+the tree; until a check lands, the rule is enforced by review, and the check is
+added with the rule rather than after it.
+
+| Check | What it proves |
+| --- | --- |
+| `tests/general/tooling/test_glossary.py` | the Don't say table binds the glossary's own descriptions; every in-document link resolves; every `In code:` reference exists |
+| `docs-check`, a test under `tests/general/tooling/` | the per-feature file set, the closed headings, `README.md` and `ADR.md` presence, link resolution, the line caps, and the step-to-script bijection |
+| `tests/general/tooling/test_dependency_boundaries.py` | a feature imports only `shared/` and the features it declares |
+| `tests/general/tooling/test_package_layout.py` | package names and the part structure |
+| `tests/general/tooling/test_genesis_import_boundary.py` | a simulator API is imported only by its backend |
+
+A check is a test, not an entry point. There is no separate entry point: the
+CLI is a feature of the product, and a documentation rule is not. Each check
+must be able to fail on a real defect; a check that cannot fail is decoration.
+
+An allowlist (`leftover_*.py`) keeps the check green on the older tree and may
+only shrink. A new gap fails immediately. A stale entry fails with "leftover X
+is gone; remove it", and an entry for something that does not exist fails too.
+
+## What this document does not own
+
+- The product behaviour and its acceptance: `prd.md`.
+- The words: [glossary.md](glossary.md).
+- The delivery order: `development-plan.md`.
+- What is true now: `development-context.md`.
+- How a reviewed task is defined: `development-principles.md`.
+
+These root documents are created by the content move. Until they exist,
+`docs/README.md` is the map of what exists today.
