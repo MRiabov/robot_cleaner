@@ -12,7 +12,7 @@ Context and decisions:
 - The working reference tree is `~/Work/job/RunAudit/runaudit/docs/`; the
   `develop` worktree carries the current convention and its own cutover plan
   (`plans/clarify-docs-structure.md`) is the model for this one.
-- [Decision 0018](../../docs/pipeline/ADR.md) - the simulator decision, whose
+- [Decision 0018](../../docs/decisions/0018-mujoco-simulation-backend.md) - the simulator decision, whose
   implementation backlog moves out of the ADR and into a plan.
 
 ## PR 1 - Glossary and taxonomy (blocking)
@@ -126,7 +126,7 @@ In scope:
   for being superseded.
 - The implementation backlog inside ADR 0018 moves to
   `plans/mujoco-migration.plan.md`; its benchmark table moves to
-  `docs/pipeline/02-materialization.md`; its open choices move to the PR that must
+  the materialization stage's `io-contracts.md`; its open choices move to the PR that must
   settle them.
 - Delete `docs/decisions/`.
 
