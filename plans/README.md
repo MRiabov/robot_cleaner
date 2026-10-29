@@ -55,7 +55,7 @@ not been enumerated yet:
 | `docs/evaluation/` | - | - | **does not exist yet, and that is the gap** - see below |
 | `docs/decisions/` | 2,827 | 20 | destination rule decided (owning area `ADR.md`); the decision-to-area mapping table is not written |
 | `docs/research/` | 2,793 | 11 | goes to `reference/`, not enumerated |
-| `docs/hardware/` | 983 | 1 | **no hardware area exists in the taxonomy** - this is a real gap, not a filing question |
+| `docs/hardware/` | 983 | 1 | decided 2026-10-29: **stays an area of its own** - it maps nowhere else. Split at the 800-line warning. |
 | `docs/product/prd.md` | 897 | 1 | becomes `product-prd.md`; over the 800-line warning, needs splitting |
 | `docs/paper/` | 31 | 1 | unassigned |
 | `docs/evaluations/` | 36 | 3 | holds milestone review evidence that the `m8-*` deletions rely on |
