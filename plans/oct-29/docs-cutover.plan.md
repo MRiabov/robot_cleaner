@@ -176,26 +176,24 @@ In scope:
   Net: 300 lines certainly survive, 2,133 are deleted, and 191 are held by
   the R2 decision below.
 
-- **The R2 store is an open decision, not a survivor.** I claimed it survives
-  without checking, and that was wrong. The store exists to solve two problems,
-  in its own words: keep large source packages out of Git history, and avoid
-  "repeatedly transferring them between worktrees". The second problem dies with
-  the compute platform in the developer-loop plan. The first only matters if
-  imported assets survive - and the four scripts that prepare them
+- **R2 is two things, and only one of them is open.** The CI half -
+  `compute/object_store.py` ("immutable R2 storage for source overlays and CI
+  artifacts"), the digest-addressed source overlay, and the presigned
+  overlay/artifact URLs - is CI transport and dies with the compute platform in
+  the developer-loop plan. It was the reason the bucket existed. What remains is
+  the development *asset* store: three lock manifests, `scripts/assets/asset_store.py`
+  (208), and 605 lines under `simulation/assets/`. That only survives if
+  imported assets survive, and the four preparation scripts
   (`prepare_polyhaven_catalog.py`, `prepare_vegetation_catalog.py`,
   `prepare_imported_asset_catalog.py`, `prepare_residential_textures.py`) plus
-  both `render_distributed_*` scripts are already in the unreferenced-deletion
-  list, so deleting them and keeping the store contradicts itself.
-  The document also states that runtime, ordinary tests, and CI never fetch from
-  R2, so it delivers nothing to the P0 gate. What remains is a private bucket,
-  three lock manifests, 605 lines under `simulation/assets/`, 208 lines of
-  `scripts/assets/asset_store.py`, and `.env.r2` credentials - to supply
-  optional PBR realism, which P0 explicitly does not claim.
-  Recommendation: park it. Keep the lock manifests as the record, delete the
-  fetch/publish tooling, and bring the store back only if imported assets return.
-  This is the owner's call, because it is a private service with credentials.
-  Either way it belongs under `infrastructure/`, never under `simulation/`.
-
+  both `render_distributed_*` are already in the unreferenced-deletion list.
+  The document itself states that runtime, ordinary tests, and CI never fetch
+  from R2, so it contributes nothing to the P0 gate.
+  Recommendation: park the asset store too. Keep the lock manifests as the
+  record - they are content-addressed, so re-fetch stays possible - and delete
+  the fetch/publish tooling. Either way it belongs under `infrastructure/`,
+  never under `simulation/`. Owner's call, because it is a private service with
+  credentials.
 - `docs/todo/` becomes a one-table ledger, `Item | Owner action | Blocks`,
   entries of twenty to a hundred lines, deleted when done.
 - Delete `docs/software/`, `docs/product/`, `docs/hardware/`,
