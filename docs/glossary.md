@@ -970,18 +970,21 @@ that stays the same when it is seen again from another view. Collision checks,
 reach checks, and task identity all read this, never the 2D box it came from.
 
 Distinct from: 2D detection (a region in one image, with no depth), instruction
-grounding (linking a spoken instruction to the site), reconstruction (the whole
-account of the site, not one object).
+grounding (linking a spoken instruction to the site), and the job site map (the
+whole account of the site, not one object).
 
 ---
 
-#### Reconstruction
+#### Job site map
 
-Building a persistent spatial account of the job site from observations:
-geometry, occupancy, and the uncertainty each observation supports.
+The persistent spatial account of the job site that the robot builds from its
+own observations: geometry, occupancy, and the uncertainty each observation
+supports. It is what navigation plans against and what the localization estimate
+corrects against, and it is an estimate, not the generated scene.
 
 Distinct from: [3D detection](#3d-detection), which resolves one object at one
-moment.
+moment; the [scene](#scene), which is the generated ground truth the robot is
+trying to work out.
 
 ---
 
@@ -1348,7 +1351,7 @@ label of the same shape is a delivery code under the same rule.
 | `M12` | first realistic evaluations | retired |
 | `M13` | model-backed 2D perception | retired |
 | `M14` | 3D detection and persistent task identity | retired |
-| `M15` | reconstruction, localization, and dynamic belief | retired |
+| `M15` | job site map, localization, and belief state | retired |
 | `M16` | model-backed terrain and support estimation | retired |
 | `M17` | completion, wind, brush contact, hose, and water estimation | retired |
 | `M18` | slow omnimodal reasoning policy | retired |
@@ -1406,6 +1409,7 @@ recorded decision, not an edit. See
 | proposal | policy proposal |
 | belief | belief state |
 | grounding | 3D detection, or instruction grounding — say which |
+| reconstruction | job site map |
 | suite | qualification suite |
 | coverage | pane coverage |
 | completion | job completion, or pane completion — say which |
