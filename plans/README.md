@@ -22,6 +22,7 @@ plans/
 | --- | --- | --- | --- |
 | Developer loop | [oct-29/developer-loop.plan.md](oct-29/developer-loop.plan.md) | **start now** | - |
 | Docs cutover | [oct-29/docs-cutover.plan.md](oct-29/docs-cutover.plan.md) | **start now** | - |
+| Part restructure | in [docs-cutover.plan.md](oct-29/docs-cutover.plan.md) PR 6-10 | after the docs cutover | docs cutover PRs 1-5 |
 | MuJoCo migration | not written | after developer loop | developer loop |
 | Scene integrity | not written | parallel-safe | MuJoCo for visual confirmation |
 
