@@ -15,7 +15,7 @@ The **ubiquitous language** of robot_cleaner. Read this before naming anything n
 
 A word chosen here becomes a package, a field, a reason code, and a line on a
 screen. Renaming it later costs a sweep across documents, code, and recorded
-evidence, so the word is decided once, in this file, and then used everywhere:
+results, so the word is decided once, in this file, and then used everywhere:
 in the product requirements, in the architecture, in code, and in a
 conversation with a window cleaner.
 
@@ -40,7 +40,7 @@ documents, on screen, in user stories, and in code where the code names that
 concept.
 
 **The parties have names.** A cleaning company buys and operates the robots; a
-field technician operates one on site; a property owner is responsible for the
+field technician operates one at the job site; a property owner is responsible for the
 property being cleaned. A sentence says which party it is about.
 
 **Enums** are the closed value sets. They live together under Enums, each with
@@ -84,19 +84,20 @@ parent is itself a term, defines it; the entries under it specialize it. Nesting
 never follows the package tree, and a package, part, or delivery batch is never a
 heading.
 
-**New words go to Proposed additions first.** A term we have settled but not yet
-built is listed there with its meaning, and moves into Domain, Enums, or Internal
-once the code carries it.
+**A word under decision goes to Proposed additions.** Once its name is settled it
+gets its entry here, whether or not code carries it yet: the `In code:` note says
+what the code calls it today, and is absent when there is nothing there to call
+it.
 
-**Delivery codes are not names.** A milestone, delivery batch, or object batch
+**Delivery codes are not names.** A milestone, delivery batch, or content batch
 code is a bookmark in delivery. It is never a noun, a package name, a field, or a
 heading. Where a code named a capability, use the capability's term; where it
 named nothing, it is deleted. The map is under Internal, delivery code.
 
-**An actuator command is rejected; everything else is refused.** A gate that
-stops one returns a `CommandRejectionReason`. Anything a gate will not accept is
-refused: a scene bundle at the scene admission stage, a policy proposal, an input. Both
-mean the gate said no; use the verb that matches the gate, and never a bare
+**An actuator command is rejected; everything else is refused.** A check that
+stops one returns a `CommandRejectionReason`. Anything a check will not accept is
+refused: a scene bundle at the scene admission stage, a policy proposal, an input.
+Both mean the check said no; use the verb that matches the check, and never a bare
 "blocked" or "failed".
 
 **The Don't say table is the checkable half of this file.** The definitions are
@@ -136,7 +137,7 @@ The property a job happens at: the house, its garden, the driveway and paths, an
 the ground the robot drives on. Always qualified, because "site" alone also means
 a documentation site or a marketing site.
 
-Distinct from: [scene](#scene) (the generated and simulated object, Internal).
+Distinct from: [scene](#scene) (the generated, simulated version of it, Internal).
 
 ---
 
@@ -176,7 +177,7 @@ normal, a frame, and possibly a divider. When the frame physically divides the
 glass, each cleanable rectangle is its own pane.
 
 Distinct from: [window](#window) (the whole assembly),
-[pane surface](#pane-surface) (the cleanable rectangle as a geometric object).
+[pane surface](#pane-surface) (the cleanable rectangle as a geometric shape).
 
 ---
 
@@ -327,7 +328,7 @@ It is requested per window, never per job.
 #### Manual clean
 
 A window the technician cleans by hand because the robot could not or should not.
-It is recorded, because it changes what the job's completion means.
+It is recorded, because it changes what job completion means.
 
 `In code:` `MANUAL_CLEANED`.
 
@@ -336,7 +337,7 @@ It is recorded, because it changes what the job's completion means.
 #### Water-fed pole
 
 The manual tool the robot replaces: a telescopic pole carrying a brush head and a
-water line, worked from the ground by a cleaner. A pole is not the robot's mast.
+water line, worked from the ground by a cleaner. It is not the robot's mast.
 
 Distinct from: mast (the robot's column).
 
@@ -383,15 +384,15 @@ The parties the product names.
 #### Cleaning company
 
 The business that buys the robots and sells the cleaning: the buyer, the employer
-of the field technician, and the owner of the fleet. It is not the property owner.
+of the field technician, and the company that runs the fleet. It is not the
+property owner.
 
 ---
 
 #### Field technician
 
 The person who brings the robot to the job site, unloads it, connects water,
-supervises the job, handles exceptions, and can take manual control. The local
-operator.
+supervises the job, handles exceptions, and can take manual control.
 
 ---
 
@@ -406,11 +407,11 @@ site.
 #### Property owner
 
 The person or business responsible for the property being cleaned: its owner, or
-the tenant, managing agent, or facilities manager who speaks for it. Not the
+the tenant, managing company, or facilities manager who speaks for it. Not the
 buyer: the buyer is the cleaning company.
 
-Distinct from: [cleaning company](#cleaning-company) (the buyer and the robot's
-operator).
+Distinct from: [cleaning company](#cleaning-company) (the buyer, and the company
+that runs the robot).
 
 ## Enums
 
@@ -449,9 +450,9 @@ exclusion is expressed.
 
 `In code:` `PhysicalMode`, `contracts/control/state.py`.
 
-### Pane job status
+### Window status
 
-The state of one window inside a job, as a person reads it on a checklist.
+The status of one window inside a job, as a person reads it on a checklist.
 
 - `PENDING`
 - `IN_PROGRESS`
@@ -531,7 +532,7 @@ Why a stability check refused a motion or a pose.
 
 ### Provider kind
 
-What answered a request for a proposal.
+What answered a request for a policy proposal.
 
 - `MODEL`
 - `ORACLE`
@@ -564,7 +565,7 @@ Our names for our own things. Never on screen, never in the product story.
 
 #### Scene
 
-One generated and simulated residential environment: one job site plus the
+One generated residential setting: one job site plus the
 surroundings a camera or a route can see, with its content, job specification, and
 semantic identifiers.
 
@@ -638,6 +639,8 @@ actuator, sensor, fault, and observation identifiers instead of its own indexes.
 The single scene-wide height field the whole job site rests on. Road, footpath,
 verge, lots, drives, paths, lawns, and gardens are regions of it, not separate
 ground bodies.
+
+`In code:` `terrain_heightmap_digest`.
 
 ---
 
@@ -714,6 +717,8 @@ rather than assumed, so a gap or an overlap is refused.
 
 One collision body carrying many static scene objects, so the solver sees one
 entity instead of hundreds and the scene keeps one collision owner per region.
+
+`In code:` `aggregate_id`.
 
 ---
 
@@ -900,8 +905,8 @@ motion, not a claim about the result: a pane can be covered and still dirty.
 
 #### Pane completion
 
-The judgement that one pane is done: the pass finished, the coverage is what was
-planned, and the remaining dirt does not call for another pass. It is one
+The judgement that one pane is done: the pass finished, the pane coverage is what
+was planned, and the remaining dirt does not call for another pass. It is one
 input to job completion, never the whole of it.
 
 ---
@@ -909,8 +914,8 @@ input to job completion, never the whole of it.
 #### Window order
 
 The order the windows in a job are cleaned in, and the reordering that follows a
-failure, a skip, or a new observation. It is a plan, not a queue: what is left can
-be reordered, and what is done cannot.
+failure, a skip, or a new [policy observation](#policy-observation). It is a plan,
+not a queue: what is left can be reordered, and what is done cannot.
 
 `In code:` `JobWorkflow`, `orchestration/jobs/sequencing.py`.
 
@@ -918,7 +923,8 @@ be reordered, and what is done cannot.
 
 #### Policy proposal
 
-A bounded suggestion from a model provider's answer or from a deterministic rule:
+A bounded suggestion from a model provider's answer or from a rule the policy
+holds:
 a target, a pose, a trajectory, a label, a completion judgement. A policy proposal
 is an input to a decision and never the decision; authority decides whether it is
 current, authorized, stable, and collision-free.
@@ -933,9 +939,10 @@ after authorization.
 
 #### Internal representation
 
-Everything the policy carries between steps that is not the observation in front
-of it: the estimated map, the observations behind it, how far the job has got, and
-the uncertainty on each of those. It is what makes the policy closed-loop rather
+Everything the policy carries between steps that is not the
+[policy observation](#policy-observation) in front of it: the estimated map, the
+observations behind it, how far the job has got, and the uncertainty on each of
+those. It is what makes the policy closed-loop rather
 than a per-step function, and what a replay has to reproduce to show a decision
 was made for the recorded reasons.
 
@@ -943,14 +950,14 @@ Distinct from: [policy observation](#policy-observation), what the policy is han
 at one step, and [policy proposal](#policy-proposal), what it hands back; a world
 model, which also predicts what an action would cause and which this policy does
 not have; [runtime state snapshot](#runtime-state-snapshot), which is what the
-runtime knows about itself rather than what the policy knows about the world.
+runtime knows about itself rather than what the policy knows about the job site.
 
 ---
 
 #### Belief state
 
 The uncertain part of the [internal representation](#internal-representation):
-what the policy currently thinks is true about the world, where each field came
+what the policy currently thinks is true about the job site, where each field came
 from — measured, inferred, or proposed by a model provider — and how much to trust
 it. A conflict becomes an ambiguity or a refusal, never a last-writer-wins
 overwrite.
@@ -989,7 +996,7 @@ face a sensor or a bracket is fixed to).
 
 #### 3D detection
 
-A pane, door, obstacle, or feature found in an image, placed in the world: a
+A pane, door, obstacle, or feature found in an image, placed on the job site: a
 position, an extent, and an uncertainty in the job site frame, plus the
 [scene object](#scene-object) it is, so that the same pane seen from another
 view is still the same pane. Collision checks, reach checks, and identity all
@@ -1063,8 +1070,9 @@ view of the same thing plus the exact simulated pose.
 #### Robot agent
 
 The software that runs on the robot and does the deciding: runtime, policy,
-telemetry, and the command path to the firmware. Firmware executes and enforces
-the interlocks; the agent is what a person configures, supervises, and reads.
+telemetry, and the actuator command path to the firmware. Firmware executes and
+enforces the interlocks; the robot agent is what a person configures, supervises,
+and reads.
 
 `In code:` `src/robot_cleaner/runtime/`, `src/robot_cleaner/policy/`.
 
@@ -1073,10 +1081,10 @@ the interlocks; the agent is what a person configures, supervises, and reads.
 #### Agent state
 
 Everything the robot agent knows at one step: workflow state and physical mode,
-the e-stop, the estimated map and its version, the boundary margin, localization
-and model confidence with their freshness, and whether manual transit is
-authorized. It is the runtime state snapshot and the internal representation
-together, plus the boundary and confidence facts that both of them read.
+the e-stop, the estimated map and its version, the job site edge margin,
+localization and model confidence with their freshness, and whether manual transit
+is authorized. It is the runtime state snapshot and the internal representation
+together, plus the edge and confidence facts that both of them read.
 
 Distinct from: firmware telemetry, which is what the board measures and reports.
 
@@ -1127,18 +1135,16 @@ Stability does not authorize; it refuses.
 #### Safety review
 
 The record of why an actuator command or a policy proposal was refused, and the
-measurement
-behind the refusal, as a structured reason code. It is what turns "the robot
-stopped" into an answer someone can act on.
+measurement behind the refusal, as a structured reason code. It is what turns "the
+robot stopped" into an answer someone can act on.
 
 ---
 
 #### Freshness bound
 
-The limit on how long an actuator command, an observation, or a support-load
-measurement
-stays valid. Expiry is a refusal with a reason code, never a silent stop. It is
-the `watchdog` in the rejection reasons.
+The limit on how long an actuator command, a policy observation, or a support-load
+measurement stays valid. Expiry is a refusal with a reason code, never a silent
+stop, and `WATCHDOG_EXPIRED` is the reason it names.
 
 `In code:` `WATCHDOG_EXPIRED`, `STALE_COMMAND`, `STALE_OBSERVATION`.
 
@@ -1172,7 +1178,7 @@ line.
 
 #### Refusal
 
-The negative answer of any gate that is not command authority: a scene bundle at
+The negative answer of any check that is not authority: a scene bundle at
 the scene admission stage, a policy proposal, an input, a plan. A refusal carries a
 reason; only an actuator command is rejected.
 
@@ -1259,9 +1265,9 @@ Distinct from: a development run, which is not sealed and may be tuned against.
 
 #### Episode
 
-One recorded run of one scene from reset to termination: the observations, the
-commands and their results, the faults, the events, and the outcome, aligned on
-simulation time.
+One recorded run of one scene from reset to termination: the policy observations,
+the actuator commands and their results, the faults, the events, and the outcome,
+aligned on simulation time.
 
 ---
 
@@ -1295,6 +1301,8 @@ visibility, continuity, alignment, leakage, failure observability, diversity, an
 whether the downstream task can be derived at all. An inadequate audit routes to
 the earliest owner of the data and invalidates what depended on it.
 
+`In code:` `M8TaskOracleAudit`, `M8PopulationAudit`, `audit_task_oracle()`.
+
 ---
 
 #### Job record
@@ -1315,8 +1323,10 @@ which is the execution.
 #### Replay
 
 Re-running a recorded episode from its commands and comparing the resulting
-observations, events, and digests to the recorded ones within the recorded
+policy observations, events, and digests to the recorded ones within the recorded
 tolerance. Replay is how a trace is shown to be complete.
+
+`In code:` `replay_raw_trace()`.
 
 ### Kernel
 
@@ -1358,8 +1368,8 @@ to one scene.
 
 #### Step index
 
-The monotonic counter of simulation steps inside one episode. It orders
-observations, commands, and events, and it is not wall-clock time.
+The monotonic counter of simulation steps inside one episode. It orders everything
+recorded in the episode, and it is not wall-clock time.
 
 `In code:` the `step_index` field on step-scoped records, and `sequence_id`.
 
@@ -1377,8 +1387,8 @@ object is published by the content family that creates it.
 
 #### Delivery code
 
-A short label for one moment in delivery: a milestone, a delivery batch, or an
-object batch. A delivery code is a bookmark, not a concept. It is never used as a
+A short label for one moment in delivery: a milestone, a delivery batch, or a
+content batch. A delivery code is a bookmark, not a concept. It is never used as a
 noun, a package name, a module name, a field, or a heading, and the capability it
 delivered is named by the term the table gives. Three outcomes, and every code
 below has exactly one: **named** (a term now names the capability), **retired**
@@ -1400,13 +1410,13 @@ label of the same shape is a delivery code under the same rule.
 | `M8` | procedural residential scene generation | retired |
 | `M9` | policy-ready simulation and data handoff | retired |
 | `M10` | policy contracts and record types | retired |
-| `M11` | closed-loop reference policy scored against truth | retired |
+| `M11` | closed-loop reference policy scored against oracle truth | retired |
 | `M12` | first realistic evaluations | retired |
 | `M13` | model-backed 2D perception | retired |
 | `M14` | 3D detection and persistent scene object identity | retired |
 | `M15` | estimated map, localization, and belief state | retired |
 | `M16` | model-backed terrain and support estimation | retired |
-| `M17` | completion, wind, brush contact, hose, and water estimation | retired |
+| `M17` | job completion, wind, brush contact, hose, and water estimation | retired |
 | `M18` | slow omnimodal reasoning policy | retired |
 | `M19` | fast embodied action and cleaning supervision | retired |
 | `M20` | integrated model-backed robotic policy | retired |
@@ -1434,7 +1444,7 @@ label of the same shape is a delivery code under the same rule.
 | `DQA-14` | 3D detection data-adequacy audit | named |
 | `DQA-15` | temporal and map data-adequacy audit | named |
 | `DQA-16` | terrain and support data-adequacy audit | named |
-| `DQA-17` | completion, wind, and hose data-adequacy audit | named |
+| `DQA-17` | job completion, wind, and hose data-adequacy audit | named |
 | `DQA-18` | slow-context data-adequacy audit | named |
 | `DQA-19` | embodied sequence data-adequacy audit | named |
 | `DQA-20` | integrated scene data-adequacy audit | named |
@@ -1491,7 +1501,6 @@ recorded decision, not an edit. See
 | idempotent | safe to retry |
 | de-duplicated | duplicates removed |
 | immutable | kept / never overwritten |
-| gate | name the check |
 | provider | name the service, or the model provider |
 | knob / knobs | option, or the field or variable that holds it |
 | kind | name the kind of what |
@@ -1517,9 +1526,8 @@ recorded decision, not an edit. See
 
 ## Proposed additions
 
-Terms we have settled but the code does not carry yet. Each moves into Domain,
-Enums, or Internal when its module lands, and is not used as if it already
-exists.
+Names still under decision. Nothing here is a term yet; once one is settled it
+moves to its section, with or without code.
 
 - **job site topology** — the lot polygon, the terrain footprint, the stay region,
   the no-go regions, and the job site frame. Internal; today it is
