@@ -76,6 +76,16 @@ In scope:
   engine; a feature doc says what one family of content is and how it is
   accepted. Six stage documents could never hold the content families, which is
   exactly why the earlier six-stage layout was too small.
+- `robot/` is an area, and the reason is concrete: `p0_robot.urdf` - the single
+  canonical hand-maintained description per Decision 0001, which Decision 0018
+  says MuJoCo loads unchanged - is currently filed at
+  `simulation/genesis/assets/p0_robot.urdf`, inside the backend being deleted.
+  It must move out before the MuJoCo plan is written. The area owns the
+  description, the two simulator-neutral mechanism models (`brush.py`,
+  `elastic_mast.py`, 496 lines), and the mechanism gates. Hardware owns physical
+  truth, robot owns the simulated realisation, simulation owns the engine that
+  runs it. `single_pane.urdf` stays clearly marked as a scenario fixture, not a
+  second product description.
 - A content family earns a feature directory on the robotics translation of the
   reference's nesting test - all of: its own scene-object family or semantic-id
   prefix, its own acceptance review (a `scripts/verification/` entry point),
