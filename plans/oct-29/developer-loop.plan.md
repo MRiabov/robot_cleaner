@@ -7,8 +7,8 @@ nowhere in `.github/workflows/`. The local environment resolves 144 packages for
 a lint run.
 
 Context and decisions:
-- [CI and CD](../docs/general-architecture/ci-cd.md) - to be written by PR 3.
-- [Decision 0018](../docs/simulation/ADR.md) - MuJoCo replaces Genesis; the CI
+- [CI and CD](../../docs/general-architecture/ci-cd.md) - to be written by PR 3.
+- [Decision 0018](../../docs/pipeline/ADR.md) - MuJoCo replaces Genesis; the CI
   topology exists to pay for Genesis and is deleted with it.
 
 ## PR 1 - A gate that runs

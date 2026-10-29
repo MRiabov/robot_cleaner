@@ -1,15 +1,27 @@
 # Plans
 
-**Ephemeral, not canonical.** One file per initiative. A plan is deleted when its
-last PR merges; the durable outcome moves into `docs/`. `docs/` is the spec,
-never this folder.
+**Ephemeral, not canonical.** One dated directory per batch of plans. A batch
+directory is deleted when its plans merge or are abandoned; the durable outcome
+moves into `docs/`. `docs/` is the spec, never this folder.
 
-## Status
+The date is the batch date, not a deadline. Its only job is to make staleness
+visible: a `plans/` entry older than a few weeks is evidence that something was
+planned and not done.
+
+```text
+plans/
+  README.md            this index: the current batch and the format
+  oct-29/              the batch opened 2026-10-29
+    developer-loop.plan.md
+    docs-cutover.plan.md
+```
+
+## Current batch - `oct-29`
 
 | Initiative | Plan | State | Depends on |
 | --- | --- | --- | --- |
-| Developer loop | [developer-loop.plan.md](developer-loop.plan.md) | **start now** | - |
-| Docs cutover | [docs-cutover.plan.md](docs-cutover.plan.md) | **start now** | - |
+| Developer loop | [oct-29/developer-loop.plan.md](oct-29/developer-loop.plan.md) | **start now** | - |
+| Docs cutover | [oct-29/docs-cutover.plan.md](oct-29/docs-cutover.plan.md) | **start now** | - |
 | MuJoCo migration | not written | after developer loop | developer loop |
 | Scene integrity | not written | parallel-safe | MuJoCo for visual confirmation |
 
@@ -28,8 +40,8 @@ Status (YYYY-MM-DD): what is actually true right now - merged, in flight,
 blocked, and on which branch.
 
 Context and decisions:
-- [ADR entry](../docs/<area>/ADR.md) - the decision this plan implements.
-- [Area document](../docs/<area>/<doc>.md) - the specification.
+- [ADR entry](../../docs/<area>/ADR.md) - the decision this plan implements.
+- [Area document](../../docs/<area>/<doc>.md) - the specification.
 
 ## PR 1 - <title>
 
@@ -52,6 +64,8 @@ Rules:
 - Every PR is independently mergeable and leaves the branch green.
 - Acceptance is a command or an observation, never "reviewed".
 - A PR that only deletes is a valid PR, and preferred.
+- The `Status` line is rewritten every time the plan is touched; it is the only
+  part of a plan that is allowed to go stale without the plan being wrong.
 
 ## Facts that fixed the order
 

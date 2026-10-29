@@ -12,7 +12,7 @@ Context and decisions:
 - The working reference tree is `~/Work/job/RunAudit/runaudit/docs/`; the
   `develop` worktree carries the current convention and its own cutover plan
   (`plans/clarify-docs-structure.md`) is the model for this one.
-- [Decision 0018](../docs/simulation/ADR.md) - the simulator decision, whose
+- [Decision 0018](../../docs/pipeline/ADR.md) - the simulator decision, whose
   implementation backlog moves out of the ADR and into a plan.
 
 ## PR 1 - Glossary and taxonomy (blocking)
@@ -57,11 +57,25 @@ Goal: the tree exists with the rules written down, additively.
 
 In scope:
 - `docs/README.md` as a router: reading order plus a canonical-references table.
-- `docs/docs-conventions.md`: the layout, the per-area file set, the nesting
-  test, the ADR entry format, the closed headings, the line caps.
+- `docs/docs-conventions.md`: the layout, the stage file set, the nesting test,
+  the ADR entry format, the closed headings, the line caps.
 - `docs/development-principles.md`.
-- The area directories with `README.md` and `ADR.md`, initialised empty the way
-  the reference does it - an `ADR.md` may carry no numbered decision yet.
+- `docs/pipeline/` as the linear spine: `README.md`, `ADR.md`, `file-trees.md`,
+  and numbered stages `01-environment-source` through `06-evaluation`, each with
+  `README.md` and `contract.md`.
+- `docs/pipeline/testing/` with one mirror per stage, no exceptions.
+- The cross-cutting directories `general-architecture/`, `infrastructure/`,
+  `ml/`, `reference/`, `todo/`, each with `README.md` and `ADR.md`, initialised
+  empty the way the reference does it - an `ADR.md` may carry no numbered
+  decision yet.
+
+The file set is deliberately **not** the reference's web file set. There is no
+HTTP and no database here, so `api.md` becomes `contract.md` (the Pydantic
+boundary object), `persistence.md` becomes `storage.md` (scene specs, corpora,
+evidence artifacts), and `design-decision-record.md` becomes `behaviour.md`
+(operator-visible and motion behaviour). `file-trees.md` is mandatory in every
+stage: with 266 modules and 74k lines it is the only thing that answers "if I
+change this file, whose document must I update".
 
 Out of scope:
 - Moving any canonical content. This PR adds structure and removes nothing.
@@ -86,7 +100,7 @@ In scope:
   for being superseded.
 - The implementation backlog inside ADR 0018 moves to
   `plans/mujoco-migration.plan.md`; its benchmark table moves to
-  `docs/simulation/evidence.md`; its open choices move to the PR that must
+  `docs/pipeline/02-materialization.md`; its open choices move to the PR that must
   settle them.
 - Delete `docs/decisions/`.
 
@@ -101,7 +115,7 @@ Acceptance:
 Goal: the specification lives in `docs/`, and the journals are gone.
 
 In scope:
-- Fill `simulation/`, `infrastructure/`, `general-architecture/`, `ml/` from
+- Fill `pipeline/`, `infrastructure/`, `general-architecture/`, `ml/` from
   the existing `docs/software/`, `docs/hardware/`, `docs/product/`, and
   `docs/evaluation/` content, one fact one home, in glossary words.
 - Delete `docs/development/tasks/` entirely. Anything in it that still matters
