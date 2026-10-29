@@ -51,12 +51,12 @@ the policy machinery, the evaluation apparatus, the geometry kernel. Use them in
 technical documents and code, and never on screen or in the product story.
 
 **The test for Domain is the pitch.** Would a window cleaner say this word about
-their own work and mean the same thing? *Pane*, *sash*, *reveal*, *frontage*,
-*job*, *skip* — yes. *Frontage*, *setback*, *mast*, *stabilizer*, *compliance*,
-*tuft*, *contact state*, *denominator* — no. The second list is not less important; it is simply ours.
-When a word passes as a trade word but the design means something narrower by
-it, the trade word stays Domain and the narrow concept gets a second, qualified
-name (see below).
+their own work and mean the same thing? *Pane*, *sash*, *sill*, *job*, *skip* —
+yes. *Frontage*, *setback*, *reveal*, *transom*, *mast*, *stabilizer*,
+*compliance*, *denominator* — no. The second list is not less important; it is
+simply ours. When a word passes as a trade word but the design means something
+narrower by it, the trade word stays Domain and the narrow concept gets a second,
+qualified name (see below).
 
 **One concept, one word.** A term names one thing; a thing has one term. A word
 that could name two things is qualified by what it names, and the qualified forms
@@ -177,9 +177,10 @@ storey of Irish and UK houses, and often the highest pane on the job site.
 
 ### Window
 
-One opening in a house with its frame, glass, and operating parts. A window is
-what a job counts; the [pane](#pane) is what the robot cleans. The terms
-below name its parts and the ways it is built.
+One opening in a house with its frame, glass, and operating parts. A job counts
+windows, and a window is more than its glass: the frame and the sill are part of
+it. The [pane](#pane) is only the glass. The terms below name its parts and the
+ways it is built.
 
 Distinct from: [pane](#pane) (one sheet of glass), [opening](#opening) (the hole
 in the wall).
@@ -223,41 +224,10 @@ Distinct from: sash (slides), transom (hinged on a horizontal edge).
 
 ---
 
-#### Bay
-
-A window volume that projects out from the wall, with its own roof, cheeks, and
-glazing. A canted bay projects on angled cheeks, a box bay projects square, and a
-bow bay projects on a curve.
-
----
-
-#### Reveal
-
-The recessed return between the outer wall face and the window frame, measured as
-a depth. It is why a pane plane sits behind the wall face, and it is the part of an
-opening a brush cannot reach from outside.
-
----
-
-#### Transom
-
-A small window above a door or above another window, hinged on a horizontal edge
-when it opens.
-
-Distinct from: mullion (a vertical member between panes).
-
----
-
-#### Mullion
-
-The vertical member between two panes or two leaves of one window.
-
----
-
 #### Glazing
 
 The glass and the assemblies that carry it: pane topology, subdivision, glazing
-type, projection, operable leaves, and the pane surfaces the robot can reach.
+type, projection, opening panels, and the pane surfaces the robot can reach.
 
 Distinct from: opening (the aperture and its frame), pane (one sheet of glass).
 
@@ -279,7 +249,7 @@ front of the house, the ground behind it, and the boundaries between them.
 #### Front garden
 
 The strip between the house and the street: lawn, path, drive, low wall, railing,
-hedge, gate, and the clutter in it. It carries the frontage grade, so it is where
+planting, gate, and the clutter in it. It carries the frontage grade, so it is where
 approach and access geometry meet.
 
 ---
@@ -291,12 +261,6 @@ clothesline, compost, utilities, and the side or rear passage the robot reaches
 it through.
 
 ---
-
-#### Hedge
-
-A planted screen along the edge of the job site or between parts of the garden,
-trimmed to a face. It is both an obstacle and a privacy screen a technician has to
-work around.
 
 ### Cleaning
 
@@ -344,20 +308,14 @@ is used so the glass dries without spotting.
 
 ---
 
-#### Coverage
+#### Job completion
 
-The part of a pane a cleaning pass has actually brushed. Coverage is a property
-of the motion, not a claim about the result.
+The judgement that a job is done: every window on the list is cleaned, skipped, or
+manually cleaned, and the record says which. It is a claim with a denominator, and
+the task truth defines what counts.
 
----
-
-#### Completion
-
-The judgement that a window, or a job, is done. Completion is a claim with a
-denominator: the task truth defines what counts, and a model's answer can only
-contribute evidence towards it.
-
-Distinct from: coverage (what was brushed) and dirt (what is left on the glass).
+Distinct from: pane coverage and pane completion (Internal), and dirt (what is
+left on the glass).
 
 ---
 
@@ -609,8 +567,6 @@ Our names for our own things. Never on screen, never in the product story.
 
 ### Scene and simulation
 
----
-
 #### Scene
 
 One generated and simulated residential environment: one job site plus the
@@ -829,6 +785,37 @@ The aperture in the shell and the assembly that fills it: the hole, the frame,
 the sill, the lintel, the reveal, and the opening panel, in its closed, open, obstructed,
 or restricted condition.
 
+---
+
+#### Bay
+
+A window volume that projects out from the wall, with its own roof, cheeks, and
+glazing. A canted bay projects on angled cheeks, a box bay projects square, and a
+bow bay projects on a curve.
+
+---
+
+#### Reveal
+
+The recessed return between the outer wall face and the window frame, measured as
+a depth. It is why a pane plane sits behind the wall face, and it is the part of an
+opening a brush cannot reach from outside.
+
+---
+
+#### Transom
+
+A small window above a door or above another window, hinged on a horizontal edge
+when it opens.
+
+Distinct from: mullion (a vertical member between panes).
+
+---
+
+#### Mullion
+
+The vertical member between two panes or two parts of one window.
+
 ### Scene content
 
 The families a generated scene is dressed from. They are categories of our content
@@ -857,9 +844,15 @@ word for "anything we did not model".
 A shed, garage, greenhouse, or similar structure on the job site that is not the
 house.
 
-### Policy
-
 ---
+
+#### Hedge
+
+A planted screen along the edge of the job site or between parts of the garden,
+trimmed to a face. It is both an obstacle and a privacy screen a technician has to
+work around.
+
+### Policy
 
 #### Pane target
 
@@ -867,6 +860,21 @@ A pane selected for cleaning, with the geometry and the start and retraction
 poses needed to reach it.
 
 `In code:` `PaneTarget`, `MastTargetPose`.
+
+---
+
+#### Pane coverage
+
+The part of one pane a cleaning pass has actually brushed. It is a property of the
+motion, not a claim about the result: a pane can be covered and still dirty.
+
+---
+
+#### Pane completion
+
+The judgement that one pane is done: the pass finished, the coverage is what was
+planned, and the remaining-dirt evidence does not call for another pass. It is one
+input to job completion, never the whole of it.
 
 ---
 
@@ -993,8 +1001,6 @@ thing plus the exact simulated pose.
 
 ### Runtime
 
----
-
 #### Command
 
 A bounded request to change an actuator target, with an actor, a sequence, a
@@ -1096,8 +1102,6 @@ One of the two front legs deployed before mast operation. It carries measured
 support load, which is the evidence mast operation depends on.
 
 ### Evaluation
-
----
 
 #### Attempt
 
@@ -1261,8 +1265,6 @@ object is published by the content family that creates it.
 
 ### Delivery
 
----
-
 #### Delivery code
 
 A short label for one moment in delivery: a milestone, a delivery batch, or an
@@ -1346,6 +1348,8 @@ recorded decision, not an edit. See
 | --- | --- |
 | site | job site |
 | boundary | job site edge, or name the wall, fence, or hedge |
+| coverage | pane coverage |
+| completion | job completion, or pane completion — say which |
 | leaf | opening panel |
 | facade | front elevation, or rear elevation — say which |
 | instantiate / instantiation / populate / population | create / copy / seed |
