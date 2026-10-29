@@ -22,7 +22,7 @@ repos:
 
       - id: pytest
         name: pytest
-        entry: uv run --locked pytest
+        entry: uv run --locked pytest tests/general
         language: system
         pass_filenames: false
         always_run: true

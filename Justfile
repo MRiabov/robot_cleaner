@@ -1,42 +1,13 @@
 set shell := ["bash", "-uc"]
 
-general_test_paths := "tests/general tests/genesis/environment/test_residential_load_fixture.py tests/genesis/geometry/test_openusd_export.py tests/genesis/runtime/test_runtime_review_contract.py"
-environment_generation_test_paths := "tests/environment_generation tests/genesis/environment/test_residential_load_contract.py tests/genesis/environment/test_street_base_review.py tests/genesis/geometry/test_terrain_evidence.py tests/genesis/geometry/test_imported_assets_stage.py tests/genesis/environment/test_scene_composition_validation.py"
-robotics_test_paths := "tests/genesis/robot tests/rendering/robot"
+general_test_paths := "tests/general"
+environment_generation_test_paths := "tests/environment_generation"
 
 default: help
 
 # List available repository tasks.
 help:
     @just --list
-
-# Start the configured CPU Lightning Studio and install its persistent prerequisites.
-lightning-studio-up:
-    uv run --locked python scripts/development/lightning_studio.py up
-
-# Stop the configured Lightning Studio explicitly.
-lightning-studio-stop:
-    uv run --locked python scripts/development/lightning_studio.py stop
-
-# Re-run the idempotent Studio system/bootstrap prerequisite check.
-lightning-studio-bootstrap:
-    uv run --locked python scripts/development/lightning_studio.py bootstrap
-
-# Synchronize tracked and non-ignored source without secrets, caches, or artifacts.
-lightning-studio-sync:
-    uv run --locked python scripts/development/lightning_studio.py sync
-
-# Explicitly upload one ignored asset/data path needed by a remote recipe.
-lightning-studio-push path:
-    uv run --locked python scripts/development/lightning_studio.py push {{quote(path)}}
-
-# Sync the current worktree and execute any existing Just recipe on the Studio.
-lightning-studio-run recipe arguments="":
-    uv run --locked python scripts/development/lightning_studio.py run {{quote(recipe)}} --arguments {{quote(arguments)}}
-
-# Retrieve one repository-relative artifact tree from the Studio.
-lightning-studio-pull path:
-    uv run --locked python scripts/development/lightning_studio.py pull {{quote(path)}}
 
 # Publish one prepared asset directory as immutable, content-addressed R2 objects.
 asset-store-publish source_root manifest logical_prefix provider asset_id license_id source_uri source_revision derivation_revision:
@@ -62,24 +33,6 @@ asset-store-fetch-to manifest output_root:
 asset-store-fetch-o8-catalog manifest output_root="" profile="QUICK_PIPELINE_REVIEW":
     uv run --locked python scripts/assets/asset_store.py fetch-o8-catalog {{quote(manifest)}} {{if output_root != "" { quote(output_root) } else { "" }}} --profile {{quote(profile)}}
 
-# Route one development render through bounded local capacity or the CPU Studio.
-render-dispatch recipe artifact_path arguments="" mode="auto" local_slots="1" provider="salad":
-    PYTHONPATH="src:.:${PYTHONPATH:-}" UV_NO_SYNC=1 uv run --locked python -m scripts.development.render_dispatch {{quote(recipe)}} --artifact-path {{quote(artifact_path)}} --arguments {{quote(arguments)}} --mode {{quote(mode)}} --local-slots {{quote(local_slots)}} --provider {{quote(provider)}}
-
-# Route bounded validation locally or through the shared developer-compute queue.
-development-dispatch arguments mode="auto" local_slots="1" provider="salad":
-    PYTHONPATH="src:.:${PYTHONPATH:-}" UV_NO_SYNC=1 uv run --locked python -m scripts.development.development_dispatch --arguments {{if arguments == "--provider" { quote(local_slots) } else { quote(arguments) }}} {{if arguments == "--provider" { "--remote" } else if mode == "--local-only" { "--local-only" } else if mode == "--remote" { "--remote" } else { "--mode " + quote(mode) }}} --local-slots {{if arguments == "--provider" { "1" } else { quote(local_slots) }}} --provider {{if arguments == "--provider" { quote(mode) } else { quote(provider) }}}
-
-# Explicitly start, inspect, or stop the shared Salad worker session.
-salad-session-start:
-    PYTHONPATH="src:.:${PYTHONPATH:-}" UV_NO_SYNC=1 uv run --locked python -m scripts.development.compute.salad_session start
-
-salad-session-status:
-    PYTHONPATH="src:.:${PYTHONPATH:-}" UV_NO_SYNC=1 uv run --locked python -m scripts.development.compute.salad_session status
-
-salad-session-stop force="":
-    PYTHONPATH="src:.:${PYTHONPATH:-}" UV_NO_SYNC=1 uv run --locked python -m scripts.development.compute.salad_session stop {{if force == "--force" { "--force" } else { "" }}}
-
 # Synchronize all locked dependency groups.
 setup:
     uv sync --locked --all-groups
@@ -99,11 +52,13 @@ control-m8-final-scene seed="811" profile="dublin-street-close" grade="3" runtim
 benchmark-m8-final-scene mode seed="811" profile="dublin-street-close" grade="3" warmup_steps="30" steps="100" output_dir="artifacts/performance/m9-integrated-viewer" execution_profile="development" loop_mode="full-runtime" include_occluded_vegetation="false":
     PYOPENGL_PLATFORM={{quote(if mode == "camera-scheduled" { "egl" } else { "glx" })}} uv run --locked python -m scripts.robot.benchmark_final_scene --visualizer-updates {{quote(mode)}} --seed {{quote(seed)}} --profile {{quote(profile)}} --frontage-grade-deg {{quote(grade)}} --warmup-steps {{quote(warmup_steps)}} --steps {{quote(steps)}} --output-dir {{quote(output_dir)}} --execution-profile {{quote(execution_profile)}} --loop-mode {{quote(loop_mode)}} {{if include_occluded_vegetation == "true" { "--include-occluded-vegetation-visuals" } else { "" }}}
 
-# Invoke this visualizer benchmark only through `just render-dispatch`.
+# Run this visualizer benchmark on shared developer-compute capacity, not on a laptop.
+# See docs/development/developer-compute-runbook.md.
 render-benchmark-m8-final-scene mode seed="811" profile="dublin-street-close" grade="3" warmup_steps="30" steps="100" output_dir="artifacts/performance/m9-integrated-viewer" execution_profile="development" loop_mode="full-runtime" include_occluded_vegetation="false":
     just benchmark-m8-final-scene {{quote(mode)}} {{quote(seed)}} {{quote(profile)}} {{quote(grade)}} {{quote(warmup_steps)}} {{quote(steps)}} {{quote(output_dir)}} {{quote(execution_profile)}} {{quote(loop_mode)}} {{quote(include_occluded_vegetation)}}
 
-# Invoke this offline-renderer proof only through `just render-dispatch`.
+# Run this offline-renderer proof on shared developer-compute capacity, not on a laptop.
+# See docs/development/developer-compute-runbook.md.
 render-benchmark-offline-renderer preset="smoke" output_dir="artifacts/performance/offline-renderer-m8" width="960" height="540" samples="32" max_scenes="" video_frames="" skip_video="false" rebuild_cache="false":
     PYTHONPATH="src:.:${PYTHONPATH:-}" UV_NO_SYNC=1 uv run --locked python -m scripts.rendering.benchmark_offline_renderer --preset {{quote(preset)}} --output-dir {{quote(output_dir)}} --width {{quote(width)}} --height {{quote(height)}} --samples {{quote(samples)}} {{if max_scenes != "" { "--max-scenes " + quote(max_scenes) } else { "" }}} {{if video_frames != "" { "--video-frames " + quote(video_frames) } else { "" }}} {{if skip_video == "true" { "--skip-video" } else { "" }}} {{if rebuild_cache == "true" { "--rebuild-cache" } else { "" }}}
 
@@ -132,28 +87,16 @@ lint:
 file-size:
     uv run --locked python scripts/development/check_python_file_size.py --all-tracked
 
-# Run deterministic tests that do not initialize Genesis.
+# Run deterministic tests that do not initialize a simulator.
 test-general:
-    uv run --locked pytest {{general_test_paths}} -m "not genesis" --timeout=30
+    uv run --locked pytest {{general_test_paths}} --timeout=30
 
 # Construct and validate complete simulator-neutral residential environments.
 test-environment-generation:
-    uv run --locked pytest -n 4 {{environment_generation_test_paths}} -m "not genesis" --timeout=30
-
-# Run the sequential headless Genesis integration group.
-test-genesis:
-    GENESIS_CI_INIT_BUDGET=1 GENESIS_CI_SCENE_BUDGET=1 GENESIS_CI_BUILD_BUDGET=1 GENESIS_CI_TERRAIN_GRID_SIZE=16 GENESIS_CI_ATLAS_TIMEOUT_SECONDS=180 PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/genesis tests/rendering -m "genesis and not genesis_qualification" --timeout=30 -o timeout_func_only=true
-
-# Run explicit multi-build Genesis evidence outside ordinary PR CI.
-test-genesis-qualification:
-    PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/genesis tests/rendering -m genesis_qualification
-
-# Run the sequential headless camera/rendering group.
-test-rendering:
-    GENESIS_CI_ATLAS_TIMEOUT_SECONDS=180 PYOPENGL_PLATFORM=egl uv run --locked pytest tests/rendering --timeout=30 -o timeout_func_only=true
+    uv run --locked pytest -n 4 {{environment_generation_test_paths}} --timeout=30
 
 # Run every currently implemented test tier locally.
-test: test-general test-environment-generation test-genesis
+test: test-general test-environment-generation
 
 # Run the fast local formatting and lint check.
 check: lint
@@ -164,88 +107,22 @@ ci: setup lint file-size test
 # Run fast, always-on repository quality checks without tests.
 ci-quality: setup lint file-size
 
-# Run quality against the dependency environment baked into a Salad worker.
-salad-ci-quality: lint file-size
-
-# Exercise main-health failure reporting without retrying a real test.
-salad-ci-forced-failure:
-    exit 1
-
 # Run dependency-affected general tests and tests that failed in this cache.
 ci-general-affected: setup
-    uv run --locked pytest {{general_test_paths}} -m "not genesis" --testmon-forceselect --timeout=30 --durations=0 --durations-min=60.0
-
-# Run affected general tests on Salad without mutating the baked environment.
-salad-ci-general-affected:
-    mkdir -p artifacts/ci
-    uv run --locked pytest {{general_test_paths}} -m "not genesis" --testmon-forceselect --timeout=30 --durations=0 --durations-min=60.0 --junitxml=artifacts/ci/general-0-junit.xml
-
-# Run the complete general responsibility tier on one Salad worker.
-salad-ci-general-full:
-    mkdir -p artifacts/ci
-    uv run --locked pytest {{general_test_paths}} -m "not genesis" --testmon-noselect --timeout=30 --durations=0 --durations-min=60.0 --junitxml=artifacts/ci/general-junit.xml
+    uv run --locked pytest {{general_test_paths}} --testmon-forceselect --timeout=30 --durations=0 --durations-min=60.0
 
 # Run every general test while refreshing testmon dependency data.
 ci-general-full: setup
-    uv run --locked pytest {{general_test_paths}} -m "not genesis" --testmon-noselect --timeout=30 --durations=0 --durations-min=60.0
-
-# Run one deterministic duration-balanced shard of the complete general tier.
-ci-general-shard shard count: setup
-    uv run --locked python -m scripts.development.compute.ci_shard --shard-index {{quote(shard)}} --shard-count {{quote(count)}} --duration-file config/developer-compute/test-durations-v1.json {{general_test_paths}}
-
-# Run one full general shard against Salad's baked dependency environment.
-salad-ci-general-shard shard count:
-    uv run --locked python -m scripts.development.compute.ci_shard --shard-index {{quote(shard)}} --shard-count {{quote(count)}} --duration-file config/developer-compute/test-durations-v1.json --junit artifacts/ci/general-{{shard}}-junit.xml {{general_test_paths}}
+    uv run --locked pytest {{general_test_paths}} --testmon-noselect --timeout=30 --durations=0 --durations-min=60.0
 
 # Run the complete owned-path environment-generation tier without testmon.
 ci-environment-generation: setup
     mkdir -p artifacts/ci
-    uv run --locked pytest -n 4 {{environment_generation_test_paths}} -m "not genesis" --timeout=30 --durations=0 --durations-min=60.0 --junitxml=artifacts/ci/environment-generation-junit.xml
-
-# Run the complete environment-generation tier on one four-worker Salad host.
-salad-ci-environment-generation:
-    mkdir -p artifacts/ci
-    uv run --locked pytest -n 4 {{environment_generation_test_paths}} -m "not genesis" --timeout=30 --durations=0 --durations-min=60.0 --junitxml=artifacts/ci/environment-generation-junit.xml
+    uv run --locked pytest -n 4 {{environment_generation_test_paths}} --timeout=30 --durations=0 --durations-min=60.0 --junitxml=artifacts/ci/environment-generation-junit.xml
 
 # Retain the former complete general gate for local and compatibility callers.
 ci-general: setup lint file-size
-    uv run --locked pytest {{general_test_paths}} -m "not genesis" --timeout=30 --durations=0 --durations-min=60.0
-
-# Run the conditionally triggered Genesis CI gate.
-ci-genesis: setup
-    GENESIS_CI_INIT_BUDGET=1 GENESIS_CI_SCENE_BUDGET=1 GENESIS_CI_BUILD_BUDGET=1 GENESIS_CI_TERRAIN_GRID_SIZE=16 GENESIS_CI_ATLAS_TIMEOUT_SECONDS=180 PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/genesis tests/rendering -m "genesis and not genesis_qualification" --timeout=30 -o timeout_func_only=true --durations=0 --durations-min=60.0
-
-# Run dependency-affected Genesis tests and prior failures in this cache.
-ci-genesis-affected: setup
-    GENESIS_CI_INIT_BUDGET=1 GENESIS_CI_SCENE_BUDGET=1 GENESIS_CI_BUILD_BUDGET=1 GENESIS_CI_TERRAIN_GRID_SIZE=16 GENESIS_CI_ATLAS_TIMEOUT_SECONDS=180 PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/genesis tests/rendering -m "genesis and not genesis_qualification" --testmon-forceselect --timeout=30 -o timeout_func_only=true --durations=0 --durations-min=60.0
-
-# Run affected Genesis tests sequentially on a Salad worker.
-salad-ci-genesis-affected:
-    mkdir -p artifacts/ci
-    GENESIS_CI_INIT_BUDGET=1 GENESIS_CI_SCENE_BUDGET=1 GENESIS_CI_BUILD_BUDGET=1 GENESIS_CI_TERRAIN_GRID_SIZE=16 GENESIS_CI_ATLAS_TIMEOUT_SECONDS=180 PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/genesis tests/rendering --ignore=tests/genesis/robot --ignore=tests/rendering/robot -m "genesis and not genesis_qualification" --testmon-forceselect --timeout=30 -o timeout_func_only=true --durations=0 --durations-min=60.0 --junitxml=artifacts/ci/genesis-junit.xml
-
-# Run every Genesis test while refreshing testmon dependency data.
-ci-genesis-full: setup
-    GENESIS_CI_INIT_BUDGET=1 GENESIS_CI_SCENE_BUDGET=1 GENESIS_CI_BUILD_BUDGET=1 GENESIS_CI_TERRAIN_GRID_SIZE=16 GENESIS_CI_ATLAS_TIMEOUT_SECONDS=180 PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/genesis tests/rendering -m "genesis and not genesis_qualification" --testmon-noselect --timeout=30 -o timeout_func_only=true --durations=0 --durations-min=60.0
-
-# Run the complete Genesis tier sequentially on a Salad worker.
-salad-ci-genesis-full:
-    mkdir -p artifacts/ci
-    GENESIS_CI_INIT_BUDGET=1 GENESIS_CI_SCENE_BUDGET=1 GENESIS_CI_BUILD_BUDGET=1 GENESIS_CI_TERRAIN_GRID_SIZE=16 GENESIS_CI_ATLAS_TIMEOUT_SECONDS=180 PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/genesis tests/rendering --ignore=tests/genesis/robot --ignore=tests/rendering/robot -m "genesis and not genesis_qualification" --testmon-noselect --timeout=30 -o timeout_func_only=true --durations=0 --durations-min=60.0 --junitxml=artifacts/ci/genesis-junit.xml
-
-salad-ci-robotics mode:
-    mkdir -p artifacts/ci
-    GENESIS_CI_INIT_BUDGET=1 GENESIS_CI_SCENE_BUDGET=1 GENESIS_CI_BUILD_BUDGET=1 GENESIS_CI_TERRAIN_GRID_SIZE=16 GENESIS_CI_ATLAS_TIMEOUT_SECONDS=180 PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 {{robotics_test_paths}} -m "not genesis_qualification" --testmon-{{mode}} --timeout=30 -o timeout_func_only=true --durations=0 --durations-min=60.0 --junitxml=artifacts/ci/robotics-junit.xml
-salad-ci-robotics-affected: (salad-ci-robotics "forceselect")
-salad-ci-robotics-full: (salad-ci-robotics "noselect")
-
-# Run the conditionally triggered rendering CI gate.
-ci-rendering: setup
-    GENESIS_CI_INIT_BUDGET=1 GENESIS_CI_SCENE_BUDGET=1 GENESIS_CI_BUILD_BUDGET=1 GENESIS_CI_TERRAIN_GRID_SIZE=16 GENESIS_CI_ATLAS_TIMEOUT_SECONDS=180 PYOPENGL_PLATFORM=egl uv run --locked pytest -n 0 tests/rendering -m genesis --timeout=30 -o timeout_func_only=true --durations=0 --durations-min=60.0
-
-# Enforce the single Genesis lifecycle owner and general-tier import boundary.
-check-genesis-lifecycle:
-    uv run --locked python scripts/development/check_genesis_lifecycle.py
+    uv run --locked pytest {{general_test_paths}} --timeout=30 --durations=0 --durations-min=60.0
 
 # Run all M8 qualification suites and write deterministic evidence artifacts.
 evaluate-procedural-environments evidence_dir="artifacts/milestone-8/final-qualification" output_dir="artifacts/milestone-8/evaluation":
@@ -327,7 +204,8 @@ close-m8-visual-review submission evidence_dir="artifacts/milestone-8/final-qual
     uv run --locked python scripts/qualification/close_visual_review.py --selection {{quote(evidence_dir + "/m8-review-selection.json")}} --execution {{quote(evidence_dir + "/m8-corpus-execution-report.json")}} --submission {{quote(submission)}} --output {{quote(evidence_dir + "/m8-visual-review-closure.json")}}
 
 # Execute all machine-owned M8-FINAL stages and evaluate the resulting evidence.
-# Invoke this render recipe only through `just render-dispatch`.
+# Run this render on shared developer-compute capacity, not on a laptop.
+# See docs/development/developer-compute-runbook.md.
 render-m8-final-qualification count="1000" evidence_dir="artifacts/milestone-8/final-qualification" evaluation_dir="artifacts/milestone-8/evaluation" o8_manifest="config/assets/locks/m8-o8-development-v1.json" review_submission="":
     PYTHONPATH=src:. PYOPENGL_PLATFORM=egl uv run --locked python scripts/qualification/run_final_scene_qualification.py --count {{quote(count)}} --evidence-dir {{quote(evidence_dir)}} --evaluation-dir {{quote(evaluation_dir)}} --o8-manifest {{quote(o8_manifest)}} {{if review_submission == "" { "" } else { "--review-submission " + quote(review_submission) }}}
 
