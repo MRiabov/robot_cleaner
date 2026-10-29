@@ -947,9 +947,9 @@ after authorization.
 Everything the policy carries between steps that is not the
 [policy observation](#policy-observation) in front of it: the estimated map, the
 observations behind it, how far the job has got, and the uncertainty on each of
-those. It is what makes the policy closed-loop rather
-than a per-step function, and what a replay has to reproduce to show a decision
-was made for the recorded reasons.
+those. It is what makes the policy closed-loop rather than a per-step function,
+and what an episode replay has to reproduce to show a decision was made for the
+recorded reasons.
 
 Distinct from: [policy observation](#policy-observation), what the policy is handed
 at one step, and [policy proposal](#policy-proposal), what it hands back; a world
@@ -1027,9 +1027,10 @@ Distinct from: the [scene](#scene), which is what the robot is trying to infer;
 
 #### Model provider
 
-The host or local runtime that answers a request for a policy proposal: a hosted model
-provider, a local weights server, or an offline replay. It has an identifier, a
-revision, a licence, and a failure mode. A model provider is not a data model.
+The host or local runtime that answers a request for a policy proposal: a hosted
+model provider, a local weights server, or a model provider that replays recorded
+responses. It has an identifier, a revision, a licence, and a failure mode. A
+model provider is not a data model.
 
 `In code:` `ProviderKind`, `ProviderFailureReason`.
 
@@ -1335,11 +1336,12 @@ which is the execution.
 
 ---
 
-#### Replay
+#### Episode replay
 
-Re-running a recorded episode from its commands and comparing the resulting
-policy observations, events, and digests to the recorded ones within the recorded
-tolerance. Replay is how a trace is shown to be complete.
+Re-running a recorded [episode](#episode) from its commands and comparing the
+resulting policy observations, events, and digests to the recorded ones within
+the recorded tolerance. It is how an [episode trace](#episode-trace) is shown to
+be complete.
 
 `In code:` `replay_raw_trace()`.
 
@@ -1500,6 +1502,7 @@ recorded decision, not an edit. See
 | coverage | pane coverage |
 | completion | job completion, or pane completion — say which |
 | denominator | counted job attempts |
+| replay | episode replay |
 | stratum / strata | job condition |
 | leaf | opening panel |
 | facade | front elevation, or rear elevation — say which |
