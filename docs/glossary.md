@@ -1016,11 +1016,10 @@ revision, a licence, and a failure mode. A model provider is not a data model.
 
 ---
 
-#### Evaluation truth
+#### Oracle truth
 
-The answers the evaluator holds for one scene, away from the policy: the exact
-target, the expected outcome, the spawn transform, and the completion
-denominator. Available to training and evaluation, never to a policy input.
+The task answers held away from the policy: the exact target, the expected
+outcome, the spawn transform, and the completion denominator. Available to training and evaluation, never to a policy input.
 
 Distinct from: [task truth](#task-truth), which is the scene's own record of what
 the job is, without the evaluator's privileged extras.
@@ -1032,8 +1031,8 @@ the job is, without the evaluator's privileged extras.
 #### Oracle reference policy
 
 The fixed reference implementation used as an upper bound and as a baseline: it
-reads [evaluation truth](#evaluation-truth) to produce targets and poses, so it
-measures the plumbing, not a learned capability.
+reads [oracle truth](#oracle-truth) to produce targets and poses, so it measures
+the plumbing, not a learned capability.
 
 `In code:` `policy/reference/`.
 
@@ -1045,9 +1044,8 @@ The scene's own record of what a job is: which panes are targets, which are
 expected to be manual or out of scope, and therefore what completion means for
 that scene. Every denominator is derived from it.
 
-Distinct from: [evaluation truth](#evaluation-truth), which is the evaluator's
-privileged view of the same
-thing plus the exact simulated pose.
+Distinct from: [oracle truth](#oracle-truth), which is the evaluator's privileged
+view of the same thing plus the exact simulated pose.
 
 `In code:` `ResidentialTaskTruth`.
 
@@ -1493,7 +1491,7 @@ recorded decision, not an edit. See
 | pole | mast for the robot's column; water-fed pole for the manual tool |
 | watchdog | freshness bound |
 | orchestration | window order |
-| oracle | evaluation truth, or oracle reference policy — say which |
+| oracle | oracle truth, or oracle reference policy — say which |
 | model | data model, model provider, mechanism description — say which |
 | pipeline | scene assembly stage, or qualification |
 | stage | OpenUSD stage, or the named scene stage — say which |
