@@ -35,18 +35,22 @@ measured profiling, hardware, or deployment case, per the rule above.
   [CPU benchmark](../development/mujoco-cpu-benchmark.md) measured 4-7 ms
   scene compile and 4.5-15x real time with brush contact on the developer
   laptop. `MJ-1` adds the locked dependency, and this item is checked then.
-- [x] `torch==2.13.0`, resolved from PyTorch's explicit CPU-only wheel index for reproducible local and standard CI execution without CUDA packages.
-  Whether torch remains a core dependency once Genesis no longer requires it
-  is an open `MJ-5` question.
-- [x] `genesis-world==1.2.2` (legacy). It is frozen by Decision 0018: no new
-  Genesis feature work. It remains the runnable reference until the MuJoCo
-  M5/M7 reruns pass, then is removed with its adapter in `MJ-5`.
-- [ ] Genesis's `usd` extra and its locked compatible `usd-core`/`pxr` runtime
-  for M8's generated OpenUSD environment stage exporter, validator, and Genesis
-  stage loader. The implementation PR must update `pyproject.toml` and
-  `uv.lock`, record resolved versions and wheel/platform availability, and pass
-  the P2 deterministic export/import, role-parity, visual-only, material,
-  identity, and performance gates before this item is checked.
+- [x] `torch==2.13.0`, resolved from PyTorch's explicit CPU-only wheel index,
+  in the `ml` extra. Nothing in `src/`, `tests/`, or `scripts/` imports it
+  today; it is not a base dependency.
+- [x] `huggingface-hub>=1.23.0` in the `ml` extra for later model-backed work.
+- [x] `genesis-world==1.2.2` (legacy) in the `sim` extra. It is frozen by
+  Decision 0018: no new Genesis feature work. It remains the runnable reference
+  until the MuJoCo M5/M7 reruns pass, then is removed with its adapter in
+  `MJ-5`.
+- [x] `usd-core==25.11`, `pymeshlab==2025.7.post1`, `rtree==1.4.1`, and
+  `openimageio>=3.0` in the `render` extra for M8's generated OpenUSD
+  environment stage exporter, validator, and the optional Blender worker.
+  `usd-core` previously arrived only through `genesis-world[usd]`, and
+  `pymeshlab` and `rtree` only through `genesis-world`; all are declared
+  directly so deleting Genesis cannot silently break the OpenUSD importer. The
+  accepted P2 evidence is historical and is not re-proven by the dependency
+  split.
 
 The CPU-only selection is the P0 development and normal-CI baseline, not a decision against later GPU simulation. MuJoCo's MJX or MuJoCo-Warp paths are the candidate GPU tier. A separate GPU execution tier may use a deliberately selected accelerator wheel once scenario scale or performance measurements require it; that tier must preserve the same runtime and environment contracts.
 
@@ -80,6 +84,12 @@ Typed Python protocols and simulator adapters should preserve likely hardware bo
 Do not add a parallel `pip`, Poetry, Pipenv, or Conda workflow without a demonstrated requirement.
 
 `Justfile` recipes should be thin aliases around canonical `uv` and repository commands. Dependency management, environment resolution, and application logic do not belong in the `Justfile`.
+
+The base install is the simulator-neutral runtime and CLI stack. Heavy
+capabilities are explicit extras: `sim` for the legacy Genesis backend,
+`render` for OpenUSD, `pymeshlab`, `rtree`, and the Blender worker's
+OpenImageIO, and `ml` for torch and huggingface-hub. CI installs only the
+extras a tier imports; a base `uv sync --locked` fetches none of them.
 
 The locked development group includes the Lightning SDK for the optional
 [Lightning Studio development runner](../development/lightning-studio.md).
@@ -164,7 +174,7 @@ Once the corresponding tools are configured, the standard local and CI commands 
 uv sync --locked
 uv run ruff format --check .
 uv run ruff check .
-uv run pytest
+uv run --locked --extra render pytest tests/general
 ```
 
 The Genesis recipes below are legacy. `MJ-4` replaces them with MuJoCo-tier

@@ -3,15 +3,17 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
 import structlog
-from genesis.vis.keybindings import Key, KeyAction, Keybind
 
 from robot_cleaner.contracts.control.manual import ManualInputEvent
 from robot_cleaner.simulation.genesis.runtime.viewer_schedule import (
     MANUAL_VIEWER_REFRESH_RATE_HZ,
 )
+
+if TYPE_CHECKING:
+    from genesis.vis.keybindings import Keybind
 
 logger = structlog.get_logger(__name__)
 
@@ -30,25 +32,27 @@ class _ViewerWindow(Protocol):
     def set_visible(self, visible: bool) -> None: ...
 
 
-MANUAL_VIEWER_CONTROLS: tuple[tuple[Key, str, str], ...] = (
-    (Key.W, "w", "robot_throttle_forward"),
-    (Key.S, "s", "robot_throttle_reverse"),
-    (Key.A, "a", "robot_steer_left"),
-    (Key.D, "d", "robot_steer_right"),
-    (Key.C, "c", "robot_straighten"),
-    (Key.M, "m", "robot_enter_mast_mode"),
-    (Key.LEFT, "j", "robot_mast_yaw_left"),
-    (Key.RIGHT, "l", "robot_mast_yaw_right"),
-    (Key.UP, "i", "robot_mast_raise"),
-    (Key.DOWN, "k", "robot_mast_lower"),
-    (Key.PAGEUP, "u", "robot_mast_extend"),
-    (Key.PAGEDOWN, "o", "robot_mast_retract"),
-    (Key._0, "0", "robot_mast_operating_home"),
-    (Key.V, "v", "robot_park_mast"),
-    (Key.SPACE, " ", "robot_stop_or_hold"),
-    (Key.X, "x", "robot_stop_or_hold_alternate"),
-    (Key.Q, "q", "robot_stop_and_quit"),
-    (Key.ESCAPE, "\x1b", "robot_stop_and_quit_escape"),
+# Key member names stay as strings so this module imports without the ``sim``
+# extra. The Genesis key enum is resolved inside registration instead.
+MANUAL_VIEWER_CONTROLS: tuple[tuple[str, str, str], ...] = (
+    ("W", "w", "robot_throttle_forward"),
+    ("S", "s", "robot_throttle_reverse"),
+    ("A", "a", "robot_steer_left"),
+    ("D", "d", "robot_steer_right"),
+    ("C", "c", "robot_straighten"),
+    ("M", "m", "robot_enter_mast_mode"),
+    ("LEFT", "j", "robot_mast_yaw_left"),
+    ("RIGHT", "l", "robot_mast_yaw_right"),
+    ("UP", "i", "robot_mast_raise"),
+    ("DOWN", "k", "robot_mast_lower"),
+    ("PAGEUP", "u", "robot_mast_extend"),
+    ("PAGEDOWN", "o", "robot_mast_retract"),
+    ("_0", "0", "robot_mast_operating_home"),
+    ("V", "v", "robot_park_mast"),
+    ("SPACE", " ", "robot_stop_or_hold"),
+    ("X", "x", "robot_stop_or_hold_alternate"),
+    ("Q", "q", "robot_stop_and_quit"),
+    ("ESCAPE", "\x1b", "robot_stop_and_quit_escape"),
 )
 
 
@@ -117,16 +121,18 @@ def register_manual_viewer_controls(
     The viewer is created without Genesis's default keybind plugin, while
     ``overwrite=True`` protects this boundary if another binding is present.
     """
+    from genesis.vis.keybindings import Key, KeyAction, Keybind
+
     keybinds = tuple(
         Keybind(
             f"{name}_{action}",
-            key,
+            getattr(Key, key_name),
             key_action=action,
             callback=on_event,
             args=(ManualInputEvent(value, pressed),),
             allow_overload=True,
         )
-        for key, value, name in MANUAL_VIEWER_CONTROLS
+        for key_name, value, name in MANUAL_VIEWER_CONTROLS
         for action, pressed in (
             (KeyAction.PRESS, True),
             (KeyAction.RELEASE, False),

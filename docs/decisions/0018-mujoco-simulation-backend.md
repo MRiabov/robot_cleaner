@@ -260,6 +260,8 @@ Open choices to settle before the steps that need them:
   per-frame time and side-by-side image review of the configurable backends.
 - Tuft array or flex brush (MJ-2): settled by R4 evidence.
 - Whether torch remains a core dependency once Genesis no longer pulls it in.
+  Settled by the dependency split: torch and huggingface-hub are in the `ml`
+  extra and are not base dependencies.
 
 ## Validation And Revisit Trigger
 

@@ -52,7 +52,7 @@ See the [implementation plan](./docs/software/implementation-plan.md#5-delivery-
 Run the first runtime demonstration after setup:
 
 ```bash
-uv run --locked robot-cleaner demo --seed 0
+uv run --locked --extra render robot-cleaner demo --seed 0
 ```
 
 The command records its fixed seed, boots, enables manual mobility, executes a bounded drive command, and explicitly stops it. It appends native `structlog` application records to `logs/application.jsonl` and deterministic replay events to `logs/runtime-events.jsonl`; routine logs are not written to the terminal. Use `--logs-dir <path>` to select another local log directory or `--events-path <path>` to override the event-artifact destination.
@@ -60,7 +60,7 @@ The command records its fixed seed, boots, enables manual mobility, executes a b
 Evaluate a deterministic stability feasibility snapshot from the checked-in parameter revision:
 
 ```bash
-uv run --locked robot-cleaner stability-demo --mast-case mast_5kg --wind-force-n 20
+uv run --locked --extra render robot-cleaner stability-demo --mast-case mast_5kg --wind-force-n 20
 ```
 
 The JSON result includes its parameter revision, signed support-edge margin, bounded operating limits, and fail-closed reasons. It is a P0 scenario-feasibility model, not physical stability validation.
@@ -68,7 +68,7 @@ The JSON result includes its parameter revision, signed support-edge margin, bou
 Run the initial deterministic single-pane cleaning workflow:
 
 ```bash
-uv run --locked robot-cleaner single-pane-demo --seed 17
+uv run --locked --extra render robot-cleaner single-pane-demo --seed 17
 ```
 
 This M5 implementation uses exact fixed scenario geometry, a deterministic
@@ -80,7 +80,7 @@ Run a deterministic multi-window job workflow and write its replayable event str
 and machine-readable summary:
 
 ```bash
-uv run --locked robot-cleaner job-demo
+uv run --locked --extra render robot-cleaner job-demo
 ```
 
 The M6 demonstration completes reachable panes in a deterministic priority and
@@ -90,7 +90,7 @@ writes `logs/job-events.jsonl` with `logs/job-summary.json` by default.
 Run M7's fixed-seed, site-bounded two-window navigation evidence scenario:
 
 ```bash
-uv run --locked robot-cleaner site-navigation-demo --seed 23
+uv run --locked --extra render robot-cleaner site-navigation-demo --seed 23
 ```
 
 It validates each autonomous trajectory against current oracle site geometry,
@@ -102,7 +102,7 @@ Generate the current seeded M8 prototype manifest, validation report, coverage
 matrix, and overview image:
 
 ```bash
-uv run --locked robot-cleaner residential-environment-demo --seed 202 \
+uv run --locked --extra sim --extra render robot-cleaner residential-environment-demo --seed 202 \
   --profile rear-family-clutter --output-dir /tmp/p0-residential-scene
 ```
 
@@ -117,7 +117,7 @@ Run the M8 qualification runner to write its deterministic artifact index and
 explicit completion result:
 
 ```bash
-uv run --locked robot-cleaner evaluate-procedural-environments \
+uv run --locked --extra render robot-cleaner evaluate-procedural-environments \
   --output-dir /tmp/m8-evaluation
 ```
 
@@ -138,6 +138,11 @@ Synchronize the locked development environment:
 ```bash
 just setup
 ```
+
+`just setup` installs the `sim` and `render` extras. A base-only install
+(`uv sync --locked`) omits the legacy Genesis backend, OpenUSD, the Blender
+worker, and the `ml` stack; add `--extra sim`, `--extra render`, or
+`--extra ml` when a command needs one of them.
 
 Run the fast local formatting, lint, and file-size check:
 

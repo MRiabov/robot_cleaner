@@ -19,6 +19,34 @@ def test_third_party_genesis_api_exists_only_inside_genesis_boundary() -> None:
     assert violations == []
 
 
+def test_third_party_genesis_imports_are_lazy() -> None:
+    """A base install without the ``sim`` extra still imports every module."""
+    violations = [
+        str(path.relative_to(SOURCE_ROOT))
+        for path in SOURCE_ROOT.rglob("*.py")
+        if _imports_third_party_genesis_at_module_scope(
+            ast.parse(path.read_text(encoding="utf-8"))
+        )
+    ]
+
+    assert violations == [], (
+        "module-scope Genesis imports require the sim extra:\n" + "\n".join(violations)
+    )
+
+
+def _imports_third_party_genesis_at_module_scope(tree: ast.Module) -> bool:
+    for node in tree.body:
+        if isinstance(node, ast.Import) and any(
+            alias.name == "genesis" or alias.name.startswith("genesis.")
+            for alias in node.names
+        ):
+            return True
+        if isinstance(node, ast.ImportFrom) and node.module is not None:
+            if node.module == "genesis" or node.module.startswith("genesis."):
+                return True
+    return False
+
+
 def _imports_third_party_genesis(tree: ast.AST) -> bool:
     for node in ast.walk(tree):
         if isinstance(node, ast.Import) and any(
