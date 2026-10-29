@@ -30,13 +30,18 @@ Two consequences shape everything below:
   [Dublin and Tralee typology research](reference/README.md); the cleaning and
   machine vocabulary is anchored to how window cleaners and mechanics speak.
   What we invented to describe our own machinery is an Internal term, and saying
-  so is not a demotion: it is what stops the customer's language and our
+  so is not a demotion: it is what stops the cleaner's language and our
   language from wearing each other's clothes.
 
 ## The rule
 
-**Domain** terms are the customer's words. Use them in product documents, on
-screen, in user stories, and in code where the code names that concept.
+**Domain** terms are the words the work is done and sold in. Use them in product
+documents, on screen, in user stories, and in code where the code names that
+concept.
+
+**The parties have names.** A cleaning company buys and operates the robots; a
+field technician operates one on site; an end customer owns or occupies the
+property being cleaned. A sentence says which party it is about.
 
 **Enums** are the closed value sets. They live together under Enums, each with
 the module that owns it. A value is never a term of its own.
@@ -49,8 +54,8 @@ technical documents and code, and never on screen or in the product story.
 their own work and mean the same thing? *Pane*, *sash*, *reveal*, *frontage*,
 *job*, *skip* — yes. *Skid-steer*, *compliance*, *tuft*, *contact state*,
 *denominator* — no. The second list is not less important; it is simply ours.
-When a word passes as a customer word but the design means something narrower by
-it, the customer word stays Domain and the narrow concept gets a second, qualified
+When a word passes as a trade word but the design means something narrower by
+it, the trade word stays Domain and the narrow concept gets a second, qualified
 name (see below).
 
 **One concept, one word.** A term names one thing; a thing has one term. A word
@@ -128,12 +133,22 @@ Distinct from: [scene](#scene) (the generated and simulated object, Internal).
 
 #### Frontage
 
-The street-facing boundary of a property and the elevation that faces it: the
-road datum, the house-pad datum, and the grade between them. Frontage grade is
-what decides approach, access, and stability.
+The property boundary along the street, and the width of it; by extension, the
+side of the property that faces the street.
 
 Distinct from: facade (the house wall itself), setback (how far the facade sits
-back from the boundary).
+back from the boundary), frontage grade (the height difference along it).
+
+---
+
+#### Frontage grade
+
+The height difference between the road datum and the house pad across the
+frontage. Positive grade means the house sits above the road. It decides
+approach, access, and stability, and it is the site relationship Irish houses
+vary most.
+
+In code: `frontage_grade_deg`.
 
 ---
 
@@ -141,7 +156,7 @@ back from the boundary).
 
 The horizontal distance from the property boundary to the house facade. Zero and
 shallow setbacks produce the terraced street; deep setbacks produce the detached
-house with a front garden.
+house with a front garden. Plain words: how far back the house sits.
 
 ---
 
@@ -163,7 +178,7 @@ boundary by definition.
 
 ### House
 
-The building on the job site, as the customer describes it: its faces, its
+The building on the job site, as a cleaner or a surveyor describes it: its faces, its
 openings, and the parts a cleaner has to work around or reach over.
 
 ---
@@ -213,7 +228,7 @@ It is what a wall's height is measured to, and what a brush must clear.
 ### Window
 
 One opening in a house with its frame, glass, and operating parts. A window is
-what a customer books; the [pane](#pane) is what the robot cleans. The terms
+what a job counts; the [pane](#pane) is what the robot cleans. The terms
 below name its parts and the ways it is built.
 
 Distinct from: [pane](#pane) (one sheet of glass), [opening](#opening) (the hole
@@ -374,7 +389,7 @@ ordered and finished.
 
 One cleaning assignment for one job site: the windows in scope, the order they are
 cleaned in, and what counts as done. A job is what an attempt is counted against,
-and it is the word a customer uses for one visit.
+and it is the word a cleaning company uses for one visit.
 
 Distinct from: route (the day's sequence of jobs).
 
@@ -518,6 +533,15 @@ system, usually the primary source).
 
 ### People
 
+The parties the product names.
+
+#### Cleaning company
+
+The business that buys the robots and sells the cleaning: the buyer, the employer
+of the field technician, and the owner of the fleet. It is not the end customer.
+
+---
+
 #### Field technician
 
 The person who brings the robot to the job site, unloads it, connects water,
@@ -536,7 +560,7 @@ site.
 
 #### End customer
 
-The person who owns or occupies the job site being cleaned. They are not the
+The person or business that owns or occupies the job site being cleaned. Not the
 buyer: the buyer is the cleaning company.
 
 ## Enums
@@ -711,7 +735,7 @@ One generated and simulated residential environment: one job site plus the
 surroundings a camera or a route can see, with its content, task truth, and
 semantic identifiers.
 
-Distinct from: [job site](#job-site) (the property as the customer knows it).
+Distinct from: [job site](#job-site) (the property as the end customer knows it).
 
 `In code:` `ResidentialSceneSpec`.
 
@@ -1304,7 +1328,9 @@ recorded decision, not an edit. See
 | provider | name the service, or the model provider |
 | knob / knobs | option, or the field or variable that holds it |
 | kind | name the kind of what |
-| user / operator | name the role: field technician, remote supervisor, end customer |
+| user / operator | name the role: cleaning company, field technician, remote supervisor, end customer |
+| customer | end customer, or the cleaning company — say which |
+| homeowner | end customer, who owns or occupies the job site |
 | blueprint / skeleton | the actual thing |
 | overlay | name the source |
 | what-if, in dev, live preview | the named result or status |
