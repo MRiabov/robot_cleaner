@@ -204,7 +204,7 @@ In scope:
 
   | Current | Lines | Becomes |
   | --- | --- | --- |
-  | `implementation-plan.md` | 1,914 | **mostly dies.** Delivery order becomes `plans/`; milestone acceptance criteria become each stage's `testing/` mirror; the cross-cutting definition of done becomes `development-principles.md`. Keep nothing that is a status board. |
+  | `implementation-plan.md` | 1,914 | **survives at roughly a seventh of its length**, as two documents - see below. |
   | `simulation/architecture.md` | 1,534 | the simulation area: `architecture.md`, `io-contracts.md`, `backend-mujoco.md`, `timing.md`. Split by subject, not by section number. |
   | `robot-policy/architecture.md` | 1,089 | the policy area: `architecture.md`, `jobs.md`, `cleaning.md`, `navigation.md` |
   | `ai-ml/architecture.md` | 846 | the ML area: `architecture.md`, `data.md`, `perception.md`; its measurements go to `ml/experiments/` |
@@ -214,6 +214,29 @@ In scope:
   | `developer-compute.md` | 106 | `infrastructure/compute.md`, rewritten to describe what the developer-loop plan actually built |
   | `platform/architecture.md` | 11 | fold into `infrastructure/` or delete |
 
+- Split `implementation-plan.md` deliberately, because it is not a status
+  board and the milestone dependency order is the most valuable content in
+  `docs/`:
+  - **`development-plan.md`** (~200 lines, modelled on the reference's 116-line
+    plan): the goal, how work proceeds, and the 22 milestones as a dependency
+    route with each gate named and labelled P0/P1/P2. Then, and only then,
+    cross-cutting rules, open questions, resolved questions. The order survives;
+    the per-milestone narrative does not.
+  - **`development-context.md`** (~150 lines): what is actually true now -
+    proven, assumed or unverified, and gaps/risks - which today lives in
+    `AGENTS.md` under "Current Delivery Position" and in 49 task trackers. This
+    is the document that is rewritten every batch, and the only one allowed to
+    go stale.
+  - Milestone **acceptance criteria** move to each stage's `testing/` mirror,
+    because that is where they are executed. `development-plan.md` names the
+    gate and links to it; it never restates it.
+  - `6. Feature Tactics` (10 subsections) distributes to the owning areas;
+    `7. Cross-Cutting Definition Of Done` goes to `development-principles.md`;
+    `8`-`10` fold into the plan and `todo/`.
+  - The milestone-to-stage mapping is stated explicitly in
+    `development-plan.md`: milestones are delivery order, stages are system
+    structure, and both are needed. A milestone that completes no stage is a
+    milestone to delete.
 - Delete `docs/software/`, `docs/product/`, `docs/hardware/`,
   `docs/evaluation/`, `docs/research/` once their content is re-homed, on the
   same rule as above: enumerate the files, map each to one destination, then
@@ -251,8 +274,10 @@ In scope:
   partial `MILESTONE_NAME` rule already in `test_package_layout.py`.
 - Markdown lint and format, with `plans/` excluded.
 - `AGENTS.md` cut to under 100 lines: entry rules, the doc router, the
-  verification command, the worktree rule. Everything else moves into the
-  document that owns it.
+  verification command, the worktree rule. "Current Delivery Position" moves to
+  `development-context.md`; the canonical-document list becomes the doc router,
+  not a second copy of it; the CI and Genesis performance rules move to the
+  document that owns them or die with the backend.
 - Wire `docs-check` into `robot-cleaner check`.
 
 Acceptance:
