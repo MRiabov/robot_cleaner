@@ -666,6 +666,123 @@ Acceptance:
   that is not in `## Domain` each fail `robot-cleaner check`.
 - `AGENTS.md` is under 100 lines.
 
+## PR 6 - The move map
+
+Goal: every module has exactly one destination, decided before anything moves.
+
+Moving 266 files by hand, deciding destinations as you go, is how a restructure
+turns into a rewrite. This PR produces the table and nothing else.
+
+In scope:
+- A table of every module under `src/robot_cleaner/` to its destination in the
+  new tree, and its test and document paths.
+- Every model that crosses a feature or part boundary, with its producer and its
+  consumers - the input to each part's `data-models.md`.
+- A checker asserting the map is total and injective: every module appears
+  exactly once, no two modules map to one destination, and no destination is
+  outside a part.
+- Supersede `python-package-hierarchy-refactor.md`. Its inventory is useful; its
+  target hierarchy is not, because it predates parts, features, and
+  infrastructure-per-part.
+
+Out of scope:
+- Moving any code.
+
+Acceptance:
+- The checker passes and its total equals `find src/robot_cleaner -name '*.py' |
+  wc -l`.
+- Every destination names a part and, where applicable, a feature.
+
+## PR 7 - Extract `kernel/` and the scene part
+
+Goal: the shared primitives are separated, and the largest single source of
+model leakage stops leaking.
+
+In scope:
+- `Vec3`, `Bounds3D`, `Transform3D`, `OrientedBox`, `Point2D`, `Polygon2D` and the
+  unit conventions into `kernel/`.
+- The geometry kernel, assembly, queries, validation, and anchors into
+  `scene/infrastructure/`.
+- Each content family into `scene/features/<feature>/`, with its own models.
+- Every import rewritten mechanically; `git mv` throughout so history follows.
+
+Out of scope:
+- Any behaviour change, any redesign of the anchor/frame model, and any deletion
+  of the new structure's temporary re-export shims if they are needed to keep the
+  tree green within one PR.
+
+Acceptance:
+- No module outside `scene/features/` imports a scene feature's internals.
+- The full test suite passes with no test edits beyond import paths.
+- `docs/scene/**` and `src/robot_cleaner/scene/**` have the same path suffixes.
+
+## PR 8 - Split `runtime/` and `policy/`
+
+Goal: the authority boundary is visible in the directory tree, and policy stops
+living in orchestration.
+
+In scope:
+- `runtime/features/{control-loop,authority,stability}/` and
+  `runtime/infrastructure/`.
+- `policy/features/{job-sequencing,cleaning,navigation}/`, absorbing
+  `orchestration/jobs/` and the policy parts of `evaluation/`.
+- `CommandResult`, `ActuatorCommandResult`, the stability models, and the reason
+  codes published from `runtime/`; the job and target models from `policy/`.
+- `runtime/ports/environment.py` becomes runtime's published requirement on the
+  backend, moved to its public surface.
+
+Out of scope:
+- Behaviour change. The sequencing move is a file move plus import rewrites.
+
+Acceptance:
+- `policy` imports nothing from `runtime/infrastructure/`.
+- No feature in either part imports another feature's non-public modules.
+- Test suite green with import-path edits only.
+
+## PR 9 - Split `simulation/`
+
+Goal: the backend machinery and the simulation's scene sub-part stop sharing one
+name.
+
+In scope:
+- `simulation/infrastructure/` takes the backend adapter, bindings, assets,
+  rendering, and OpenUSD export.
+- `simulation/hardware-definition/` takes `p0_robot.urdf` out of
+  `simulation/genesis/assets/`, plus the mechanism models and gates.
+- Whatever remains of `scene/` after PR 7 is wired to the new location.
+
+Out of scope:
+- MuJoCo work. This PR moves Genesis where it is, then the MuJoCo plan replaces
+  it in place.
+
+Acceptance:
+- The canonical URDF is outside any backend package.
+- Test suite green with import-path edits only.
+
+## PR 10 - `evaluation/`, and dissolve the leftovers
+
+Goal: `contracts/` and `orchestration/` no longer exist, and every model has a
+producer.
+
+In scope:
+- `evaluation/features/{qualification,evidence}/` with the denominator living
+  once, in qualification.
+- `orchestration/` reduced to `cli/` and `scenarios/`, with every decision moved
+  out; anything else that cannot be placed is deleted rather than parked.
+- `contracts/` emptied and removed, its models distributed to their producers.
+- The dependency test rewritten: it stops enforcing a layer ladder and starts
+  enforcing that a feature imports only `kernel/`, its own part's
+  `infrastructure/`, and the features its `README.md` declares.
+
+Out of scope:
+- Deleting Genesis, which is the MuJoCo plan's final step.
+
+Acceptance:
+- `rg 'robot_cleaner.contracts' src tests` returns nothing.
+- The new dependency test fails when a feature imports another part's
+  `infrastructure/`, and when it imports an undeclared feature.
+- Test suite green.
+
 ## Order and handoff
 
 PR 1 → PR 2 → PR 3 → PR 4 → PR 5. PR 1 blocks everything: moving files under
