@@ -66,13 +66,43 @@ verified until this lands.
 **Outcome:** `docs/` is the specification; an agent can find the owning document
 for any change in two hops.
 
-**Work:** replace the tree with the layout below. Collapse the 20
-`docs/decisions/NNNN-*.md` files into one numbered `ADR.md` per area, keeping
-only decision text — context, the decision, and consequences in a paragraph
-each. Every implementation playbook, benchmark table, open-choices list, and
-milestone diary currently inside an ADR moves to a slice or to the owning
-`docs/<area>` file. Delete `docs/development/tasks/` entirely; git keeps it.
-Cut `AGENTS.md` to under 100 lines of entry rules.
+**Work:** replace the tree with the layout below. Delete the top-level
+`docs/decisions/` pile: each of its 20 `NNNN-*.md` files becomes a numbered
+entry in the `ADR.md` of the area that owns it. Every implementation playbook,
+benchmark table, open-choices list, and milestone diary currently inside an ADR
+moves to a slice in this file or to the owning `docs/<area>` document. Delete
+`docs/development/tasks/` entirely; git keeps it. Cut `AGENTS.md` to under 100
+lines of entry rules.
+
+**ADR convention.** Every area directory carries its own `ADR.md`; a decision
+is written in the narrowest directory that owns it, and `general-architecture/`
+holds only decisions that genuinely cross areas. Each file is a flat numbered
+list, append-only, never renumbered. One entry looks like this:
+
+```markdown
+03. **`readiness` names three unrelated concepts; disambiguate it** - Keep
+    **evidence readiness** as the document state. Rename the source enum to
+    **`Audit type`** and drop `readiness assessment` (decision 2). (2026-09-17)
+
+    Why: one overloaded word meant a document state, a deleted audit type, and a
+    service health check.
+
+    Rejected: recording the map and deferring the code rename.
+```
+
+That is five to fifteen lines. No context section, no considered-options
+section, no follow-up plan, no companion file. If an entry needs more than that,
+it is not one decision - split it, or the overflow belongs in the area document.
+
+`design-decision-record.md` is the sibling file for decisions about how
+something behaves or looks rather than how it is built. This repository has no
+UI, so the analyst here is operator- and motion-facing: what the operator sees,
+how the robot moves, what a camera produces. Areas with no such surface omit the
+file. Areas that have one use it instead of stuffing behaviour into `ADR.md`.
+
+**Migration rule:** a decision that has been superseded is not deleted. Its
+entry keeps the old decision and gains the date of the supersession, so the
+reasoning survives the change.
 
 **Do not:** translate the journals. A task doc that matters is expressed as a
 slice in this file or a claim in `docs/`. Everything else is deleted.
@@ -195,7 +225,7 @@ docs/
   development-principles.md    what a reviewed task is
   glossary.md                  the only place names are coined
   product-prd.md               the job, the gate, in/out of scope
-  general-architecture/
+  general-architecture/        decisions that cross every area
     README.md
     ADR.md                     numbered entries, append-only
     module-layout.md
@@ -205,12 +235,14 @@ docs/
     verification.md            predicates > pictures
   infrastructure/
     README.md
+    ADR.md
     compute.md                 runners, dispatch, artifacts
     assets.md                  R2 store, provenance, licensing
     rendering.md               Blender offline, camera backends
   simulation/
     README.md
     ADR.md
+    design-decision-record.md  motion and camera behaviour
     backend-mujoco.md
     scene-model.md
     scene-generation.md
@@ -228,6 +260,13 @@ docs/
   todo/                        ephemeral action points, deleted when done
 plans/                         this folder, ephemeral
 ```
+
+Every area directory carries its own `ADR.md`, and its own
+`design-decision-record.md` only where it has a behaviour or appearance surface
+to decide about. A nested area (for example `simulation/scene/`) gets its own
+pair for the same reason and only when it has decisions of its own. This is the
+RunAudit rule: one decision, one owning directory, never a central decisions
+pile.
 
 `features/` is deliberately absent: there is one product and no feature
 inventory yet. `simulation/` and `ml/` are vertical by capability, not by
