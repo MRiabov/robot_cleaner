@@ -186,6 +186,63 @@ frame.
 No body escapes, tunnels, or diverges. The videos are local artifacts and are
 not committed.
 
+### Camera rendering
+
+All runs below are on the same laptop and render the seed-801 scene at 640×480
+through the laptop's integrated Intel UHD graphics (Mesa). There is no discrete
+GPU.
+
+- **Materials:** scene objects get CC0 Poly Haven PBR materials (colour, normal,
+  and occlusion/roughness/metalness maps) by object kind, using the same texture
+  families as the M8 texture lock.
+- **Sky and sun:** a gradient sky and one shadow-casting sun light are added.
+- **Detail meshes:** the "detail" variant adds 31 visual-only vegetation meshes
+  (158,720 triangles) over the vegetation collision boxes.
+
+The renderers are MuJoCo's basic OpenGL renderer and MuJoCo 3.17's bundled
+Filament physically based renderer, with shadows, reflections, and
+post-processing on.
+
+| Static façade view, 30 frames | Basic, median frame | Filament, median frame | Peak RSS |
+| --- | ---: | ---: | ---: |
+| Flat colours | 6.8 ms | 11.5 ms | 0.23-0.28 GB |
+| 1K textures | 8.6 ms | 14.4 ms | 0.48-0.51 GB |
+| 1K textures + detail meshes | 9.8 ms | 15.5 ms | 0.56-0.62 GB |
+| 2K textures + detail meshes | 11.6 ms | 14.6 ms | 1.24-1.28 GB |
+
+Sustained run: Filament with textures and detail meshes renders a 5 s simulated
+drive (robot reversing 1.34 m) with a chase camera at 25 fps. That is 125
+frames at 640×480, with physics at 2 ms.
+
+| Textures | Physics | Rendering | Loop (physics + render) | Encode MP4 | Total incl. build | Median frame | Peak RSS |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1K | 1.26 s | 2.94 s | 4.2 s | 1.4 s | 6.3 s | 22.2 ms | 945 MB |
+| 256 px | about 1.3 s | about 2.5 s | 3.5 s | about 1.4 s | 5.7 s | 19.5-20.3 ms | 719 MB |
+
+Findings:
+
+- **Rendering every frame keeps pace with real time.** Simulation plus a 25 fps
+  camera ran at about 1.2-1.4x real time. Frame time did not drift over the
+  run: the first-quarter median was 21.5 ms and the last-quarter median
+  23.2 ms. A 5 s run does not show thermal throttling.
+- **Texture resolution barely changes frame time.** At 640×480 the GPU samples
+  low mip levels. Larger textures cost load time and memory only: 2K used
+  about 2.5x the memory of 1K for no visible gain. The 128 px development
+  texture lock is adequate for in-loop cameras.
+- **View content drives cost, not textures.** A wide garden view with shadows
+  (about 20 ms) costs more than a close façade view (about 13 ms).
+- **Gotchas:**
+  - Filament needs `GRAPHICS_API_DEFAULT`. With `GRAPHICS_API_OPENGL`, as used
+    in MuJoCo's samples, it silently produced all-black frames on this laptop.
+  - With no window, Filament resolves to Vulkan and needs no display. It still
+    needs `import mujoco.experimental.studio.window` to register its material
+    shaders; without it, rendering fails with a missing `pbr.filamat` error.
+  - Both MuJoCo's basic renderer (GLFW) and Filament's window mode open a real
+    on-screen window, so use windowless Filament for batch work.
+  - MuJoCo loads PNG textures only.
+  - The robot loader's `discardvisual` option also discards materials and
+    textures, so turn it off for rendered builds.
+
 ## Interpretation
 
 Scene build cost falls by about four orders of magnitude. Stepping goes from
@@ -211,8 +268,9 @@ The Genesis features this repository had to engineer around stop mattering:
   elastic mast absorbs the rest. The 26-segment beam produced 6.4 mm.
 - Under brush load, the base slid 25-50 mm in 20 s. Only the wheel velocity
   servo held it, and no static-friction or brake model was present.
-- The benchmark includes no in-loop cameras or rendering, no wind, and no robot
-  self-collision.
+- Camera rendering was measured separately from the contact runs. The scene's
+  real M8 asset meshes were not mapped (only stand-in canopy meshes), and the
+  physics runs include no wind and no robot self-collision.
 - The Genesis figures are recorded runs of the full runtime, not a re-run of an
   identical harness. The MuJoCo loop is the benchmark's minimal control loop,
   not the repository runtime.
@@ -231,6 +289,9 @@ cd scripts/benchmarks/mujoco
 /tmp/mjbench/.venv/bin/python -I residential_scene.py --json          # seed 801 brush contact
 /tmp/mjbench/.venv/bin/python -I residential_scene.py --profile dublin-street-close --seed 811 --pane auto --json
 MUJOCO_GL=glfw /tmp/mjbench/.venv/bin/python -I residential_scene.py --video ~/Videos/mjbench
+# Camera rendering: Poly Haven <id>_{diff,nor_gl,arm}_<res>.png files in $MJBENCH_TEXTURES
+MJBENCH_TEXTURES=/tmp/mjbench/ph /tmp/mjbench/.venv/bin/python -I textured_scene.py filament 1k 4
+env -u DISPLAY MJBENCH_TEXTURES=/tmp/mjbench/ph /tmp/mjbench/.venv/bin/python -I filament_video.py 1k 4 640 480 5
 ```
 
 Seeds: synthetic `7`; residential `801` (`dublin-operable-windows`), `811`

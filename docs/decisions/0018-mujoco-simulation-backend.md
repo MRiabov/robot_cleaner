@@ -156,6 +156,11 @@ selected per run in configuration and never inferred from the environment:
 - MuJoCo Filament;
 - Blender (Eevee) on a remote GPU worker.
 
+The benchmark measured windowless Filament with PBR textures at about 20 ms
+per 640×480 frame on the laptop's integrated GPU. A 25 fps camera kept the
+simulation faster than real time, so a realistic in-loop camera does not need a
+remote GPU.
+
 Every backend renders the same MuJoCo state at the same simulation time, and
 the simulation waits for frames, so the backend changes wall time and image
 realism but never simulated behaviour. Each run records the backend and its
