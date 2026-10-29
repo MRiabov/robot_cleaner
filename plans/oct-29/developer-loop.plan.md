@@ -53,36 +53,35 @@ Acceptance:
 - The general and environment-generation tiers pass unchanged.
 - `rg -i genesis tests .github Justfile` returns nothing.
 
-## PR 2 - One command surface, layered dependencies
+## PR 2 - Scripts instead of a task runner, and layered dependencies
 
-Goal: `robot-cleaner` is the only entry point, and a base install is small.
+Goal: a base install is small, and every action is a script you run directly.
 
 In scope:
-- Consolidate the three command surfaces onto the one that already exists:
-  `robot-cleaner` (Typer, 34 commands, already a console script). Add the dev
-  verbs `check` (format + lint + file size), `test` (the simulator-neutral
-  tier), `test-env` (environment generation), and `docs`.
-- Delete the `Justfile`, or reduce it to a five-line shim that delegates to
-  `robot-cleaner` for one release.
-- Fold the standalone `scripts/*.py` entry points that a recipe calls directly
-  into `robot-cleaner` commands, so they are importable and testable instead of
-  invoked as programs.
+- Delete the `Justfile`. No task runner, no dispatcher, no wrapper CLI for dev
+  or CI verbs.
+- Every operation a developer or CI needs is a file under `scripts/`, invoked as
+  `uv run python scripts/<area>/<name>.py`. Add whatever is missing there - a
+  format/lint/file-size check and the two test invocations - rather than
+  inventing a tool.
+- Shared logic lives in `src/` and is imported by the script. A script is an
+  entry point, not a place to put behaviour.
 - Split `[project.dependencies]` into a base set plus `sim` and `ml` extras.
   `torch` is imported by zero `src/` files and one test; it is transitive from
   `genesis-world` and leaves the base set now.
 
 Out of scope:
 - Removing `genesis-world` from the lock; that happens in the MuJoCo migration.
-- Deleting the milestone-named commands (`genesis-demo`, `render-m8-*`). They go
-  with the Genesis deletion and the docs cutover, not here.
+- The `robot-cleaner` Typer app. Its milestone-named commands leave with Genesis
+  and the docs cutover; nothing in this PR adds a command to it.
 
 Acceptance:
-- `robot-cleaner --help` lists every command a developer or CI needs; there is
-  no fourth entry point and no `run` script.
-- CI invokes `robot-cleaner` and nothing else.
+- `Justfile` does not exist, and `rg -n 'just ' .github scripts docs` returns
+  nothing.
+- Every command CI runs is `uv run python scripts/...`.
+- Running any action needs no tool beyond `uv run`.
 - A cold base install is under a minute and does not fetch `torch`,
   `usd-core`, `openimageio`, or `genesis-world`.
-- The `just ci*` and `salad-ci-*` recipe families no longer exist.
 
 ## PR 3 - Delete the CI apparatus
 
@@ -96,7 +95,7 @@ In scope:
 - Delete the empty sharded-test machinery: `ci_shard.py`, `test_planner.py`,
   and `config/developer-compute/test-durations-v1.json`, whose
   `durations_seconds` is `{}`.
-- Rewrite `AGENTS.md` pre-commit instructions to point at `robot-cleaner`.
+- Rewrite `AGENTS.md` pre-commit instructions to point at the scripts.
 
 Out of scope:
 - The R2 asset store, which serves a real purpose and is not part of the pool.
@@ -105,7 +104,7 @@ Acceptance:
 - `rg -i 'salad|lightning' .github scripts deploy` returns nothing but
   historical ADR text.
 - `.github/workflows/` contains one file.
-- The repository still passes `robot-cleaner check` and `robot-cleaner test`.
+- `uv run python scripts/development/check.py` and the test script both pass.
 
 ## Order and handoff
 
