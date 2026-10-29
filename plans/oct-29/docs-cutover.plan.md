@@ -191,7 +191,7 @@ In scope:
   | --- | --- |
   | `Vec3`, `Bounds3D`, `Transform3D`, `OrientedBox`, `Point2D`, `Polygon2D` | `SceneObject`, `ResidentialSceneSpec` on the scene side |
   | `Metres`, `Seconds`, `Radians` and the unit conventions | `Command`, `Observation`, `CommandResult` from runtime and the backend |
-  | `Seed`, `StepIndex` | `PhysicalMode`, `WorkflowState`, `FaultCode`, `CommandRejectionReason` from runtime |
+  | `Seed`, `StepIndex` | `PhysicalMode`, `WorkflowState`, `CommandRejectionReason`, and the four fault sets (`RuntimeFaultCode`, `CleaningFaultCode`, `SimulationFaultCode`, `ElasticMastFaultCode`) from runtime |
   | dimensionless scalars: confidence, probability, budget | anything named after a pane, a frontage, or a plinth |
 
   A thing needed by three parts is not a reason to move it into `kernel/`; it is a
@@ -353,8 +353,8 @@ In scope:
   | endpoint | route |
   | slug | path label or prefix |
   | repo | repository |
-  | surface / surfaced / surfacing | show, or name it |
-  | state / state machine | the steps / where things stand |
+  | surface / surfaced / surfacing | show, or name which surface |
+  | state / state machine | workflow state, contact state, run state - say which |
   | artifact | the specific deliverable |
   | provenance | where it came from |
   | deterministic | name the guarantee |
@@ -363,7 +363,7 @@ In scope:
   | de-duplicated | duplicates removed |
   | immutable | kept / never overwritten |
   | gate | name the check |
-  | provider | name the service |
+  | provider | name the concrete source (Poly Haven, Cloudflare R2, MuJoCo) |
   | knob / knobs | option (product); field or variable (technical) |
   | kind | name the kind of what |
   | user / operator | name the role |
@@ -376,8 +376,6 @@ In scope:
 
   | Don't say (bare) | Say |
   | --- | --- |
-  | surface | pane surface, mounting surface, route - say which |
-  | state | workflow state, contact state, run state - say which |
   | model | data model, or model provider - the ambiguity that produced the `models/` naming collision |
   | pipeline | name the pipeline: scene assembly, qualification |
   | stage | the named stage |
@@ -575,6 +573,10 @@ In scope:
 - Fill `pipeline/`, `infrastructure/`, `general-architecture/`, and the parts
   from the existing `docs/software/`, `docs/hardware/`, `docs/product/`, and
   `docs/evaluation/` content, one fact one home, in glossary words.
+- Review three glossary calls before rewriting prose: `pole` -> `mast` (26 doc
+  uses; confirm the hardware team means one object), `site` kept as its own
+  meaning rather than folded into `scene`, and `POP-1`, which needs a Say that
+  does not use the banned `population` - use `preregistered sample set`.
 - Rewrite prose to the `## Don't say` table. PR 5 makes the table a gate over
   `docs/`, so `gate`, `artifact`, `provenance`, `deterministic`, `fail closed`
   and the bare terms in the seed table leave every surviving document. This is
