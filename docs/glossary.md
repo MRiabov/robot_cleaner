@@ -942,10 +942,11 @@ runtime knows about itself rather than what the policy knows about the world.
 
 #### Belief state
 
-The uncertain part of the [internal representation](#internal-representation): what the policy currently
-thinks is true about the world, where each field came from — measured, inferred, or
-proposed by a model provider — and how much to trust it. A conflict becomes an
-ambiguity or a refusal, never a last-writer-wins overwrite.
+The uncertain part of the [internal representation](#internal-representation):
+what the policy currently thinks is true about the world, where each field came
+from — measured, inferred, or proposed by a model provider — and how much to trust
+it. A conflict becomes an ambiguity or a refusal, never a last-writer-wins
+overwrite.
 
 ---
 
