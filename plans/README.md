@@ -29,6 +29,52 @@ Write the plan file when the initiative starts, not before. An initiative with
 no plan file has not started. Do not pre-write plans for work that will be
 re-planned anyway.
 
+## Open and unmapped
+
+Honest status as of 2026-10-29. Anything here is not decided, and should not be
+treated as settled by a later reader.
+
+### Decisions that are yours
+
+| Item | State | Why it is open |
+| --- | --- | --- |
+| R2 asset store | park or keep | private bucket with credentials; contributes nothing to the P0 gate either way |
+| ML area name | `ml/`, `ai-ml/`, or `policy/` | the repo uses all three today; the glossary (docs cutover PR 1) settles it |
+| Area taxonomy | does `simulation/` absorb `environment` and `robot`, or are they siblings? | determines every path below `docs/`; glossary blocks it |
+| Type checker | revisit Decision 0008 | it was removed deliberately; returning it is an ADR amendment, not a tool addition |
+| CircleCI | deferred | trigger: if 2,000 minutes/month or 2 vCPU binds |
+| Anchor-to-frame scene model | conditional | start only if the integrity gate reports a high violation rate |
+
+### Docs still unmapped
+
+The cutover rule is now "enumerate the files, map each, then delete". These have
+not been enumerated yet:
+
+| Directory | Lines | Files | Note |
+| --- | --- | --- | --- |
+| `docs/evaluation/` | - | - | **does not exist yet, and that is the gap** - see below |
+| `docs/decisions/` | 2,827 | 20 | destination rule decided (owning area `ADR.md`); the decision-to-area mapping table is not written |
+| `docs/research/` | 2,793 | 11 | goes to `reference/`, not enumerated |
+| `docs/hardware/` | 983 | 1 | **no hardware area exists in the taxonomy** - this is a real gap, not a filing question |
+| `docs/product/prd.md` | 897 | 1 | becomes `product-prd.md`; over the 800-line warning, needs splitting |
+| `docs/paper/` | 31 | 1 | unassigned |
+| `docs/evaluations/` | 36 | 3 | holds milestone review evidence that the `m8-*` deletions rely on |
+
+### Code with no document owner yet
+
+| Code | Lines | Note |
+| --- | --- | --- |
+| `evaluation/` | 5,657 | the qualification and evidence machinery - **this measures the 90% gate and has no area** |
+| `simulation/rendering/` | 643 | camera and renderer backends; `simulation/` or `infrastructure/`? |
+| `simulation/assets/` | 605 | held by the R2 decision |
+| `orchestration/jobs/` | 643 | job sequencing that the architecture says belongs to `policy/` |
+| `policy/` | 834 | `policy/jobs/__init__.py` is a 46-byte docstring |
+
+The `evaluation/` row is the serious one. The plan describes the engine and the
+content, and says nothing about the system that decides whether a run succeeded.
+The P0 gate is a measured 90%, so that system is not infrastructure: it is the
+instrument the whole milestone depends on.
+
 ## Plan format
 
 Copied from the working reference at `~/Work/job/RunAudit/runaudit/plans/`:
