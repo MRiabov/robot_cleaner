@@ -52,8 +52,8 @@ technical documents and code, and never on screen or in the product story.
 
 **The test for Domain is the pitch.** Would a window cleaner say this word about
 their own work and mean the same thing? *Pane*, *sash*, *reveal*, *frontage*,
-*job*, *skip* — yes. *Skid-steer*, *compliance*, *tuft*, *contact state*,
-*denominator* — no. The second list is not less important; it is simply ours.
+*job*, *skip* — yes. *Frontage*, *setback*, *mast*, *stabilizer*, *compliance*,
+*tuft*, *contact state*, *denominator* — no. The second list is not less important; it is simply ours.
 When a word passes as a trade word but the design means something narrower by
 it, the trade word stays Domain and the narrow concept gets a second, qualified
 name (see below).
@@ -125,7 +125,9 @@ a class name as much as it harms a sentence.
 
 ## Domain
 
-The words a window-cleaning company uses about the work and the property.
+The words a window-cleaning company uses about the work and the property. If a
+cleaner would not say it, it is not here: the building's fabric, the plot geometry,
+and the robot's mechanism names live under Internal.
 
 ### Job site
 
@@ -134,36 +136,6 @@ the ground the robot drives on. Always qualified, because "site" alone also mean
 a documentation site or a marketing site.
 
 Distinct from: [scene](#scene) (the generated and simulated object, Internal).
-
----
-
-#### Frontage
-
-The property boundary along the street, and the width of it; by extension, the
-side of the property that faces the street.
-
-Distinct from: front elevation (the house wall itself), setback (how far the
-wall sits back from the boundary), frontage grade (the height difference along
-it).
-
----
-
-#### Frontage grade
-
-The height difference between the road datum and the house pad across the
-frontage. Positive grade means the house sits above the road. It decides
-approach, access, and stability, and it is the site relationship Irish houses
-vary most.
-
-In code: `frontage_grade_deg`.
-
----
-
-#### Setback
-
-The horizontal distance from the property boundary to the front elevation. Zero
-and shallow setbacks produce the terraced street; deep setbacks produce the
-detached house with a front garden. Plain words: how far back the house sits.
 
 ---
 
@@ -185,28 +157,8 @@ boundary by definition.
 
 ### House
 
-The building on the job site, as a cleaner or a surveyor describes it: its faces, its
-openings, and the parts a cleaner has to work around or reach over.
-
----
-
-#### Front elevation
-
-The face of the house that meets the street: the wall, its finish, its openings,
-and the ground in front of it. It is what a customer means by the front of the
-house, and the face most jobs are sold on.
-
-Distinct from: [frontage](#frontage) (the street edge of the property, not the
-building), [rear elevation](#rear-elevation), mast elevation (the angle of the
-mast above horizontal).
-
----
-
-#### Rear elevation
-
-The face of the house that meets the backyard. It is usually reached through
-[side access](#side-access), and it is where the reach and the water run are
-hardest.
+The parts of the building a job has to work around or reach past. The building's
+fabric as a modelled object is Internal, building and plot.
 
 ---
 
@@ -221,20 +173,6 @@ projects. Deep sills and window boxes change how far the brush has to reach.
 
 A window and its small roof projecting from a sloping roof. Common on the upper
 storey of Irish and UK houses, and often the highest pane on the job site.
-
----
-
-#### Plinth
-
-The projecting base course of a wall, where it meets the ground. It changes the
-stand-off between the wall and whatever the robot has to reach past.
-
----
-
-#### Coping
-
-The capping on top of a garden or boundary wall, usually sloped to shed water.
-It is what a wall's height is measured to, and what a brush must clear.
 
 ### Window
 
@@ -324,14 +262,6 @@ Distinct from: opening (the aperture and its frame), pane (one sheet of glass).
 
 ---
 
-#### Opening
-
-The aperture in the shell and the assembly that fills it: the hole, the frame,
-the sill, the lintel, the reveal, and the leaf, in its closed, open, obstructed,
-or restricted condition.
-
----
-
 #### Georgian bar
 
 A thin glazing bar applied to or set inside a pane to suggest small panes.
@@ -340,8 +270,8 @@ and printed grids, are not, even though they look the same.
 
 ### Garden
 
-The outdoor space of the job site that the robot drives across and around: front
-and rear ground, planting, boundaries, and the ordinary objects in it.
+The outdoor space of the job site the robot drives across and around: the ground in
+front of the house, the ground behind it, and the boundaries between them.
 
 ---
 
@@ -365,29 +295,6 @@ it through.
 
 A planted boundary or screen, trimmed to a face. It is both an obstacle and a
 privacy boundary a technician has to work around.
-
----
-
-#### Vegetation
-
-Trees, hedges, shrubs, and planting, as low-resolution forms that stay
-recognisable after decimation: trunk, root, branch, canopy, hedge, shrub, topiary,
-and plant.
-
----
-
-#### Clutter
-
-The ordinary objects a real job site has: bins, planters, garden furniture,
-bicycles, parked cars, and stored equipment. Clutter is a scene category, not a
-word for "anything we did not model".
-
----
-
-#### Outbuilding
-
-A shed, garage, greenhouse, or similar structure on the job site that is not the
-house.
 
 ### Cleaning
 
@@ -485,28 +392,9 @@ Distinct from: mast (the robot's column).
 
 ### Robot
 
-The machine that does the work: chassis, mast, cleaning head, water supply, and
-sensors. The product is one robot; a company operates a fleet of them. The terms
-below name its parts as the product and the technician know them.
-
----
-
-#### Mast
-
-The articulated telescopic column that carries the cleaning head and reaches a
-pane. It has three degrees of freedom — yaw, elevation, and extension — and its
-operation is mutually exclusive with chassis drive.
-
-Distinct from: water-fed pole (the manual tool), cleaning head (what the mast
-carries).
-
----
-
-#### Cleaning head
-
-The assembly at the top of the mast: the brush, its backing, the rinse jets, and
-the camera that watches the contact. It is positioned by the mast and does not
-move independently.
+The machine that does the work. The product is one robot; a company operates a
+fleet of them. Only the parts a customer or a technician names out loud are here;
+the mechanism names are under Internal, robot mechanism.
 
 ---
 
@@ -515,13 +403,6 @@ move independently.
 The compliant cleaning element that presses against the pane and does the work:
 the tuft array, its backing layer, and its contact parameters. The brush is a soft
 body, not a rigid tool.
-
----
-
-#### Stabilizer
-
-One of the two front legs deployed before mast operation. It carries measured
-support load, which is the evidence mast operation depends on.
 
 ---
 
@@ -545,6 +426,8 @@ system, usually the primary source).
 ### People
 
 The parties the product names.
+
+---
 
 #### Cleaning company
 
@@ -596,8 +479,6 @@ other is [physical mode](#physical-mode).
 
 `In code:` `WorkflowState`, `contracts/control/state.py`.
 
----
-
 ### Physical mode
 
 The mutually exclusive motion configuration. It says which actuators may move,
@@ -613,8 +494,6 @@ exclusion is expressed.
 
 `In code:` `PhysicalMode`, `contracts/control/state.py`.
 
----
-
 ### Pane job status
 
 The state of one window inside a job, as a person reads it on a checklist.
@@ -629,8 +508,6 @@ The state of one window inside a job, as a person reads it on a checklist.
 
 `In code:` `PaneJobStatus`, `contracts/jobs/job.py`.
 
----
-
 ### Channel state
 
 Whether one observation channel is present and usable at this step.
@@ -643,8 +520,6 @@ Whether one observation channel is present and usable at this step.
 - `FAILED`
 
 `In code:` `ChannelState`, `contracts/control/policy_observation.py`.
-
----
 
 ### Fault code
 
@@ -666,8 +541,6 @@ meaningful with the set it came from.
 `In code:` `contracts/control/faults.py`, `simulation/environment/contracts.py`,
 `simulation/robot/elastic_mast.py`.
 
----
-
 ### Command rejection reason
 
 Why a command was rejected before it reached an adapter. Every rejection carries
@@ -687,8 +560,6 @@ one of these, and none of them is a log line.
 
 `In code:` `CommandRejectionReason`, decided in `runtime/safety/authorization.py`.
 
----
-
 ### Stability reason
 
 Why a stability check refused a motion or a pose.
@@ -703,8 +574,6 @@ Why a stability check refused a motion or a pose.
 
 `In code:` `StabilityReason`, `contracts/control/stability.py`.
 
----
-
 ### Provider kind
 
 What answered a request for a proposal.
@@ -717,8 +586,6 @@ What answered a request for a proposal.
 - `HYBRID`
 
 `In code:` `ProviderKind`, `evaluation/evidence/policy_evidence.py`.
-
----
 
 ### Provider failure reason
 
@@ -739,6 +606,8 @@ Why a model provider did not return a usable answer.
 Our names for our own things. Never on screen, never in the product story.
 
 ### Scene and simulation
+
+---
 
 #### Scene
 
@@ -871,7 +740,114 @@ One named input to a generated scene — a profile, a seed, a grade, and the
 parameters derived from them — used to speak about one run without naming a seed.
 Not a product object.
 
+### Building and plot
+
+The plot and the building fabric as the generator models them. A cleaner works on
+these things but does not use these words for them.
+
+---
+
+#### Frontage
+
+The property boundary along the street, and the width of it; by extension, the
+side of the property that faces the street.
+
+Distinct from: front elevation (the house wall itself), setback (how far the
+wall sits back from the boundary), frontage grade (the height difference along
+it).
+
+---
+
+#### Frontage grade
+
+The height difference between the road datum and the house pad across the
+frontage. Positive grade means the house sits above the road. It decides
+approach, access, and stability, and it is the site relationship Irish houses
+vary most.
+
+In code: `frontage_grade_deg`.
+
+---
+
+#### Setback
+
+The horizontal distance from the property boundary to the front elevation. Zero
+and shallow setbacks produce the terraced street; deep setbacks produce the
+detached house with a front garden. Plain words: how far back the house sits.
+
+---
+
+#### Front elevation
+
+The face of the house that meets the street: the wall, its finish, its openings,
+and the ground in front of it. It is what a customer means by the front of the
+house, and the face most jobs are sold on.
+
+Distinct from: [frontage](#frontage) (the street edge of the property, not the
+building), [rear elevation](#rear-elevation), mast elevation (the angle of the
+mast above horizontal).
+
+---
+
+#### Rear elevation
+
+The face of the house that meets the backyard. It is usually reached through
+[side access](#side-access), and it is where the reach and the water run are
+hardest.
+
+---
+
+#### Plinth
+
+The projecting base course of a wall, where it meets the ground. It changes the
+stand-off between the wall and whatever the robot has to reach past.
+
+---
+
+#### Coping
+
+The capping on top of a garden or boundary wall, usually sloped to shed water.
+It is what a wall's height is measured to, and what a brush must clear.
+
+---
+
+#### Opening
+
+The aperture in the shell and the assembly that fills it: the hole, the frame,
+the sill, the lintel, the reveal, and the leaf, in its closed, open, obstructed,
+or restricted condition.
+
+### Scene content
+
+The families a generated scene is dressed from. They are categories of our content
+library, not things a job names.
+
+---
+
+#### Vegetation
+
+Trees, hedges, shrubs, and planting, as low-resolution forms that stay
+recognisable after decimation: trunk, root, branch, canopy, hedge, shrub, topiary,
+and plant.
+
+---
+
+#### Clutter
+
+The ordinary objects a real job site has: bins, planters, garden furniture,
+bicycles, parked cars, and stored equipment. Clutter is a scene category, not a
+word for "anything we did not model".
+
+---
+
+#### Outbuilding
+
+A shed, garage, greenhouse, or similar structure on the job site that is not the
+house.
+
 ### Policy
+
+---
 
 #### Pane target
 
@@ -1005,6 +981,8 @@ thing plus the exact simulated pose.
 
 ### Runtime
 
+---
+
 #### Command
 
 A bounded request to change an actuator target, with an actor, a sequence, a
@@ -1074,7 +1052,40 @@ The negative answer of any gate that is not command authority: scene admission, 
 proposal, an input, a plan. A refusal carries a reason; only a command is
 rejected.
 
+### Robot mechanism
+
+The machine's mechanism names. The product shows a customer a brush and a tank, and
+technicians learn the rest, but these are engineering words for engineering parts.
+
+---
+
+#### Mast
+
+The articulated telescopic column that carries the cleaning head and reaches a
+pane. It has three degrees of freedom — yaw, elevation, and extension — and its
+operation is mutually exclusive with chassis drive.
+
+Distinct from: water-fed pole (the manual tool), cleaning head (what the mast
+carries).
+
+---
+
+#### Cleaning head
+
+The assembly at the top of the mast: the brush, its backing, the rinse jets, and
+the camera that watches the contact. It is positioned by the mast and does not
+move independently.
+
+---
+
+#### Stabilizer
+
+One of the two front legs deployed before mast operation. It carries measured
+support load, which is the evidence mast operation depends on.
+
 ### Evaluation
+
+---
 
 #### Attempt
 
@@ -1185,6 +1196,8 @@ tolerance. Replay is how a trace is shown to be complete.
 
 The names every other part shares, with no owner and no behaviour.
 
+---
+
 #### Unit
 
 The declared measure of a field, carried in the field name: `_m` metres, `_s`
@@ -1235,6 +1248,8 @@ object is published by the content family that creates it.
 `In code:` `Vec3`, `Point2D`, `Polygon2D`, `Bounds3D`, `OrientedBox`, `Transform3D`.
 
 ### Delivery
+
+---
 
 #### Delivery code
 
