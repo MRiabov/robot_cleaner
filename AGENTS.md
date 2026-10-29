@@ -288,16 +288,16 @@ culling machinery to MuJoCo without a measured need.
 ## Verification
 
 Run the local gates with `just check` and at most 100 focused simulator-neutral
-tests as `uv run --locked pytest -q <test-file-or-node>`. Broader general
-selections, the environment-generation tier, and CPU ML work run in GitHub
-Actions on the hosted `ubuntu-latest` runner; no runner pool, provider account,
-or dispatch wrapper is involved.
+tests as `uv run --locked --extra render pytest -q <test-file-or-node>`. Broader
+general selections, the environment-generation tier, and CPU ML work run in
+GitHub Actions on the hosted `ubuntu-latest` runner; no runner pool, provider
+account, or dispatch wrapper is involved.
 
 Before committing a completed batch, run:
 
 ```bash
 just check
-uv run --locked pytest -q <test-file-or-node>
+uv run --locked --extra render pytest -q <test-file-or-node>
 ```
 
 Do not run the complete `just test-general` or `just ci` suite on a developer

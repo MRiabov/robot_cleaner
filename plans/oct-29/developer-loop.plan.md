@@ -173,6 +173,18 @@ In scope:
   the base cannot import `robot_cleaner.orchestration.cli.main`; either the CLI
   tests install `sim`, or the Genesis command imports become lazy. That is a
   known base/CLI boundary, not a reason to keep Genesis in base.
+- Delivered 2026-10-29, with the following corrections from measurement:
+  - `rtree` and `pymeshlab` were Genesis transitives used by the OpenUSD
+    decimator (`trimesh.proximity` and the MeshLab fallback), so they join
+    `render` explicitly. `usd-core` and `openimageio` also stay in `render`.
+  - `pygltflib` was only a test import and `matplotlib` only a development
+    layout-study import; both join the `dev` group rather than an extra.
+  - `genesis.vis.keybindings` was the single module-scope Genesis import, in
+    `viewer_controls`. It is now resolved inside registration, so the general
+    and environment-generation tiers run with `--extra render` and never
+    install `sim`. `pre-commit` and `ci.yml` use that same selection.
+  - The base install resolves 21 packages; it contains no torch, Genesis,
+    OpenUSD, `pymeshlab`, `rtree`, or `openimageio`.
 
 Out of scope:
 - Removing `genesis-world` from the lock; that happens in the MuJoCo migration.

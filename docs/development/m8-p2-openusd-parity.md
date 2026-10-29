@@ -12,9 +12,10 @@ make OpenUSD the source of procedural, terrain, robot, policy, or task truth.
 The native P1 terrain remains a `gs.morphs.Terrain`, is digest-bound separately,
 and is never replaced by a dummy USD prim.
 
-`genesis-world[usd]==1.2.2` is the selected locked dependency boundary; its
-lockfile closure includes `usd-core`. `pxr` imports are statically confined to
-`simulation/openusd/` and the Genesis OpenUSD adapter. The Genesis parity
+`usd-core==25.11` is an explicit `render` extra dependency; the legacy
+`genesis-world==1.2.2` backend is a separate `sim` extra and no longer supplies
+the USD binding. `pxr` imports are statically confined to `simulation/openusd/`
+and the Genesis OpenUSD adapter. The Genesis parity
 harness receives resolved USD bounds through that boundary rather than importing
 `pxr` itself.
 
