@@ -1207,8 +1207,10 @@ The articulated telescopic column that carries the cleaning head and reaches a
 pane. It has three degrees of freedom — yaw, elevation, and extension — and its
 operation is mutually exclusive with chassis drive.
 
-Distinct from: water-fed pole (the manual tool), cleaning head (what the mast
-carries).
+Distinct from: water-fed pole (the manual tool, which a person holds up),
+cleaning head (what the mast carries).
+
+`In code:` `MastTargetPose`, `mast_target_for()`.
 
 ---
 
