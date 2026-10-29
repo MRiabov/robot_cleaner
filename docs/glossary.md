@@ -901,7 +901,7 @@ motion, not a claim about the result: a pane can be covered and still dirty.
 #### Pane completion
 
 The judgement that one pane is done: the pass finished, the coverage is what was
-planned, and the remaining-dirt evidence does not call for another pass. It is one
+planned, and the remaining dirt does not call for another pass. It is one
 input to job completion, never the whole of it.
 
 ---
@@ -1125,7 +1125,7 @@ Stability does not authorize; it refuses.
 
 #### Safety review
 
-The record of why a command or a policy proposal was refused, and the evidence
+The record of why a command or a policy proposal was refused, and the measurement
 behind the refusal, as a structured reason code. It is what turns "the robot
 stopped" into an answer someone can act on.
 
@@ -1162,7 +1162,8 @@ cannot authorize mast operation.
 #### Fault
 
 A structured record that a check failed, carrying a code from the set of the part
-that produced it, and the evidence that produced it. A fault is not a log line.
+that produced it, and the measurement that produced it. A fault is not a log
+line.
 
 ---
 
@@ -1202,7 +1203,7 @@ the mast and does not move independently.
 #### Stabilizer
 
 One of the two front legs deployed before mast operation. It carries measured
-support load, which is the evidence mast operation depends on.
+support load, which is the measurement mast operation depends on.
 
 ### Evaluation
 
@@ -1253,15 +1254,6 @@ Distinct from: a development run, which is not sealed and may be tuned against.
 
 ---
 
-#### Evidence
-
-The recorded proof that one responsibility was met: what produced an output,
-whether inference ran, whether the output was correct, whether behaviour changed,
-whether safety accepted it, and whether the job finished. Evidence names its own
-deliverable; it is not a general word for "output".
-
----
-
 #### Episode
 
 One recorded run of one scene from reset to termination: the observations, the
@@ -1306,8 +1298,8 @@ the earliest owner of the data and invalidates what depended on it.
 
 One durable row per [job attempt](#job-attempt): how it ended, why, and its single
 entry in the [denominator](#denominator). It is the accounting record, not the
-evidence: it says whether the attempt counted, and points at the trace that shows
-what happened.
+trace: it says whether the attempt counted, and points at the trace that shows what
+happened.
 
 Distinct from: [episode trace](#episode-trace), which is the step-by-step record
 of the same attempt and is replayable; the [job attempt](#job-attempt) itself,
@@ -1404,7 +1396,7 @@ label of the same shape is a delivery code under the same rule.
 | `M7` | autonomous navigation inside the job site | retired |
 | `M8` | procedural residential scene generation | retired |
 | `M9` | policy-ready simulation and data handoff | retired |
-| `M10` | policy contracts and evidence foundation | retired |
+| `M10` | policy contracts and record types | retired |
 | `M11` | closed-loop reference policy scored against truth | retired |
 | `M12` | first realistic evaluations | retired |
 | `M13` | model-backed 2D perception | retired |
@@ -1416,7 +1408,7 @@ label of the same shape is a delivery code under the same rule.
 | `M19` | fast embodied action and cleaning supervision | retired |
 | `M20` | integrated model-backed robotic policy | retired |
 | `M21` | integrated reliability evaluation and improvement | retired |
-| `M22` | 90% autonomous completion qualification and paper evidence | retired |
+| `M22` | 90% autonomous completion qualification and paper result | retired |
 | `O1` | terrain and street base | named |
 | `O2` | house structure | named |
 | `O3` | openings | named |
@@ -1469,6 +1461,7 @@ recorded decision, not an edit. See
 | task truth | job specification |
 | truth separation | record audience |
 | run record | job record |
+| evidence | name the record: job record, episode trace, qualification result, data-adequacy audit |
 | object | scene object, or name the thing: pane, door, obstacle |
 | agent | robot agent |
 | grounding | 3D detection, or instruction grounding — say which |
