@@ -209,17 +209,17 @@ happens to share the word, always qualified.
 
 #### Sash
 
-The framed leaf of a sliding window that moves in its own track, usually
-vertically, usually in two parts. A sash slides; it does not swing.
+A window that slides in its own track, usually vertically, usually in two parts.
+A sash slides; it does not swing.
 
 ---
 
 #### Casement
 
-A window leaf hinged on a vertical edge that swings open. An open casement
-changes the cleanable plane, and a partly open one is an obstruction.
+A window that opens on a vertical hinge and swings out. An open casement changes
+the cleanable plane, and a partly open one is an obstruction.
 
-Distinct from: sash (slides), transom (a leaf hinged on a horizontal edge).
+Distinct from: sash (slides), transom (hinged on a horizontal edge).
 
 ---
 
@@ -241,8 +241,8 @@ opening a brush cannot reach from outside.
 
 #### Transom
 
-A framed leaf or a fixed light above a door or above another window, hinged on a
-horizontal edge when it opens.
+A small window above a door or above another window, hinged on a horizontal edge
+when it opens.
 
 Distinct from: mullion (a vertical member between panes).
 
@@ -806,6 +806,16 @@ stand-off between the wall and whatever the robot has to reach past.
 
 ---
 
+#### Opening panel
+
+The part of a window or a gate that moves: the swinging casement, the sliding
+sash, the gate itself. Its width, its height, and whether it is open decide what
+the brush can reach and what it has to get past.
+
+`In code:` `open_leaf`, `closed_leaf`, `leaf_width_m`.
+
+---
+
 #### Coping
 
 The capping on top of a garden wall, usually sloped to shed water.
@@ -816,7 +826,7 @@ It is what a wall's height is measured to, and what a brush must clear.
 #### Opening
 
 The aperture in the shell and the assembly that fills it: the hole, the frame,
-the sill, the lintel, the reveal, and the leaf, in its closed, open, obstructed,
+the sill, the lintel, the reveal, and the opening panel, in its closed, open, obstructed,
 or restricted condition.
 
 ### Scene content
@@ -1336,6 +1346,7 @@ recorded decision, not an edit. See
 | --- | --- |
 | site | job site |
 | boundary | job site edge, or name the wall, fence, or hedge |
+| leaf | opening panel |
 | facade | front elevation, or rear elevation — say which |
 | instantiate / instantiation / populate / population | create / copy / seed |
 | materialize / materialized / materialization | name the concrete output |
