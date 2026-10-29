@@ -924,12 +924,27 @@ Distinct from: command (what is sent to an actuator after authorization).
 
 ---
 
+#### Policy state
+
+The policy's own internal representation between steps: the estimated map, the
+observations that produced it, how far the job has got, and the uncertainty on
+each of those. It is what makes the policy closed-loop rather than a per-step
+function, and what a replay has to reproduce to show a decision was made for the
+recorded reasons.
+
+Distinct from: a world model, which also predicts what an action would cause and
+which this policy does not have; [runtime state snapshot](#runtime-state-snapshot),
+which is what the runtime knows about itself, not what the policy knows about the
+world.
+
+---
+
 #### Belief state
 
-The policy's current, revisioned account of where things are: where it is, what it
-has seen, what it expects, and which fields came from a model provider rather than
-from a measurement. A conflict becomes an ambiguity or a refusal, never a
-last-writer-wins overwrite.
+The uncertain part of the [policy state](#policy-state): what the policy currently
+thinks is true about the world, where each field came from — measured, inferred, or
+proposed by a model provider — and how much to trust it. A conflict becomes an
+ambiguity or a refusal, never a last-writer-wins overwrite.
 
 ---
 
