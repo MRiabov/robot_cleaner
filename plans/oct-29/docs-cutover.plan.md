@@ -261,6 +261,70 @@ In scope:
   two 1,624-line copies at `glossary.md` and `docs/glossary.md`, and that is the
   failure to avoid.
 
+- **The `## Don't say` table is the enforced half of the glossary.** The
+  definitions are for readers; the ban list is for the machine. It is checked in
+  docs *and* in code - identifiers, docstrings, backticks, paths - because an
+  unspecific word is just as harmful as a class name as it is in prose.
+
+  Mechanics, identical in all three repositories:
+
+  - `Don't say | Say` header, separator, data rows, parsed until the next `##`.
+    The table is data, not schema: adding a row is a content change.
+  - Unmarked = nowhere. A home marker narrows it - `(scene)` means the bare word
+    is allowed only in that feature's technical documents, never in a PRD.
+  - Covering: a Say phrase does not flag the shorter Don't-say, so
+    `scene object` does not trip on `object`.
+  - Group synonyms that share one Say on a single comma-separated row.
+  - The checker's own `ref.md` directory is excluded so its examples may contain
+    banned words.
+
+  Union of the generic, non-domain entries from the three repositories - this is
+  the seed table for this repository:
+
+  | Don't say | Say |
+  | --- | --- |
+  | instantiate / instantiation / populate / population | create / copy / seed |
+  | materialize(d) | name the concrete output |
+  | normalize(d) | combine / turn into |
+  | payload | name the object or the request body |
+  | DTO / `JsonRecord` / `JsonPayload` / `map[string]any` / `dict[str, Any]` | the typed record |
+  | endpoint | route |
+  | slug | path label or prefix |
+  | repo | repository |
+  | surface / surfaced / surfacing | show, or name it |
+  | state / state machine | the steps / where things stand |
+  | artifact | the specific deliverable |
+  | provenance | where it came from |
+  | deterministic | name the guarantee |
+  | fail closed | reject / refuse with a reason |
+  | idempotent | safe to retry |
+  | de-duplicated | duplicates removed |
+  | immutable | kept / never overwritten |
+  | gate | name the check |
+  | provider | name the service |
+  | knob / knobs | option (product); field or variable (technical) |
+  | kind | name the kind of what |
+  | user / operator | name the role |
+  | blueprint / skeleton | the actual thing |
+  | overlay | name the source |
+  | what-if, in dev, live preview | the named result or status |
+  | a bare stage code (`O3`, `M9`, `ENVF-1`, `04b`, `Stage 5`) | the full stage name |
+
+  Two consequences, both of which are the point:
+
+  1. `AGENTS.md` currently says "fail closed" and "deterministic runtime safety"
+     repeatedly. Under this table both are banned and must name the actual
+     guarantee. The rule applies to the repository's own voice first.
+  2. The bare-stage-code row is the one that matters most here. `O1`-`O9`,
+     `M8`, `M9`, `ENVF-1`, `LOAD-1`, `DQA-10`, `R3E` are exactly the
+     unqualified codes the reference bans, and they are load-bearing identifiers
+     in 49 task documents and in the CLI command names. The ban forces each one
+     to be named or deleted, which is what PR 1's taxonomy work already requires.
+
+  The checker is a test under `tests/general/tooling/` scanning `docs/`, `src/`,
+  `scripts/`, and `AGENTS.md`, plus a `ref.md` of worked pass/fail examples
+  outside the scan tree.
+
 - The check is a bijection between the doc areas and the packages, but the
   authority runs one way: a disagreement is fixed by moving the code, or by
   amending the architecture document and then moving the code. It is never fixed
