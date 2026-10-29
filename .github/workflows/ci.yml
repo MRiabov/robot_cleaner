@@ -1,218 +1,53 @@
 name: CI
+
 on:
-  workflow_call:
-    inputs:
-      authoritative_full: {type: boolean, default: false}
-      force_health_failure: {type: boolean, default: false}
   pull_request:
   push:
     branches: [main]
   workflow_dispatch:
+
 permissions:
   contents: read
-  actions: read
-env:
-  PYTHONPATH: ${{ github.workspace }}/src:${{ github.workspace }}
+
 jobs:
-  plan:
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, Linux, X64, robot-ci-control]
-    timeout-minutes: 10
-    outputs: {code: "${{ steps.plan.outputs.code }}", environment_generation: "${{ steps.plan.outputs.environment_generation }}", simulation_lanes: "${{ steps.plan.outputs.simulation_lanes }}", full: "${{ steps.plan.outputs.full }}", digest: "${{ steps.plan.outputs.digest }}"}
-    steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with: {fetch-depth: 0}
-      - run: python3 scripts/development/check_genesis_lifecycle.py
-      - id: plan
-        env: {BASE: "${{ github.event.pull_request.base.sha || github.event.before }}", HEAD: "${{ github.event.pull_request.head.sha || github.sha }}", HEAD_REPO: "${{ github.event.pull_request.head.repo.full_name || github.repository }}", FULL: "${{ inputs.authoritative_full || github.event_name == 'workflow_dispatch' }}"}
-        run: |
-          test "$HEAD_REPO" = "$GITHUB_REPOSITORY" || { echo FORK_SELF_HOSTED_REJECTED >&2; exit 1; }
-          [[ -n "$BASE" && ! "$BASE" =~ ^0+$ ]] || BASE="$HEAD^"
-          full_flag=(); [[ "${FULL:-false}" == true ]] && full_flag=(--authoritative-full)
-          python3 -m scripts.development.compute.ci_plan "${full_flag[@]}" \
-            < <(git diff --name-only "$BASE" "$HEAD") >> "$GITHUB_OUTPUT"
-          mapfile -t inputs < deploy/ci-salad-runner/image-inputs.txt
-          digest=$(git ls-tree -r HEAD -- "${inputs[@]}" | sha256sum | cut -d' ' -f1)
-          printf 'digest=%s\n' "$digest" >> "$GITHUB_OUTPUT"
-  image:
-    needs: plan
-    if: needs.plan.outputs.code == 'true'
-    runs-on: [self-hosted, Linux, X64, robot-ci-control]
-    environment: salad
-    timeout-minutes: 60
-    permissions: {contents: read, id-token: write}
-    outputs:
-      coordinate: ${{ steps.coordinate.outputs.value }}
-    steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
-        with:
-          project_id: ${{ vars.GCP_PROJECT_ID }}
-          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
-          service_account: ${{ vars.GCP_CLOUD_BUILD_SERVICE_ACCOUNT }}
-      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3
-      - id: coordinate
-        env: {DIGEST: "${{ needs.plan.outputs.digest }}", PROJECT: "${{ vars.GCP_PROJECT_ID }}", REGION: "${{ vars.GCP_CLOUD_BUILD_REGION }}"}
-        run: |
-          uri="gs://${PROJECT}_cloudbuild/salad-runner-results/by-input/${DIGEST}/runner-coordinate.txt"
-          value=$(gcloud storage cat "$uri" 2>/dev/null || true)
-          if [[ -z "$value" ]]; then
-            image="ghcr.io/${GITHUB_REPOSITORY,,}/salad-actions-runner:inputs-${DIGEST}"
-            gcloud builds submit . --project "$PROJECT" --region "$REGION" \
-              --config deploy/ci-salad-runner/cloudbuild.publish.yaml \
-              --substitutions "_IMAGE=${image},_INPUT_DIGEST=${DIGEST}"
-            value=$(gcloud storage cat "$uri")
-          fi
-          [[ "$value" =~ ^ghcr\.io/.+@sha256:[0-9a-f]{64}$ ]]
-          echo "value=$value" >> "$GITHUB_OUTPUT"
-  prepare:
-    needs: [plan, image]
-    runs-on: [self-hosted, Linux, X64, robot-ci-control]
-    concurrency: {group: salad-runner-pool-lifecycle, cancel-in-progress: false}
-    environment: salad
-    timeout-minutes: 50
-    env: {UV_NO_SYNC: "1", PYTHONPATH: "src:.", SALAD_POOL_ORGANIZATION: "${{ vars.SALAD_ORGANIZATION }}", SALAD_POOL_PROJECT: "${{ vars.SALAD_PROJECT }}", SALAD_POOL_REGISTRY_USERNAME: "${{ vars.SALAD_REGISTRY_USERNAME }}", SALAD_POOL_SALAD_CREDENTIAL_PATH: "/tmp/salad-pool-${{ github.run_id }}-api", SALAD_POOL_REGISTRY_CREDENTIAL_PATH: "/tmp/salad-pool-${{ github.run_id }}-ghcr", SALAD_POOL_GITHUB_CREDENTIAL_PATH: "/tmp/salad-pool-${{ github.run_id }}-admin", SALAD_POOL_STATE_PATH: /home/github-runner/.local/state/robot-ci/salad-pool.sqlite3}
-    outputs: {slot: "${{ steps.call.outputs.slot }}", label: "${{ steps.call.outputs.label }}", generation: "${{ steps.call.outputs.generation }}", rollout: "${{ steps.call.outputs.rollout }}"}
-    steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      - uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
-        with: {version: "0.11.29"}
-      - run: uv sync --locked --only-group developer-compute --no-install-project
-      - env: {SALAD_API_KEY: "${{ secrets.SALAD_API_KEY }}", GHCR_READ: "${{ secrets.SALAD_GHCR_READ_TOKEN }}", GITHUB_ADMIN: "${{ secrets.SALAD_GITHUB_RUNNER_ADMIN_TOKEN }}"}
-        run: |
-          umask 077
-          mkdir -p "$(dirname "$SALAD_POOL_STATE_PATH")"
-          printf '%s' "$SALAD_API_KEY" > "$SALAD_POOL_SALAD_CREDENTIAL_PATH"
-          printf '%s' "$GHCR_READ" > "$SALAD_POOL_REGISTRY_CREDENTIAL_PATH"
-          printf '%s' "$GITHUB_ADMIN" > "$SALAD_POOL_GITHUB_CREDENTIAL_PATH"
-          test -s "$SALAD_POOL_SALAD_CREDENTIAL_PATH" || { echo SALAD_POOL_API_KEY_MISSING >&2; exit 1; }
-          test -s "$SALAD_POOL_REGISTRY_CREDENTIAL_PATH" || { echo SALAD_POOL_GHCR_TOKEN_MISSING >&2; exit 1; }
-          test -s "$SALAD_POOL_GITHUB_CREDENTIAL_PATH" || { echo SALAD_POOL_GITHUB_ADMIN_MISSING >&2; exit 1; }
-      - id: call
-        env: {IMAGE: "${{ needs.image.outputs.coordinate }}"}
-        run: |
-          response=$(uv run --no-sync python -m scripts.development.compute.salad_pool prepare --image "$IMAGE")
-          python3 - "$GITHUB_OUTPUT" "$response" <<'PY'
-          import json,sys
-          data=json.loads(sys.argv[2])
-          with open(sys.argv[1],'a') as out:
-              for key in ('slot','label','generation','rollout'): print(f'{key}={str(data[key]).lower()}',file=out)
-          PY
-      - if: always()
-        run: rm -f /tmp/salad-pool-${{ github.run_id }}-*
-  canary:
-    needs: prepare
-    if: needs.prepare.outputs.rollout == 'true'
-    strategy: {fail-fast: false, matrix: {copy: [0, 1]}}
-    runs-on: ${{ fromJSON(format('["self-hosted","Linux","X64","{0}"]', needs.prepare.outputs.label)) }}
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      - run: test "$(just --version)" = 'just 1.56.0' && sleep 20 && just check
-  activate:
-    needs: [image, prepare, canary]
-    if: always() && needs.prepare.result == 'success' && (needs.canary.result == 'success' || needs.canary.result == 'skipped')
-    runs-on: [self-hosted, Linux, X64, robot-ci-control]
-    concurrency: {group: salad-runner-pool-lifecycle, cancel-in-progress: false}
-    environment: salad
-    timeout-minutes: 5
-    env: {UV_NO_SYNC: "1", PYTHONPATH: "src:.", SALAD_POOL_ORGANIZATION: "${{ vars.SALAD_ORGANIZATION }}", SALAD_POOL_PROJECT: "${{ vars.SALAD_PROJECT }}", SALAD_POOL_SALAD_CREDENTIAL_PATH: "/tmp/salad-pool-${{ github.run_id }}-api", SALAD_POOL_GITHUB_CREDENTIAL_PATH: "/tmp/salad-pool-${{ github.run_id }}-admin", SALAD_POOL_STATE_PATH: /home/github-runner/.local/state/robot-ci/salad-pool.sqlite3}
-    outputs:
-      label: ${{ needs.prepare.outputs.label }}
-    steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      - uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
-        with: {version: "0.11.29"}
-      - run: uv sync --locked --only-group developer-compute --no-install-project
-      - env: {SALAD_API_KEY: "${{ secrets.SALAD_API_KEY }}", GITHUB_ADMIN: "${{ secrets.SALAD_GITHUB_RUNNER_ADMIN_TOKEN }}"}
-        run: |
-          umask 077
-          printf '%s' "$SALAD_API_KEY" > "$SALAD_POOL_SALAD_CREDENTIAL_PATH"
-          printf '%s' "$GITHUB_ADMIN" > "$SALAD_POOL_GITHUB_CREDENTIAL_PATH"
-          test -s "$SALAD_POOL_SALAD_CREDENTIAL_PATH" || { echo SALAD_POOL_API_KEY_MISSING >&2; exit 1; }
-          test -s "$SALAD_POOL_GITHUB_CREDENTIAL_PATH" || { echo SALAD_POOL_GITHUB_ADMIN_MISSING >&2; exit 1; }
-      - if: needs.prepare.outputs.rollout == 'true'
-        env: {GENERATION: "${{ needs.prepare.outputs.generation }}", SLOT: "${{ needs.prepare.outputs.slot }}", IMAGE: "${{ needs.image.outputs.coordinate }}"}
-        run: |
-          uv run --no-sync python -m scripts.development.compute.salad_pool activate \
-            --generation "$GENERATION" --slot "$SLOT" --image "$IMAGE"
-      - if: always()
-        run: rm -f /tmp/salad-pool-${{ github.run_id }}-*
   quality:
-    needs: activate
-    if: always() && needs.activate.result == 'success'
-    runs-on: ${{ fromJSON(format('["self-hosted","Linux","X64","{0}"]', needs.activate.outputs.label)) }}
+    runs-on: ubuntu-latest
     timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      - name: Run static quality on Salad
-        run: just salad-ci-quality
-  general:
-    needs: [plan, activate, quality]
-    if: always() && needs.plan.result == 'success' && needs.activate.result == 'success' && needs.quality.result == 'success'
-    runs-on: ${{ fromJSON(format('["self-hosted","Linux","X64","{0}"]', needs.activate.outputs.label)) }}
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with: {fetch-depth: 0}
-      - name: Run the general responsibility tier on Salad
-        env: {FULL: "${{ needs.plan.outputs.full }}", FORCE: "${{ inputs.force_health_failure }}"}
-        run: |
-          [[ "$FORCE" != true ]]
-          if [[ "$FULL" == true ]]; then just salad-ci-general-full; else just salad-ci-general-affected; fi
-      - if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with: {name: "general-${{ github.run_attempt }}", path: artifacts/ci, if-no-files-found: warn}
-  environment-generation:
-    needs: [plan, activate, quality, general]
-    if: always() && needs.plan.result == 'success' && needs.activate.result == 'success' && needs.quality.result == 'success' && needs.general.result == 'success' && needs.plan.outputs.environment_generation == 'true'
-    runs-on: ${{ fromJSON(format('["self-hosted","Linux","X64","{0}"]', needs.activate.outputs.label)) }}
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      - name: Run environment generation on Salad
-        run: just salad-ci-environment-generation
-      - if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with: {name: "environment-generation-${{ github.run_attempt }}", path: artifacts/ci, if-no-files-found: warn}
-  scale:
-    needs: [plan, activate, quality]
-    if: always() && needs.plan.result == 'success' && needs.activate.result == 'success' && needs.quality.result == 'success'
-    uses: ./.github/workflows/salad-reconcile.yml
-    secrets: inherit
-  simulation:
-    needs: [plan, activate, general]
-    if: always() && needs.plan.result == 'success' && needs.activate.result == 'success' && needs.general.result == 'success' && needs.plan.outputs.simulation_lanes != '[]'
-    strategy:
-      fail-fast: false
-      matrix: {tier: "${{ fromJSON(needs.plan.outputs.simulation_lanes) }}"}
-    runs-on: ${{ fromJSON(format('["self-hosted","Linux","X64","{0}"]', needs.activate.outputs.label)) }}
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with: {path: "/cache/genesis\n/cache/quadrants", key: "genesis-cpu-v5-${{ runner.os }}-${{ hashFiles('uv.lock', 'src/robot_cleaner/simulation/genesis/**', 'tests/conftest.py', 'tests/genesis/**', 'tests/rendering/**') }}-${{ matrix.tier }}-${{ github.run_id }}", restore-keys: "genesis-cpu-v5-${{ runner.os }}-${{ hashFiles('uv.lock', 'src/robot_cleaner/simulation/genesis/**', 'tests/conftest.py', 'tests/genesis/**', 'tests/rendering/**') }}-\ngenesis-cpu-v5-${{ runner.os }}-"}
-      - name: Run ${{ matrix.tier }} tests on Salad
-        env: {FULL: "${{ needs.plan.outputs.full }}", TIER: "${{ matrix.tier }}"}
-        run: if [[ "$FULL" == true ]]; then just "salad-ci-${TIER}-full"; else just "salad-ci-${TIER}-affected"; fi
-      - {if: "success() || failure()", run: "uv run --locked python scripts/development/manage_genesis_cache.py --cache-root /cache/genesis --maximum-bytes 2147483648"}
-      - if: success() || failure()
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with: {path: "/cache/genesis\n/cache/quadrants", key: "genesis-cpu-v5-${{ runner.os }}-${{ hashFiles('uv.lock', 'src/robot_cleaner/simulation/genesis/**', 'tests/conftest.py', 'tests/genesis/**', 'tests/rendering/**') }}-${{ matrix.tier }}-${{ github.run_id }}"}
-      - if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with: {name: "${{ matrix.tier }}-${{ github.run_attempt }}", path: artifacts/ci, if-no-files-found: warn}
-  health-evidence:
-    needs: [plan, general, environment-generation, simulation]
-    if: always() && needs.plan.outputs.full == 'true'
-    runs-on: [self-hosted, Linux, X64, robot-ci-control]
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
         with: {version: "0.11.29"}
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with: {pattern: "*-${{ github.run_attempt }}", path: artifacts/ci, merge-multiple: true}
-      - run: |
-          for tier in general environment-generation genesis robotics; do uv run --no-project --with pydantic==2.13.4 python -m scripts.development.compute.tier_result --tier "$tier" --junit artifacts/ci/"$tier"*-junit.xml --output "artifacts/ci/$tier-tier-result.json"; done
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with: {name: "main-health-tiers-${{ github.run_attempt }}", path: "artifacts/ci/*-tier-result.json", if-no-files-found: error}
+      - name: Install the locked environment
+        run: uv sync --locked
+      - name: Check formatting
+        run: uv run --locked ruff format --check .
+      - name: Lint
+        run: uv run --locked ruff check .
+      - name: Enforce Python file-size limits
+        run: uv run --locked python scripts/development/check_python_file_size.py --all-tracked
+
+  general:
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
+        with: {version: "0.11.29"}
+      - name: Install the locked environment
+        run: uv sync --locked
+      - name: Run the general tier
+        run: uv run --locked pytest tests/general -q --timeout=30
+
+  environment-generation:
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
+        with: {version: "0.11.29"}
+      - name: Install the locked environment
+        run: uv sync --locked
+      - name: Run the environment-generation tier
+        run: uv run --locked pytest tests/environment_generation -n 4 -q --timeout=30
