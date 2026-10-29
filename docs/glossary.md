@@ -47,8 +47,8 @@ property being cleaned. A sentence says which party it is about.
 the module that owns it. A value is never a term of its own.
 
 **Internal** terms are our names for our own things: the simulator, the scene,
-the policy machinery, the evaluation apparatus, the geometry kernel. Use them in
-technical documents and code, and never on screen or in the product story.
+the policy machinery, the evaluation apparatus, the geometry primitives. Use them
+in technical documents and code, and never on screen or in the product story.
 
 **The test for Domain is the pitch.** Would a window cleaner say this word about
 their own work and mean the same thing? *Pane*, *sash*, *sill*, *job*, *skip* —
@@ -1360,9 +1360,10 @@ be complete.
 
 `In code:` `replay_raw_trace()`.
 
-### Kernel
+### Shared names
 
-The names every other part shares, with no owner and no behaviour.
+The vocabulary every other part uses without owning it: units, frames, seeds,
+counters, and shapes. Nothing here has behaviour.
 
 ---
 
