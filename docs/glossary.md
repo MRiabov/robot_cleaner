@@ -95,7 +95,7 @@ named nothing, it is deleted. The map is under Internal, delivery code.
 
 **A command is rejected; everything else is refused.** A gate that stops a
 command returns a `CommandRejectionReason`. Anything a gate will not accept is
-refused: a scene bundle at the scene admission stage, a proposal, an input. Both
+refused: a scene bundle at the scene admission stage, a policy proposal, an input. Both
 mean the gate said no; use the verb that matches the gate, and never a bare
 "blocked" or "failed".
 
@@ -910,18 +910,21 @@ be reordered, and what is done cannot.
 
 ---
 
-#### Proposal
+#### Policy proposal
 
-A bounded suggestion from a model provider's answer or from a rule: a target, a
-pose, a label, a completion judgement. A proposal is an input to a decision and
-never the decision; authority decides whether it is current, authorized, stable,
-and collision-free.
+A bounded suggestion from a model provider's answer or from a deterministic rule:
+a target, a pose, a trajectory, a label, a completion judgement. A policy proposal
+is an input to a decision and never the decision; authority decides whether it is
+current, authorized, stable, and collision-free.
+
+`In code:` no single type; `Trajectory2D` is a navigation proposal, and
+`ProviderKind` records what produced each one.
 
 Distinct from: command (what is sent to an actuator after authorization).
 
 ---
 
-#### Belief
+#### Belief state
 
 The policy's current, revisioned account of where things are: where it is, what it
 has seen, what it expects, and which fields came from a model provider rather than
@@ -930,25 +933,20 @@ last-writer-wins overwrite.
 
 ---
 
-#### Observation
-
-What the policy is allowed to see at one step: calibrated camera frames, the
-localization estimate, measured chassis and joint values, semantic identity, and
-the condition of every channel.
-
-`In code:` `PolicyObservationRecord`, `evaluation/evidence/truth.py`.
-
----
-
 #### Policy observation
 
-The policy-visible projection of one observation: versioned sensor channels,
-camera intrinsics and extrinsics, the job site, robot, and sensor frames, a
-localization estimate, measured chassis and joint values, and an explicit note
-for every missing, occluded, unsupported, stale, or failed channel. It never
-carries the exact simulated pose.
+What the policy is allowed to see at one step, already projected for it:
+versioned sensor channels, camera intrinsics and extrinsics, the job site, robot,
+and sensor frames, a localization estimate, measured chassis and joint values,
+semantic identity, and an explicit note for every missing, occluded, unsupported,
+stale, or failed channel. It never carries the exact simulated pose, and the
+record of it is what training and evaluation keep.
 
-`In code:` `PolicyObservation`, `contracts/control/policy_observation.py`.
+Distinct from: [runtime state snapshot](#runtime-state-snapshot), which is the
+runtime's own state and not what the policy sees.
+
+`In code:` `PolicyObservation`, `contracts/control/policy_observation.py`;
+persisted as `PolicyObservationRecord`.
 
 ---
 
@@ -983,7 +981,7 @@ Distinct from: grounding, which resolves one thing at one moment.
 
 #### Model provider
 
-The host or local runtime that answers a request for a proposal: a hosted model
+The host or local runtime that answers a request for a policy proposal: a hosted model
 provider, a local weights server, or an offline replay. It has an identifier, a
 revision, a licence, and a failure mode. A model provider is not a data model.
 
@@ -1035,6 +1033,18 @@ dropped for being stale; there is no fourth outcome.
 
 ---
 
+#### Runtime state snapshot
+
+The runtime's own state at one step, as the safety gate reads it: sequence,
+simulation time, workflow state, physical mode, and whether the e-stop is active.
+It answers whether a command may run, and it is not what the policy sees.
+
+Distinct from: [policy observation](#policy-observation).
+
+`In code:` `RuntimeObservation`, `contracts/control/observations.py`.
+
+---
+
 #### Authority
 
 The part of runtime safety that answers *may this be commanded*: actor, workflow
@@ -1056,9 +1066,9 @@ Stability does not authorize; it refuses.
 
 #### Safety review
 
-The record of why a command or a proposal was refused, and the evidence behind the
-refusal, as a structured reason code. It is what turns "the robot stopped" into an
-answer someone can act on.
+The record of why a command or a policy proposal was refused, and the evidence
+behind the refusal, as a structured reason code. It is what turns "the robot
+stopped" into an answer someone can act on.
 
 ---
 
@@ -1100,7 +1110,7 @@ that produced it, and the evidence that produced it. A fault is not a log line.
 #### Refusal
 
 The negative answer of any gate that is not command authority: a scene bundle at
-the scene admission stage, a proposal, an input, a plan. A refusal carries a
+the scene admission stage, a policy proposal, an input, a plan. A refusal carries a
 reason; only a command is rejected.
 
 ### Robot mechanism
@@ -1386,6 +1396,9 @@ recorded decision, not an edit. See
 | --- | --- |
 | site | job site |
 | boundary | job site edge, or name the wall, fence, or hedge |
+| observation | policy observation, or runtime state snapshot — say which |
+| proposal | policy proposal |
+| belief | belief state |
 | suite | qualification suite |
 | coverage | pane coverage |
 | completion | job completion, or pane completion — say which |
