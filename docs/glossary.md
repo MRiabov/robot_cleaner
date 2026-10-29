@@ -286,23 +286,25 @@ concept.
 
 #### Cleaning pass
 
-One traversal of a pane by the brush with water and rinse, from
-[brush contact](#brush-contact) acquisition to retraction. A pane may need a second
-pass.
+One traversal of a pane by the brush, from [brush contact](#brush-contact)
+acquisition to retraction. A pass can be scrub and rinse, or rinse alone, and a
+pane may need a second pass.
 
 ---
 
 #### Scrub
 
-Moving the brush over the glass with pressure to lift dirt, before or with the
-rinse.
+The agitation part of a [cleaning pass](#cleaning-pass): the brush pressed
+against the glass and moved across it to lift dirt. Water may flow the whole
+time; what makes it a scrub is the pressure, not the water.
 
 ---
 
 #### Rinse
 
-Flowing water over the glass to carry dirt away after scrubbing. Purified water
-is used so the glass dries without spotting.
+The part of a [cleaning pass](#cleaning-pass) that carries loosened dirt away:
+purified water flowing over the glass after the scrub. Purified water is what
+lets the glass dry without spotting.
 
 ---
 
