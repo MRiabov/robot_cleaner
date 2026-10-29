@@ -73,12 +73,14 @@ only copy of those mechanism claims. It cannot go into
 `simulation/hardware-definition/testing/` yet: that directory is created by
 part-restructure PR 9, long after this PR. Docs cutover PR 4 re-homes it.
 
-Known blocker before the file-size gate can be green:
-`scripts/rendering/blender_worker.py` is 1,229 lines against the 1,199 limit, so
-`check_python_file_size.py --all-tracked` already exits 1 on `main`. Split it,
-or split it as part of moving the worker under the renderer package in
-part-restructure PR 9. Do not add a handwritten-file exclusion to make the gate
-green.
+Resolved in PR 1's gate-fix commit:
+`scripts/rendering/blender_worker.py` was 1,229 lines against the 1,199 limit, so
+`check_python_file_size.py --all-tracked` already exited 1 on `main`. Its digest
+helpers moved to `scripts/rendering/blender_worker_digests.py` (1,149 + 100
+lines), with no exclusion. Ruff now excludes `docs/`, because it formats Python
+fences inside Markdown and flagged an unrelated plan document. PR 1 also deletes
+two tests that asserted the old CI shape: `test_ci_pytest_configuration.py` and
+`test_salad_workflows.py`.
 
 Acceptance:
 - Only `.github/workflows/ci.yml` triggers on `pull_request` and `push`. The
