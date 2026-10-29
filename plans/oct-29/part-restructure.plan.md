@@ -7,7 +7,10 @@ authority; this plan is the code moving to them.
 Status (2026-10-29): not started. Blocked on docs-cutover PRs 1-5 - the target
 structure must exist as documents before any module moves, because the whole
 point is that the destination is decided by a document rather than by whoever is
-moving the file.
+moving the file. It is also blocked on one taxonomy decision that docs-cutover
+PR 2 currently states two ways: whether the scene part is top-level `scene/` or
+`simulation/scene/`. Twenty thousand lines of content generation follow that
+answer, and the move map cannot be written before it is settled.
 
 Context and decisions:
 - [Docs conventions](../../docs/docs-conventions.md) - the parts, features, and
@@ -36,15 +39,22 @@ turns into a rewrite. This PR produces the table and nothing else.
 
 In scope:
 - A table of every module under `src/robot_cleaner/` to its destination in the
-  new tree, and its test and document paths.
+  new tree, and its test and document paths - including `tests/conftest.py`,
+  `tests/README.md`, and the per-part fixture placement, which the vertical rule
+  leaves unstated.
 - Every model that crosses a feature or part boundary, with its producer and its
   consumers - the input to each part's `data-models.md`.
+- Every identifier the glossary's `## Don't say` table forbids, with its
+  replacement, in the same table as the destination. The banned-term sweep is
+  not a later archaeology pass: it is part of knowing where each module goes,
+  and doing it separately is how a rename lands in the wrong part.
 - A checker asserting the map is total and injective: every module appears
   exactly once, no two modules map to one destination, and no destination is
   outside a part.
-- Supersede `python-package-hierarchy-refactor.md`. Its inventory is useful; its
-  target hierarchy is not, because it predates parts, features, and
-  infrastructure-per-part.
+- Read `docs/development/tasks/python-package-hierarchy-refactor.md` for its
+  module inventory, then delete it. Its target hierarchy is discarded: it
+  predates parts, features, and infrastructure-per-part. Docs cutover PR 4 holds
+  the file back specifically so this PR can consume it.
 
 Out of scope:
 - Moving any code.
@@ -107,9 +117,15 @@ name.
 
 In scope:
 - `simulation/infrastructure/` takes the backend adapter, bindings, assets,
-  rendering, and OpenUSD export.
+  rendering, OpenUSD export, and the `adapters/`, `bindings/`, `assets/`,
+  `rendering/`, `openusd/`, `robot/` packages as they stand.
 - `simulation/hardware-definition/` takes `p0_robot.urdf` out of
   `simulation/genesis/assets/`, plus the mechanism models and gates.
+- The scene part takes the neutral content generation under
+  `simulation/environment/` (20,276 lines, 48 files) and
+  `simulation/evaluation/`, because neither imports a simulator. Verify the
+  import boundary before each move; if a file does import one, it belongs in
+  `simulation/infrastructure/`, not in the scene.
 - Whatever remains of `scene/` after PR 7 is wired to the new location.
 
 Out of scope:
@@ -128,8 +144,12 @@ producer.
 In scope:
 - `evaluation/features/{qualification,evidence}/` with the denominator living
   once, in qualification.
-- `orchestration/` reduced to `cli/` and `scenarios/`, with every decision moved
-  out; anything else that cannot be placed is deleted rather than parked.
+- `orchestration/qualification/` (594 lines) goes to evaluation. `cli/` (1,064)
+  and `scenarios/` (930) become the composition root at
+  `src/robot_cleaner/cli/` and `src/robot_cleaner/scenarios/`: they are not a
+  part, import parts only through published surfaces, and are imported by
+  nothing. `orchestration/jobs/` (643) goes to `policy/features/job-sequencing/`.
+  Anything else that cannot be placed is deleted rather than parked.
 - `contracts/` emptied and removed, its models distributed to their producers.
 - The dependency test rewritten: it stops enforcing a layer ladder and starts
   enforcing that a feature imports only `kernel/`, its own part's
@@ -142,6 +162,9 @@ Acceptance:
 - `rg 'robot_cleaner.contracts' src tests` returns nothing.
 - The new dependency test fails when a feature imports another part's
   `infrastructure/`, and when it imports an undeclared feature.
+- The `## Don't say` checker passes over `src/` and `scripts/`, which is the
+  first time it can: docs cutover PR 5 enforces it over documents, and this PR
+  completes the code half.
 - Test suite green.
 
 ## Order and handoff

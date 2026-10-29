@@ -28,11 +28,20 @@ In scope:
   variables.
 - Strip the Genesis fixtures and atlas teardown out of `tests/conftest.py`, and
   drop the `genesis` and `genesis_qualification` markers.
-- Replace the dead workflows with one `.github/workflows/ci.yml` on
+- Rewrite the existing `.github/workflows/ci.yml` into one workflow on
   `ubuntu-latest` running `uv sync --locked`, lint, file size, the general tier,
-  and the environment-generation tier.
+  and the environment-generation tier. It replaces the self-hosted control,
+  image, prepare, activate, and shard jobs in place.
 - Disable the schedules for the Salad reconciler, main-health watchdog,
   main-health, and qualification evidence.
+- Drop all four Genesis markers from `pyproject.toml` (`genesis`,
+  `genesis_qualification`, `genesis_case`, `genesis_robot_mode`), the
+  `ANN401` exclusion for `simulation/genesis/**/*.py`, and the wheel data entry
+  for `simulation/genesis/assets/*.urdf`.
+- Rewrite `tests/README.md`, the root `README.md` sections that describe the
+  deleted tiers and Genesis quickstarts, and the `just check` line in
+  `.github/pull_request_template.md`. None of these are in any other PR, and
+  each one names a tier or a command that this PR removes.
 
 Out of scope:
 - Deleting the Salad and Lightning scripts, and the `deploy/` images. That is
@@ -43,15 +52,23 @@ Out of scope:
 
 Note - before deleting the tests, keep what they assert. A one-off script that
 prints each test module, test name, and the behaviour it checks, into
-`simulation/hardware-definition/`'s `testing/` mirror, turns the MuJoCo re-proof into a checklist
+`docs/mechanism-test-inventory.md`, turns the MuJoCo re-proof into a checklist
 instead of archaeology. It is a ten-minute mechanical extraction and it is the
-only copy of those mechanism claims.
+only copy of those mechanism claims. It cannot go into
+`simulation/hardware-definition/testing/` yet: that directory is created by
+part-restructure PR 9, long after this PR. Docs cutover PR 4 re-homes it.
 
 Acceptance:
 - `.github/workflows/` contains one file.
-- A trivial PR gets a completed verdict in under 15 minutes.
+- A trivial PR gets a completed verdict in under 15 minutes on the first real
+  pull request. `config/developer-compute/test-durations-v1.json` is empty, so
+  this is a target until a run records the number; if it is missed, the target
+  is replaced by the measurement, not by a longer timeout.
 - The general and environment-generation tiers pass unchanged.
-- `rg -i genesis tests .github Justfile` returns nothing.
+- No test imports or invokes Genesis, and no workflow or recipe does. Revision
+  labels such as `genesis-1.2.2-cpu` and `m8-o1-genesis-terrain-v10` may stay
+  where they are scene-truth identifiers; rewriting them changes corpus
+  identity, which is not this PR's job.
 
 ## PR 2 - Scripts instead of a task runner, and layered dependencies
 
@@ -66,6 +83,9 @@ In scope:
   inventing a tool.
 - Shared logic lives in `src/` and is imported by the script. A script is an
   entry point, not a place to put behaviour.
+- Rewrite the PR 1 workflow to call those scripts. It is the one file that
+  necessarily changes twice, and that is why the two PRs are separate: PR 1
+  proves a hosted gate runs, PR 2 decides what it runs.
 - A script earns its place only by one of three claims: it **reproduces a named
   acceptance result or evidence artifact**, it **is a gate** (lint, file size,
   docs), or it **is an operational tool that an owning document explains**. A
@@ -96,6 +116,13 @@ In scope:
 - Everything else is judged by the same three claims, one file at a time, in
   this PR. The count is the acceptance, not the intention: `scripts/` must not
   end this PR above 4,000 lines.
+- Produce the inventory first: every file in `scripts/`, its lines, its claim
+  (reproduction, gate, documented operation), and its fate. After the named
+  deletions the remainder is about 6,700 lines, so the 4,000 target is not met
+  by the current list - it needs another ~2,700 lines judged dead. Write that
+  list before deleting, the same rule PR 6 of the restructure applies to code.
+  If the table cannot reach 4,000 without deleting something that passes a
+  claim, the target moves, not the rule.
 - Split `[project.dependencies]` into a base set plus `sim` and `ml` extras.
   `torch` is imported by zero `src/` files and one test; it is transitive from
   `genesis-world` and leaves the base set now.
@@ -106,8 +133,9 @@ Out of scope:
   and the docs cutover; nothing in this PR adds a command to it.
 
 Acceptance:
-- `Justfile` does not exist, and `rg -n 'just ' .github scripts docs` returns
-  nothing.
+- `Justfile` does not exist, and no workflow, script, or document invokes
+  `just <recipe>`. Do not check this with `rg 'just '`: it matches the English
+  adverb in prose and proves nothing.
 - Every command CI runs is `uv run python scripts/...`.
 - Running any action needs no tool beyond `uv run`.
 - Every remaining script is named in an owning document, and `docs-check` fails
@@ -155,7 +183,8 @@ Acceptance:
 - `rg -i 'salad|lightning' .github scripts deploy` returns nothing but
   historical ADR text.
 - `.github/workflows/` contains one file.
-- `uv run python scripts/development/check.py` and the test script both pass.
+- The gate script created in PR 2 (format, lint, file size) and the two test
+  scripts both pass, invoked as `uv run python scripts/...`.
 
 ## Order and handoff
 
