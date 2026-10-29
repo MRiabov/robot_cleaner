@@ -27,3 +27,6 @@ data/
 # Persistent derived caches used by local and optional remote Genesis runners.
 .robot-cleaner-genesis-cpu-cache/
 .robot-cleaner-quadrants-cpu-cache/
+
+# Agent worktrees live here; never tracked
+.worktrees/
