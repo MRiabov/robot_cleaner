@@ -83,8 +83,12 @@ In scope:
   breach the line cap in one document. A family that fails any of these is a
   section in its parent area document, not a directory.
 - A pipeline doc set for every area that has a staged artifact flow. Model:
-  `~/Work/proj/Problemologist/CAD-QA/docs/dataset/implementation/pipeline/`.
-  Per area, `<area>/implementation/pipeline/`:
+  `~/Work/proj/Problemologist/CAD-QA/docs/dataset/implementation/pipeline/`,
+  with its `implementation/` level dropped: that level exists there to separate
+  a six-document requirements tree from the engineering plans, and this
+  repository has one product PRD at the root, so an area has nothing to separate
+  it from. Requirements live in the feature's own `requirements.md`, which is a
+  file, not a directory. Per area, `<area>/pipeline/`:
   - `00-end-to-end.md` - narrative: why a pipeline, the stages table, the flow
     as a diagram, supporting docs, and an explicit **What is not here** section
     pointing at the owning documents.
