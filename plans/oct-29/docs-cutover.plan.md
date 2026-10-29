@@ -63,23 +63,64 @@ In scope:
   built on: docs are the spec and change before code; a script earns its place
   by reproduction, gate, or documented operation; verification is a predicate,
   not a picture; a decision lives in the narrowest owning document.
-- An area is one of two shapes, or both. Get this wrong and the docs cannot
-  hold the code:
-  - **Engine** - a staged artifact flow, described by the pipeline doc set
-    below. The environment has one: source -> scene specification ->
-    materialized scene.
-  - **Content** - a set of independently reviewable families, described by
-    feature directories. The environment has many: street base and terrain,
-    house structure, openings, glazing, vegetation, front garden, backyard,
-    interior dressing, imported assets.
-  The two are orthogonal. A stage doc says how content flows through the
-  engine; a feature doc says what one family of content is and how it is
-  accepted. Six stage documents could never hold the content families, which is
-  exactly why the earlier six-stage layout was too small.
-- There is no `robot/` area. `hardware/` is documentation of a physical
-  machine; the URDF is not the robot, it is the simulation's *definition* of the
-  hardware it instantiates. So the machine-readable side lives under the area
-  that consumes it: **`simulation/hardware-definition/`**.
+- **`docs/` mirrors `src/`.** One directory per layer, same name, same
+  subdirectories. The layer list is not invented here: `LAYERS` in
+  `tests/general/tooling/test_dependency_boundaries.py` already enforces seven,
+  and the packages already match them one for one. This is the rule the
+  reference follows (`services/backend/features/evidence/` maps to
+  `docs/features/evidence/`), and it is the only structural rule checkable
+  mechanically in both directions.
+
+  ```text
+  docs/                       src/robot_cleaner/
+    contracts/                  contracts/       the boundary models
+    scene/                      scene/           the neutral scene model
+    simulation/                 simulation/      backend, environment, hardware definition
+    runtime/                    runtime/         control loop, safety, authority
+    policy/                     policy/          jobs, cleaning, navigation, models
+    evaluation/                 evaluation/      qualification, evidence, denominators
+    orchestration/              orchestration/   cli, scenarios, composition
+  ```
+
+  `docs-check` asserts the bijection: every layer has a directory, every
+  directory has a layer. A package that moves takes its documents with it in the
+  same change, which is what keeps them honest.
+
+- Four directories are declared **doc-only**, exempt from the bijection because
+  they have no package and should not have one: `hardware/` (the physical
+  machine), `infrastructure/` (compute, assets, rendering), `reference/`
+  (Dublin/Tralee typology), `todo/` (the ledger). The exception list is explicit
+  and short on purpose; adding to it needs a reason.
+
+- `docs/software/` already half-follows this, one level too deep and with
+  milestone-era prefixes: `simulation/`, `robot-policy/`, `robot-runtime/`,
+  `ai-ml/`, `platform/`. The move is a flattening, not a rewrite:
+  `docs/software/simulation/` -> `docs/simulation/`,
+  `docs/software/robot-runtime/` -> `docs/runtime/`,
+  `docs/software/robot-policy/` -> `docs/policy/`.
+
+- Within `simulation/`, the environment is **engine and content**, the two
+  orthogonal shapes:
+  - **Engine** - the staged artifact flow, described by a pipeline doc set:
+    `simulation/environment/pipeline/` with `00-end-to-end.md`,
+    `io-contracts.md`, and numbered stage docs. A stage stays a file until it
+    earns a directory.
+  - **Content** - independently reviewable families, described by feature
+    directories:
+    `simulation/environment/features/{street-base,house-structure,openings,glazing,vegetation,front-garden,backyard,interior-dressing,imported-assets}/`.
+  A stage doc says how content flows; a feature doc says what one family is and
+  how it is accepted. Six stage documents could never hold the content
+  families, which is exactly why the earlier flat six-stage layout was too
+  small.
+
+- `contracts/` defines the boundary models; each pipeline's `io-contracts.md`
+  says which of them cross its stage boundaries and wins over the stage docs.
+  Models are described once, where they live.
+
+- `hardware/` is documentation of a physical machine, and the URDF is not the
+  robot - it is the simulation's *definition* of the hardware it instantiates.
+  So the machine-readable side lives under the layer that consumes it:
+  **`simulation/hardware-definition/`**.
   - It owns `p0_robot.urdf` - the single canonical hand-maintained description
     per Decision 0001, which Decision 0018 says MuJoCo loads unchanged - plus the
     two simulator-neutral mechanism models (`brush.py`, `elastic_mast.py`, 496
@@ -92,10 +133,7 @@ In scope:
     the definition changes; that derivation belongs in its `file-trees.md`.
   - `single_pane.urdf` stays clearly marked as a scenario fixture, not a second
     product description.
-- An area is a subject, not a package. `hardware/` is documentation with no code
-  behind it; `simulation/` is code and docs; `infrastructure/` is machinery.
-  Requiring every area to own a package would have forced the URDF into a
-  "robot" package that exists only to hold one file.
+
 - A content family earns a feature directory on the robotics translation of the
   reference's nesting test - all of: its own scene-object family or semantic-id
   prefix, its own acceptance review (a `scripts/verification/` entry point),
