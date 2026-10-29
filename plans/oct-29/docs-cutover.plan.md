@@ -70,17 +70,44 @@ In scope:
   assigns to `policy` lives in `orchestration/jobs/`. Mirroring that would
   preserve it in prose forever.
 
-  The doc tree is written from the architecture and the glossary, and the
-  packages move to it. The test for whether something is an area is whether it
-  is a **subject with behaviour**, not whether it is a directory in `src/`:
+  The organising principle is **verticality**: when working on feature A, the
+  code, tests, and docs for A are all at `.../<area>/.../feature-a/...`, and
+  nothing about A lives anywhere else. Feature boundaries are also area
+  boundaries: `terrain` and `house-structure` are orthogonal to
+  `job-sequencing` and to `rendering`, and they never share a directory.
 
-  | Area | Owns | Absorbs |
-  | --- | --- | --- |
-  | `simulation/` | the backend, the environment (engine + content), the hardware definition, the neutral scene model | `src/scene/` moves in as `simulation/scene/` |
-  | `policy/` | job sequencing, cleaning, navigation, model-backed proposals, **policy evaluation** | `orchestration/jobs/` moves in; `evaluation/` policy parts move in |
-  | `runtime/` | the control loop, command authority, stability, refusal evidence | - |
-  | `hardware/` | documentation only: the physical machine | - |
-  | `infrastructure/` | documentation only: compute, assets, rendering | - |
+  Areas group features that share a medium; a feature is the unit of work.
+
+  ```text
+  simulation/
+    environment/
+      pipeline/          the engine: source -> assembled scene specification
+      features/          the content families
+        terrain/  street-base/  house-structure/  openings/  glazing/
+        vegetation/  front-garden/  backyard/  interior-dressing/  imported-assets/
+    hardware-definition/ the URDF, mechanism models, mechanism gates
+    backend/             MuJoCo: build, contact, timing
+    rendering/           camera and offline renderer backends
+  runtime/
+    features/            control-loop/  authority/  stability/
+  policy/
+    features/            job-sequencing/  cleaning/  navigation/
+  evaluation/
+    features/            qualification/  evidence/
+  kernel/                Vec3, Bounds3D, Transform3D, units - no behaviour
+  ```
+
+  Each feature directory carries its own README, requirements, design,
+  `data-models.md`, `ADR.md`, `testing.md`, and `file-trees.md`. Its code is
+  `src/robot_cleaner/<area>/.../<feature>/`, its tests are
+  `tests/<area>/.../<feature>/`, and its docs are `docs/<area>/.../<feature>/` -
+  the same path suffix in all three, so the feature is unambiguous without a
+  search.
+
+  `evaluation/` is an area after all, not a verb. Under verticality the split I
+  proposed earlier is wrong: qualification and evidence are features of their own
+  area, they own the denominator, and `policy` depends on them rather than the
+  reverse.
 
   Type layers are **not** areas. `contracts/` and `scene/` are shared models; a
   directory that enumerates types is a struct glossary and rots. They are
