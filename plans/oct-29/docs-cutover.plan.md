@@ -63,6 +63,25 @@ In scope:
   built on: docs are the spec and change before code; a script earns its place
   by reproduction, gate, or documented operation; verification is a predicate,
   not a picture; a decision lives in the narrowest owning document.
+- An area is one of two shapes, or both. Get this wrong and the docs cannot
+  hold the code:
+  - **Engine** - a staged artifact flow, described by the pipeline doc set
+    below. The environment has one: source -> scene specification ->
+    materialized scene.
+  - **Content** - a set of independently reviewable families, described by
+    feature directories. The environment has many: street base and terrain,
+    house structure, openings, glazing, vegetation, front garden, backyard,
+    interior dressing, imported assets.
+  The two are orthogonal. A stage doc says how content flows through the
+  engine; a feature doc says what one family of content is and how it is
+  accepted. Six stage documents could never hold the content families, which is
+  exactly why the earlier six-stage layout was too small.
+- A content family earns a feature directory on the robotics translation of the
+  reference's nesting test - all of: its own scene-object family or semantic-id
+  prefix, its own acceptance review (a `scripts/verification/` entry point),
+  at least one numbered decision in its own `ADR.md`, and enough content to
+  breach the line cap in one document. A family that fails any of these is a
+  section in its parent area document, not a directory.
 - A pipeline doc set for every area that has a staged artifact flow. Model:
   `~/Work/proj/Problemologist/CAD-QA/docs/dataset/implementation/pipeline/`.
   Per area, `<area>/implementation/pipeline/`:
@@ -155,9 +174,21 @@ In scope:
 - Fill `pipeline/`, `infrastructure/`, `general-architecture/`, `ml/` from
   the existing `docs/software/`, `docs/hardware/`, `docs/product/`, and
   `docs/evaluation/` content, one fact one home, in glossary words.
-- Delete `docs/development/tasks/` entirely (12,479 lines). Anything in it that
-  still matters is a plan in `plans/` or an owner action in
-  `docs/todo/README.md`.
+- `docs/development/tasks/` (49 files, 12,479 lines) is not one genre. Sorting
+  it by kind before deleting anything: roughly 44% is content that re-homes and
+  56% is journal and history.
+
+  | Class | Files | Lines | Fate |
+  | --- | --- | --- | --- |
+  | Environment content - openings, glazing, vegetation, front garden, backyard, interior, assets, street base, canted bays | 13 | ~2,530 | seed the environment **feature** directories |
+  | Pipeline capabilities - robot mobility, elastic mast, single-pane cleaning, navigation, job workflow, brush sensing, mass layout | 7 | ~2,100 | seed the **stage** documents |
+  | Integration seams - LOAD, OBS, TRACE, TRUTH, ENVF, static collision links, episode storage, viewer | 15 | ~2,020 | seed **`io-contracts.md` and the stage `testing/` mirrors** |
+  | Trackers, infrastructure, one-off runs - three trackers, package refactor, Blender transfer, four CI docs, corpus capture, final qualification | 14 | ~5,540 | **delete**; live items become `plans/` or `docs/todo/` |
+
+  A task document is a work order: `Status`, `Owner`, `Branch`, `In scope`,
+  `Out of scope`, `Acceptance`. The work-order fields are all dropped. What
+  survives is the part that describes the thing - the content, its
+  requirements, and what acceptance required.
 - Resolve the 17 files beside it (2,624 lines) one by one. Nothing here is
   deleted wholesale, because two of them are the evidence for accepted
   decisions:
