@@ -302,7 +302,7 @@ is used so the glass dries without spotting.
 
 The judgement that a job is done: every window on the list is cleaned, skipped, or
 manually cleaned, and the record says which. It is a claim with a denominator, and
-the task truth defines what counts.
+the job specification defines what counts.
 
 Distinct from: pane coverage and pane completion (Internal), and dirt (what is
 left on the glass).
@@ -565,7 +565,7 @@ Our names for our own things. Never on screen, never in the product story.
 #### Scene
 
 One generated and simulated residential environment: one job site plus the
-surroundings a camera or a route can see, with its content, task truth, and
+surroundings a camera or a route can see, with its content, job specification, and
 semantic identifiers.
 
 Distinct from: [job site](#job-site) (the property as the property owner knows
@@ -579,7 +579,7 @@ it).
 
 The typed request that selects one scene and everything needed to reproduce it:
 seed, profile, generator revision, asset catalogue revision, terrain, simulator
-backend revision, sensor rig, robot revision, and task revision. An omission
+backend revision, sensor rig, robot revision, and job revision. An omission
 resolves to the recorded default, and the resolved value is recorded.
 
 `In code:` `EnvironmentArtifactBundle.neutral_manifest`.
@@ -985,7 +985,7 @@ face a sensor or a bracket is fixed to).
 A pane, door, obstacle, or feature found in an image, placed in the world: a
 position, an extent, and an uncertainty in the job site frame, plus an identity
 that stays the same when it is seen again from another view. Collision checks,
-reach checks, and task identity all read this, never the 2D box it came from.
+reach checks, and object identity all read this, never the 2D box it came from.
 
 Distinct from: 2D detection (a region in one image, with no depth), instruction
 grounding (linking a spoken instruction to the site), and the estimated map (the
@@ -1022,8 +1022,8 @@ The task answers held away from the policy: the exact target, the expected
 outcome, the spawn transform, and the completion denominator. Available to
 training and evaluation, never to a policy input.
 
-Distinct from: [task truth](#task-truth), which is the scene's own record of what
-the job is, without the evaluator's privileged extras.
+Distinct from: [job specification](#job-specification), which is the scene's own
+record of what the job is, without the evaluator's privileged extras.
 
 `In code:` `evaluation/evidence/truth.py`.
 
@@ -1039,11 +1039,12 @@ the plumbing, not a learned capability.
 
 ---
 
-#### Task truth
+#### Job specification
 
-The scene's own record of what a job is: which panes are targets, which are
+The scene's own record of what the job is: which panes are targets, which are
 expected to be manual or out of scope, and therefore what completion means for
-that scene. Every denominator is derived from it.
+that scene. Every denominator is derived from it, and it is created with the
+scene rather than chosen by the policy.
 
 Distinct from: [oracle truth](#oracle-truth), which is the evaluator's privileged
 view of the same thing plus the exact simulated pose.
@@ -1211,7 +1212,7 @@ incomplete.
 #### Denominator
 
 The set of completion-eligible job attempts a success rate is computed over. It is
-defined once, from task truth, and it includes every failed, timed-out,
+defined once, from the job specification, and it includes every failed, timed-out,
 provider-failed, and safely-incomplete job attempt. Nothing is removed from it after
 the run.
 
@@ -1393,7 +1394,7 @@ label of the same shape is a delivery code under the same rule.
 | `M11` | closed-loop reference policy scored against truth | retired |
 | `M12` | first realistic evaluations | retired |
 | `M13` | model-backed 2D perception | retired |
-| `M14` | 3D detection and persistent task identity | retired |
+| `M14` | 3D detection and persistent object identity | retired |
 | `M15` | estimated map, localization, and belief state | retired |
 | `M16` | model-backed terrain and support estimation | retired |
 | `M17` | completion, wind, brush contact, hose, and water estimation | retired |
@@ -1451,6 +1452,7 @@ recorded decision, not an edit. See
 | observation | policy observation, or runtime state snapshot — say which |
 | proposal | policy proposal |
 | belief | belief state |
+| task truth | job specification |
 | agent | robot agent |
 | grounding | 3D detection, or instruction grounding — say which |
 | reconstruction | estimated map |
