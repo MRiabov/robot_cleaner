@@ -148,11 +148,11 @@ In scope:
 - `AGENTS.md` cut to under 100 lines: entry rules, the doc router, the
   verification command, the worktree rule. Everything else moves into the
   document that owns it.
-- Wire `docs-check` into `./run check`.
+- Wire `docs-check` into `robot-cleaner check`.
 
 Acceptance:
 - A broken link, a missing `README.md`, an over-long file, and a glossary term
-  that is not in `## Domain` each fail `./run check`.
+  that is not in `## Domain` each fail `robot-cleaner check`.
 - `AGENTS.md` is under 100 lines.
 
 ## Order and handoff
