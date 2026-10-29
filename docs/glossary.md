@@ -156,25 +156,6 @@ robot may work inside, and motion past it is refused rather than warned about.
 Distinct from: the public road and the neighbouring property, which lie beyond
 it.
 
-### House
-
-The parts of the building a job has to work around or reach past. The building's
-fabric as a modelled object is Internal, building and plot.
-
----
-
-#### Sill
-
-The horizontal member at the bottom of a window opening, and the ledge it
-projects. Deep sills and window boxes change how far the brush has to reach.
-
----
-
-#### Dormer
-
-A window and its small roof projecting from a sloping roof. Common on the upper
-storey of Irish and UK houses, and often the highest pane on the job site.
-
 ### Window
 
 One opening in a house with its frame, glass, and operating parts. A job counts
@@ -205,6 +186,13 @@ subdividing bars.
 
 Distinct from: [coordinate frame](#coordinate-frame) — a different concept that
 happens to share the word, always qualified.
+
+---
+
+#### Sill
+
+The horizontal member at the bottom of a window opening, and the ledge it
+projects. Deep sills and window boxes change how far the brush has to reach.
 
 ---
 
@@ -781,6 +769,13 @@ the brush can reach and what it has to get past.
 
 The capping on top of a garden wall, usually sloped to shed water.
 It is what a wall's height is measured to, and what a brush must clear.
+
+---
+
+#### Dormer
+
+A window and its small roof projecting from a sloping roof. Common on the upper
+storey of Irish and UK houses, and often the highest pane on the job site.
 
 ---
 
