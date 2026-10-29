@@ -736,7 +736,10 @@ In scope:
   outside telemetry, which are zero today in `policy/`, `runtime/`, and `scene/`
   and must stay zero; and milestone codes used as identifiers, completing the
   partial `MILESTONE_NAME` rule already in `test_package_layout.py`.
-- Markdown lint and format, with `plans/` excluded.
+- Markdown lint and format, with `plans/` excluded. The tool, the gate, and
+  the one-time reformat are
+  [markdown-formatting.plan.md](markdown-formatting.plan.md); this PR owns only
+  the requirement that it exists.
 - `AGENTS.md` cut to under 100 lines: entry rules, the doc router, the
   verification command, the worktree rule. "Current Delivery Position" moves to
   `development-context.md`; the canonical-document list becomes the doc router,
