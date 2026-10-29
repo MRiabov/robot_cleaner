@@ -40,7 +40,7 @@ treated as settled by a later reader.
 | --- | --- | --- |
 | R2 asset store | park or keep | private bucket with credentials; contributes nothing to the P0 gate either way |
 | ML area name | `ml/`, `ai-ml/`, or `policy/` | the repo uses all three today; the glossary (docs cutover PR 1) settles it |
-| Area taxonomy | does `simulation/` absorb `environment` and `robot`, or are they siblings? | determines every path below `docs/`; glossary blocks it |
+| Area taxonomy | settled in shape, open in detail | `docs/` defines seven areas and `src/` is restructured to them (`contracts, scene, simulation, runtime, policy, evaluation, orchestration`), plus doc-only `hardware, infrastructure, reference, todo`. The names come from the glossary. The package move is the code arm of the docs cutover, ordered after it. |
 | Type checker | revisit Decision 0008 | it was removed deliberately; returning it is an ADR amendment, not a tool addition |
 | CircleCI | deferred | trigger: if 2,000 minutes/month or 2 vCPU binds |
 | Anchor-to-frame scene model | conditional | start only if the integrity gate reports a high violation rate |

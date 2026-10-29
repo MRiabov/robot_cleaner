@@ -63,28 +63,36 @@ In scope:
   built on: docs are the spec and change before code; a script earns its place
   by reproduction, gate, or documented operation; verification is a predicate,
   not a picture; a decision lives in the narrowest owning document.
-- **`docs/` mirrors `src/`.** One directory per layer, same name, same
-  subdirectories. The layer list is not invented here: `LAYERS` in
-  `tests/general/tooling/test_dependency_boundaries.py` already enforces seven,
-  and the packages already match them one for one. This is the rule the
-  reference follows (`services/backend/features/evidence/` maps to
-  `docs/features/evidence/`), and it is the only structural rule checkable
-  mechanically in both directions.
+- **`docs/` defines the structure, and `src/` is restructured to match.** Not the
+  reverse: the current package layout is not the authority, because parts of it
+  are wrong - `policy/jobs/__init__.py` is a 46-byte docstring, `policy` is 834
+  lines against `orchestration`'s 3,232, and the job sequencing the architecture
+  assigns to `policy` lives in `orchestration/jobs/`. Mirroring that would
+  preserve it in prose forever.
 
-  ```text
-  docs/                       src/robot_cleaner/
-    contracts/                  contracts/       the boundary models
-    scene/                      scene/           the neutral scene model
-    simulation/                 simulation/      backend, environment, hardware definition
-    runtime/                    runtime/         control loop, safety, authority
-    policy/                     policy/          jobs, cleaning, navigation, models
-    evaluation/                 evaluation/      qualification, evidence, denominators
-    orchestration/              orchestration/   cli, scenarios, composition
-  ```
+  The doc tree is therefore written from the architecture and the glossary, and
+  the packages move to it. What the layers are, and what each owns:
 
-  `docs-check` asserts the bijection: every layer has a directory, every
-  directory has a layer. A package that moves takes its documents with it in the
-  same change, which is what keeps them honest.
+  | Area | Owns |
+  | --- | --- |
+  | `contracts/` | the boundary models: commands, observations, results, evidence records |
+  | `scene/` | the neutral scene model, geometry, and queries |
+  | `simulation/` | the backend, the environment (engine and content), the hardware definition |
+  | `runtime/` | the control loop, safety, and command authority |
+  | `policy/` | job sequencing, cleaning, navigation, and the model-backed proposals |
+  | `evaluation/` | qualification, evidence, and the denominators that measure the gate |
+  | `orchestration/` | cli, scenarios, and composition only - no decisions |
+
+  The last row is the one that requires code movement rather than a rename:
+  sequencing and cleaning planning leave `orchestration/` and become `policy/`.
+  That is the `python-package-hierarchy-refactor` task, and it is the code arm of
+  this plan, ordered **after** the docs because the docs are what say where the
+  boundaries are. Do not run it as an independent refactor.
+
+- The check is a bijection between the doc areas and the packages, but the
+  authority runs one way: a disagreement is fixed by moving the code, or by
+  amending the architecture document and then moving the code. It is never fixed
+  by editing a document to describe whatever the package tree happens to be.
 
 - Four directories are declared **doc-only**, exempt from the bijection because
   they have no package and should not have one: `hardware/` (the physical
