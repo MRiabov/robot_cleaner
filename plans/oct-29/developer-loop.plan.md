@@ -66,6 +66,21 @@ In scope:
   inventing a tool.
 - Shared logic lives in `src/` and is imported by the script. A script is an
   entry point, not a place to put behaviour.
+- A script earns its place only by one of three claims: it **reproduces a named
+  acceptance result or evidence artifact**, it **is a gate** (lint, file size,
+  docs), or it **is an operational tool that an owning document explains**. A
+  one-off that produced a picture once, or that nothing invokes and nothing
+  documents, is deleted. Git keeps it.
+- Delete now, by that rule: `scripts/assets/export_blender_glb.py`,
+  `prepare_imported_asset_catalog.py`, `prepare_polyhaven_catalog.py`,
+  `prepare_residential_textures.py`, `prepare_vegetation_catalog.py`,
+  `scripts/qualification/run_final_scene_qualification.py`,
+  `validate_dqa_render_acceptance.py`, `scripts/development/render_dispatch.py`,
+  and `scripts/development/compute/{salad_state,salad_worker_server}.py` - 1,389
+  lines invoked by nothing and documented nowhere.
+- Everything else is judged by the same three claims, one file at a time, in
+  this PR. The count is the acceptance, not the intention: `scripts/` must not
+  end this PR above 4,000 lines.
 - Split `[project.dependencies]` into a base set plus `sim` and `ml` extras.
   `torch` is imported by zero `src/` files and one test; it is transitive from
   `genesis-world` and leaves the base set now.
@@ -80,6 +95,8 @@ Acceptance:
   nothing.
 - Every command CI runs is `uv run python scripts/...`.
 - Running any action needs no tool beyond `uv run`.
+- Every remaining script is named in an owning document, and `docs-check` fails
+  a script that is not. No script in `scripts/` is unreferenced.
 - A cold base install is under a minute and does not fetch `torch`,
   `usd-core`, `openimageio`, or `genesis-world`.
 
