@@ -48,7 +48,7 @@ instead of archaeology. It is a ten-minute mechanical extraction and it is the
 only copy of those mechanism claims.
 
 Acceptance:
-- `.github/workflows/` contains one file plus any deliberately manual ones.
+- `.github/workflows/` contains one file.
 - A trivial PR gets a completed verdict in under 15 minutes.
 - The general and environment-generation tiers pass unchanged.
 - `rg -i genesis tests .github Justfile` returns nothing.
