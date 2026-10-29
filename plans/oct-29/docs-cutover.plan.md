@@ -196,8 +196,28 @@ In scope:
   credentials.
 - `docs/todo/` becomes a one-table ledger, `Item | Owner action | Blocks`,
   entries of twenty to a hundred lines, deleted when done.
+- Re-home `docs/software/` (9 files, 6,687 lines). This is the canonical
+  architecture set that `AGENTS.md` points at, and it is the raw material for
+  the new tree, not a casualty of it. Every file below is transformed, not
+  copied - each one exceeds or strains the line cap, which is why the CAD-QA
+  stage shape exists.
+
+  | Current | Lines | Becomes |
+  | --- | --- | --- |
+  | `implementation-plan.md` | 1,914 | **mostly dies.** Delivery order becomes `plans/`; milestone acceptance criteria become each stage's `testing/` mirror; the cross-cutting definition of done becomes `development-principles.md`. Keep nothing that is a status board. |
+  | `simulation/architecture.md` | 1,534 | the simulation area: `architecture.md`, `io-contracts.md`, `backend-mujoco.md`, `timing.md`. Split by subject, not by section number. |
+  | `robot-policy/architecture.md` | 1,089 | the policy area: `architecture.md`, `jobs.md`, `cleaning.md`, `navigation.md` |
+  | `ai-ml/architecture.md` | 846 | the ML area: `architecture.md`, `data.md`, `perception.md`; its measurements go to `ml/experiments/` |
+  | `robot-runtime/architecture.md` | 836 | the runtime area: `architecture.md`, `control-loop.md`, `safety.md` |
+  | `stack.md` | 188 | `general-architecture/stack.md` |
+  | `quality-standards.md` | 163 | `general-architecture/testing.md` and `verification.md` |
+  | `developer-compute.md` | 106 | `infrastructure/compute.md`, rewritten to describe what the developer-loop plan actually built |
+  | `platform/architecture.md` | 11 | fold into `infrastructure/` or delete |
+
 - Delete `docs/software/`, `docs/product/`, `docs/hardware/`,
-  `docs/evaluation/`, `docs/research/` once their content is re-homed.
+  `docs/evaluation/`, `docs/research/` once their content is re-homed, on the
+  same rule as above: enumerate the files, map each to one destination, then
+  delete. No directory disappears without its contents accounted for.
 - Write `docs/general-architecture/ci-cd.md` from what the developer-loop plan
   actually built, not from what was once intended.
 
