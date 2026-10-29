@@ -133,6 +133,10 @@ In scope:
 - Delete the empty sharded-test machinery: `ci_shard.py`, `test_planner.py`,
   and `config/developer-compute/test-durations-v1.json`, whose
   `durations_seconds` is `{}`.
+- Delete the compute-platform tests: 23 of the 35 files under
+  `tests/general/tooling/` cover the Salad pool, Lightning Studio, and the
+  dispatchers. They go with the code they test, which drops that directory from
+  6,534 lines to roughly 1,000 and leaves the static gates.
 - Rewrite `AGENTS.md` pre-commit instructions to point at the scripts.
 
 Out of scope:

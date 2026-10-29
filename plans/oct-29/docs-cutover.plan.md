@@ -173,8 +173,19 @@ Acceptance:
 Goal: the tree cannot silently drift again.
 
 In scope:
-- A `docs-check` script enforcing the per-area file set, the closed headings,
-  the presence of `README.md` and `ADR.md`, link resolution, and the line caps.
+- `docs-check` as a test under `tests/general/tooling/`, not a script: this
+  repository already enforces structure with `ast` and assertions there
+  (`test_dependency_boundaries.py`, `test_genesis_import_boundary.py`,
+  `test_package_layout.py`), and a gate is not an entry point. It enforces the
+  per-area file set, the closed headings, the presence of `README.md` and
+  `ADR.md`, link resolution, the line caps, and that every script in
+  `scripts/verification/<stage>/` matches its stage document.
+- Three banned-pattern tests in the same directory and the same shape:
+  `import mujoco` outside the adapter package (the Genesis test retargeted);
+  wall-clock reads (`datetime.now`, `time.time`, `monotonic`, `perf_counter`)
+  outside telemetry, which are zero today in `policy/`, `runtime/`, and `scene/`
+  and must stay zero; and milestone codes used as identifiers, completing the
+  partial `MILESTONE_NAME` rule already in `test_package_layout.py`.
 - Markdown lint and format, with `plans/` excluded.
 - `AGENTS.md` cut to under 100 lines: entry rules, the doc router, the
   verification command, the worktree rule. Everything else moves into the
