@@ -1019,7 +1019,8 @@ revision, a licence, and a failure mode. A model provider is not a data model.
 #### Oracle truth
 
 The task answers held away from the policy: the exact target, the expected
-outcome, the spawn transform, and the completion denominator. Available to training and evaluation, never to a policy input.
+outcome, the spawn transform, and the completion denominator. Available to
+training and evaluation, never to a policy input.
 
 Distinct from: [task truth](#task-truth), which is the scene's own record of what
 the job is, without the evaluator's privileged extras.
