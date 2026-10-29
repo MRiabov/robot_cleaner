@@ -866,10 +866,11 @@ input to job completion, never the whole of it.
 
 ---
 
-#### Job sequencing
+#### Window order
 
-The ordering of windows into a route, and the reordering that follows a failure, a
-skip, or a new observation.
+The order the windows in a job are cleaned in, and the reordering that follows a
+failure, a skip, or a new observation. It is a plan, not a queue: what is left can
+be reordered, and what is done cannot.
 
 `In code:` `JobWorkflow`, `orchestration/jobs/sequencing.py`.
 
@@ -1373,7 +1374,7 @@ recorded decision, not an edit. See
 | world | scene, or world frame — say which |
 | pole | mast for the robot's column; water-fed pole for the manual tool |
 | watchdog | freshness bound |
-| orchestration | job sequencing |
+| orchestration | window order |
 | oracle | oracle truth, or oracle reference policy — say which |
 | model | data model, model provider, mechanism description — say which |
 | pipeline | scene generation, or qualification |
