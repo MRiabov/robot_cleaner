@@ -21,6 +21,10 @@ In scope:
 - Delete the Genesis CI job, the rendering job, the Genesis cache
   (`manage_genesis_cache.py`), and `check_genesis_lifecycle.py`, which currently
   runs as the first step of the `plan` job and gates the lifecycle AST rules.
+- Delete the tests for those two scripts:
+  `tests/general/tooling/test_manage_genesis_cache.py` and
+  `tests/general/simulation/test_check_genesis_lifecycle.py`. PR 3 does not own
+  them, and a test for a deleted script leaves the tree red.
 - Delete the recipes that now point at nothing: `test-genesis`,
   `test-genesis-qualification`, `test-rendering`, `ci-genesis*`,
   `salad-ci-genesis*`, `salad-ci-robotics*`, `ci-rendering`, and the genesis
@@ -45,9 +49,10 @@ In scope:
 - Disable the schedules for the Salad reconciler, main-health watchdog,
   main-health, and qualification evidence.
 - Drop all four Genesis markers from `pyproject.toml` (`genesis`,
-  `genesis_qualification`, `genesis_case`, `genesis_robot_mode`), the
-  `ANN401` exclusion for `simulation/genesis/**/*.py`, and the wheel data entry
-  for `simulation/genesis/assets/*.urdf`.
+  `genesis_qualification`, `genesis_case`, `genesis_robot_mode`). The `ANN401`
+  exclusion and the wheel data entry for `simulation/genesis/assets/*.urdf` stay
+  until the Genesis code is deleted: that code is still imported and packaged in
+  this PR.
 - Rewrite `tests/README.md`, the root `README.md` sections that describe the
   deleted tiers and Genesis quickstarts, and the `just check` line in
   `.github/pull_request_template.md`. None of these are in any other PR, and
@@ -69,7 +74,9 @@ only copy of those mechanism claims. It cannot go into
 part-restructure PR 9, long after this PR. Docs cutover PR 4 re-homes it.
 
 Acceptance:
-- `.github/workflows/` contains one file.
+- Only `.github/workflows/ci.yml` triggers on `pull_request` and `push`. The
+  remaining workflow files still exist with their schedules disabled and are
+  deleted in PR 3.
 - A trivial PR gets a completed verdict in under 15 minutes on the first real
   pull request. `config/developer-compute/test-durations-v1.json` is empty, so
   this is a target until a run records the number; if it is missed, the target
@@ -204,6 +211,20 @@ Acceptance:
 - `.github/workflows/` contains one file.
 - The gate script created in PR 2 (format, lint, file size) and the two test
   scripts both pass, invoked as `uv run python scripts/...`.
+
+## Parallel execution
+
+The work splits by file ownership, not by plan section:
+
+| Workstream | Owns | Does not touch |
+| --- | --- | --- |
+| PR 1 | `tests/`, `tests/README.md`, root `README.md`, `.pre-commit-config.yaml`, `Justfile`, `ci.yml`, `docs/mechanism-test-inventory.md` | `pyproject.toml`, `scripts/development/compute/`, `deploy/`, the other workflows |
+| PR 3 | the other `.github/workflows/`, `deploy/`, `scripts/development/compute/`, the Lightning and dispatch scripts, their tests | `ci.yml`, `Justfile`, `pyproject.toml`, `tests/` |
+| PR 2, scripts half | `scripts/` outside `compute/`, the inventory report | `Justfile`, `ci.yml`, `pyproject.toml` |
+
+PR 2's dependency split edits `pyproject.toml` and `uv.lock`, which changes what
+`ci.yml` must install. It lands after PR 1, not beside it. The scripts inventory
+and the deletions it justifies are independent and can run alongside.
 
 ## Order and handoff
 
