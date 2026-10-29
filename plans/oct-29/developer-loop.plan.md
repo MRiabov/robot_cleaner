@@ -181,8 +181,8 @@ In scope:
   `salad_dispatch.py`, and the `overlay_*` / `artifact_*` inputs in
   `salad-manual.yml`. Hosted runners replace all of it with
   `actions/upload-artifact` and `actions/cache`, which need no bucket and no
-  credentials. The development *asset* store is a separate question and stays
-  open in the docs cutover.
+  credentials. The development *asset* store is separate and is kept by
+  [0020](../../docs/decisions/0020-r2-development-asset-store.md).
 - Delete the empty sharded-test machinery: `ci_shard.py`, `test_planner.py`,
   and `config/developer-compute/test-durations-v1.json`, whose
   `durations_seconds` is `{}`.
@@ -194,7 +194,9 @@ In scope:
 - Rewrite `AGENTS.md` pre-commit instructions to point at the scripts.
 
 Out of scope:
-- The R2 asset store, which serves a real purpose and is not part of the pool.
+- The R2 development asset store. It is kept by
+  [0020](../../docs/decisions/0020-r2-development-asset-store.md); only its CI
+  transport is deleted here. CI state lives in GitHub cache and artifacts.
 
 Acceptance:
 - `rg -i 'salad|lightning' .github scripts deploy` returns nothing but

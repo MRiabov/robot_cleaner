@@ -29,3 +29,7 @@ Backend](0018-mujoco-simulation-backend.md) is accepted. It partially supersedes
 0001, 0006, and 0009: their model choices stand, while their Genesis-specific
 mechanisms move to MuJoCo. Genesis is frozen and is removed after the MuJoCo
 migration reaches M5/M7 rerun parity.
+
+[0020: Keep The R2 Development Asset Store; CI Uses GitHub
+Caches](0020-r2-development-asset-store.md) is accepted. It keeps the asset store
+and deletes only its CI transport.

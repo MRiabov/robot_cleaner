@@ -36,11 +36,11 @@ These numbers fixed the order and are not re-litigated:
 1,366 are docs, 772 are tests, 253 are scripts, and the rest of `src` is naming.
 The rename is a script, not a rewrite.
 
-## Open question
+## Open questions
 
-| Question | Settled by | Blocks |
-| --- | --- | --- |
-| R2 asset store: park the tooling and keep lock manifests, or keep both | PR 4 | nothing in P0 |
+None. The last one, the R2 asset store, is decided in
+[0020](../../docs/decisions/0020-r2-development-asset-store.md): keep the
+development asset store, and move CI caches to GitHub.
 
 The parts are settled: `simulation`, with `simulation/scene` (the assembled
 scene and its content), `simulation/infrastructure` (backend, renderer, OpenUSD),
@@ -602,7 +602,7 @@ In scope:
   | File | Lines | Fate |
   | --- | --- | --- |
   | `mujoco-cpu-benchmark.md` | 300 | keep - it is the evidence Decision 0018 rests on, it calls itself an experiment, and `scripts/benchmarks/mujoco/` reproduces it. Move to `simulation/experiments/2026-10-29-mujoco-cpu-benchmark.md`.
-  | `r2-asset-store.md` | 191 | **open decision** - not automatically keep. See below. |
+  | `r2-asset-store.md` | 191 | keep - rewrite as `infrastructure/assets.md`; Decision 0020 keeps the store and deletes only its CI transport. |
   | `developer-compute-runbook.md` | 184 | mostly delete. The R2 overlay and transfer rules fold into `infrastructure/assets.md`; the pool, dispatch, and Studio sections die with the CI apparatus. |
   | `genesis-scene-content-cull.md` | 253 | delete - a Genesis build optimisation for a backend being removed. |
   | `lightning-studio.md` | 68 | delete - superseded provider. |
@@ -610,8 +610,7 @@ In scope:
   | `milestone-4-stability-policy.md` | 66 | delete as a document. Its invariants are owned by the runtime architecture and Decision 0002; its acceptance scenarios move to the runtime stage's `testing/` mirror if they are not already there. Check before deleting. |
   | 10 x `m8-*.md` | 1,142 | delete the evidence, extract the criteria. Several record "accepted O1/O2/P1-P4"; that status is void, because Genesis-produced acceptance is historical and every gate is re-proven on MuJoCo. What survives is what defined acceptance: the review criteria, camera portfolios, and defect classes, into `scripts/verification/01-environment-source/` and its stage testing document. |
 
-  Net: 300 lines certainly survive, 2,133 are deleted, and 191 are held by
-  the R2 decision below.
+  Net: 491 lines certainly survive and 2,133 are deleted.
 
 - `docs/development/tasks/python-package-hierarchy-refactor.md` is held back.
   Part-restructure PR 6 needs its module inventory and deletes it there; deleting
@@ -625,24 +624,18 @@ In scope:
   figures - not background reading for another area. It is doc-only and exempt
   from the package bijection.
 
-- **R2 is two things, and only one of them is open.** The CI half -
-  `compute/object_store.py` ("immutable R2 storage for source overlays and CI
-  artifacts"), the digest-addressed source overlay, and the presigned
-  overlay/artifact URLs - is CI transport and dies with the compute platform in
-  the developer-loop plan. It was the reason the bucket existed. What remains is
-  the development *asset* store: three lock manifests, `scripts/assets/asset_store.py`
-  (208), and 605 lines under `simulation/assets/`. That only survives if
-  imported assets survive, and the four preparation scripts
-  (`prepare_polyhaven_catalog.py`, `prepare_vegetation_catalog.py`,
-  `prepare_imported_asset_catalog.py`, `prepare_residential_textures.py`) plus
-  both `render_distributed_*` are already in the unreferenced-deletion list.
-  The document itself states that runtime, ordinary tests, and CI never fetch
-  from R2, so it contributes nothing to the P0 gate.
-  Recommendation: park the asset store too. Keep the lock manifests as the
-  record - they are content-addressed, so re-fetch stays possible - and delete
-  the fetch/publish tooling. Either way it belongs under `infrastructure/`,
-  never under `simulation/`. Owner's call, because it is a private service with
-  credentials.
+- **R2 is decided in [0020](../../docs/decisions/0020-r2-development-asset-store.md).**
+  Keep the development asset store; delete only its CI transport. The CI half -
+  `compute/object_store.py`, the digest-addressed source overlay, and the
+  presigned overlay/artifact URLs - goes with the compute platform in the
+  developer-loop plan. GitHub Actions cache and artifacts replace it.
+  The store keeps the three lock manifests, `scripts/assets/asset_store.py`
+  (208), and the 605 lines under `simulation/assets/`, which move to
+  `simulation/infrastructure/assets/`. The four preparation scripts and both
+  `render_distributed_*` are re-judged by the script rule: they stay only if
+  `infrastructure/assets.md` documents them as the way a family is prepared.
+  Runtime, ordinary tests, and CI never fetch from R2 implicitly, which 0020
+  keeps as a boundary.
 - `docs/todo/` becomes a one-table ledger, `Item | Owner action | Blocks`,
   entries of twenty to a hundred lines, deleted when done.
 - Re-home `docs/software/` (9 files, 6,687 lines). This is the canonical

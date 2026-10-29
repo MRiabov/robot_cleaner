@@ -135,6 +135,10 @@ In scope:
 - Move `scripts/rendering/blender_worker.py` under the renderer package. It is
   the renderer's subprocess entry point, invoked by library code, not a
   developer script.
+- Move `simulation/assets/` to `simulation/infrastructure/assets/`, per
+  [0020](../../docs/decisions/0020-r2-development-asset-store.md). The lock
+  manifests stay in `config/assets/locks/`; the publish/fetch command stays a
+  documented script.
 - `simulation/hardware-definition/` takes `p0_robot.urdf` out of
   `simulation/genesis/assets/`, plus the mechanism models and gates.
 - `simulation/scene/` takes the neutral content generation under
