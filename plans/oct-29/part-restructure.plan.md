@@ -176,6 +176,9 @@ In scope:
   nothing. `orchestration/jobs/` (643) goes to `policy/features/job-sequencing/`.
   Anything else that cannot be placed is deleted rather than parked.
 - `contracts/` emptied and removed, its models distributed to their producers.
+- Rename the retired `environment` identifiers: `EnvironmentFactory*` and
+  `EnvironmentArtifactBundle` become backend-neutral names. The glossary records
+  them as `In code:` anchors until then.
 - The dependency test rewritten: it stops enforcing a layer ladder and starts
   enforcing that a feature imports only `kernel/`, its own part's
   `infrastructure/`, and the features its `README.md` declares.
