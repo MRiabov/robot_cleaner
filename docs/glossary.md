@@ -1302,11 +1302,18 @@ the earliest owner of the data and invalidates what depended on it.
 
 ---
 
-#### Run record
+#### Job record
 
-The durable row for one job attempt: its terminal reason, its outcome, and exactly
-one
-entry in the denominator.
+One durable row per [job attempt](#job-attempt): how it ended, why, and its single
+entry in the [denominator](#denominator). It is the accounting record, not the
+evidence: it says whether the attempt counted, and points at the trace that shows
+what happened.
+
+Distinct from: [episode trace](#episode-trace), which is the step-by-step record
+of the same attempt and is replayable; the [job attempt](#job-attempt) itself,
+which is the execution.
+
+`In code:` `JobEvaluation`.
 
 ---
 
@@ -1461,6 +1468,7 @@ recorded decision, not an edit. See
 | belief | belief state |
 | task truth | job specification |
 | truth separation | record audience |
+| run record | job record |
 | object | scene object, or name the thing: pane, door, obstacle |
 | agent | robot agent |
 | grounding | 3D detection, or instruction grounding — say which |
