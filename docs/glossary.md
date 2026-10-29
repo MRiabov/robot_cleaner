@@ -393,7 +393,7 @@ Distinct from: mast (the robot's column).
 ### Robot
 
 The machine that does the work. The product is one robot; a company operates a
-fleet of them. Only the parts a customer or a technician names out loud are here;
+fleet of them. Only the parts an end customer or a technician names out loud are here;
 the mechanism names are under Internal, robot mechanism.
 
 ---
@@ -780,7 +780,7 @@ detached house with a front garden. Plain words: how far back the house sits.
 #### Front elevation
 
 The face of the house that meets the street: the wall, its finish, its openings,
-and the ground in front of it. It is what a customer means by the front of the
+and the ground in front of it. It is what the end customer means by the front of the
 house, and the face most jobs are sold on.
 
 Distinct from: [frontage](#frontage) (the street edge of the property, not the
@@ -1054,7 +1054,7 @@ rejected.
 
 ### Robot mechanism
 
-The machine's mechanism names. The product shows a customer a brush and a tank, and
+The machine's mechanism names. The product shows the end customer a brush and a tank, and
 technicians learn the rest, but these are engineering words for engineering parts.
 
 ---
