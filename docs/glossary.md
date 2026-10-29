@@ -930,7 +930,8 @@ A bounded suggestion from a model provider's answer or from a rule the policy
 holds:
 a target, a pose, a trajectory, a label, a judgement that a pane or a job is
 complete. A policy proposal
-is an input to a decision and never the decision; authority decides whether it is
+is an input to a decision and never the decision; command authorization decides
+whether it is
 current, authorized, stable, and collision-free.
 
 `In code:` no single type; `Trajectory2D` is a navigation proposal, and
@@ -1119,10 +1120,15 @@ Distinct from: [policy observation](#policy-observation).
 
 ---
 
-#### Authority
+#### Command authorization
 
-The part of runtime safety that answers *may this be commanded*: actor, workflow
-state, physical mode, freshness, sequence, safety input, and the freshness bound.
+The check that answers whether an actuator command may run: actor, workflow
+state, physical mode, freshness, sequence, and safety input. It runs before the
+actuator command reaches an adapter, and its negative answer is a
+`CommandRejectionReason`.
+
+Distinct from: [stability](#stability), which asks whether the machine physically
+can rather than whether the actuator command is permitted.
 
 `In code:` `RuntimeSafetyGate`, `runtime/safety/authorization.py`.
 
@@ -1181,12 +1187,6 @@ that produced it, and the measurement that produced it. A fault is not a log
 line.
 
 ---
-
-#### Refusal
-
-The negative answer of any check that is not authority: a scene bundle at
-the scene admission stage, a policy proposal, an input, a plan. A refusal carries a
-reason; only an actuator command is rejected.
 
 ### Robot mechanism
 
