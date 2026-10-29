@@ -73,6 +73,13 @@ only copy of those mechanism claims. It cannot go into
 `simulation/hardware-definition/testing/` yet: that directory is created by
 part-restructure PR 9, long after this PR. Docs cutover PR 4 re-homes it.
 
+Known blocker before the file-size gate can be green:
+`scripts/rendering/blender_worker.py` is 1,229 lines against the 1,199 limit, so
+`check_python_file_size.py --all-tracked` already exits 1 on `main`. Split it,
+or split it as part of moving the worker under the renderer package in
+part-restructure PR 9. Do not add a handwritten-file exclusion to make the gate
+green.
+
 Acceptance:
 - Only `.github/workflows/ci.yml` triggers on `pull_request` and `push`. The
   remaining workflow files still exist with their schedules disabled and are
@@ -123,13 +130,22 @@ In scope:
 - Do not invent further buckets now. Verification is separated because it binds
   to a stage document; the rest stay in their area directory until one of them
   earns a second justification.
-- Delete now, by that rule: `scripts/assets/export_blender_glb.py`,
-  `prepare_imported_asset_catalog.py`, `prepare_polyhaven_catalog.py`,
-  `prepare_residential_textures.py`, `prepare_vegetation_catalog.py`,
-  `scripts/qualification/run_final_scene_qualification.py`,
-  `validate_dqa_render_acceptance.py`, `scripts/development/render_dispatch.py`,
-  and `scripts/development/compute/{salad_state,salad_worker_server}.py` - 1,389
-  lines invoked by nothing and documented nowhere.
+- The inventory is `plans/oct-29/scripts-inventory.md`: 79 files, 18,107 lines.
+  The earlier "delete now" list in this plan was wrong. The ten named files total
+  1,310 lines, not 1,389, and five are invoked: `run_final_scene_qualification.py`
+  by a recipe, the four `prepare_*.py` by four recipes, and `render_dispatch.py`
+  by recipes and tests. `validate_dqa_render_acceptance.py` is imported by a live
+  general-tier test, so it cannot be deleted without deleting that test.
+- Only two files are deletable before the Justfile dies:
+  `scripts/assets/export_blender_glb.py` (202) and
+  `scripts/development/benchmark_scene_content_cull.py` (181).
+- The Justfile is the unlock, not the rule. Thirty-five scripts are invoked by a
+  recipe; twenty-one of those are kept by nothing else. Deleting the Justfile
+  turns them dead, which is why the scripts cleanup and the Justfile deletion are
+  one PR, not two.
+- `validate_dqa_render_acceptance.py` is deleted with its test
+  `tests/general/simulation/test_validate_dqa_render_acceptance.py`. A live test
+  import is an invocation.
 - Everything else is judged by the same three claims, one file at a time, in
   this PR. The acceptance is the inventory, not a line count: every file either
   passes a claim and names the document that justifies it, or is deleted.
