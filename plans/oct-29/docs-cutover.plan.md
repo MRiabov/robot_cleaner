@@ -413,12 +413,13 @@ In scope:
   amending the architecture document and then moving the code. It is never fixed
   by editing a document to describe whatever the package tree happens to be.
 
-- Five directories are declared **doc-only**, exempt from the bijection because
+- Six directories are declared **doc-only**, exempt from the bijection because
   they have no package and should not have one: `general-architecture/` (rules
   that bind every area), `hardware/` (the physical machine), `infrastructure/`
-  (compute, assets, rendering), `reference/` (Dublin/Tralee typology, the paper),
-  `todo/` (the ledger). The exception list is explicit and short on purpose;
-  adding to it needs a reason.
+  (compute, assets, rendering), `paper/` (the LaTeX paper and its figures - an
+  artifact, kept where it is), `reference/` (Dublin/Tralee typology), `todo/`
+  (the ledger). The exception list is explicit and short on purpose; adding to
+  it needs a reason.
 
 - `docs/software/` already half-follows this, one level too deep and with
   milestone-era prefixes: `simulation/`, `robot-policy/`, `robot-runtime/`,
@@ -624,8 +625,9 @@ In scope:
   `docs/evaluations/` is the m8 review evidence (53 images, 36 lines of prose)
   and dies with the `m8-*` documents once its acceptance criteria are extracted;
   its images are evidence artifacts, not documentation.
-  `docs/paper/` is a 277-line LaTeX paper with its IEEE class and figures; it
-  moves to `reference/paper/` as background, not as a requirement source.
+  `docs/paper/` stays where it is: it is a paper - LaTeX source, IEEE class, and
+  figures - not background reading for another area. It is doc-only and exempt
+  from the package bijection.
 
 - **R2 is two things, and only one of them is open.** The CI half -
   `compute/object_store.py` ("immutable R2 storage for source overlays and CI
