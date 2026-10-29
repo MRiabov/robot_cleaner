@@ -272,7 +272,14 @@ In scope:
     The table is data, not schema: adding a row is a content change, and the
     table only grows. The union below is the seed, not the finished list.
   - **Every entry bans the bare term. Qualification is the escape.** No home
-    markers, no path scoping: `surface` alone is banned because it could be an
+    markers, no path scoping. Do not reintroduce markers because placis has
+    them: placis was the first repository to run this rule and its markers were
+    abandoned afterwards. redo-product-launch and RunAudit, both later, carry
+    none, except redo's `(in prompts)`, which scopes by file kind rather than by
+    feature home. Nothing in this repository scopes by file kind today; when
+    prompts exist the ban applies to them too, because a prompt that needs an
+    unqualified word is a prompt that will be misunderstood.
+    That said: `surface` alone is banned because it could be an
     API surface or a part surface, while `mounting surface`, `pane surface` and
     `route` are all permitted because they say which one. The qualified forms
     are `## Domain` terms with their own definitions, so the glossary already
