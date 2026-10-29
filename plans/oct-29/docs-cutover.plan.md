@@ -66,7 +66,10 @@ In scope:
 - `docs/pipeline/` as the linear spine: `README.md`, `ADR.md`, `file-trees.md`,
   and numbered stages `01-environment-source` through `06-evaluation`, each with
   `README.md` and `contract.md`.
-- `docs/pipeline/testing/` with one mirror per stage, no exceptions.
+- `docs/pipeline/testing/` with one mirror per stage, no exceptions. Each mirror
+  names the `scripts/verification/<stage>/` entry points that prove that stage,
+  and is the index for them: a script with no stage document, or a stage
+  document naming a script that does not exist, fails `docs-check`.
 - The cross-cutting directories `general-architecture/`, `infrastructure/`,
   `ml/`, `reference/`, `todo/`, each with `README.md` and `ADR.md`, initialised
   empty the way the reference does it - an `ADR.md` may carry no numbered
