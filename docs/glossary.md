@@ -143,17 +143,18 @@ Distinct from: [scene](#scene) (the generated and simulated object, Internal).
 
 The passage down the side of a house that reaches the backyard. Its clear width
 is what decides whether the robot can pass at all, and it is narrower than the
-frontage in most Irish and UK houses.
+front of the house in most Irish and UK houses.
 
 ---
 
-#### Job site boundary
+#### Job site edge
 
-The edge of the property the robot may work inside. Leaving it is not a warning
-to be logged; it is a refused motion.
+The outer edge of the job site: a wall, a fence, a hedge, a change of ground, or
+the line where the property meets the street or a neighbour. It is the limit the
+robot may work inside, and motion past it is refused rather than warned about.
 
-Distinct from: public road and neighbouring property, which are outside the
-boundary by definition.
+Distinct from: the public road and the neighbouring property, which lie beyond
+it.
 
 ### House
 
@@ -293,8 +294,9 @@ it through.
 
 #### Hedge
 
-A planted boundary or screen, trimmed to a face. It is both an obstacle and a
-privacy boundary a technician has to work around.
+A planted screen along the edge of the job site or between parts of the garden,
+trimmed to a face. It is both an obstacle and a privacy screen a technician has to
+work around.
 
 ### Cleaning
 
@@ -749,11 +751,11 @@ these things but does not use these words for them.
 
 #### Frontage
 
-The property boundary along the street, and the width of it; by extension, the
+The outer edge of the job site along the street, and the width of it; by extension, the
 side of the property that faces the street.
 
 Distinct from: front elevation (the house wall itself), setback (how far the
-wall sits back from the boundary), frontage grade (the height difference along
+wall sits back from the edge), frontage grade (the height difference along
 it).
 
 ---
@@ -771,7 +773,7 @@ In code: `frontage_grade_deg`.
 
 #### Setback
 
-The horizontal distance from the property boundary to the front elevation. Zero
+The horizontal distance from the job site edge to the front elevation. Zero
 and shallow setbacks produce the terraced street; deep setbacks produce the
 detached house with a front garden. Plain words: how far back the house sits.
 
@@ -806,7 +808,7 @@ stand-off between the wall and whatever the robot has to reach past.
 
 #### Coping
 
-The capping on top of a garden or boundary wall, usually sloped to shed water.
+The capping on top of a garden wall, usually sloped to shed water.
 It is what a wall's height is measured to, and what a brush must clear.
 
 ---
@@ -1333,6 +1335,7 @@ recorded decision, not an edit. See
 | Don't say | Say |
 | --- | --- |
 | site | job site |
+| boundary | job site edge, or name the wall, fence, or hedge |
 | facade | front elevation, or rear elevation — say which |
 | instantiate / instantiation / populate / population | create / copy / seed |
 | materialize / materialized / materialization | name the concrete output |
