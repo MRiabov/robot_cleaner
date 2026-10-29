@@ -86,9 +86,18 @@ In scope:
   directory that enumerates types is a struct glossary and rots. They are
   described where their models are used, plus one cross-cutting document each:
 
-  - `general-architecture/contracts.md` - the rules (models at boundaries, units
-    in field names, no bare dicts, one model one home) plus an index. Same shape
-    as the reference's `general-architecture/api.md`.
+  Models follow the reference's persistence pattern exactly, in three levels:
+
+  | File | Holds | Reference analogue |
+  | --- | --- | --- |
+  | `general-architecture/models.md` | the conventions no area owns - what may cross a boundary, units in field names, no bare dicts, no `Any` at edges, one model one home - plus the index of every model and its owner | `general-architecture/persistence.md` |
+  | `<area>/models.md` | the models that area **owns**, with their fields, units, enums, and the invariants they enforce | `features/<feature>/persistence.md` |
+  | `<area>/<pipeline>/io-contracts.md` | the subset that crosses stage boundaries, and which stage writes and reads it | none - the reference has no stages |
+
+  The index is what makes it checkable: `docs-check` fails a model that appears in
+  code and in no `models.md`, and fails an `io-contracts.md` that names a model
+  no area owns. `contracts` survives only as the word in `io-contracts.md`,
+  matching the reference stage documents.
   - The scene model is described inside `simulation/scene/`, because that is
     where it is produced and consumed, and because it is the next thing to be
     redesigned (anchors to frames).
