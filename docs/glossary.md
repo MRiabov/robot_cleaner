@@ -1336,10 +1336,9 @@ recorded decision, not an edit. See
 | normalize / normalized / normalization | combine / turn into |
 | payload | the object or the request body |
 | DTO / `JsonRecord` / `JsonPayload` / `map[string]any` / `dict[str, Any]` | the typed record |
-| endpoint | route |
 | slug | path label or prefix |
 | repo | repository |
-| surface / surfaced / surfacing | pane surface, mounting surface, route — say which |
+| surface / surfaced / surfacing | pane surface, mounting surface, road surface — say which |
 | state / state machine | workflow state, channel state, run state — say which |
 | artifact | the specific deliverable |
 | provenance | where it came from |
