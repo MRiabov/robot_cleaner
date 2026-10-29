@@ -94,7 +94,7 @@ heading. Where a code named a capability, use the capability's term; where it
 named nothing, it is deleted. The map is under Internal, delivery code.
 
 **A command is rejected; everything else is refused.** A gate that stops a
-command returns a `CommandRejectionReason`. Scene admission, a proposal, or an
+command returns a `CommandRejectionReason`. A scene bundle, a proposal, or an
 input that a gate will not accept is refused. Both mean the gate said no; use the
 verb that matches the gate, and never a bare "blocked" or "failed".
 
@@ -583,33 +583,14 @@ resolves to the recorded default, and the resolved value is recorded.
 
 ---
 
-#### Scene assembly
+#### Scene bundle
 
-The flow from a scene manifest to a scene: profile selection, job site topology,
-terrain, house shell, openings and glazing, garden, dressing, neighbourhood
-context, and the OpenUSD stage.
+The manifest, OpenUSD stage, sidecar, and asset closure that travel together, so
+that a scene can be checked and loaded as one unit. A bundle whose revisions
+disagree with its manifest cannot be loaded, which is why the four are kept
+together rather than fetched one at a time.
 
-Distinct from: scene loading (the flow that puts an assembled scene into a
-simulator).
-
----
-
-#### Scene admission
-
-The check that verifies a built scene's manifest, OpenUSD stage, sidecar, asset
-closure, and revisions before a backend may load it. A mismatched or stale
-bundle is refused, never repaired or replaced by a fallback.
-
-`In code:` `EnvironmentFactoryRequest`, `EnvironmentArtifactBundle`.
-
----
-
-#### Scene loading
-
-Building one admitted scene in a simulator backend: the OpenUSD stage, the native
-terrain, the static collision aggregate, the articulated robot, and the initial
-joint, mast, and stabilizer positions, with a semantic-to-entity mapping the
-runtime and the episode trace can both use.
+`In code:` `EnvironmentArtifactBundle`, `EnvironmentFactoryRequest`.
 
 ---
 
@@ -1073,7 +1054,7 @@ that produced it, and the evidence that produced it. A fault is not a log line.
 
 #### Refusal
 
-The negative answer of any gate that is not command authority: scene admission, a
+The negative answer of any gate that is not command authority: a scene bundle, a
 proposal, an input, a plan. A refusal carries a reason; only a command is
 rejected.
 
@@ -1318,8 +1299,8 @@ label of the same shape is a delivery code under the same rule.
 | `O7` | vegetation | named |
 | `O8` | imported assets | named |
 | `O9` | neighbourhood context | named |
-| `ENVF-1` | scene admission | named |
-| `LOAD-1` | scene loading | named |
+| `ENVF-1` | verifying a scene bundle | retired |
+| `LOAD-1` | building a scene in a backend | retired |
 | `OBS-1` | policy observation | named |
 | `TRUTH-1` | truth separation | named |
 | `TRACE-1` | episode trace | named |
@@ -1395,8 +1376,8 @@ recorded decision, not an edit. See
 | orchestration | job sequencing |
 | oracle | oracle truth, or oracle reference policy — say which |
 | model | data model, model provider, mechanism description — say which |
-| pipeline | scene assembly, or qualification |
-| stage | OpenUSD stage, or scene assembly |
+| pipeline | scene generation, or qualification |
+| stage | OpenUSD stage, or scene generation |
 | handler / service / manager / engine / util | name what it does |
 | config | configuration, and name the setting |
 
