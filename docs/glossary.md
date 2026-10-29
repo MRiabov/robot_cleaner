@@ -96,7 +96,8 @@ named nothing, it is deleted. The map is under Internal, delivery code.
 
 **An actuator command is rejected; everything else is refused.** A check that
 stops one returns a `CommandRejectionReason`. Anything a check will not accept is
-refused: a scene bundle at the scene admission stage, a policy proposal, an input.
+refused: scene artifacts at the scene admission stage, a policy proposal, an
+input.
 Both mean the check said no; use the verb that matches the check, and never a bare
 "blocked" or "failed".
 
@@ -588,14 +589,16 @@ resolves to the recorded default, and the resolved value is recorded.
 
 ---
 
-#### Scene bundle
+#### Scene artifacts
 
-The manifest, OpenUSD stage, OpenUSD stage sidecar, and asset closure that travel
-together, so that a scene can be checked and loaded as one unit. A bundle whose
-revisions disagree with its manifest cannot be loaded, which is why the four are
-kept together rather than fetched one at a time.
+The manifest, OpenUSD stage, OpenUSD stage sidecar, and asset closure for one
+scene, each referenced by location and exact content hash so the scene can be
+checked and loaded as one unit. If their revisions disagree with the manifest the
+scene cannot be loaded, which is why the four travel together instead of being
+fetched one at a time.
 
-`In code:` `EnvironmentArtifactBundle`, `EnvironmentFactoryRequest`.
+`In code:` `EnvironmentArtifactBundle`, `ArtifactReference`,
+`EnvironmentFactoryRequest`.
 
 ---
 
@@ -609,9 +612,10 @@ neighbourhood context, and the OpenUSD stage.
 
 #### Scene admission stage
 
-Checks a [scene bundle](#scene-bundle) before a backend may load it: manifest,
-OpenUSD stage, OpenUSD stage sidecar, asset closure, and revisions. A mismatched
-or stale bundle is refused, never repaired or padded with a fallback.
+Checks the [scene artifacts](#scene-artifacts) before a backend may load it:
+manifest, OpenUSD stage, OpenUSD stage sidecar, asset closure, and revisions.
+Mismatched or stale scene artifacts are refused, never repaired or padded with a
+fallback.
 
 ---
 
@@ -1502,6 +1506,7 @@ recorded decision, not an edit. See
 | coverage | pane coverage |
 | completion | job completion, or pane completion — say which |
 | denominator | counted job attempts |
+| bundle | scene artifacts |
 | replay | episode replay |
 | stratum / strata | job condition |
 | leaf | opening panel |
@@ -1515,7 +1520,7 @@ recorded decision, not an edit. See
 | repo | repository |
 | surface / surfaced / surfacing | pane surface, mounting surface, road surface — say which |
 | state / state machine | workflow state, channel state, run state — say which |
-| artifact | the specific deliverable |
+| artifact | scene artifacts, artifact reference, or the specific deliverable — say which |
 | provenance | where it came from |
 | deterministic | name the guarantee |
 | fail closed | reject / refuse with a reason |
