@@ -32,9 +32,10 @@ In scope:
   Domain entries are the terms the product and code actually use; parent terms
   are `###`, their children `####`.
 - A rename map for the milestone codes, which are currently load-bearing
-  identifiers: each of `O1`-`O9`, `ENVF-1`, `LOAD-1`, `TRACE-1`, `TRUTH-1`,
-  `DQA-9`, `DQA-10`, `R3E` either becomes a capability name in Domain/Internal
-  or is deleted as a milestone label that should never have been a noun.
+  identifiers: each of `M1`-`M22`, `O1`-`O9`, `ENVF-1`, `LOAD-1`, `OBS-1`,
+  `TRACE-1`, `TRUTH-1`, `DQA-*`, `R3E` either becomes a capability name in
+  Domain/Internal or is deleted as a milestone label that should never have been
+  a noun. The map and the acceptance regex must cover the same set.
 - `environment` / `scene` / `site` / `layout` resolved to one term each, with
   `Don't say` entries for the losers. This decides package names in a later
   PR, so it must precede them.
@@ -51,8 +52,8 @@ Acceptance:
   is explicitly marked as a term being introduced.
 - No milestone code is used as a noun in any `## Domain` entry.
 - The rename map is complete: every code found by
-  `rg -o '\b(O[1-9]|M[0-9]{1,2}|ENVF-1|LOAD-1|DQA-[0-9]+|R3E)\b' docs` is
-  either mapped or deleted.
+  `rg -o '\b(O[1-9]|M[0-9]{1,2}|(?:ENVF|LOAD|OBS|TRACE|TRUTH|DQA)-[0-9]+|R3E)\b' docs`
+  is either mapped or deleted.
 
 ## PR 2 - The skeleton and the conventions
 
@@ -106,6 +107,14 @@ In scope:
     features/            qualification  evidence
   kernel/                geometry primitives, units, seeds, step index - no behaviour, no owner
   ```
+
+  **One open question the move map cannot survive:** this tree nests `scene/`
+  under `simulation/`, while part-restructure PR 7 moves
+  `src/robot_cleaner/scene/` to a top-level `scene/`. The two must agree before
+  PR 6 is written, because 20,276 lines of content generation now under
+  `simulation/environment/residential/` follow whichever wins. Recommendation:
+  top level - the content is independent of the backend, and `simulation/`
+  should be the engine only - but the taxonomy is the owner's call.
 
   Import rules, by *what* is imported rather than by *where* it sits:
 
@@ -184,9 +193,10 @@ In scope:
   - `scene/` splits three ways - `Vec3`, `Bounds3D`, `Transform3D`, `OrientedBox`
     and the units go to `kernel/`; `ResidentialSceneSpec`, `SceneObject`,
     `HeightFieldTerrain` and the assembled-scene models go to
-    `simulation/environment/`; and each geometry descriptor goes to the content
-    feature that emits it (`GablePrismGeometry` to `house-structure`,
-    `PolygonPaneGeometry` to `openings`, and so on).
+    `simulation/scene/` (or `scene/`, if the open decision moves it); and each
+    geometry descriptor goes to the content feature that emits it
+    (`GablePrismGeometry` to `house-structure`, `PolygonPaneGeometry` to
+    `openings`, and so on).
   - `contracts/` dissolves the same way: `CommandResult`, `ActuatorCommandResult`
     and the stability models to `runtime/`, the job and target models to
     `policy/`, the observation model to simulation's backend.
@@ -220,12 +230,16 @@ In scope:
     where it is produced and consumed, and because it is the next thing to be
     redesigned (anchors to frames).
 
-- **`evaluation/` is a verb, not an area.** Its 5,657 lines do three unrelated
-  jobs and split accordingly: policy evaluation to `policy/evaluation/`,
-  environment qualification to `simulation/environment/testing/`, data adequacy
-  to the data documents. The one thing that must not split is the denominator -
-  what counts as a completion-eligible attempt has exactly one definition, so it
-  lives in `general-architecture/evidence.md` and every area links to it.
+- **`evaluation/` is a part, and it owns the gate.** Its 5,657 lines answer one
+  question - did this attempt count, and did it succeed - so they stay together.
+  Policy evaluation and evidence production become
+  `evaluation/features/evidence/`; environment and policy qualification become
+  `evaluation/features/qualification/`; data adequacy is a qualification input,
+  not a separate owner. The denominator - what counts as a completion-eligible
+  attempt - has exactly one definition and lives in
+  `evaluation/features/qualification/data-models.md`; every area links to it.
+  `general-architecture/evidence.md` holds only the conventions that bind every
+  area, never the number.
 
 - `runtime/` names its three safeties rather than batching them as "safety":
   `authority.md` (may this be commanded - freshness, authorization, review
@@ -353,20 +367,24 @@ In scope:
      in 49 task documents and in the CLI command names. The ban forces each one
      to be named or deleted, which is what PR 1's taxonomy work already requires.
 
-  The checker is a test under `tests/general/tooling/` scanning `docs/`, `src/`,
-  `scripts/`, and `AGENTS.md`, plus a `ref.md` of worked pass/fail examples
-  outside the scan tree.
+  The checker is a test under `tests/general/tooling/` scanning `docs/` and
+  `AGENTS.md` in this PR, plus a `ref.md` of worked pass/fail examples outside
+  the scan tree. `src/` and `scripts/` join the same test in part-restructure
+  PR 10: the identifier sweep is part of that move, and enabling the scan here
+  would leave the gate red for the whole restructure and teach everyone to
+  ignore it.
 
 - The check is a bijection between the doc areas and the packages, but the
   authority runs one way: a disagreement is fixed by moving the code, or by
   amending the architecture document and then moving the code. It is never fixed
   by editing a document to describe whatever the package tree happens to be.
 
-- Four directories are declared **doc-only**, exempt from the bijection because
-  they have no package and should not have one: `hardware/` (the physical
-  machine), `infrastructure/` (compute, assets, rendering), `reference/`
-  (Dublin/Tralee typology), `todo/` (the ledger). The exception list is explicit
-  and short on purpose; adding to it needs a reason.
+- Five directories are declared **doc-only**, exempt from the bijection because
+  they have no package and should not have one: `general-architecture/` (rules
+  that bind every area), `hardware/` (the physical machine), `infrastructure/`
+  (compute, assets, rendering), `reference/` (Dublin/Tralee typology, the paper),
+  `todo/` (the ledger). The exception list is explicit and short on purpose;
+  adding to it needs a reason.
 
 - `docs/software/` already half-follows this, one level too deep and with
   milestone-era prefixes: `simulation/`, `robot-policy/`, `robot-runtime/`,
@@ -383,7 +401,7 @@ In scope:
     earns a directory.
   - **Content** - independently reviewable families, described by feature
     directories:
-    `simulation/environment/features/{street-base,house-structure,openings,glazing,vegetation,front-garden,backyard,interior-dressing,imported-assets}/`.
+    `simulation/scene/features/{street-base,house-structure,openings,glazing,vegetation,front-garden,backyard,interior-dressing,imported-assets}/`.
   A stage doc says how content flows; a feature doc says what one family is and
   how it is accepted. Six stage documents could never hold the content
   families, which is exactly why the earlier flat six-stage layout was too
@@ -475,27 +493,35 @@ Out of scope:
 - Moving any canonical content. This PR adds structure and removes nothing.
 
 Acceptance:
-- The tree matches the layout in the conventions document.
-- A structure check script passes over it.
-- No existing file is edited or deleted, so the diff is additive only.
+- The tree matches an explicit inventory recorded in the PR. The automated
+  check arrives in PR 5; PR 2 does not add a script for it, because a gate is a
+  test, not an entry point.
+- The only existing file rewritten is `docs/README.md` (25 lines today), which
+  becomes the router. Every other change is additive.
 
 ## PR 3 - Relocate the decisions
 
 Goal: `docs/decisions/` is gone and every decision has exactly one home.
 
 In scope:
-- Each of the 20 `docs/decisions/NNNN-*.md` files becomes a numbered entry in
+- Each of the 18 numbered `docs/decisions/NNNN-*.md` files becomes an entry in
   the `ADR.md` of the area that owns it. Decisions that cross areas go to
-  `general-architecture/ADR.md`.
+  `general-architecture/ADR.md`. `README.md` and `template.md` die with the
+  directory.
+- Two files carry the number `0010`. Renumber one of them in the mapping table
+  before relocating it, so one number resolves to one entry.
 - Entries are rewritten to the five-to-fifteen-line shape: bold decision, one
   paragraph, `Why:`, `Rejected:`, date.
 - Superseded decisions keep their old text and gain the supersession date in
   place, the way the reference amends rather than appends. Nothing is deleted
   for being superseded.
-- The implementation backlog inside ADR 0018 moves to
-  `plans/mujoco-migration.plan.md`; its benchmark table moves to
-  the materialization stage's `io-contracts.md`; its open choices move to the PR that must
-  settle them.
+- The implementation backlog inside ADR 0018 becomes owner actions in
+  `docs/todo/`; it is not a pre-written plan. The MuJoCo plan is written when
+  that initiative starts, as `plans/<batch>/mujoco-migration.plan.md`, per the
+  plan-format rule. The ADR keeps the decision and its consequences.
+- The benchmark table stays in the experiment document that PR 4 moves to
+  `simulation/experiments/`. `io-contracts.md` links to it instead of copying
+  numbers that go stale.
 - Delete `docs/decisions/`.
 
 Acceptance:
@@ -512,6 +538,11 @@ In scope:
 - Fill `pipeline/`, `infrastructure/`, `general-architecture/`, `ml/` from
   the existing `docs/software/`, `docs/hardware/`, `docs/product/`, and
   `docs/evaluation/` content, one fact one home, in glossary words.
+- Rewrite prose to the `## Don't say` table. PR 5 makes the table a gate over
+  `docs/`, so `gate`, `artifact`, `provenance`, `deterministic`, `fail closed`
+  and the bare terms in the seed table leave every surviving document. This is
+  the same edit as "one word per concept", not a second pass: landing PR 5 with
+  the old vocabulary leaves the gate red from its first run.
 - `docs/development/tasks/` (49 files, 12,479 lines) is not one genre. Sorting
   it by kind before deleting anything: roughly 44% is content that re-homes and
   56% is journal and history.
@@ -544,6 +575,17 @@ In scope:
 
   Net: 300 lines certainly survive, 2,133 are deleted, and 191 are held by
   the R2 decision below.
+
+- `docs/development/tasks/python-package-hierarchy-refactor.md` is held back.
+  Part-restructure PR 6 needs its module inventory and deletes it there; deleting
+  it here removes the only copy before the move map is written.
+
+- Two directories are decided here rather than left unassigned:
+  `docs/evaluations/` is the m8 review evidence (53 images, 36 lines of prose)
+  and dies with the `m8-*` documents once its acceptance criteria are extracted;
+  its images are evidence artifacts, not documentation.
+  `docs/paper/` is a 277-line LaTeX paper with its IEEE class and figures; it
+  moves to `reference/paper/` as background, not as a requirement source.
 
 - **R2 is two things, and only one of them is open.** The CI half -
   `compute/object_store.py` ("immutable R2 storage for source overlays and CI
@@ -662,11 +704,13 @@ In scope:
   `development-context.md`; the canonical-document list becomes the doc router,
   not a second copy of it; the CI and Genesis performance rules move to the
   document that owns them or die with the backend.
-- Wire `docs-check` into `robot-cleaner check`.
+- `docs-check` runs with the general test tier. It is not an entry point and
+  there is no wrapper command: the CLI is itself a feature, and the gate is a
+  test. `robot-cleaner check` does not exist today and is not created.
 
 Acceptance:
 - A broken link, a missing `README.md`, an over-long file, and a glossary term
-  that is not in `## Domain` each fail `robot-cleaner check`.
+  that is not in `## Domain` each fail the general test tier.
 - `AGENTS.md` is under 100 lines.
 
 ## Order and handoff

@@ -26,6 +26,12 @@ plans/
 | MuJoCo migration | not written | after developer loop | developer loop |
 | Scene integrity | not written | parallel-safe | MuJoCo for visual confirmation |
 
+**Merge order across the two "start now" plans:** developer-loop PR 1 first,
+then docs-cutover PR 1. Developer-loop PR 1 is the only change that produces a
+working gate; the glossary work cannot be verified without one. They then run in
+plan order, with one forced exception: `AGENTS.md` is edited by developer-loop
+PR 3 and rewritten by docs-cutover PR 5, so docs-cutover PR 5 lands last.
+
 Write the plan file when the initiative starts, not before. An initiative with
 no plan file has not started. Do not pre-write plans for work that will be
 re-planned anyway.
@@ -41,7 +47,8 @@ treated as settled by a later reader.
 | --- | --- | --- |
 | R2 asset store | park or keep | private bucket with credentials; contributes nothing to the P0 gate either way |
 | ML area name | `ml/`, `ai-ml/`, or `policy/` | the repo uses all three today; the glossary (docs cutover PR 1) settles it |
-| Area taxonomy | settled in shape, open in detail | `docs/` defines seven areas and `src/` is restructured to them (`contracts, scene, simulation, runtime, policy, evaluation, orchestration`), plus doc-only `hardware, infrastructure, reference, todo`. The names come from the glossary. The package move is the code arm of the docs cutover, ordered after it. |
+| Area taxonomy | settled in shape, open in detail | parts: `scene`, `simulation`, `runtime`, `policy`, `evaluation`, `kernel`, and the ML area (name open). `contracts/` and `orchestration/` dissolve; `cli/` and `scenarios/` become the composition root. Doc-only: `general-architecture`, `hardware`, `infrastructure`, `reference`, `todo`. The names come from the glossary; the package move is PRs 6-10. |
+| Scene part location | **blocks the move map** | docs-cutover PR 2 nests `scene/` under `simulation/`; part-restructure PR 7 moves it to top level. 20,276 lines of content generation follow the answer. Recommendation: top level, because the content does not depend on the backend. |
 | Type checker | revisit Decision 0008 | it was removed deliberately; returning it is an ADR amendment, not a tool addition |
 | CircleCI | deferred | trigger: if 2,000 minutes/month or 2 vCPU binds |
 | Anchor-to-frame scene model | conditional | start only if the integrity gate reports a high violation rate |
@@ -53,28 +60,28 @@ not been enumerated yet:
 
 | Directory | Lines | Files | Note |
 | --- | --- | --- | --- |
-| `docs/evaluation/` | - | - | **does not exist yet, and that is the gap** - see below |
+| `docs/evaluation/` | - | - | **the area does not exist yet, and that is the gap** - see below. The similarly named `docs/evaluations/` is m8 review evidence and is mapped in the next row. |
 | `docs/decisions/` | 2,827 | 20 | destination rule decided (owning area `ADR.md`); the decision-to-area mapping table is not written |
-| `docs/research/` | 2,793 | 11 | goes to `reference/`, not enumerated |
+| `docs/research/` | 2,793 | 11 | `procedural-environments/` to `reference/`; `hardware/base-internal-mass-layout/` to the hardware area, because its question is a hardware question |
 | `docs/hardware/` | 983 | 1 | decided 2026-10-29: **stays an area of its own** - it maps nowhere else. Split at the 800-line warning. |
 | `docs/product/prd.md` | 897 | 1 | becomes `product-prd.md`; over the 800-line warning, needs splitting |
-| `docs/paper/` | 31 | 1 | unassigned |
-| `docs/evaluations/` | 36 | 3 | holds milestone review evidence that the `m8-*` deletions rely on |
+| `docs/paper/` | 31 | 1 | decided: `reference/paper/` - background, not a requirement source |
+| `docs/evaluations/` | 36 | 3 prose + 53 images | m8 review evidence; dies with `m8-*` once its acceptance criteria are extracted (docs-cutover PR 4) |
 
 ### Code with no document owner yet
 
 | Code | Lines | Note |
 | --- | --- | --- |
-| `evaluation/` | 5,657 | the qualification and evidence machinery - **this measures the 90% gate and has no area** |
-| `simulation/rendering/` | 643 | camera and renderer backends; `simulation/` or `infrastructure/`? |
+| `evaluation/` | 5,657 | **decided:** a part, with `features/{qualification,evidence}/`; it owns the 90% denominator |
+| `simulation/rendering/` | 643 | **decided:** `simulation/infrastructure/` |
 | `simulation/assets/` | 605 | held by the R2 decision |
-| `orchestration/jobs/` | 643 | job sequencing that the architecture says belongs to `policy/` |
-| `policy/` | 834 | `policy/jobs/__init__.py` is a 46-byte docstring |
+| `orchestration/jobs/` | 643 | **decided:** `policy/features/job-sequencing/` |
+| `policy/` | 834 | grows when `orchestration/jobs/` and the policy half of `evaluation/` move in; `policy/jobs/__init__.py` (46 bytes) is replaced, not moved |
 
-The `evaluation/` row is the serious one. The plan describes the engine and the
-content, and says nothing about the system that decides whether a run succeeded.
-The P0 gate is a measured 90%, so that system is not infrastructure: it is the
-instrument the whole milestone depends on.
+`evaluation/` was the serious gap: the plan described the engine and the content
+and said nothing about the system that decides whether a run succeeded. It is now
+a part with the denominator owned once in `qualification`, because the P0 gate is
+a measured 90% and that system is the instrument the whole milestone depends on.
 
 ## Plan format
 
