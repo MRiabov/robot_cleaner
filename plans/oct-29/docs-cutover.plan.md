@@ -86,6 +86,12 @@ In scope:
   own sub-steps, its own persisted artifacts, and enough content that one
   document would pass the line cap. CAD-QA has exactly one such directory
   (`extraction/`) across five stages.
+- Measurements live in `<area>/experiments/<YYYY-MM-DD>-<slug>.md`, one file per
+  measurement, dated because the numbers are hardware- and package-version
+  specific. There is no global experiments tree: an experiment is owned by the
+  area whose question it answers. The ML area is expected to hold the most of
+  them, by a wide margin - model, data, and policy measurements are the bulk of
+  the evidence this project will ever produce.
 - The language is Python for every sub-step. The reference's stage docs carry a
   "Language and parallelism" section because CAD-QA splits sub-steps between Go
   and Python; this repository does not, so the section records parallelism only
@@ -158,7 +164,7 @@ In scope:
 
   | File | Lines | Fate |
   | --- | --- | --- |
-  | `mujoco-cpu-benchmark.md` | 300 | keep - it is the evidence Decision 0018 rests on, it calls itself an experiment, and `scripts/benchmarks/mujoco/` reproduces it. Move to `experiments/2026-10-29-mujoco-cpu-benchmark.md`, the dated-experiment convention used by the reference.
+  | `mujoco-cpu-benchmark.md` | 300 | keep - it is the evidence Decision 0018 rests on, it calls itself an experiment, and `scripts/benchmarks/mujoco/` reproduces it. Move to `simulation/experiments/2026-10-29-mujoco-cpu-benchmark.md`.
   | `r2-asset-store.md` | 191 | **open decision** - not automatically keep. See below. |
   | `developer-compute-runbook.md` | 184 | mostly delete. The R2 overlay and transfer rules fold into `infrastructure/assets.md`; the pool, dispatch, and Studio sections die with the CI apparatus. |
   | `genesis-scene-content-cull.md` | 253 | delete - a Genesis build optimisation for a backend being removed. |
