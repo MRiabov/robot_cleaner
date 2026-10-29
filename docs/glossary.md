@@ -73,6 +73,12 @@ steps run in, or which invariants hold; those belong to the document that owns
 the area. The `In code:` note exists so the word can be found in source, not to
 document the source.
 
+**The glossary is the target vocabulary, not a transcript of the code.** The
+`In code:` note records the name a concept carries today; where the term here and
+the code disagree, the code is what changes. An entry may therefore name
+something the code still calls by another word, and that is a scheduled rename
+rather than a contradiction.
+
 **Nesting is a reading map.** A parent heading groups related terms and, where the
 parent is itself a term, defines it; the entries under it specialize it. Nesting
 never follows the package tree, and a package, part, or delivery batch is never a
@@ -136,8 +142,9 @@ Distinct from: [scene](#scene) (the generated and simulated object, Internal).
 The property boundary along the street, and the width of it; by extension, the
 side of the property that faces the street.
 
-Distinct from: facade (the house wall itself), setback (how far the facade sits
-back from the boundary), frontage grade (the height difference along it).
+Distinct from: front elevation (the house wall itself), setback (how far the
+wall sits back from the boundary), frontage grade (the height difference along
+it).
 
 ---
 
@@ -154,9 +161,9 @@ In code: `frontage_grade_deg`.
 
 #### Setback
 
-The horizontal distance from the property boundary to the house facade. Zero and
-shallow setbacks produce the terraced street; deep setbacks produce the detached
-house with a front garden. Plain words: how far back the house sits.
+The horizontal distance from the property boundary to the front elevation. Zero
+and shallow setbacks produce the terraced street; deep setbacks produce the
+detached house with a front garden. Plain words: how far back the house sits.
 
 ---
 
@@ -183,30 +190,23 @@ openings, and the parts a cleaner has to work around or reach over.
 
 ---
 
-#### Front facade
+#### Front elevation
 
 The face of the house that meets the street: the wall, its finish, its openings,
-and the ground in front of it. It is the face a customer means by the front of
-the house, and the one most jobs are sold on.
+and the ground in front of it. It is what a customer means by the front of the
+house, and the face most jobs are sold on.
 
 Distinct from: [frontage](#frontage) (the street edge of the property, not the
-building), [rear facade](#rear-facade), mast elevation (the angle of the mast
-above horizontal).
+building), [rear elevation](#rear-elevation), mast elevation (the angle of the
+mast above horizontal).
 
 ---
 
-#### Rear facade
+#### Rear elevation
 
 The face of the house that meets the backyard. It is usually reached through
 [side access](#side-access), and it is where the reach and the water run are
 hardest.
-
----
-
-#### Facade
-
-The finished outer face of a wall: render, brick, stone, cladding, and the
-openings cut into it.
 
 ---
 
@@ -286,7 +286,7 @@ Distinct from: sash (slides), transom (a leaf hinged on a horizontal edge).
 
 #### Bay
 
-A window volume that projects out from the facade, with its own roof, cheeks, and
+A window volume that projects out from the wall, with its own roof, cheeks, and
 glazing. A canted bay projects on angled cheeks, a box bay projects square, and a
 bow bay projects on a curve.
 
@@ -295,7 +295,7 @@ bow bay projects on a curve.
 #### Reveal
 
 The recessed return between the outer wall face and the window frame, measured as
-a depth. It is why a pane plane sits behind the facade, and it is the part of an
+a depth. It is why a pane plane sits behind the wall face, and it is the part of an
 opening a brush cannot reach from outside.
 
 ---
@@ -1318,6 +1318,7 @@ recorded decision, not an edit. See
 | Don't say | Say |
 | --- | --- |
 | site | job site |
+| facade | front elevation, or rear elevation — say which |
 | instantiate / instantiation / populate / population | create / copy / seed |
 | materialize / materialized / materialization | name the concrete output |
 | normalize / normalized / normalization | combine / turn into |
