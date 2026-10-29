@@ -269,11 +269,21 @@ In scope:
   Mechanics, identical in all three repositories:
 
   - `Don't say | Say` header, separator, data rows, parsed until the next `##`.
-    The table is data, not schema: adding a row is a content change.
-  - Unmarked = nowhere. A home marker narrows it - `(scene)` means the bare word
-    is allowed only in that feature's technical documents, never in a PRD.
-  - Covering: a Say phrase does not flag the shorter Don't-say, so
-    `scene object` does not trip on `object`.
+    The table is data, not schema: adding a row is a content change, and the
+    table only grows. The union below is the seed, not the finished list.
+  - **Every entry bans the bare term. Qualification is the escape.** No home
+    markers, no path scoping: `surface` alone is banned because it could be an
+    API surface or a part surface, while `mounting surface`, `pane surface` and
+    `route` are all permitted because they say which one. The qualified forms
+    are `## Domain` terms with their own definitions, so the glossary already
+    contains the escape - the ban list only says the bare word is not one of
+    them.
+  - That is also what makes it checkable: a ban matches a term used as the whole
+    name - `surface`, `Surface`, `surface_id`, `def surface()` - and does not
+    match a compound, so `mounting_surface` passes without a per-directory
+    allowlist. In prose it matches the bare noun against the glossary's qualified
+    terms as the allowlist, which grows the same way the ban list does.
+  - Covering: a permitted phrase does not flag the shorter banned term inside it.
   - Group synonyms that share one Say on a single comma-separated row.
   - The checker's own `ref.md` directory is excluded so its examples may contain
     banned words.
@@ -309,6 +319,18 @@ In scope:
   | overlay | name the source |
   | what-if, in dev, live preview | the named result or status |
   | a bare stage code (`O3`, `M9`, `ENVF-1`, `04b`, `Stage 5`) | the full stage name |
+
+  Bare-term bans specific to this repository, on the same principle:
+
+  | Don't say (bare) | Say |
+  | --- | --- |
+  | surface | pane surface, mounting surface, route - say which |
+  | state | workflow state, contact state, run state - say which |
+  | model | data model, or model provider - the ambiguity that produced the `models/` naming collision |
+  | pipeline | name the pipeline: scene assembly, qualification |
+  | stage | the named stage |
+  | handler / service / manager / engine / util | name what it does |
+  | config | configuration, and name the setting |
 
   Two consequences, both of which are the point:
 
