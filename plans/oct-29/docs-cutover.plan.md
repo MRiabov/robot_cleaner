@@ -90,17 +90,23 @@ In scope:
 
   | File | Holds | Reference analogue |
   | --- | --- | --- |
-  | `general-architecture/models.md` | the conventions that bind **every** area - what may cross a boundary, units in field names, no bare dicts, no `Any` at edges, one model one home - plus the index of every model and its owner | `general-architecture/persistence.md` |
+  | `contracts/models.md` | the conventions that bind **every** area - what may cross a boundary, units in field names, no bare dicts, no `Any` at edges, one model one home - plus the index of every model and its owner | `general-architecture/persistence.md` |
   | `<area>/models.md` | the models that area **owns**, with their fields, units, enums, and the invariants they enforce | `features/<feature>/persistence.md` |
   | `<area>/<pipeline>/io-contracts.md` | the subset that crosses stage boundaries, and which stage writes and reads it | none - the reference has no stages |
 
-  `general-architecture/` is an area and has an owner like any other. Ownership
-  follows the scope of the constraint: a rule that binds every area cannot live
-  inside one of them, because that area would then hold authority over the rest -
-  `simulation/models.md` dictating field names to `policy/` is the same inversion
-  as `simulation` importing `policy`. So the cross-cutting rules are owned one
-  level up, and the index of models by owner is owned there too. Nothing in the
-  tree is ownerless; the only question is at which level the owner sits.
+  **Authority follows the dependency graph.** An area holding authority over
+  others is normal and intended: `ALLOWED_LAYERS` makes `contracts` a leaf that
+  every layer imports and that imports nothing, so it dictates the boundary
+  models by construction, and `scene` sits just above it. A rule that constrains
+  a layer belongs to the upstream layer everyone depends on, not to a
+  level above the tree - a directory with no code has less standing than
+  `contracts/`, not more.
+
+  `general-architecture/` therefore does one job: it holds what **has no
+  package**. Module layout, package boundaries, CI and CD, repository-wide
+  testing policy, and the conventions that are meta to the repo rather than
+  belonging to any layer. That is a real category, and a much smaller one than
+  "everything cross-cutting".
 
   The index is what makes it checkable: `docs-check` fails a model that appears in
   code and in no `models.md`, and fails an `io-contracts.md` that names a model
