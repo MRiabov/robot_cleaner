@@ -161,6 +161,15 @@ the simulation waits for frames, so the backend changes wall time and image
 realism but never simulated behaviour. Each run records the backend and its
 revision with its other parameters. Physics never depends on the renderer.
 
+Remote rendering latency of a few hundred milliseconds per frame is acceptable:
+robot perception and training pipelines already tolerate that latency, and the
+simulation waits rather than dropping frames.
+
+Recorded runs store enough per-frame state (simulation time, `qpos`, and camera
+poses) to re-render them with a different backend. For example, human
+demonstrations can be collected live with a MuJoCo renderer and then re-rendered
+offline in Blender for training data.
+
 **Ownership of simulation time.** MuJoCo owns reset, stepping, and simulation
 time. It implements the same simulator-neutral environment contracts. Policy and
 runtime code must not import `mujoco`, just as they must not import `genesis`.
