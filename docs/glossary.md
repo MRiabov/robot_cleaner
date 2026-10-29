@@ -665,12 +665,25 @@ backend all load this rather than rebuilding the scene.
 
 ---
 
+#### OpenUSD prim
+
+One node of a stage's scene graph: a mesh, a transform, a material, or a grouping
+node, addressed by a path such as `/World/House/FrontWall`. It is what a renderer
+draws and what a backend imports, and a semantic id points at one.
+
+Distinct from: [semantic id](#semantic-id) (our name for the thing; the prim path
+belongs to the export).
+
+`In code:` `semantic_prim_paths`, `root_prim_path`.
+
+---
+
 #### OpenUSD stage sidecar
 
-The companion record of an [OpenUSD stage](#openusd-stage): semantic id to prim
-and runtime entity, bounds, visibility, collision role, and geometry form. A stage
-and its sidecar are loaded together or not at all, because the sidecar is what
-turns a prim into something the runtime can name.
+The companion record of an [OpenUSD stage](#openusd-stage): semantic id to
+[OpenUSD prim](#openusd-prim) and runtime entity, bounds, visibility, collision
+role, and geometry form. A stage and its sidecar are loaded together or not at
+all, because the sidecar is what turns a prim into something the runtime can name.
 
 Distinct from: a container sidecar, which shares the word and nothing else.
 
