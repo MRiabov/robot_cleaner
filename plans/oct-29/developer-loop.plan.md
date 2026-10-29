@@ -145,8 +145,9 @@ Acceptance:
 - Most of the bucket is empty on merge, because almost all current verification
   is Genesis-bound. It is populated by the MuJoCo re-proof, and that is the
   point: the directory states honestly what has been verified and what has not.
-- A cold base install is under a minute and does not fetch `torch`,
-  `usd-core`, `openimageio`, or `genesis-world`.
+- A cold base install does not fetch `torch`, `usd-core`, `openimageio`, or
+  `genesis-world`. The package set is the acceptance; wall-clock time is
+  recorded on the first run rather than asserted here.
 
 ## PR 3 - Delete the CI apparatus
 
