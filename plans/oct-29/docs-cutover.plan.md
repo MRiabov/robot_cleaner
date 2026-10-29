@@ -94,19 +94,32 @@ In scope:
   | `<area>/models.md` | the models that area **owns**, with their fields, units, enums, and the invariants they enforce | `features/<feature>/persistence.md` |
   | `<area>/<pipeline>/io-contracts.md` | the subset that crosses stage boundaries, and which stage writes and reads it | none - the reference has no stages |
 
-  **Authority follows the dependency graph.** An area holding authority over
-  others is normal and intended: `ALLOWED_LAYERS` makes `contracts` a leaf that
-  every layer imports and that imports nothing, so it dictates the boundary
-  models by construction, and `scene` sits just above it. A rule that constrains
-  a layer belongs to the upstream layer everyone depends on, not to a
-  level above the tree - a directory with no code has less standing than
-  `contracts/`, not more.
+  **A model is owned by its producer, and shaped by the consumer's
+  requirements.** Not by a layer, and not by a central registry. The producer is
+  the code that has to keep the model true; the consumer states what it needs.
+  So the scene specification is owned by the environment generator, the
+  observation model by the simulation backend, the command result by the runtime.
 
-  `general-architecture/` therefore does one job: it holds what **has no
-  package**. Module layout, package boundaries, CI and CD, repository-wide
-  testing policy, and the conventions that are meta to the repo rather than
-  belonging to any layer. That is a real category, and a much smaller one than
-  "everything cross-cutting".
+  This means the existing `contracts/` package is the thing to examine, not the
+  thing to build on. It gathers every boundary model into one place, which moves
+  each of them away from the code that keeps it correct. Two constraints on the
+  answer: models genuinely shared by several producers may still need one home,
+  and the reference model for this is the persistence pattern - the owner
+  describes its own, and one index names every model and its owner.
+
+  Naming caution: `implementation-plan.md` §4 used `models/` for the model
+  *providers* (oracle, protocol, replay), not for data models. Two different
+  things called models is how a document starts lying. Use `data-models.md` for
+  the boundary types, or keep `models/` for providers only.
+
+  **The test is not the design.** `ALLOWED_LAYERS` in
+  `tests/general/tooling/test_dependency_boundaries.py` enforces seven layers
+  that do not match the six packages in `implementation-plan.md` §4 -
+  `domain/` became `contracts/`, `models/` and `telemetry/` dissolved, and
+  `scene/`, `evaluation/`, `orchestration/` were invented during delivery. The
+  test ratifies that drift because no document was updated to own the structure.
+  The cutover must state the intended structure once, then make the test enforce
+  the document. Never the reverse.
 
   The index is what makes it checkable: `docs-check` fails a model that appears in
   code and in no `models.md`, and fails an `io-contracts.md` that names a model
