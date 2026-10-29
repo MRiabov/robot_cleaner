@@ -10,6 +10,15 @@ This document defines language, library, tooling, and developer-experience choic
 - [ ] Native C/C++ robotics and numerical libraries may be consumed through Python bindings.
 - [ ] Move a bounded component away from Python only when profiling, hardware support, safety requirements, or deployment constraints demonstrate the need.
 
+### Language decision
+
+Stay on Python. A 2026-10-29 review measured the portable carve-out at roughly
+4.2k of 74k lines, and the modelling that looked portable is the most
+Python-bound part of the repository. Go is not faster at the numerics - numpy
+already calls BLAS and vectorized C - and "better typed" is Decision 0008's
+removed type checker, not a language property. A non-Python sub-step needs a
+measured profiling, hardware, or deployment case, per the rule above.
+
 ### P0 Simulation Baseline
 
 - [x] `numpy>=2.4.0` as the direct numeric scene-kernel dependency for

@@ -195,3 +195,7 @@ where it is until PR 6's map is corrected. Use `git mv` so history follows.
 
 Run the test suite after each move PR, not at the end. A pure move that leaves
 the suite green is the only evidence that the restructure is a move.
+
+Deferred: the anchor-to-frame scene model. Trigger: a high violation rate in the
+scene-integrity gate. It is a redesign, not a move, and would break this plan's
+behaviour-preserving rule.
