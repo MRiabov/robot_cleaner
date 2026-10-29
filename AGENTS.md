@@ -2,12 +2,26 @@
 
 ## Mission
 
-The current repository objective is the P0 software-only robotics-policy milestone defined in the [software implementation plan](docs/software/implementation-plan.md). The required outcome is at least 90% successful autonomous job completion by the combined paper-faithful model-backed policy on the frozen held-out Genesis qualification suite, under passive human supervision and without routine human driving, target selection, alignment confirmation, exception approval, or per-pane completion confirmation.
+The current repository objective is the P0 software-only robotics-policy milestone defined in the [software implementation plan](docs/software/implementation-plan.md). The required outcome is at least 90% successful autonomous job completion by the combined paper-faithful model-backed policy on the frozen held-out simulated qualification suite, under passive human supervision and without routine human driving, target selection, alignment confirmation, exception approval, or per-pane completion confirmation.
 
 P0 validates runtime behavior, deterministic safety and stability, simulation integration, autonomous policy, and business-relevant job execution. It does not claim physical readiness or real-world cleaning quality.
 
 ## Current Delivery Position
 
+- Simulator migration:
+  [Decision 0018](docs/decisions/0018-mujoco-simulation-backend.md) replaces
+  Genesis with MuJoCo as the P0 simulation backend. The decision is based on the
+  [CPU benchmark](docs/development/mujoco-cpu-benchmark.md): 4-7 ms scene
+  compile and 4.5-15x real time with brush contact, against Genesis's 99-221 s
+  build and below-real-time stepping.
+  - Genesis is frozen. Do no new Genesis feature or optimisation work. It
+    remains the runnable reference until the MuJoCo M5/M7 reruns pass.
+  - Genesis-produced acceptance evidence is historical; every gate is re-proven
+    on MuJoCo.
+  - The migration route is `MJ-0` through `MJ-5` under Milestone 3 of the
+    implementation plan. Read "Genesis" in milestone acceptance text as "the P0
+    simulation backend", except where a mechanism-specific gate awaits
+    re-expression.
 - Milestones 1–2, M4, and M6 have deterministic runtime/policy foundations.
   M3 is reopened under [`M3-R1`](docs/development/tasks/p0-genesis-robot-mobility.md):
   its adapter and mast endpoints exist, but its robot remains a partial
@@ -43,7 +57,8 @@ Read the documents that own the area being changed before editing:
 - [Software implementation plan](docs/software/implementation-plan.md) owns delivery order, milestone scope, and tactical acceptance gates.
 - [Robotic policy architecture](docs/software/robot-policy/architecture.md) owns closed-loop policy state, hierarchy, action proposals, feedback, replanning, and paper-capability traceability.
 - [Robot runtime architecture](docs/software/robot-runtime/architecture.md) owns runtime state, command authority, safety integration, and hardware-facing contracts.
-- [Simulation architecture](docs/software/simulation/architecture.md) owns Genesis integration, simulation timing, scenarios, dynamics, and transfer boundaries.
+- [Simulation architecture](docs/software/simulation/architecture.md) owns simulator-backend integration (MuJoCo; legacy Genesis), simulation timing, scenarios, dynamics, and transfer boundaries.
+- [Decision 0018](docs/decisions/0018-mujoco-simulation-backend.md) owns the simulator selection and the Genesis-to-MuJoCo migration route; its [benchmark](docs/development/mujoco-cpu-benchmark.md) holds the measured evidence.
 - [AI/ML architecture](docs/software/ai-ml/architecture.md) owns model proposals, perception, reconstruction, reasoning, and evaluation.
 - [Hardware architecture](docs/hardware/architecture.md) owns physical geometry, mass, stability inputs, and hardware constraints.
 - [MVP software stack](docs/software/stack.md) owns language and tool choices.
@@ -73,8 +88,8 @@ Never implement production-bound changes directly in the primary checkout or an 
 
 ## Required Architecture Boundaries
 
-- Policy and runtime code must not import Genesis APIs. Genesis implements simulator-neutral environment contracts.
-- Genesis owns reset, stepping, and simulation time. Policy and scenario behavior must not depend on wall-clock progression.
+- Policy and runtime code must not import simulator APIs (`mujoco`, or legacy `genesis`). The simulator backend implements simulator-neutral environment contracts.
+- The simulator backend owns reset, stepping, and simulation time. Policy and scenario behavior must not depend on wall-clock progression.
 - AI/ML components produce bounded proposals. Deterministic runtime safety decides whether a proposal is current, authorized, stable, collision-free, and executable.
 - Low-confidence, stale, missing, or safety-relevant uncertain inputs fail closed.
 - Workflow state and physical motion mode are separate dimensions.
@@ -95,7 +110,7 @@ Never implement production-bound changes directly in the primary checkout or an 
 
 ## P0 And P2 Boundary
 
-P0 may implement Python contracts, simulated state, deterministic authorization, fakes, Genesis adapters, model-worker interfaces, policy behavior, and evaluation artifacts.
+P0 may implement Python contracts, simulated state, deterministic authorization, fakes, simulator (MuJoCo) adapters, model-worker interfaces, policy behavior, and evaluation artifacts.
 
 Do not pull these P2 concerns into P0 without an approved scope or architecture change:
 
@@ -136,6 +151,15 @@ P0 still models the contracts and failure semantics needed to represent later ph
   current milestone moving.
 
 ## CI And Genesis Performance Requirements
+
+The hot-loop policy below applies to every simulator backend; read "the
+Genesis loop" as "the simulator step/control/observation loop".
+
+The rules about Genesis lifecycle, the atlas, robot mode, SDF budgets, the
+terrain CI proxy, and the execution profile bind only the legacy Genesis tier.
+`MJ-4` replaces them with MuJoCo-tier rules. Until then, MuJoCo tests follow the
+general-tier timeouts and the hot-loop policy. Do not port the atlas, SDF, or
+culling machinery to MuJoCo without a measured need.
 
 ### Runtime Hot-Loop Policy
 

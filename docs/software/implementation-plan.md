@@ -18,8 +18,9 @@ Related documents:
 This document turns the product and architecture decisions into a tactical implementation sequence. It defines the first executable capability, feature dependencies, pull-request-sized milestones, acceptance gates, and deferred work for the P0 software-only robotics-policy milestone.
 
 The P0 outcome is at least 90% successful autonomous job completion by the
-combined paper-faithful model-backed policy on the frozen held-out Genesis
-qualification suite, under passive human supervision and without routine human
+combined paper-faithful model-backed policy on the frozen held-out simulated
+qualification suite (MuJoCo backend per
+[Decision 0018](../decisions/0018-mujoco-simulation-backend.md)), under passive human supervision and without routine human
 driving, target selection, alignment confirmation, exception approval, or
 per-pane completion confirmation. P0 first proves one representative job, then
 iterates through measured failure remediation and sealed qualification. It
@@ -30,7 +31,7 @@ readiness or real-world cleaning quality.
 ## 2. Delivery Principles
 
 1. Deliver working capabilities. Each milestone should leave an executable behavior or measurable acceptance result, not only disconnected infrastructure.
-2. Keep policy independent from Genesis. Policy and runtime code depend on typed simulator-neutral contracts; fake and Genesis environments implement those contracts.
+2. Keep policy independent from the simulator. Policy and runtime code depend on typed simulator-neutral contracts; fake and simulator-backed (MuJoCo; legacy Genesis during migration) environments implement those contracts.
 3. Establish deterministic authority before learned behavior. AI/ML proposes targets or actions, while runtime safety gates authorize bounded commands.
 4. Use oracle-backed inputs before model-backed inputs. First prove mission behavior using exact simulated geometry, then replace oracle providers through the same contracts.
 5. Fail closed on stale, uncertain, or missing safety inputs.
@@ -78,14 +79,14 @@ flowchart LR
     Policy --> Runtime["Runtime controller"]
     Runtime --> Safety["Deterministic safety gates"]
     Safety --> Command["Validated semantic command"]
-    Command --> Environment["Fake or Genesis environment"]
+    Command --> Environment["Fake or MuJoCo environment"]
     Environment --> Observation["Typed observation, result, or fault"]
     Observation --> Runtime
     Runtime --> Events["Structured event log"]
     Model["Oracle, replay, or model provider"] --> Policy
 ```
 
-The policy runner must not import Genesis APIs. Genesis owns reset, stepping, and simulation time. The runtime exchanges typed observations, proposals, validated commands, command results, and faults with any environment adapter.
+The policy runner must not import simulator APIs (`mujoco`, or legacy `genesis`). The simulator backend owns reset, stepping, and simulation time. The runtime exchanges typed observations, proposals, validated commands, command results, and faults with any environment adapter.
 
 ## 4. Proposed Package Shape
 
@@ -119,7 +120,8 @@ src/robot_cleaner/
 │   ├── clock.py
 │   ├── environment.py
 │   ├── fake.py
-│   ├── genesis/
+│   ├── mujoco/          # P0 backend (Decision 0018)
+│   ├── genesis/         # legacy; frozen, removed at MJ-5
 │   │   ├── environment.py
 │   │   ├── rendering.py
 │   │   └── assets/
@@ -136,6 +138,23 @@ src/robot_cleaner/
 Do not create every module in the first pull request. Add modules when their owning delivery milestone begins.
 
 ## 5. Delivery Roadmap
+
+### Simulator Migration Reading Rule
+
+[Decision 0018](../decisions/0018-mujoco-simulation-backend.md) replaces
+Genesis with MuJoCo as the P0 simulation backend. Until each milestone's
+acceptance text is rewritten by the migration batch that re-proves it,
+"Genesis" in the milestones below means "the P0 simulation backend", now MuJoCo:
+
+- **Backend-neutral gates carry over unchanged.** These include displacement,
+  heading, contact, attitude, compression, tolerance, safety, and replay bounds.
+- **Mechanism-specific gates are re-expressed in the owning migration PR before
+  they can pass.** Examples are the PBD brush, `KinematicEntity`, the USD stage
+  import into the physics scene, the one-build test atlas, and SDF budgets.
+- **Genesis-produced evidence is historical.** It cannot satisfy a gate on the
+  MuJoCo backend.
+
+The migration route is defined under Milestone 3.
 
 ### Milestone 1: Robot Runtime And Command Lifecycle
 
@@ -198,6 +217,22 @@ The prior gate proved only a loader, command plumbing, fake localization, and
 final mast coordinates; the remediation now supplies the articulated moving
 robot. The complete, measurable execution record is
 [Model And Move The Genesis Robot](../development/tasks/p0-genesis-robot-mobility.md).
+
+Simulator migration: the R1-R6 acceptance below was earned on Genesis and is
+historical under [Decision 0018](../decisions/0018-mujoco-simulation-backend.md).
+The migration route, one PR per batch, is:
+
+| Batch | Required result |
+| --- | --- |
+| `MJ-0` | Decision 0018, [benchmark evidence](../development/mujoco-cpu-benchmark.md), and canonical documentation updates |
+| `MJ-1` | Locked `mujoco` dependency. `simulation/mujoco/` builds the robot from `p0_robot.urdf` and the scene from `ResidentialSceneSpec`, implements the existing environment protocols, and has an import-boundary check and an end-to-end test |
+| `MJ-2` | R1-R5E re-proven on MuJoCo. R3E is checked against the existing analytic mast oracle. R4 is re-expressed for the compliant tuft-array brush, including compression range, recovery, step-time, and memory bounds |
+| `MJ-3` | R6 M5/M7 motion-backed reruns pass on MuJoCo; M9 LOAD/OBS binding moves to MuJoCo after the in-loop camera renderer is chosen |
+| `MJ-4` | The MuJoCo CI tier replaces the Genesis atlas tier and its lifecycle/performance rules |
+| `MJ-5` | Genesis adapter, tests, scripts, and dependencies removed; Genesis-specific task documents marked superseded |
+
+The downstream suspension rule below now waits on the MuJoCo `R6` rerun in
+`MJ-3`.
 
 Goal: instantiate a recognisable articulated window-cleaning robot whose
 represented wheels propel it through Genesis contact and whose represented
@@ -1869,7 +1904,7 @@ These are not removed from the product. They remain P2 prerequisites for physica
 
 Some physical behaviors are P2 requirements in the PRD while their contracts are necessary for P0 simulation. Apply this distinction:
 
-- P0 implements Python contracts, simulated state, deterministic authorization, fakes, Genesis adapters, and policy behavior.
+- P0 implements Python contracts, simulated state, deterministic authorization, fakes, simulator (MuJoCo) adapters, and policy behavior.
 - P2 implements physical firmware, drivers, hardware transports, edge deployment, operator applications, and production services.
 
 Autonomous pane selection is required by the P0 product gate even though learned perception will mature later. An oracle-backed autonomous selector satisfies the initial policy integration need; it does not count as evidence that real-world perception is solved. Learned providers replace the oracle through the same contract and receive their own capability evaluations.

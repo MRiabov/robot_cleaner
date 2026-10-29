@@ -16,10 +16,22 @@ This document defines language, library, tooling, and developer-experience choic
   structure-of-arrays bounds, collision, terrain, image, and batch-evaluation
   compute. Pydantic remains the external contract layer, not the hot-loop data
   representation.
+- [ ] `mujoco==3.17.0` as the P0 physics and in-loop simulation backend, per
+  [Decision 0018](../decisions/0018-mujoco-simulation-backend.md). It runs
+  serially on CPU, one model per process, and up to four concurrent
+  environments run as separate processes. The robot loads from the canonical
+  URDF through `MjSpec`. The physics scene is built directly from the
+  simulator-neutral `ResidentialSceneSpec`; the neutral height field becomes a
+  native `hfield`. The
+  [CPU benchmark](../development/mujoco-cpu-benchmark.md) measured 4-7 ms
+  scene compile and 4.5-15x real time with brush contact on the developer
+  laptop. `MJ-1` adds the locked dependency, and this item is checked then.
 - [x] `torch==2.13.0`, resolved from PyTorch's explicit CPU-only wheel index for reproducible local and standard CI execution without CUDA packages.
-- [x] `genesis-world==1.2.2` as the initial Genesis version validated by the
-  Milestone 3 CPU/headless model-import, named-joint, primitive-collision, and
-  contact-stability tests.
+  Whether torch remains a core dependency once Genesis no longer requires it
+  is an open `MJ-5` question.
+- [x] `genesis-world==1.2.2` (legacy). It is frozen by Decision 0018: no new
+  Genesis feature work. It remains the runnable reference until the MuJoCo
+  M5/M7 reruns pass, then is removed with its adapter in `MJ-5`.
 - [ ] Genesis's `usd` extra and its locked compatible `usd-core`/`pxr` runtime
   for M8's generated OpenUSD environment stage exporter, validator, and Genesis
   stage loader. The implementation PR must update `pyproject.toml` and
@@ -27,18 +39,23 @@ This document defines language, library, tooling, and developer-experience choic
   the P2 deterministic export/import, role-parity, visual-only, material,
   identity, and performance gates before this item is checked.
 
-The CPU-only Torch selection is the P0 development and normal-CI baseline, not a decision against later GPU simulation. A separate GPU execution tier may use a deliberately selected accelerator wheel once scenario scale or performance measurements require it; that tier must preserve the same runtime and environment contracts.
+The CPU-only selection is the P0 development and normal-CI baseline, not a decision against later GPU simulation. MuJoCo's MJX or MuJoCo-Warp paths are the candidate GPU tier. A separate GPU execution tier may use a deliberately selected accelerator wheel once scenario scale or performance measurements require it; that tier must preserve the same runtime and environment contracts.
 
 The current implementation boundary is deliberately Python-only. Raspberry Pi packaging, MCU firmware, board-specific SDKs, native robot services, and non-Python application components are deferred until the Python simulation validates the autonomy architecture, safety/stability behavior, and business-relevant workflows. Introducing them earlier would be productionization without a validated product core.
 
 OpenUSD is a generated environment delivery format rather than an application
-data model. `pxr` imports are allowed only in the M8 exporter/validator and the
+data model. It is delivered one way to offline renderers. The MuJoCo physics
+scene does not consume it; it is built from the neutral scene specification.
+`pxr` imports are allowed only in the M8 exporter/validator and the legacy
 Genesis adapter boundary. Policy, runtime, task, navigation, and generator-domain
 modules continue to use typed simulator-neutral contracts. The robot remains
-URDF/Xacro and collision-bearing continuous terrain remains the neutral
-height-field plus native Genesis Terrain path.
-The exporter/validator lives under `src/robot_cleaner/simulation/openusd/`; the
-runtime importer remains under `src/robot_cleaner/simulation/genesis/`. Static
+URDF/Xacro, and collision-bearing continuous terrain remains the neutral height
+field, materialized as a native MuJoCo `hfield` (legacy: native Genesis
+Terrain).
+The exporter/validator lives under `src/robot_cleaner/simulation/openusd/`. The
+MuJoCo backend will live under `src/robot_cleaner/simulation/mujoco/` (`MJ-1`),
+and the legacy Genesis importer remains under
+`src/robot_cleaner/simulation/genesis/` until `MJ-5`. Static
 checks enforce both import boundaries.
 
 Typed Python protocols and simulator adapters should preserve likely hardware boundaries without implementing the deployment stack. The first physical prototype may later require C/C++ firmware or a different bounded runtime, but language and board selection must follow measured requirements rather than lead the software-only prototype.
@@ -135,6 +152,9 @@ uv run ruff format --check .
 uv run ruff check .
 uv run pytest
 ```
+
+The Genesis recipes below are legacy. `MJ-4` replaces them with MuJoCo-tier
+recipes, and `MJ-5` removes them.
 
 Once configured, the `Justfile` should expose at least:
 
