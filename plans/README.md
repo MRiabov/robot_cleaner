@@ -90,5 +90,9 @@ The rename is a script, not a rewrite.
 - **Model-backed policy and ML.** Gated on a simulator that runs, scenes that are
   correct, and a CI that reports honestly.
 - **P2 hardware, fleet, operator apps.** Unchanged boundary.
-- **Go.** The portable carve-out is ~4.2k of 74k lines, and the modelling that
-  looked portable is the most Python-bound part of the repository.
+- **Go.** Decided against, 2026-10-29. The portable carve-out is ~4.2k of 74k
+  lines, and the modelling that looked portable is the most Python-bound part of
+  the repository. It is not faster at the numerics - numpy already calls BLAS and
+  vectorized C, which Go has no equivalent of - and "better typed" is ADR 0008's
+  removed type checker, not a language property. A non-Python sub-step would
+  need a decision record with a measured case.

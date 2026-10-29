@@ -76,7 +76,7 @@ In scope:
   - `NN-<stage>.md` - `Purpose`, a pointer to `io-contracts.md` rather than a
     copy of it, a sub-steps table, a **sub-step contracts** table
     (`Sub-step | Input model | Output model | Persisted artifact`), a
-    **Language and parallelism** section, and the stage's domain semantics.
+    **Parallelism** section, and the stage's domain semantics.
   - `NNx-<substep>.md` - the sub-step owns its fields and algorithms.
   - `testing/` - one mirror per stage. Each mirror names the
     `scripts/verification/<stage>/` entry points that prove that stage and is
@@ -86,6 +86,11 @@ In scope:
   own sub-steps, its own persisted artifacts, and enough content that one
   document would pass the line cap. CAD-QA has exactly one such directory
   (`extraction/`) across five stages.
+- The language is Python for every sub-step. The reference's stage docs carry a
+  "Language and parallelism" section because CAD-QA splits sub-steps between Go
+  and Python; this repository does not, so the section records parallelism only
+  (process count, CPU/GPU, per-sub-step fan-out). A non-Python sub-step needs a
+  decision record, not a section in a stage doc.
 - `io-contracts.md` is the file that answers "you cannot put all the code into
   six docs": the top level stays one page per stage, and depth moves into
   sub-step documents that own their own models. The count grows with the code
