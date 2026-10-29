@@ -261,7 +261,7 @@ ordered and finished.
 #### Job
 
 One cleaning assignment for one job site: the windows in scope, the order they are
-cleaned in, and what counts as done. A job is what an attempt is counted against,
+cleaned in, and what counts as done. A job is what a job attempt is counted against,
 and it is the word a cleaning company uses for one visit.
 
 Distinct from: route (the day's sequence of jobs).
@@ -278,8 +278,9 @@ deployment speed is a product requirement.
 
 #### Cleaning pass
 
-One traversal of a pane by the brush with water and rinse, from contact
-acquisition to retraction. A pane may need a second pass.
+One traversal of a pane by the brush with water and rinse, from
+[brush contact](#brush-contact) acquisition to retraction. A pane may need a second
+pass.
 
 ---
 
@@ -350,7 +351,8 @@ the mechanism names are under Internal, robot mechanism.
 #### Brush
 
 The compliant cleaning element that presses against the pane and does the work:
-the tuft array, its backing layer, and its contact parameters. The brush is a soft
+the tuft array, its backing layer, and its brush contact parameters. The brush is
+a soft
 body, not a rigid tool.
 
 ---
@@ -1070,11 +1072,21 @@ the `watchdog` in the rejection reasons.
 
 ---
 
-#### Contact
+#### Brush contact
 
-The physical touch between the brush and the pane, or between a wheel, stabilizer,
-or chassis and the ground. It is measured as a force or a flag, and its loss is a
-fault rather than an absence of data.
+The touch between the brush and the glass: the condition the cleaning pass exists
+to hold. It is measured as a force or a flag, and losing it is a fault rather than
+an absence of data.
+
+`In code:` `BrushParameters`, `CleaningFaultCode.CONTACT_LOSS`.
+
+---
+
+#### Ground contact
+
+The touch between the machine and the ground: a wheel, a stabilizer foot, or the
+chassis. It is what support load is measured through, and a stabilizer without it
+cannot authorize mast operation.
 
 ---
 
@@ -1113,8 +1125,8 @@ carries).
 #### Cleaning head
 
 The assembly at the top of the mast: the brush, its backing, the rinse jets, and
-the camera that watches the contact. It is positioned by the mast and does not
-move independently.
+the camera that watches the [brush contact](#brush-contact). It is positioned by
+the mast and does not move independently.
 
 ---
 
@@ -1125,19 +1137,20 @@ support load, which is the evidence mast operation depends on.
 
 ### Evaluation
 
-#### Attempt
+#### Job attempt
 
-One execution of one manifest by one candidate. An attempt has exactly one
-outcome and exactly one entry in the denominator, whether it succeeded, timed out,
-failed, crashed, or ended safely incomplete.
+One execution of one job by one policy candidate, from start to a single recorded
+outcome. Every job attempt has exactly one outcome and exactly one entry in the
+denominator, whether it succeeded, timed out, failed, crashed, or ended safely
+incomplete.
 
 ---
 
 #### Denominator
 
-The set of completion-eligible attempts a success rate is computed over. It is
+The set of completion-eligible job attempts a success rate is computed over. It is
 defined once, from task truth, and it includes every failed, timed-out,
-provider-failed, and safely-incomplete attempt. Nothing is removed from it after
+provider-failed, and safely-incomplete job attempt. Nothing is removed from it after
 the run.
 
 ---
@@ -1147,25 +1160,27 @@ the run.
 A required slice of the operating domain — property form, access side, target
 height, ground material, terrain, frontage grade, access width, water supply,
 dynamic change — in which a qualification suite must contain a minimum number of
-eligible attempts.
+eligible job attempts.
 
 ---
 
-#### Suite
+#### Qualification suite
 
-A named, frozen set of manifests with its revisions, strata, and quotas. A suite
-is reserved before results are seen; once it has produced a result it becomes
-regression data and cannot be reused as a qualification suite.
+A named, frozen set of manifests with its revisions, strata, and quotas, reserved
+before its results are seen. Once a qualification suite has produced a result it
+is regression data and cannot be used as a qualification suite again.
 
 ---
 
 #### Qualification
 
-The sealed run of the frozen held-out suite that decides whether the policy meets
-the 90% requirement: one attempt per manifest, every eligible attempt counted, no
-rerun, no drop, no relabel, and a fresh suite after any failure.
+The one run that decides whether the policy meets the 90% bar: a frozen
+[qualification suite](#qualification-suite) of jobs the policy was never tuned
+against, run once, with every eligible [job attempt](#job-attempt) counted. It is
+sealed because a suite you may tune against stops measuring anything: after a
+result it is regression data, and the next attempt needs a new one.
 
-Distinct from: a development suite, which is not sealed and may be tuned against.
+Distinct from: a development run, which is not sealed and may be tuned against.
 
 ---
 
@@ -1219,7 +1234,8 @@ the earliest owner of the data and invalidates what depended on it.
 
 #### Run record
 
-The durable row for one attempt: its terminal reason, its outcome, and exactly one
+The durable row for one job attempt: its terminal reason, its outcome, and exactly
+one
 entry in the denominator.
 
 ---
@@ -1236,11 +1252,11 @@ The names every other part shares, with no owner and no behaviour.
 
 ---
 
-#### Unit
+#### Unit suffix
 
-The declared measure of a field, carried in the field name: `_m` metres, `_s`
+The measure a field carries, written into its name: `_m` metres, `_s`
 seconds, `_deg` degrees, `_rad` radians, `_n` newtons, `_kg` kilograms, `_pa`
-pascals. A field without a unit suffix is a count, a ratio, or a dimensionless
+pascals. A field with no unit suffix is a count, a ratio, or a dimensionless
 scalar.
 
 ---
@@ -1318,7 +1334,7 @@ label of the same shape is a delivery code under the same rule.
 | `M14` | 3D grounding and persistent task identity | retired |
 | `M15` | reconstruction, localization, and dynamic belief | retired |
 | `M16` | model-backed terrain and support estimation | retired |
-| `M17` | completion, wind, contact, hose, and water estimation | retired |
+| `M17` | completion, wind, brush contact, hose, and water estimation | retired |
 | `M18` | slow omnimodal reasoning policy | retired |
 | `M19` | fast embodied action and cleaning supervision | retired |
 | `M20` | integrated model-backed robotic policy | retired |
@@ -1370,6 +1386,7 @@ recorded decision, not an edit. See
 | --- | --- |
 | site | job site |
 | boundary | job site edge, or name the wall, fence, or hedge |
+| suite | qualification suite |
 | coverage | pane coverage |
 | completion | job completion, or pane completion — say which |
 | leaf | opening panel |
