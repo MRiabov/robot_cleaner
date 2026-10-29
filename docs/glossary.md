@@ -266,15 +266,21 @@ One cleaning assignment for one job site: the windows in scope, the order they a
 cleaned in, and what counts as done. A job is what a job attempt is counted against,
 and it is the word a cleaning company uses for one visit.
 
-Distinct from: route (the day's sequence of jobs).
+Distinct from: [route](#route) (the jobs a company serves in one area).
 
 ---
 
 #### Route
 
-The sequence of jobs a company performs in a working day, and the travel between
-them. Route economics — setup time, throughput, recharge — is the reason
-deployment speed is a product requirement.
+The jobs a cleaning company serves in one area, and the travel between them: the
+unit a company scales, schedules, and sells. A route is not one day's work — a
+small one is a few hours, a large one runs over several days.
+
+Distinct from: [job](#job) (one job site's assignment), and from the path driven
+between two of them, which is just a path.
+
+`In code:` none; the route is how the business is organised, not a runtime
+concept.
 
 ---
 
