@@ -421,7 +421,7 @@ own, and no value is listed here that the code does not carry.
 
 ### Workflow state
 
-Where the job stands. One of two separate dimensions of runtime condition; the
+Where the job stands. One of two separate dimensions of runtime state; the
 other is [physical mode](#physical-mode).
 
 - `BOOTING`
@@ -1244,18 +1244,23 @@ Nothing is removed afterwards, so a rate cannot be improved by dropping a result
 
 ---
 
-#### Stratum
+#### Job condition
 
-A required slice of the operating domain — property form, access side, target
-height, ground material, terrain, frontage grade, access width, water supply,
-dynamic change — in which a qualification suite must contain a minimum number of
-eligible job attempts.
+A slice of the operating domain a qualification suite must cover: property form,
+access side, target height, ground material, terrain, frontage grade, access
+width, water supply, or dynamic change. Each job condition carries a minimum
+number of [job attempts](#job-attempt), so a qualification suite cannot pass on
+the easy slices by leaving the hard ones thin.
+
+`In code:` `ENV_012_STRATUM_MINIMA`, `mandatory_stratum_counts`,
+`derive_synthesis_strata()`.
 
 ---
 
 #### Qualification suite
 
-A named, frozen set of manifests with its revisions, strata, and quotas, reserved
+A named, frozen set of manifests with its revisions, job conditions, and quotas,
+reserved
 before its results are seen. Once a qualification suite has produced a result it
 is regression data and cannot be used as a qualification suite again.
 
@@ -1494,6 +1499,7 @@ recorded decision, not an edit. See
 | coverage | pane coverage |
 | completion | job completion, or pane completion — say which |
 | denominator | counted job attempts |
+| stratum / strata | job condition |
 | leaf | opening panel |
 | facade | front elevation, or rear elevation — say which |
 | instantiate / instantiation / populate / population | create / copy / seed |
