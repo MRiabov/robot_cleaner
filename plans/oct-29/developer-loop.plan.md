@@ -210,3 +210,7 @@ work in this repository is validated, because nothing else can be verified until
 a gate exists. Do not repair the Salad pool to unblock PR 1: the pool cannot
 bootstrap itself, since the reconciler that creates runners runs on the runner
 label it creates.
+
+Cross-plan: PR 1 lands before docs-cutover PR 1, because it is the only change
+that produces a working gate; the glossary work cannot be verified without one.
+docs-cutover PR 5 lands last, because it rewrites `AGENTS.md` after PR 3 edits it.

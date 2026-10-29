@@ -4,7 +4,7 @@ PRs 1-5. The code restructure that follows the docs is
 [part-restructure.plan.md](part-restructure.plan.md).
 
 Status (2026-10-29): nothing written yet. `docs/` is 113 files and 29,382 lines
-- 49 development-task journals with 37 distinct status strings, 20 separate
+- 49 development-task journals with 37 distinct status strings, 19 numbered
 decision files, and canonical architecture documents that still describe
 Genesis as the backend in 113/61/35 places. Naming is not stable: milestone
 codes (`O1`-`O9`, `M8`, `M9`, `ENVF-1`, `LOAD-1`, `DQA-10`, `R3E`) act as
@@ -17,6 +17,40 @@ Context and decisions:
   (`plans/clarify-docs-structure.md`) is the model for this one.
 - [Decision 0018](../../docs/decisions/0018-mujoco-simulation-backend.md) - the simulator decision, whose
   implementation backlog moves out of the ADR and into a plan.
+
+## Measured context
+
+These numbers fixed the order and are not re-litigated:
+
+| | lines | fate |
+| --- | --- | --- |
+| `simulation/genesis/` neutral files (58) | 13,246 | move |
+| `simulation/genesis/` coupled files (21) | 11,772 | replaced by MuJoCo |
+| of which the review harness | 7,969 | re-hosted; content survives |
+| `tests/genesis/` | 9,883 | re-expressed, then deleted (developer-loop PR 1) |
+| Genesis scripts (42) | 9,986 | deleted (developer-loop PR 2) |
+| scene generation | 20,276 | moves unchanged into the scene part |
+| OpenUSD (one-way to Blender) | 6,107 | kept by [0019](../../docs/decisions/0019-blender-optional-renderer.md); one fixture move and two field renames |
+
+`genesis` appears 4,004 times in 341 files, but only **212 are API calls**:
+1,366 are docs, 772 are tests, 253 are scripts, and the rest of `src` is naming.
+The rename is a script, not a rewrite.
+
+## Open questions
+
+Each is unresolved. `Blocks` says what cannot start until it is settled; none is
+a decision yet, and none belongs in an `ADR.md` until it is.
+
+| Question | Settled by | Blocks |
+| --- | --- | --- |
+| ML area name: `ml/`, `ai-ml/`, or `policy/` | PR 1 glossary | PR 2 tree |
+| Scene part location: top-level `scene/` or `simulation/scene/` | PR 2 tree | part-restructure PR 6; 20,276 lines follow it |
+| Area taxonomy detail | PR 2 tree | part-restructure PR 6 |
+| R2 asset store: park the tooling and keep lock manifests, or keep both | PR 4 | nothing in P0 |
+| Type checker: revisit Decision 0008 | not scheduled; needs an ADR amendment | nothing |
+
+The anchor-to-frame scene model is deferred by part-restructure PR 7, not by this
+plan; its trigger is a high violation rate in the scene-integrity gate.
 
 ## PR 1 - Glossary and taxonomy (blocking)
 
