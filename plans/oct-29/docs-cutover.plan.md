@@ -38,19 +38,17 @@ The rename is a script, not a rewrite.
 
 ## Open questions
 
-Each is unresolved. `Blocks` says what cannot start until it is settled; none is
-a decision yet, and none belongs in an `ADR.md` until it is.
+Each is unresolved. `Blocks` says what cannot start until it is settled.
 
 | Question | Settled by | Blocks |
 | --- | --- | --- |
 | ML area name: `ml/`, `ai-ml/`, or `policy/` | PR 1 glossary | PR 2 tree |
-| Scene part location: top-level `scene/` or `simulation/scene/` | PR 2 tree | part-restructure PR 6; 20,276 lines follow it |
-| Area taxonomy detail | PR 2 tree | part-restructure PR 6 |
+| Scene part location: top-level `scene/` or `simulation/scene/` | PR 2 tree; see the recommendation under the tree | part-restructure PR 6; 20,276 lines follow it |
 | R2 asset store: park the tooling and keep lock manifests, or keep both | PR 4 | nothing in P0 |
-| Type checker: revisit Decision 0008 | not scheduled; needs an ADR amendment | nothing |
 
-The anchor-to-frame scene model is deferred by part-restructure PR 7, not by this
-plan; its trigger is a high violation rate in the scene-integrity gate.
+Deferred, not open: the type checker (needs an amendment to Decision 0008, not a
+new tool) and the anchor-to-frame scene model (trigger: a high violation rate in
+the scene-integrity gate; part-restructure PR 7).
 
 ## PR 1 - Glossary and taxonomy (blocking)
 
