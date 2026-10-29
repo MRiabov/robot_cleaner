@@ -960,7 +960,8 @@ stale, or failed channel. It never carries the exact simulated pose, and the
 record of it is what training and evaluation keep.
 
 Distinct from: [runtime state snapshot](#runtime-state-snapshot), which is the
-runtime's own state and not what the policy sees.
+runtime's own state and not what the policy sees; [agent state](#agent-state),
+which is both slices together.
 
 `In code:` `PolicyObservation`, `contracts/control/policy_observation.py`;
 persisted as `PolicyObservationRecord`.
@@ -1047,6 +1048,28 @@ thing plus the exact simulated pose.
 `In code:` `ResidentialTaskTruth`.
 
 ### Runtime
+
+#### Robot agent
+
+The software that runs on the robot and does the deciding: runtime, policy,
+telemetry, and the command path to the firmware. Firmware executes and enforces
+the interlocks; the agent is what a person configures, supervises, and reads.
+
+`In code:` `src/robot_cleaner/runtime/`, `src/robot_cleaner/policy/`.
+
+---
+
+#### Agent state
+
+Everything the robot agent knows at one step: workflow state and physical mode,
+the e-stop, the estimated map and its version, the boundary margin, localization
+and model confidence with their freshness, and whether manual transit is
+authorized. It is the runtime state snapshot and the internal representation
+together, plus the boundary and confidence facts that both of them read.
+
+Distinct from: firmware telemetry, which is what the board measures and reports.
+
+---
 
 #### Command
 
@@ -1425,6 +1448,7 @@ recorded decision, not an edit. See
 | observation | policy observation, or runtime state snapshot — say which |
 | proposal | policy proposal |
 | belief | belief state |
+| agent | robot agent |
 | grounding | 3D detection, or instruction grounding — say which |
 | reconstruction | estimated map |
 | suite | qualification suite |
