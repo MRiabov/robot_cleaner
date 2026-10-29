@@ -66,28 +66,50 @@ In scope:
 - **`docs/` defines the structure, and `src/` is restructured to match.** Not the
   reverse: the current package layout is not the authority, because parts of it
   are wrong - `policy/jobs/__init__.py` is a 46-byte docstring, `policy` is 834
-  lines against `orchestration`'s 3,232, and the job sequencing the architecture
+  lines against `orchestration`'s 3,232, and the sequencing the architecture
   assigns to `policy` lives in `orchestration/jobs/`. Mirroring that would
   preserve it in prose forever.
 
-  The doc tree is therefore written from the architecture and the glossary, and
-  the packages move to it. What the layers are, and what each owns:
+  The doc tree is written from the architecture and the glossary, and the
+  packages move to it. The test for whether something is an area is whether it
+  is a **subject with behaviour**, not whether it is a directory in `src/`:
 
-  | Area | Owns |
-  | --- | --- |
-  | `contracts/` | the boundary models: commands, observations, results, evidence records |
-  | `scene/` | the neutral scene model, geometry, and queries |
-  | `simulation/` | the backend, the environment (engine and content), the hardware definition |
-  | `runtime/` | the control loop, safety, and command authority |
-  | `policy/` | job sequencing, cleaning, navigation, and the model-backed proposals |
-  | `evaluation/` | qualification, evidence, and the denominators that measure the gate |
-  | `orchestration/` | cli, scenarios, and composition only - no decisions |
+  | Area | Owns | Absorbs |
+  | --- | --- | --- |
+  | `simulation/` | the backend, the environment (engine + content), the hardware definition, the neutral scene model | `src/scene/` moves in as `simulation/scene/` |
+  | `policy/` | job sequencing, cleaning, navigation, model-backed proposals, **policy evaluation** | `orchestration/jobs/` moves in; `evaluation/` policy parts move in |
+  | `runtime/` | the control loop, command authority, stability, refusal evidence | - |
+  | `hardware/` | documentation only: the physical machine | - |
+  | `infrastructure/` | documentation only: compute, assets, rendering | - |
 
-  The last row is the one that requires code movement rather than a rename:
-  sequencing and cleaning planning leave `orchestration/` and become `policy/`.
-  That is the `python-package-hierarchy-refactor` task, and it is the code arm of
-  this plan, ordered **after** the docs because the docs are what say where the
-  boundaries are. Do not run it as an independent refactor.
+  Type layers are **not** areas. `contracts/` and `scene/` are shared models; a
+  directory that enumerates types is a struct glossary and rots. They are
+  described where their models are used, plus one cross-cutting document each:
+
+  - `general-architecture/contracts.md` - the rules (models at boundaries, units
+    in field names, no bare dicts, one model one home) plus an index. Same shape
+    as the reference's `general-architecture/api.md`.
+  - The scene model is described inside `simulation/scene/`, because that is
+    where it is produced and consumed, and because it is the next thing to be
+    redesigned (anchors to frames).
+
+- **`evaluation/` is a verb, not an area.** Its 5,657 lines do three unrelated
+  jobs and split accordingly: policy evaluation to `policy/evaluation/`,
+  environment qualification to `simulation/environment/testing/`, data adequacy
+  to the data documents. The one thing that must not split is the denominator -
+  what counts as a completion-eligible attempt has exactly one definition, so it
+  lives in `general-architecture/evidence.md` and every area links to it.
+
+- `runtime/` names its three safeties rather than batching them as "safety":
+  `authority.md` (may this be commanded - freshness, authorization, review
+  approval), `stability.md` (is the machine physically able - mass, slope,
+  support, wind), `review.md` (refusal reason codes and their evidence).
+
+- The glossary is selective. The reference's is 2,384 lines, which is the
+  failure mode, not the target. A term enters only if two readers could
+  reasonably mean different things by it - here that is architectural vocabulary
+  (pane / sash / casement, frontage / setback, plinth / foundation, mast / pole)
+  and the milestone codes, not every noun in the repository.
 
 - The check is a bijection between the doc areas and the packages, but the
   authority runs one way: a disagreement is fixed by moving the code, or by
