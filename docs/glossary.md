@@ -1259,13 +1259,14 @@ Nothing is removed afterwards, so a rate cannot be improved by dropping a result
 
 ---
 
-#### Job condition
+#### Job condition quota
 
-A slice of the operating domain a qualification suite must cover: property form,
-access side, target height, ground material, terrain, frontage grade, access
-width, water supply, or dynamic change. Each job condition carries a minimum
-number of [job attempts](#job-attempt), so a qualification suite cannot pass on
-the easy slices by leaving the hard ones thin.
+The least number of [job attempts](#job-attempt) a
+[qualification suite](#qualification-suite) must hold for each way a job can be
+harder or easier — property form, access side, target height, ground material,
+terrain, frontage grade, access width, water supply, or dynamic change — so a
+result cannot be carried by the easy jobs. A quota is declared with the
+qualification suite, before any result is seen.
 
 `In code:` `ENV_012_STRATUM_MINIMA`, `mandatory_stratum_counts`,
 `derive_synthesis_strata()`.
@@ -1274,8 +1275,8 @@ the easy slices by leaving the hard ones thin.
 
 #### Qualification suite
 
-A named, frozen set of manifests with its revisions, job conditions, and quotas,
-reserved
+A named, frozen set of manifests with its revisions and its job condition
+quotas, reserved
 before its results are seen. Once a qualification suite has produced a result it
 is regression data and cannot be used as a qualification suite again.
 
@@ -1518,7 +1519,7 @@ recorded decision, not an edit. See
 | denominator | counted job attempts |
 | bundle | scene artifacts |
 | replay | episode replay |
-| stratum / strata | job condition |
+| stratum / strata | job condition quota |
 | leaf | opening panel |
 | facade | front elevation, or rear elevation — say which |
 | instantiate / instantiation / populate / population | create / copy / seed |
