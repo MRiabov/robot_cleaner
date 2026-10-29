@@ -76,16 +76,26 @@ In scope:
   engine; a feature doc says what one family of content is and how it is
   accepted. Six stage documents could never hold the content families, which is
   exactly why the earlier six-stage layout was too small.
-- `robot/` is an area, and the reason is concrete: `p0_robot.urdf` - the single
-  canonical hand-maintained description per Decision 0001, which Decision 0018
-  says MuJoCo loads unchanged - is currently filed at
-  `simulation/genesis/assets/p0_robot.urdf`, inside the backend being deleted.
-  It must move out before the MuJoCo plan is written. The area owns the
-  description, the two simulator-neutral mechanism models (`brush.py`,
-  `elastic_mast.py`, 496 lines), and the mechanism gates. Hardware owns physical
-  truth, robot owns the simulated realisation, simulation owns the engine that
-  runs it. `single_pane.urdf` stays clearly marked as a scenario fixture, not a
-  second product description.
+- There is no `robot/` area. `hardware/` is documentation of a physical
+  machine; the URDF is not the robot, it is the simulation's *definition* of the
+  hardware it instantiates. So the machine-readable side lives under the area
+  that consumes it: **`simulation/hardware-definition/`**.
+  - It owns `p0_robot.urdf` - the single canonical hand-maintained description
+    per Decision 0001, which Decision 0018 says MuJoCo loads unchanged - plus the
+    two simulator-neutral mechanism models (`brush.py`, `elastic_mast.py`, 496
+    lines) and the mechanism gates (wheels turn under drive, mast articulates,
+    mast deflects within 12% of the 0.1127 m reference, brush complies).
+  - The URDF currently sits at `simulation/genesis/assets/p0_robot.urdf`, inside
+    the backend being deleted. Moving it is a prerequisite of the MuJoCo plan,
+    not a detail discovered mid-port.
+  - It is derived from `hardware/`. If the two disagree, the document wins and
+    the definition changes; that derivation belongs in its `file-trees.md`.
+  - `single_pane.urdf` stays clearly marked as a scenario fixture, not a second
+    product description.
+- An area is a subject, not a package. `hardware/` is documentation with no code
+  behind it; `simulation/` is code and docs; `infrastructure/` is machinery.
+  Requiring every area to own a package would have forced the URDF into a
+  "robot" package that exists only to hold one file.
 - A content family earns a feature directory on the robotics translation of the
   reference's nesting test - all of: its own scene-object family or semantic-id
   prefix, its own acceptance review (a `scripts/verification/` entry point),
@@ -285,7 +295,7 @@ In scope:
 - `hardware/` is an area of its own. It maps nowhere else: chassis, the
   water-fed pole, water system, sensing and computing hardware, power, the
   stability model, self-righting, and the prototype build sequence are not a
-  section of `robot/` and not infrastructure. Keep `docs/hardware/architecture.md`
+  section of `simulation/` and not infrastructure. Keep `docs/hardware/architecture.md`
   (983 lines - split at the 800 warning) as the area's main document, and move
   `docs/research/hardware/base-internal-mass-layout/` under the hardware area
   rather than the global reference tree, because its question is a hardware

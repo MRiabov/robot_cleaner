@@ -43,7 +43,7 @@ Out of scope:
 
 Note - before deleting the tests, keep what they assert. A one-off script that
 prints each test module, test name, and the behaviour it checks, into
-the robot stage's `testing/` mirror, turns the MuJoCo re-proof into a checklist
+`simulation/hardware-definition/`'s `testing/` mirror, turns the MuJoCo re-proof into a checklist
 instead of archaeology. It is a ten-minute mechanical extraction and it is the
 only copy of those mechanism claims.
 
