@@ -7,11 +7,9 @@ exchange strict JSON matching the public offline renderer contracts.
 
 from __future__ import annotations
 
-import hashlib
 import json
 import math
 import resource
-import struct
 import sys
 import time
 import traceback
@@ -22,9 +20,16 @@ import numpy as np
 import OpenImageIO as oiio
 from mathutils import Matrix, Vector
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from blender_worker_digests import (  # noqa: E402
+    _digest_file,
+    _image_digest,
+    _material_digest,
+    _mesh_digest,
+)
+
 OFFLINE_RENDER_SCHEMA_REVISION = "offline-render-v1"
 BACKEND_ID = "blender-eevee"
-_IMAGE_DIGEST_CACHE: dict[tuple[str, int, int], str] = {}
 # Maximum deviation from an integer for an indexed AOV pixel to count as a crisp
 # label. Antialiased boundary pixels land far from an integer and are dropped.
 _INDEX_LABEL_EPSILON = 1e-3
@@ -976,83 +981,6 @@ def _restore_frame_state(
         roots[semantic_id].hide_render = hidden
 
 
-def _mesh_digest(mesh: bpy.types.Mesh) -> str:
-    digest = hashlib.sha256()
-    digest.update(struct.pack("!II", len(mesh.vertices), len(mesh.polygons)))
-    for vertex in mesh.vertices:
-        digest.update(struct.pack("!fff", *vertex.co))
-    for polygon in mesh.polygons:
-        digest.update(struct.pack("!I", len(polygon.vertices)))
-        for index in polygon.vertices:
-            digest.update(struct.pack("!I", index))
-    for layer in mesh.uv_layers:
-        digest.update(layer.name.encode())
-        for item in layer.data:
-            digest.update(struct.pack("!ff", *item.uv))
-    return digest.hexdigest()
-
-
-def _image_digest(image: bpy.types.Image) -> str:
-    path = Path(bpy.path.abspath(image.filepath)) if image.filepath else None
-    if path is not None and path.is_file():
-        stat = path.stat()
-        key = (str(path.resolve()), stat.st_size, stat.st_mtime_ns)
-        digest = _IMAGE_DIGEST_CACHE.get(key)
-        if digest is None:
-            digest = _digest_file(path)
-            _IMAGE_DIGEST_CACHE[key] = digest
-        return digest
-    if image.packed_file is not None:
-        return hashlib.sha256(bytes(image.packed_file.data)).hexdigest()
-    return hashlib.sha256(
-        repr((image.name, tuple(image.size), image.source)).encode()
-    ).hexdigest()
-
-
-def _material_digest(material: bpy.types.Material) -> str:
-    record: dict[str, object] = {
-        "material_id": material.get("offline_render_material_id"),
-        "diffuse": tuple(material.diffuse_color),
-        "metallic": material.metallic,
-        "roughness": material.roughness,
-        "use_nodes": material.use_nodes,
-    }
-    if material.use_nodes and material.node_tree is not None:
-        nodes = []
-        for node in material.node_tree.nodes:
-            inputs = []
-            for item in node.inputs:
-                value = getattr(item, "default_value", None)
-                if hasattr(value, "__len__") and not isinstance(value, str):
-                    value = tuple(float(component) for component in value)
-                elif isinstance(value, int | float | str | bool) or value is None:
-                    pass
-                else:
-                    value = repr(value)
-                inputs.append((item.name, value))
-            image = getattr(node, "image", None)
-            nodes.append(
-                (
-                    node.bl_idname,
-                    tuple(inputs),
-                    _image_digest(image) if image is not None else None,
-                )
-            )
-        record["nodes"] = sorted(nodes, key=repr)
-        record["links"] = sorted(
-            (
-                link.from_node.bl_idname,
-                link.from_socket.name,
-                link.to_node.bl_idname,
-                link.to_socket.name,
-            )
-            for link in material.node_tree.links
-        )
-    return hashlib.sha256(
-        json.dumps(record, sort_keys=True, separators=(",", ":")).encode()
-    ).hexdigest()
-
-
 def _configure_glass_shader(shader: bpy.types.Node, *, opacity: float = 1.0) -> None:
     _set_node_input(shader, "Base Color", (0.08, 0.16, 0.2, 1.0))
     _set_node_input(shader, "Roughness", 0.07)
@@ -1215,14 +1143,6 @@ def _one_output(directory: Path, pattern: str) -> Path:
             f"BLENDER_WORKER_PASS_OUTPUT_COUNT_INVALID:{pattern}:{len(paths)}"
         )
     return paths[0]
-
-
-def _digest_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 if __name__ == "__main__":
