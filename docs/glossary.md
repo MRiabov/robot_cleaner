@@ -183,12 +183,23 @@ openings, and the parts a cleaner has to work around or reach over.
 
 ---
 
-#### Elevation
+#### Front facade
 
-One face of a house as seen from outside, with its own windows, openings, and
-ground relationship. A house has several elevations; only some are reachable.
+The face of the house that meets the street: the wall, its finish, its openings,
+and the ground in front of it. It is the face a customer means by the front of
+the house, and the one most jobs are sold on.
 
-Distinct from: facade (the wall surface and its finish, not the whole face).
+Distinct from: [frontage](#frontage) (the street edge of the property, not the
+building), [rear facade](#rear-facade), mast elevation (the angle of the mast
+above horizontal).
+
+---
+
+#### Rear facade
+
+The face of the house that meets the backyard. It is usually reached through
+[side access](#side-access), and it is where the reach and the water run are
+hardest.
 
 ---
 
