@@ -206,21 +206,9 @@ culling machinery to MuJoCo without a measured need.
   retain every-tick diagnostic sampling. Do not infer this profile from an
   ambient environment variable.
 
-- Development renders have a Salad CPU offload path. Agents must invoke
-  existing `render-*` recipes through the `just render-dispatch` wrapper instead
-  of starting the render recipe directly on the laptop. The default `auto` policy
-  sends renders to the shared Salad GitHub-runner pool; use `local` only for an explicitly
-  bounded local diagnostic. See the
-  [developer-compute runbook](docs/development/developer-compute-runbook.md) for
-  configuration, cleanup, evidence boundaries, and examples. Invocation
-  records from every worktree are centralized beneath the primary checkout's
-  `artifacts/development/job-dispatch/` directory. This applies to
-  development render artifacts, not focused local tests or canonical
-  qualification evidence.
-- Monitor cloud-render jobs by polling their status and output in one-minute
-  increments, including while a job is queued. Do not continuously stream or
-  busy-wait on cloud-render progress; queued-to-complete render time is
-  typically 30–120 seconds.
+- Development renders run locally with the existing `render-*` recipes; there is
+  no remote render offload. Development render artifacts stay separate from
+  focused local tests and canonical qualification evidence.
 - Large imported source packages and reviewed decimated GLB/texture/USD outputs
   belong in the private R2 development asset store, not Git history and not
   ad-hoc worktree-to-worktree copies. Follow
@@ -231,10 +219,8 @@ culling machinery to MuJoCo without a measured need.
   individually verified CC0 BlendKit assets retain their provider ID, source
   URI/revision, license, source hash, and deterministic derivation revision.
   Never publish provider catalog mirrors, rejected review outputs, signed URLs,
-  credentials, or caches. R2 credentials remain in ignored `.env.r2`; Salad
-  source overlays must not contain that file. The runner's separate narrowed
-  SSH-stdin provisioning path may send only the three required S3 variables to
-  the persistent Studio.
+  credentials, or caches. R2 credentials remain in ignored `.env.r2`, and CI
+  never reads them.
 - `tests/general` is simulator-neutral unit and integration coverage. It must
   not import or initialize Genesis, generate or mesh Genesis terrain, construct
   or build a scene, step simulation, render, or perform global Genesis teardown.
@@ -294,41 +280,29 @@ culling machinery to MuJoCo without a measured need.
   180-second hard deadline and stable `GENESIS_CI_ATLAS_TIMEOUT` reason. Do not
   charge atlas construction to the first test or raise either budget to hide
   expensive setup. CI reports every phase above 60 seconds.
-- Before pushing a Genesis/CI change, run the lifecycle AST gate and focused
-  affected tests through `just development-dispatch`. If a complete pre-push
-  Genesis tier is justified, request its Just recipe through the same wrapper so
-  it runs on Salad; canonical GitHub CI remains the merge authority. Report
+- Before pushing a Genesis/CI change, run the lifecycle AST gate and the focused
+  affected tests locally; canonical GitHub CI remains the merge authority. Report
   scene setup/build time, total duration, and peak RSS when a focused measurement
   alters entity materialization or solver participation.
 
 ## Verification
 
-SaladCloud is the default remote execution provider. Run `just check` and at
-most 100 simulator-neutral tests locally in one slot. Route broader general
-selections, Genesis, renders, full CI, and CPU ML work through
-`just development-dispatch` or `just render-dispatch`; these use the shared
-Salad GitHub-runner label. Workers receive only GitHub's per-job token, never a
-durable source or administration credential. Do not stop a warm runner needed
-by another job. The controller reduces burst after ten idle minutes and stops
-core after 25 total idle minutes.
+Run the local gates with `just check` and at most 100 focused simulator-neutral
+tests as `uv run --locked pytest -q <test-file-or-node>`. Broader general
+selections, the environment-generation tier, and CPU ML work run in GitHub
+Actions on the hosted `ubuntu-latest` runner; no runner pool, provider account,
+or dispatch wrapper is involved.
 
 Before committing a completed batch, run:
 
 ```bash
-just development-dispatch 'just check'
+just check
+uv run --locked pytest -q <test-file-or-node>
 ```
 
 Do not run the complete `just test-general` or `just ci` suite on a developer
-laptop during ordinary agent work. Run focused affected tests through
-`just development-dispatch 'uv run --locked pytest -q <test-file-or-node>'`,
-and request any justified pre-push complete tier through
-`just development-dispatch 'just <test-recipe>'`; complete recipes route to
-Salad automatically. Pushes still let canonical CI execute the full
+laptop during ordinary agent work; pushes let canonical CI execute the full
 approximately 550-test validation.
-The dispatcher shares the laptop's one-or-two-slot capacity with local renders,
-uses the current worktree through `PYTHONPATH` without changing the shared
-editable install, and writes centralized invocation telemetry. It rejects broad
-direct pytest directories and never executes complete CI tiers on the laptop.
 
 Every implementation PR must include:
 
