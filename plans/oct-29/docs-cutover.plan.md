@@ -149,8 +149,25 @@ In scope:
 - Fill `pipeline/`, `infrastructure/`, `general-architecture/`, `ml/` from
   the existing `docs/software/`, `docs/hardware/`, `docs/product/`, and
   `docs/evaluation/` content, one fact one home, in glossary words.
-- Delete `docs/development/tasks/` entirely. Anything in it that still matters
-  is a plan in `plans/` or an owner action in `docs/todo/README.md`.
+- Delete `docs/development/tasks/` entirely (12,479 lines). Anything in it that
+  still matters is a plan in `plans/` or an owner action in
+  `docs/todo/README.md`.
+- Resolve the 17 files beside it (2,624 lines) one by one. Nothing here is
+  deleted wholesale, because two of them are the evidence for accepted
+  decisions:
+
+  | File | Lines | Fate |
+  | --- | --- | --- |
+  | `mujoco-cpu-benchmark.md` | 300 | keep - the evidence Decision 0018 rests on. Move to the simulation evidence document and pair it with `scripts/benchmarks/mujoco/`, which reproduces it. |
+  | `r2-asset-store.md` | 191 | keep - the store survives the developer-loop cutover. Move to `infrastructure/assets.md`. |
+  | `developer-compute-runbook.md` | 184 | mostly delete. The R2 overlay and transfer rules fold into `infrastructure/assets.md`; the pool, dispatch, and Studio sections die with the CI apparatus. |
+  | `genesis-scene-content-cull.md` | 253 | delete - a Genesis build optimisation for a backend being removed. |
+  | `lightning-studio.md` | 68 | delete - superseded provider. |
+  | `task-template.md` | 130 | delete - the genre it templates no longer exists; `plans/*.plan.md` has its own format. |
+  | `milestone-4-stability-policy.md` | 66 | delete as a document. Its invariants are owned by the runtime architecture and Decision 0002; its acceptance scenarios move to the runtime stage's `testing/` mirror if they are not already there. Check before deleting. |
+  | 10 x `m8-*.md` | 1,142 | delete the evidence, extract the criteria. Several record "accepted O1/O2/P1-P4"; that status is void, because Genesis-produced acceptance is historical and every gate is re-proven on MuJoCo. What survives is what defined acceptance: the review criteria, camera portfolios, and defect classes, into `scripts/verification/01-environment-source/` and its stage testing document. |
+
+  Net: 491 lines survive, 2,133 are deleted.
 - `docs/todo/` becomes a one-table ledger, `Item | Owner action | Blocks`,
   entries of twenty to a hundred lines, deleted when done.
 - Delete `docs/software/`, `docs/product/`, `docs/hardware/`,
