@@ -8,7 +8,7 @@ a lint run.
 
 Context and decisions:
 - [CI and CD](../../docs/general-architecture/ci-cd.md) - to be written by PR 3.
-- [Decision 0018](../../docs/pipeline/ADR.md) - MuJoCo replaces Genesis; the CI
+- [Decision 0018](../../docs/decisions/0018-mujoco-simulation-backend.md) - MuJoCo replaces Genesis; the CI
   topology exists to pay for Genesis and is deleted with it.
 
 ## PR 1 - Delete Genesis from CI and the test tree
@@ -43,7 +43,7 @@ Out of scope:
 
 Note - before deleting the tests, keep what they assert. A one-off script that
 prints each test module, test name, and the behaviour it checks, into
-`docs/pipeline/testing/03-robot.md`, turns the MuJoCo re-proof into a checklist
+the robot stage's `testing/` mirror, turns the MuJoCo re-proof into a checklist
 instead of archaeology. It is a ten-minute mechanical extraction and it is the
 only copy of those mechanism claims.
 
@@ -73,7 +73,7 @@ In scope:
   documents, is deleted. Git keeps it.
 - Scripts that exist to prove a stage behaves are separated into
   `scripts/verification/<stage>/`, keyed by the same stage names as
-  `docs/pipeline/testing/<stage>.md`. That directory is the canonical
+  the stage's `testing/<stage>.md` mirror. That directory is the canonical
   verification of that stage: the stage document names its scripts, and
   `docs-check` fails on drift in either direction. A verification script that
   belongs to no stage is either a gate, an evidence run, or dead.
@@ -113,7 +113,7 @@ Acceptance:
 - Every remaining script is named in an owning document, and `docs-check` fails
   a script that is not. No script in `scripts/` is unreferenced.
 - Every `scripts/verification/<stage>/` script appears in
-  `docs/pipeline/testing/<stage>.md`, and every script that document names
+  the stage's `testing/<stage>.md` mirror, and every script that document names
   exists. Both directions fail the check.
 - Most of the bucket is empty on merge, because almost all current verification
   is Genesis-bound. It is populated by the MuJoCo re-proof, and that is the
