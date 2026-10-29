@@ -284,12 +284,13 @@ In scope:
   | placis | 2,014 | contractor and marketing: many near-synonyms a customer would use one way and the code another |
   | CAD-QA | 762 | mostly technical, few borrowed standards |
 
-  robot_cleaner has none today, and its vocabulary is pulled in three
-  directions: Irish/UK residential construction (`frontage` 72 uses, `pane` 36,
+  robot_cleaner's vocabulary is pulled in three directions: Irish/UK
+  residential construction (`frontage` 72 uses, `pane` 36,
   `bay` 32, `reveal`, `sash`, `casement`, `transom`, `mullion`, `dormer`,
   `setback`, `plinth`, `coping`), robotics (`mast`, `pole`, `brush`, `tuft`,
   `compliance`, `skid-steer`), and ML (`grounding`, `reconstruction`,
-  `proposal`). Expect somewhere in the 800-1,500 range.
+  `proposal`). The draft landed at about 1,300 lines, most of it Internal: the
+  Domain list is the typology corpus and the cleaning job, not the machinery.
 
   The rule is **anchored, not selective**: a term enters because an external
   source uses it and the code has to agree with that source, not because it
@@ -299,12 +300,14 @@ In scope:
   research tree is a corpus, not decoration, and it should be marked as a source
   of terms rather than discarded as background reading.
 
-  Format is the same in all three: `## Why`, `## The rule`, `## Domain`,
-  `## Enums`, `## Internal`, `## Don't say`, plus placis's `## Proposed
-  additions` for terms awaiting a decision. Parent terms are `###`, children
-  `####`. Exactly one `glossary.md` in the repository - `demo.placis.com` carries
-  two 1,624-line copies at `glossary.md` and `docs/glossary.md`, and that is the
-  failure to avoid.
+  Format is the same in all three: `# Glossary`, the *ubiquitous language* line,
+  the Eric Evans epigraph (both paragraphs), then `## Why`, `## The rule`,
+  `## Domain`, `## Enums`, `## Internal`, `## Don't say`, plus placis's
+  `## Proposed additions` for terms awaiting a decision. Parent terms are `###`,
+  children `####`, and term headings are Title Case while definitions stay
+  lowercase. Exactly one `glossary.md` in the repository - `demo.placis.com`
+  carries two 1,624-line copies at `glossary.md` and `docs/glossary.md`, and that
+  is the failure to avoid.
 
 - **The `## Don't say` table is the enforced half of the glossary.** The
   definitions are for readers; the ban list is for the machine. It is checked in
