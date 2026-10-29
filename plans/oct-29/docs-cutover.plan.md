@@ -76,38 +76,51 @@ In scope:
   boundaries: `terrain` and `house-structure` are orthogonal to
   `job-sequencing` and to `rendering`, and they never share a directory.
 
-  Areas group features that share a medium; a feature is the unit of work.
+  **Every part of the app has its own `infrastructure/`.** That is why the tree
+  is nested: the nesting is not taxonomy, it is recuring machinery. The backend
+  adapter, the scene geometry kernel, and the policy's sequencing plumbing have
+  nothing to do with each other, and none of them may be imported by another
+  part. A part is a slice of the app with its own lifecycle; it contains its own
+  machinery and either `features/` or further sub-parts.
 
   ```text
   simulation/
-    environment/
-      pipeline/          the engine: source -> assembled scene specification
-      features/          the content families
-        terrain/  street-base/  house-structure/  openings/  glazing/
-        vegetation/  front-garden/  backyard/  interior-dressing/  imported-assets/
+    infrastructure/      MuJoCo backend, bindings, assets, rendering, OpenUSD export
+    scene/               sub-part: the assembled scene
+      infrastructure/    geometry kernel, assembly, queries, validation, anchors
+      features/          terrain  street-base  house-structure  openings  glazing
+                         vegetation  front-garden  backyard  interior-dressing
+                         imported-assets
     hardware-definition/ the URDF, mechanism models, mechanism gates
-    backend/             MuJoCo: build, contact, timing
-    rendering/           camera and offline renderer backends
-  runtime/
-    features/            control-loop/  authority/  stability/
   policy/
-    features/            job-sequencing/  cleaning/  navigation/
+    infrastructure/      sequencing engine, plan structures, proposal plumbing
+    features/            job-sequencing  cleaning  navigation
+  runtime/
+    infrastructure/      controller plumbing, safety evaluation
+    features/            control-loop  authority  stability
   evaluation/
-    features/            qualification/  evidence/
-  kernel/                Vec3, Bounds3D, Transform3D, units - no behaviour
+    infrastructure/      run records, evidence store, corpus tooling
+    features/            qualification  evidence
+  kernel/                Vec3, Bounds3D, Transform3D, units - no behaviour, no owner
   ```
+
+  Import rules follow from that: a feature may import `kernel/`, its own part's
+  `infrastructure/`, and the features its `README.md` declares. It may not import
+  another part's `infrastructure/`, and it may not reach into another feature's
+  internals. `scene` is a part distinct from `policy`, so nothing in `policy/`
+  can depend on scene materialization code - only on the assembled scene
+  specification that `scene` publishes.
 
   Each feature directory carries its own README, requirements, design,
   `data-models.md`, `ADR.md`, `testing.md`, and `file-trees.md`. Its code is
-  `src/robot_cleaner/<area>/.../<feature>/`, its tests are
-  `tests/<area>/.../<feature>/`, and its docs are `docs/<area>/.../<feature>/` -
+  `src/robot_cleaner/<part>/.../<feature>/`, its tests are
+  `tests/<part>/.../<feature>/`, and its docs are `docs/<part>/.../<feature>/` -
   the same path suffix in all three, so the feature is unambiguous without a
   search.
 
-  `evaluation/` is an area after all, not a verb. Under verticality the split I
-  proposed earlier is wrong: qualification and evidence are features of their own
-  area, they own the denominator, and `policy` depends on them rather than the
-  reverse.
+  `evaluation/` is a part, not a verb. Qualification and evidence are its
+  features, they own the denominator, and `policy` depends on them rather than
+  the reverse.
 
   **Data models are owned by their producer and shaped by the consumer's
   requirements.** Not by a layer, not by a central registry. The producer is the
