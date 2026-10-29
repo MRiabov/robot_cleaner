@@ -272,10 +272,25 @@ In scope:
     `development-plan.md`: milestones are delivery order, stages are system
     structure, and both are needed. A milestone that completes no stage is a
     milestone to delete.
-- Delete `docs/software/`, `docs/product/`, `docs/hardware/`,
-  `docs/evaluation/`, `docs/research/` once their content is re-homed, on the
-  same rule as above: enumerate the files, map each to one destination, then
-  delete. No directory disappears without its contents accounted for.
+- `hardware/` is an area of its own. It maps nowhere else: chassis, the
+  water-fed pole, water system, sensing and computing hardware, power, the
+  stability model, self-righting, and the prototype build sequence are not a
+  section of `robot/` and not infrastructure. Keep `docs/hardware/architecture.md`
+  (983 lines - split at the 800 warning) as the area's main document, and move
+  `docs/research/hardware/base-internal-mass-layout/` under the hardware area
+  rather than the global reference tree, because its question is a hardware
+  question.
+- Images live beside the document that uses them, in an `images/` directory
+  inside that document's directory. There is no global image tree. Today's
+  `docs/images/` holds 5 files: two commercial-facade and residential concepts
+  used by `product/prd.md`, two CAD drafts used by `hardware/architecture.md`,
+  and one orphan with no referrer - the first four move to their owners, the
+  orphan is deleted, and `docs/images/` goes. Of the 99 images in `docs/`, the
+  other 94 are already co-located and stay.
+- Delete `docs/software/`, `docs/product/`, `docs/research/` once their content
+  is re-homed, on the same rule as above: enumerate the files, map each to one
+  destination, then delete. No directory disappears without its contents
+  accounted for.
 - Write `docs/general-architecture/ci-cd.md` from what the developer-loop plan
   actually built, not from what was once intended.
 
