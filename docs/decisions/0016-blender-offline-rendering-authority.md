@@ -1,6 +1,6 @@
 # 0016: Blender Offline Rendering Authority
 
-Status: Proposed
+Status: Rejected; replaced by [0019](0019-blender-optional-renderer.md)
 Date: 2026-07-23
 Owner: Maksym Riabov
 Related requirements: `ENV-009`, `ENV-010`, `ENV-012`, `ROB-005`

@@ -84,37 +84,13 @@ and said nothing about the system that decides whether a run succeeded. It is no
 a part with the denominator owned once in `qualification`, because the P0 gate is
 a measured 90% and that system is the instrument the whole milestone depends on.
 
-### USD and Blender - decided 2026-10-29
+### USD and Blender
 
-**Keep OpenUSD and the renderer-neutral offline lifecycle. Blender is one
-optional implementation, not the authority.**
-
-Why: the useful part is the boundary, not the renderer.
-`contracts/rendering/offline.py` already defines prepare / render / release, and
-`BlenderOfflineRenderer` is one implementation. A later Cycles, Filament, or
-cloud renderer implements the same three calls without touching callers. The USD
-export authors from `scene.model` and makes no Genesis API calls, so it is not
-Genesis-coupled; it was only living next to Genesis.
-
-**Rejected:**
-
-- **Authoritative Blender** (ADR 0016 as written). It puts an external
-  executable on the acceptance path and requires the Blender-vs-simulator parity
-  corpus. P0 does not need either.
-- **Dropping both.** It removes the structured review imagery and the
-  high-quality renderer seam for no structural gain, now that the USD path is
-  already neutral.
-
-**Consequences, all small:**
-
-| Change | Where |
-| --- | --- |
-| `usd-core` and `openimageio` become a `render` extra. `usd-core` is transitive from `genesis-world[usd]` today and must be made explicit | dependency split, developer-loop PR 2 |
-| `p1_fixture_geometry` and its digest move out of `simulation/genesis/geometry/` into the package that uses them | part-restructure PR 9 |
-| `genesis_entity_name` / `genesis_locator` become `entity_name` / `entity_locator`; the validator follows | part-restructure PR 9 |
-| The review constant `final_scene_offline.py` takes from `genesis/environment/review/street_base.py` moves to rendering | part-restructure PR 9 |
-| `scripts/rendering/blender_worker.py` is the renderer's subprocess entry point, not a developer script; it moves under the renderer package | part-restructure PR 9 |
-| ADR 0016 is recorded as **rejected**, keeping its measured PR #224 findings | docs cutover PR 3 |
+Decided in [0019](../../docs/decisions/0019-blender-optional-renderer.md): keep
+OpenUSD and the prepare / render / release contract in
+`contracts/rendering/offline.py`; Blender is one optional implementation, not the
+authority. Execution items are in part-restructure PR 9 and developer-loop PR 2;
+ADR 0016 is rejected.
 
 ## Plan format
 

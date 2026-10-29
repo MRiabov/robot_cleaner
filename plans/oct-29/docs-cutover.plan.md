@@ -504,10 +504,12 @@ Acceptance:
 Goal: `docs/decisions/` is gone and every decision has exactly one home.
 
 In scope:
-- Each of the 18 numbered `docs/decisions/NNNN-*.md` files becomes an entry in
+- Each of the 19 numbered `docs/decisions/NNNN-*.md` files becomes an entry in
   the `ADR.md` of the area that owns it. Decisions that cross areas go to
   `general-architecture/ADR.md`. `README.md` and `template.md` die with the
-  directory.
+  directory. 0019 is already in the target five-to-fifteen-line shape; 0016
+  becomes the rejected option in `simulation/ADR.md`, because the renderer is
+  area infrastructure and has no feature directory of its own.
 - Two files carry the number `0010`. Renumber one of them in the mapping table
   before relocating it, so one number resolves to one entry.
 - Entries are rewritten to the five-to-fifteen-line shape: bold decision, one

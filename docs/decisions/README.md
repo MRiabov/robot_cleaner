@@ -19,10 +19,10 @@ The proposed developer-compute decision is [0015: GitHub-Scheduled Salad
 Compute](0015-github-scheduled-salad-compute.md). It supersedes ADR 0013 only
 after its live acceptance gates pass.
 
-The proposed static-rendering transfer is [0016: Blender Offline Rendering
-Authority](0016-blender-offline-rendering-authority.md). It becomes authoritative
-only after the linked parity, visibility, visual-quality, channel, and
-performance gates pass.
+The static-rendering transfer in [0016: Blender Offline Rendering
+Authority](0016-blender-offline-rendering-authority.md) was proposed and
+**rejected**. [0019](0019-blender-optional-renderer.md) keeps the renderer-neutral
+lifecycle and makes Blender one optional implementation.
 
 [0018: Replace Genesis With MuJoCo As The P0 Simulation
 Backend](0018-mujoco-simulation-backend.md) is accepted. It partially supersedes
