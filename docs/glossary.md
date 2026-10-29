@@ -52,7 +52,7 @@ technical documents and code, and never on screen or in the product story.
 
 **The test for Domain is the pitch.** Would a window cleaner say this word about
 their own work and mean the same thing? *Pane*, *sash*, *sill*, *job*, *skip* —
-yes. *Frontage*, *setback*, *reveal*, *transom*, *mast*, *stabilizer*,
+yes. *Frontage*, *setback*, *reveal*, *transom*, *mast*, *outrigger*,
 *compliance*, *denominator* — no. The second list is not less important; it is
 simply ours. When a word passes as a trade word but the design means something
 narrower by it, the trade word stays Domain and the narrow concept gets a second,
@@ -619,7 +619,7 @@ or stale bundle is refused, never repaired or padded with a fallback.
 
 Builds an admitted scene in a simulator backend: the OpenUSD stage, the native
 terrain, the collision aggregate, the articulated robot, and the initial joint,
-mast, and stabilizer positions, with a semantic-to-entity mapping the runtime and
+mast, and outrigger positions, with a semantic-to-entity mapping the runtime and
 the episode trace can both use.
 
 ---
@@ -1174,8 +1174,8 @@ an absence of data.
 
 #### Ground contact
 
-The touch between the machine and the ground: a wheel, a stabilizer foot, or the
-chassis. It is what support load is measured through, and a stabilizer without it
+The touch between the machine and the ground: a wheel, an outrigger foot, or the
+chassis. It is what support load is measured through, and an outrigger without it
 cannot authorize mast operation.
 
 ---
@@ -1215,10 +1215,14 @@ the mast and does not move independently.
 
 ---
 
-#### Stabilizer
+#### Outrigger
 
-One of the two front legs deployed before mast operation. It carries measured
-support load, which is the measurement mast operation depends on.
+One of the two front outriggers the robot deploys before mast operation: a
+jacking leg that widens the support base and carries measured load. Mast
+operation depends on that load, so an outrigger without ground contact is a
+rejected actuator command rather than a warning.
+
+`In code:` `STABILIZER_LEFT`, `STABILIZER_RIGHT`, `front_stabilizers_deployed`.
 
 ### Evaluation
 
