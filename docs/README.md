@@ -1,50 +1,63 @@
 # Documentation
 
-Documentation is organized by architectural ownership:
+## What this is
 
-- [Product requirements](./product/prd.md): product behavior, users,
-  constraints, stories, and acceptance criteria independent of implementation.
-- [Hardware architecture](./hardware/architecture.md): mechanical, electrical,
-  water, sensing, power, and physical-stability design.
-- [Robotic policy architecture](./software/robot-policy/architecture.md):
-  closed-loop policy state, hierarchy, proposal representations, feedback,
-  replanning, and paper-capability traceability.
-- [Robot runtime](./software/robot-runtime/architecture.md): firmware boundary,
-  on-robot execution, state, commands, local control, and safety integration.
-- [AI/ML architecture](./software/ai-ml/architecture.md): learned perception,
-  action proposal, reconstruction, reasoning, data, and evaluation.
-- [Platform architecture](./software/platform/architecture.md): deferred/no-op
-  placeholder; no platform implementation is defined yet.
-- [Simulation architecture](./software/simulation/architecture.md): Genesis,
-  robot dynamics models, scenarios, latency verification, and HIL.
-- [Software implementation plan](./software/implementation-plan.md): tactical P0
-  milestones, feature dependencies, pull-request boundaries, and acceptance
-  gates.
-- [MVP software stack](./software/stack.md): language, libraries, tooling, and
-  developer-experience choices.
-- [Software quality standards](./software/quality-standards.md): repository-wide
-  implementation and verification standards.
-- [Agent task template](./development/task-template.md): persistent task scope,
-  contracts, acceptance scenarios, and completion criteria for coding agents.
-- [M9 implementation tracker](./development/tasks/m9-implementation-tracker.md):
-  authoritative detailed delivery state, dependency order, blocker routing,
-  evidence, and acceptance checklist for the policy-ready simulation and data
-  handoff.
-- [Robotic policy execution tracker](./development/tasks/robotic-policy-execution-tracker.md):
-  56 initial dependency-ordered delivery batches beneath Milestones 9 through
-  22, beginning with the policy-ready simulation/data handoff and continuing
-  through real-model probes, embodied-trajectory data, iterative reliability
-  remediation, a sealed 90% autonomous-completion qualification, and one
-  data-adequacy/upstream-remediation gate per milestone.
-- [Architecture decision records](./decisions/README.md): process and template
-  for consequential implementation decisions.
-- [Procedural-environment research](./research/procedural-environments/):
-  real-world configuration references and decomposition inputs for generated
-  scenarios.
-- [Images](./images/): images referenced by documentation.
-- [WindowCleaner paper](./paper/README.md): IEEE manuscript source and its
-  referenced design figures; research targets are traced into the PRD and
-  implementation plan, which remain the executable product/delivery contracts.
+The entry point to `docs/`. It gives the reading order and maps each topic to
+the one document that owns it. It does not repeat the tree; the target layout is
+in [the docs conventions](docs-conventions.md#the-tree).
 
-Place a decision in the narrowest document that owns it. Link across boundaries
-instead of maintaining duplicate definitions.
+The content move has not landed. The epic and cross-cutting directories exist
+but are mostly empty, so most topics are still owned by their documents under
+`software/`, `product/`, `development/`, and `decisions/`. When a topic moves,
+its row below changes in the same pull request.
+
+## Read next
+
+### Reading order
+
+1. [Development principles](development-principles.md): how a reviewed
+   development task is defined, and the rules every review enforces.
+2. [Docs conventions](docs-conventions.md): how documents are laid out and
+   written, and which checks enforce it.
+3. [Glossary](glossary.md): the ubiquitous language, and the Don't say table.
+4. [Product requirements](product/prd.md): the problem, the roles, and the
+   observable outcome.
+5. [Software implementation plan](software/implementation-plan.md): delivery
+   order, milestones, and their acceptance checks.
+6. The epic for the work at hand: [simulation](simulation/README.md),
+   [policy](policy/README.md), [runtime](runtime/README.md), or
+   [evaluation](evaluation/README.md), then the topic's owner below.
+
+### Canonical references
+
+| Topic | Owner |
+| --- | --- |
+| Development task definition and review rules | [Development principles](development-principles.md) |
+| Document layout, headings, line caps, and doc checks | [Docs conventions](docs-conventions.md) |
+| Terms, enums, and banned words | [Glossary](glossary.md) |
+| Product behaviour, roles, priorities, and acceptance criteria | [Product requirements](product/prd.md) |
+| Delivery order, milestone scope, and acceptance checks | [Software implementation plan](software/implementation-plan.md) |
+| Policy state, hierarchy, policy proposals, feedback, and replanning | [Robotic policy architecture](software/robot-policy/architecture.md) |
+| Learned perception, estimated maps, reasoning, data, and model evaluation | [AI/ML architecture](software/ai-ml/architecture.md) |
+| Runtime state, actuator-command authority, safety, and hardware-facing contracts | [Robot runtime architecture](software/robot-runtime/architecture.md) |
+| Simulator backend, simulation timing, scenarios, and dynamics | [Simulation architecture](software/simulation/architecture.md) |
+| Simulator selection and the Genesis-to-MuJoCo migration | [Decision 0018](decisions/0018-mujoco-simulation-backend.md) |
+| MuJoCo CPU measurements behind Decision 0018 | [MuJoCo CPU benchmark](development/mujoco-cpu-benchmark.md) |
+| Physical geometry, mass, stability inputs, and hardware constraints | [Hardware architecture](hardware/architecture.md) |
+| Language, libraries, and tooling | [MVP software stack](software/stack.md) |
+| Repository-wide verification expectations | [Software quality standards](software/quality-standards.md) |
+| Numbered decisions and their template | [Architecture decision records](decisions/README.md) |
+| Scope, acceptance scenarios, and completion of one agent task | [Agent task template](development/task-template.md) |
+| Robot model, wheel and mast movement, and compliant-brush checks | [Robot model and motion remediation](development/tasks/p0-genesis-robot-mobility.md) |
+| Residential scene delivery order and its 3D acceptance records | [Scene delivery tracker](development/tasks/m8-implementation-tracker.md) |
+| Policy-ready simulation and data handoff | [Data handoff tracker](development/tasks/m9-implementation-tracker.md) |
+| Model-backed policy route through the sealed 90% qualification | [Robotic policy execution tracker](development/tasks/robotic-policy-execution-tracker.md) |
+| Imported asset storage and its lock manifest | [R2 asset store](development/r2-asset-store.md) |
+| Rules that bind every epic | [General architecture](general-architecture/README.md) |
+| Compute, assets, and rendering shared by every epic | [Infrastructure](infrastructure/README.md) |
+| Geometry primitives, units, seeds, and the step index | [Shared names](shared/README.md) |
+| Dublin and Tralee residential typology, as a source of terms | [Reference](reference/README.md) |
+| Owner actions that block delivery | [Todo](todo/README.md) |
+| Platform: no platform work is defined yet | [Platform architecture](software/platform/architecture.md) |
+| The WindowCleaner manuscript and its design figures | [WindowCleaner paper](paper/README.md) |
+| Plans in flight; ephemeral, never the spec | [Plans](../plans/README.md) |
