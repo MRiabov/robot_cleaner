@@ -63,11 +63,18 @@ The earlier CAD draft shows the mast mounted at an angle from the chassis with a
 guidance and actuation linkage near its base. That linkage is the elevation
 mechanism. The lead screw is not the extension system.
 
-The current design is understood to reach about `75°` from the ground. A longer
-stroke could take it toward `90°`, subject to linkage travel, load, end stops,
-and near-singularity behaviour. A slightly forward-tilted elevated pose near the
-`75°` limit is the mobility candidate, rather than a mast laid along the
-chassis.
+The working band is `40°` to `75°` above the ground, and `75°` is the mobility
+pose. The top stops short of vertical because the wall-normal effect of an
+extension falls as `cos θ`: at `90°` the mast cannot press the brush into the
+glass at all, and the tip is at its highest for lateral wind. The bottom is set
+by the machine's own forward stability, which limits the stroke as the mast
+comes down. [The reach study](research/mast-reach-envelope/README.md) derives
+the band, the stroke allowed at each angle, and the glass height each pose
+reaches.
+
+A longer stroke could take the mast toward `90°`, subject to linkage travel,
+load, end stops, and near-singularity behaviour, but it buys only the last
+`0.22 m` of height and gives up contact control. The band stops at `75°`.
 
 The elevation mechanism needs position feedback, limit switches or hard end-stop
 detection, current or load sensing, a linkage sized for the worst-case moment at
@@ -95,6 +102,12 @@ upper-storey work.
 | Contracted length for driving and transport | about `1.5` to `2 m` |
 | Material | carbon-fibre telescopic mast |
 | Removal | detachable for transport, maintenance, and recovery |
+
+The `6.5 m` is the whole mast: about `1.5 m` contracted plus `5 m` of stroke. At
+`75°` it puts the brush about `6.5 m` above the ground, which is what reaches
+the `5.5 m` head of a period two-storey. Full stroke is available only from
+about `60°`; below that, forward stability limits the stroke, down to about
+`3 m` at `40°`.
 
 The candidate approaches are an off-the-shelf carbon water-fed mast with a
 motorised extension retrofit, pneumatic extension, an antenna-style telescopic

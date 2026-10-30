@@ -95,6 +95,27 @@ depiction collidable and accepting the false body-to-boom contact.
 
 2026-07-15
 
+### 05. Mast elevation is forward tilt from vertical
+
+**Decided:** the `mast_elevation` coordinate is the forward tilt of the boom
+from vertical, in radians: zero is the boom upright along `+Z`, and a positive
+value leans it forward about `+Y`. Every runtime, policy, and simulator field
+that carries elevation carries this value. An angle above the ground is
+`90° − tilt`, derived once where a decision needs it and never stored.
+
+**Why:** the description builds the boom along `+Z` at joint zero and the head
+placement already converts the same value with `sin` forward and `cos` up.
+Reading the field as an angle above the ground is what capped the stability
+gate's reach at two to three metres on a nearly upright mast. Recording the
+coordinate's zero and direction is what keeps the two conventions from being
+confused again.
+
+**Rejected:** carrying the angle above the ground in the contract, which moves
+the conversion into the adapter, the head placement, the manual control
+constants, and the rendering poses, for the same meaning.
+
+2026-10-30
+
 ## Open questions
 
 - [04](#04-mast-elevation-is-the-independent-coordinate) was written from the

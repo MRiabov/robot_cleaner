@@ -14,7 +14,7 @@ inertias.
 | chassis | `chassis` | `0.75 m` by `0.40 m` by `0.15 m` |
 | drive | `wheel_front_left`, `wheel_front_right`, `wheel_rear_left`, `wheel_rear_right`, continuous revolute joints | axle along `+Y`, `0.10 m` radius, `0.55 m` track, `0.42 m` wheelbase |
 | yaw | `mast_yaw_base`, revolute `mast_yaw` about `+Z`, limits `±1.57 rad` | `0.19 m` turntable, `0.15 m` behind the chassis centre |
-| elevation | `mast_trunnion`, revolute `mast_elevation` about `+Y`, limits `0..0.61 rad` | `0.18 m` pivot height |
+| elevation | `mast_trunnion`, revolute `mast_elevation` about `+Y`, limits `0..0.61 rad` | forward tilt from vertical; `0` is upright, `0.61 rad` is `55` degrees above the ground; `0.18 m` pivot height |
 | extension | `mast_boom` and four prismatic extension joints, `0..1.25 m` each | four sections, `0.20 m` overlap at full travel, one `0..5 m` semantic coordinate |
 | passive bending | five station pairs of revolute `mast_elastic_y_n` and `mast_elastic_x_n`, limits `±0.20 rad` | ten passive coordinates with fixed topology |
 | cleaning head | `cleaning_head`, `brush_tuft_face` | rigid carrier; the brush face points along the front-elevation normal |
@@ -22,9 +22,12 @@ inertias.
 | cameras | `front_chassis_camera`, `rear_chassis_camera`, `elevated_camera`, `cleaning_head_camera` | four named frames, rear one turned to face backwards, elevated one on a `0.25 m` prismatic extension |
 | visual only | elevation actuator body and rod, camera housings and lenses, brush tuft detail | no collision, no inertial claim |
 
-Fields are metres, radians, kilograms, and seconds. The file is not a data model
-with a schema of its own: its shape is URDF, and its invariant is name and
-structure.
+Fields are metres, radians, kilograms, and seconds. `mast_elevation` is forward
+tilt from vertical, not an angle above the ground, and the two are related by
+`90` degrees minus the tilt
+([ADR 05](ADR.md#05-mast-elevation-is-forward-tilt-from-vertical)). The file is
+not a data model with a schema of its own: its shape is URDF, and its invariant
+is name and structure.
 
 ### `WheelDriveParameters`
 
@@ -79,7 +82,7 @@ The versioned brush geometry, compliance, capability, and acceptance set.
 | `minimum_carrier_clearance_m` | `0.002` | the rigid carrier never touches the glass |
 | `maximum_recovery_error_m`, `maximum_attachment_error_m` | `0.002`, `0.001` | recovery and attachment after release |
 | `hold_time_s`, `recovery_time_s` | `0.5`, `1.0` | dwell and recovery windows |
-| `rest_elevation_rad`, `contact_elevation_rad` | `0.08`, `0.099` | head angle before and during contact |
+| `rest_elevation_rad`, `contact_elevation_rad` | `0.08`, `0.099` | mast tilt before and during contact |
 | `maximum_base_drift_m`, `maximum_tilt_rad` | `0.02`, `0.0873` | chassis bounds during contact |
 
 `revision` names the set that a run records, and `BrushCapabilityMode` records

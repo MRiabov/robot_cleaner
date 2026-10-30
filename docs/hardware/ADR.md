@@ -101,8 +101,61 @@ alternatives.
 
 2026-06-29
 
+### 07. The working elevation band is 40 to 75 degrees above the ground
+
+**Decided:** the mast works between `40` and `75` degrees above the ground, and
+`75` is the mobility pose. Outside the band the machine refuses the pose.
+Elevation is always quoted to a person as an angle above the ground; the joint
+coordinate and its conversion are owned by
+[hardware definition ADR 05](../simulation/hardware-definition/ADR.md#05-mast-elevation-is-forward-tilt-from-vertical).
+
+**Why:** the top stops short of vertical because the wall-normal effect of an
+extension falls as `cos θ`, so at `90` degrees the mast cannot press the brush
+into the glass and the tip is at its highest for lateral wind. The bottom is
+where a ground-floor head at `2.4 m` can still be reached from the `2.5 m`
+maximum stand-off; below it the machine reaches lower glass only from further
+back than the domain allows.
+[The reach study](research/mast-reach-envelope/README.md) derives both ends.
+
+**Rejected:** a band up to `90` degrees, which gains `0.22 m` of height and
+loses contact control; a band down to `30` degrees, which reaches `2.2 m` only
+from `3.4 m` back.
+
+2026-10-30
+
+### 08. Full stroke is available only at the top of the band
+
+**Decided:** the permitted stroke depends on the elevation. The full `5 m` is
+available from about `60` degrees upward, and the stroke falls as the mast comes
+down, to about `3 m` at `40` degrees. The limit is a required `0.15 m`
+centre-of-mass clearance inside the front support line, not a fixed maximum
+extension.
+
+**Why:** the mast's forward offset grows as `cos θ` while the support line does
+not, so a pose that is stable at the top of the band tips the machine at the
+bottom of it. At `40` degrees the full stroke puts the centre of mass `3 cm`
+beyond the front line.
+
+**Rejected:** one maximum extension for every angle, which the shipped
+parameter set expresses as a `20 N·m` minimum margin. At about `40 kg` that
+margin is `5 cm` of centre-of-mass travel, and it allows full stroke at `50`
+degrees where the machine is `6 cm` from tipping.
+
+2026-10-30
+
 ## Open questions
 
+- Is the target the top of the glass at `5.5 m`, or must the first product cover
+  raised-basement upper floors at `6.0` to `7.1 m`? The second needs about
+  `7.2 m` of reach
+  ([07](#07-the-working-elevation-band-is-40-to-75-degrees-above-the-ground)).
+- Is `0.15 m` the right centre-of-mass clearance? `0.10 m` opens full stroke
+  from `54` degrees and `0.20 m` pushes it to `63`
+  ([08](#08-full-stroke-is-available-only-at-the-top-of-the-band)).
+- Does the mechanism have to travel to `40` degrees? The P0 description reaches
+  `55` degrees, so it denies the bottom of the band while permitting `90`
+  degrees at the top
+  ([07](#07-the-working-elevation-band-is-40-to-75-degrees-above-the-ground)).
 - Do two front outriggers give enough lateral support for a `6.5 m` mast in
   street-channelled wind
   ([02](#02-two-front-outriggers-support-mast-operation))? If not, rear support
