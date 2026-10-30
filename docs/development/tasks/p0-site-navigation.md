@@ -49,8 +49,8 @@ inside the configured boundary buffer.
   local manual transit is outside this M7 policy.
 - A rejected trajectory pauses in place and emits a stable reason; it never
   substitutes an exit or recovery path.
-- A deterministic oracle provider supplies fixed scenario geometry only. It
-  never authorizes motion by itself.
+- A deterministic oracle prediction origin supplies fixed scenario geometry
+  only. It never authorizes motion by itself.
 
 ## Acceptance Scenarios
 

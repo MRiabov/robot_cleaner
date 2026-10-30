@@ -48,9 +48,9 @@ data, and model evaluation that implement those responsibilities.
 
 ### 1.1 Model Work Must Demonstrate Product Value
 
-Provider plumbing, deterministic fixtures, stubs, safety rejection, and oracle
-replay are supporting evidence. They are not ML capability and do not solve the
-customer's autonomy problem by themselves.
+Prediction-origin plumbing, deterministic fixtures, stubs, safety rejection,
+and oracle replay are supporting evidence. They are not ML capability and do not
+solve the customer's autonomy problem by themselves.
 
 Every model-backed capability begins with a business hypothesis. Examples
 include reducing routine pane selection, eliminating manual site mapping,
@@ -74,7 +74,7 @@ remains the product candidate and the model result is reported honestly.
 ### 1.2 Stubs And Hybrids Cannot Satisfy Model Capability
 
 A stub may prove only serialization, process lifetime, timeout, malformed
-output, and provider-failure behaviour. It cannot satisfy perception, reasoning,
+output, and origin-failure behaviour. It cannot satisfy perception, reasoning,
 reconstruction, action, or integrated-autonomy acceptance.
 
 A hybrid system identifies exactly what the model observes and owns, what the
@@ -93,7 +93,7 @@ Every ML implementation task and evaluation artifact identifies:
 
 - the business problem and measurable policy outcome;
 - exact responsibility and minimum model ownership;
-- candidate model family, provider, model/weight revision, license, and
+- candidate model family, model provider, model/weight revision, license, and
   provenance;
 - frozen/pretrained, prompted, adapter-trained, fine-tuned, or trained-from-
   scratch status;
@@ -105,7 +105,7 @@ Every ML implementation task and evaluation artifact identifies:
 - training and inference hardware, memory, batch, cadence, horizon, and measured
   latency/cost;
 - deterministic baseline, oracle upper bound, model baselines, and ablations;
-- confidence/uncertainty calibration and provider-failure behaviour;
+- confidence/uncertainty calibration and origin-failure behaviour;
 - capability metrics plus downstream target, route, authorization, job, safety,
   intervention, and business effects; and
 - the owning `DQA-*` data gate and any reopened/remediated source batch.
@@ -769,8 +769,9 @@ and challenge runs.
 ML development therefore continues after integration:
 
 1. Run frozen candidate revisions on development and validation suites.
-2. Reconcile every failure to the active model/provider ownership, upstream
-   data revision, downstream policy decision, and terminal job outcome.
+2. Reconcile every failure to the active model and prediction-origin
+   ownership, upstream data revision, downstream policy decision, and terminal
+   job outcome.
 3. When data is inadequate, repair and regenerate the earliest source through
    its `DQA-*` gate rather than adapting around the defect.
 4. When data is adequate, create an owned model/prompt/training/checkpoint,

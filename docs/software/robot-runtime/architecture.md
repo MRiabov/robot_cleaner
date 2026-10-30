@@ -453,7 +453,8 @@ approach poses. The gate fails closed on a frame mismatch, stale or future
 input, low confidence, leaving the stay region, intersecting a no-go region, or
 entering either buffer. It checks each proposed line segment directly against
 polygon boundaries; it does not depend on sampling rate or a Genesis API. Oracle
-geometry is permitted only as an early provider through that same contract.
+geometry is permitted only as an early prediction origin through that same
+contract.
 Every rejected proposal pauses in place with a structured reason, and the only
 autonomous completion target is a separately validated safe in-region pose. The
 coordinate convention is recorded in

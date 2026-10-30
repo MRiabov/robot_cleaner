@@ -265,7 +265,7 @@ directory move:
   runtime commands.
 - `policy.reference` owns implementations explicitly identified as deterministic
   or oracle baselines.
-- Split the current `policy/navigation.py`: keep geometry-provider protocols and
+- Split the current `policy/navigation.py`: keep geometry-source protocols and
   `DeterministicNavigationGate` in `policy.navigation.authorization`; move
   `SiteNavigationWorkflow`, which invokes `RuntimeController`, to
   `orchestration.jobs.site_navigation`.

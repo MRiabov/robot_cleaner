@@ -90,8 +90,8 @@ Every model-backed policy variant records a responsibility map answering:
 - which oracle result is used only as an upper bound.
 
 A hybrid policy is model-backed only for responsibilities the model materially
-owns. Model ownership cannot be inferred from the presence of a model request in
-the call graph.
+owns. Model ownership cannot be inferred from the presence of a prediction
+request in the call graph.
 
 The minimum model-backed operating slice is fixed before capability
 qualification. It cannot be narrowed after failures without an approved scope
@@ -139,8 +139,9 @@ the world representation or the policy workflow. See
     not prove model-backed perception, reconstruction, or action quality.
 13. Every frozen completion-eligible qualification manifest contributes exactly
     one attempt for a candidate revision. Timeout, crash, missing result,
-    intervention, manual fallback, provider loss, false completion, and safe
-    autonomous-incomplete outcomes remain failures rather than invalid runs.
+    intervention, manual fallback, prediction-origin loss, false completion, and
+    safe autonomous-incomplete outcomes remain failures rather than invalid
+    runs.
 14. Every frozen qualification manifest contributes exactly one externally
     initiated attempt. Bounded autonomous recovery remains inside that attempt;
     retrying, dropping, or replacing a failed attempt is prohibited.
@@ -217,12 +218,12 @@ representation.
 The types in this section are conceptual contracts. Their exact Python schema
 belongs to the milestone that implements each boundary.
 
-M10's proposed external inference boundary uses one provider-neutral request,
-typed task payloads, detached large inputs, and provider-specific invocation
-metadata as recorded in
-[policy ADR 01](../../policy/ADR.md#01-model-provider-requests-share-one-envelope-and-one-typed-task).
-The model view is derived from the authoritative types below; it is not a second
-copy of policy state.
+M10's proposed external inference boundary uses one request that is neutral
+about which prediction origin answers it, typed task payloads, detached large
+inputs, and origin-specific invocation metadata as recorded in
+[policy ADR 01](../../policy/ADR.md#01-prediction-requests-share-one-envelope-and-one-typed-task).
+The prediction view is derived from the authoritative types below; it is not a
+second copy of policy state.
 
 ### 5.1 Observation Bundle
 
@@ -321,7 +322,7 @@ runtime state:
 - expected versus observed outcomes;
 - recovery attempts and remaining recovery budget;
 - recent world changes and evidence invalidations;
-- model/provider revision and inference metadata; and
+- model and prediction-origin revision and inference metadata; and
 - reason the current course of action was selected.
 
 Model context is a view derived from authoritative state. A VLM conversation or
@@ -572,9 +573,9 @@ It declares reference frame, start state and time, horizon, sampled or
 continuous representation, tolerances, expected contacts, and termination
 conditions.
 
-Only a deterministic provider may populate a mast or cleaning-head trajectory
-while `MAST_OPERATION` is active. Models may propose the target pose and
-approach evidence from which the executor derives that trajectory.
+Only a deterministic prediction origin may populate a mast or cleaning-head
+trajectory while `MAST_OPERATION` is active. Models may propose the target pose
+and approach evidence from which the executor derives that trajectory.
 
 Trajectory authorization checks physical mode, limits, swept volume, boundary,
 stability, collision, contact, and freshness over the proposed horizon.
@@ -601,7 +602,7 @@ outcome to the policy.
 
 Every proposal family carries:
 
-- proposal and provider identifiers;
+- proposal and prediction-origin identifiers;
 - model, prompt, policy, or deterministic-planner revision;
 - proposal family and action semantics;
 - source observation, belief, job, and mission-constraint revisions;
@@ -726,12 +727,12 @@ eventually completes.
 
 ### 12.1 Autonomous Attempt And Job-Success Contract
 
-An autonomous attempt begins after the frozen mission, candidate, providers,
-task manifest, and initial robot state pass readiness checks. It ends in exactly
-one terminal result. Internal reobservation, replanning, bounded recovery, and
-second passes remain part of the same attempt. An external restart, seed reroll,
-operator rescue, or candidate change starts a different development experiment
-and cannot replace the recorded result.
+An autonomous attempt begins after the frozen mission, candidate, prediction
+origins, task manifest, and initial robot state pass readiness checks. It ends
+in exactly one terminal result. Internal reobservation, replanning, bounded
+recovery, and second passes remain part of the same attempt. An external
+restart, seed reroll, operator rescue, or candidate change starts a different
+development experiment and cannot replace the recorded result.
 
 A completion-eligible attempt is successful only when all of the following are
 true:
@@ -743,8 +744,8 @@ true:
   selection, alignment/completion confirmation, or manual fallback changes or
   authorizes task execution;
 - every required model-backed belief field and policy responsibility uses the
-  frozen provider-ownership map without oracle, replay, deterministic, or stub
-  substitution;
+  frozen prediction-origin ownership map without oracle, replay, deterministic,
+  or stub substitution;
 - the attempt remains within preregistered simulated-time, water, battery,
   recovery, and other task-resource budgets;
 - no fall, unsafe-support continuation, uncontrolled motion, semantic-boundary
@@ -753,8 +754,9 @@ true:
 - the robot reaches the task oracle's safe in-region terminal state with a
   complete append-only record.
 
-Timeouts, crashes, missing result records, required-provider loss, safe
-autonomous-incomplete outcomes, and eligible jobs that request intervention are
+Timeouts, crashes, missing result records, required-prediction-origin loss,
+safe autonomous-incomplete outcomes, and eligible jobs that request intervention
+are
 failures in the autonomous-success denominator. Passive human monitoring and a
 mission instruction frozen before the attempt are permitted.
 
@@ -810,7 +812,7 @@ fields or policy responsibilities rather than replacing an undifferentiated
 Each substitution follows this sequence:
 
 1. Define the field or decision contract and ground-truth query.
-2. Run a paired provider-impact comparison beside the oracle or deterministic
+2. Run a paired prediction-origin comparison beside the oracle or deterministic
    baseline on the same observation and state revisions. Candidate output is
    comparison-only and cannot control execution in this path.
 3. Record the oracle output, model output, uncertainty, and difference.
@@ -902,9 +904,10 @@ milestone moving.
 ## 14. Paper Capability Traceability
 
 This ledger maps every policy-relevant component proposed in the paper into an
-owned role. Later tasks extend each row with an implemented contract, provider,
-metric threshold, milestone, and evidence artifact. No row may be removed merely
-because an oracle-backed policy can complete the P0 reference job.
+owned role. Later tasks extend each row with an implemented contract, prediction
+origin, metric threshold, milestone, and evidence artifact. No row may be
+removed merely because an oracle-backed policy can complete the P0 reference
+job.
 
 | Paper component | Policy role | Oracle or deterministic reference | Model-backed target | Deterministic authority | Required evidence direction |
 | --- | --- | --- | --- | --- | --- |
@@ -1044,7 +1047,7 @@ The architecture should be delivered incrementally:
    contracts.
 2. Complete the closed loop with oracle-backed perception and deterministic
    reference policy.
-3. Add paired provider-impact comparison and explicit model-responsibility
+3. Add paired prediction-origin comparison and explicit model-responsibility
    assignment infrastructure.
 4. Replace individual perception and belief fields with qualified models.
 5. Add persistent reconstruction, association, and dynamic invalidation.
@@ -1074,7 +1077,7 @@ inside this document:
    chunk, or another bounded representation?
 2. What horizon and cadence does each fast-policy output use?
 3. Does one model implement both slow and fast paths, or are they separate
-   providers with different observations and latency budgets?
+   prediction origins with different observations and latency budgets?
 4. Which policy responsibilities remain deterministic after model comparison?
 5. Which world representation best supports reconstruction, collision queries,
    localization, and model context?

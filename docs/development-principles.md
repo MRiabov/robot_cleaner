@@ -276,9 +276,8 @@ model provider.
 Every task that trains, adapts, or evaluates a learned policy names:
 
 - the business hypothesis;
-- the material responsibility of the model provider;
-- the model provider revision, its weights and license, and where they came
-  from;
+- the material responsibility of the model-backed prediction;
+- the model revision, its weights and license, and where they came from;
 - the data and its splits;
 - the training, adaptation, or checkpoint method;
 - the inference compute and latency;
@@ -291,8 +290,9 @@ Record every call to a model provider: internal reasoning, the visible output,
 and the tool calls. Store them so a later reader can reconstruct the call
 without the original process.
 
-A model provider that reads oracle truth or performs an episode replay is a
-development tool. Its result does not prove that a learned policy works.
+A prediction origin that reads oracle truth or performs an episode replay is a
+development tool. Its result does not prove that a model-backed prediction
+works.
 
 ## Logging and records
 
@@ -300,7 +300,7 @@ development tool. Its result does not prove that a learned policy works.
   directly.
 - Logs are append-only JSONL under `logs/`. Each run begins with
   `runtime.run_started`, which records the seed and the run start.
-- Bind context identifiers: run, scene, robot, job, request, and model provider
+- Bind context identifiers: run, scene, robot, job, request, and model
   revision.
 - Log stable event names and structured fields, not a formatted message that
   hides the values.

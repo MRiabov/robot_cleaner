@@ -949,8 +949,8 @@ calibrated physical dynamics, or proof of real-world hardware readiness.
 - Every frozen completion-eligible manifest contributes exactly one recorded
   qualification attempt for a candidate revision. Bounded internal recovery is
   part of that attempt; external retries, timeouts, crashes, missing results,
-  required-provider loss, and safe autonomous-incomplete outcomes count as
-  failures.
+  loss of a required model provider, and safe autonomous-incomplete outcomes
+  count as failures.
 - Oracle-only and deterministic-reference variants remain baselines. They
   cannot satisfy the 90% model-backed gate or supply undeclared inputs to the
   combined policy.

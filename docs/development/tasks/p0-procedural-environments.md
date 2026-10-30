@@ -286,7 +286,7 @@ challenge populations.
   vehicles, trees/vegetation, clutter, terrain regions, neighbourhood roads and
   footpaths, adjacent properties, street infrastructure, obstacles, and
   spawn/base/approach poses expose semantic ground truth suitable for
-  deterministic validation and later provider evaluation.
+  deterministic validation and later prediction-origin evaluation.
 - Every accepted scene has at least one qualified robot spawn candidate and
   names one deterministic default. Each candidate records a stable semantic ID;
   `T_site_chassis` as XYZ metres plus a normalized XYZW quaternion; the

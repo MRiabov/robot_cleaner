@@ -1,4 +1,4 @@
-# Agent Task: Record Comparable Provider And Policy Experiment Results
+# Agent Task: Record Comparable Prediction And Policy Experiment Results
 
 Status: In progress
 Owner: Maksym Riabov
@@ -10,14 +10,14 @@ Base: `docs/m10-implementation-tracker` / PR #165, then `main`
 The repository can create, validate, serialize, digest, and replay one
 simulator-neutral M10 experiment record that answers five independent questions:
 
-1. Did the provider invocation complete?
+1. Did the prediction invocation complete?
 2. Was the produced output correct for the declared model responsibility?
 3. Did it change a policy decision?
 4. Did deterministic authorization accept or reject the resulting proposal?
 5. Did the evaluated job succeed, fail, remain incomplete, or go unevaluated?
 
-The record preserves the true provider origin and cannot use oracle evidence to
-satisfy a model-backed claim. Missing, unsupported, timed-out, failed, and
+The record preserves the true prediction origin and cannot use oracle evidence
+to satisfy a model-backed claim. Missing, unsupported, timed-out, failed, and
 unevaluated states remain explicit.
 
 ## Source Requirements
@@ -34,7 +34,7 @@ unevaluated states remain explicit.
 - Delivery batch:
   [`EVID-1`](./robotic-policy-execution-tracker.md#m10-batches-policy-contracts-and-evidence-foundation).
 - Related decision:
-  [policy ADR 01](../../policy/ADR.md#01-model-provider-requests-share-one-envelope-and-one-typed-task)
+  [policy ADR 01](../../policy/ADR.md#01-prediction-requests-share-one-envelope-and-one-typed-task)
   defines the later request/invocation boundary; this batch records its
   identities but does not implement it.
 
@@ -48,11 +48,11 @@ unevaluated states remain explicit.
 
 ## In Scope
 
-- Strict immutable Pydantic contracts for provider identity, artifact identity,
-  evidence references, invocation result, capability assessment, policy-decision
-  effect, deterministic authorization result, job result, and the combined
-  experiment record.
-- Provider-specific identity variants for model, oracle, deterministic, replay,
+- Strict immutable Pydantic contracts for prediction-origin identity, artifact
+  identity, evidence references, invocation result, capability assessment,
+  policy-decision effect, deterministic authorization result, job result, and
+  the combined experiment record.
+- Origin-specific identity variants for model, oracle, deterministic, replay,
   stub, and hybrid paths.
 - Validation proving a model-backed claim is supported only by a real model or
   by a hybrid that explicitly assigns that responsibility to a model.
@@ -67,9 +67,9 @@ unevaluated states remain explicit.
 
 - `DQA-10` source auditing or remediation.
 - Implementing the
-  [policy ADR 01](../../policy/ADR.md#01-model-provider-requests-share-one-envelope-and-one-typed-task)
+  [policy ADR 01](../../policy/ADR.md#01-prediction-requests-share-one-envelope-and-one-typed-task)
   model request/invocation transport.
-- Selecting models, providers, prompts, metrics, thresholds, or operating
+- Selecting models, model providers, prompts, metrics, thresholds, or operating
   slices.
 - Running a real model or claiming model capability.
 - Defining final M21/M22 autonomous-attempt eligibility, denominator, or sealed
@@ -80,17 +80,17 @@ unevaluated states remain explicit.
 
 - All external/persisted contracts use strict, frozen Pydantic models and reject
   unknown fields.
-- Provider kind is a discriminated union. Provider-specific identity fields
+- Prediction origin is a discriminated union. Origin-specific identity fields
   cannot be populated on another kind.
-- Every capability assessment names the provider-origin requirement it is
+- Every capability assessment names the prediction-origin requirement it is
   intended to satisfy.
 - `MODEL` evidence requires a model invocation. `HYBRID` evidence can satisfy a
   model requirement only for an explicitly model-owned responsibility.
-- A completed invocation has an output artifact and no provider failure. Every
+- A completed invocation has an output artifact and no prediction failure. Every
   other invocation state has no output artifact and records a stable reason.
-- Model-quality pass/fail requires a completed invocation. Provider failures and
-  unsupported paths remain unevaluated at the quality layer rather than being
-  disguised as incorrect predictions.
+- Model-quality pass/fail requires a completed invocation. Prediction failures
+  and unsupported paths remain unevaluated at the quality layer rather than
+  being disguised as incorrect predictions.
 - Policy effect, authorization, and job outcome are always present, using
   explicit `NOT_EVALUATED` values when a stage was not reached.
 - Raw images, credentials, prompts, and hidden model reasoning are not fields in
@@ -119,9 +119,9 @@ unevaluated states remain explicit.
 - Then: validation fails with a stable origin-mismatch reason rather than
   accepting oracle correctness as model performance.
 
-### Scenario: Provider timeout prevents later evaluation
+### Scenario: Prediction timeout prevents later evaluation
 
-- Given: a timed-out model invocation with a typed provider failure.
+- Given: a timed-out model invocation with a typed prediction failure.
 - When: the combined record is created.
 - Then: capability, policy effect, and authorization remain explicitly
   unevaluated, while the job may record autonomous incomplete; no empty output
@@ -170,7 +170,7 @@ record digest. The checked-in expected output is
 - Final autonomous-attempt outcome codes belong to M21 `EVAL-1`; this batch uses
   only broad success/failure/incomplete/not-evaluated states.
 - Any need to persist raw sensor data in the result record would conflict with
-  [policy ADR 01](../../policy/ADR.md#01-model-provider-requests-share-one-envelope-and-one-typed-task)
+  [policy ADR 01](../../policy/ADR.md#01-prediction-requests-share-one-envelope-and-one-typed-task)
   and requires an explicit decision revision.
 
 ## Completion Checklist

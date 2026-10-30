@@ -76,7 +76,7 @@ or data responsibility.
 - Exact responsibility materially owned by the model:
 - Actual deterministic policy baseline:
 - Oracle upper bound:
-- Model/provider, weight revision, provenance, and license:
+- Model, model provider, weight revision, provenance, and license:
 - Frozen/pretrained, prompted, adapter-trained, fine-tuned, or trained status:
 - Dataset/generator/label/split/calibration/augmentation revisions:
 - Observation/history, target/label, and output/action representation:

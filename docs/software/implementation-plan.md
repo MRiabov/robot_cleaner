@@ -43,7 +43,7 @@ real-world cleaning quality.
 3. Establish deterministic authority before learned behavior. AI/ML proposes
    targets or actions, while runtime safety gates authorize bounded commands.
 4. Use oracle-backed inputs before model-backed inputs. First prove mission
-   behavior using exact simulated geometry, then replace oracle providers
+   behavior using exact simulated geometry, then replace oracle predictions
    through the same contracts.
 5. Fail closed on stale, uncertain, or missing safety inputs.
 6. Use simulation time inside policy and scenario code. Wall-clock time must not
@@ -98,7 +98,7 @@ flowchart LR
     Environment --> Observation["Typed observation, result, or fault"]
     Observation --> Runtime
     Runtime --> Events["Structured event log"]
-    Model["Oracle, replay, or model provider"] --> Policy
+    Model["Oracle, replay, or model-backed prediction"] --> Policy
 ```
 
 The policy runner must not import simulator APIs (`mujoco`, or legacy
@@ -384,7 +384,7 @@ deterministic policy.
 
 Implement:
 
-- Oracle pane and cleaning-start-pose provider.
+- Oracle pane and cleaning-start-pose prediction origin.
 - Stabilize, authorize mast operation, align, enable water, execute coverage,
   disable water, and retract workflow.
 - Vertical cleaning passes with configurable overlap.
@@ -470,7 +470,7 @@ Implement:
 - Safe in-region job-completion pose.
 - A Genesis-backed integration scenario in which authorized commands move the
   instantiated chassis between approach poses and to the completion pose. The
-  fake environment remains a deterministic contract/unit-test provider only.
+  fake environment remains a deterministic contract/unit-test origin only.
 
 Acceptance gate:
 
@@ -1009,11 +1009,11 @@ explains the batches, experiment records, current development boundary, and
 acceptance checks in concrete engineering terms. The robotic policy execution
 tracker remains authoritative for batch status and dependencies.
 
-Goal: establish the common state, evidence, proposal, provider, and result
-contracts required by every oracle-backed and model-backed policy experiment.
-The paper-capability closure matrix in the execution tracker remains the sole
-human-maintained capability ledger; M10 does not create a duplicate checklist
-or a placeholder end-to-end qualification runner.
+Goal: establish the common state, evidence, proposal, prediction-origin, and
+result contracts required by every oracle-backed and model-backed policy
+experiment. The paper-capability closure matrix in the execution tracker remains
+the sole human-maintained capability ledger; M10 does not create a duplicate
+checklist or a placeholder end-to-end qualification runner.
 
 Data adequacy gate: `DQA-10` checks that the exact observations, labels,
 coordinate frames, timestamps, identities, traces, and existing proposal
@@ -1023,10 +1023,10 @@ and the derived results that must be regenerated.
 
 Early model evidence: `MLP-10` runs real, deliberately small probes for 2D
 perception, model-backed 3D/reconstruction, slow VLM reasoning, and fast
-embodied action while contracts are still cheap to change. These probes may
-fail and do not satisfy later capability milestones; they exist to expose model
-I/O, data, latency, action, and provider constraints before stubs or oracle code
-overdetermine the architecture.
+embodied action while contracts are still cheap to change. These probes may fail
+and do not satisfy later capability milestones; they exist to expose model I/O,
+data, latency, action, and prediction-origin constraints before stubs or oracle
+code overdetermine the architecture.
 
 Implement:
 
@@ -1038,13 +1038,14 @@ Implement:
 - One typed API supporting semantic subgoals, spatial goals, trajectories, and
   bounded action chunks without forcing every model to use the same output
   representation.
-- The provider-neutral request and provider-specific invocation boundary from
-  [policy ADR 01](../policy/ADR.md#01-model-provider-requests-share-one-envelope-and-one-typed-task):
+- The request that is neutral about its prediction origin and the
+  origin-specific invocation boundary from
+  [policy ADR 01](../policy/ADR.md#01-prediction-requests-share-one-envelope-and-one-typed-task):
   exact source-state revisions, simulation-time validity, strict task-specific
   input payloads, detached large sensor inputs, allowed output limits, and
   separate request and invocation digests for paired model/baseline evaluation.
-- A common provider interface for oracle, recorded/replay, stub-worker,
-  deterministic, model-backed, and hybrid providers.
+- One common prediction interface for the oracle, recorded replay, stub worker,
+  deterministic, model-backed, and hybrid origins.
 - Versioned experiment records that answer five separate questions: did the
   inference call run, was its output correct, did it change policy behaviour,
   did deterministic safety accept it, and did the autonomous job finish. The
@@ -1065,7 +1066,8 @@ Implement:
 Acceptance gate:
 
 - Every proposal identifies its source observation/state revisions, validity
-  horizon, provider/model revision, assumptions, and predicted outcome.
+  horizon, prediction-origin and model revision, assumptions, and predicted
+  outcome.
 - A semantic subgoal is not executable until grounded; a spatial goal does not
   authorize an unknown path; trajectory/action output cannot grant open-ended
   actuation.
@@ -1105,8 +1107,8 @@ Implement:
 - A revisioned simulator-neutral world belief covering localization, semantic
   site regions, terrain/surfaces, persistent objects, windows/panes, protected
   objects, routes/base poses, visibility, completion evidence, and disturbances.
-- Field-level provider ownership so oracle, deterministic, sensor/configuration,
-  and later model-backed fields can coexist explicitly.
+- Field-level prediction-origin ownership so oracle, deterministic,
+  sensor/configuration, and later model-backed fields can coexist explicitly.
 - Persistent identity and association outcomes for create, match, merge, split,
   retire, and ambiguous observations without silently changing the job
   denominator.
@@ -1147,27 +1149,27 @@ to replace delayed model work.
 
 Branch slug: `feature/p0-first-realistic-evaluations`
 
-Goal: make provider impact measurable and assign actual model ownership one
-belief field or policy responsibility at a time.
+Goal: make prediction-origin impact measurable and assign actual model
+ownership one belief field or policy responsibility at a time.
 
 Data adequacy gate: `DQA-12` validates paired oracle/candidate inputs, revision
 alignment, missingness, comparison coverage, and absence of oracle leakage
 before paired comparisons or active-ownership results are interpreted. Failure
-routes to M10-M11 or the provider-specific data source.
+routes to M10-M11 or the origin-specific data source.
 
 Implement:
 
-- Paired provider-impact comparison for belief fields, persistent identities,
+- Paired prediction-origin comparison for belief fields, persistent identities,
   slow-policy context, and fast-policy proposals. Candidate output is
   comparison-only in this path and cannot control execution.
 - Separate capability delta, downstream-decision delta, deterministic
   authorization delta, and expected job-effect records.
-- Versioned configuration assigning actual provider ownership by field, semantic
-  class, policy responsibility, and evaluated operating slice.
-- Quality-evidence revision and expiry requirements for assigning a model
-  provider.
+- Versioned configuration assigning actual prediction-origin ownership by
+  field, semantic class, policy responsibility, and evaluated operating slice.
+- Quality-evidence revision and expiry requirements for assigning a model-backed
+  prediction origin.
 - Explicit stop, skip, intervention, fallback, and autonomous-incomplete
-  behaviour when an active provider is unavailable or invalid.
+  behaviour when an active prediction origin is unavailable or invalid.
 
 Acceptance gate:
 
@@ -1177,7 +1179,7 @@ Acceptance gate:
   implicitly.
 - Model ownership without matching current qualification evidence is rejected.
 - A model-backed acceptance run cannot silently substitute oracle truth after
-  provider failure.
+  prediction-origin failure.
 - Fixed comparison/ownership fixtures and `just check` pass.
 
 ### Milestone 13: Model-Backed 2D Perception
@@ -1201,17 +1203,17 @@ Implement:
   and degraded-view ground truth.
 - At least one measured specialized detector or segmenter for windows, panes,
   frames, open/obstructed state, and decorative obstacles, compared with a VLM
-  or pointing provider where technically available. A general VLM alone does
-  not discharge the paper's specialized 2D-helper hypothesis.
+  or pointing prediction origin where technically available. A general VLM alone
+  does not discharge the paper's specialized 2D-helper hypothesis.
 - Measured 2D evidence for terrain/surface classes, people, cars, animals,
   doors, steps/drops, hoses/cables, debris, and protected objects required by
   the same slice.
 - Visibility-aware negative/unknown output, confidence calibration, and paired
-  provider-impact reporting of changed target, route, stabilizer, and safety
-  decisions.
-- The broad scene-evidence responsibility may use one multi-task provider or
-  explicitly linked provider sub-batches when `MLP-10` shows materially
-  different models, datasets, or operating characteristics. Each provider keeps
+  prediction-origin impact reporting of changed target, route, stabilizer, and
+  safety decisions.
+- The broad scene-evidence responsibility may use one multi-task prediction
+  origin or explicitly linked origin sub-batches when `MLP-10` shows materially
+  different models, datasets, or operating characteristics. Each origin keeps
   its own work-package evidence and slice metrics.
 
 Acceptance gate:
@@ -1301,10 +1303,10 @@ Implement:
   than visual quality alone.
 - Initialization, incremental reconstruction, localization, relocalization,
   drift, map-consistency, and task-query behaviour.
-- An explicit ownership map stating which selected learned or hybrid provider
-  materially produces reconstruction/localization outputs and which operations
-  remain deterministic fusion or query logic. Oracle geometry and perfect
-  simulator depth remain baseline-only in the qualified model path.
+- An explicit ownership map stating which selected learned or hybrid
+  prediction origin materially produces reconstruction/localization outputs and
+  which operations remain deterministic fusion or query logic. Oracle geometry
+  and perfect simulator depth remain baseline-only in the qualified model path.
 - Online model-evidence-driven updates for doors/gates, vehicles/bins, people,
   vegetation, clutter, visibility, and other supported occupied-site changes;
   policy-visible change detection cannot read scripted change events or
@@ -1411,8 +1413,8 @@ Acceptance gate:
   under-reading and detection latency are first-class metrics.
 - Hose-connected and tank-reserve jobs have reproducible evidence-backed
   reachability, resource, recovery, and exhaustion outcomes.
-- Every inferred hose/water field has model/provider work-package evidence, and
-  the policy-visible path cannot read evaluator-only task truth.
+- Every inferred hose/water field has model and prediction-origin work-package
+  evidence, and the policy-visible path cannot read evaluator-only task truth.
 - Models cannot directly mutate pane state or override resource/stability gates.
 - `UNSUPPORTED` closes an experiment but cannot pass a model capability required
   by the frozen M10 operating slice. The milestone remains failed/blocked until
@@ -1438,17 +1440,17 @@ Implement:
   recovery alternatives, assumptions, scope, validity, and ambiguity.
 - A deterministic baseline for instruction grounding, target ordering, and
   exception/recovery choices.
-- At least one versioned VLM/omnimodal provider consuming selected visual,
-  world-belief, robot, job, policy-history, and instruction context.
-- A complete model work-package record, including weights/provider, license,
-  data revision, prompting or adaptation method, checkpoint selection where
-  applicable, inference compute/latency, actual deterministic baseline, oracle
-  upper bound, and business-effect measures.
+- At least one versioned VLM/omnimodal prediction origin consuming selected
+  visual, world-belief, robot, job, policy-history, and instruction context.
+- A complete model work-package record, including weights and model provider,
+  license, data revision, prompting or adaptation method, checkpoint selection
+  where applicable, inference compute/latency, actual deterministic baseline,
+  oracle upper bound, and business-effect measures.
 - Structured mission-constraint proposals; free-form text never directly
   constrains or authorizes motion.
-- Paired provider-impact and active-ownership evaluation of instruction,
-  planning, scene-change, ambiguity, latency, invalid-output, and
-  provider-failure behaviour.
+- Paired prediction-origin impact and active-ownership evaluation of
+  instruction, planning, scene-change, ambiguity, latency, invalid-output, and
+  origin-failure behaviour.
 
 Acceptance gate:
 
@@ -1563,8 +1565,8 @@ one inspectable policy system.
 Data adequacy gate: `DQA-20` validates that the integrated business-suite subset
 has complete, mutually compatible revisions for every active model field and
 policy responsibility, with sufficient cross-capability and failure coverage.
-Failure routes to the earliest M8-M19 owner; oracle filling and silent provider
-downgrade are prohibited.
+Failure routes to the earliest M8-M19 owner; oracle filling and silent
+prediction-origin downgrade are prohibited.
 
 Implement:
 
@@ -1572,10 +1574,10 @@ Implement:
   and world-model quality.
 - Independently switchable deterministic, slow-model-only, fast-model-only, and
   combined slow/fast policy variants where technically meaningful.
-- Explicit provider ownership for every policy-critical belief field and policy
-  responsibility in the declared operating slice.
-- Paired oracle/provider comparison for evaluation only; no undeclared oracle
-  input in the autonomous decision path.
+- Explicit prediction-origin ownership for every policy-critical belief field
+  and policy responsibility in the declared operating slice.
+- Paired oracle/prediction-origin comparison for evaluation only; no undeclared
+  oracle input in the autonomous decision path.
 - Dynamic interruption, recovery, model disagreement/failure, latency, and
   human-instruction cases.
 - Reconciliation from capability-level and downstream decision errors to job,
@@ -1589,8 +1591,9 @@ Acceptance gate:
 - The combined variant meets the minimum model-ownership map frozen in M10. A
   hybrid cannot pass by delegating every substantive decision/action back to
   deterministic code or by narrowing the operating slice after failures.
-- Required provider failure produces the defined safe autonomous-incomplete
-  outcome rather than oracle substitution or falsely successful fallback.
+- Required prediction-origin failure produces the defined safe
+  autonomous-incomplete outcome rather than oracle substitution or falsely
+  successful fallback.
 - The combined model-backed variant completes the declared fixed business-suite
   subset without routine human driving, target selection, alignment
   confirmation, or per-pane completion confirmation.
@@ -1642,8 +1645,8 @@ Implement:
   localized rather than blamed on an undifferentiated model stack.
 - Record exactly one externally initiated attempt per job-manifest/candidate
   pair. Bounded internal policy recovery remains inside that attempt; external
-  retries, crashes, timeouts, missing results, provider loss, intervention, and
-  safe autonomous-incomplete outcomes remain failures.
+  retries, crashes, timeouts, missing results, prediction-origin loss,
+  intervention, and safe autonomous-incomplete outcomes remain failures.
 - Maintain an evidence-backed failure ledger with primary and contributing
   causes classified as scenario/truth, data/plumbing, perception/grounding,
   reconstruction/identity, terrain/estimator, slow reasoning, fast action,
@@ -1666,8 +1669,9 @@ Acceptance gate:
   observed autonomous success overall and at least 90% in every mandatory
   stratum on both the current development and validation reports, with zero
   executed critical safety failures across completion and challenge suites.
-- Every attempt reconciles to the task oracle, event stream, active provider
-  ownership, terminal reason, and exactly one success/failure denominator entry.
+- Every attempt reconciles to the task oracle, event stream, active
+  prediction-origin ownership, terminal reason, and exactly one success/failure
+  denominator entry.
 - Reliability reports preserve abnormal-soiling severity/treatment slices and
   separately report missed/false reclean requests, invalid or inaccurate boxes,
   repeat-count and extra-scrub-intent errors, two-pass budget exhaustion and
@@ -1710,7 +1714,7 @@ freeze and routes to the earliest M8-M21 owner.
 Implement:
 
 - Bind the M21 executable qualification entry point to, preregister, and freeze
-  the candidate software, policy, provider ownership,
+  the candidate software, policy, prediction-origin ownership,
   model weights/checkpoints, prompts, thresholds, parameters, simulator,
   generator, assets, task manifests, strata, run command, aggregation code,
   confidence-interval method, and missing-result treatment.
@@ -1736,9 +1740,9 @@ Acceptance gate:
   failures under `AUT-010`. Safe rejection remains distinct from physical
   failure, but counts as unsuccessful completion for an eligible job.
 - Every eligible manifest contributes exactly one attempt. Manual fallback,
-  post-start intervention/approval, required-provider failure, timeout, crash,
-  missing result, false completion, resource/time overrun, or failure to reach
-  the safe terminal state cannot count as autonomous success.
+  post-start intervention/approval, required-prediction-origin failure,
+  timeout, crash, missing result, false completion, resource/time overrun, or
+  failure to reach the safe terminal state cannot count as autonomous success.
 - The published report includes raw numerators/denominators and 95% confidence
   intervals. It describes an observed >=90% suite result unless the chosen
   statistical interval independently supports a broader population claim.
@@ -1772,7 +1776,7 @@ goals, trajectories, and bounded action chunks remain candidate representations
 behind deterministic runtime authority.
 
 Implement oracle-backed policy behaviour first, then replace individual belief
-fields or policy responsibilities through paired provider-impact comparisons,
+fields or policy responsibilities through paired prediction-origin comparisons,
 explicit model-ownership assignments, and model acceptance evidence. A task
 named only "replace the oracle with AI" is too broad to satisfy a milestone
 gate.
@@ -1795,8 +1799,8 @@ Implement boundary enforcement separately from boundary inference:
 
 1. Supply exact `stay_region` and `no_go_region` geometry from the scenario.
 2. Prove deterministic path rejection, stop buffers, and uncertainty behavior.
-3. Introduce a semantic reconstruction provider through the same geometry
-   contract.
+3. Introduce a semantic reconstruction prediction origin through the same
+   geometry contract.
 4. Evaluate inferred geometry against scenario ground truth without weakening
    enforcement.
 
@@ -1807,8 +1811,8 @@ Deterministic trajectory validation remains authoritative.
 
 Begin with windows and panes already present in scenario ground truth. Implement
 reachability, selection, and sequencing against those objects. Replace
-ground-truth detection with pointing, perception, or reconstruction providers
-only after job behavior is reliable.
+ground-truth detection with pointing, perception, or reconstruction prediction
+origins only after job behavior is reliable.
 
 The first sequencing policy should remain inspectable. Prefer a simple cost
 function over a learned optimizer until scenario results show a material
@@ -1817,7 +1821,7 @@ limitation.
 ### 6.3 Alignment
 
 Represent alignment as a bounded target pose and approach vector. The alignment
-provider does not emit raw actuator power. Runtime validation owns:
+prediction origin does not emit raw actuator power. Runtime validation owns:
 
 - Proposal freshness and confidence.
 - Joint and workspace limits.
@@ -1886,12 +1890,12 @@ artifact, with `runtime.run_started` marking each run boundary. A database,
 fleet service, dashboards, accounts, and retention service are P2 platform
 decisions.
 
-### 6.8 AI/ML Providers
+### 6.8 AI/ML Prediction Origins
 
-Use providers in this order:
+Use prediction origins in this order:
 
-1. Oracle provider using scenario ground truth.
-2. Recorded/replay provider for deterministic regression.
+1. Oracle prediction origin using scenario ground truth.
+2. Recorded replay prediction origin for deterministic regression.
 3. Stub separately executed worker to validate serialization, latency, failure,
    and process boundaries.
 4. Actual pointing, VLA, perception, or reconstruction experiment selected by
@@ -2005,8 +2009,8 @@ necessary for P0 simulation. Apply this distinction:
 Autonomous pane selection is required by the P0 product gate even though learned
 perception will mature later. An oracle-backed autonomous selector satisfies the
 initial policy integration need; it does not count as evidence that real-world
-perception is solved. Learned providers replace the oracle through the same
-contract and receive their own capability evaluations.
+perception is solved. Learned prediction origins replace the oracle through the
+same contract and receive their own capability evaluations.
 
 ## 10. Recommended Starting Point
 

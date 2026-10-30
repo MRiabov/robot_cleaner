@@ -41,7 +41,7 @@ questions:
 
 | Question | Example |
 | --- | --- |
-| Did the inference call run? | The provider returned valid JSON in 420 ms. |
+| Did the inference call run? | The model provider returned valid JSON in 420 ms. |
 | Was the model output correct? | It selected the wrong pane despite returning valid JSON. |
 | Did the output change policy behaviour? | The selected pane differed from the deterministic baseline, so the planner considered a different base pose. |
 | Did deterministic safety permit the proposed motion? | The boundary checker rejected the resulting path. |
@@ -50,12 +50,12 @@ questions:
 These are not different names for success. In the example above, transport
 succeeded, model quality failed, safety worked correctly, and the job failed.
 Collapsing that into `success: false` would hide whether we need to repair the
-provider, model, planner, safety integration, or data.
+model provider, the model, the planner, safety integration, or the data.
 
 A representative stored result might say:
 
 ```yaml
-provider_kind: model
+prediction_origin: model
 inference_status: completed
 output_quality: wrong_target
 changed_policy_decision: true
@@ -69,9 +69,12 @@ that must survive.
 
 ## Small Glossary
 
-- **Provider:** the code path that supplies an output. Examples are a real
-  model, an oracle reading simulator truth, a deterministic algorithm, a saved
+- **Prediction origin:** what produced an output. Examples are a model-backed
+  policy, an oracle reading simulator truth, a deterministic algorithm, a saved
   replay, or a stub used to test failure handling.
+- **Model provider:** the external adapter that answers a model-backed
+  prediction, such as Amazon Bedrock, OpenRouter, OpenAI, Anthropic, Qwen, or a
+  local weights server. It is not the weights and not the prediction origin.
 - **Evidence:** a machine-readable result used to support a specific claim.
   For example, a latency measurement supports a runtime-cost claim; it does not
   support an accuracy claim.
@@ -83,20 +86,28 @@ that must survive.
   the model real responsibility. M10 freezes this before later results are
   inspected so failures cannot be removed from scope after the fact.
 
-## Model Request And Invocation Schema
+## Prediction Request And Invocation Schema
 
 This is the planned M10 v1 boundary for data sent to an inference worker. The
 rationale and alternatives are recorded in
-[policy ADR 01](../../policy/ADR.md#01-model-provider-requests-share-one-envelope-and-one-typed-task).
+[policy ADR 01](../../policy/ADR.md#01-prediction-requests-share-one-envelope-and-one-typed-task).
 The field names below are normative for the M10 implementation. `MLP-10` may
-propose a revision before the decision and contracts are accepted, but provider
-adapters must not invent competing authoritative request formats.
+propose a revision before the decision and contracts are accepted, but
+prediction origins must not invent competing authoritative request formats.
+
+A request is the question: the state it was built from, the inputs the origin
+may use, the task it is asked to answer, and the output forms it may return. An
+invocation is the attempt: which prediction origin answered, with which model,
+prompt, and inference configuration, and whether it completed. The same request
+can be sent to several origins without changing its digest, which is what makes
+their answers comparable.
 
 ### Why Request And Invocation Are Separate
 
-`ModelRequest` describes the robotics question independently of the model used
-to answer it. `ModelInvocation` describes one attempt to answer that question
-with a particular provider, model, prompt, and inference configuration.
+`PredictionRequest` describes the robotics question independently of the origin
+used to answer it. `PredictionInvocation` describes one attempt to answer that
+question with a particular prediction origin, model, prompt, and inference
+configuration.
 
 For example, one pane-alignment request can be sent to a deterministic baseline
 and two VLA checkpoints. All three invocations share `request_id` and
@@ -107,11 +118,11 @@ the model configurations were identical.
 ### Complete Envelope
 
 ```yaml
-schema_version: m10.model-invocation.v1
+schema_version: m10.prediction-invocation.v1
 invocation_id: invocation-000042
 
 request:
-  schema_version: m10.model-request.v1
+  schema_version: m10.prediction-request.v1
   request_id: request-000017
   access_scope: POLICY_VISIBLE
   created_at_simulation_time_s: 31.0
@@ -202,8 +213,9 @@ request:
     required_runtime_mode: MAST_OPERATION
 
 execution:
-  provider_kind: MODEL
-  provider_id: local-vla-worker
+  prediction_origin: MODEL
+  origin_id: local-vla-worker
+  model_provider_id: openrouter
   model_revision: checkpoint-sha256:<digest>
   prompt_revision: null
   inference_configuration_digest: "<64 lowercase hexadecimal characters>"
@@ -228,30 +240,37 @@ The response echoes `request_id`, `request_digest`, `invocation_id`,
 | Field | Required meaning |
 | --- | --- |
 | Top-level `schema_version` | Exact invocation schema version. Unknown major versions reject. |
-| `invocation_id` | Unique identity for one provider execution. Retries, when permitted by a non-qualification workflow, receive new invocation IDs. |
-| `request.schema_version` | Exact provider-neutral request schema version used to calculate `request_digest`. |
-| `request.request_id` | Identity of the provider-neutral robotics question. Paired providers share it. |
+| `invocation_id` | Unique identity for one prediction execution. Retries, when permitted by a non-qualification workflow, receive new invocation IDs. |
+| `request.schema_version` | Exact prediction-origin-neutral request schema version used to calculate `request_digest`. |
+| `request.request_id` | Identity of the robotics question, independent of prediction origin. Paired prediction origins share it. |
 | `access_scope` | Must be `POLICY_VISIBLE` for online inference. Training and evaluator views use separate contracts. |
 | `created_at_simulation_time_s` | Simulation time of request construction. It is not wall-clock inference start. |
 | `valid_until_simulation_time_s` | Last simulation time at which the output may be considered. It must be later than creation time. |
-| `source_state` | Exact observation, belief, job, mission, history, and runtime revisions from which the model view was derived. |
-| `inputs` | Selected model inputs, including explicit unavailable slots. This is not the complete policy state. |
+| `source_state` | Exact observation, belief, job, mission, history, and runtime revisions from which the prediction view was derived. |
+| `inputs` | Selected inputs, including explicit unavailable slots. This is not the complete policy state. |
 | `task.kind` | Discriminator selecting one task-specific payload from the table below. |
-| `allowed_output` | Proposal forms, frame, action semantics, horizon, count, and runtime-mode limits the response must obey. |
-| `execution` | True provider kind and its exact implementation/configuration identity plus the provider timeout for this invocation. |
+| `allowed_output` | Proposal forms, frame, action semantics, horizon, count, and runtime-mode limits the prediction must obey. |
+| `execution` | True prediction origin and its exact implementation/configuration identity plus the inference timeout for this invocation. |
 
 `wall_clock_timeout_ms` controls the inference call only. It is recorded for
 latency analysis but does not advance simulation time or extend the request's
 validity.
 
-`execution` is also a strict discriminated union. `MODEL` records model weights,
-prompt where applicable, and inference configuration. `ORACLE` records the
-oracle and simulator-truth query revisions. `DETERMINISTIC` records algorithm
-and parameter revisions. `REPLAY` records the source invocation and replay
-artifact digest. `STUB` records the stub/worker revision and configured failure
-behaviour. `HYBRID` records its component invocation IDs and the revision that
-assigns each component's responsibility. Fields from one provider kind cannot
-be used to make another kind look model-backed.
+`execution` is also a strict discriminated union. `MODEL` records the external
+`model_provider_id`, the weights, the prompt where applicable, and the inference
+configuration. `ORACLE` records the oracle and simulator-truth query revisions.
+`DETERMINISTIC` records algorithm and parameter revisions. `REPLAY` records the
+source invocation and replay artifact digest. `STUB` records the stub/worker
+revision and configured failure behaviour. `HYBRID` records its component
+invocation IDs and the revision that assigns each component's responsibility.
+Fields from one prediction origin cannot be used to make another origin look
+model-backed.
+
+`origin_id` names the worker or endpoint instance that produced the prediction.
+For a `MODEL` origin, `model_provider_id` separately names the external adapter
+that served the call, such as `openrouter` or `amazon_bedrock`. The two are not
+interchangeable: a local worker reached through OpenRouter is one `origin_id`
+behind one `model_provider_id`.
 
 ### Input Slots And Attachments
 
@@ -304,16 +323,16 @@ models, and a discriminator on `task.kind`. It also enforces:
 6. Requested horizons are finite and within task/runtime limits.
 7. No credential, evaluator-truth record, exact simulator pose, expected job
    answer, or hidden model reasoning is serializable through the schema.
-8. Provider failures return a typed failure tied to the same request and
-   invocation IDs; they do not fabricate an empty proposal.
+8. Prediction failures return a typed failure tied to the same request and
+   invocation IDs; they do not fabricate an empty prediction.
 9. A valid response remains a proposal. Deterministic runtime safety separately
    decides whether any bounded motion may execute.
 
 The append-only invocation event records both digests, timing, input-slot
-states, provider/model/prompt/configuration revisions, response or failure
-identity, and measured wall-clock latency. Later evaluation joins that event to
-model-quality, policy-decision, authorization, and job outcomes without copying
-those later outcomes into the original request.
+states, prediction-origin, model, prompt, and configuration revisions, response
+or failure identity, and measured wall-clock latency. Later evaluation joins
+that event to model-quality, policy-decision, authorization, and job outcomes
+without copying those later outcomes into the original request.
 
 ## Current M9 Input And Its Limits
 
@@ -353,11 +372,11 @@ this table is a readable view of the same five batches.
 
 | Order | Batch | Plain-language question | Concrete output | Status |
 | --- | --- | --- | --- | --- |
-| 1 | `EVID-1` | What happened during this provider or model run? | Versioned result schemas and fixed example records | `[-]` |
+| 1 | `EVID-1` | What happened during this prediction run? | Versioned result schemas and fixed example records | `[-]` |
 | 2 | `DQA-10` | Are the current inputs fit for the four M10 model probes and later policy contracts? | Executable audit report with failures routed to the source that must be repaired | `[-]` |
 | 3 | `MLP-10` | What do real 2D, 3D, slow-reasoning, and fast-action models require from our interfaces and data? | Four small real-model experiment reports and a frozen model-responsibility map | `[ ]` |
 | 4 | `KRN-1` | Which exact observation, world estimate, job state, and instructions produced an output? | Immutable state snapshots, revision IDs, and invalidation rules | `[ ]` |
-| 5 | `PROP-1` | What exact request does a provider receive, and what may it suggest in response? | One typed request/invocation API with detached inputs and four bounded response forms | `[ ]` |
+| 5 | `PROP-1` | What exact request does a prediction origin receive, and what may it return? | One typed request/invocation API with detached inputs and four bounded response forms | `[ ]` |
 
 ## EVID-1 — Record What Actually Happened
 
@@ -372,7 +391,7 @@ Define versioned records for:
 
 - what produced the output: oracle, deterministic code, replay, stub, real
   model, or an explicitly described hybrid;
-- the exact provider, model weights, prompt, policy, data, and configuration;
+- the exact prediction origin, weights, prompt, policy, data, and configuration;
 - whether inference completed, timed out, failed, or did not support the
   requested operation;
 - the model-quality measurements appropriate to that experiment;
@@ -396,7 +415,7 @@ The [EVID-1 implementation task](./m10-evid1-experiment-records.md) delivers a
 strict, immutable `ExperimentResultRecord` with five deliberately separate
 parts:
 
-1. `invocation` says whether the provider call ran and identifies its true
+1. `invocation` says whether the prediction call ran and identifies its true
    model, oracle, deterministic, replay, stub, or hybrid origin;
 2. `capability` measures whether the output was correct for one named
    responsibility;
@@ -413,6 +432,11 @@ leaves the job incomplete. The checked-in
 [contract tests](../../../tests/general/evaluation/test_policy_evidence.py)
 prove stable serialization, explicit timeout handling, strict unknown-field
 rejection, and model/oracle non-substitutability.
+
+The foundation still carries the earlier `provider` identifiers in code
+(`ProviderKind`, `ProviderIdentity`, `ProviderFailureReason`). The
+glossary-alignment PR renames them to `PredictionOrigin`, `PredictionIdentity`,
+and `PredictionFailureReason`; this tracker already uses the target language.
 
 This is implementation evidence, so the batch is `[-]`, not accepted. It
 cannot become `[x]` until `DQA-9` supplies accepted source evidence and EVID-1
@@ -443,7 +467,7 @@ Create an executable audit that checks the exact data used by M10 for:
 - enough examples of the conditions each probe is expected to handle.
 
 Also audit reusable examples from `feature/p0-model-integration`. That branch
-contains useful pane-selection and provider code, but its older contracts must
+contains useful pane-selection and prediction code, but its older contracts must
 not determine M10 merely because they already exist.
 
 ### Failure Example
@@ -494,7 +518,7 @@ uncovered probe conditions. The source findings route to `M9-OBS-1`,
 claim an adequate data basis.
 
 The older `feature/p0-model-integration` examples at `963f619` are explicitly
-excluded from the audited data program. They demonstrate a bounded provider
+excluded from the audited data program. They demonstrate a bounded prediction
 and deterministic gate, but use fixture image bytes, cover only pane selection,
 lack complete M9 observation/calibration provenance and verified physical view
 separation, and contain no real-model evidence. Their useful concepts may be
@@ -525,7 +549,7 @@ test the harness, but it is not one of the four probes.
 ### Record For Each Probe
 
 - the robotics responsibility being tested and why it matters to job success;
-- model/provider, exact weights, provenance, and license;
+- model and model provider, exact weights, provenance, and license;
 - input observations and history;
 - output representation;
 - dataset, labels, split, and preprocessing revisions;
@@ -587,7 +611,7 @@ the same policy-visible revisions.
 ### Goal
 
 Implement the common request/invocation schema above, then support different
-model output styles without allowing any provider to send an open-ended
+model output styles without allowing any prediction origin to send an open-ended
 actuator command.
 
 ### Four Proposal Forms
@@ -613,16 +637,16 @@ and accepting one short action chunk does not grant continuing control.
 ### Existing Branch Audit
 
 `feature/p0-model-integration` implements a narrower image-backed pane
-selection. Keep compatible provider, worker, timeout, failure, and deterministic
-gate behaviour. Replace or migrate pane-specific contracts that would otherwise
-compete with the four-form M10 API.
+selection. Keep compatible prediction-origin, worker, timeout, failure, and
+deterministic gate behaviour. Replace or migrate pane-specific contracts that
+would otherwise compete with the four-form M10 API.
 
 ### Done When
 
-Provider-neutral requests, provider-specific invocations, detached inputs, and
-all four proposal forms round-trip through one API. Invalid request/response
-mixtures are rejected, every motion-producing form is bounded, and the
-repository has no second pane-only provider protocol.
+Requests neutral about their prediction origin, origin-specific invocations,
+detached inputs, and all four proposal forms round-trip through one API. Invalid
+request/response mixtures are rejected, every motion-producing form is bounded,
+and the repository has no second pane-only prediction protocol.
 
 ## What Can Be Implemented Now
 
@@ -659,9 +683,9 @@ M10 is accepted only when:
   are frozen before later capability results are inspected.
 - [ ] Every proposal names the exact state revisions and simulation-time window
   from which it was produced.
-- [ ] The same provider-neutral request can be invoked through a baseline and
-  multiple model configurations while retaining one request digest and distinct
-  invocation digests.
+- [ ] The same request, neutral about its prediction origin, can be invoked
+  through a baseline and multiple model configurations while retaining one
+  request digest and distinct invocation digests.
 - [ ] Large sensor inputs are digest-verified attachments or authorized
   references rather than embedded event/log payloads.
 - [ ] Stale, missing, uncertain, expired, or wrong-frame inputs fail closed.

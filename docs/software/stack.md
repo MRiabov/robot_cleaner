@@ -123,7 +123,7 @@ The locked development group includes the Lightning SDK for the optional
 That runner starts/stops one developer-owned Studio and executes existing
 CPU/EGL recipes over a locally configured SSH profile. It does not add a
 production deployment boundary, move Genesis behind a service interface, or
-make provider-specific output canonical acceptance evidence.
+make model-provider-specific output canonical acceptance evidence.
 
 ## Formatting, Linting, And Annotations
 

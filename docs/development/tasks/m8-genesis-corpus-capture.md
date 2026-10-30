@@ -98,7 +98,7 @@ any downstream DQA gate is accepted.
 - Actual deterministic policy baseline: not applicable; this is a source
   generator, not a policy.
 - Oracle upper bound: exact neutral geometry and raster-derived training truth.
-- Model/provider, weights, and license: none.
+- Model and model provider, weights, and license: none.
 - Dataset/generator/label/split/calibration revisions: ENV-012 synthesis split,
   residential grammar v2, renderer `m8-genesis-corpus-renderer-v1`, calibrated
   `site-overview` camera, class-level semantic labels.

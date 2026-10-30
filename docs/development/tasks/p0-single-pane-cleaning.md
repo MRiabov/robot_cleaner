@@ -69,7 +69,7 @@ injected cleaning faults.
 
 - Pane-local coordinates use metres with origin at the pane's lower-left corner;
   `+x` points right and `+y` points upward when viewing the exterior pane face.
-- Oracle providers use stable pane/frame identifiers and bounded
+- Oracle prediction origins use stable pane/frame identifiers and bounded
   `MastTargetPose` values; they do not expose Genesis APIs or raw actuator
   effort.
 - The planner records vertical coverage segments and an optional closed
@@ -154,9 +154,9 @@ accepted compliant brush in `soft_contact` mode.
 
 ## Documentation Impact
 
-This task document records the M4 provider dependency and pane-local coordinate
-contract. The implementation plan remains the milestone owner; its M4/M5
-dependency note matches the implemented adapter.
+This task document records the M4 prediction-origin dependency and pane-local
+coordinate contract. The implementation plan remains the milestone owner; its
+M4/M5 dependency note matches the implemented adapter.
 
 ## Open Decisions And Escalation Points
 

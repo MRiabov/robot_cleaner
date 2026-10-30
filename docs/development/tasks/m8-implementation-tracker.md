@@ -789,9 +789,9 @@ The visual material or overlay must remain attached to the correct pane through
 OpenUSD and Genesis rendering and must be visible from the relevant robot
 cameras under the declared lighting/viewpoint cases. Labels, severity and
 expected treatment remain outside policy-visible observations. M8 may author
-multiple deposits on a pane, but it does not pre-authorize a model request: the
-later policy may activate only one wholly cleanable box of at most 25% pane area
-at a time under
+multiple deposits on a pane, but it does not pre-authorize a prediction request:
+the later policy may activate only one wholly cleanable box of at most 25% pane
+area at a time under
 [cleaning ADR 01](../../policy/features/cleaning/ADR.md#01-the-mounted-cleaning-executor-not-the-policy-owns-mast-motion).
 
 The canted-bay implementation now provides a profile-driven one- or two-storey
