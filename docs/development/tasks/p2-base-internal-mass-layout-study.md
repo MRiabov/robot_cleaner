@@ -24,7 +24,7 @@ qualification.
 - Implementation milestone: hardware Phase H0 rebaseline and mass budget.
 - Owning architecture: hardware architecture Sections 4, 6, 9, and 10.
 - Related decisions:
-  [Decision 01](../../runtime/features/stability/ADR.md#01-stability-is-a-signed-moment-about-every-support-edge)
+  [stability ADR 01](../../runtime/features/stability/ADR.md#01-stability-is-a-signed-moment-about-every-support-edge)
   supplies the signed support-edge convention used for context, but this study
   is not stability qualification.
 

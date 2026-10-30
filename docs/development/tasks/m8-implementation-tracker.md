@@ -792,7 +792,7 @@ expected treatment remain outside policy-visible observations. M8 may author
 multiple deposits on a pane, but it does not pre-authorize a model request: the
 later policy may activate only one wholly cleanable box of at most 25% pane area
 at a time under
-[Decision 01](../../policy/features/cleaning/ADR.md#01-a-fixed-executor-not-a-model-provider-moves-the-mast-while-cleaning).
+[cleaning ADR 01](../../policy/features/cleaning/ADR.md#01-a-fixed-executor-not-a-model-provider-moves-the-mast-while-cleaning).
 
 The canted-bay implementation now provides a profile-driven one- or two-storey
 front projection. Each level has a broad centre window, two windows on exact
@@ -1370,7 +1370,7 @@ Batch-specific acceptance:
 - [-] Nearby-car, bicycle, dense-clutter, hose-route and movable-object cases
   change clearance/task outcomes without making every nominal route invalid.
 - [-]
-  [Decision 01](../../simulation/scene/features/imported-assets/ADR.md#01-imported-assets-are-curated-cc0-prepared-once-stored-in-r2)
+  [imported-assets ADR 01](../../simulation/scene/features/imported-assets/ADR.md#01-imported-assets-are-curated-cc0-prepared-once-stored-in-r2)
   triangle/texture budgets and immutable R2 asset-lock requirements pass;
   missing reviewed family manifests remain explicit.
 

@@ -48,7 +48,7 @@ Tool and library choices are defined in the [Software Stack](./stack.md).
    implementation filenames describe stable responsibilities rather than
    delivery milestones. The static package-layout and dependency tests enforce
    the inward dependency graph accepted in
-   [decision 02](../general-architecture/ADR.md#02-python-packages-are-named-by-responsibility).
+   [general-architecture ADR 02](../general-architecture/ADR.md#02-python-packages-are-named-by-responsibility).
 9. Source and test folders must expose bounded responsibility ownership that CI
    can route directly. A domain-owned directory should map to one downstream
    suite; narrowly named shared-contract directories may map to multiple suites

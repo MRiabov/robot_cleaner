@@ -886,7 +886,7 @@ without Genesis-local indexes.
   changing extension may update passive parameters but may not rebuild the
   scene, swap robots, assign elastic coordinates, or teleport the head.
 - Derive extension-dependent stiffness from
-  [Decision 03](../../simulation/hardware-definition/ADR.md#03-the-mast-bends-as-a-passive-reduced-rigid-beam)'s
+  [hardware-definition ADR 03](../../simulation/hardware-definition/ADR.md#03-the-mast-bends-as-a-passive-reduced-rigid-beam)'s
   overlap-aware beam reference. Record the reduced mapping and its error against
   contracted, intermediate, and full-reach direct R3E cases.
 - Represent the quoted `5 kg` mechanical internal-cable mast, not the `1.5 kg`

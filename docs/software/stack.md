@@ -23,7 +23,7 @@ Stay on Python. A 2026-10-29 review measured the portable carve-out at roughly
 4.2k of 74k lines, and the modelling that looked portable is the most
 Python-bound part of the repository. Go is not faster at the numerics - numpy
 already calls BLAS and vectorized C - and "better typed" is
-[Decision 01](../general-architecture/ADR.md#01-ruff-is-the-only-python-quality-tool)'s
+[general-architecture ADR 01](../general-architecture/ADR.md#01-ruff-is-the-only-python-quality-tool)'s
 removed type checker, not a language property. A non-Python sub-step needs a
 measured profiling, hardware, or deployment case, per the rule above.
 
@@ -34,7 +34,7 @@ measured profiling, hardware, or deployment case, per the rule above.
   compute. Pydantic remains the external contract layer, not the hot-loop data
   representation.
 - [ ] `mujoco==3.17.0` as the P0 physics and in-loop simulation backend, per
-      [Decision 03](../simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend).
+      [simulation ADR 03](../simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend).
       It runs serially on CPU, one model per process, and up to four concurrent
       environments run as separate processes. The robot loads from the canonical
       URDF through `MjSpec`. The physics scene is built directly from the
@@ -48,7 +48,7 @@ measured profiling, hardware, or deployment case, per the rule above.
   today; it is not a base dependency.
 - [x] `huggingface-hub>=1.23.0` in the `ml` extra for later model-backed work.
 - [x] `genesis-world==1.2.2` (legacy) in the `sim` extra. It is frozen by
-      [Decision 03](../simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend):
+      [simulation ADR 03](../simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend):
       no new Genesis feature work. It remains the runnable reference until the
       MuJoCo M5/M7 reruns pass, then is removed with its adapter in `MJ-5`.
 - [x] `usd-core==25.11`, `pymeshlab==2025.7.post1`, `rtree==1.4.1`, and
@@ -142,7 +142,7 @@ runs inside Markdown; Ruff excludes `docs/` on purpose. The pre-commit hook runs
 run `rumdl check .` as the gate.
 
 Ruff enforces annotation presence, not type compatibility.
-[Decision 01](../general-architecture/ADR.md#01-ruff-is-the-only-python-quality-tool)
+[general-architecture ADR 01](../general-architecture/ADR.md#01-ruff-is-the-only-python-quality-tool)
 records this boundary. If a future P0 milestone requires static compatibility
 analysis, it must select and document a type checker through a new decision
 record rather than assuming Ruff provides one.
@@ -150,7 +150,7 @@ record rather than assuming Ruff provides one.
 When that trigger fires, the intended pair is **Pyrefly** for type compatibility
 and **Ruff** for formatting and linting. Pyrefly is not installed and no gate
 runs it today; selecting it is an amendment to
-[Decision 01](../general-architecture/ADR.md#01-ruff-is-the-only-python-quality-tool),
+[general-architecture ADR 01](../general-architecture/ADR.md#01-ruff-is-the-only-python-quality-tool),
 not an addition to the current toolchain.
 
 Do not add Black, Flake8, isort, mypy, Pyright, Pylint, or another linter for

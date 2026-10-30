@@ -25,7 +25,7 @@ simulator-neutral scene specification; only the Genesis adapter constructs
 Genesis surface and texture objects.
 
 M8 uses the generated OpenUSD delivery boundary from
-[Decision 01](../../simulation/scene/ADR.md#01-scenes-compose-from-aggregates-region-trees-and-asset-leaves).
+[scene ADR 01](../../simulation/scene/ADR.md#01-scenes-compose-from-aggregates-region-trees-and-asset-leaves).
 The typed neutral scene, visual catalog, asset catalog, collision/cleanability
 truth, and task oracle remain authoritative. After validation, M8 exports the
 composed environment geometry, references, parity-approved instances, selected
@@ -37,7 +37,7 @@ and M8 defines no custom USD schema.
 ## Asset Acquisition And Distribution
 
 Asset sourcing follows
-[Decision 01](../../simulation/scene/features/imported-assets/ADR.md#01-imported-assets-are-curated-cc0-prepared-once-stored-in-r2).
+[imported-assets ADR 01](../../simulation/scene/features/imported-assets/ADR.md#01-imported-assets-are-curated-cc0-prepared-once-stored-in-r2).
 M8 optimizes for a small coherent investor-review portfolio rather than a large
 asset count: `15-30` model families, `16-24` residential material families, and
 three environment-lighting families in the first pack, with a `1 GiB` compressed
@@ -119,7 +119,7 @@ derived-pack ceiling.
   process; record source/derived hashes, processing revision, source/output
   triangle counts, scale/origin corrections, and visual review evidence.
 - [ ] Enforce the
-      [Decision 01](../../simulation/scene/features/imported-assets/ADR.md#01-imported-assets-are-curated-cc0-prepared-once-stored-in-r2)
+      [imported-assets ADR 01](../../simulation/scene/features/imported-assets/ADR.md#01-imported-assets-are-curated-cc0-prepared-once-stored-in-r2)
       initial runtime triangle ceilings: rendered-and- collidable
       active-property cars/vans `12k`, bicycles `5k`, large props `3k`, small
       clutter `1k`, and trees/large vegetation `8k`; distant visual-only

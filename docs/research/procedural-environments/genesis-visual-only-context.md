@@ -201,7 +201,7 @@ kinematic and rigid solver counts in addition to wall-clock build/compile time.
 - [ ] Reject a high-detail source mesh loaded at runtime, a collidable import
       with `none`, visual-only context with mesh/proxy collision, an over-budget
       runtime mesh, and an optional proxy exceeding
-      [Decision 01](../../simulation/scene/features/imported-assets/ADR.md#01-imported-assets-are-curated-cc0-prepared-once-stored-in-r2)
+      [imported-assets ADR 01](../../simulation/scene/features/imported-assets/ADR.md#01-imported-assets-are-curated-cc0-prepared-once-stored-in-r2)
       limits without an accepted catalog exception.
 - [ ] Preserve stable semantic identifiers and render visibility across role
   materialization.

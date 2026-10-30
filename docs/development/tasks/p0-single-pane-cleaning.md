@@ -28,7 +28,7 @@ injected cleaning faults.
   [cleaning](../../software/implementation-plan.md#64-cleaning), and
   [simulation runtime integration](../../software/simulation/architecture.md#7-runtime-integration).
 - Related decisions:
-  [Decision 01](../../simulation/hardware-definition/ADR.md#01-the-robot-is-described-in-urdf).
+  [hardware-definition ADR 01](../../simulation/hardware-definition/ADR.md#01-the-robot-is-described-in-urdf).
 
 ## Dependencies
 

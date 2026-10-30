@@ -20,11 +20,11 @@ explicit non-acceptance CI, quick-pipeline and synthetic-training profiles.
 - Product requirements `ENV-001` through `ENV-010`.
 - M8 O8 in the software implementation plan and M8 delivery tracker.
 - Simulation architecture sections 5.1.1 through 5.1.7.
-- [Decision 01](../../simulation/scene/ADR.md#01-scenes-compose-from-aggregates-region-trees-and-asset-leaves)
+- [scene ADR 01](../../simulation/scene/ADR.md#01-scenes-compose-from-aggregates-region-trees-and-asset-leaves)
   aggregate composition,
-  [Decision 01](../../simulation/scene/features/imported-assets/ADR.md#01-imported-assets-are-curated-cc0-prepared-once-stored-in-r2)
+  [imported-assets ADR 01](../../simulation/scene/features/imported-assets/ADR.md#01-imported-assets-are-curated-cc0-prepared-once-stored-in-r2)
   CC0/project-owned asset sourcing, and
-  [Decision 02](../../simulation/scene/features/imported-assets/ADR.md#02-the-runtime-glb-keeps-its-source-axis-the-usd-layer-is-z-up)
+  [imported-assets ADR 02](../../simulation/scene/features/imported-assets/ADR.md#02-the-runtime-glb-keeps-its-source-axis-the-usd-layer-is-z-up)
   runtime GLB axis boundary.
 
 ## Dependencies
@@ -65,7 +65,7 @@ explicit non-acceptance CI, quick-pipeline and synthetic-training profiles.
   generic catalog loop and never branches on Genesis behavior per asset family.
 - Accepted catalog sources are imported, pinned `CC0-1.0`, metre-normalized,
   unbranded and below their
-  [Decision 01](../../simulation/scene/features/imported-assets/ADR.md#01-imported-assets-are-curated-cc0-prepared-once-stored-in-r2)
+  [imported-assets ADR 01](../../simulation/scene/features/imported-assets/ADR.md#01-imported-assets-are-curated-cc0-prepared-once-stored-in-r2)
   triangle/texture ceilings.
 - `CI_FIXTURE`, `QUICK_PIPELINE_REVIEW`, and `SYNTHETIC_TRAINING` may select the
   project-authored fixtures. `M8_RUNTIME`, `M8_REVIEW`, `PERCEPTION_EVAL`, and

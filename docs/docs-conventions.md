@@ -492,8 +492,10 @@ The date is the day the decision was made. The three labels are the parts a
 reader scans, so they stay bold and each is its own paragraph.
 
 Numbers are per file: every `ADR.md` counts its own entries from `01`, so a
-number names one entry in one file. A reference from outside the file carries
-the path, and a link is `path/ADR.md#NN`.
+number names one entry in one file. A reference from outside the file names the
+ADR's owner and links the entry:
+`[simulation ADR 03](simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend)`.
+Inside the same file the number alone is enough: `[04](#04-...)`.
 
 No status line. An entry is not "proposed", "accepted", or "done"; it is the
 decision that holds until a later entry supersedes it. A superseded entry keeps
@@ -558,8 +560,9 @@ a document; name the data model and its fields in a table. Do not say "uses" or
 - File names are lowercase and hyphenated. Code package directories use
   underscores because they are Python imports. A path uses one convention:
   hyphens under `docs/`, underscores under `src/` and `tests/`.
-- Links are relative and resolve. Link to a heading anchor, never a line
-  number. Cite code as `path::symbol`, and a decision as `ADR.md#NN`.
+- Links are relative and resolve. Link to a heading anchor, never a line number.
+  Cite code as `path::symbol`, and a decision as `<owner> ADR NN`, linked to
+  `path/ADR.md#NN`.
 - No HTML, no emoji, and no callout blocks. The document is the message.
 - No "TODO" in a canonical document. An open action belongs in `todo/`.
 - A canonical document describes what is true or required, not how far along

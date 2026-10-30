@@ -18,7 +18,7 @@ claim physical readiness or real-world cleaning quality.
 ## Current Delivery Position
 
 - Simulator migration:
-  [Decision 03](docs/simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend)
+  [simulation ADR 03](docs/simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend)
   replaces Genesis with MuJoCo as the P0 simulation backend. The decision is
   based on the [CPU benchmark](docs/development/mujoco-cpu-benchmark.md): 4-7 ms
   scene compile and 4.5-15x real time with brush contact, against Genesis's
@@ -78,7 +78,7 @@ Read the documents that own the area being changed before editing:
 - [Simulation architecture](docs/software/simulation/architecture.md) owns
   simulator-backend integration (MuJoCo; legacy Genesis), simulation timing,
   scenarios, dynamics, and transfer boundaries.
-- [Decision 03](docs/simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend)
+- [simulation ADR 03](docs/simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend)
   owns the simulator selection; its
   [benchmark](docs/development/mujoco-cpu-benchmark.md) holds the measured
   evidence, and [the ledger](docs/todo/README.md) holds the remaining migration

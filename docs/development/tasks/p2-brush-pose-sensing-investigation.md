@@ -29,7 +29,7 @@ bill of materials, a safety-integrity claim, or physical-readiness evidence.
   deterministic hardware state, local safety enforcement, freshness handling,
   and fail-closed behavior.
 - Related decision:
-  [Decision 03](../../simulation/hardware-definition/ADR.md#03-the-mast-bends-as-a-passive-reduced-rigid-beam)
+  [hardware-definition ADR 03](../../simulation/hardware-definition/ADR.md#03-the-mast-bends-as-a-passive-reduced-rigid-beam)
   establishes that mast bending can materially displace the cleaning head, but
   its simulation thresholds are not physical sensor requirements or safe working
   limits.

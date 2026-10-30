@@ -20,8 +20,8 @@ and those names are the mapping to later hardware.
 settings but narrows tooling and invites a second description.
 
 Superseded in part 2026-10-29 by
-[03](../ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend): the
-Genesis loader clauses move to MuJoCo, which loads the same URDF through
+[simulation ADR 03](../ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend):
+the Genesis loader clauses move to MuJoCo, which loads the same URDF through
 `MjSpec`.
 
 2026-07-11
@@ -45,9 +45,9 @@ hardware reference does not define; a hidden driven collision body; a rigid or
 visual-only brush block; individually simulated bristles.
 
 Superseded in part 2026-10-29 by
-[03](../ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend): the
-coarse PBD brush volume (one entity, at most 500 particles) becomes a compliant
-tuft array. The drive and the articulation stand.
+[simulation ADR 03](../ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend):
+the coarse PBD brush volume (one entity, at most 500 particles) becomes a
+compliant tuft array. The drive and the articulation stand.
 
 2026-07-14
 
@@ -70,8 +70,8 @@ a native FEM body, which took over 90 s for 3 simulated seconds and could not
 mesh a hollow stepped tube.
 
 Superseded in part 2026-10-29 by
-[03](../ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend): the
-hinges become MuJoCo passive joint stiffness and damping, with a physics step of
-at most 2 ms.
+[simulation ADR 03](../ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend):
+the hinges become MuJoCo passive joint stiffness and damping, with a physics
+step of at most 2 ms.
 
 2026-07-16

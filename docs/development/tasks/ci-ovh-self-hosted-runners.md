@@ -6,7 +6,7 @@ Branch: `ci/ovh-self-hosted-runners`
 Base: `origin/main`
 
 This task no longer describes active repository CI.
-[ADR 01](../../infrastructure/ADR.md#01-ci-runs-on-the-salad-native-job-queue)
+[infrastructure ADR 01](../../infrastructure/ADR.md#01-ci-runs-on-the-salad-native-job-queue)
 and the [developer-compute architecture](../../software/developer-compute.md)
 retire the OVH runner services, labels, and daily workflow. Do not provision or
 route new work through this contract.

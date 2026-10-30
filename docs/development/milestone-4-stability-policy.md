@@ -21,7 +21,7 @@ safety decision.
   and
   [hardware stability model](../hardware/architecture.md#106-parameterized-stability-model-and-mass-budget)
 - Related decision:
-  [Decision 01](../runtime/features/stability/ADR.md#01-stability-is-a-signed-moment-about-every-support-edge)
+  [stability ADR 01](../runtime/features/stability/ADR.md#01-stability-is-a-signed-moment-about-every-support-edge)
 
 ## In Scope
 
