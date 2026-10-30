@@ -15,8 +15,8 @@ Tool and library choices are defined in the [Software Stack](./stack.md).
    change that could affect the implementation, so bypassed local hooks cannot
    merge non-compliant code. Change-triggered CI runs affected tests and known
    failures from a compatible testmon cache; a cache miss runs the complete
-   selected tier. Twice-daily `main` health runs every tier. Documentation-only
-   changes may skip Python gates.
+   selected tier. Every push to `main` runs every tier and refreshes the cache.
+   Documentation-only changes may skip Python gates.
 5. New code should not introduce competing tools for an already selected
    responsibility without an explicit stack decision.
 6. Numeric scene, geometry, collision, terrain, image, and batch-evaluation
@@ -123,12 +123,10 @@ The environment-generation tier is also simulator-neutral, but owns every test
 that instantiates the complete residential scene generator, compiles a complete
 generated scene, or validates a complete generated corpus. Pure scene models,
 topology sampling, geometry kernels, validators, and safety contracts stay in
-general. Environment generation runs without testmon because owned-path routing
-already bounds its execution, and one pytest job uses four workers. Changes to
-scene, shared contract, environment binding/evaluation/OpenUSD, qualification,
-asset, or procedural-environment paths select it. ML, policy, runtime,
-telemetry, and unrelated tooling changes skip it unless they also touch an owned
-path. Workflow, dependency, and pytest-infrastructure changes force every tier.
+general. Environment generation keeps its own testmon baseline and runs on four
+workers. Testmon tracks only executed Python, so a pull request that changes
+anything other than Python or Markdown (data, configuration, assets,
+dependencies, or workflows) runs every tier in full.
 
 The ordinary Genesis atlas applies the same opt-in rule at slot registration.
 A selected render/materialization slot must not contribute colliders merely
