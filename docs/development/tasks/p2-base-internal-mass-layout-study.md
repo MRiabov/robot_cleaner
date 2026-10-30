@@ -128,7 +128,8 @@ Additional verification:
 
 ## Demonstration Or Evaluation Artifacts
 
-- Source layout: `docs/research/hardware/base-internal-mass-layout/layout-v0.json`
+- Source layout:
+  `docs/research/hardware/base-internal-mass-layout/layout-v0.json`
 - Generated model and drawings:
   `docs/research/hardware/base-internal-mass-layout/generated/`
 - LaTeX source and compiled report: `output/pdf/`

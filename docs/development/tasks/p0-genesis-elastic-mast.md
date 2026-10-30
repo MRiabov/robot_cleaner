@@ -23,9 +23,12 @@ quietly implement an elastic representation.
 - Product requirement: [ARM-013](../../product/prd.md#112-arm-and-reach).
 - Implementation milestone: [M3-R1](p0-genesis-robot-mobility.md), between
   rigid articulation and brush/contact or runtime acceptance.
-- Owning architecture: [Simulation architecture](../../software/simulation/architecture.md#11-p0-robot-model-and-motion)
-  and [hardware architecture](../../hardware/architecture.md#5-water-fed-pole-assembly).
-- Related decision: [Decision 0006](../../decisions/0006-genesis-p0-robot-model-and-drive.md).
+- Owning architecture:
+  [Simulation architecture](../../software/simulation/architecture.md#11-p0-robot-model-and-motion)
+  and
+  [hardware architecture](../../hardware/architecture.md#5-water-fed-pole-assembly).
+- Related decision:
+  [Decision 0006](../../decisions/0006-genesis-p0-robot-model-and-drive.md).
 
 ## Dependencies
 
@@ -163,7 +166,8 @@ the comparison evidence when the cheapest credible representation is known.
 - [x] Structured faults and rejection reasons are used where applicable.
 - [x] Canonical documentation remains accurate.
 - [x] No unrelated P2 composite-design work is included.
-- [x] PR description identifies validation, artifacts, deferred work, and reviewer focus.
+- [x] PR description identifies validation, artifacts, deferred work, and
+      reviewer focus.
 
 ## Implemented Result — 2026-07-16
 

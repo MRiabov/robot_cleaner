@@ -2,13 +2,20 @@
 
 Status: Draft
 
-This document defines language, library, tooling, and developer-experience choices. Architecture and product requirements belong in their respective documents.
+This document defines language, library, tooling, and developer-experience
+choices. Architecture and product requirements belong in their respective
+documents.
 
 ## Runtime
 
-- [ ] Python 3.12 or later for all software-only validation work, including the application, simulation, robot runtime, AI/ML orchestration, simulated device interfaces, and simulated firmware/controller behavior.
-- [ ] Native C/C++ robotics and numerical libraries may be consumed through Python bindings.
-- [ ] Move a bounded component away from Python only when profiling, hardware support, safety requirements, or deployment constraints demonstrate the need.
+- [ ] Python 3.12 or later for all software-only validation work, including the
+      application, simulation, robot runtime, AI/ML orchestration, simulated
+      device interfaces, and simulated firmware/controller behavior.
+- [ ] Native C/C++ robotics and numerical libraries may be consumed through
+      Python bindings.
+- [ ] Move a bounded component away from Python only when profiling, hardware
+      support, safety requirements, or deployment constraints demonstrate the
+      need.
 
 ### Language decision
 
@@ -52,38 +59,57 @@ measured profiling, hardware, or deployment case, per the rule above.
   accepted P2 evidence is historical and is not re-proven by the dependency
   split.
 
-The CPU-only selection is the P0 development and normal-CI baseline, not a decision against later GPU simulation. MuJoCo's MJX or MuJoCo-Warp paths are the candidate GPU tier. A separate GPU execution tier may use a deliberately selected accelerator wheel once scenario scale or performance measurements require it; that tier must preserve the same runtime and environment contracts.
+The CPU-only selection is the P0 development and normal-CI baseline, not a
+decision against later GPU simulation. MuJoCo's MJX or MuJoCo-Warp paths are the
+candidate GPU tier. A separate GPU execution tier may use a deliberately
+selected accelerator wheel once scenario scale or performance measurements
+require it; that tier must preserve the same runtime and environment contracts.
 
-The current implementation boundary is deliberately Python-only. Raspberry Pi packaging, MCU firmware, board-specific SDKs, native robot services, and non-Python application components are deferred until the Python simulation validates the autonomy architecture, safety/stability behavior, and business-relevant workflows. Introducing them earlier would be productionization without a validated product core.
+The current implementation boundary is deliberately Python-only. Raspberry Pi
+packaging, MCU firmware, board-specific SDKs, native robot services, and
+non-Python application components are deferred until the Python simulation
+validates the autonomy architecture, safety/stability behavior, and
+business-relevant workflows. Introducing them earlier would be productionization
+without a validated product core.
 
 OpenUSD is a generated environment delivery format rather than an application
 data model. It is delivered one way to offline renderers. The MuJoCo physics
 scene does not consume it; it is built from the neutral scene specification.
 `pxr` imports are allowed only in the M8 exporter/validator and the legacy
-Genesis adapter boundary. Policy, runtime, task, navigation, and generator-domain
-modules continue to use typed simulator-neutral contracts. The robot remains
-URDF/Xacro, and collision-bearing continuous terrain remains the neutral height
-field, materialized as a native MuJoCo `hfield` (legacy: native Genesis
-Terrain).
-The exporter/validator lives under `src/robot_cleaner/simulation/openusd/`. The
-MuJoCo backend will live under `src/robot_cleaner/simulation/mujoco/` (`MJ-1`),
-and the legacy Genesis importer remains under
-`src/robot_cleaner/simulation/genesis/` until `MJ-5`. Static
+Genesis adapter boundary. Policy, runtime, task, navigation, and
+generator-domain modules continue to use typed simulator-neutral contracts. The
+robot remains URDF/Xacro, and collision-bearing continuous terrain remains the
+neutral height field, materialized as a native MuJoCo `hfield` (legacy: native
+Genesis Terrain). The exporter/validator lives under
+`src/robot_cleaner/simulation/openusd/`. The MuJoCo backend will live under
+`src/robot_cleaner/simulation/mujoco/` (`MJ-1`), and the legacy Genesis importer
+remains under `src/robot_cleaner/simulation/genesis/` until `MJ-5`. Static
 checks enforce both import boundaries.
 
-Typed Python protocols and simulator adapters should preserve likely hardware boundaries without implementing the deployment stack. The first physical prototype may later require C/C++ firmware or a different bounded runtime, but language and board selection must follow measured requirements rather than lead the software-only prototype.
+Typed Python protocols and simulator adapters should preserve likely hardware
+boundaries without implementing the deployment stack. The first physical
+prototype may later require C/C++ firmware or a different bounded runtime, but
+language and board selection must follow measured requirements rather than lead
+the software-only prototype.
 
 ## Project And Dependency Management
 
-- [ ] `uv` for Python installation, dependency management, environments, lockfiles, builds, and command execution.
-- [ ] `pyproject.toml` as the canonical project and tool configuration file where supported.
-- [ ] A committed `uv.lock` for reproducible local and CI environments once dependencies are added.
+- [ ] `uv` for Python installation, dependency management, environments,
+      lockfiles, builds, and command execution.
+- [ ] `pyproject.toml` as the canonical project and tool configuration file
+      where supported.
+- [ ] A committed `uv.lock` for reproducible local and CI environments once
+      dependencies are added.
 - [ ] `pre-commit` for fast local checks.
-- [ ] `just` as the discoverable repository task runner for common development and CI commands.
+- [ ] `just` as the discoverable repository task runner for common development
+      and CI commands.
 
-Do not add a parallel `pip`, Poetry, Pipenv, or Conda workflow without a demonstrated requirement.
+Do not add a parallel `pip`, Poetry, Pipenv, or Conda workflow without a
+demonstrated requirement.
 
-`Justfile` recipes should be thin aliases around canonical `uv` and repository commands. Dependency management, environment resolution, and application logic do not belong in the `Justfile`.
+`Justfile` recipes should be thin aliases around canonical `uv` and repository
+commands. Dependency management, environment resolution, and application logic
+do not belong in the `Justfile`.
 
 The base install is the simulator-neutral runtime and CLI stack. Heavy
 capabilities are explicit extras: `sim` for the legacy Genesis backend,
@@ -101,7 +127,8 @@ make provider-specific output canonical acceptance evidence.
 ## Formatting, Linting, And Annotations
 
 - [ ] `ruff format` for formatting.
-- [ ] `ruff check` for linting, import ordering, and function-annotation presence.
+- [ ] `ruff check` for linting, import ordering, and function-annotation
+      presence.
 - [x] `rumdl` (pinned `rumdl==0.2.78` in the `dev` group) for Markdown
   formatting and linting.
 
@@ -113,44 +140,69 @@ runs inside Markdown; Ruff excludes `docs/` on purpose. The pre-commit hook runs
 `rumdl check --fix` on staged Markdown, and
 `tests/general/tooling/test_markdown_format.py` is the gate.
 
-Ruff enforces annotation presence, not type compatibility. [Decision 0008](../decisions/0008-ruff-only-python-quality-gate.md) records this boundary. If a future P0 milestone requires static compatibility analysis, it must select and document a type checker through a new decision record rather than assuming Ruff provides one.
+Ruff enforces annotation presence, not type compatibility.
+[Decision 0008](../decisions/0008-ruff-only-python-quality-gate.md) records this
+boundary. If a future P0 milestone requires static compatibility analysis, it
+must select and document a type checker through a new decision record rather
+than assuming Ruff provides one.
 
 When that trigger fires, the intended pair is **Pyrefly** for type compatibility
 and **Ruff** for formatting and linting. Pyrefly is not installed and no gate
 runs it today; selecting it is an amendment to Decision 0008, not an addition to
 the current toolchain.
 
-Do not add Black, Flake8, isort, mypy, Pyright, Pylint, or another linter for responsibilities already covered by this toolchain without a demonstrated gap.
+Do not add Black, Flake8, isort, mypy, Pyright, Pylint, or another linter for
+responsibilities already covered by this toolchain without a demonstrated gap.
 
 ## Data Validation And Configuration
 
-- [ ] `pydantic` for runtime validation at network, model, file, configuration, and hardware boundaries.
-- [ ] `pydantic-settings` for typed environment and configuration loading when runtime configuration is introduced.
-- [ ] Typed dataclasses or equivalent lightweight types for trusted internal state where runtime validation is unnecessary.
+- [ ] `pydantic` for runtime validation at network, model, file, configuration,
+      and hardware boundaries.
+- [ ] `pydantic-settings` for typed environment and configuration loading when
+      runtime configuration is introduced.
+- [ ] Typed dataclasses or equivalent lightweight types for trusted internal
+      state where runtime validation is unnecessary.
 
-Do not route high-rate image, tensor, or simulation data through Pydantic solely for internal type structure.
+Do not route high-rate image, tensor, or simulation data through Pydantic solely
+for internal type structure.
 
 ## Logging
 
 - [ ] `structlog` as the structured application logging API.
-- [ ] Application code must use `structlog` rather than calling Python's standard-library `logging` API directly.
-- [ ] Append-only JSONL files under `logs/` for local application logs and deterministic runtime-event artifacts.
-- [ ] `structlog`'s native JSON renderer and file writer for application-log persistence; routine application logs do not write to the terminal.
-- [ ] Context-bound identifiers where available, including simulation run, scenario, robot, job, request, and model revision.
+- [ ] Application code must use `structlog` rather than calling Python's
+      standard-library `logging` API directly.
+- [ ] Append-only JSONL files under `logs/` for local application logs and
+      deterministic runtime-event artifacts.
+- [ ] `structlog`'s native JSON renderer and file writer for application-log
+      persistence; routine application logs do not write to the terminal.
+- [ ] Context-bound identifiers where available, including simulation run,
+      scenario, robot, job, request, and model revision.
 
-Logs should use stable event names and structured fields rather than encoding state only in formatted message strings. The application log is append-only; each runtime-event artifact begins with `runtime.run_started`, which identifies the seed and run boundary. Large images, tensors, and raw video do not belong in logs; log artifact references and metadata instead.
+Logs should use stable event names and structured fields rather than encoding
+state only in formatted message strings. The application log is append-only;
+each runtime-event artifact begins with `runtime.run_started`, which identifies
+the seed and run boundary. Large images, tensors, and raw video do not belong in
+logs; log artifact references and metadata instead.
 
-Standard-library `logging` may remain behind the configured `structlog` pipeline for compatibility with dependencies and log handlers, but it is not the application-facing logging API. Do not introduce direct `logging.getLogger(...)` call sites in project application code.
+Standard-library `logging` may remain behind the configured `structlog` pipeline
+for compatibility with dependencies and log handlers, but it is not the
+application-facing logging API. Do not introduce direct `logging.getLogger(...)`
+call sites in project application code.
 
 ## Testing And Evaluation
 
 - [ ] `pytest` as the test runner.
-- [ ] `pytest-xdist` for parallel test execution with explicit sequential groups for simulator integrations that own process-global state.
-- [ ] `pytest-testmon==2.2.0` for execution-coverage-based affected-test selection between authoritative full runs.
-- [ ] `hypothesis` for property-based and stateful testing where state machines, geometry, stability calculations, or generated scenarios benefit from it.
-- [ ] `pytest-cov` for measuring deterministic software coverage without treating line coverage as an AI/ML quality metric.
+- [ ] `pytest-xdist` for parallel test execution with explicit sequential groups
+      for simulator integrations that own process-global state.
+- [ ] `pytest-testmon==2.2.0` for execution-coverage-based affected-test
+      selection between authoritative full runs.
+- [ ] `hypothesis` for property-based and stateful testing where state machines,
+      geometry, stability calculations, or generated scenarios benefit from it.
+- [ ] `pytest-cov` for measuring deterministic software coverage without
+      treating line coverage as an AI/ML quality metric.
 - [ ] Capability-specific evaluation runners for model and policy quality.
-- [ ] Fixed seeds and recorded parameters for reproducible stochastic tests and simulation runs.
+- [ ] Fixed seeds and recorded parameters for reproducible stochastic tests and
+      simulation runs.
 
 The standard suite uses `pytest-xdist` with automatic worker count and
 `loadgroup` distribution. Tests that share process-global simulator state use a
@@ -172,13 +224,18 @@ path-filtered jobs within that boundary. See the
 
 ## Command-Line Developer Experience
 
-- [ ] `typer` for typed project command-line interfaces when a multi-command CLI is introduced.
-- [ ] `rich` for readable terminal output, tables, progress, and local exception rendering.
-- [ ] CLI commands must remain scriptable: support non-interactive execution, meaningful exit codes, and plain or machine-readable output where automation requires it.
+- [ ] `typer` for typed project command-line interfaces when a multi-command CLI
+      is introduced.
+- [ ] `rich` for readable terminal output, tables, progress, and local exception
+      rendering.
+- [ ] CLI commands must remain scriptable: support non-interactive execution,
+      meaningful exit codes, and plain or machine-readable output where
+      automation requires it.
 
 ## Canonical Quality Commands
 
-Once the corresponding tools are configured, the standard local and CI commands are:
+Once the corresponding tools are configured, the standard local and CI commands
+are:
 
 ```bash
 uv sync --locked
@@ -197,19 +254,24 @@ Once configured, the `Justfile` should expose at least:
 - `just format`: apply repository formatting.
 - `just lint`: run formatting checks and linting.
 - `just test`: run the deterministic test suite.
-- `just test-general`: run fast tests that do not construct a complete residential scene or initialize Genesis.
-- `just test-environment-generation`: construct and validate complete simulator-neutral residential scenes on four workers.
+- `just test-general`: run fast tests that do not construct a complete
+  residential scene or initialize Genesis.
+- `just test-environment-generation`: construct and validate complete
+  simulator-neutral residential scenes on four workers.
 - `just test-genesis`: run the sequential headless Genesis integration group.
 - `just test-rendering`: run the sequential headless camera/rendering group.
 - `just check`: run the sub-second formatting and lint checks.
 - `just ci`: reproduce all currently implemented CI tiers locally.
 - `just ci-quality`: run formatting, lint, annotation, and file-size checks.
-- `just ci-general-affected`: run dependency-affected and previously failing general tests.
+- `just ci-general-affected`: run dependency-affected and previously failing
+  general tests.
 - `just ci-general-full`: run every general test and refresh testmon data.
 - `just ci-general`: run the complete legacy general quality and test tier.
-- `just ci-environment-generation`: run the complete environment-generation tier without testmon.
+- `just ci-environment-generation`: run the complete environment-generation tier
+  without testmon.
 - `just ci-genesis`: run the conditionally triggered Genesis tier.
-- `just ci-genesis-affected`: run dependency-affected and previously failing Genesis tests.
+- `just ci-genesis-affected`: run dependency-affected and previously failing
+  Genesis tests.
 - `just ci-genesis-full`: run every Genesis test and refresh testmon data.
 - `just ci-rendering`: run the conditionally triggered rendering tier.
 

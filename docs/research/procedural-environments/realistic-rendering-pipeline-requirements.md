@@ -17,8 +17,8 @@ appearance. Detailed dirt removal, water, streaking, glass contamination, and
 physically validated weather remain outside P0.
 
 Genesis separates geometry (`morph`), physical behavior (`material`), and
-rendered appearance (`surface`). Its official [surfaces and textures
-guide](https://genesis-world.readthedocs.io/en/latest/user_guide/getting_started/surfaces_textures.html)
+rendered appearance (`surface`). Its official
+[surfaces and textures guide](https://genesis-world.readthedocs.io/en/latest/user_guide/getting_started/surfaces_textures.html)
 describes rough, smooth, reflective, glass, metal, water, and emissive surfaces
 plus colour and image textures. M8 preserves that separation in a
 simulator-neutral scene specification; only the Genesis adapter constructs
@@ -36,17 +36,17 @@ and M8 defines no custom USD schema.
 
 ## Asset Acquisition And Distribution
 
-Asset sourcing follows [Decision
-0005](../../decisions/0005-m8-cc0-asset-sourcing-and-distribution.md). M8 optimizes
-for a small coherent investor-review portfolio rather than a large asset count:
-`15-30` model families, `16-24` residential material families, and three
-environment-lighting families in the first pack, with a `1 GiB` compressed
+Asset sourcing follows
+[Decision 0005](../../decisions/0005-m8-cc0-asset-sourcing-and-distribution.md).
+M8 optimizes for a small coherent investor-review portfolio rather than a large
+asset count: `15-30` model families, `16-24` residential material families, and
+three environment-lighting families in the first pack, with a `1 GiB` compressed
 derived-pack ceiling.
 
 - Poly Haven is the primary CC0 source for high-quality models, vegetation,
-  materials, and HDRIs. Current non-commercial PoC tooling may use its public API
-  reasonably to fetch only manifest-selected assets; it must not bulk-mirror the
-  catalog.
+  materials, and HDRIs. Current non-commercial PoC tooling may use its public
+  API reasonably to fetch only manifest-selected assets; it must not bulk-mirror
+  the catalog.
 - ambientCG supplies CC0 residential PBR surface gaps. Individually verified
   CC0 Blendkit/Sketchfab assets or project-authored generic unbranded models may
   fill missing vehicle, bicycle, or prop categories.
@@ -60,8 +60,8 @@ derived-pack ceiling.
   consumes only Git-tracked lock manifests with expected hashes and allowlisted
   logical paths.
 - Derived runtime models use deterministic GLB LODs; foreground textures default
-  to at most `1024 px` per dimension and ordinary/distant textures to `512 px` or
-  less unless measured visual evidence justifies a catalog exception.
+  to at most `1024 px` per dimension and ordinary/distant textures to `512 px`
+  or less unless measured visual evidence justifies a catalog exception.
 - Each normalized GLB deterministically produces a reusable USD asset layer for
   scene references and any parity-approved instances. Geometry counts, bounds,
   transform, UVs, material slots, LOD identity, and hashes must match; no
@@ -95,10 +95,11 @@ derived-pack ceiling.
 - [ ] Preserve semantic IDs and evaluation labels across LOD substitutions,
   batching, atlasing, instancing, and visual-only materialization.
 - [ ] Give each visible materialized semantic ID one stable root prim, own every
-  emitted child prim, and preserve an unambiguous Genesis entity/subgeometry or
-  visual-only locator even when compatible context is batched. Missing/extra or
-  orphan prims, stale asset layers, path collisions, changed variant selections,
-  or material/visibility disagreement fail before rendering evidence is accepted.
+      emitted child prim, and preserve an unambiguous Genesis entity/subgeometry
+      or visual-only locator even when compatible context is batched.
+      Missing/extra or orphan prims, stale asset layers, path collisions,
+      changed variant selections, or material/visibility disagreement fail
+      before rendering evidence is accepted.
 - [ ] Require every model entirely outside the conservative 3D task interaction
   region to use a non-collidable `KINEMATIC_VISUAL` LOD. Static or minor seeded
   visual animation remains outside the region for its full simulation-time
@@ -153,9 +154,9 @@ derived-pack ceiling.
 - [ ] Validate finite vertices/normals/UVs, non-degenerate visible triangles,
   expected bounds, grounded placement, intended sidedness, and LOD containment
   or deviation tolerances.
-- [ ] Measure mesh, entity, draw, build, render, and memory cost by scene and LOD
-  profile before setting numeric budgets; store the selected budgets in the
-  versioned renderer capability manifest.
+- [ ] Measure mesh, entity, draw, build, render, and memory cost by scene and
+      LOD profile before setting numeric budgets; store the selected budgets in
+      the versioned renderer capability manifest.
 
 ## Surface And Texture Catalog Checklist
 
@@ -206,9 +207,9 @@ derived-pack ceiling.
   resolution, camera intrinsics/extrinsics, lighting/weather parameters, texture
   filtering, randomization ranges, and output channels. Results from materially
   different profiles must not be pooled without an explicit evaluation rule.
-- [ ] Cover overcast, bright, low winter light, shadowed, wet-looking, dusk-like,
-  glare/reflection-heavy, and mixed facade/interior-light conditions within
-  bounded P0 rendering—not physical weather simulation.
+- [ ] Cover overcast, bright, low winter light, shadowed, wet-looking,
+      dusk-like, glare/reflection-heavy, and mixed facade/interior-light
+      conditions within bounded P0 rendering—not physical weather simulation.
 - [ ] Produce RGB plus required depth, segmentation, normal, semantic-overlay,
   and collision/cleanability-overlay artifacts where the chosen Genesis backend
   supports them; record unsupported outputs explicitly.

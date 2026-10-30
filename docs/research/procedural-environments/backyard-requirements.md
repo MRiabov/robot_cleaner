@@ -1,8 +1,8 @@
 # Backyard Procedural Environment Requirements
 
-Status: Owner-declared research requirement; no reference images supplied
-Added: 2026-07-12
-Applies to: [P0 procedural residential environments](../../software/implementation-plan.md#milestone-8-procedural-residential-environment-generation)
+Status: Owner-declared research requirement; no reference images supplied Added:
+2026-07-12 Applies to:
+[P0 procedural residential environments](../../software/implementation-plan.md#milestone-8-procedural-residential-environment-generation)
 
 ## Evidence Boundary
 

@@ -23,8 +23,9 @@ specification, and do not turn a sentence in it into an acceptance criterion:
 - A **term** it uses belongs in [the glossary](../glossary.md), where it is
   defined once. If the code needs a word that is not there, the word is added to
   the glossary first.
-- A **requirement** belongs in the [product requirements](../product/prd.md), and
-  only there. Nothing in this tree is a requirement by virtue of appearing here.
+- A **requirement** belongs in the [product requirements](../product/prd.md),
+  and only there. Nothing in this tree is a requirement by virtue of appearing
+  here.
 - A **measurement** belongs in an experiment document owned by the area that
   asked the question, with its date, its parameters, and its reproduction.
 
@@ -48,16 +49,17 @@ moves here as the tree is reorganised. It covers:
   structures and glazing, vegetation, clutter, and recovery routes.
 - **Terrain and ground stability** — height fields, residential uneven-ground
   grammar, conservative soft-ground approximation, and resolution validation.
-- **Realistic rendering** — simulator-neutral visual requirements, low-resolution
-  render meshes, material and texture expectations, and performance budgets.
+- **Realistic rendering** — simulator-neutral visual requirements,
+  low-resolution render meshes, material and texture expectations, and
+  performance budgets.
 
-The internal mass study for the chassis lives with the hardware area, because the
-question it answers is a hardware question.
+The internal mass study for the chassis lives with the hardware area, because
+the question it answers is a hardware question.
 
 ## Evidence boundary
 
-A typology reference is evidence that a configuration exists and is common. It is
-not calibrated geometry, not a validated measurement, and not proof that the
+A typology reference is evidence that a configuration exists and is common. It
+is not calibrated geometry, not a validated measurement, and not proof that the
 machine can work on it. A claim that the machine works rests on the acceptance
 evidence of the area that makes the claim, never on a reference image.
 

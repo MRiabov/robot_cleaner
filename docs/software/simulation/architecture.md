@@ -1,17 +1,16 @@
 # Simulation Architecture
 
-Status: Draft
-Date: 2026-06-29
-Owner: Maksym Riabov
-Related document: [PRD](../../product/prd.md)
-Hardware companion: [Hardware Architecture](../../hardware/architecture.md)
-Robot runtime companion: [Robot Runtime Architecture](../robot-runtime/architecture.md)
-Policy companion: [Robotic Policy Architecture](../robot-policy/architecture.md)
-AI/ML companion: [AI/ML Architecture](../ai-ml/architecture.md)
+Status: Draft Date: 2026-06-29 Owner: Maksym Riabov Related document:
+[PRD](../../product/prd.md) Hardware companion:
+[Hardware Architecture](../../hardware/architecture.md) Robot runtime companion:
+[Robot Runtime Architecture](../robot-runtime/architecture.md) Policy companion:
+[Robotic Policy Architecture](../robot-policy/architecture.md) AI/ML companion:
+[AI/ML Architecture](../ai-ml/architecture.md)
 
 ## 1. Simulation Backend
 
-Use the P0 simulator for verification and iteration before risky real-world tests.
+Use the P0 simulator for verification and iteration before risky real-world
+tests.
 
 [Decision 0018](../../decisions/0018-mujoco-simulation-backend.md) selects
 **MuJoCo** as the P0 physics and in-loop simulation backend, replacing Genesis.
@@ -47,26 +46,39 @@ Backend boundaries under Decision 0018:
   legacy implementation until their owning migration batch rewrites them;
   backend-neutral requirements apply to MuJoCo unchanged.
 
-The first implementation iteration is software-only and treats the simulator as the primary execution environment. Its reference target is a fully autonomous end-to-end job inside a validated simulated operating domain under human supervision, without routine human driving or per-pane confirmation. It requires no physical robot hardware; physical prototypes and hardware-in-the-loop verification follow in later iterations.
+The first implementation iteration is software-only and treats the simulator as
+the primary execution environment. Its reference target is a fully autonomous
+end-to-end job inside a validated simulated operating domain under human
+supervision, without routine human driving or per-pane confirmation. It requires
+no physical robot hardware; physical prototypes and hardware-in-the-loop
+verification follow in later iterations.
 
-Wind is a high-priority, field-trial-blocking simulation axis. The first simulator does not need CFD; it should apply equivalent distributed forces along the mast plus concentrated brush/camera-head loads using realistic mean, gust, direction, timing, uncertainty, and latency profiles.
+Wind is a high-priority, field-trial-blocking simulation axis. The first
+simulator does not need CFD; it should apply equivalent distributed forces along
+the mast plus concentrated brush/camera-head loads using realistic mean, gust,
+direction, timing, uncertainty, and latency profiles.
 
 Simulation should cover:
 
 - Chassis movement near house terrain.
-- Narrow side-gate and passage traversal with attached/detached mast, constrained steering, protrusions, cross-slope, and clearance uncertainty.
+- Narrow side-gate and passage traversal with attached/detached mast,
+  constrained steering, protrusions, cross-slope, and clearance uncertainty.
 - Grass, rocks, paving, gravel, steps, and kerbs.
 - Pole extension and cleaning-head contact.
 - Stabilizer leg deployment.
-- Front-leg angle/extension variants across the provisional `30-45°` forward-outward support geometry.
+- Front-leg angle/extension variants across the provisional `30-45°`
+  forward-outward support geometry.
 - Cars and protected obstacles.
-- Steady and unstable lateral wind/load disturbance, including street-channelled flow, gust rise/duration, repeated gusts, and rapid direction changes.
+- Steady and unstable lateral wind/load disturbance, including street-channelled
+  flow, gust rise/duration, repeated gusts, and rapid direction changes.
 - Hose drag approximations.
 - Sensor latency.
 - Network latency.
 - Camera occlusion or degraded visibility.
 
-The simulator does not need perfect photorealism at first. It needs to expose failure modes and let the team test safety logic under realistic timing and geometry.
+The simulator does not need perfect photorealism at first. It needs to expose
+failure modes and let the team test safety logic under realistic timing and
+geometry.
 
 ### 1.1 P0 Robot Model And Motion
 
@@ -149,46 +161,116 @@ transfer. Those remain P2.
 
 ## 2. P2 Sim-To-Real Transfer Readiness
 
-Simulation transfer readiness is P2 productionization work. It follows validation of the robotics policy and precedes any claim that autonomy is ready for physical deployment. The objective is to make transfer to hardware a bounded calibration and integration exercise rather than a redesign of policy, runtime, safety logic, or scenario coverage.
+Simulation transfer readiness is P2 productionization work. It follows
+validation of the robotics policy and precedes any claim that autonomy is ready
+for physical deployment. The objective is to make transfer to hardware a bounded
+calibration and integration exercise rather than a redesign of policy, runtime,
+safety logic, or scenario coverage.
 
-The gate has two stages. Before hardware exists, **transfer preparedness** requires shared contracts, parameterized uncertainty, calibration hooks, realistic disturbances, and measurable predictions. Once bench or prototype hardware exists, **transfer validation** replaces estimates with measurements and tests those predictions. The first stage should make low-surprise transfer a strong engineering expectation; only the second can provide evidence that the expectation is correct.
+The gate has two stages. Before hardware exists, **transfer preparedness**
+requires shared contracts, parameterized uncertainty, calibration hooks,
+realistic disturbances, and measurable predictions. Once bench or prototype
+hardware exists, **transfer validation** replaces estimates with measurements
+and tests those predictions. The first stage should make low-surprise transfer a
+strong engineering expectation; only the second can provide evidence that the
+expectation is correct.
 
-Sim-to-real transfer cannot be assumed solely because behavior succeeds in Genesis. Before physical autonomy is treated as transfer-ready, the simulator must provide:
+Sim-to-real transfer cannot be assumed solely because behavior succeeds in
+Genesis. Before physical autonomy is treated as transfer-ready, the simulator
+must provide:
 
-- The same typed observations, commands, state-machine transitions, safety gates, controller semantics, coordinate frames, and timing contracts used by the physical runtime.
-- Parameterized mass, center of mass, inertia, actuator response, joint compliance/backlash, wheel-ground interaction, stabilizer and brush contact, mast deflection, hose load, wind disturbance, and sensor behavior.
-- Uncertainty distributions and randomized runs for parameters that are not yet measured, including latency, noise, dropouts, friction/contact variation, terrain, load, and weather.
-- A system-identification and calibration workflow so bench and prototype measurements update versioned parameters without changing policy behavior or bypassing safety contracts.
-- Quantitative comparison metrics and allowed reality-gap tolerances for trajectories, stopping distance, actuator response, contact force, support load, stability margin, energy use, and fault/recovery behavior.
-- Hardware-in-the-loop and recorded-data replay where simulator-only execution cannot validate firmware timing, sensors, actuators, perception, or communication behavior.
-- Perception-domain coverage realistic enough for the tested policy. Photorealism is required only where measured perception transfer depends on visual appearance; geometry, timing, dynamics, and failure fidelity remain mandatory regardless.
+- The same typed observations, commands, state-machine transitions, safety
+  gates, controller semantics, coordinate frames, and timing contracts used by
+  the physical runtime.
+- Parameterized mass, center of mass, inertia, actuator response, joint
+  compliance/backlash, wheel-ground interaction, stabilizer and brush contact,
+  mast deflection, hose load, wind disturbance, and sensor behavior.
+- Uncertainty distributions and randomized runs for parameters that are not yet
+  measured, including latency, noise, dropouts, friction/contact variation,
+  terrain, load, and weather.
+- A system-identification and calibration workflow so bench and prototype
+  measurements update versioned parameters without changing policy behavior or
+  bypassing safety contracts.
+- Quantitative comparison metrics and allowed reality-gap tolerances for
+  trajectories, stopping distance, actuator response, contact force, support
+  load, stability margin, energy use, and fault/recovery behavior.
+- Hardware-in-the-loop and recorded-data replay where simulator-only execution
+  cannot validate firmware timing, sensors, actuators, perception, or
+  communication behavior.
+- Perception-domain coverage realistic enough for the tested policy.
+  Photorealism is required only where measured perception transfer depends on
+  visual appearance; geometry, timing, dynamics, and failure fidelity remain
+  mandatory regardless.
 
-The complete transfer gate is passed only when representative physical measurements fall within the documented simulation prediction intervals or the mismatch is explained, recalibrated, and revalidated. Until then, simulation results guide design and de-risk testing but do not by themselves authorize physical operation.
+The complete transfer gate is passed only when representative physical
+measurements fall within the documented simulation prediction intervals or the
+mismatch is explained, recalibrated, and revalidated. Until then, simulation
+results guide design and de-risk testing but do not by themselves authorize
+physical operation.
 
 ## 3. P2 Paired CAD And Dynamics Models
 
-The current policy simulator needs a versioned parametric dynamics model, but production-grade CAD derivation, automated CAD parity, and physical calibration are P2. The requirements below apply when transfer productionization begins.
+The current policy simulator needs a versioned parametric dynamics model, but
+production-grade CAD derivation, automated CAD parity, and physical calibration
+are P2. The requirements below apply when transfer productionization begins.
 
 Maintain two coordinated robot representations with different responsibilities:
 
-1. **CAD assembly:** the engineering authority for manufacturable geometry, packaging, interfaces, clearances, part revisions, and drawings.
-2. **Derived dynamics model:** the simulation authority for link/joint topology, joint axes and limits, mass, center of mass, inertia, actuator limits, collision geometry, contact parameters, and named sensor/tool frames.
+1. **CAD assembly:** the engineering authority for manufacturable geometry,
+   packaging, interfaces, clearances, part revisions, and drawings.
+2. **Derived dynamics model:** the simulation authority for link/joint topology,
+   joint axes and limits, mass, center of mass, inertia, actuator limits,
+   collision geometry, contact parameters, and named sensor/tool frames.
 
-Genesis supports articulated rigid-body loading from both [URDF/Xacro](https://genesis-world.readthedocs.io/en/latest/api_reference/options/morph/file_morph/urdf.html) and [MJCF](https://genesis-world.readthedocs.io/en/latest/api_reference/options/morph/file_morph/mjcf.html). Select one canonical dynamics format after fixed CPU/headless comparisons load both candidates and verify stable link/joint names, primitive collision geometry, joint/actuator behavior, contact stability, reset determinism, and maintenance cost; do not maintain independent URDF and MJCF models by hand. URDF/Xacro is the initial interoperability candidate, while MJCF should also be evaluated for simulation-specific expressiveness. Both formats can describe primitive collision geometry, so numerical robustness is expected to depend more on collision shapes, inertial data, contact parameters, and solver configuration than on the file extension alone. The decision must account for the Genesis behavior and limitations of the versions actually pinned by the project.
+Genesis supports articulated rigid-body loading from both
+[URDF/Xacro](https://genesis-world.readthedocs.io/en/latest/api_reference/options/morph/file_morph/urdf.html)
+and
+[MJCF](https://genesis-world.readthedocs.io/en/latest/api_reference/options/morph/file_morph/mjcf.html).
+Select one canonical dynamics format after fixed CPU/headless comparisons load
+both candidates and verify stable link/joint names, primitive collision
+geometry, joint/actuator behavior, contact stability, reset determinism, and
+maintenance cost; do not maintain independent URDF and MJCF models by hand.
+URDF/Xacro is the initial interoperability candidate, while MJCF should also be
+evaluated for simulation-specific expressiveness. Both formats can describe
+primitive collision geometry, so numerical robustness is expected to depend more
+on collision shapes, inertial data, contact parameters, and solver configuration
+than on the file extension alone. The decision must account for the Genesis
+behavior and limitations of the versions actually pinned by the project.
 
-Derive dimensions, frame transforms, and visual geometry from CAD wherever the export is reliable, then deliberately simplify the physics representation. The dynamics model should not use detailed CAD meshes as its default collision representation. Prefer boxes, cylinders, spheres, and other simple supported primitives, with small convex approximations only where primitives are inadequate. Detailed CAD-derived meshes may remain as non-colliding visual geometry. Fixed representative contact scenes must compare primitive/convex collision proxies with detailed mesh collision for build cost, step cost, contact stability, penetration, and memory before claiming the simplified representation is better.
+Derive dimensions, frame transforms, and visual geometry from CAD wherever the
+export is reliable, then deliberately simplify the physics representation. The
+dynamics model should not use detailed CAD meshes as its default collision
+representation. Prefer boxes, cylinders, spheres, and other simple supported
+primitives, with small convex approximations only where primitives are
+inadequate. Detailed CAD-derived meshes may remain as non-colliding visual
+geometry. Fixed representative contact scenes must compare primitive/convex
+collision proxies with detailed mesh collision for build cost, step cost,
+contact stability, penetration, and memory before claiming the simplified
+representation is better.
 
-The two models may intentionally differ in geometric detail, but not silently in behaviorally important parameters. Keep a versioned derivation manifest or equivalent export configuration containing stable link/joint/frame names and the source revision. At minimum, automated parity checks should compare:
+The two models may intentionally differ in geometric detail, but not silently in
+behaviorally important parameters. Keep a versioned derivation manifest or
+equivalent export configuration containing stable link/joint/frame names and the
+source revision. At minimum, automated parity checks should compare:
 
 - Overall dimensions and coordinate conventions.
-- Link/joint hierarchy, joint origins, axes, directions, travel limits, and zero poses.
-- Total and per-link mass, center of mass, and inertia tensor against CAD estimates and later physical measurements.
-- Wheel radius/track, stabilizer contact points and deployment geometry, mast stage lengths, and cleaning-head tool-center frame.
-- Contracted, partial, and full-extension poses and the resulting support polygon and center of mass.
-- Actuator effort, velocity, acceleration, and other limits used by simulation and deterministic safety software.
+- Link/joint hierarchy, joint origins, axes, directions, travel limits, and zero
+  poses.
+- Total and per-link mass, center of mass, and inertia tensor against CAD
+  estimates and later physical measurements.
+- Wheel radius/track, stabilizer contact points and deployment geometry, mast
+  stage lengths, and cleaning-head tool-center frame.
+- Contracted, partial, and full-extension poses and the resulting support
+  polygon and center of mass.
+- Actuator effort, velocity, acceleration, and other limits used by simulation
+  and deterministic safety software.
 - Visual-mesh and collision-primitive transforms.
 
-Any manually tuned simulation-only parameter or geometry simplification must be documented with its reason and calibration evidence. Simulation runs used for design or field-trial gates should record the CAD revision, dynamics-model revision, Genesis version/configuration, and parameter-set revision so results are reproducible.
+Any manually tuned simulation-only parameter or geometry simplification must be
+documented with its reason and calibration evidence. Simulation runs used for
+design or field-trial gates should record the CAD revision, dynamics-model
+revision, Genesis version/configuration, and parameter-set revision so results
+are reproducible.
 
 ## 4. Real-World Latency Requirements
 
@@ -215,33 +297,52 @@ For any action path, define whether it is:
 - AI/ML proposal.
 - Async reasoning.
 
-Only real-time local control should be allowed to depend on tight latency. Remote AI/ML should propose bounded targets or plans, not require sub-frame control authority.
+Only real-time local control should be allowed to depend on tight latency.
+Remote AI/ML should propose bounded targets or plans, not require sub-frame
+control authority.
 
 ## 5. Scenario Suite
 
 Minimum simulation scenarios:
 
-- Complete a representative end-to-end autonomous site job: infer the semantic site region, identify and sequence reachable windows, navigate between them, position and stabilize, align and clean panes, evaluate completion, handle exceptions, and finish in a safe in-region state under human supervision without routine human control.
+- Complete a representative end-to-end autonomous site job: infer the semantic
+  site region, identify and sequence reachable windows, navigate between them,
+  position and stabilize, align and clean panes, evaluate completion, handle
+  exceptions, and finish in a safe in-region state under human supervision
+  without routine human control.
 - Clean normal upstairs pane on flat paving.
-- Traverse the provisional `0.8 m` narrow-passage case with the mast contracted at its validated elevated travel pose, including a gate-post protrusion and a stop/reverse decision.
+- Traverse the provisional `0.8 m` narrow-passage case with the mast contracted
+  at its validated elevated travel pose, including a gate-post protrusion and a
+  stop/reverse decision.
 - Clean pane with car parked near stabilizer zone.
 - Drive near grass edge.
 - Detect large step and avoid it.
 - Detect debris near chassis path.
 - Pole extended with wind disturbance.
-- Partial and full extension under lateral ramp/step gusts, repeated gusts, direction reversal, and turbulent street-channel profiles.
-- Lateral gust combined with sudden brush-contact loss and a commanded pause/retraction.
-- Heavy-mast cases with optional mast-tip upward unloading, lateral counterforce, and combined/vectoring thrust, including the thrust unit's added tip mass and drag.
-- Partial thrust, saturation, delayed or incorrect response, and sudden total thrust loss at the least favorable point in a lateral gust; verify that deterministic safety logic preserves the validated failure margin and recovery trajectory.
-- Wind estimate delayed, stale, or under-reading while mast/support load sensing detects the actual disturbance.
+- Partial and full extension under lateral ramp/step gusts, repeated gusts,
+  direction reversal, and turbulent street-channel profiles.
+- Lateral gust combined with sudden brush-contact loss and a commanded
+  pause/retraction.
+- Heavy-mast cases with optional mast-tip upward unloading, lateral
+  counterforce, and combined/vectoring thrust, including the thrust unit's added
+  tip mass and drag.
+- Partial thrust, saturation, delayed or incorrect response, and sudden total
+  thrust loss at the least favorable point in a lateral gust; verify that
+  deterministic safety logic preserves the validated failure margin and recovery
+  trajectory.
+- Wind estimate delayed, stale, or under-reading while mast/support load sensing
+  detects the actual disturbance.
 - Hose drag from side.
 - Low-confidence window detection.
 - Poor camera visibility from water spray.
 - Remote latency excursion beyond the configured command-validity budget.
 - Network loss during assisted alignment.
-- Autonomous or remote-assisted trajectory attempts to leave the inferred semantic site region.
-- Localization confidence degrades near a driveway exit or public footpath and the robot must stop inside the boundary buffer.
-- Rare reach case remains blocked until local manual transit occurs and the system automatically reconstructs a valid new semantic work region.
+- Autonomous or remote-assisted trajectory attempts to leave the inferred
+  semantic site region.
+- Localization confidence degrades near a driveway exit or public footpath and
+  the robot must stop inside the boundary buffer.
+- Rare reach case remains blocked until local manual transit occurs and the
+  system automatically reconstructs a valid new semantic work region.
 - Stabilizer leg proposed into obstacle.
 - Cleaning-head over-threshold force transient near a frame.
 
@@ -374,9 +475,9 @@ remain inside the OpenUSD/Genesis loader boundary rather than introducing
 `src/robot_cleaner/simulation/openusd/` is the only project package outside the
 Genesis adapter allowed to import `pxr`; it owns deterministic stage export,
 resolved-inventory calculation, and sidecar validation but imports no Genesis
-API. `src/robot_cleaner/simulation/genesis/` owns USD/native-primitive import and
-runtime mapping. Static boundary tests reject `pxr` or Genesis imports outside
-those respective paths.
+API. `src/robot_cleaner/simulation/genesis/` owns USD/native-primitive import
+and runtime mapping. Static boundary tests reject `pxr` or Genesis imports
+outside those respective paths.
 
 #### Numeric Scene Compute Boundary
 
@@ -432,7 +533,7 @@ The active house is an architectural shell, not a decorative building asset.
 The neutral geometry records structural walls with explicit apertures, panes,
 frames, sills, doors, pitched roof members, bays, porches, and entrance steps.
 These metric collidable members remain authoritative when a later visual mesh
-or PBR material is overlaid.  Orientation is part of the neutral collision
+or PBR material is overlaid. Orientation is part of the neutral collision
 geometry for sloped roofs and angled architectural members; it is not an
 adapter-only render transform.
 
@@ -491,12 +592,12 @@ provenance. A seed selects one permitted form and feature subset, records those
 decisions in the manifest, and produces one valid neutral specification. The
 checked-in Dublin and Tralee profiles are fixed regression anchors derived from
 the supplied frontage images. O9 neighbourhood profiles likewise derive
-composable street and external-context axes from the supplied [Dublin
-street](../../research/procedural-environments/dublin-residential-streets/README.md)
-and [Tralee
-street](../../research/procedural-environments/tralee-residential-streets/README.md)
-references. These profiles are not one-off scene templates and do not restrict
-a caller from supplying a broader profile and generating a thousand or more
+composable street and external-context axes from the supplied
+[Dublin street](../../research/procedural-environments/dublin-residential-streets/README.md)
+and
+[Tralee street](../../research/procedural-environments/tralee-residential-streets/README.md)
+references. These profiles are not one-off scene templates and do not restrict a
+caller from supplying a broader profile and generating a thousand or more
 reproducible variations. The checked-in
 `config/procedural-environments/suburban-mixed-v1.json` is a representative
 external profile input.
@@ -518,9 +619,9 @@ per semantic object.
 The production O9 topology places five seeded neighbour properties on each side
 of the customer property along its row. The opposite street edge is either a
 bounded public green or another seeded house row. One continued street assembly
-owns road, kerb, verge, footpath, markings, drainage, traffic-calming and utility
-context across that bounded span. Context properties do not recursively create
-their own neighbourhoods.
+owns road, kerb, verge, footpath, markings, drainage, traffic-calming and
+utility context across that bounded span. Context properties do not recursively
+create their own neighbourhoods.
 
 A context property reuses the existing residential exterior grammar with a
 stable child seed derived from `(scene_seed, semantic_property_id)`. It is then
@@ -571,9 +672,9 @@ occupancy, compound extents, and spatial-index entries are derived centrally
 from geometry plus transforms; semantic kinds never supply handwritten bounding
 boxes or select generic geometry algorithms. Imported assets provide data
 manifests containing verified scale/origin, mesh/material references,
-provenance, optional generic collision proxies, and anchors. CSG or mesh booleans
-may remain private to an aggregate compiler but are not public component
-contracts, and no equivalent BRep is required.
+provenance, optional generic collision proxies, and anchors. CSG or mesh
+booleans may remain private to an aggregate compiler but are not public
+component contracts, and no equivalent BRep is required.
 
 Imported assets pass through one versioned normalization and decimation pipeline
 that produces aggressively simplified runtime meshes. Reachable or protected
@@ -584,28 +685,29 @@ collision cost or unreliable mesh behavior requires it. Bounds and any proxy-fit
 evidence derive from processed geometry. Provably unreachable visual context
 omits physics geometry under the interaction-role rules.
 
-M8 asset acquisition and distribution follow [Decision
-0005](../../decisions/0005-m8-cc0-asset-sourcing-and-distribution.md). During the
-current non-commercial PoC, the preparation tooling selectively acquires
-manifest-named CC0 assets from Poly Haven, supplements residential surfaces from
-ambientCG, and uses individually verified CC0 gap assets or project-authored
-generic models where necessary. Accepted sources must be realistically
-proportioned and materially coherent; Kenney, Quaternius and comparable
-stylized/toy-like packs are excluded even from `ci_fast` and distant context.
-They may be used only by isolated non-evidence loader/unit fixtures that the M8
-generator and render profiles cannot select. The acquisition pipeline does not
-mirror an upstream catalog. The processed, visually reviewed GLB/texture/HDRI
-pack is distributed through a private project-owned Cloudflare R2 bucket.
-Git-tracked lock manifests bind logical paths to immutable content-addressed
-object keys, byte sizes, hashes, provenance, licenses, and preparation revisions.
-Runtime and always-on tests never query marketplace APIs or R2; tiny fixtures
-remain local and a complete pack is fetched and hash-verified only by an
-explicit setup, render, or evaluation command. Distributed catalog entries
-declare whether their relative paths are producer-working-directory-relative or
-materialized-pack-root-relative. The O8 publisher rewrites the latter form into
-the lock, and the consumer resolves it only after the complete locked closure is
-materialized. Missing or corrupt cache content fails the consumer and never
-invokes acquisition, Blender export, normalization, or decimation as a fallback.
+M8 asset acquisition and distribution follow
+[Decision 0005](../../decisions/0005-m8-cc0-asset-sourcing-and-distribution.md).
+During the current non-commercial PoC, the preparation tooling selectively
+acquires manifest-named CC0 assets from Poly Haven, supplements residential
+surfaces from ambientCG, and uses individually verified CC0 gap assets or
+project-authored generic models where necessary. Accepted sources must be
+realistically proportioned and materially coherent; Kenney, Quaternius and
+comparable stylized/toy-like packs are excluded even from `ci_fast` and distant
+context. They may be used only by isolated non-evidence loader/unit fixtures
+that the M8 generator and render profiles cannot select. The acquisition
+pipeline does not mirror an upstream catalog. The processed, visually reviewed
+GLB/texture/HDRI pack is distributed through a private project-owned Cloudflare
+R2 bucket. Git-tracked lock manifests bind logical paths to immutable
+content-addressed object keys, byte sizes, hashes, provenance, licenses, and
+preparation revisions. Runtime and always-on tests never query marketplace APIs
+or R2; tiny fixtures remain local and a complete pack is fetched and
+hash-verified only by an explicit setup, render, or evaluation command.
+Distributed catalog entries declare whether their relative paths are
+producer-working-directory-relative or materialized-pack-root-relative. The O8
+publisher rewrites the latter form into the lock, and the consumer resolves it
+only after the complete locked closure is materialized. Missing or corrupt cache
+content fails the consumer and never invokes acquisition, Blender export,
+normalization, or decimation as a fallback.
 
 The explicit O8 preparation command may authenticate to BlenderKit for a
 manifest-pinned CC0 gap asset. It resolves the signed source URL in memory,
@@ -677,8 +779,8 @@ property topology. The minimum generator catalog covers:
 
 - House fronts/facades, varied elevations and storeys, doors, windows and
   panes, recesses, sills, frames, projections, downpipes, vents, and lights.
-- Open-ended window assemblies defined by the [procedural window configuration
-  requirements](../../research/procedural-environments/window-configuration-requirements.md),
+- Open-ended window assemblies defined by the
+  [procedural window configuration requirements](../../research/procedural-environments/window-configuration-requirements.md),
   including varied opening boundaries, pane/frame topology, operation,
   projection/reveal, glazing, state, obstruction, and multi-plane geometry.
 - Bungalows, detached and semi-detached houses, suburban rows, deep lots,
@@ -792,16 +894,16 @@ share cleaning semantics merely because their render assets look alike.
 
 #### 5.1.3 Terrain, Topology, And Placement Validity
 
-Terrain is height-aware and cannot be reduced to a universal `z = 0` plane.
-The neutral scene owns exactly one immutable sampled height map spanning its
+Terrain is height-aware and cannot be reduced to a universal `z = 0` plane. The
+neutral scene owns exactly one immutable sampled height map spanning its
 declared ground footprint, with one origin, horizontal and vertical scale,
 dimensions, integral height samples, and content digest. Genesis materializes
-that map as exactly one native `gs.morphs.Terrain` entity, so the same scene-base
-geometry supplies rendered ground and rigid collision/SDF queries. Road,
-footpath, verge, active and neighbouring lots, drive, path, lawn, dirt, gravel,
-garden and other ordinary single-valued ground are semantic/material regions of
-that one field. They are not separate terrain entities, planes, or supporting
-boxes.
+that map as exactly one native `gs.morphs.Terrain` entity, so the same
+scene-base geometry supplies rendered ground and rigid collision/SDF queries.
+Road, footpath, verge, active and neighbouring lots, drive, path, lawn, dirt,
+gravel, garden and other ordinary single-valued ground are semantic/material
+regions of that one field. They are not separate terrain entities, planes, or
+supporting boxes.
 
 House, garden/front-yard/backyard region trees, structures, vegetation,
 vehicles, clutter and all other placed content compose and ground on top of the
@@ -821,20 +923,19 @@ road. Its realized signed macro-grade angle is
 `atan2(z_house_pad - z_road, horizontal_distance)`, positive when the house
 starts above the road and negative when it starts below. Macro grade is distinct
 from requested local severity, local gradient, cross-slope, camber and micro-
-relief. The ordinary default fixes
-`z_road = base_height`, samples `z_house_pad - z_road` from a versioned zero-
-centred truncated normal distribution with default `sigma = 0.5 m` and bounds
-`[-1.5 m, +1.5 m]`. For normalized clamped progress `t` along the road-to-house
-run, the default macro surface uses quintic smoothstep
-`s(t) = 6t^5 - 15t^4 + 10t^3` and
+relief. The ordinary default fixes `z_road = base_height`, samples
+`z_house_pad - z_road` from a versioned zero- centred truncated normal
+distribution with default `sigma = 0.5 m` and bounds `[-1.5 m, +1.5 m]`. For
+normalized clamped progress `t` along the road-to-house run, the default macro
+surface uses quintic smoothstep `s(t) = 6t^5 - 15t^4 + 10t^3` and
 `z_macro(t) = z_road + s(t) * (z_house_pad - z_road)`. The interpolation and
-subsequently composed surface-specific relief preserve both endpoints. Concrete, grass,
-gravel, dirt and other supported surfaces use distinct recorded relief spectra,
-amplitudes, correlation lengths and blending rules rather than one generic
-noise function. Relief fades continuously to engineered support zones. The
-supported requested local interval is `[-30, +30] degrees`, and every realized
-case satisfies `abs(z_house_pad - z_road) <= 1.5 m`. A macro grade may be
-realized as a continuous surface, multiple sloped regions, or elevation bands
+subsequently composed surface-specific relief preserve both endpoints. Concrete,
+grass, gravel, dirt and other supported surfaces use distinct recorded relief
+spectra, amplitudes, correlation lengths and blending rules rather than one
+generic noise function. Relief fades continuously to engineered support zones.
+The supported requested local interval is `[-30, +30] degrees`, and every
+realized case satisfies `abs(z_house_pad - z_road) <= 1.5 m`. A macro grade may
+be realized as a continuous surface, multiple sloped regions, or elevation bands
 joined by landings, stairs, terraces and retaining structures; it must never be
 silently flattened into a false traversable ramp or stretched into a whole-
 frontage cliff. The house remains level and plumb and is not rotated with
@@ -842,15 +943,14 @@ terrain. Fixed coverage cases may condition a requested sign, grade band or
 transition form, but record that conditioning rather than claiming an ordinary
 default sample. Every datum, requested and realized grade, cap, transition type
 and derived access/support outcome is recorded in the neutral manifest and
-checked against materialized terrain.
-All placed objects have a supporting surface or an explicit attachment to an
-owning structure. Doors and windows belong to valid facade regions; stairs and
-steps connect declared levels; paths and gates connect meaningful regions;
-walls and fences follow lot or garden boundaries; clutter remains on an owning
-surface unless intentionally attached. Trees have terrain-supported trunks and
-declared canopy/branch extents. Neighbourhood roads, footpaths, adjacent lots,
-and buildings remain spatially coherent with the active property's frontage
-and boundaries.
+checked against materialized terrain. All placed objects have a supporting
+surface or an explicit attachment to an owning structure. Doors and windows
+belong to valid facade regions; stairs and steps connect declared levels; paths
+and gates connect meaningful regions; walls and fences follow lot or garden
+boundaries; clutter remains on an owning surface unless intentionally attached.
+Trees have terrain-supported trunks and declared canopy/branch extents.
+Neighbourhood roads, footpaths, adjacent lots, and buildings remain spatially
+coherent with the active property's frontage and boundaries.
 
 Generation validates at least:
 
@@ -875,13 +975,13 @@ Generation validates at least:
 
 ##### Terrain Representation And Stability
 
-M8 implements the [terrain and ground-stability
-requirements](../../research/procedural-environments/terrain-and-stability-requirements.md).
+M8 implements the
+[terrain and ground-stability requirements](../../research/procedural-environments/terrain-and-stability-requirements.md).
 The neutral scene owns the one residential site height map, profile selection,
-semantic surface regions, confidence, support intent, and difficulty bounds.
-The Genesis adapter owns mapping region profiles to version-pinned terrain
-families, deterministically blending their relief with the site macro surface,
-and exporting the exact final height field plus simulator-neutral queries for
+semantic surface regions, confidence, support intent, and difficulty bounds. The
+Genesis adapter owns mapping region profiles to version-pinned terrain families,
+deterministically blending their relief with the site macro surface, and
+exporting the exact final height field plus simulator-neutral queries for
 height, normal, local grade, cross-slope, roughness, and support suitability.
 Horizontal and vertical sampling scales are capability parameters selected
 against wheel, stabilizer-foot, clearance, and hazard dimensions; Genesis
@@ -895,17 +995,16 @@ family applies across the active lot for every non-flat terrain case; spawn
 qualification may not obtain an easier surface by replacing central tiles with
 `flat_terrain`. Family amplitude and grade parameters must match the neutral
 difficulty contract rather than a renderer-specific approximation. The pinned
-Genesis implementation routes `Terrain` through static rigid height-field collision, a
-watertight
-collision/SDF mesh, simplified visual geometry, procedural
-subterrain families, and mesh-to-heightfield conversion. Genesis-local caching,
-SDF resolution, mesh indexes, and randomization do not leak into policy
-contracts. The manifest records the Genesis seed/options, every region's surface
-relief recipe, the single final height-map hash, and the one runtime terrain
-locator; the adapter exports materialized samples for deterministic validation
-and inspection. The site compiler may blend supported Genesis-generated relief
-and endpoint-preserving macro interpolation, but it must not reimplement the
-built-in relief algorithms.
+Genesis implementation routes `Terrain` through static rigid height-field
+collision, a watertight collision/SDF mesh, simplified visual geometry,
+procedural subterrain families, and mesh-to-heightfield conversion.
+Genesis-local caching, SDF resolution, mesh indexes, and randomization do not
+leak into policy contracts. The manifest records the Genesis seed/options, every
+region's surface relief recipe, the single final height-map hash, and the one
+runtime terrain locator; the adapter exports materialized samples for
+deterministic validation and inspection. The site compiler may blend supported
+Genesis-generated relief and endpoint-preserving macro interpolation, but it
+must not reimplement the built-in relief algorithms.
 
 For a graded frontage, the site compiler quantizes the road-to-house-pad run to
 the declared Genesis terrain horizontal scale *before* it compiles the house,
@@ -1052,15 +1151,15 @@ into simulator textures or inferring unobserved dimensions.
 
 #### 5.1.6 Realistic Rendering Pipeline
 
-M8 implements the [realistic rendering pipeline
-requirements](../../research/procedural-environments/realistic-rendering-pipeline-requirements.md).
+M8 implements the
+[realistic rendering pipeline requirements](../../research/procedural-environments/realistic-rendering-pipeline-requirements.md).
 The pipeline uses task-recognizable low-resolution render meshes, explicit UVs,
 asset-specific LOD or hierarchical context simplification, and a versioned
 residential surface/texture catalog. It covers ground, facade, roof, window,
 door, vegetation, vehicle, clutter, glass, metal, plastic, and weathered or
 wet-looking appearances without treating visual appearance as physical truth.
-Low resolution is achieved by reviewed decimation/LOD of realistic sources,
-not by introducing a deliberately stylized asset family.
+Low resolution is achieved by reviewed decimation/LOD of realistic sources, not
+by introducing a deliberately stylized asset family.
 
 Rendering has deterministic `ci_fast`, `review`, and `perception_eval`
 profiles. Each pins its supported renderer/backend, resolution, mesh/texture
@@ -1092,10 +1191,11 @@ model digest and current visual-review record. Canonical orthographic and
 perspective views include scale, wireframe/edge, normals, semantic/member IDs,
 bounds, collision proxy, and applicable task overlays. The executing agent must
 open and inspect the images at original detail; render success, hashes, or image
-statistics cannot approve visual quality. Relevant digest changes invalidate
-the review. The final fixed portfolio receives a second visual pass from a fresh
+statistics cannot approve visual quality. Relevant digest changes invalidate the
+review. The final fixed portfolio receives a second visual pass from a fresh
 agent context or human. Exact views, defect fields, sampling rules, and pass
-criteria are owned by the [M8 delivery plan](../../development/tasks/m8-implementation-tracker.md#non-negotiable-3d-evidence-contract).
+criteria are owned by the
+[M8 delivery plan](../../development/tasks/m8-implementation-tracker.md#non-negotiable-3d-evidence-contract).
 
 Every accepted view above is a camera render of the actual three-dimensional
 runtime geometry materialized through the Genesis scene path. Neutral or
@@ -1121,35 +1221,36 @@ manual-transit, chassis, stabilizer, mast/head/tool, hose, contact, support,
 collision-test, and registered sensor-physics envelope.
 
 `KINEMATIC_VISUAL` is mandatory for every object entirely outside the task
-interaction region. On the pinned
-`genesis-world==1.2.2`, the adapter maps this role to
-`gs.materials.Kinematic()`. The resulting `KinematicEntity` is rendered but
-does not participate in physics simulation, collision detection, or constraint
-solving. This follows the Genesis collaborator recommendation in [discussion #2517](https://github.com/Genesis-Embodied-AI/genesis-world/discussions/2517)
-and the merged [`gs view` kinematic migration #2522](https://github.com/Genesis-Embodied-AI/genesis-world/pull/2522).
+interaction region. On the pinned `genesis-world==1.2.2`, the adapter maps this
+role to `gs.materials.Kinematic()`. The resulting `KinematicEntity` is rendered
+but does not participate in physics simulation, collision detection, or
+constraint solving. This follows the Genesis collaborator recommendation in
+[discussion #2517](https://github.com/Genesis-Embodied-AI/genesis-world/discussions/2517)
+and the merged
+[`gs view` kinematic migration #2522](https://github.com/Genesis-Embodied-AI/genesis-world/pull/2522).
 The role must be resolved before `Scene.build()`: loading visual context as a
 fixed or collision-disabled `RigidEntity` and relabelling it afterward is not
 equivalent because it still enters rigid-solver construction and kernel
 compilation. The project does not rely on the deprecated `compile_kernels`
 switch; upstream states that visualization still invokes kernels, while the
-kinematic entity path makes the required compilation materially lighter.
-The USD loader must preserve this behavior: it may enumerate or selectively
-materialize stage prims through the adapter, but it cannot turn visual-only
-prims into fixed rigid bodies merely because `scene.add_stage()` discovers rigid
-entities. Stage/runtime parity tests assert that visual-only content has no
-rigid-body, collision, contact, or constraint state. Because Genesis
-`RigidEntity` subclasses `KinematicEntity`, verification must also prove that
-the runtime object is not a `RigidEntity` and is owned by the kinematic solver;
-a broad `isinstance(entity, KinematicEntity)` check alone is insufficient.
+kinematic entity path makes the required compilation materially lighter. The USD
+loader must preserve this behavior: it may enumerate or selectively materialize
+stage prims through the adapter, but it cannot turn visual-only prims into fixed
+rigid bodies merely because `scene.add_stage()` discovers rigid entities.
+Stage/runtime parity tests assert that visual-only content has no rigid-body,
+collision, contact, or constraint state. Because Genesis `RigidEntity`
+subclasses `KinematicEntity`, verification must also prove that the runtime
+object is not a `RigidEntity` and is owned by the kinematic solver; a broad
+`isinstance(entity, KinematicEntity)` check alone is insufficient.
 
 Classification is exhaustive. An object touching or inside the task interaction
 region is `STATIC_COLLIDABLE` or `DYNAMIC_RIGID`; a boundary-spanning mesh is
 partitioned or remains collidable. The one scene-wide native terrain remains the
 single ground-support authority and is not duplicated to optimize context.
-Neighbour ownership,
-non-target status, or nominal avoidance is not enough to make reachable geometry
-visual-only. The detailed construction, promotion, and evidence rules are
-recorded in [Genesis visual-only context research](../../research/procedural-environments/genesis-visual-only-context.md).
+Neighbour ownership, non-target status, or nominal avoidance is not enough to
+make reachable geometry visual-only. The detailed construction, promotion, and
+evidence rules are recorded in
+[Genesis visual-only context research](../../research/procedural-environments/genesis-visual-only-context.md).
 
 External context may be static or have seeded minor kinematic visual animation,
 such as tree movement or distant traffic. Its complete visual swept volume stays
@@ -1204,7 +1305,9 @@ asset lock may still contain development-only fixtures.
 
 ## 6. Hardware-In-The-Loop
 
-Hardware-in-the-loop is P2 productionization and is deferred until the Python-only autonomous reference workflow passes its policy gates. Once physical development begins, run hardware-in-the-loop tests with:
+Hardware-in-the-loop is P2 productionization and is deferred until the
+Python-only autonomous reference workflow passes its policy gates. Once physical
+development begins, run hardware-in-the-loop tests with:
 
 - Real robot agent.
 - Real firmware or motor controller.
@@ -1213,25 +1316,43 @@ Hardware-in-the-loop is P2 productionization and is deferred until the Python-on
 - Simulated latency.
 - Simulated faults.
 
-This allows verification of safety gating before running high-risk physical tests.
+This allows verification of safety gating before running high-risk physical
+tests.
 
 ## 7. Runtime Integration
 
-- For the MVP, the simulator backend (MuJoCo; legacy Genesis) and the policy runner execute in the same Python CPU application process; they are modules of the runtime monolith, not separate microservices. Concurrent environments are separate processes.
-- The policy runner does not depend directly on simulator APIs. The simulation orchestrator exchanges typed observations, action proposals, validated commands, command results, and faults between the policy, runtime safety gates, and simulator environment.
-- The simulator backend owns simulation reset, stepping, and simulation time. Policy code should not assume wall-clock progression.
+- For the MVP, the simulator backend (MuJoCo; legacy Genesis) and the policy
+  runner execute in the same Python CPU application process; they are modules of
+  the runtime monolith, not separate microservices. Concurrent environments are
+  separate processes.
+- The policy runner does not depend directly on simulator APIs. The simulation
+  orchestrator exchanges typed observations, action proposals, validated
+  commands, command results, and faults between the policy, runtime safety
+  gates, and simulator environment.
+- The simulator backend owns simulation reset, stepping, and simulation time.
+  Policy code should not assume wall-clock progression.
 - Genesis full observations are immutable, step-coherent snapshots. The adapter
   may reuse a snapshot until simulator or command state changes, and hot-path
   consumers should use narrow semantic reads when they need only base pose,
   mast joints, or brush compression. Every step, reset, or direct command-state
   mutation invalidates cached data; caching must never extend freshness or
   bypass measured-state, contact, stability, clearance, or fault checks.
-- Use typed Python interfaces and stable semantic actuator/sensor identifiers where policy code depends on them.
-- P2: consider process or network separation only when deployment constraints require it.
-- P2: map stable identifiers onto the derived URDF/Xacro or MJCF model and physical firmware protocol.
-- P2: expand the model manifest to include CAD revision, calibrated physical parameters, and deployment compatibility.
+- Use typed Python interfaces and stable semantic actuator/sensor identifiers
+  where policy code depends on them.
+- P2: consider process or network separation only when deployment constraints
+  require it.
+- P2: map stable identifiers onto the derived URDF/Xacro or MJCF model and
+  physical firmware protocol.
+- P2: expand the model manifest to include CAD revision, calibrated physical
+  parameters, and deployment compatibility.
 
-The initial P0 robot-description choice is recorded in [Decision 0001](../../decisions/0001-genesis-robot-description-format.md). URDF remains canonical, with Xacro reserved as a generation layer and MJCF retained as a measured fallback rather than a second hand-maintained model. [Decision 0006](../../decisions/0006-genesis-p0-robot-model-and-drive.md) defines the articulated P0 assembly, four-wheel differential drive, and coarse PBD brush that must replace the checked-in placeholders.
+The initial P0 robot-description choice is recorded in
+[Decision 0001](../../decisions/0001-genesis-robot-description-format.md). URDF
+remains canonical, with Xacro reserved as a generation layer and MJCF retained
+as a measured fallback rather than a second hand-maintained model.
+[Decision 0006](../../decisions/0006-genesis-p0-robot-model-and-drive.md)
+defines the articulated P0 assembly, four-wheel differential drive, and coarse
+PBD brush that must replace the checked-in placeholders.
 
 The original M3 adapter acceptance remains invalidated for its historical
 motion evidence. R1-R4 provide the articulated robot, direct wheel-ground and
@@ -1345,7 +1466,17 @@ attaches its backing particles. The public observation carries capability mode,
 brush revision, and aggregate compression only; PBD particle identities and
 Genesis-local indexes do not cross the adapter boundary.
 
-Mass provenance is explicit and preliminary. The chassis uses the documented `10 kg` dry target, the two telescopic stages split the documented nominal `5 kg` powered-mast case provisionally, and the cleaning-head backing plus PBD brush use the conservative `500 g` brush-only assumption until component data exist. The yaw plate, trunnion, and stabilizer masses are primitive-model estimates. Wheels, linear-actuator visuals, cameras, camera mounts, fittings, hose, water, and several drive components do not yet have measured inertials. Therefore this fixed URDF plus attached brush entity is sufficient for software integration and contact smoke tests, but not for a real stability, brush-force, or actuator-load claim; the documented `1.5 kg`, `5 kg`, and `8 kg` mast cases require a parameterized mass model once measured stage/BOM data exist.
+Mass provenance is explicit and preliminary. The chassis uses the documented
+`10 kg` dry target, the two telescopic stages split the documented nominal
+`5 kg` powered-mast case provisionally, and the cleaning-head backing plus PBD
+brush use the conservative `500 g` brush-only assumption until component data
+exist. The yaw plate, trunnion, and stabilizer masses are primitive-model
+estimates. Wheels, linear-actuator visuals, cameras, camera mounts, fittings,
+hose, water, and several drive components do not yet have measured inertials.
+Therefore this fixed URDF plus attached brush entity is sufficient for software
+integration and contact smoke tests, but not for a real stability, brush-force,
+or actuator-load claim; the documented `1.5 kg`, `5 kg`, and `8 kg` mast cases
+require a parameterized mass model once measured stage/BOM data exist.
 
 R3E separately selects the passive reduced-beam mechanics in
 [Decision 0009](../../decisions/0009-genesis-elastic-mast-representation.md).
@@ -1359,11 +1490,31 @@ Genesis joint indexes. R3E direct evidence is not yet the R5 runtime robot:
 R5E owns combining the elastic reduction, telescope articulation, and R4
 brush before R6 consumes the resulting mechanism.
 
-Milestone 4 keeps that parameterized mass model outside the URDF in a versioned feasibility configuration. Its deterministic support-edge moment evaluator accepts explicit scenario support geometry, tank fill, slope, wind profiles, freshness, uncertainty, and mast cases. It is suitable for P0 policy rejection and scenario comparison, but must not be used as a physical validation claim until the crane-leg linkage, contact geometry, component masses, and load data are drawing-backed and calibrated.
+Milestone 4 keeps that parameterized mass model outside the URDF in a versioned
+feasibility configuration. Its deterministic support-edge moment evaluator
+accepts explicit scenario support geometry, tank fill, slope, wind profiles,
+freshness, uncertainty, and mast cases. It is suitable for P0 policy rejection
+and scenario comparison, but must not be used as a physical validation claim
+until the crane-leg linkage, contact geometry, component masses, and load data
+are drawing-backed and calibrated.
 
-`src/robot_cleaner/simulation/genesis/` is the explicit production Genesis boundary. Third-party Genesis API imports, Genesis-local indexes, backend initialization, scene ownership, and simulator-owned assets exist inside that package and stop at its adapter leaf modules. Shared contracts, neutral scene models, runtime, and policy remain simulator-neutral. Procedural residential construction lives under `simulation.environment.residential`, while the declarative 3D representation it produces lives under `scene`; this keeps simulation as one execution route alongside a future real-world deployment. The always-on general suite statically rejects invalid cross-layer imports and any direct third-party Genesis import outside the boundary.
+`src/robot_cleaner/simulation/genesis/` is the explicit production Genesis
+boundary. Third-party Genesis API imports, Genesis-local indexes, backend
+initialization, scene ownership, and simulator-owned assets exist inside that
+package and stop at its adapter leaf modules. Shared contracts, neutral scene
+models, runtime, and policy remain simulator-neutral. Procedural residential
+construction lives under `simulation.environment.residential`, while the
+declarative 3D representation it produces lives under `scene`; this keeps
+simulation as one execution route alongside a future real-world deployment. The
+always-on general suite statically rejects invalid cross-layer imports and any
+direct third-party Genesis import outside the boundary.
 
-The Genesis adapter uses the repository `structlog` pipeline for low-frequency operational boundaries such as initialization, environment reset/close, and typed simulator command rejection. Deterministic runtime events remain owned by the runtime event log and are mirrored through the same pipeline. Per-step observations and commands are not logged directly by the adapter because they are high-rate state, not application lifecycle records.
+The Genesis adapter uses the repository `structlog` pipeline for low-frequency
+operational boundaries such as initialization, environment reset/close, and
+typed simulator command rejection. Deterministic runtime events remain owned by
+the runtime event log and are mirrored through the same pipeline. Per-step
+observations and commands are not logged directly by the adapter because they
+are high-rate state, not application lifecycle records.
 
 The integrated manual viewer is presentation, not a simulation-time owner.
 Physics remains at 100 Hz while an integer tick scheduler publishes visual
@@ -1402,11 +1553,33 @@ rules bind only the Genesis tier.
 
 Tests are divided by expensive runtime boundary:
 
-- `tests/general/` owns deterministic tests that do not import or initialize Genesis and runs in the always-on Python quality job.
-- `tests/genesis/` owns tests of `src/robot_cleaner/simulation/genesis/` and the public adapter behavior. Its CI job runs with `PYOPENGL_PLATFORM=egl`, `show_viewer=False`, xdist disabled, and one process-scoped scene atlas.
-- `tests/rendering/` owns camera and visual-regression assertions, but participates in that same Genesis pytest process and scene atlas. It is not a second scene-building job.
+- `tests/general/` owns deterministic tests that do not import or initialize
+  Genesis and runs in the always-on Python quality job.
+- `tests/genesis/` owns tests of `src/robot_cleaner/simulation/genesis/` and the
+  public adapter behavior. Its CI job runs with `PYOPENGL_PLATFORM=egl`,
+  `show_viewer=False`, xdist disabled, and one process-scoped scene atlas.
+- `tests/rendering/` owns camera and visual-regression assertions, but
+  participates in that same Genesis pytest process and scene atlas. It is not a
+  second scene-building job.
 
-Selected tests declare one or more stable `genesis_case` slot IDs. Collection registers only those slots, freezes the catalog before fixture setup, translates each slot into a unique internal-name and local-to-world frame with guard-band separation, and then performs exactly one `genesis.init()`, one `genesis.Scene(...)`, one `Scene.build()`, and one final scene teardown. The catalog owns an append-only slot order so a slot keeps the same guarded world frame in affected and full selections. Each test lease resets the master scene, deterministically reseeds Genesis, clears adapter-owned runtime state, and exposes its slot-relative entities and cameras. Ordinary render/materialization slots move from their guarded build frame into the precise local execution frame only while selected; state-write-sensitive dynamics slots stay fixed in their guarded frame and translate observations back to local coordinates. R2 wheel and R3 articulation cases share one fixed canonical-robot slot and reconfigure their own controller gains after reset. Repeated legacy render passes replay the same prebuilt handles; shaded, segmentation, normal, edge, bounds, and collision diagnostics do not require another build. CI budgets fail immediately on a second initialization, scene construction, or build, and session completion asserts all four lifecycle counters.
+Selected tests declare one or more stable `genesis_case` slot IDs. Collection
+registers only those slots, freezes the catalog before fixture setup, translates
+each slot into a unique internal-name and local-to-world frame with guard-band
+separation, and then performs exactly one `genesis.init()`, one
+`genesis.Scene(...)`, one `Scene.build()`, and one final scene teardown. The
+catalog owns an append-only slot order so a slot keeps the same guarded world
+frame in affected and full selections. Each test lease resets the master scene,
+deterministically reseeds Genesis, clears adapter-owned runtime state, and
+exposes its slot-relative entities and cameras. Ordinary render/materialization
+slots move from their guarded build frame into the precise local execution frame
+only while selected; state-write-sensitive dynamics slots stay fixed in their
+guarded frame and translate observations back to local coordinates. R2 wheel and
+R3 articulation cases share one fixed canonical-robot slot and reconfigure their
+own controller gains after reset. Repeated legacy render passes replay the same
+prebuilt handles; shaded, segmentation, normal, edge, bounds, and collision
+diagnostics do not require another build. CI budgets fail immediately on a
+second initialization, scene construction, or build, and session completion
+asserts all four lifecycle counters.
 
 After the independently bounded atlas build completes, fixture setup performs
 one discarded shaded/semantic/normal camera render to compile the process-shared
@@ -1445,12 +1618,12 @@ independent so link-level inspection remains against the complete source model.
 The atlas treats accepted source geometry, its CI proxy, and derived solver
 acceleration data as separate contracts. Exact O1 qualification and evidence
 retain the complete 193-by-193, 0.25-metre compiled heightfield used by terrain
-ownership and support queries. Ordinary CI preserves that field's endpoints
-and world extent but samples it to a 16-by-16 watertight rigid mesh before the
+ownership and support queries. Ordinary CI preserves that field's endpoints and
+world extent but samples it to a 16-by-16 watertight rigid mesh before the
 Genesis entity is created, then fixes the auxiliary SDF lattice at 16 cubed.
 Using a generic mesh avoids compiling Genesis's specialized native-terrain
-contact kernels for a proxy while preserving every selected height. The ordinary tests
-therefore prove scene lifecycle, semantic binding, coarse collision
+contact kernels for a proxy while preserving every selected height. The ordinary
+tests therefore prove scene lifecycle, semantic binding, coarse collision
 participation, and render plumbing; they do not prove exact-resolution terrain
 contact or visual fidelity. Qualification and evidence commands do not set the
 CI grid limit and continue to use every accepted sample. CI manifests and
@@ -1466,13 +1639,12 @@ acceptable. O2 ordinary CI additionally binds a manifest-labelled representative
 semantic subset spanning the main volume, foundation, rotated roof boxes, gable
 mesh, rectangular pane, and triangular pane. This proves primitive and mesh
 collision-role plumbing without contributing every fixed structural collider to
-the shared solver; non-CI qualification and evidence retain the complete accepted
-O2 source geometry. Blueprint
-preparation also content-reuses deterministic immutable scene specifications
-within the pytest process. Review and collision slots with the same seed,
-profile, grade, and generator revision therefore share one materialized terrain
-and object specification before contributing their distinct entity roles to
-the sole scene.
+the shared solver; non-CI qualification and evidence retain the complete
+accepted O2 source geometry. Blueprint preparation also content-reuses
+deterministic immutable scene specifications within the pytest process. Review
+and collision slots with the same seed, profile, grade, and generator revision
+therefore share one materialized terrain and object specification before
+contributing their distinct entity roles to the sole scene.
 
 The time-bounded ordinary CPU atlas selects Genesis's conjugate-gradient rigid
 constraint solver and stable GJK collision path. Its accepted cases assert the
@@ -1483,20 +1655,65 @@ proxy only: qualification, evidence, and standalone production simulation retain
 Genesis's default Newton and collision configuration and must satisfy their own
 measured physics gates.
 
-The dependency-free `scripts/development/check_genesis_lifecycle.py` gate runs immediately after checkout, before change detection. It statically requires the sole initialization, scene-construction, and scene-build call sites to remain in the lifecycle owner; rejects direct or dynamic lifecycle escapes elsewhere; and rejects project or third-party Genesis imports, dynamic imports, and Genesis markers under `tests/general/`. Moving a compatible test to explicit qualification is not a performance workaround. The only current exclusions are the cold/warm P2 construction benchmark and the O8 raw referenced-USD construction assertion, because their observable requirement is independent scene construction itself. They remain executable through `just test-genesis-qualification` outside ordinary PR CI.
+The dependency-free `scripts/development/check_genesis_lifecycle.py` gate runs
+immediately after checkout, before change detection. It statically requires the
+sole initialization, scene-construction, and scene-build call sites to remain in
+the lifecycle owner; rejects direct or dynamic lifecycle escapes elsewhere; and
+rejects project or third-party Genesis imports, dynamic imports, and Genesis
+markers under `tests/general/`. Moving a compatible test to explicit
+qualification is not a performance workaround. The only current exclusions are
+the cold/warm P2 construction benchmark and the O8 raw referenced-USD
+construction assertion, because their observable requirement is independent
+scene construction itself. They remain executable through
+`just test-genesis-qualification` outside ordinary PR CI.
 
-The existing PNG-size and blue-pixel assertion is only a render-path smoke test. It cannot accept the robot model. R1 adds canonical actual-Genesis views, known scale, semantic and active-collision overlays, articulation poses, concrete visual observations, and an independent review. R2-R4 add rendered motion/contact sequences. None claims photorealism, detailed CAD parity, or cleaning-scene fidelity.
+The existing PNG-size and blue-pixel assertion is only a render-path smoke test.
+It cannot accept the robot model. R1 adds canonical actual-Genesis views, known
+scale, semantic and active-collision overlays, articulation poses, concrete
+visual observations, and an independent review. R2-R4 add rendered
+motion/contact sequences. None claims photorealism, detailed CAD parity, or
+cleaning-scene fidelity.
 
-`just ci` remains the complete local reproduction command and runs all implemented tiers. CI runs general for code changes, then conditionally runs environment generation for owned scene and shared-contract paths in parallel with conditional Genesis. The fixed-seed adapter integration validates model loading, semantic identifiers, reset, stepping, simulation time, state/contact/limit mapping, typed failure mapping, and runtime-controller dispatch without requiring a display or GPU.
+`just ci` remains the complete local reproduction command and runs all
+implemented tiers. CI runs general for code changes, then conditionally runs
+environment generation for owned scene and shared-contract paths in parallel
+with conditional Genesis. The fixed-seed adapter integration validates model
+loading, semantic identifiers, reset, stepping, simulation time,
+state/contact/limit mapping, typed failure mapping, and runtime-controller
+dispatch without requiring a display or GPU.
 
-The Genesis CPU job uses dedicated `GS_CACHE_FILE_PATH` and `QD_OFFLINE_CACHE_FILE_PATH` directories so it can retain Genesis's content-addressed preprocessing (including rigid-geometry SDF artifacts) and Quadrants offline kernel artifacts separately from a developer's cache. These disk caches do not contain a live built scene: the atlas remains a process-local object assembled and built once per selected pytest invocation. Quadrants offline caching is explicitly enabled without automatic cleanup. Each run reports both restored cache sizes, restores the latest compatible snapshot by prefix, runs the gate, then writes a new immutable snapshot under a run-specific key; this rolling pattern is required because GitHub Actions caches cannot be updated in place. The cache prefix includes pinned dependencies, Genesis and OpenUSD inputs, the atlas catalog, rendering tests, and lifecycle enforcement. Before a new snapshot is saved, CI bounds the Genesis scene cache at `2 GiB`; evicted derived artifacts are safely regenerated later. General test phases use a 30-second pytest timeout. Ordinary Genesis test functions use the same 30-second limit with fixture timing excluded, while lifecycle ownership wraps the sole atlas initialization, assembly, and build in an independent 180-second signal deadline. Qualification owns separate measured limits. Every CI pytest recipe uses `--durations=0 --durations-min=60.0`, so each setup, call, or teardown phase over one minute is visible without failing the run. Interactive viewers, photorealistic rendering, accelerator backends, large parallel environments, and performance evaluations are excluded from the normal PR gate.
+The Genesis CPU job uses dedicated `GS_CACHE_FILE_PATH` and
+`QD_OFFLINE_CACHE_FILE_PATH` directories so it can retain Genesis's
+content-addressed preprocessing (including rigid-geometry SDF artifacts) and
+Quadrants offline kernel artifacts separately from a developer's cache. These
+disk caches do not contain a live built scene: the atlas remains a process-local
+object assembled and built once per selected pytest invocation. Quadrants
+offline caching is explicitly enabled without automatic cleanup. Each run
+reports both restored cache sizes, restores the latest compatible snapshot by
+prefix, runs the gate, then writes a new immutable snapshot under a run-specific
+key; this rolling pattern is required because GitHub Actions caches cannot be
+updated in place. The cache prefix includes pinned dependencies, Genesis and
+OpenUSD inputs, the atlas catalog, rendering tests, and lifecycle enforcement.
+Before a new snapshot is saved, CI bounds the Genesis scene cache at `2 GiB`;
+evicted derived artifacts are safely regenerated later. General test phases use
+a 30-second pytest timeout. Ordinary Genesis test functions use the same
+30-second limit with fixture timing excluded, while lifecycle ownership wraps
+the sole atlas initialization, assembly, and build in an independent 180-second
+signal deadline. Qualification owns separate measured limits. Every CI pytest
+recipe uses `--durations=0 --durations-min=60.0`, so each setup, call, or
+teardown phase over one minute is visible without failing the run. Interactive
+viewers, photorealistic rendering, accelerator backends, large parallel
+environments, and performance evaluations are excluded from the normal PR gate.
 
 ## 8. Acceptance Criteria
 
 ### P0/P1 Robotics Policy
 
-- Genesis completes a representative end-to-end autonomous job under human supervision without routine human driving, target selection, alignment confirmation, or per-pane completion confirmation.
-- Genesis simulation can replay representative scenarios with realistic latency settings.
+- Genesis completes a representative end-to-end autonomous job under human
+  supervision without routine human driving, target selection, alignment
+  confirmation, or per-pane completion confirmation.
+- Genesis simulation can replay representative scenarios with realistic latency
+  settings.
 - The instantiated robot satisfies `ROB-001` through `ROB-006`: its complete
   articulated visual/collision assembly is inspectable, independently reviewed,
   and visibly coherent through its accepted motion sequences; its cleaning head
@@ -1515,18 +1732,39 @@ The Genesis CPU job uses dedicated `GS_CACHE_FILE_PATH` and `QD_OFFLINE_CACHE_FI
 
 ### P2 Transfer Productionization
 
-- Simulation/HIL runs use the same command/state semantics and stable actuator/frame identifiers as the physical robot software, and reject an incompatible dynamics-model manifest rather than silently remapping it.
-- Before physical autonomy is considered transfer-ready, representative hardware measurements satisfy the documented simulation prediction intervals and reality-gap tolerances for the safety- and task-critical metrics in Section 2.
-- A failed transfer comparison produces a parameter/model update and regression rerun; it does not permit an unexplained physical-only behavior branch in policy or safety logic.
+- Simulation/HIL runs use the same command/state semantics and stable
+  actuator/frame identifiers as the physical robot software, and reject an
+  incompatible dynamics-model manifest rather than silently remapping it.
+- Before physical autonomy is considered transfer-ready, representative hardware
+  measurements satisfy the documented simulation prediction intervals and
+  reality-gap tolerances for the safety- and task-critical metrics in Section 2.
+- A failed transfer comparison produces a parameter/model update and regression
+  rerun; it does not permit an unexplained physical-only behavior branch in
+  policy or safety logic.
 
 ## 9. Open Questions
 
 1. Which simulation scenarios should block field trials if they fail?
-2. What simulation scope should be explicitly excluded from early simulation work, such as detailed water flow, dirt removal, streaking, or photorealistic cleaning quality?
-3. Which simulation tests are required for stability, stabilizer leg collision, latency, pole swept volume, protected-object avoidance, and failure recovery before physical field trials?
-4. Which lateral-wind and gust scenarios, parameter ranges, sensor faults, and recovery outcomes are mandatory field-trial blockers for each mast extension/support envelope?
-5. Resolved by Decisions 0001 and 0018: URDF stays canonical and MuJoCo loads it through `MjSpec`. The in-loop camera renderer is a configurable backend (none, MuJoCo native, MuJoCo Filament, or remote Blender Eevee) per Decision 0018. Open instead: the default backend for each workflow, and whether the compliant tuft array or a MuJoCo flex body is the accepted brush.
-6. Which CAD-to-dynamics parameters can be exported automatically, which require measured overrides, and what tolerances should fail the model-parity checks?
-7. Which robot-description fields and identifiers are generated from CAD/model configuration, and which are owned by firmware or calibrated from the physical prototype?
-8. What prediction intervals and maximum sim-to-real error are acceptable for each transfer metric before physical autonomy testing may proceed?
-9. Which perception tasks require photorealistic rendering or real-image augmentation rather than geometry- and dynamics-focused simulation?
+2. What simulation scope should be explicitly excluded from early simulation
+   work, such as detailed water flow, dirt removal, streaking, or photorealistic
+   cleaning quality?
+3. Which simulation tests are required for stability, stabilizer leg collision,
+   latency, pole swept volume, protected-object avoidance, and failure recovery
+   before physical field trials?
+4. Which lateral-wind and gust scenarios, parameter ranges, sensor faults, and
+   recovery outcomes are mandatory field-trial blockers for each mast
+   extension/support envelope?
+5. Resolved by Decisions 0001 and 0018: URDF stays canonical and MuJoCo loads it
+   through `MjSpec`. The in-loop camera renderer is a configurable backend
+   (none, MuJoCo native, MuJoCo Filament, or remote Blender Eevee) per Decision
+   0018. Open instead: the default backend for each workflow, and whether the
+   compliant tuft array or a MuJoCo flex body is the accepted brush.
+6. Which CAD-to-dynamics parameters can be exported automatically, which require
+   measured overrides, and what tolerances should fail the model-parity checks?
+7. Which robot-description fields and identifiers are generated from CAD/model
+   configuration, and which are owned by firmware or calibrated from the
+   physical prototype?
+8. What prediction intervals and maximum sim-to-real error are acceptable for
+   each transfer metric before physical autonomy testing may proceed?
+9. Which perception tasks require photorealistic rendering or real-image
+   augmentation rather than geometry- and dynamics-focused simulation?

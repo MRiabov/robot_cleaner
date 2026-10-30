@@ -1,10 +1,10 @@
 # Robotic Policy Execution Tracker
 
 Status: Proposed; 0 of 56 initial ledger items accepted (55 delivery batches and
-1 iterative convergence gate)
-Owner: Maksym Riabov
-Scope owner: [Robotic policy architecture](../../software/robot-policy/architecture.md)
-Milestone owner: [Software implementation plan](../../software/implementation-plan.md)
+1 iterative convergence gate) Owner: Maksym Riabov Scope owner:
+[Robotic policy architecture](../../software/robot-policy/architecture.md)
+Milestone owner:
+[Software implementation plan](../../software/implementation-plan.md)
 Architecture PR: [#40](https://github.com/MRiabov/robot_cleaner/pull/40)
 
 ## Purpose
@@ -15,9 +15,9 @@ each milestone. This tracker divides each milestone into coherent mergeable
 batches, records their dependencies, and prevents any policy-relevant paper
 component from disappearing between the architecture and final evaluation.
 
-An implementation agent should load one delivery batch, its owning milestone, its direct
-dependencies, and the relevant architecture section. It should not attempt an
-entire milestone or the whole policy program in one PR.
+An implementation agent should load one delivery batch, its owning milestone,
+its direct dependencies, and the relevant architecture section. It should not
+attempt an entire milestone or the whole policy program in one PR.
 
 ## Execution Rules
 
@@ -46,15 +46,16 @@ entire milestone or the whole policy program in one PR.
     revision before downstream qualification. A previously accepted data gate is
     reopened when model error analysis exposes a new systematic data defect.
 12. When a data gate fails, fix the earliest owning source and regenerate
-    dependent data, model, checkpoint, and evaluation artifacts. Do not patch the
-    consumer or filter the failing examples merely to preserve forward progress.
+    dependent data, model, checkpoint, and evaluation artifacts. Do not patch
+    the consumer or filter the failing examples merely to preserve forward
+    progress.
 13. A combined-policy result below the 90% readiness or qualification gate must
     create named reliability remediation; producing a report does not close the
     policy program.
-14. Every completion-eligible job-manifest/candidate pair contributes exactly one
-    externally initiated attempt. Do not rerun only failures, discard timeouts or
-    missing results, or convert intervention and safe-incomplete outcomes into
-    success.
+14. Every completion-eligible job-manifest/candidate pair contributes exactly
+    one externally initiated attempt. Do not rerun only failures, discard
+    timeouts or missing results, or convert intervention and safe-incomplete
+    outcomes into success.
 15. Final qualification data is sealed. A failed qualification suite becomes
     regression data, work routes back to M21 and the earliest owning milestone,
     and the next candidate uses a fresh preregistered suite.
@@ -180,11 +181,11 @@ back to M8, M11, M13, or another earlier owner rather than inventing a local
 consumer workaround.
 
 If the owner batch was already accepted, mark it `REOPENED(data:<DQA-ID>)` in
-its owning tracker and add a named remediation batch such as `<owner>-R1`. Do not
-rewrite history or silently extend the downstream PR. The remediation PR fixes
-the source and updates its regression coverage; only then are derived artifacts
-regenerated and the failed `DQA-*` batch rerun. Remediation batches are appended
-to the initial ledger as they are discovered.
+its owning tracker and add a named remediation batch such as `<owner>-R1`. Do
+not rewrite history or silently extend the downstream PR. The remediation PR
+fixes the source and updates its regression coverage; only then are derived
+artifacts regenerated and the failed `DQA-*` batch rerun. Remediation batches
+are appended to the initial ledger as they are discovered.
 
 Prohibited workarounds include:
 
@@ -223,11 +224,10 @@ provider-ownership record. Primary and contributing ownership may route to:
 
 Each repeatable cluster creates a named `<owner>-R<n>` batch. The batch fixes
 the earliest cause, adds regression coverage, reruns its DQA/capability gates,
-regenerates dependent artifacts, and returns to M21. `REL-GATE` remains incomplete
-until the combined model-backed candidate achieves at least 90% observed
-autonomous completion overall and in every mandatory stratum on frozen
-development and validation reports, with zero executed critical safety
-failures.
+regenerates dependent artifacts, and returns to M21. `REL-GATE` remains
+incomplete until the combined model-backed candidate achieves at least 90%
+observed autonomous completion overall and in every mandatory stratum on frozen
+development and validation reports, with zero executed critical safety failures.
 
 If `PQUAL-2` fails, the immutable result is retained and reported. That suite is
 never used again as unseen qualification evidence: it becomes a regression
@@ -350,10 +350,10 @@ dependency route and must remain consistent with that authoritative M9 view.
 
 ### Fixture Foundation Evidence — 2026-07-14
 
-The dated [M9 execution boundary](m9-execution-boundary-2026-07-14.md) authorized
-fixture-backed implementation without accepting M9. The following foundations
-are merged, so their status cells above are marked work in progress rather than
-accepted:
+The dated [M9 execution boundary](m9-execution-boundary-2026-07-14.md)
+authorized fixture-backed implementation without accepting M9. The following
+foundations are merged, so their status cells above are marked work in progress
+rather than accepted:
 
 | Batch | Merged PR | Fixture-only delivered boundary | Mandatory closure rerun |
 | --- | --- | --- | --- |
@@ -370,32 +370,34 @@ follow-up in [#135](https://github.com/MRiabov/robot_cleaner/pull/135). The
 tracker must not mark any M9 batch accepted until its row's full real-source
 evidence passes.
 
-The active [O1--O6 residential-source integration batch](m9-envf1-residential-source.md)
-publishes a development-grade M8 bundle through the final `ENVF-1` interface.
-It remains `[-]`: development admission against an unaccepted upstream source
-does not close the every-accepted-scene or `M8-FINAL` evidence requirements.
+The active
+[O1--O6 residential-source integration batch](m9-envf1-residential-source.md)
+publishes a development-grade M8 bundle through the final `ENVF-1` interface. It
+remains `[-]`: development admission against an unaccepted upstream source does
+not close the every-accepted-scene or `M8-FINAL` evidence requirements.
 
-The dependent [residential materialization batch](m9-load1-residential-materialization.md)
+The dependent
+[residential materialization batch](m9-load1-residential-materialization.md)
 implements `LOAD-1A`: exact O1--O6 stage/terrain/robot assembly, initial-state
 application, and runtime mapping. Static batching preserves 425 semantic
 bindings while reducing the environment from 425 unique rigid entities to one
-static collision aggregate plus the native terrain. Static semantic roots map
-to that shared entity; Genesis link and geometry identities are deliberately
-not part of the runtime contract.
-Cache-available runs measured 51.35--75.19 seconds; the separately measured
-205.08-second isolated-cache benchmark is not governed by the ordinary
-180-second warm atlas deadline. `LOAD-1` remains `[-]` pending accepted upstream
-sources and controller-backed `LOAD-1B` evidence.
+static collision aggregate plus the native terrain. Static semantic roots map to
+that shared entity; Genesis link and geometry identities are deliberately not
+part of the runtime contract. Cache-available runs measured 51.35--75.19
+seconds; the separately measured 205.08-second isolated-cache benchmark is not
+governed by the ordinary 180-second warm atlas deadline. `LOAD-1` remains `[-]`
+pending accepted upstream sources and controller-backed `LOAD-1B` evidence.
 
 Those rigid counts and timings belong to the pre-PR-164 development source. A
 current full rigid rerun reaches reset with the shared static aggregate; final
 every-source counts and timings remain open.
 
-The dependent [admitted residential visual preview](m9-residential-visual-preview.md)
-provides a reproducible `FAST_VISUAL_ONLY` review path over that same verified
+The dependent
+[admitted residential visual preview](m9-residential-visual-preview.md) provides
+a reproducible `FAST_VISUAL_ONLY` review path over that same verified
 registration. The inspected seed-0 camera-v2 artifact contains five canonical
-views, 496 semantic bindings over 494 environment `KinematicEntity` objects,
-one kinematic robot, zero rigid entities, and no collision. It is useful M9
+views, 496 semantic bindings over 494 environment `KinematicEntity` objects, one
+kinematic robot, zero rigid entities, and no collision. It is useful M9
 development evidence for admitted geometry, composition, spawn placement, and
 camera framing only; it does not evaluate reset stability, contact, motion,
 observations, or policy behavior, so `LOAD-1` remains `[-]`.
@@ -587,10 +589,10 @@ the checklist that connects implementation results to paper claims.
 | Paper metrics and claims | `EVID-1` and this closure matrix | All capability batches | `EVAL-1`, `PQUAL-1`, `PQUAL-2`, `PAPER-1` |
 
 No row may be removed because the oracle reference policy succeeds. The minimum
-model-backed responsibility map and operating slice are frozen by `MLP-10` before
-downstream qualification. Moving a capability to P1 requires an explicit earlier
-paper/implementation-plan revision; it cannot be decided after final results to
-turn a failed model-backed claim into success.
+model-backed responsibility map and operating slice are frozen by `MLP-10`
+before downstream qualification. Moving a capability to P1 requires an explicit
+earlier paper/implementation-plan revision; it cannot be decided after final
+results to turn a failed model-backed claim into success.
 
 ## Immediate Execution Horizon
 
@@ -602,9 +604,9 @@ The initial execution horizon is:
    proceed in parallel, but no motion/contact-dependent acceptance may bypass
    these mechanism-first gates.
 2. Merge architecture PR #40.
-3. Implement M9 `ENVF-1` artifact admission, then `LOAD-1` only when `M3-R1`, M8 P2 and
-   qualified spawn sources exist; implement `OBS-1` and `TRUTH-1` against that
-   materialized boundary.
+3. Implement M9 `ENVF-1` artifact admission, then `LOAD-1` only when `M3-R1`, M8
+   P2 and qualified spawn sources exist; implement `OBS-1` and `TRUTH-1` against
+   that materialized boundary.
 4. Implement `TRACE-1` and `POP-1`, then accept them against `M8-FINAL` sources.
 5. Run `DQA-9` and repair every common source failure in M8 or M9.
 6. Implement M10 `EVID-1` and `DQA-10` against the accepted M9 handoff. Do not

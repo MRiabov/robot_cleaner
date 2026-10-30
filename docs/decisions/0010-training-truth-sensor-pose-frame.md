@@ -1,11 +1,10 @@
 # 0010: Training-Truth Sensor Pose Frame
 
-Status: Proposed
-Date: 2026-07-18
-Owner: Maksym Riabov
-Related requirements: M9 `TRUTH-1`
-Related architecture: [AI/ML architecture](../software/ai-ml/architecture.md), [simulation architecture](../software/simulation/architecture.md)
-Related pull requests: Pending
+Status: Proposed Date: 2026-07-18 Owner: Maksym Riabov Related requirements: M9
+`TRUTH-1` Related architecture:
+[AI/ML architecture](../software/ai-ml/architecture.md),
+[simulation architecture](../software/simulation/architecture.md) Related pull
+requests: Pending
 
 ## Context
 

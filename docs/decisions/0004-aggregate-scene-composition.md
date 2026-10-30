@@ -1,11 +1,9 @@
 # 0004: Compose Procedural Aggregates And Imported Asset Leaves
 
-Status: Accepted
-Date: 2026-07-12
-Owner: Maksym Riabov
-Related requirements: Software implementation plan, Milestone 8
-Related architecture: [Simulation architecture](../software/simulation/architecture.md)
-Related pull requests: #22
+Status: Accepted Date: 2026-07-12 Owner: Maksym Riabov Related requirements:
+Software implementation plan, Milestone 8 Related architecture:
+[Simulation architecture](../software/simulation/architecture.md) Related pull
+requests: #22
 
 ## Context
 
@@ -35,19 +33,21 @@ The pinned `genesis-world==1.2.2` has a supported OpenUSD boundary:
 `gs.morphs.USD` accepts `.usd`, `.usda`, `.usdc`, and `.usdz`, while
 `scene.add_stage()` discovers rigid entities and imports supported geometry,
 materials, and USD Physics joints. It requires Genesis's optional `usd` extra/
-`usd-core`. See the official [Genesis USD import
-contract](https://genesis-world.readthedocs.io/en/latest/user_guide/assets/usd_import.html).
+`usd-core`. See the official
+[Genesis USD import contract](https://genesis-world.readthedocs.io/en/latest/user_guide/assets/usd_import.html).
 OpenUSD provides standard stages, layers, references, payloads, instances, and
-variant selections for composed 3D assets; see the official [OpenUSD
-introduction](https://openusd.org/dev/intro.html). Those capabilities now match
-the repeated asset, hierarchy, variant, and inspection work M8 otherwise starts
-to reproduce, but they do not supply residential task semantics or validation.
+variant selections for composed 3D assets; see the official
+[OpenUSD introduction](https://openusd.org/dev/intro.html). Those capabilities
+now match the repeated asset, hierarchy, variant, and inspection work M8
+otherwise starts to reproduce, but they do not supply residential task semantics
+or validation.
 
 ## Decision Drivers
 
 - Keep terrain, building, entrances, paths, gardens, and extensions spatially
   coherent rather than generating independent object lists.
-- Add ordinary asset variants without new Python classes or per-kind bounds code.
+- Add ordinary asset variants without new Python classes or per-kind bounds
+  code.
 - Derive spatial indexes and broad-phase extents from authoritative geometry.
 - Preserve exact window cleaning geometry and stable semantic ownership.
 - Keep Genesis and asset-format details behind adapters.
@@ -159,10 +159,11 @@ both rendering and collision. This preserves contact/fall/stuck evidence when an
 avoidance policy fails. A separate conservative proxy is optional when measured
 cost or unreliable mesh collision justifies it. The compiler unions every
 robot/task/fault/recovery envelope into a conservative 3D task interaction
-region. An asset entirely outside that region must be `KINEMATIC_VISUAL` and omit
-physics collision geometry; an asset touching or inside it remains collidable or
-dynamic. Visual-only status must not be inferred merely because policy should
-avoid an asset or because it is small, random clutter, or imported.
+region. An asset entirely outside that region must be `KINEMATIC_VISUAL` and
+omit physics collision geometry; an asset touching or inside it remains
+collidable or dynamic. Visual-only status must not be inferred merely because
+policy should avoid an asset or because it is small, random clutter, or
+imported.
 
 CSG or mesh booleans may be private implementation details of an aggregate
 compiler when needed, for example wall aperture generation. No component is
@@ -208,10 +209,10 @@ passes semantic mapping, appearance, collision, and performance parity; ordinary
 USD references do not imply instanceability. A canonical stage-inventory digest
 covers resolved prim paths, types, transforms, geometry and asset hashes,
 material bindings, selected variants, interaction mappings, and references/
-enabled instances independently of incidental binary-file serialization metadata.
-USDA may be retained for small fixtures and review; USDC may be a derived cached
-representation for larger generated scenes. Neither replaces the neutral
-manifest digest.
+enabled instances independently of incidental binary-file serialization
+metadata. USDA may be retained for small fixtures and review; USDC may be a
+derived cached representation for larger generated scenes. Neither replaces the
+neutral manifest digest.
 
 Normalized, aggressively decimated GLB remains the portable prepared mesh owned
 by the asset pipeline. The pipeline deterministically derives a reusable USD
@@ -265,9 +266,9 @@ silently duplicated geometry.
 - The garden model remains understandable as a tree while derived adjacency is
   still available for navigation and validation.
 - Complex window topology remains local to the window aggregate.
-- OpenUSD supplies standard hierarchy, references, conditional instances, variants,
-  materials, inspection, and portable generated 3D artifacts without taking
-  ownership of residential or task semantics.
+- OpenUSD supplies standard hierarchy, references, conditional instances,
+  variants, materials, inspection, and portable generated 3D artifacts without
+  taking ownership of residential or task semantics.
 - Genesis can import supported environment content from the generated stage
   instead of requiring one semantic-kind-specific materializer per object.
 
@@ -291,8 +292,8 @@ silently duplicated geometry.
 
 - Replace semantic-object-specific box construction with a discriminated shared
   geometry contract and centrally derived bounds.
-- Define house foundation, aperture, extension, door-threshold, gate, path, step,
-  and terrain-support anchors/interfaces.
+- Define house foundation, aperture, extension, door-threshold, gate, path,
+  step, and terrain-support anchors/interfaces.
 - Define the rooted garden-region schema and the rules that derive adjacency,
   shared boundaries, and access connectivity.
 - Define the imported-asset manifest and generic mesh validation/materialization
@@ -303,10 +304,10 @@ silently duplicated geometry.
   layers, sidecar mapping, stage validator, and Genesis USD/native-primitive
   loader.
 - Remove paths that materialize semantic objects while bypassing the compiled
-  stage and sidecar after every supported M8 geometry and interaction role passes
-  parity. Retain shared geometry-form native-primitive loading when evidence
-  shows it preserves primitive collision or performance; this is one importer,
-  not a second scene model.
+  stage and sidecar after every supported M8 geometry and interaction role
+  passes parity. Retain shared geometry-form native-primitive loading when
+  evidence shows it preserves primitive collision or performance; this is one
+  importer, not a second scene model.
 - Add static or architectural tests preventing semantic-kind dispatch inside
   bounds and generic geometry materialization code.
 
@@ -325,12 +326,12 @@ Validate the decision by demonstrating all of the following:
   connectivity evidence match the compiled geometry without duplicated edges.
 - Derived bounds contain transformed source geometry and remain deterministic
   across LOD and asset variants.
-- Foundation/terrain, door/step/path, extension/house, and gate/access interfaces
-  pass generic support, attachment, and connection validation.
+- Foundation/terrain, door/step/path, extension/house, and gate/access
+  interfaces pass generic support, attachment, and connection validation.
 - A fixed nested-transform fixture, architectural scene, imported-asset scene,
   and mixed-role neighbourhood compile to USD and load through Genesis with one
-  semantic root prim per materialized geometry ID, complete child-prim ownership,
-  and unambiguous entity/subgeometry or visual-only runtime locators.
+  semantic root prim per materialized geometry ID, complete child-prim
+  ownership, and unambiguous entity/subgeometry or visual-only runtime locators.
 - A neutral oriented box exported as `UsdGeom.Cube` remains native box collision
   in Genesis and matches the existing `gs.morphs.Box` fixture across pose, size,
   contacts, reset behavior, render evidence, and build/step cost.

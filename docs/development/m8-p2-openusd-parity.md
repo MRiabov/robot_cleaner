@@ -55,11 +55,11 @@ as native Genesis input instead.
 ## Observed development result
 
 The command’s cold run measured 0.30 ms neutral compilation, 20.83 ms USD
-export, 2.69 ms stage open/validated-bounds read, 7.74 s Genesis assembly,
-4.25 s build, 2.10 ms reset, 0.83 ms step, and 196.20 ms camera render. Its
-peak P2-pass RSS growth was 0.92 GiB. The warm run measured 0.24 ms, 6.62 ms,
-2.53 ms, 31.04 ms, 1.03 s, 2.05 ms, 0.85 ms, and 178.74 ms respectively,
-with 0.24 GiB peak P2-pass RSS growth. Both runs produced 2,902-byte stages, 3,076-byte
+export, 2.69 ms stage open/validated-bounds read, 7.74 s Genesis assembly, 4.25
+s build, 2.10 ms reset, 0.83 ms step, and 196.20 ms camera render. Its peak
+P2-pass RSS growth was 0.92 GiB. The warm run measured 0.24 ms, 6.62 ms, 2.53
+ms, 31.04 ms, 1.03 s, 2.05 ms, 0.85 ms, and 178.74 ms respectively, with 0.24
+GiB peak P2-pass RSS growth. Both runs produced 2,902-byte stages, 3,076-byte
 sidecars, five exported roots, six Genesis entities including terrain, two USD
 meshes, zero USD materials, and six rendered entities.
 

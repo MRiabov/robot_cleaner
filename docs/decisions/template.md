@@ -9,7 +9,8 @@ Related pull requests:
 
 ## Context
 
-Describe the problem, constraints, evidence, and why a decision is required now. Identify assumptions and unknowns explicitly.
+Describe the problem, constraints, evidence, and why a decision is required now.
+Identify assumptions and unknowns explicitly.
 
 ## Decision Drivers
 
@@ -19,11 +20,13 @@ Describe the problem, constraints, evidence, and why a decision is required now.
 
 ### Option 1: <name>
 
-Describe the option, relevant evidence, advantages, disadvantages, risks, and operational consequences.
+Describe the option, relevant evidence, advantages, disadvantages, risks, and
+operational consequences.
 
 ### Option 2: <name>
 
-Describe the option, relevant evidence, advantages, disadvantages, risks, and operational consequences.
+Describe the option, relevant evidence, advantages, disadvantages, risks, and
+operational consequences.
 
 ## Decision
 
@@ -45,4 +48,5 @@ State the selected option and the scope in which it applies.
 
 ## Validation And Revisit Trigger
 
-Define how the decision will be validated and what measured result, new constraint, or failure should cause it to be revisited.
+Define how the decision will be validated and what measured result, new
+constraint, or failure should cause it to be revisited.

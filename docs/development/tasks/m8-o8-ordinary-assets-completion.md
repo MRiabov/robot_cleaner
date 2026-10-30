@@ -162,11 +162,14 @@ are not blockers because accepted selectors do not select those families.
 
 ## Completion Checklist
 
-- [x] Observable outcome is implemented with the 13 selected imported CC0 assets.
+- [x] Observable outcome is implemented with the 13 selected imported CC0
+      assets.
 - [x] Success and meaningful failure paths are tested.
 - [x] `just check` passes.
-- [ ] Required imported-asset demonstration or evaluation evidence is reproducible.
+- [ ] Required imported-asset demonstration or evaluation evidence is
+      reproducible.
 - [x] Structured faults and rejection reasons are used where applicable.
 - [x] Canonical documentation remains accurate.
 - [x] No unrelated refactoring or deferred P2 work is included.
-- [x] PR description identifies validation, artifacts, deferred work, and reviewer focus.
+- [x] PR description identifies validation, artifacts, deferred work, and
+      reviewer focus.

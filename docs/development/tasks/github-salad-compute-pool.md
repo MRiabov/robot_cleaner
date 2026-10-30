@@ -15,7 +15,8 @@ images blue/green. The native queue remains disabled rollback until acceptance.
 ## Scope
 
 - Four fixed A/B core/burst groups; two warm/on-demand core and two burst.
-- Immutable runner image, bounded cleanup, quarantine, and persistent registration.
+- Immutable runner image, bounded cleanup, quarantine, and persistent
+  registration.
 - Repository-scoped administration PAT consumed during runner startup.
 - SQLite generation route, six-replica ceiling, 10/25-minute idle policy.
 - Direct canonical CI plus GitHub-dispatched development/render work.

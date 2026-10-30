@@ -1,18 +1,20 @@
 # Genesis Visual-Only Context Research
 
-Status: Verified against the pinned `genesis-world==1.2.2`
-Added: 2026-07-12
-Applies to: [P0 procedural residential environments](../../software/implementation-plan.md#milestone-8-procedural-residential-environment-generation)
+Status: Verified against the pinned `genesis-world==1.2.2` Added: 2026-07-12
+Applies to:
+[P0 procedural residential environments](../../software/implementation-plan.md#milestone-8-procedural-residential-environment-generation)
 
 ## Source
 
-The project owner identified [Genesis discussion #2517](https://github.com/Genesis-Embodied-AI/genesis-world/discussions/2517).
+The project owner identified
+[Genesis discussion #2517](https://github.com/Genesis-Embodied-AI/genesis-world/discussions/2517).
 In that discussion, a Genesis collaborator explains that visualization still
 invokes kernels and compilation cannot be eliminated, but recommends
 `KinematicEntity` (`Avatar`) instead of `RigidEntity` for visualization-only
-content because it compiles much faster. The linked [Genesis PR #2522](https://github.com/Genesis-Embodied-AI/genesis-world/pull/2522) migrated
-`gs view` to kinematic entities to reduce compile time and was merged on
-2026-03-10.
+content because it compiles much faster. The linked
+[Genesis PR #2522](https://github.com/Genesis-Embodied-AI/genesis-world/pull/2522)
+migrated `gs view` to kinematic entities to reduce compile time and was merged
+on 2026-03-10.
 
 The installed pinned package exposes `gs.materials.Kinematic`. Its material
 contract states that kinematic entities are rendered but do not participate in
@@ -111,8 +113,8 @@ material variation, or similar neighbourhood motion. This animation:
 If an animated object's swept visual trajectory would touch the task interaction
 region, it is not external visual motion. It becomes a task scenario object and
 must be materialized collidably before the trajectory begins. If the task region
-expands during replanning, affected visual context is promoted/rebuilt before any
-new motion is authorized.
+expands during replanning, affected visual context is promoted/rebuilt before
+any new motion is authorized.
 
 ## Decimated Runtime Collision
 
@@ -130,12 +132,12 @@ The rules for imported assets are:
   renders and collides. This is the default for cars, bicycles, trees, bins,
   furniture, tools, and clutter anywhere normal, fault, or recovery motion could
   reach.
-- `DYNAMIC_RIGID`: likewise uses a decimated rendered-and-collidable runtime mesh
-  when its motion/contact dynamics are an explicit scenario requirement.
-- `proxy`: an optional exception for a collidable role when the decimated runtime
-  mesh still exceeds a measured collision budget or behaves unreliably. The
-  visible GLB remains and collision moves to a separately reviewed conservative
-  primitive/convex proxy.
+- `DYNAMIC_RIGID`: likewise uses a decimated rendered-and-collidable runtime
+  mesh when its motion/contact dynamics are an explicit scenario requirement.
+- `proxy`: an optional exception for a collidable role when the decimated
+  runtime mesh still exceeds a measured collision budget or behaves unreliably.
+  The visible GLB remains and collision moves to a separately reviewed
+  conservative primitive/convex proxy.
 
 The source mesh is never loaded by Genesis. Decimation removes mirrors, wheel-
 well detail, bicycle spokes/chains/pedals, foliage triangles, handles, and other
@@ -190,16 +192,16 @@ kinematic and rigid solver counts in addition to wall-clock build/compile time.
 - [ ] Map `KINEMATIC_VISUAL` to `gs.materials.Kinematic()` inside the Genesis
   adapter only, before `Scene.build()`, and prove the runtime entity is
   kinematic-solver-owned and not a `RigidEntity`.
-- [ ] Reject fixed/collision-disabled rigid fallback, post-build role relabelling,
-  and any whole-stage import path that materializes a `KINEMATIC_VISUAL` prim in
-  the rigid solver.
+- [ ] Reject fixed/collision-disabled rigid fallback, post-build role
+      relabelling, and any whole-stage import path that materializes a
+      `KINEMATIC_VISUAL` prim in the rigid solver.
 - [ ] Keep visual-only context out of rigid collision/contact/constraint state.
-- [ ] Prove collidable imported runtime GLBs render and generate contact under an
-  injected policy failure, while visual-only GLBs generate no contact.
-- [ ] Reject a high-detail source mesh loaded at runtime, a collidable import with
-  `none`, visual-only context with mesh/proxy collision, an over-budget runtime
-  mesh, and an optional proxy exceeding Decision 0005 limits without an accepted
-  catalog exception.
+- [ ] Prove collidable imported runtime GLBs render and generate contact under
+      an injected policy failure, while visual-only GLBs generate no contact.
+- [ ] Reject a high-detail source mesh loaded at runtime, a collidable import
+      with `none`, visual-only context with mesh/proxy collision, an over-budget
+      runtime mesh, and an optional proxy exceeding Decision 0005 limits without
+      an accepted catalog exception.
 - [ ] Preserve stable semantic identifiers and render visibility across role
   materialization.
 - [ ] Test default and enabled visual-raycasting behavior explicitly.

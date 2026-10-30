@@ -15,29 +15,44 @@ Related documents:
 
 ## 1. Purpose
 
-This document turns the product and architecture decisions into a tactical implementation sequence. It defines the first executable capability, feature dependencies, pull-request-sized milestones, acceptance gates, and deferred work for the P0 software-only robotics-policy milestone.
+This document turns the product and architecture decisions into a tactical
+implementation sequence. It defines the first executable capability, feature
+dependencies, pull-request-sized milestones, acceptance gates, and deferred work
+for the P0 software-only robotics-policy milestone.
 
 The P0 outcome is at least 90% successful autonomous job completion by the
 combined paper-faithful model-backed policy on the frozen held-out simulated
 qualification suite (MuJoCo backend per
-[Decision 0018](../decisions/0018-mujoco-simulation-backend.md)), under passive human supervision and without routine human
-driving, target selection, alignment confirmation, exception approval, or
-per-pane completion confirmation. P0 first proves one representative job, then
-iterates through measured failure remediation and sealed qualification. It
-validates policy, runtime, deterministic safety and stability, simulation
-integration, and business-relevant job execution. It does not claim physical
-readiness or real-world cleaning quality.
+[Decision 0018](../decisions/0018-mujoco-simulation-backend.md)), under passive
+human supervision and without routine human driving, target selection, alignment
+confirmation, exception approval, or per-pane completion confirmation. P0 first
+proves one representative job, then iterates through measured failure
+remediation and sealed qualification. It validates policy, runtime,
+deterministic safety and stability, simulation integration, and
+business-relevant job execution. It does not claim physical readiness or
+real-world cleaning quality.
 
 ## 2. Delivery Principles
 
-1. Deliver working capabilities. Each milestone should leave an executable behavior or measurable acceptance result, not only disconnected infrastructure.
-2. Keep policy independent from the simulator. Policy and runtime code depend on typed simulator-neutral contracts; fake and simulator-backed (MuJoCo; legacy Genesis during migration) environments implement those contracts.
-3. Establish deterministic authority before learned behavior. AI/ML proposes targets or actions, while runtime safety gates authorize bounded commands.
-4. Use oracle-backed inputs before model-backed inputs. First prove mission behavior using exact simulated geometry, then replace oracle providers through the same contracts.
+1. Deliver working capabilities. Each milestone should leave an executable
+   behavior or measurable acceptance result, not only disconnected
+   infrastructure.
+2. Keep policy independent from the simulator. Policy and runtime code depend on
+   typed simulator-neutral contracts; fake and simulator-backed (MuJoCo; legacy
+   Genesis during migration) environments implement those contracts.
+3. Establish deterministic authority before learned behavior. AI/ML proposes
+   targets or actions, while runtime safety gates authorize bounded commands.
+4. Use oracle-backed inputs before model-backed inputs. First prove mission
+   behavior using exact simulated geometry, then replace oracle providers
+   through the same contracts.
 5. Fail closed on stale, uncertain, or missing safety inputs.
-6. Use simulation time inside policy and scenario code. Wall-clock time must not determine reproducible simulation behavior.
-7. Record structured events from the first executable capability so failures can be replayed and evaluated.
-8. Keep productionization out of P0. Physical firmware, Raspberry Pi packaging, operator applications, platform services, and sim-to-real validation remain P2.
+6. Use simulation time inside policy and scenario code. Wall-clock time must not
+   determine reproducible simulation behavior.
+7. Record structured events from the first executable capability so failures can
+   be replayed and evaluated.
+8. Keep productionization out of P0. Physical firmware, Raspberry Pi packaging,
+   operator applications, platform services, and sim-to-real validation remain
+   P2.
 9. Treat data adequacy as a repeated milestone gate, not a one-time dataset
    assumption. If observations, labels, calibration, scene diversity,
    trajectories, task truth, or data plumbing are inadequate, stop downstream
@@ -86,11 +101,16 @@ flowchart LR
     Model["Oracle, replay, or model provider"] --> Policy
 ```
 
-The policy runner must not import simulator APIs (`mujoco`, or legacy `genesis`). The simulator backend owns reset, stepping, and simulation time. The runtime exchanges typed observations, proposals, validated commands, command results, and faults with any environment adapter.
+The policy runner must not import simulator APIs (`mujoco`, or legacy
+`genesis`). The simulator backend owns reset, stepping, and simulation time. The
+runtime exchanges typed observations, proposals, validated commands, command
+results, and faults with any environment adapter.
 
 ## 4. Proposed Package Shape
 
-The initial package should use a `src` layout. Names may change as implementation exposes better boundaries, but dependency direction should remain stable.
+The initial package should use a `src` layout. Names may change as
+implementation exposes better boundaries, but dependency direction should remain
+stable.
 
 ```text
 src/robot_cleaner/
@@ -135,7 +155,8 @@ src/robot_cleaner/
     └── logger.py
 ```
 
-Do not create every module in the first pull request. Add modules when their owning delivery milestone begins.
+Do not create every module in the first pull request. Add modules when their
+owning delivery milestone begins.
 
 ## 5. Delivery Roadmap
 
@@ -160,24 +181,31 @@ The migration route is defined under Milestone 3.
 
 Branch slug: `feature/p0-robot-runtime`
 
-Goal: establish the smallest complete command path from runtime state through deterministic authorization to a simulated result.
+Goal: establish the smallest complete command path from runtime state through
+deterministic authorization to a simulated result.
 
 Implement:
 
-- Typed workflow states: `BOOTING`, `DISABLED`, `MANUAL`, `ASSISTED`, `READY_TO_CLEAN`, `CLEANING`, `PAUSED`, `FAULT`, and `E_STOP`.
-- Typed physical modes: `TRANSPORT`, `MOBILITY`, `STABILIZING`, `MAST_OPERATION`, `CONTROLLED_RECOVERY`, and `FAULT_LOCKOUT`.
+- Typed workflow states: `BOOTING`, `DISABLED`, `MANUAL`, `ASSISTED`,
+  `READY_TO_CLEAN`, `CLEANING`, `PAUSED`, `FAULT`, and `E_STOP`.
+- Typed physical modes: `TRANSPORT`, `MOBILITY`, `STABILIZING`,
+  `MAST_OPERATION`, `CONTROLLED_RECOVERY`, and `FAULT_LOCKOUT`.
 - Bounded semantic command, observation, result, and fault contracts.
 - Sequence ID, simulation timestamp, and command freshness semantics.
 - A simulator-neutral environment protocol and deterministic fake environment.
 - A fake simulation clock.
-- Structured state-transition, command-accepted, command-rejected, and command-result events.
-- A CLI demonstration that boots, enables mobility, executes a bounded drive command, stops, and writes events.
+- Structured state-transition, command-accepted, command-rejected, and
+  command-result events.
+- A CLI demonstration that boots, enables mobility, executes a bounded drive
+  command, stops, and writes events.
 
 Acceptance gate:
 
-- `BOOTING -> DISABLED -> MANUAL` and entry into `MOBILITY` work through explicit valid transitions.
+- `BOOTING -> DISABLED -> MANUAL` and entry into `MOBILITY` work through
+  explicit valid transitions.
 - A bounded drive command reaches the fake environment only after authorization.
-- The same command is rejected in `MAST_OPERATION`, `FAULT_LOCKOUT`, and `E_STOP` with stable reason codes.
+- The same command is rejected in `MAST_OPERATION`, `FAULT_LOCKOUT`, and
+  `E_STOP` with stable reason codes.
 - A stale command is rejected.
 - A fixed input and seed produce the same ordered event stream.
 - Formatting, linting, annotation, file-size, and tests pass in CI and locally.
@@ -186,13 +214,15 @@ Acceptance gate:
 
 Branch slug: `feature/p0-safety-authority`
 
-Goal: make deterministic runtime authority explicit before adding autonomous behavior.
+Goal: make deterministic runtime authority explicit before adding autonomous
+behavior.
 
 Implement:
 
 - Drive/mast mutual exclusion.
 - Mast/head mobility-safe and stabilizer-retracted drive preconditions.
-- Stationary chassis, drive-hold, deployed stabilizers, and support-load mast preconditions.
+- Stationary chassis, drive-hold, deployed stabilizers, and support-load mast
+  preconditions.
 - Pause, resume, abort, E-stop, and fault-reset behavior.
 - Local, remote, and autonomy authority ordering.
 - Command watchdog and stale-observation behavior.
@@ -201,10 +231,12 @@ Implement:
 Acceptance gate:
 
 - Invalid cross-mode commands cannot reach an environment adapter.
-- E-stop preempts every workflow state and disables drive, mast, and water commands.
+- E-stop preempts every workflow state and disables drive, mast, and water
+  commands.
 - Resume requires an explicit authorized transition.
 - Loss of required freshness or keepalive produces the defined safe outcome.
-- Stateful property tests exercise command/state/mode sequences and preserve safety invariants.
+- Stateful property tests exercise command/state/mode sequences and preserve
+  safety invariants.
 
 ### Milestone 3: Robot Simulation Foundation
 
@@ -219,8 +251,9 @@ robot. The complete, measurable execution record is
 [Model And Move The Genesis Robot](../development/tasks/p0-genesis-robot-mobility.md).
 
 Simulator migration: the R1-R6 acceptance below was earned on Genesis and is
-historical under [Decision 0018](../decisions/0018-mujoco-simulation-backend.md).
-The migration route, one PR per batch, is:
+historical under
+[Decision 0018](../decisions/0018-mujoco-simulation-backend.md). The migration
+route, one PR per batch, is:
 
 | Batch | Required result |
 | --- | --- |
@@ -310,24 +343,31 @@ continue but cannot be reported as robot execution.
 
 Branch slug: `feature/p0-stability-policy`
 
-Goal: create an interpretable stability gate using versioned estimated parameters and explicit uncertainty.
+Goal: create an interpretable stability gate using versioned estimated
+parameters and explicit uncertainty.
 
 Implement:
 
-- Versioned mass, center-of-mass, geometry, support, mast, tank, slope, contact, and wind parameters.
+- Versioned mass, center-of-mass, geometry, support, mast, tank, slope, contact,
+  and wind parameters.
 - Support-polygon and center-of-mass calculations.
 - Overturning moment and stability margin calculation.
-- Safe-now, safe-to-move, safe-to-clean, maximum-extension, maximum-yaw, maximum-elevation, and reason outputs.
+- Safe-now, safe-to-move, safe-to-clean, maximum-extension, maximum-yaw,
+  maximum-elevation, and reason outputs.
 - Input freshness and uncertainty handling.
 - Initial `1.5 kg`, `5 kg`, and `8 kg` mast cases.
 - Mean, ramp, step, repeated, and direction-reversal lateral gust inputs.
 
 Acceptance gate:
 
-- Known hand-calculated fixtures match the implementation within stated numerical tolerances.
-- Insufficient stabilizer load, stale wind/load state, unsafe slope, and negative margin fail closed.
-- Increasing an adverse force cannot improve stability margin for an otherwise fixed pose.
-- Generated tests cover mast extension, yaw, elevation, tank fill, slope, stabilizer geometry, and wind ranges.
+- Known hand-calculated fixtures match the implementation within stated
+  numerical tolerances.
+- Insufficient stabilizer load, stale wind/load state, unsafe slope, and
+  negative margin fail closed.
+- Increasing an adverse force cannot improve stability margin for an otherwise
+  fixed pose.
+- Generated tests cover mast extension, yaw, elevation, tank fill, slope,
+  stabilizer geometry, and wind ranges.
 
 ### Milestone 5: Autonomous Pane Cleaning
 
@@ -338,14 +378,17 @@ single-pane R6 Genesis actuator/contact rerun passes on the integrated R5E
 robot. Formal M5 acceptance remains coupled to M3's current-digest R1/R2
 independent review and final integrated CI gate.
 
-Goal: autonomously clean one rectangular pane using exact simulator geometry and deterministic policy.
+Goal: autonomously clean one rectangular pane using exact simulator geometry and
+deterministic policy.
 
 Implement:
 
 - Oracle pane and cleaning-start-pose provider.
-- Stabilize, authorize mast operation, align, enable water, execute coverage, disable water, and retract workflow.
+- Stabilize, authorize mast operation, align, enable water, execute coverage,
+  disable water, and retract workflow.
 - Vertical cleaning passes with configurable overlap.
-- Optional edge or rinse pass represented as a path, without detailed dirt or water physics.
+- Optional edge or rinse pass represented as a path, without detailed dirt or
+  water physics.
 - Pause, resume, abort, contact-loss, over-threshold force-transient, low-water,
   and actuator-limit handling.
 - Geometric path-coverage calculation and pass result.
@@ -355,7 +398,8 @@ Acceptance gate:
 - One rectangular pane completes without routine human confirmation.
 - Water is enabled only during allowed cleaning states.
 - Coverage meets the configured threshold without leaving pane or safety limits.
-- Injected contact, water, actuator, pause, and E-stop faults produce the specified safe outcomes and event log.
+- Injected contact, water, actuator, pause, and E-stop faults produce the
+  specified safe outcomes and event log.
 - The accepted Genesis path moves yaw, elevation, and extension through the
   time-progressive bounded M3 controller and compresses/releases the compliant
   brush in `soft_contact` mode. Direct joint-position assignment and a rigid or
@@ -385,8 +429,10 @@ Implement:
 
 - Job, window, and pane entities with stable identifiers.
 - Reachability, priority, estimated execution cost, and status fields.
-- Deterministic initial sequencing based on reachability, travel cost, and mast repositioning cost.
-- Pane and window states: pending, in progress, complete, second pass, skipped, manual-cleaned, and failed.
+- Deterministic initial sequencing based on reachability, travel cost, and mast
+  repositioning cost.
+- Pane and window states: pending, in progress, complete, second pass, skipped,
+  manual-cleaned, and failed.
 - Continue-after-skip behavior.
 - Append-only structured job events and a machine-readable job summary artifact.
 
@@ -395,7 +441,8 @@ Acceptance gate:
 - A multi-pane job sequences and completes reachable panes.
 - An unsafe or unreachable pane is skipped without resetting the job.
 - Replaying the same event stream reconstructs the same job state.
-- The summary records completed, skipped, failed, second-pass, intervention, runtime, water, and battery estimates.
+- The summary records completed, skipped, failed, second-pass, intervention,
+  runtime, water, and battery estimates.
 
 ### Milestone 7: Site-Bounded Autonomous Navigation
 
@@ -408,11 +455,13 @@ Formal M7 acceptance remains coupled to M3's current-digest R1/R2 independent
 review and final integrated CI gate; the superseded FakeEnvironment-only run
 is not acceptance evidence.
 
-Goal: autonomously move between windows while enforcing the semantic operating region.
+Goal: autonomously move between windows while enforcing the semantic operating
+region.
 
 Implement:
 
-- Structured `stay_region`, `no_go_region`, semantic confidence, localization confidence, freshness, and boundary-buffer contracts.
+- Structured `stay_region`, `no_go_region`, semantic confidence, localization
+  confidence, freshness, and boundary-buffer contracts.
 - Oracle-backed site geometry before semantic reconstruction.
 - Deterministic trajectory validation against site and obstacle geometry.
 - Conservative navigation between window approach poses.
@@ -427,9 +476,12 @@ Acceptance gate:
 - The instantiated Genesis robot visits at least two window approach poses and
   completes their panes; every pose transition reconciles to measured Genesis
   chassis displacement, heading, contact/collision state, and command results.
-- Autonomous and remote-assisted commands cannot cross `no_go_region` or leave `stay_region`.
-- Degraded confidence or stale localization stops motion inside the configured buffer.
-- Completion, fault, recovery, and connectivity-loss scenarios never trigger autonomous site exit.
+- Autonomous and remote-assisted commands cannot cross `no_go_region` or leave
+  `stay_region`.
+- Degraded confidence or stale localization stops motion inside the configured
+  buffer.
+- Completion, fault, recovery, and connectivity-loss scenarios never trigger
+  autonomous site exit.
 - Abstract localization mutation, accepted commands without measured body
   movement, or a `FakeEnvironment`-only end-to-end run cannot close the gate.
 
@@ -502,11 +554,10 @@ Implement:
   are debug-fixture-only and cannot enter any M8 scene/profile or acceptance
   corpus.
 - An open-ended window-assembly grammar rather than a finite template enum. It
-  composes opening shape, frame/pane topology, mullions/transoms/bars,
-  operating style, projection/reveal, glazing treatment, state, elevation,
-  obstruction, cleanability, and multi-plane transforms. The detailed minimum
-  is the [procedural window configuration
-  checklist](../research/procedural-environments/window-configuration-requirements.md).
+  composes opening shape, frame/pane topology, mullions/transoms/bars, operating
+  style, projection/reveal, glazing treatment, state, elevation, obstruction,
+  cleanability, and multi-plane transforms. The detailed minimum is the
+  [procedural window configuration checklist](../research/procedural-environments/window-configuration-requirements.md).
 - Decorative strip generation distinguishes true divided lights, projecting
   exterior applied/bonded strips, removable strips, between-glass strips, and
   printed/visual grids. Exterior strips contribute collision geometry and
@@ -559,41 +610,41 @@ Implement:
   and planted/soil areas, with configurable wet or low-traction semantics
   without claiming production-grade soil or fluid physics.
 - A Genesis-backed terrain pipeline configured through simulator-neutral
-  residential profiles and compiled into exactly one canonical scene-wide
-  height map and one native `gs.morphs.Terrain` entity. Road, footpath, verge,
-  lots, drives, paths, lawns, dirt, gravel and gardens are regions of that one
-  base support field, never separate terrain entities, planes or supporting
-  boxes. Genesis terrain families may supply component relief that the adapter
-  deterministically blends into the final field; the runtime result is still
-  one height map. House, garden/front-yard/backyard region trees and placed
-  objects compose on top of that base. The ordinary default records road height
-  at `base_height`, a signed house-pad offset sampled from a versioned zero-
+  residential profiles and compiled into exactly one canonical scene-wide height
+  map and one native `gs.morphs.Terrain` entity. Road, footpath, verge, lots,
+  drives, paths, lawns, dirt, gravel and gardens are regions of that one base
+  support field, never separate terrain entities, planes or supporting boxes.
+  Genesis terrain families may supply component relief that the adapter
+  deterministically blends into the final field; the runtime result is still one
+  height map. House, garden/front-yard/backyard region trees and placed objects
+  compose on top of that base. The ordinary default records road height at
+  `base_height`, a signed house-pad offset sampled from a versioned zero-
   centred truncated normal distribution with default `sigma = 0.5 m` and bounds
   `[-1.5 m, +1.5 m]`, quintic-smoothstep endpoint-preserving interpolation, and
   distinct seeded relief parameters for each modelled surface. The `1.5 m`
-  absolute road-to-house-pad elevation bound
-  also applies to the named steep cases through `30 degrees`; their run and
-  structural transitions create the grade. The adapter exports deterministic
-  materialized queries for height, normal, slope/cross-slope, roughness, surface ownership, and support
+  absolute road-to-house-pad elevation bound also applies to the named steep
+  cases through `30 degrees`; their run and structural transitions create the
+  grade. The adapter exports deterministic materialized queries for height,
+  normal, slope/cross-slope, roughness, surface ownership, and support
   suitability. It covers bounded lawn/grass relief, roots, ruts, depressions,
   gravel/dirt irregularity, driveway grade/camber, mixed transitions, and
   explicit non-heightfield structures joined without duplicate support. The
-  detailed minimum is the [M8 terrain and ground-stability
-  checklist](../research/procedural-environments/terrain-and-stability-requirements.md).
+  detailed minimum is the
+  [M8 terrain and ground-stability checklist](../research/procedural-environments/terrain-and-stability-requirements.md).
 - A Genesis beyond-rigid-ground comparison, not a hand-built soft-ground solver.
   Fixed equivalent terrain cases determine whether a supported localized
-  MPM/FEM/PBD body composition changes wheel/stabilizer support, chassis attitude,
-  or stability authorization relative to rigid `Terrain`, while recording
-  geometry/material compatibility, coupling, timestep/substeps, solver-domain
-  and particle/grid resolution, determinism, memory, and build/step cost. The
-  rigid Genesis terrain profile remains the required fallback.
+  MPM/FEM/PBD body composition changes wheel/stabilizer support, chassis
+  attitude, or stability authorization relative to rigid `Terrain`, while
+  recording geometry/material compatibility, coupling, timestep/substeps,
+  solver-domain and particle/grid resolution, determinism, memory, and
+  build/step cost. The rigid Genesis terrain profile remains the required
+  fallback.
 - A realistic but performance-bounded rendering pipeline with low-resolution
   task-recognizable render meshes, asset-specific LOD/HLOD rules, UVs, a
   versioned residential surface/texture catalog, glass and reflective
   appearance, seeded weathering and lighting variation, and distinct fast-CI,
-  review, and perception-evaluation profiles. The detailed minimum is the [M8
-  realistic rendering pipeline
-  checklist](../research/procedural-environments/realistic-rendering-pipeline-requirements.md).
+  review, and perception-evaluation profiles. The detailed minimum is the
+  [M8 realistic rendering pipeline checklist](../research/procedural-environments/realistic-rendering-pipeline-requirements.md).
   `ci_fast` uses cheaper LODs/material settings from the same acceptable
   realistic catalog; it does not replace them with stylized assets.
 - Nearby vehicles and structured clutter such as plant pots, garden
@@ -640,27 +691,27 @@ Implement:
   navigation, and generation logic must not import Genesis or `pxr` APIs.
 - Explicit `DYNAMIC_RIGID`, `STATIC_COLLIDABLE`, and `KINEMATIC_VISUAL`
   interaction roles plus a conservative 3D task interaction region containing
-  all normal, fault, recovery, manual-transit, drive, stabilizer, mast/tool/hose,
-  contact, support, collision-test, and sensor-physics envelopes. Every object
-  entirely outside that region materializes through `gs.materials.Kinematic()`
-  as an actual Genesis `KinematicEntity` with no physics state; a fixed,
-  collision-disabled `RigidEntity` does not satisfy this role because it still
-  enters the rigid build/compilation path. Classification and role-specific
-  materialization happen before scene build. Touching/inside objects remain
-  collidable or dynamic. External context may use deterministic simulation-time
-  visual motion only while its full trajectory stays outside the region. The
-  verified contract and promotion rules are defined in [Genesis visual-only context
-  research](../research/procedural-environments/genesis-visual-only-context.md).
+  all normal, fault, recovery, manual-transit, drive, stabilizer,
+  mast/tool/hose, contact, support, collision-test, and sensor-physics
+  envelopes. Every object entirely outside that region materializes through
+  `gs.materials.Kinematic()` as an actual Genesis `KinematicEntity` with no
+  physics state; a fixed, collision-disabled `RigidEntity` does not satisfy this
+  role because it still enters the rigid build/compilation path. Classification
+  and role-specific materialization happen before scene build. Touching/inside
+  objects remain collidable or dynamic. External context may use deterministic
+  simulation-time visual motion only while its full trajectory stays outside the
+  region. The verified contract and promotion rules are defined in
+  [Genesis visual-only context research](../research/procedural-environments/genesis-visual-only-context.md).
 - Fixed regression seeds, a broader deterministic evaluation seed set, scene
   manifests, validation reports, and rendered review sheets. The initial
-  coverage basis includes the decomposed [Dublin residential frontage
-  references](../research/procedural-environments/dublin-residential-frontages/README.md)
-  and [Tralee residential frontage
-  references](../research/procedural-environments/tralee-residential-frontages/README.md),
-  plus the external-context axes in the [Dublin residential street
-  references](../research/procedural-environments/dublin-residential-streets/README.md)
-  and [Tralee residential street
-  references](../research/procedural-environments/tralee-residential-streets/README.md).
+  coverage basis includes the decomposed
+  [Dublin residential frontage references](../research/procedural-environments/dublin-residential-frontages/README.md)
+  and
+  [Tralee residential frontage references](../research/procedural-environments/tralee-residential-frontages/README.md),
+  plus the external-context axes in the
+  [Dublin residential street references](../research/procedural-environments/dublin-residential-streets/README.md)
+  and
+  [Tralee residential street references](../research/procedural-environments/tralee-residential-streets/README.md).
 - A real 3D review path in which Genesis cameras render the actual runtime
   entities and meshes. Diagrams, SVGs, plotting-library output, projected
   bounds, or separately reconstructed illustration geometry may support
@@ -669,9 +720,10 @@ Implement:
 
 Acceptance gate:
 
-- The [M8 implementation tracker](../development/tasks/m8-implementation-tracker.md)
-  is the code audit and gap-closure execution ledger. M8 cannot be marked complete
-  while an undeferred required item lacks the named capability, derived
+- The
+  [M8 implementation tracker](../development/tasks/m8-implementation-tracker.md)
+  is the code audit and gap-closure execution ledger. M8 cannot be marked
+  complete while an undeferred required item lacks the named capability, derived
   evidence, deterministic test, and review or benchmark artifact.
 - Product requirements `ENV-001` through `ENV-013` pass. In particular, nominal
   business-job scenes contain multiple target windows/panes, justified routes
@@ -951,7 +1003,8 @@ models, learned policies or policy-quality claims.
 
 Branch slug: `feature/p0-policy-foundation`
 
-The [M10 implementation guide](../development/tasks/m10-implementation-tracker.md)
+The
+[M10 implementation guide](../development/tasks/m10-implementation-tracker.md)
 explains the batches, experiment records, current development boundary, and
 acceptance checks in concrete engineering terms. The robotic policy execution
 tracker remains authoritative for batch status and dependencies.
@@ -986,10 +1039,10 @@ Implement:
   bounded action chunks without forcing every model to use the same output
   representation.
 - The provider-neutral request and provider-specific invocation boundary from
-  [Decision 0010](../decisions/0010-model-request-envelope.md): exact source-state
-  revisions, simulation-time validity, strict task-specific input payloads,
-  detached large sensor inputs, allowed output limits, and separate request and
-  invocation digests for paired model/baseline evaluation.
+  [Decision 0010](../decisions/0010-model-request-envelope.md): exact
+  source-state revisions, simulation-time validity, strict task-specific input
+  payloads, detached large sensor inputs, allowed output limits, and separate
+  request and invocation digests for paired model/baseline evaluation.
 - A common provider interface for oracle, recorded/replay, stub-worker,
   deterministic, model-backed, and hybrid providers.
 - Versioned experiment records that answer five separate questions: did the
@@ -998,8 +1051,8 @@ Implement:
   records identify the exact model, oracle, deterministic, replay, stub, or
   hybrid source without duplicating the paper-claim checklist.
 - An audit and migration of reusable work from the unmerged
-  `feature/p0-model-integration` branch; the repository must not retain competing
-  proposal protocols.
+  `feature/p0-model-integration` branch; the repository must not retain
+  competing proposal protocols.
 - A standard experiment record stating the robotics responsibility and business
   hypothesis, exact model weights and license, data and splits, whether and how
   the model was trained or adapted, checkpoint-selection rule, compute and
@@ -1024,7 +1077,8 @@ Acceptance gate:
 - The frozen list of model-owned tasks includes image-space perception, a
   model-backed 3D/reconstruction path, persistent update, slow reasoning, and
   fast embodied action for at least one navigation or local-obstacle-response
-  responsibility. Under [Decision 0011](../decisions/0011-deterministic-mounted-cleaning-execution.md),
+  responsibility. Under
+  [Decision 0011](../decisions/0011-deterministic-mounted-cleaning-execution.md),
   mounted-cleaning model work ends at target, anomaly, visibility, contact, or
   completion evidence and cannot own the physical cleaning trajectory.
 - Raw images, credentials, and unstructured model reasoning are absent from
@@ -1043,7 +1097,8 @@ evidence before individual fields or decisions are assigned to models.
 Data adequacy gate: `DQA-11` validates the diversity, consistency, identity,
 timing, frame, task-denominator, dynamic-event, and failure evidence entering
 the reference loop. One deterministic M8 environment or one happy-path replay
-cannot pass. Failure routes to M8, M10, or the earliest owning runtime/job source.
+cannot pass. Failure routes to M8, M10, or the earliest owning runtime/job
+source.
 
 Implement:
 
@@ -1097,8 +1152,8 @@ belief field or policy responsibility at a time.
 
 Data adequacy gate: `DQA-12` validates paired oracle/candidate inputs, revision
 alignment, missingness, comparison coverage, and absence of oracle leakage
-before paired comparisons or active-ownership results are interpreted. Failure routes to M10-M11 or
-the provider-specific data source.
+before paired comparisons or active-ownership results are interpreted. Failure
+routes to M10-M11 or the provider-specific data source.
 
 Implement:
 
@@ -1116,8 +1171,8 @@ Implement:
 
 Acceptance gate:
 
-- Comparison-only output cannot influence execution and remains independently traceable
-  from oracle output.
+- Comparison-only output cannot influence execution and remains independently
+  traceable from oracle output.
 - Switching one field or policy responsibility does not switch unrelated state
   implicitly.
 - Model ownership without matching current qualification evidence is rejected.
@@ -1644,13 +1699,13 @@ model-backed candidate, prove at least 90% autonomous completion across the
 paper-faithful operating domain, and close every manuscript claim against the
 result.
 
-Data adequacy gate: `DQA-22` runs after candidate, protocol, and suite freeze but
-before result inspection. It verifies at least 100 unique completion-eligible
-jobs, at least 20 eligible attempts per mandatory stratum, a separately declared
-challenge suite, immutable task truth and denominators, absence of train/dev/
-validation/previous-qualification leakage, compatible revisions, and complete
-per-attempt observability. Failure invalidates the freeze and routes to the
-earliest M8-M21 owner.
+Data adequacy gate: `DQA-22` runs after candidate, protocol, and suite freeze
+but before result inspection. It verifies at least 100 unique
+completion-eligible jobs, at least 20 eligible attempts per mandatory stratum, a
+separately declared challenge suite, immutable task truth and denominators,
+absence of train/dev/ validation/previous-qualification leakage, compatible
+revisions, and complete per-attempt observability. Failure invalidates the
+freeze and routes to the earliest M8-M21 owner.
 
 Implement:
 
@@ -1734,27 +1789,35 @@ adequacy/upstream-remediation gate for every milestone. The tracker records
 execution status; this plan remains authoritative for milestone scope and
 acceptance.
 
-
 ### 6.1 Navigation And Semantic Boundary
 
 Implement boundary enforcement separately from boundary inference:
 
 1. Supply exact `stay_region` and `no_go_region` geometry from the scenario.
 2. Prove deterministic path rejection, stop buffers, and uncertainty behavior.
-3. Introduce a semantic reconstruction provider through the same geometry contract.
-4. Evaluate inferred geometry against scenario ground truth without weakening enforcement.
+3. Introduce a semantic reconstruction provider through the same geometry
+   contract.
+4. Evaluate inferred geometry against scenario ground truth without weakening
+   enforcement.
 
-Prompt or model compliance is never sufficient to authorize motion. Deterministic trajectory validation remains authoritative.
+Prompt or model compliance is never sufficient to authorize motion.
+Deterministic trajectory validation remains authoritative.
 
 ### 6.2 Window Selection And Sequencing
 
-Begin with windows and panes already present in scenario ground truth. Implement reachability, selection, and sequencing against those objects. Replace ground-truth detection with pointing, perception, or reconstruction providers only after job behavior is reliable.
+Begin with windows and panes already present in scenario ground truth. Implement
+reachability, selection, and sequencing against those objects. Replace
+ground-truth detection with pointing, perception, or reconstruction providers
+only after job behavior is reliable.
 
-The first sequencing policy should remain inspectable. Prefer a simple cost function over a learned optimizer until scenario results show a material limitation.
+The first sequencing policy should remain inspectable. Prefer a simple cost
+function over a learned optimizer until scenario results show a material
+limitation.
 
 ### 6.3 Alignment
 
-Represent alignment as a bounded target pose and approach vector. The alignment provider does not emit raw actuator power. Runtime validation owns:
+Represent alignment as a bounded target pose and approach vector. The alignment
+provider does not emit raw actuator power. Runtime validation owns:
 
 - Proposal freshness and confidence.
 - Joint and workspace limits.
@@ -1797,17 +1860,31 @@ action chunks. See
 
 ### 6.5 Stability And Wind
 
-Store feasibility parameters in versioned configuration rather than source-code constants. Every evaluation artifact should identify the parameter revision used. Unknown or estimated parameters carry uncertainty ranges and conservative defaults.
+Store feasibility parameters in versioned configuration rather than source-code
+constants. Every evaluation artifact should identify the parameter revision
+used. Unknown or estimated parameters carry uncertainty ranges and conservative
+defaults.
 
-Use property-based tests for monotonic and invariant behavior, and fixed numerical fixtures for independently checked geometry and moment calculations.
+Use property-based tests for monotonic and invariant behavior, and fixed
+numerical fixtures for independently checked geometry and moment calculations.
 
 ### 6.6 Supervision And Recovery
 
-P0 represents supervision as commands and scenario events rather than an operator application. Support pause, resume, abort, E-stop, exception approval, skip, manual fallback, and operator notes through typed runtime interfaces. A local or remote UI consumes these interfaces later without redefining authority.
+P0 represents supervision as commands and scenario events rather than an
+operator application. Support pause, resume, abort, E-stop, exception approval,
+skip, manual fallback, and operator notes through typed runtime interfaces. A
+local or remote UI consumes these interfaces later without redefining authority.
 
 ### 6.7 Telemetry And Evidence
 
-Use append-only structured events with stable event names and context identifiers. Mirror each emitted event to `structlog` for persistent JSONL application logs, including the deterministic event sequence and simulation timestamp. P0 stores application logs and deterministic runtime-event artifacts under `logs/`; the append-only event stream remains the reproducible evaluation artifact, with `runtime.run_started` marking each run boundary. A database, fleet service, dashboards, accounts, and retention service are P2 platform decisions.
+Use append-only structured events with stable event names and context
+identifiers. Mirror each emitted event to `structlog` for persistent JSONL
+application logs, including the deterministic event sequence and simulation
+timestamp. P0 stores application logs and deterministic runtime-event artifacts
+under `logs/`; the append-only event stream remains the reproducible evaluation
+artifact, with `runtime.run_started` marking each run boundary. A database,
+fleet service, dashboards, accounts, and retention service are P2 platform
+decisions.
 
 ### 6.8 AI/ML Providers
 
@@ -1815,10 +1892,13 @@ Use providers in this order:
 
 1. Oracle provider using scenario ground truth.
 2. Recorded/replay provider for deterministic regression.
-3. Stub separately executed worker to validate serialization, latency, failure, and process boundaries.
-4. Actual pointing, VLA, perception, or reconstruction experiment selected by measured capability gaps.
+3. Stub separately executed worker to validate serialization, latency, failure,
+   and process boundaries.
+4. Actual pointing, VLA, perception, or reconstruction experiment selected by
+   measured capability gaps.
 
-This ordering validates autonomous mission behavior before model quality is available while preserving the final safety boundary.
+This ordering validates autonomous mission behavior before model quality is
+available while preserving the final safety boundary.
 
 ### 6.9 Procedural Residential Environments
 
@@ -1861,13 +1941,19 @@ Every delivery milestone must:
 
 - Preserve explicit function annotations under the configured Ruff rules.
 - Pass formatting, linting, file-size, and deterministic test gates.
-- Add unit tests for deterministic logic and integration tests for the delivered behavior.
-- Use fixed seeds and record scenario parameters where stochastic behavior exists.
-- Use simulation time rather than wall-clock assumptions in simulation workflows.
+- Add unit tests for deterministic logic and integration tests for the delivered
+  behavior.
+- Use fixed seeds and record scenario parameters where stochastic behavior
+  exists.
+- Use simulation time rather than wall-clock assumptions in simulation
+  workflows.
 - Add or update canonical documentation when contracts or architecture change.
-- Emit structured faults and rejection reasons rather than relying on formatted messages.
-- Avoid committing secrets, runtime state, generated caches, large simulation output, or model artifacts.
-- Include an executable demonstration or evaluation artifact for the feature delivered.
+- Emit structured faults and rejection reasons rather than relying on formatted
+  messages.
+- Avoid committing secrets, runtime state, generated caches, large simulation
+  output, or model artifacts.
+- Include an executable demonstration or evaluation artifact for the feature
+  delivered.
 - Pass its owning `DQA-*` data-adequacy gate against the exact latest consumed
   data revisions. If error analysis reopens the gate, downstream acceptance is
   suspended until the earliest source defect is fixed, dependent artifacts are
@@ -1879,7 +1965,8 @@ The canonical local quality gate is:
 just check
 ```
 
-Until the `Justfile` is implemented, use the equivalent commands documented in the [software stack](./stack.md).
+Until the `Justfile` is implemented, use the equivalent commands documented in
+the [software stack](./stack.md).
 
 ## 8. Explicitly Deferred From P0
 
@@ -1887,28 +1974,45 @@ Until the `Justfile` is implemented, use the equivalent commands documented in t
 - Raspberry Pi packaging and board-specific integration.
 - UART, USB serial, or CAN production transport.
 - Native technician or remote-supervisor applications.
-- Fleet platform, accounts, billing, databases, dashboards, and subscription services.
+- Fleet platform, accounts, billing, databases, dashboards, and subscription
+  services.
 - Physical emergency-stop circuitry and hardware safety certification.
 - Production CAD-to-dynamics derivation and parity automation.
 - Hardware-in-the-loop and physical parameter calibration.
 - Formal sim-to-real transfer validation.
-- Photorealistic perception transfer unless a P0 model experiment demonstrates a blocking need.
+- Photorealistic perception transfer unless a P0 model experiment demonstrates a
+  blocking need.
 - Detailed fluid, individual-bristle, calibrated brush-force, dirt-removal,
   streak, or cleaning-quality simulation beyond the coarse M3 contact model.
-- Physical battery-runtime, water-capacity, weight, and one-person deployment validation.
+- Physical battery-runtime, water-capacity, weight, and one-person deployment
+  validation.
 - Customer-site privacy and production data-retention workflows.
 
-These are not removed from the product. They remain P2 prerequisites for physical trials or commercial operation and should begin only when the P0 policy results justify them.
+These are not removed from the product. They remain P2 prerequisites for
+physical trials or commercial operation and should begin only when the P0 policy
+results justify them.
 
 ## 9. Priority Interpretation
 
-Some physical behaviors are P2 requirements in the PRD while their contracts are necessary for P0 simulation. Apply this distinction:
+Some physical behaviors are P2 requirements in the PRD while their contracts are
+necessary for P0 simulation. Apply this distinction:
 
-- P0 implements Python contracts, simulated state, deterministic authorization, fakes, simulator (MuJoCo) adapters, and policy behavior.
-- P2 implements physical firmware, drivers, hardware transports, edge deployment, operator applications, and production services.
+- P0 implements Python contracts, simulated state, deterministic authorization,
+  fakes, simulator (MuJoCo) adapters, and policy behavior.
+- P2 implements physical firmware, drivers, hardware transports, edge
+  deployment, operator applications, and production services.
 
-Autonomous pane selection is required by the P0 product gate even though learned perception will mature later. An oracle-backed autonomous selector satisfies the initial policy integration need; it does not count as evidence that real-world perception is solved. Learned providers replace the oracle through the same contract and receive their own capability evaluations.
+Autonomous pane selection is required by the P0 product gate even though learned
+perception will mature later. An oracle-backed autonomous selector satisfies the
+initial policy integration need; it does not count as evidence that real-world
+perception is solved. Learned providers replace the oracle through the same
+contract and receive their own capability evaluations.
 
 ## 10. Recommended Starting Point
 
-Begin with Milestone 1 on `feature/p0-robot-runtime`. Stop the first implementation pull request at one bounded drive command flowing through the complete typed runtime path, plus rejection of the same command in unsafe modes. This establishes the state, time, command, environment, safety, and telemetry seams required by every later feature without prematurely building the full robot.
+Begin with Milestone 1 on `feature/p0-robot-runtime`. Stop the first
+implementation pull request at one bounded drive command flowing through the
+complete typed runtime path, plus rejection of the same command in unsafe modes.
+This establishes the state, time, command, environment, safety, and telemetry
+seams required by every later feature without prematurely building the full
+robot.

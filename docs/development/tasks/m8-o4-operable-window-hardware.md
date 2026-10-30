@@ -19,9 +19,12 @@ panes.
 ## Source Requirements
 
 - Product requirement: [Residential operating environment](../../product/prd.md)
-- Implementation milestone: [M8 O4 complex glazing](m8-implementation-tracker.md)
-- Owning architecture: [Simulation architecture](../../software/simulation/architecture.md)
-- Research input: [Window configuration requirements](../../research/procedural-environments/window-configuration-requirements.md)
+- Implementation milestone:
+  [M8 O4 complex glazing](m8-implementation-tracker.md)
+- Owning architecture:
+  [Simulation architecture](../../software/simulation/architecture.md)
+- Research input:
+  [Window configuration requirements](../../research/procedural-environments/window-configuration-requirements.md)
 - Related decisions: none; these are local O4 geometry and truth contracts.
 
 ## Dependencies
@@ -43,7 +46,8 @@ panes.
 
 - Dynamic joints, force/friction simulation, collision, or contact evidence.
 - Cleaning an open or moving window section.
-- Tilt-and-turn, bottom-hung hopper, pivot, louvre, rooflight, or folding systems.
+- Tilt-and-turn, bottom-hung hopper, pivot, louvre, rooflight, or folding
+  systems.
 - Claiming O4 acceptance from this corrective slice alone.
 
 ## Contracts And Invariants
@@ -69,9 +73,9 @@ panes.
 
 - Given: the dedicated `dublin-operable-windows` profile.
 - When: its side-hung and top-hung sections are compiled and rendered.
-- Then: each original pane is replaced by one rotated leaf and moving sash frame,
-  two attached stays span the fixed frame and open leaf, and its opening remains
-  within the declared limit and 90-degree hard ceiling.
+- Then: each original pane is replaced by one rotated leaf and moving sash
+  frame, two attached stays span the fixed frame and open leaf, and its opening
+  remains within the declared limit and 90-degree hard ceiling.
 
 ### Scenario: A sash opens vertically
 
@@ -108,10 +112,10 @@ uv run --locked pytest -n 0 -q tests/genesis/environment/test_complex_glazing_re
 
 Render seed `801`, profile `dublin-operable-windows`, at 960 by 720. Inspect the
 shaded, semantic-ID, collision-colour, normal, and edge passes, including
-side-hung, top-hung, and vertical-sash close-ups. Record digests and the explicit
-visual-only claim boundary in the O4 review manifest. The static portfolio also
-includes a front-on `decorative-grid-closeup` proving the grid remains aligned
-inside the fixed picture-and-sidelight glazing.
+side-hung, top-hung, and vertical-sash close-ups. Record digests and the
+explicit visual-only claim boundary in the O4 review manifest. The static
+portfolio also includes a front-on `decorative-grid-closeup` proving the grid
+remains aligned inside the fixed picture-and-sidelight glazing.
 
 After the outward-track/rebate correction, the regenerated local render produced
 85 diagnostic images plus the overview in 60.04 seconds with 924,620 KiB peak
@@ -154,7 +158,8 @@ also isolates one active mechanism per clip while keeping the other two closed,
 so the narrow side-hung and wider awning sections cannot be visually confused.
 
 Both final native-resolution portfolios were dispatched to the two isolated
-Lightning CPU workers from source revision `9a8d3dc3ef50ae4d076fd0f403d0e18086c11760`:
+Lightning CPU workers from source revision
+`9a8d3dc3ef50ae4d076fd0f403d0e18086c11760`:
 
 - `o4-final-window-review-20260718`: 18 views, five passes and one overview;
   5,944,700 bytes retrieved in 58.43 seconds, including 42.44 seconds for the
@@ -188,4 +193,5 @@ or cleaning eligibility would require a separately scoped simulation decision.
 - [x] Structured faults and rejection reasons are used where applicable.
 - [x] Canonical documentation remains accurate.
 - [x] No unrelated refactoring or deferred P2 work is included.
-- [x] PR description identifies validation, artifacts, deferred work, and reviewer focus.
+- [x] PR description identifies validation, artifacts, deferred work, and
+      reviewer focus.

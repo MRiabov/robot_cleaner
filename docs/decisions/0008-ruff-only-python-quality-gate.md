@@ -1,11 +1,10 @@
 # 0008: Ruff-Only Python Quality Gate
 
-Status: Accepted
-Date: 2026-07-14
-Owner: Maksym Riabov
-Related requirements: [Software quality standards](../software/quality-standards.md)
-Related architecture: [MVP software stack](../software/stack.md), [Software implementation plan](../software/implementation-plan.md)
-Related pull requests: TBD
+Status: Accepted Date: 2026-07-14 Owner: Maksym Riabov Related requirements:
+[Software quality standards](../software/quality-standards.md) Related
+architecture: [MVP software stack](../software/stack.md),
+[Software implementation plan](../software/implementation-plan.md) Related pull
+requests: TBD
 
 ## Context
 

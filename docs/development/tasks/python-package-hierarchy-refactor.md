@@ -27,14 +27,16 @@ remain unchanged.
 
 - Product requirement: [Product requirements](../../product/prd.md), whose P0
   safety and autonomous-job behaviour must remain unchanged.
-- Implementation milestone: [Software implementation plan](../../software/implementation-plan.md),
-  across the existing P0 modular-monolith milestones; this refactor does not
-  claim or advance a milestone acceptance gate.
+- Implementation milestone:
+  [Software implementation plan](../../software/implementation-plan.md), across
+  the existing P0 modular-monolith milestones; this refactor does not claim or
+  advance a milestone acceptance gate.
 - Owning architecture:
   [robot runtime](../../software/robot-runtime/architecture.md),
   [robotic policy](../../software/robot-policy/architecture.md), and
   [simulation](../../software/simulation/architecture.md).
-- Quality owner: [Software quality standards](../../software/quality-standards.md).
+- Quality owner:
+  [Software quality standards](../../software/quality-standards.md).
 - Related decisions: the implementation must add a decision record using the
   [decision template](../../decisions/template.md) for the package taxonomy,
   dependency direction, explicit-leaf-import policy, and atomic migration.
@@ -601,16 +603,22 @@ Stop and request direction if implementation discovers:
 
 ## Completion Checklist
 
-- [ ] Observable nested hierarchy is implemented across source, tests, and scripts.
-- [ ] Mixed policy/workflow modules are split at the documented ownership boundary.
+- [ ] Observable nested hierarchy is implemented across source, tests, and
+      scripts.
+- [ ] Mixed policy/workflow modules are split at the documented ownership
+      boundary.
 - [ ] Dependency direction and root-layout rules are statically enforced.
 - [ ] No compatibility modules, package re-exports, or obsolete paths remain.
-- [ ] Milestone-coded Python filenames are replaced by stable responsibility names.
-- [ ] Console, Just, CI, dispatcher, package-data, and documentation paths resolve.
+- [ ] Milestone-coded Python filenames are replaced by stable responsibility
+      names.
+- [ ] Console, Just, CI, dispatcher, package-data, and documentation paths
+      resolve.
 - [ ] Success and meaningful failure paths are tested.
 - [ ] `just development-dispatch 'just check'` passes.
 - [ ] Complete general and ordinary Genesis tiers pass through the dispatcher.
 - [ ] Existing qualification evidence and safety behaviour remain unchanged.
-- [ ] Required architecture decision and canonical documentation updates are complete.
+- [ ] Required architecture decision and canonical documentation updates are
+      complete.
 - [ ] No unrelated refactoring or deferred P2 work is included.
-- [ ] PR description identifies validation, coordination risk, deferred work, and reviewer focus.
+- [ ] PR description identifies validation, coordination risk, deferred work,
+      and reviewer focus.

@@ -16,9 +16,12 @@ second. Physics remains at 100 Hz and manual commands retain bounded latency.
 ## Source Requirements
 
 - Product requirement: [PRD](../../product/prd.md)
-- Implementation milestone: [M9 LOAD-1B controller smoke](m9-load1b-controller-smoke.md)
-- Owning architecture: [simulation architecture](../../software/simulation/architecture.md)
-- Runtime authority: [robot runtime architecture](../../software/robot-runtime/architecture.md)
+- Implementation milestone:
+  [M9 LOAD-1B controller smoke](m9-load1b-controller-smoke.md)
+- Owning architecture:
+  [simulation architecture](../../software/simulation/architecture.md)
+- Runtime authority:
+  [robot runtime architecture](../../software/robot-runtime/architecture.md)
 - Performance policy: [repository agent instructions](../../../AGENTS.md)
 
 ## Dependencies
@@ -97,8 +100,9 @@ just development-dispatch 'uv run --locked pytest -q tests/general/simulation/te
 just render-dispatch render-m8-final-runtime-viewer-smoke artifacts/milestone-8/final-runtime-control-deferred-viewer '811 dublin-street-close 3 artifacts/milestone-8/final-runtime-control-deferred-viewer'
 ```
 
-The exact local-laptop benchmark commands and results are recorded below. Long Genesis and CI validation remains
-remote; only the explicitly bounded viewer measurement runs locally.
+The exact local-laptop benchmark commands and results are recorded below. Long
+Genesis and CI validation remains remote; only the explicitly bounded viewer
+measurement runs locally.
 
 ## Measured Result
 
@@ -187,11 +191,13 @@ viewer scheduling boundary not already described there.
 
 ## Completion Checklist
 
-- [x] Observable outcome is implemented and the unmet hardware target is measured.
+- [x] Observable outcome is implemented and the unmet hardware target is
+      measured.
 - [x] Success and meaningful failure paths are tested.
 - [x] `just check` passes.
 - [x] Required demonstration or evaluation evidence is reproducible.
 - [ ] Structured faults and rejection reasons are used where applicable.
 - [x] Canonical documentation remains accurate.
 - [x] No unrelated refactoring or deferred P2 work is included.
-- [x] PR description identifies validation, artifacts, deferred work, and reviewer focus.
+- [x] PR description identifies validation, artifacts, deferred work, and
+      reviewer focus.

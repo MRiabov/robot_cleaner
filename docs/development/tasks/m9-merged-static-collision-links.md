@@ -14,9 +14,12 @@ Genesis receives one fixed USD rigid body for collision.
 
 ## Source Requirements
 
-- Owning architecture: [Simulation architecture](../../software/simulation/architecture.md)
-- Dependent performance work: [Development safety cadence profiling](m9-development-safety-cadence-profiling.md)
-- Original mapping contract: [LOAD-1 residential materialization](m9-load1-residential-materialization.md)
+- Owning architecture:
+  [Simulation architecture](../../software/simulation/architecture.md)
+- Dependent performance work:
+  [Development safety cadence profiling](m9-development-safety-cadence-profiling.md)
+- Original mapping contract:
+  [LOAD-1 residential materialization](m9-load1-residential-materialization.md)
 
 ## Dependencies
 
@@ -140,5 +143,7 @@ The architecture and trackers no longer require per-semantic solver topology.
 - [x] The aggregate adapter uses one USD rigid body with no fixed joints.
 - [x] Entity-level mapping and focused contract tests are updated.
 - [x] Buried imported foliage is isolated behind a development-only visual LOD.
-- [x] The retained USD path passes the integrated Genesis reset/drive/contact smoke.
-- [x] The final implementation has a fresh warm-step and fixed-camera measurement.
+- [x] The retained USD path passes the integrated Genesis reset/drive/contact
+      smoke.
+- [x] The final implementation has a fresh warm-step and fixed-camera
+      measurement.

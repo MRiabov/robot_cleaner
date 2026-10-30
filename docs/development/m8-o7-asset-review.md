@@ -5,11 +5,11 @@ Status: implementation evidence only; O7 is not accepted.
 ## 2026-07-14 — Rejected authored foliage extraction
 
 Source retained locally only:
-`data/source-assets/opengameart-foliage-1/`.  The source was the supplied
-`Trees.gltf` scene from the CC0 OpenGameArt Foliage_1 package.  The extracted
+`data/source-assets/opengameart-foliage-1/`. The source was the supplied
+`Trees.gltf` scene from the CC0 OpenGameArt Foliage_1 package. The extracted
 `Tree_1` assembly was converted only to flatten its supplied scene hierarchy,
 normalise its ground datum, and prepare the standard hash-bound runtime GLB and
-USD layer.  No tree geometry was authored by this repository.
+USD layer. No tree geometry was authored by this repository.
 
 Prepared candidate:
 
@@ -20,12 +20,12 @@ Prepared candidate:
 
 Actual Genesis visual-only review was rendered at 960x720 from front, side and
 north-east perspective, with shaded, semantic-ID, normal, edge and bounds
-overlays.  The review used `KinematicEntity` deliberately and makes no
+overlays. The review used `KinematicEntity` deliberately and makes no
 collision claim.
 
 Defect: the prepared assembly appeared malformed in Genesis: its foliage and
 trunk components did not retain a coherent upright tree silhouette after the
-supplied glTF hierarchy was flattened.  The first fixed-camera attempt also
+supplied glTF hierarchy was flattened. The first fixed-camera attempt also
 clipped the model because review poses assumed a small prop.
 
 Resolution:
@@ -44,10 +44,10 @@ assets; it specifically prevents this extracted candidate from being promoted.
 
 Source retained locally only: `data/source-assets/happykeys-pine-trees/`.
 The source is the authored `PinetreeGroup.glb` from Trekkerac's CC0 Low Poly
-Pine Trees package at <https://happykeys.itch.io/pine-trees>.  It is a genuine
+Pine Trees package at <https://happykeys.itch.io/pine-trees>. It is a genuine
 asset, not repository-authored geometry: source digest
 `b71ae1fdb2419c9ad2ae5f0d07e054a8e58f463edde0f653b4b21069a532e98a`,
-9,228 triangles, UVs, and a base-colour material.  The prepared candidate kept
+9,228 triangles, UVs, and a base-colour material. The prepared candidate kept
 that mesh within its 10,000-triangle budget and is stored only under ignored
 `data/m8-runtime-assets/happykeys/pine-tree-group/`.
 
@@ -61,23 +61,23 @@ runtime GLB digest
 
 Defect: all three shaded views are blank; normal, edge, semantic, and collision
 passes likewise contain no rendered asset although the prepared/site AABB is
-non-empty.  This is a renderer/import compatibility failure, not evidence that
+non-empty. This is a renderer/import compatibility failure, not evidence that
 the tree is present or suitable for the scene.
 
-Resolution: do not reference this candidate from the O7 exporter.  The local
-source is retained for reproducing the fault.  O7 still needs a different
+Resolution: do not reference this candidate from the O7 exporter. The local
+source is retained for reproducing the fault. O7 still needs a different
 authored tree source which is visibly renderable by the exact Genesis runtime
 path before it can be accepted.
 
 ## 2026-07-14 — Rejected current Kenney oak prototype
 
 The currently referenced `kenney.tree-oak` runtime asset was also rendered at
-960x720 through the same real Genesis visual-only path.  Its shaded front and
-north-east views were opened at original detail.  The 196-triangle mesh did
+960x720 through the same real Genesis visual-only path. Its shaded front and
+north-east views were opened at original detail. The 196-triangle mesh did
 not read as a coherent upright tree: the visible teal canopy and brown trunk
-appeared separated/sideways in the review framing.  It cannot pass O7's
+appeared separated/sideways in the review framing. It cannot pass O7's
 recognisable tree, trunk, canopy, or root visual criteria.
 
-Resolution: retain the asset preparation code only as a pipeline fixture.  It
-is prototype inventory, not accepted O7 scene evidence.  The O7 catalogue must
+Resolution: retain the asset preparation code only as a pipeline fixture. It
+is prototype inventory, not accepted O7 scene evidence. The O7 catalogue must
 move to a reviewed authored tree source before O7 can be proposed for review.
