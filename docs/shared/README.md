@@ -1,5 +1,5 @@
 # Shared
 
-The names every part uses. No behaviour, no owner.
+The names every epic uses. No behaviour, no owner.
 
 ## Read next

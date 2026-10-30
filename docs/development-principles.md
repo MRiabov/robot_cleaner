@@ -54,7 +54,7 @@ a check or a reviewer can reject.
 ## How a change is delivered
 
 1. Read `AGENTS.md`, the `pr-driven-workflow` skill, this file, the glossary,
-   and the documents that own the area.
+   and the documents that own the change.
 2. Write or correct the owning documents. Stop and ask if the change crosses a
    decision the architecture reserves.
 3. Implement the smallest complete slice: one feature, its code, its tests.
@@ -112,8 +112,8 @@ A script that does none is deleted. Git keeps it.
 
 ## Decisions have one owner
 
-- A feature decision goes in the feature's `ADR.md`; a part decision in the
-  part's `ADR.md`; a decision that spans parts in
+- A feature decision goes in the feature's `ADR.md`; an epic decision in the
+  epic's `ADR.md`; a decision that spans epics in
   `general-architecture/ADR.md`.
 - An ordinary local implementation choice is not a decision record. A decision
   record is for a consequential choice that affects contracts, frames, formats,
