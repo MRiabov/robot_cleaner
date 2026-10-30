@@ -125,7 +125,12 @@ Enforcement points inside `build_usd_fixture_scene`:
 **Wiring / default recommendation (confirmed: `final_runtime` only):**
 `final_runtime.py` selects a lean toggle set for non-viewer / non-benchmark eval
 builds:
-`include_kinematic_visuals=False, include_textures=False, include_o9_dressing=False, include_review_lighting=False`.
+
+```python
+include_kinematic_visuals=False, include_textures=False,
+include_o9_dressing=False, include_review_lighting=False
+```
+
 When `show_viewer` or `add_benchmark_camera` (a human/camera actually looks),
 pass the full-dressing toggles (today's behaviour). `_validate_runtime_roles`
 (`final_runtime.py:343`) is updated to expect the culled entity set when
@@ -133,7 +138,10 @@ pass the full-dressing toggles (today's behaviour). `_validate_runtime_roles`
 production LOAD-1 + OBS-1 binding may consume visual semantic ids for
 segmentation.
 
-### Improvement B — split terrain: collidable RigidEntity only where the robot goes; surrounding = low-poly KinematicEntity (user's design)
+### Improvement B — split terrain by collision role
+
+The user's design: a collidable RigidEntity only where the robot goes, and a
+low-poly KinematicEntity for the surrounding terrain.
 
 Today the whole 193² / 48 m × 48 m field is ONE collidable RigidEntity SDF
 (~148,992 faces) — the +10 s compile. The robot only traverses a small central
