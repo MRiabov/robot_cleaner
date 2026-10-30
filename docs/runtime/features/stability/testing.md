@@ -1,4 +1,169 @@
 # Stability testing
 
-The end-to-end and integration tests for stability. Unit tests live
-beside the code.
+The end-to-end and integration tests for stability. Unit tests live beside the
+code.
+
+## E2E
+
+### A signed edge margin matches a hand-calculated fixture
+
+`tests/general/runtime/test_stability_policy.py::test_hand_calculated_symmetric_fixture_matches_signed_edge_margin`
+
+#### Setup
+
+A symmetric support polygon, `12 kg` at its centre, and a wind-free load.
+
+#### Exercise
+
+Evaluate the assessment.
+
+#### Verify
+
+The reported margin is `97.72 N·m`, which is `117.72 N·m` per edge minus the
+`20 N·m` minimum, a limiting support edge is named, and no reason is reported.
+
+#### Mocked
+
+Nothing. The evaluator and the parameter set are real, and no paid external
+dependency is involved.
+
+### PHY-011: a stale, unloaded, or over-sloped input refuses the pose
+
+`tests/general/runtime/test_stability_policy.py::test_stale_or_insufficient_safety_inputs_fail_closed`
+
+#### Setup
+
+A safe baseline assessment, then four variants: a wind measurement older than
+the freshness bound, a support measurement older than it, a front outrigger at
+`0 N`, and a roll slope of `0.2 rad`.
+
+#### Exercise
+
+Evaluate each variant.
+
+#### Verify
+
+Each returns the matching reason — `STALE_WIND`, `STALE_SUPPORT_LOAD`,
+`INSUFFICIENT_SUPPORT_LOAD`, or `UNSAFE_SLOPE` — with `stable_now` and
+`safe_to_clean` false and the extension limit at zero.
+
+#### Fail
+
+An evaluator that assumed an unmeasured support carried its share, or that
+treated a stale measurement as current, would pass with a usable margin.
+
+### A negative margin refuses the pose and names the edge
+
+`tests/general/runtime/test_stability_policy.py::test_negative_margin_fails_closed_with_zero_operating_limits`
+
+#### Setup
+
+A stable pose under a `300 N` lateral mean wind.
+
+#### Exercise
+
+Evaluate the assessment.
+
+#### Verify
+
+`NEGATIVE_MARGIN` is among the reasons, `stable_now`, `safe_to_move`, and
+`safe_to_clean` are false, and the extension, yaw, and elevation limits are all
+zero.
+
+### MOB-009: the mobility envelope limits extension independently of the margin
+
+`tests/general/runtime/test_stability_policy.py::test_safe_to_move_requires_the_mobility_extension_envelope`
+
+#### Setup
+
+The safe baseline pose at a mobility extension, and the same pose at `1.0 m`
+extension.
+
+#### Exercise
+
+Evaluate both assessments.
+
+#### Verify
+
+The first is stable and safe to move. The second is still stable but is not safe
+to move, because the extension is outside the mobility envelope.
+
+### A stronger adverse force cannot improve the margin
+
+`tests/general/runtime/test_stability_policy.py::test_increasing_adverse_lateral_force_cannot_improve_margin`
+
+#### Setup
+
+A generated pair of same-direction lateral wind forces, where the second is the
+first plus a non-negative increment.
+
+#### Exercise
+
+Evaluate the assessment for each force.
+
+#### Verify
+
+The margin of the stronger wind is never greater than the margin of the weaker
+one, so no gust reads as safer than calm air.
+
+### A reported yaw limit holds in both directions
+
+`tests/general/runtime/test_stability_policy.py::test_reported_yaw_limit_is_symmetric_under_lateral_wind`
+
+#### Setup
+
+A `20 N` lateral mean wind and the yaw limit the assessment reports.
+
+#### Exercise
+
+Evaluate the pose at the reported yaw and at its negative.
+
+#### Verify
+
+Both poses are stable, so the reported limit is usable in either direction
+rather than only the one the wind favours.
+
+## Integration
+
+### The fixed wind profiles repeat to the same force
+
+`tests/general/runtime/test_stability_policy.py::test_required_wind_profiles_are_deterministic`
+
+#### Setup
+
+The mean, ramp, step, repeated, and direction-reversal profiles with fixed
+parameters and timestamps.
+
+#### Exercise
+
+Sample each profile at its named simulation time.
+
+#### Verify
+
+Each profile produces its expected horizontal force and a zero lateral
+component, so the profile shapes are reproducible from their parameters.
+
+### The review figures come from the parameter set they claim
+
+`tests/general/runtime/test_stability_review_artifacts.py::test_fixed_seed_review_bundle_contains_safe_and_rejected_evidence`
+
+#### Setup
+
+The fixed-seed review manifest and the checked-in parameter set, written to a
+temporary directory.
+
+#### Exercise
+
+Generate the scenario images, the margin plot, and the summary rows.
+
+#### Verify
+
+The summary holds one row per scenario with its seed, parameter revision, pose,
+margin, and reason codes; the nominal scenario is safe to clean, the wind
+scenario reports `NEGATIVE_MARGIN`, and the stale-support scenario reports
+`STALE_SUPPORT_LOAD`. Each scenario image and the margin plot is a PNG of at
+least `1000` by `500` pixels.
+
+#### Teardown
+
+The temporary directory is removed by the test fixture.

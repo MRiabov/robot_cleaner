@@ -2,3 +2,35 @@
 
 Numbered decisions owned by the terrain feature. The entry format is in [the
 docs conventions](../../../../docs-conventions.md#decisions).
+
+### 01. The frontage run snaps to the terrain grid in the scene compiler
+
+**Decided:** the run between the road datum and the house pad is rounded to a
+whole multiple of the `0.25 m` terrain grid before any property-owner geometry
+is generated, and the adjustment is written into the profile and the scene
+digest. The adapter neither resizes the patch nor moves the house afterwards.
+
+**Why:** a built-in terrain patch needs dimensions that are whole multiples of
+its horizontal scale, and an adapter-side repair would move geometry after the
+job specification and the review cameras had already been derived from it.
+
+**Rejected:** letting the adapter round the patch and shift the house, which
+makes the manifest describe a scene that was never built.
+
+2026-10-30
+
+### 02. Soft ground stays a semantic label on rigid terrain
+
+**Decided:** grass, soil, gravel, and mud risk are `SurfaceMaterial` values and
+support-confidence inputs on the rigid height map. The scene does not carry a
+soft-body ground, and no custom ground physics is written.
+
+**Why:** the pinned soft-body solvers cannot be paired with the height-field
+terrain, so a soft body would be a second ground description. Conservative
+support semantics keep the safety answer honest without a second owner.
+
+**Rejected:** a localised soft-body composition per grass region, which adds a
+solver, a second ground body, and a tuning parameter before any measurement
+shows it changes a support decision.
+
+2026-10-30

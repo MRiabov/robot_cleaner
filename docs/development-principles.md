@@ -42,7 +42,7 @@ a check or a reviewer can reject.
   documents are updated. "Scaffolded", "compiles", and "schema-valid stub" are
   not done.
 - Every epic has at least one end-to-end test. An end-to-end test uses real
-  stored records and real code; only an external paid service is mocked.
+  stored records and real code; only an external paid endpoint is mocked.
 - A feature that fails its end-to-end test does not pass, regardless of unit
   tests.
 - A stub validates serialization, process, timeout, and failure plumbing only.
@@ -239,7 +239,7 @@ model provider.
 - Software logic gets unit tests beside the code. Delivered behaviour gets
   integration tests. Policy quality and learned-policy quality get capability
   evaluations, not a count of which lines a test executes.
-- An end-to-end test is the whole path with only an external paid service
+- An end-to-end test is the whole path with only an external paid endpoint
   mocked. It decides whether a major feature is delivered.
 - `tests/general` is simulator-neutral. It does not import or start a simulator,
   build a scene, step, render, or tear one down. Simulator tests live in their
@@ -279,7 +279,7 @@ Every task that trains, adapts, or evaluates a learned policy names:
 
 - the business hypothesis;
 - the material responsibility of the model-backed prediction;
-- the model revision, its weights and license, and where they came from;
+- the weight revision, its weights and license, and where they came from;
 - the data and its splits;
 - the training, adaptation, or checkpoint method;
 - the inference compute and latency;
@@ -302,7 +302,7 @@ works.
   directly.
 - Logs are append-only JSONL under `logs/`. Each run begins with
   `runtime.run_started`, which records the seed and the run start.
-- Bind context identifiers: run, scene, robot, job, request, and model
+- Bind context identifiers: run, scene, robot, job, request, and weight
   revision.
 - Log stable event names and structured fields, not a formatted message that
   hides the values.
@@ -354,7 +354,7 @@ A change is done when all of these hold:
 - formatting, linting, annotation, and file-size checks pass;
 - unit tests cover the logic and integration tests cover the delivered
   behaviour;
-- an end-to-end test covers the epic, with only an external paid service
+- an end-to-end test covers the epic, with only an external paid endpoint
   mocked;
 - tests cover the successful path and at least one meaningful failure;
 - stochastic tests and scenarios use fixed seeds and record their parameters;

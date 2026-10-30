@@ -20,3 +20,20 @@ does not depend on the simulator.
 the height at which wind or load acts.
 
 2026-07-11
+
+### 02. Every assessment carries the revision of its parameters
+
+**Decided:** the feasibility assumptions are a versioned, checked-in parameter
+set, and every `StabilityAssessment` carries its `parameter_revision` beside the
+decision and the margin. A caller names the mast mass case it used, and the P0
+support points are scenario geometry rather than measured support geometry.
+
+**Why:** a margin means nothing without the mass, the support polygon, and the
+minimum it was measured against. Carrying the revision makes a stored assessment
+comparable with the assumption that produced it, and it keeps a scenario
+estimate from being read as a physical-stability claim.
+
+**Rejected:** defaults compiled into the evaluator, which changed the numbers a
+stored result referred to without changing the result.
+
+2026-07-11

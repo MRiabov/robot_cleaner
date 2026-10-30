@@ -2,3 +2,25 @@
 
 Numbered decisions owned by the control-loop feature. The entry format is in
 [the docs conventions](../../../docs-conventions.md#decisions).
+
+### 01. One fixed mechanism rate, and a declared rate for simulator-only diagnostics
+
+**Decided:** physics, controller target preparation, and the safety check run on
+every step at 100 Hz. The simulator-only elastic-mast diagnostic is transferred
+and reconciled on 10 of every 100 steps in the `development` profile and on
+every step in `production`. The profile is selected explicitly by the workflow
+that runs the scene and is never inferred from an ambient variable. A fault is
+confirmed from simulated duration, not from a count of samples.
+
+**Why:** the measured cost is the mechanism-state transfer, about 44 ms of the
+48 ms per simulated second, not the reconciliation. Sampling the diagnostic
+slower removes that cost while every actuator command and every safety decision
+still sees the current step, and a 10 Hz sample still bounds detection of a new
+condition to 0.1 simulated seconds.
+
+**Rejected:** lowering the physics or safety rate, which changes what the
+runtime can see; and disabling the diagnostic in ordinary runs, which would
+leave a fault unseen in every development run while the same code path carries
+qualification.
+
+2026-10-30

@@ -2,6 +2,92 @@
 
 ## Models
 
+### `PaneGeometry`
+
+The cleanable rectangle of one pane, in a named pane-local frame.
+
+| Field | Type and unit | Meaning |
+| --- | --- | --- |
+| `pane_id` | text, non-empty | Stable pane identifier |
+| `frame_id` | text, non-empty | The pane-local frame the geometry lives in |
+| `width_m` | metres, `> 0` | Cleanable width |
+| `height_m` | metres, `> 0` | Cleanable height |
+
+### `PanePoint`
+
+One point in the pane-local frame: `x_m` and `y_m` in metres, origin at the
+lower-left corner, `+x` right and `+y` up when looking at the exterior face.
+
+### `ExteriorMemberInterval`
+
+A vertical member that crosses the pane, such as a glazing bar standing proud of
+the glass: `member_id`, `lower_x_m`, and `upper_x_m` in the pane-local frame.
+The upper bound must exceed the lower bound, otherwise the interval is refused.
+
+### `MastTargetPose`
+
+A bounded mast target, never a simulator actuator command: `yaw_rad` in
+`[-3.14, 3.14]`, `elevation_rad` in `[0.0, 1.57]`, and `extension_m` in
+`[0.0, 6.0]`.
+
+### `PaneTarget`
+
+Everything needed to clean one pane: `geometry` as `PaneGeometry`, a
+`cleaning_start_pose` and a `retracted_pose` as `MastTargetPose`.
+
+### `VerticalPass`
+
+One vertical stroke: `pass_index`, `start` and `end` as `PanePoint`. Consecutive
+passes alternate direction.
+
+### `CleaningPathPlan`
+
+The planned pass over one pane.
+
+| Field | Type and unit | Meaning |
+| --- | --- | --- |
+| `pane_id` | text | The pane the plan belongs to |
+| `passes` | ordered `VerticalPass` list | The vertical strokes |
+| `edge_or_rinse_path` | ordered `PanePoint` list, default empty | Closed edge and rinse perimeter |
+| `coverage_ratio` | ratio in `[0.0, 1.0]` | Clipped brush-swath area over pane area |
+| `path_within_pane` | boolean | Whether every point stayed inside the pane |
+
+### `PaneCleaningResult`
+
+The record of a finished pane: `pane_id`, `coverage_ratio`, `completed_passes`,
+`edge_or_rinse_completed`, and `water_state`.
+
 ## Enums
 
+### `PaneCleaningPhase`
+
+`IDLE`, `STABILIZING`, `ALIGNING`, `ENABLING_WATER`, `CLEANING`,
+`DISABLING_WATER`, `RETRACTING`, `PAUSED`, `ABORTED`, `FAULTED`, `E_STOPPED`,
+`COMPLETED`. Owned by
+`src/robot_cleaner/orchestration/jobs/pane_cleaning.py`.
+
+The phase is a task-level value and is deliberately separate from the runtime's
+`WorkflowState` and `PhysicalMode`.
+
+### `WaterState`
+
+`AVAILABLE`, `LOW`, `UNAVAILABLE`. It describes whether water is available, not
+whether the valve is commanded open.
+
 ## Invariants
+
+1. Pane coordinates are metres in the pane-local frame, and a plan whose points
+   leave pane bounds sets `path_within_pane` to false.
+2. Pane coverage is computed from the clipped brush swaths, and a plan below the
+   configured minimum pane coverage ratio is refused before any actuator command
+   is sent.
+3. A mast target stays inside the declared yaw, elevation, and extension bounds,
+   and inside the current stability envelope's maxima.
+4. `cleaning_start_pose` and `retracted_pose` are the only poses the planner
+   needs; every intermediate pose is derived from a `PanePoint` and the target.
+5. A result exists only in the `COMPLETED` phase. Reading it earlier is refused.
+6. `completed_passes` equals the number of passes in the plan, and
+   `edge_or_rinse_completed` is true only when every perimeter point ran.
+7. An exterior member splits the path around it. An internal or printed grid
+   does not, because it is behind the glass and does not stand in the brush's
+   way.

@@ -1,0 +1,116 @@
+# Development context
+
+What is true now: what is built and proven, what is assumed or unverified, and
+which gaps block the next step. This is the only document allowed to go stale,
+and it is rewritten every batch. The route itself is
+[the development plan](development-plan.md), and open work is
+[the todo ledger](todo/README.md).
+
+## Where delivery stands
+
+The fixed machine is largely built; the model-backed policy is not
+started; the robot's simulated motion is the open blocker.
+
+| Part | Status |
+| --- | --- |
+| Runtime and actuator command path | Built: workflow state and physical mode are separate, an actuator command is checked for actor, workflow state, physical mode, freshness, and sequence, and a refusal carries a reason code |
+| Safety and stability | Built: drive and mast exclusion, outrigger and support-load preconditions, freshness bounds, parameterised stability with support polygon and overturning moment |
+| Policy, fixed reference | Built as a reference: window order, cleaning passes, and navigation against the job specification, ordered by the policies in `policy/` |
+| Scene generation | Built: the residential scene specification, one terrain height map, OpenUSD export with a sidecar, imported-asset preparation, and a review harness |
+| Evaluation | Built as contracts: job record, episode trace, record readers, qualification and challenge sets, counted job attempts |
+| The articulated robot | **Not proven.** The simulator robot is still a partial placeholder: wheels are visual only, the support bodies are invisible, the base is moved by direct velocity writes, and the mast is set by assigning its end joints |
+| MuJoCo backend | **Not started.** The decision is recorded, the benchmark is done, and the package does not exist yet |
+| Scene content | **Not accepted.** No batch of 3D scene objects has passed its review, and earlier schematic reviews are not scene measurements |
+| Policy-ready data handoff | **In progress, nothing accepted.** Admission, policy observation binding, record separation, and raw episode recording exist as contracts behind the runtime contract |
+| Prediction-origin contracts | **Not started.** No ledger item of the policy execution route is accepted |
+| Model-backed policy | **Not started.** No weight, dataset, or capability has been measured |
+
+The consequence is one rule: until the articulated robot moves through contact
+on the P0 simulator backend, no policy result counts as robot execution.
+Contract, scene, generator, and fake-environment work may continue; none of it
+may be reported as a robot doing a job.
+
+## What is proven
+
+These claims are backed by a test or a measurement in this repository.
+
+- An actuator command reaches a simulator adapter only after the runtime accepts
+  it, and the same actuator command is refused in the wrong physical mode, in a
+  fault lockout, at an emergency stop, and when it is stale.
+- An emergency stop preempts every workflow state and disables drive, mast, and
+  water.
+- The stability check refuses insufficient outrigger load, stale wind and load
+  input, an unsafe slope, and a negative margin, and an adverse force cannot
+  improve the margin at a fixed pose.
+- The scene generator produces one height map and one ground entity per scene,
+  a house-to-road grade inside `1.5 m`, and an OpenUSD stage whose sidecar maps
+  every semantic id to a prim.
+- A scene is admitted before a backend may load it: a mismatched manifest,
+  OpenUSD stage, sidecar, or asset closure is refused rather than repaired.
+- The qualification accounting keeps one outcome per counted job attempt, and a
+  failed or missing attempt cannot be dropped.
+
+## What is measured, and what it was measured on
+
+- MuJoCo compiles a representative scene in `4.4` to `7.4 ms` and steps at `4.5`
+  to `15` times real time with the brush in contact, in about `129 MB`, against
+  Genesis at `98.7` to `220.6 s` to build and below real time. The measurement
+  is
+  [the CPU benchmark](simulation/experiments/2026-10-29-mujoco-cpu-benchmark.md).
+- The mast's static deflection under the reference head, contact, hose, and
+  lateral loads matches a closed-form carbon-tube reference at `0.1127 m`. That
+  is a check on the mechanism description, not on a physical mast.
+- Runtime throughput on the hot path: the mechanism and safety loop runs at
+  `100 Hz`; the elastic-mast diagnostic in the development profile is sampled at
+  `10 Hz` and at every step in the production profile.
+
+Every other number in this repository is a design target, a manufacturer quote,
+or a simulator result on the frozen Genesis backend. None of it is a physical
+measurement of this machine.
+
+## What is assumed, not verified
+
+| Assumption | Value used | Why it is unverified |
+| --- | --- | --- |
+| Side access clear width | `0.8 m` | A hypothesis until representative Irish and UK gates and paths are measured |
+| Mast mass | `5 kg` mechanical, `8 kg` pessimistic, `1.5 kg` unpowered reference | Manufacturer quotes; the quoted scope and the mass at each extension step are unknown |
+| Cleaning head mass | `350` to `500 g` brush plus camera, mount, hose, and retained water | Not assembled or weighed |
+| Chassis mass | under `10 kg` dry, about `20 kg` wet, mast excluded | A target, not a build |
+| Water use | `1.0` to `1.5 L/min` | Planning figure |
+| Onboard tank | `10 L` candidate | Chosen to fit the mass target, not measured |
+| Battery runtime | 4 hours | A target |
+| Wind limits | Dublin non-winter, lateral gusts | No measurement at a real job site; the limit is a simulation input |
+| House-to-road grade | near level to `30` degrees within `1.5 m` of elevation | A scene range derived from the typology research, not a survey |
+| Price and subscription | about `$4,000` and about `$2,500` per month | A business hypothesis |
+| Physical dynamics | simulator parameters | Not calibrated against hardware; transfer is P2 |
+
+## Gaps and risks
+
+1. **The robot cannot yet prove motion.** Until the articulated robot drives on
+   its wheels through contact and its mast moves under bounded control, the
+   cleaning and navigation acceptance cannot be closed, and no later policy
+   measurement means anything.
+2. **The backend migration is unfinished.** No MuJoCo package exists, so the
+   robot re-proof, the mechanism checks, the CI tier, and the removal of Genesis
+   all wait on it.
+3. **Scene content is behind.** The scene generator produces structure; the
+   scene-object families that make a scene legible, and the review that accepts
+   them, are not delivered.
+4. **The policy is oracle-backed.** Every belief-state field the policy reads is
+   currently supplied by the job specification or by a fixed rule. Nothing has
+   been measured against a model-backed prediction.
+5. **Data adequacy is unproven at the consumer.** The common data audit passes
+   on the sources it was run against; no consumer-specific audit has been run
+   because no consumer dataset exists yet.
+6. **The qualification bar is far away.** The 90% bar needs an accepted scene
+   set, an accepted robot, accepted policy-ready data, and a model-backed policy
+   that has never been measured.
+7. **Physical parameters are guesses.** Stability, wind, and cleaning force rest
+   on estimates with wide uncertainty; the stability check keeps that
+   uncertainty explicit rather than pretending it away.
+
+## How this document stays true
+
+A batch that changes what is built updates this document in the same change. A
+claim moves from *assumed* to *proven* only with the test or measurement that
+proves it, and a claim that is no longer true is deleted rather than softened.

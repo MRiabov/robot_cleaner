@@ -2,6 +2,39 @@
 
 ## What this is
 
+The mounted cleaning executor. It takes one
+[pane target](../../../glossary.md#pane-target), plans a rectangular
+pane-coverage path over it, aligns the cleaning head, holds
+[brush contact](../../../glossary.md#brush-contact) through each
+[pass](../../../glossary.md#cleaning-pass), runs the water only while a pass is
+active, and retracts.
+
+Once the runtime accepts a pane target and enters `MAST_OPERATION`, this feature
+owns the motion. It generates every mast reference, chooses the safe
+interruption point, and decides when the pass is done. The force the brush may
+apply is bounded by the runtime and the mechanism, never by a policy proposal. A
+model-backed policy proposal may choose or refine the target, report an
+obstruction or a contact loss, judge
+[pane completion](../../../glossary.md#pane-completion), or request one more
+bounded region; it never streams the cleaning motion
+([cleaning ADR 01](ADR.md#01-the-mounted-cleaning-executor-not-the-policy-owns-mast-motion)).
+
+The plan is a serpentine of vertical passes clipped to the pane, with an
+optional closed edge and rinse path. Pane coverage is calculated from the
+clipped brush swaths, not from the commanded path, so a pass that leaves the
+pane contributes nothing.
+
+A [second pass](../../../glossary.md#second-pass) is requested per pane, never
+per job. The bounded re-clean box in [CLN-008](../../../prd.md#cleaning) is
+required behaviour and is not implemented yet: one box wholly inside the
+cleanable pane, covering at most 25% of it, one active at a time, at most two
+extra passes in a pane attempt. Its test is planned in [testing](testing.md).
+
+Water follows the pass. It is enabled after alignment and the stability check,
+it flows while the workflow is `CLEANING`, and it is disabled before retraction.
+A pause, an abort, a contact loss, or an e-stop disables it immediately, and a
+resume reauthorizes it before the next pass.
+
 ## Read next
 
 - [requirements](requirements.md)
@@ -9,7 +42,32 @@
 - [ADR](ADR.md)
 - [testing](testing.md)
 - [file-trees](file-trees.md)
+- [policy architecture](../../architecture.md) for where a policy proposal stops
+  and the executor starts
 
 ## Consumes
 
+- `StabilityAssessment` from `src/robot_cleaner/contracts/control/stability.py`,
+  published by the runtime epic. Every mast movement and every water transition
+  reads the current assessment; this feature never derives stability itself.
+- `WorkflowState`, `PhysicalMode`, `MastPositionCommand`, `WaterSetCommand`, and
+  the actuator-command results from `src/robot_cleaner/contracts/control/`,
+  published by the runtime epic.
+- `RuntimeController` from `src/robot_cleaner/runtime/control/controller.py`, as
+  the interface that executes an actuator command and reports its result.
+- `PaneTargetProvider` from `src/robot_cleaner/policy/reference/oracle.py`,
+  which supplies the pane geometry and the bounded start and retraction poses.
+
 ## Owns
+
+- `src/robot_cleaner/policy/cleaning/planning.py` — `VerticalPassPlanner` and
+  the clipped-swath pane-coverage calculation.
+- `src/robot_cleaner/policy/cleaning/safety.py` — the cleaning safety port and
+  its stability-backed implementation.
+- `src/robot_cleaner/orchestration/jobs/pane_cleaning.py` —
+  `PaneCleaningWorkflow`, its phases, water control, and its fault outcomes.
+- `src/robot_cleaner/contracts/jobs/cleaning.py` — the pane-local geometry,
+  `PaneTarget`, `MastTargetPose`, `VerticalPass`, and `CleaningPathPlan`.
+- The `single-pane-demo` and `genesis-single-pane-demo` recipes.
+- The tests in `tests/general/policy/` and
+  `tests/general/orchestration/test_pane_cleaning_workflow.py`.

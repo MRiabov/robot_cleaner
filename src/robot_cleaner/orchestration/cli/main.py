@@ -947,11 +947,11 @@ def render_m8_o8_imported_development(
 def record_m8_fixture_review(
     model_id: str = typer.Argument(help="Previously rendered fixture review unit."),
     artifact_dir: Path = typer.Option(
-        Path("docs/evaluations/milestone-8/current/contact-sheets"),
+        Path("artifacts/reviews/contact-sheets"),
         "--artifact-dir",
     ),
     record_dir: Path = typer.Option(
-        Path("docs/evaluations/milestone-8/current/visual-reviews"),
+        Path("artifacts/reviews/visual-reviews"),
         "--record-dir",
     ),
 ) -> None:

@@ -18,9 +18,7 @@ def main(
     scenarios: Path = typer.Option(
         Path("config/stability/p0-review-scenarios-v1.json"), "--scenarios", exists=True
     ),
-    output_dir: Path = typer.Option(
-        Path("docs/evaluations/milestone-4-stability"), "--output-dir"
-    ),
+    output_dir: Path = typer.Option(Path("artifacts/stability-review"), "--output-dir"),
 ) -> None:
     """Write review PNGs, a margin plot, and their machine-readable summaries."""
     artifacts = write_stability_review_artifacts(

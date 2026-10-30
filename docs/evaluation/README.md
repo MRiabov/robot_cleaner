@@ -1,11 +1,36 @@
 # Evaluation
 
+The epic that answers two questions about a job attempt: did it count, and did
+it succeed. It owns the job record, the experiment record, the episode trace,
+the three record readers, the qualification suite with its job condition quotas,
+and the sealed qualification result.
+
+It does not decide what to do next. A failed attempt routes to the epic that
+owns the earliest cause, and the repair happens there.
+
 ## Closes when
 
-The sealed P0 [qualification](../glossary.md#qualification) result is produced
-over every one of the
-[counted job attempts](../glossary.md#counted-job-attempts).
+One sealed qualification run, over every counted job attempt in a frozen
+qualification suite that was never tuned against, publishes a result that meets
+[`AUT-009`](../prd.md#autonomy) and [`AUT-010`](../prd.md#autonomy): at least
+90% successful autonomous job completion overall and in every mandatory job
+condition quota, with zero critical safety failures across the job-completion
+and challenge qualification sets.
+
+The exit condition is the result, not the number of runs. A sealed run that
+misses it is a kept result that closes nothing, becomes regression data, and is
+followed by a fresh, preregistered qualification suite.
 
 ## Read next
 
-- [features](features/README.md)
+- [Architecture](architecture.md): the job attempt, the records, the three
+  readers, the reliability loop, and the seal.
+- [Features](features/README.md): [job records](features/job-records/README.md)
+  and [qualification](features/qualification/README.md).
+- [Experiments](experiments/README.md): the dated record of a measurement and
+  what it must contain.
+- [Decisions](ADR.md).
+- [Counted job attempts](features/qualification/data-models.md#counted-job-attempt):
+  the one definition, which every other document links to.
+- [Record readers](../general-architecture/record-readers.md): the conventions
+  that keep the three views apart.

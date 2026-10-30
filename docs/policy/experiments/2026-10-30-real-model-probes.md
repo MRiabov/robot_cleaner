@@ -1,0 +1,77 @@
+# Real-model probes, 2026-10-30
+
+## Question
+
+What do real weights require of the prediction request, the data, the output
+forms, the latency budget, and the compute, before the interface is frozen? The
+probe is the cheapest moment to find out; after the interface is fixed, the same
+discovery costs a migration.
+
+## Hypothesis
+
+At least one of the four paths will not fit the first interface: a detector that
+needs history rather than one frame, a 3D path whose uncertainty cannot become a
+collision margin, a slow policy whose latency rules it out of any control loop,
+or an action representation that cannot be bounded without changing its meaning.
+A probe that fails this way has done its job; it is not a capability result.
+
+## Method
+
+Not run. Four probes are preregistered, one per path:
+
+| Probe | Reads | Returns | What it must establish |
+| --- | --- | --- | --- |
+| Image-space perception | Policy-visible RGB by camera role, calibrated | A region, mask, keypoint, or pointing result with a class and a confidence | Whether one frame is enough, and how the output survives reflection, spray, and partial occlusion |
+| Learned 3D placement | Synchronized RGB and depth, calibration, policy-safe localization | A site-frame placement, extent, or conservative occupied region with an uncertainty | Whether the uncertainty can be turned into a collision or reach margin |
+| Slow reasoning | Belief state, job specification, instruction, policy history, selected images | Mission constraints, priorities, semantic subgoals, a recovery choice, or a clarification | Whether the context fits, and what latency and cost a low-rate policy carries |
+| Fast embodied action | An ordered policy-observation history, localization, slow context | A bounded action chunk or a spatial goal for navigation, or target and supervision records for alignment and cleaning | Whether the action can be bounded, attributed to a revision of the belief state, and refused when stale |
+
+No probe may emit a mast, contact, water, or brush-coverage actuator command;
+the alignment and cleaning probe stops at the target and the supervision record.
+This is
+[cleaning ADR 01](../features/cleaning/ADR.md#01-the-mounted-cleaning-executor-not-the-policy-owns-mast-motion)
+applied to the probe.
+
+## What each probe records
+
+Each probe records the responsibility it tests and why that responsibility
+matters to job completion; the model provider, weights, licence, and where they
+came from; the inputs and the history order; the output form; the dataset,
+labels, split, and preprocessing revisions; whether the weights are frozen,
+prompted, adapted, or fine-tuned; the compute, memory, latency, cadence, and
+cost; the rule-based baseline and the oracle-backed upper bound; the ablations;
+the capability result; and the effect of an error on the target, the route, the
+authorization, and the job outcome.
+
+A probe result that cannot fill all of those fields is an exploratory note, not
+a capability result.
+
+## Why it has not run
+
+The input audit fails. Fourteen input roles are missing from the audited supply
+and ten required conditions are uncovered, so a probe today would run on data
+that cannot support the claim it is meant to make. See
+[2026-10-30-model-input-audit](2026-10-30-model-input-audit.md).
+
+Running the probes on the excluded pane-selection fixtures would answer a
+question about a fixture, and would then be quoted as if it were a question
+about the policy. That is the failure this sequencing exists to prevent.
+
+## What the probes decide
+
+Together the four results freeze which navigation and alignment or cleaning
+responsibilities a model-backed origin must actually produce, as opposed to
+approving an answer software computed first. That commitment is fixed before
+later capability results are inspected, and it cannot be narrowed after a
+failure.
+
+## Failures and limits
+
+Not run. No weights revision, model provider, licence, latency, or cost figure
+is recorded here, because none has been measured. The probe design is a
+preregistration.
+
+## Records
+
+None yet. Each probe will write its own record with its weights revision, its
+commands, and its result paths when it runs.

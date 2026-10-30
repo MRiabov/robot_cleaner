@@ -7,7 +7,8 @@ docs conventions](../docs-conventions.md#decisions).
 
 **Decided:** training truth stores `T_site_sensor` as the pair
 `exact_site_from_sensor_translation_m` and
-`exact_site_from_sensor_quaternion_wxyz`, composed site to robot to sensor as
+`exact_site_from_sensor_quaternion_wxyz`, composed from the job site frame
+through the robot frame to the sensor frame as
 `T_site_robot · T_robot_sensor`. Quaternions are unit-length WXYZ, and the
 admitted spawn record, which stores XYZW, is converted once, explicitly. The
 `m9-training-truth-v1` schema revision replaces the earlier `sensor_from_site`

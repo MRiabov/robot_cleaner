@@ -22,7 +22,7 @@ conversation with a window cleaner.
 
 Two consequences shape everything below:
 
-- **This file owns words.** The [product requirements](product/prd.md) own
+- **This file owns words.** The [product requirements](prd.md) own
   requirements, the architecture documents own behaviour, and the decision
   records own consequential choices. A document that needs a word for one of
   these concepts uses the word here, or adds it here first.

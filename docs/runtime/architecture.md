@@ -1,0 +1,141 @@
+# Runtime architecture
+
+## Context
+
+The runtime is the decision layer between a request and the machine. Three
+actors produce requests: the [policy](../policy/README.md), the field technician
+at the local control panel, and the remote supervisor. None of them reaches an
+actuator. A request becomes a bounded
+[actuator command](../glossary.md#actuator-command), and the runtime either
+forwards it to one adapter port or refuses it with a `CommandRejectionReason`.
+
+Two dimensions describe the machine, and neither implies the other:
+
+| Dimension | Values | What it answers |
+| --- | --- | --- |
+| [Workflow state](../glossary.md#workflow-state) | `BOOTING`, `DISABLED`, `MANUAL`, `ASSISTED`, `READY_TO_CLEAN`, `CLEANING`, `PAUSED`, `FAULT`, `E_STOP` | where the job stands |
+| [Physical mode](../glossary.md#physical-mode) | `TRANSPORT`, `MOBILITY`, `STABILIZING`, `MAST_OPERATION`, `CONTROLLED_RECOVERY`, `FAULT_LOCKOUT` | which actuators may move |
+
+`MANUAL` says a person holds the control source. It proves nothing about the
+mast, the cleaning head, or the outriggers, and the runtime checks those
+separately on every actuator command. `MAST_OPERATION` says the machine is
+configured to raise the mast. It does not say whether the job is paused, and a
+pause stops the motion without leaving the mode.
+
+The runtime reaches the machine through one port. `RuntimeEnvironment` declares
+four execution functions — drive, mast position, mast velocity, water — and one
+halt. `FakeEnvironment` implements it for fast tests; the simulator backend
+adapter implements it against a scene. The runtime imports no simulator API, and
+the adapter owns no authority: it executes only actuator commands the runtime
+already accepted. The adapter's measured check of the parked assembly
+supplements that acceptance and never replaces it.
+
+## Flow
+
+An actuator command runs through the same steps every time.
+
+1. **A request becomes a bounded actuator command.** `DriveVelocityCommand`,
+   `MastPositionCommand`, `MastVelocityCommand`, and `WaterSetCommand` each
+   carry a positive `sequence_id`, the simulation time the actor issued the
+   request, and an `authority` label. The data model bounds every value, so an
+   out-of-range request never becomes an actuator command.
+2. **The control source is fixed.** Local, remote, and autonomy are the three
+   labels. Local takes precedence: a local request stops persistent actuation
+   and takes the source. Remote can be selected only after the local control
+   panel enables it, and disabling it restores local control. A request whose
+   label is not the active source is rejected with `UNAUTHORIZED_ACTOR`, so a
+   source that has lost control cannot move the machine with a late request.
+3. **The safety check runs in one order and stops at the first failure.** The
+   reason code that comes back names the single check that refused.
+
+   | Order | Check | Reason |
+   | --- | --- | --- |
+   | 1 | the emergency stop is inactive | `E_STOP_ACTIVE` |
+   | 2 | the actor holds the active control source | `UNAUTHORIZED_ACTOR` |
+   | 3 | the actuator command is at most 0.5 s old and not future-dated | `STALE_COMMAND` |
+   | 4 | a safety input is present | `MISSING_SAFETY_OBSERVATION` |
+   | 5 | the safety input is at most 0.5 s old and not future-dated | `STALE_OBSERVATION` |
+   | 6 | the sequence is above the last accepted one | `SEQUENCE_OUT_OF_ORDER` |
+   | 7 | the physical mode admits this actuator | `INVALID_PHYSICAL_MODE` |
+   | 8 | the workflow state admits motion | `INVALID_WORKFLOW_STATE` |
+   | 9 | the precondition for this actuator holds | `DRIVE_PRECONDITION_FAILED`, `MAST_PRECONDITION_FAILED` |
+
+   Drive requires the mast contracted in its travel pose, the cleaning head
+   parked, and both outriggers retracted. Mast position, mast velocity, and
+   water require a stationary chassis, engaged drive hold, both front outriggers
+   deployed, and at least 50 N of measured load on each. Water may be enabled
+   only while the workflow state is `CLEANING`. The two precondition sets are
+   mutually exclusive in v1, which is how the chassis-drive and mast-operation
+   exclusion is enforced rather than merely stated.
+4. **Freshness and sequence are measured on simulation time.** A request issued
+   0.6 simulated seconds ago is stale however recently it arrived in wall time.
+   The accepted sequence number is remembered, so a replayed or reordered
+   actuator command is refused instead of executed twice.
+5. **Stability is asked as a separate question.** Whether the actuator command
+   is permitted and whether the machine can physically carry the resulting pose
+   are different decisions, and [stability](features/stability/README.md) owns
+   the second one with its own reason codes.
+6. **The adapter executes and reports.** The port returns `CommandResult` or
+   `ActuatorCommandResult` with `SUCCEEDED` or `REJECTED` and a
+   `failure_reason`. A rejected result halts motion and pauses an active
+   workflow.
+7. **Every path out of motion calls one halt.** Pause, abort, the emergency
+   stop, a fault, an expired keepalive, a lost safety input, and an adapter
+   rejection all call `halt_motion` on the port. The adapter zeroes the wheel
+   targets, holds each articulation at its measured position, and stops water.
+   The runtime never writes a pose or a velocity into the scene directly.
+8. **The runtime records what it decided, at simulation time.** Acceptance,
+   refusal, result, transition, fault, keepalive expiry, and field-technician or
+   remote-supervisor intervention each become a `RuntimeEvent`; [safety
+   review](safety-review.md) owns what a refusal records.
+9. **The loop runs at two rates.** Physics and controller preparation are fixed
+   at 100 Hz. Policy, telemetry, diagnostics, and the episode trace run slower
+   and on events, and every value that crosses from the slow path to the fast
+   path carries its simulation time and validity. The
+   [control loop](features/control-loop/architecture.md) owns what the runtime
+   does at each rate, and [simulation timing](../simulation/timing.md) owns the
+   rates themselves.
+
+## Failure behaviour
+
+| Situation | What the runtime does | What it records |
+| --- | --- | --- |
+| The safety check refuses an actuator command | nothing reaches the adapter, and the current motion is unchanged | `runtime.command_rejected` with the reason code |
+| The keepalive expires while motion is active | halt, then `PAUSED` when the workflow state permits motion | `runtime.watchdog_timeout` |
+| The safety input is missing, stale, or future-dated while motion or water is active | halt and pause | `runtime.safety_input_loss` |
+| The adapter rejects an accepted actuator command | halt, then `PAUSED` when the workflow state permits motion | `runtime.command_result` with the failure reason |
+| A fault is raised | halt, `FAULT` workflow state, `FAULT_LOCKOUT` physical mode | `runtime.fault` with the fault code |
+| The emergency stop is asserted | halt from every workflow state, then `E_STOP` | `runtime.e_stop` |
+| A pause, resume, or abort is requested | halt; resume names the workflow state to resume into and needs the active authority | `runtime.operator_intervention`, `runtime.abort` |
+| A policy observation channel is missing, stale, or failed | the channel keeps its stated reason and no value is invented | `ChannelState` and `ObservationChannelReason` |
+
+**The emergency stop preempts everything.** It is valid from every workflow
+state and disables drive, mast, and water in the same step. Leaving `E_STOP`
+needs an explicit reset that returns the workflow to `DISABLED` and, from
+`FAULT_LOCKOUT`, the physical mode to `TRANSPORT`. Nothing resumes by itself.
+
+**A fault is not a refusal.** A refusal says one actuator command did not pass a
+check and the machine is where it was. A fault says a check failed while the
+machine was running: it stops motion, forces `FAULT_LOCKOUT`, and needs a reset
+from `FAULT` before the workflow can leave `DISABLED`. A stability refusal
+raised during a cleaning pass is recorded as a cleaning fault with
+`SAFETY_GATE_REJECTED` and the stability reason, because the pass stopped rather
+than one actuator command being dropped.
+
+**Pause, resume, and abort are separate acts.** Pause is valid from `MANUAL`,
+`ASSISTED`, `READY_TO_CLEAN`, and `CLEANING`, and it halts before the workflow
+state changes. Resume requires `PAUSED` and names where to go. Abort pauses
+first when needed and returns to `MANUAL`, which is the workflow state a field
+technician recovers from.
+
+**An expired input is never stretched.** An actuator command, a safety input,
+and a support-load or wind measurement each carry the simulation time they were
+taken at, and each expires after 0.5 s. Expiry is a refusal with a reason code,
+and the keepalive expiry names `WATCHDOG_EXPIRED`; the machine stops and waits
+for an explicit resume rather than holding a stale reading.
+
+**The adapter is the last check, not the authority.** When the measured
+values disagree with an accepted actuator command — a mast that is not in its
+mobility hold, an outrigger that is not loaded — the adapter refuses with a
+typed result and a failure reason. The runtime treats that result as a halt and
+pauses, so an adapter disagreement cannot leave motion running.

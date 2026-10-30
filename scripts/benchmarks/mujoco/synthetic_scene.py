@@ -1,6 +1,6 @@
 """MuJoCo CPU cost benchmark: P0 robot in a synthetic residential-like scene.
 
-Evidence for decision 03 in docs/simulation/ADR.md; see docs/development/mujoco-cpu-benchmark.md. Runs in a
+Evidence for decision 03 in docs/simulation/ADR.md; see docs/simulation/experiments/2026-10-29-mujoco-cpu-benchmark.md. Runs in a
 scratch environment with `mujoco==3.17.0` (not yet a locked project dependency).
 """
 

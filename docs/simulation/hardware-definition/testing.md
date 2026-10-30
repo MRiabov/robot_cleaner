@@ -1,4 +1,235 @@
 # Hardware definition testing
 
-The end-to-end and integration tests for hardware-definition. Unit tests live
-beside the code.
+The checks that decide whether the robot exists and moved. Unit tests live
+beside the code; this file lists the integration and end-to-end checks and names
+the entry point that runs each one.
+
+Three of these checks are simulator-neutral and run today. The four mechanism
+checks need a backend, so they are planned and will live under `tests/` as named
+below; the entry points that drive them exist today and run on the frozen
+Genesis adapter, and they are re-pointed at the P0 simulator backend when that
+package lands.
+
+## Integration
+
+### The description declares every part the mechanism needs
+
+#### Setup
+
+`p0_robot.urdf`, read as a file.
+
+#### Exercise
+
+Parse the description and walk its links and joints.
+
+#### Verify
+
+Planned at `tests/general/simulation/test_robot_description.py`: the chassis
+measures `0.75 m` by `0.40 m` by `0.15 m`; all four wheels carry inertia, a
+collision cylinder, and a continuous joint about the axle, and sit outside the
+shell; the yaw joint is a revolute from the chassis to `mast_yaw_base`; the boom
+is parented to the trunnion; the four extension joints each travel `1.25 m` and
+retain `0.20 m` overlap at full travel; the contracted reach is `1.50 m` and the
+full reach `6.50 m`; both outriggers and their feet stay inside the chassis
+shell when retracted; each of the four camera links exists with its declared
+parent and direction; every load-bearing link has collision geometry, mass, and
+inertia; and every visual-only link is listed as visual-only.
+
+#### Fail
+
+A named link with no geometry, a wheel with no joint, an extension section that
+loses its overlap at full travel, or a controller limit that does not match its
+joint limit fails. A semantic name is not a mechanism.
+
+### The mast section and load envelope match the stepped-beam reference
+
+#### Setup
+
+The versioned elastic mast parameter set at contracted, intermediate, and full
+extension.
+
+#### Exercise
+
+`uv run --locked pytest -q tests/general/simulation/test_elastic_mast_contract.py`
+
+#### Verify
+
+`tests/general/simulation/test_elastic_mast_contract.py` — five nested tubes
+preserve the contracted and full-reach geometry, the section properties follow
+from the versioned dimensions, the independent stepped-beam reference reflects
+overlap and extension, the named load case combines the contact, hose, and
+lateral components, and an invalid or excessive parameter set is rejected.
+
+#### Fail
+
+A tube section that cannot support the reference load, or a parameter set whose
+contracted or full reach disagrees with the description, fails.
+
+### Manual control stays inside the accepted articulation limits
+
+#### Setup
+
+The manual control key table and the articulation parameter set.
+
+#### Exercise
+
+`uv run --locked pytest -q tests/general/simulation/test_drive_genesis_robot.py`
+
+#### Verify
+
+`tests/general/simulation/test_drive_genesis_robot.py` — every commanded yaw,
+elevation, and extension target stays inside the accepted limits, a held key
+produces a persistent velocity target rather than chained settles, released keys
+install a hold, opposed drive keys produce a zero target, and a mode switch
+stops the chassis and parks the mast before mobility resumes.
+
+#### Fail
+
+A key that can ask for a target past a limit, or a mode switch that leaves a
+wheel target live, fails.
+
+## E2E
+
+### Wheel contact moves the chassis
+
+#### Setup
+
+The robot reset on a flat collision-bearing plane with the declared initial
+joint values, seed `41`, a `0.01 s` step, and the versioned wheel parameter set.
+
+#### Exercise
+
+`scripts/robot/evaluate_genesis_wheel_motion.py --output-dir <dir>` runs
+forward, reverse, left curve, right curve, and stop cases.
+
+#### Verify
+
+Planned at `tests/environment_generation/test_robot_motion.py`: `0.20 m/s` for
+`2.0 s` travels `0.25` to `0.55 m` forward with less than `0.05 m` lateral drift
+and less than `0.10 rad` heading error; reverse is within 25% of that magnitude;
+`±0.30 rad/s` curves produce the matching yaw sign with `0.35` to `0.85 rad` of
+heading change and at least `0.15 m` of travel; zero targets stop below
+`0.02 m/s` within `1.0 s` and travel less than `0.10 m` further; at least three
+wheels keep ground contact and the chassis never touches the ground; and a
+repeat of one case reproduces the final planar pose within `1e-4 m` and
+`1e-4 rad`.
+
+#### Fail
+
+The run holds with every post-reset pose, velocity, and joint-position setter
+patched to raise, so a free-base write or an assigned pose fails instead of
+passing. A wheel that never reports contact, or a chassis that touches the
+ground, fails.
+
+#### Mocked
+
+None. Only the simulator's own contact can produce this result.
+
+### Articulation progresses over many steps
+
+#### Setup
+
+The robot stopped on the same plane, both outriggers deployed, the versioned
+articulation parameter set, and seed `41`.
+
+#### Exercise
+
+`scripts/robot/evaluate_genesis_articulation_motion.py --output-dir <dir>` runs
+deploy, yaw, elevate, extend, retract, and the failure cases.
+
+#### Verify
+
+Planned at `tests/environment_generation/test_robot_motion.py`: both outriggers
+deploy over at least `0.5 s` and report bilateral ground contact; yaw,
+elevation, and extension each produce at least 20 progressive non-terminal
+samples, land within `0.01 rad` or `0.01 m`, stay inside their joint limits, and
+settle below their residual speed; roll and pitch stay within `5` degrees and
+base drift below `0.02 m`; and stop, timeout, and an out-of-limit request each
+leave a finite held pose with the matching reason.
+
+#### Fail
+
+An axis that reaches its requested endpoint in the first step produces no
+progressive samples and fails, which is what an assigned endpoint looks like.
+
+### The brush compresses and recovers
+
+#### Setup
+
+The articulated head facing a fixed pane, the versioned brush parameter set, and
+the `soft_contact` capability.
+
+#### Exercise
+
+`scripts/robot/demonstrate_genesis_robot_brush.py --seed 41 --output-dir <dir>`
+approaches along the pane normal, holds, and retreats.
+
+#### Verify
+
+Planned at `tests/environment_generation/test_robot_brush.py`: exactly one
+compliant volume exists with no more than 500 particles and only its backing
+layer attached; compression lands between `0.002 m` and `0.020 m`; the rigid
+carrier keeps at least `0.002 m` clearance; the hold stays attached and finite;
+the exposed face returns within `0.002 m` of rest within `1.0 s`; the chassis
+stays inside its drift and tilt bounds; and the paired benchmark stays inside
+the declared median step time and added memory budget against `visual_only`.
+
+#### Fail
+
+A `visual_only` run cannot satisfy this check, and a rigid or visual-only brush
+that reports compression fails as a contradiction.
+
+### The extended mast bends and recovers passively
+
+#### Setup
+
+The integrated robot at `0`, `2.5`, and `5.0 m` extension with the versioned
+elastic mast parameter set, seed `41`, and the fixed `2 ms` step.
+
+#### Exercise
+
+`scripts/robot/evaluate_genesis_elastic_mast.py --output-dir <dir>` settles
+under gravity, applies the named transverse load, and releases it.
+
+#### Verify
+
+Planned at `tests/environment_generation/test_robot_elastic_mast.py`: gravity
+produces finite non-zero head deflection; the static response stays within 20%
+of the overlap-aware stepped-beam reference at each extension; the named lateral
+and hose load bends both transverse axes within the recorded deflection and
+curvature bounds; the head recovers within `0.010 m` and `0.010 m/s` of its
+gravity equilibrium; and an excessive load, a non-finite value, or a
+non-recovering head raises the matching elastic fault and stops water.
+
+#### Fail
+
+An assigned elastic coordinate fails, because the run patches the post-reset
+setters to raise. A mast that stays rigid, or a deflection that does not
+recover, fails.
+
+### A description revision gets a visual and motion review
+
+#### Setup
+
+One robot description and controller revision, and the canonical camera list.
+
+#### Exercise
+
+`scripts/robot/render_genesis_robot.py` renders the exterior, semantic,
+collision, and articulation views, and the motion checks above produce their
+frame sequences.
+
+#### Verify
+
+Planned at `tests/environment_generation/test_robot_review.py`: every named view
+and pass exists with its digest, the minimum, middle, and maximum articulation
+poses stay inside the joint limits, the collision review is derived only from
+the description's own collision geometry, and a person or a fresh reading
+confirms that the created geometry shows the assemblies, the brush depth, and
+the motion. A description or controller revision change invalidates the review.
+
+#### Fail
+
+A review that cannot fail on a missing assembly is decoration. The review names
+what it inspected and which revision it accepted, and it is re-run when the
+revision changes.
