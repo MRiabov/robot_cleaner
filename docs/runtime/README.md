@@ -2,7 +2,11 @@
 
 ## Closes when
 
-Not yet named. The open action is in [the ledger](../todo/README.md).
+No [counted job attempt](../glossary.md#counted-job-attempts) in the sealed
+P0 [qualification](../glossary.md#qualification) fails because of the runtime:
+no safety violation, no runtime fault, and no
+[actuator command](../glossary.md#actuator-command) accepted that should have
+been rejected.
 
 ## Read next
 
