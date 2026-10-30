@@ -241,7 +241,7 @@ overturning moment about every support edge, identifies the limiting edge, and
 produces a signed margin. Brush contact with the building is not required to
 keep the margin positive: losing contact is a safe load case.
 
-### The extension envelope
+### The stroke limit by elevation
 
 The permitted stroke falls as the mast comes down, because the forward offset of
 the mast grows as `cos θ` while the support line does not. The criterion is a
@@ -250,7 +250,7 @@ moment: `20 N·m` at about `40 kg` is `5 cm` of travel, which allows full stroke
 at `50°` where the centre of mass is `6 cm` inside the line. With a `0.15 m`
 clearance the machine allows full stroke only from about `60°`, falling to about
 `3 m` of the `5 m` at `40°`.
-[The reach study](research/mast-reach-envelope/README.md) holds the table, and
+[The reach study](research/mast-reach-limits/README.md) holds the table, and
 [the hardware decisions](ADR.md#08-full-stroke-is-available-only-at-the-top-of-the-band)
 record the rule.
 

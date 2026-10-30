@@ -1,4 +1,4 @@
-# Mast reach envelope
+# Mast reach limits
 
 The elevation band the mast works in, the extension allowed at each angle, and
 the glass height reachable at each stand-off — and why those numbers and not
@@ -62,7 +62,7 @@ questions at the end.
 
 ## Which Machine This Describes
 
-The envelope is computed on the packaging study's machine, because that is the
+The limits are computed on the packaging study's machine, because that is the
 only mass budget with a component breakdown:
 
 | Input | Value | Source |
@@ -213,7 +213,7 @@ extension in `1 cm` steps and keep the largest one whose
   raised-basement upper floors at `6.0` to `7.1 m`? Covering them needs about
   `7.2 m` of reach, a heavier mast, and a lower wind limit.
 - Is `0.15 m` the required centre-of-mass clearance? `0.10 m` allows full stroke
-  from `54°`, `0.20 m` from `63°`, and the choice moves the whole envelope.
+  from `54°`, `0.20 m` from `63°`, and the choice moves every row of the table.
 - Should the joint travel cover the band? The P0 description travels `55°` to
   `90°` above the ground, so it permits `15°` the product forbids and denies
   `15°` the band needs at the low end.

@@ -68,7 +68,7 @@ pose. The top stops short of vertical because the wall-normal effect of an
 extension falls as `cos θ`: at `90°` the mast cannot press the brush into the
 glass at all, and the tip is at its highest for lateral wind. The bottom is set
 by the machine's own forward stability, which limits the stroke as the mast
-comes down. [The reach study](research/mast-reach-envelope/README.md) derives
+comes down. [The reach study](research/mast-reach-limits/README.md) derives
 the band, the stroke allowed at each angle, and the glass height each pose
 reaches.
 
