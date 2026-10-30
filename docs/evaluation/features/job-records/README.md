@@ -5,7 +5,6 @@
 ## Read next
 
 - [requirements](requirements.md)
-- [design](design.md)
 - [data-models](data-models.md)
 - [ADR](ADR.md)
 - [testing](testing.md)

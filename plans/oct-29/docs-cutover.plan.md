@@ -176,8 +176,9 @@ In scope:
   This matches what the code already does: every cross-part import in `runtime/`
   (12 modules) and `policy/` (9) targets models only, never behaviour.
 
-  Each feature directory carries its own README, requirements, design,
-  `data-models.md`, `ADR.md`, `testing.md`, and `file-trees.md`. Its code is
+  Each feature directory carries its own README, requirements, `data-models.md`,
+  `ADR.md`, `testing.md`, and `file-trees.md`; `architecture.md` is added when
+  the logic needs explaining. Its code is
   `src/robot_cleaner/<part>/.../<feature>/`, its tests are
   `tests/<part>/.../<feature>/`, and its docs are `docs/<part>/.../<feature>/` -
   the same path suffix in all three, so the feature is unambiguous without a

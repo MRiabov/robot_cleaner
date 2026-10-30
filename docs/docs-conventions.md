@@ -261,16 +261,15 @@ be.
 
 ## Per-feature structure
 
-A feature directory is created with the same seven files, whether or not each
-one has content yet. `ADR.md` may carry no numbered decision. `testing.md` may
-name no end-to-end test yet. The seven are always present. An optional file is
+A feature directory is created with the same six files, whether or not each one
+has content yet. `ADR.md` may carry no numbered decision. `testing.md` may name
+no end-to-end test yet. The six are always present. An optional file is
 not created until it has content, so an empty file is never a placeholder.
 
 | File | Purpose |
 | --- | --- |
 | `README.md` | what the feature is, its reading path, and the data models it consumes |
 | `requirements.md` | the outcome, required behaviour, acceptance, and out of scope, in domain language |
-| `design.md` | the logic: entities, flows, and what changes when |
 | `data-models.md` | every data model the feature produces: fields, units, enums, invariants, and which are published |
 | `ADR.md` | numbered decisions; may carry none yet |
 | `testing.md` | the end-to-end and integration test contract |
@@ -280,6 +279,7 @@ These files are added only when the feature has that content:
 
 | File | Add when |
 | --- | --- |
+| `architecture.md` | the logic: entities, flows, and what changes when; add it when the requirements and data models do not make the machinery obvious |
 | `contract.md` | the feature publishes data models or functions to another feature |
 | `storage.md` | the feature writes stored records |
 | `behaviour.md` | a person can see the feature, or it moves the machine |
@@ -308,11 +308,13 @@ does it. Acceptance uses concrete scenarios — given, when, then — including 
 least one meaningful failure. "It compiles" and "the unit tests pass" are not
 acceptance.
 
-### `design.md`
+### `architecture.md`
 
-The logic: entities, flows, and what changes when. This is where a reader learns
-how the feature works without reading the code. It does not repeat the fields
-from `data-models.md` or the decisions from `ADR.md`; it links to them.
+The logic: entities, flows, and what changes when. This is where a reader
+learns how the feature works without reading the code. It does not repeat the
+fields from `data-models.md` or the decisions from `ADR.md`; it links to them.
+It is optional: most features explain themselves through their requirements and
+data models, and an empty file is never a placeholder.
 
 ### `data-models.md`
 
@@ -338,9 +340,9 @@ documented.
 ### `behaviour.md`
 
 What a person sees, what the machine does, and what happens when it cannot
-proceed. It is the observable side of the feature, distinct from `design.md`,
-which explains the machinery. Motion behaviour belongs here: which physical
-mode, which sequence, and what the machine does at a limit.
+proceed. It is the observable side of the feature, distinct from
+`architecture.md`, which explains the machinery. Motion behaviour belongs here:
+which physical mode, which sequence, and what the machine does at a limit.
 
 ### `testing.md`
 
@@ -422,7 +424,7 @@ needs only `## Read next`.
 **`requirements.md`** — `## Outcome`, `## Requirements`, `## Acceptance`,
 `## Out of scope`.
 
-**`design.md`** — `## Context`, `## Design`, `## Failure behaviour`.
+**`architecture.md`** — `## Context`, `## Flow`, `## Failure behaviour`.
 
 **`data-models.md`** — `## Models`, `## Enums`, `## Invariants`.
 
