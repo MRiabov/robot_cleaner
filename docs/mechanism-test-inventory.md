@@ -1,7 +1,7 @@
 # Mechanism test inventory
 
 **Provenance.** This file records what the Genesis and rendering test tiers
-asserted at commit `a93ddb40` (local `main`, 2026-10-29), immediately before
+asserted at commit `9ee95062` (local `main`, 2026-10-29), immediately before
 `tests/genesis/` and `tests/rendering/` were deleted by developer-loop PR 1
 ([plan](../plans/oct-29/developer-loop.plan.md)). The rows were derived from the
 test bodies, module markers, fixtures, and helper functions, not from test
