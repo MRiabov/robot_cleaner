@@ -59,8 +59,8 @@ Tool and library choices are defined in the [Software Stack](./stack.md).
    runtime cohesion.
 10. Markdown outside `plans/` is formatted by rumdl at 80 columns. The
     pre-commit hook fixes staged files with `uv run --locked rumdl check --fix`;
-    the gate is `uv run --locked rumdl check .`, run by
-    `tests/general/tooling/test_markdown_format.py` in the general tier.
+    the gate is `uv run --locked rumdl check .`, run by `just lint` and the CI
+    `quality` job.
 
 Repository CI uses a lightweight OVH planner and persistent Salad-hosted GitHub
 runners, each with eight vCPU and 16 GB RAM. OVH does not execute heavy

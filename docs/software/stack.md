@@ -137,8 +137,8 @@ columns, tables and fenced code are exempt, headings are checked but never
 wrapped, and `plans/` is excluded. MD051 and MD057 (link targets) are disabled
 because internal link resolution belongs to docs-check. No code-block formatter
 runs inside Markdown; Ruff excludes `docs/` on purpose. The pre-commit hook runs
-`rumdl check --fix` on staged Markdown, and
-`tests/general/tooling/test_markdown_format.py` is the gate.
+`rumdl check --fix` on staged Markdown, and `just lint` and the CI `quality` job
+run `rumdl check .` as the gate.
 
 Ruff enforces annotation presence, not type compatibility.
 [Decision 0008](../decisions/0008-ruff-only-python-quality-gate.md) records this
