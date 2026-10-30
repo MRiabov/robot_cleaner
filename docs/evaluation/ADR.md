@@ -3,7 +3,7 @@
 Numbered decisions owned by the evaluation epic. The entry format is in [the
 docs conventions](../docs-conventions.md#decisions).
 
-### 0001. Training truth stores the sensor pose in the job site frame
+### 01. Training truth stores the sensor pose in the job site frame
 
 **Decided:** training truth stores `T_site_sensor` as
 `exact_site_from_sensor_translation_m` and

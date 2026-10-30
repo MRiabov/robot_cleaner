@@ -451,7 +451,7 @@ after Verify, in that relative order, at most one each.
 `## Must not`, `## Do`, `## Persist`, `## Fail`, `## Out`, `## Invariants`.
 Optional: `## Reads`, `## Loads`, `## Sends`, `## Calls`, `## Parallelism`.
 
-**`ADR.md`** — H1 and intro, then `### NNNN. <decision>` entries. It has no
+**`ADR.md`** — H1 and intro, then `### NN. <decision>` entries. It has no
 `##` at all; an entry that needs a section is a decision that is not narrow
 enough.
 
@@ -471,7 +471,7 @@ at the top because it is important.
 Each entry is five to fifteen lines:
 
 ```markdown
-### 0007. A scene build starts from its manifest
+### 07. A scene build starts from its manifest
 
 **Decided:** one scene build is fully described by its manifest. Seed, profile,
 generator revision, asset catalogue revision, terrain, simulator backend
@@ -491,9 +491,9 @@ alternative that was considered, so the next reader does not propose it again.
 The date is the day the decision was made. The three labels are the parts a
 reader scans, so they stay bold and each is its own paragraph.
 
-Numbers are per file: every `ADR.md` counts its own entries from `0001`, so a
+Numbers are per file: every `ADR.md` counts its own entries from `01`, so a
 number names one entry in one file. A reference from outside the file carries
-the path, and a link is `path/ADR.md#NNNN`.
+the path, and a link is `path/ADR.md#NN`.
 
 No status line. An entry is not "proposed", "accepted", or "done"; it is the
 decision that holds until a later entry supersedes it. A superseded entry keeps
@@ -559,7 +559,7 @@ a document; name the data model and its fields in a table. Do not say "uses" or
   underscores because they are Python imports. A path uses one convention:
   hyphens under `docs/`, underscores under `src/` and `tests/`.
 - Links are relative and resolve. Link to a heading anchor, never a line
-  number. Cite code as `path::symbol`, and a decision as `ADR.md#NNNN`.
+  number. Cite code as `path::symbol`, and a decision as `ADR.md#NN`.
 - No HTML, no emoji, and no callout blocks. The document is the message.
 - No "TODO" in a canonical document. An open action belongs in `todo/`.
 - A canonical document describes what is true or required, not how far along

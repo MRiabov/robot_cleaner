@@ -3,7 +3,7 @@
 Numbered decisions owned by the hardware-definition feature. The entry format is
 in [the docs conventions](../../docs-conventions.md#decisions).
 
-### 0001. The robot is described in URDF
+### 01. The robot is described in URDF
 
 **Decided:** `p0_robot.urdf` is the single hand-maintained robot description.
 Xacro may generate it when repetition warrants; there is no second MJCF copy.
@@ -20,13 +20,13 @@ and those names are the mapping to later hardware.
 settings but narrows tooling and invites a second description.
 
 Superseded in part 2026-10-29 by
-[0003](../ADR.md#0003-mujoco-replaces-genesis-as-the-simulator-backend): the
+[03](../ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend): the
 Genesis loader clauses move to MuJoCo, which loads the same URDF through
 `MjSpec`.
 
 2026-07-11
 
-### 0002. The robot moves only through its wheels and joints
+### 02. The robot moves only through its wheels and joints
 
 **Decided:** the robot is one free articulated body, and accepted motion arises
 only from its represented mechanism. Four visible, collidable wheels on
@@ -45,13 +45,13 @@ hardware reference does not define; a hidden driven collision body; a rigid or
 visual-only brush block; individually simulated bristles.
 
 Superseded in part 2026-10-29 by
-[0003](../ADR.md#0003-mujoco-replaces-genesis-as-the-simulator-backend): the
+[03](../ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend): the
 coarse PBD brush volume (one entity, at most 500 particles) becomes a compliant
 tuft array. The drive and the articulation stand.
 
 2026-07-14
 
-### 0003. The mast bends as a passive reduced rigid beam
+### 03. The mast bends as a passive reduced rigid beam
 
 **Decided:** the mast bends through passive compliant joints, never through an
 assigned deflection. Nominal 0.25 m collision-bearing segments (6 contracted, 16
@@ -70,7 +70,7 @@ a native FEM body, which took over 90 s for 3 simulated seconds and could not
 mesh a hollow stepped tube.
 
 Superseded in part 2026-10-29 by
-[0003](../ADR.md#0003-mujoco-replaces-genesis-as-the-simulator-backend): the
+[03](../ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend): the
 hinges become MuJoCo passive joint stiffness and damping, with a physics step of
 at most 2 ms.
 

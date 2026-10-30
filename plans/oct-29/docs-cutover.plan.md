@@ -7,7 +7,7 @@ Status (2026-10-30): PRs 1 and 2 are merged - the glossary, the empty epic
 and feature tree, the conventions, the principles, and `docs/README.md` as the
 router. PR 3 is written on `claude/blissful-volta-86ml9g`: `docs/decisions/` is
 gone, the 19 files are 20 entries across 11 `ADR.md` files, each numbering its
-own entries from `0001`, and the MuJoCo decision's backlog is in `docs/todo/`. PR 4 is next. At the start `docs/` was 113 files and 29,382 lines
+own entries from `01`, and the MuJoCo decision's backlog is in `docs/todo/`. PR 4 is next. At the start `docs/` was 113 files and 29,382 lines
 - 49 development-task journals with 37 distinct status strings, 19 numbered
 decision files, and canonical architecture documents that still describe
 Genesis as the backend in 113/61/35 places. Naming is not stable: milestone
@@ -19,7 +19,7 @@ Context and decisions:
 - The working reference tree is `~/Work/job/RunAudit/runaudit/docs/`; the
   `develop` worktree carries the current convention and its own cutover plan
   (`plans/clarify-docs-structure.md`) is the model for this one.
-- [Decision 0003](../../docs/simulation/ADR.md#0003-mujoco-replaces-genesis-as-the-simulator-backend) - the simulator decision, whose
+- [Decision 03](../../docs/simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend) - the simulator decision, whose
   implementation backlog moves out of the ADR and into a plan.
 
 ## Measured context
@@ -34,7 +34,7 @@ These numbers fixed the order and are not re-litigated:
 | `tests/genesis/` | 9,883 | re-expressed, then deleted (developer-loop PR 1) |
 | Genesis scripts (42) | 9,986 | deleted (developer-loop PR 2) |
 | scene generation | 20,276 | moves unchanged into the scene part |
-| OpenUSD (one-way to Blender) | 6,107 | kept by [0004](../../docs/simulation/ADR.md#0004-openusd-stays-behind-a-renderer-neutral-offline-lifecycle); one fixture move and two field renames |
+| OpenUSD (one-way to Blender) | 6,107 | kept by [04](../../docs/simulation/ADR.md#04-openusd-stays-behind-a-renderer-neutral-offline-lifecycle); one fixture move and two field renames |
 
 `genesis` appears 4,004 times in 341 files, but only **212 are API calls**:
 1,366 are docs, 772 are tests, 253 are scripts, and the rest of `src` is naming.
@@ -43,7 +43,7 @@ The rename is a script, not a rewrite.
 ## Open questions
 
 None. The last one, the R2 asset store, is decided in
-[0003](../../docs/infrastructure/ADR.md#0003-the-r2-asset-store-stays-ci-uses-github-caches): keep the
+[03](../../docs/infrastructure/ADR.md#03-the-r2-asset-store-stays-ci-uses-github-caches): keep the
 development asset store, and move CI caches to GitHub.
 
 The parts are settled: `simulation`, with `simulation/scene` (the assembled
@@ -54,7 +54,7 @@ sub-parts; `policy`, which owns both the robot policy and the AI/ML architecture
 
 Deferred, not open: the type checker (intended pair Pyrefly + Ruff, recorded in
 `docs/software/stack.md`; selecting it is an amendment to
-[Decision 0001](../../docs/general-architecture/ADR.md#0001-ruff-is-the-only-python-quality-tool)) and the
+[Decision 01](../../docs/general-architecture/ADR.md#01-ruff-is-the-only-python-quality-tool)) and the
 anchor-to-frame scene model (trigger: a high violation rate in the
 scene-integrity gate; part-restructure PR 7).
 
@@ -453,8 +453,8 @@ In scope:
   So the machine-readable side lives under the layer that consumes it:
   **`simulation/hardware-definition/`**.
   - It owns `p0_robot.urdf` - the single canonical hand-maintained description
-    per [Decision 0001](../../docs/simulation/hardware-definition/ADR.md#0001-the-robot-is-described-in-urdf),
-which [Decision 0003](../../docs/simulation/ADR.md#0003-mujoco-replaces-genesis-as-the-simulator-backend)
+    per [Decision 01](../../docs/simulation/hardware-definition/ADR.md#01-the-robot-is-described-in-urdf),
+which [Decision 03](../../docs/simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend)
 says MuJoCo loads unchanged - plus the
     two simulator-neutral mechanism models (`brush.py`, `elastic_mast.py`, 496
     lines) and the mechanism gates (wheels turn under drive, mast articulates,
@@ -550,10 +550,10 @@ In scope:
   directory. The former 0019 already has the target five-to-fifteen-line shape;
   the former 0016 becomes the rejected option in `simulation/ADR.md`, because
   the renderer is area infrastructure and has no feature directory of its own.
-- Numbers are per `ADR.md`: each file counts its own entries from `0001`. A
-  decision is cited from outside its file by path and number, `path/ADR.md#NNNN`.
+- Numbers are per `ADR.md`: each file counts its own entries from `01`. A
+  decision is cited from outside its file by path and number, `path/ADR.md#NN`.
   The two former files numbered `0010` now sit in different files and are both
-  `0001`.
+  `01`.
 - Entries are rewritten to the five-to-fifteen-line shape: `**Decided:**` and
   one paragraph, `**Why:**`, `**Rejected:**`, date.
 - Superseded decisions keep their old text and gain the supersession date in
@@ -574,7 +574,7 @@ In scope:
 
 Acceptance:
 - No `ADR.md` carries per-decision status lines.
-- Every former decision resolves to exactly one `path#NNNN` entry, recorded in
+- Every former decision resolves to exactly one `path#NN` entry, recorded in
   the PR description as a mapping table.
 - No `ADR.md` exceeds 200 lines.
 
@@ -617,16 +617,16 @@ In scope:
   | File | Lines | Fate |
   | --- | --- | --- |
   | `mujoco-cpu-benchmark.md` | 300 | keep - it is the evidence
-  [Decision 0003](../../docs/simulation/ADR.md#0003-mujoco-replaces-genesis-as-the-simulator-backend)
+  [Decision 03](../../docs/simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend)
   rests on, it calls itself an experiment, and `scripts/benchmarks/mujoco/` reproduces it. Move to `simulation/experiments/2026-10-29-mujoco-cpu-benchmark.md`.
-  | `r2-asset-store.md` | 191 | keep - rewrite as `infrastructure/assets.md`; [Decision 0003](../../docs/infrastructure/ADR.md#0003-the-r2-asset-store-stays-ci-uses-github-caches)
+  | `r2-asset-store.md` | 191 | keep - rewrite as `infrastructure/assets.md`; [Decision 03](../../docs/infrastructure/ADR.md#03-the-r2-asset-store-stays-ci-uses-github-caches)
   keeps the store and deletes only its CI transport. |
   | `developer-compute-runbook.md` | 184 | mostly delete. The R2 overlay and transfer rules fold into `infrastructure/assets.md`; the pool, dispatch, and Studio sections die with the CI apparatus. |
   | `genesis-scene-content-cull.md` | 253 | delete - a Genesis build optimisation for a backend being removed. |
   | `lightning-studio.md` | 68 | delete - superseded provider. |
   | `task-template.md` | 130 | delete - the genre it templates no longer exists; `plans/*.plan.md` has its own format. |
   | `milestone-4-stability-policy.md` | 66 | delete as a document. Its invariants are owned by the runtime architecture and
-  [Decision 0001](../../docs/runtime/features/stability/ADR.md#0001-stability-is-a-signed-moment-about-every-support-edge); its acceptance scenarios move to the runtime stage's `testing/` mirror if they are not already there. Check before deleting. |
+  [Decision 01](../../docs/runtime/features/stability/ADR.md#01-stability-is-a-signed-moment-about-every-support-edge); its acceptance scenarios move to the runtime stage's `testing/` mirror if they are not already there. Check before deleting. |
   | 10 x `m8-*.md` | 1,142 | delete the evidence, extract the criteria. Several record "accepted O1/O2/P1-P4"; that status is void, because Genesis-produced acceptance is historical and every gate is re-proven on MuJoCo. What survives is what defined acceptance: the review criteria, camera portfolios, and defect classes, into `scripts/verification/01-environment-source/` and its stage testing document. |
 
   Net: 491 lines certainly survive and 2,133 are deleted.
@@ -643,7 +643,7 @@ In scope:
   figures - not background reading for another area. It is doc-only and exempt
   from the package bijection.
 
-- **R2 is decided in [0003](../../docs/infrastructure/ADR.md#0003-the-r2-asset-store-stays-ci-uses-github-caches).**
+- **R2 is decided in [03](../../docs/infrastructure/ADR.md#03-the-r2-asset-store-stays-ci-uses-github-caches).**
   Keep the development asset store; delete only its CI transport. The CI half -
   `compute/object_store.py`, the digest-addressed source overlay, and the
   presigned overlay/artifact URLs - goes with the compute platform in the
@@ -654,7 +654,7 @@ In scope:
   `render_distributed_*` are re-judged by the script rule: they stay only if
   `infrastructure/assets.md` documents them as the way a family is prepared.
   Runtime, ordinary tests, and CI never fetch from R2 implicitly, which
-  [0003](../../docs/infrastructure/ADR.md#0003-the-r2-asset-store-stays-ci-uses-github-caches)
+  [03](../../docs/infrastructure/ADR.md#03-the-r2-asset-store-stays-ci-uses-github-caches)
   keeps as a boundary.
 - `docs/todo/` becomes a one-table ledger, `Item | Owner action | Blocks`,
   entries of twenty to a hundred lines, deleted when done.

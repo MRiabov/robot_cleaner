@@ -3,7 +3,7 @@
 Numbered decisions owned by the navigation feature. The entry format is in [the
 docs conventions](../../../docs-conventions.md#decisions).
 
-### 0001. Job site geometry is in a named local XY metre frame
+### 01. Job site geometry is in a named local XY metre frame
 
 **Decided:** `Point2D` values are metres in a named right-handed local planar
 job site frame. The job site geometry, the localization estimate, and the window

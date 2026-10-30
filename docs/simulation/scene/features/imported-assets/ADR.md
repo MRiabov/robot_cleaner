@@ -3,7 +3,7 @@
 Numbered decisions owned by the imported-assets feature. The entry format is in
 [the docs conventions](../../../../docs-conventions.md#decisions).
 
-### 0001. Imported assets are curated CC0, prepared once, stored in R2
+### 01. Imported assets are curated CC0, prepared once, stored in R2
 
 **Decided:** imported assets come from a small curated set of individually
 reviewed CC0 sources, prepared offline, and fetched by a Git-tracked lock
@@ -24,7 +24,7 @@ committing the full set to Git.
 
 2026-07-12, R2 selected 2026-07-18
 
-### 0002. The runtime GLB keeps its source axis; the USD layer is Z-up
+### 02. The runtime GLB keeps its source axis; the USD layer is Z-up
 
 **Decided:** the prepared runtime GLB keeps the source coordinates, `Y` or `Z`
 up, and is the only mesh the simulator loads; the derived USD layer is a

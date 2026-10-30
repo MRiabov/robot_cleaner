@@ -10,7 +10,7 @@ assertion can move to `tests/general` or `tests/environment_generation` and does
 not need a simulator to be re-proven.
 
 **How to use it.**
-[Decision 0003](simulation/ADR.md#0003-mujoco-replaces-genesis-as-the-simulator-backend)
+[Decision 03](simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend)
 replaces Genesis with MuJoCo, so every entry in the right-hand column is a
 re-proof obligation: a MuJoCo-tier test that makes the same claim about the same
 production contract. A row whose target names a pure function or an asset file

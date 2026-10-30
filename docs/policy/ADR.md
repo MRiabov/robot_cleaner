@@ -3,7 +3,7 @@
 Numbered decisions owned by the policy epic. The entry format is in [the docs
 conventions](../docs-conventions.md#decisions).
 
-### 0001. Model-provider requests share one header and carry a typed task
+### 01. Model-provider requests share one header and carry a typed task
 
 **Decided:** one provider-neutral `ModelRequest` identifies the revisions of the
 records it reads, simulation-time validity, input slots, task, and allowed

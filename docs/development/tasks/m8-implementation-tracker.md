@@ -106,9 +106,9 @@ manifest-only assertions, or a status change. Re-run independent visual review
 after the corrected evidence is available.
 
 The product requirements, M8 task, simulation architecture, and
-[scene composition](../../simulation/scene/ADR.md#0001-scenes-compose-from-aggregates-region-trees-and-asset-leaves)
+[scene composition](../../simulation/scene/ADR.md#01-scenes-compose-from-aggregates-region-trees-and-asset-leaves)
 and
-[asset sourcing](../../simulation/scene/features/imported-assets/ADR.md#0001-imported-assets-are-curated-cc0-prepared-once-stored-in-r2)
+[asset sourcing](../../simulation/scene/features/imported-assets/ADR.md#01-imported-assets-are-curated-cc0-prepared-once-stored-in-r2)
 remain authoritative. This document owns delivery order, current acceptance
 state, and the evidence required to call an object batch complete.
 
@@ -792,7 +792,7 @@ expected treatment remain outside policy-visible observations. M8 may author
 multiple deposits on a pane, but it does not pre-authorize a model request: the
 later policy may activate only one wholly cleanable box of at most 25% pane area
 at a time under
-[Decision 0001](../../policy/features/cleaning/ADR.md#0001-a-fixed-executor-not-a-model-provider-moves-the-mast-while-cleaning).
+[Decision 01](../../policy/features/cleaning/ADR.md#01-a-fixed-executor-not-a-model-provider-moves-the-mast-while-cleaning).
 
 The canted-bay implementation now provides a profile-driven one- or two-storey
 front projection. Each level has a broad centre window, two windows on exact
@@ -1370,7 +1370,7 @@ Batch-specific acceptance:
 - [-] Nearby-car, bicycle, dense-clutter, hose-route and movable-object cases
   change clearance/task outcomes without making every nominal route invalid.
 - [-]
-  [Decision 0001](../../simulation/scene/features/imported-assets/ADR.md#0001-imported-assets-are-curated-cc0-prepared-once-stored-in-r2)
+  [Decision 01](../../simulation/scene/features/imported-assets/ADR.md#01-imported-assets-are-curated-cc0-prepared-once-stored-in-r2)
   triangle/texture budgets and immutable R2 asset-lock requirements pass;
   missing reviewed family manifests remain explicit.
 

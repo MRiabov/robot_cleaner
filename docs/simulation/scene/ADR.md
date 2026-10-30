@@ -3,7 +3,7 @@
 Numbered decisions owned by the scene nested epic. The entry format is in
 [the docs conventions](../../docs-conventions.md#decisions).
 
-### 0001. Scenes compose from aggregates, region trees, and asset leaves
+### 01. Scenes compose from aggregates, region trees, and asset leaves
 
 **Decided:** a scene is a rooted ownership tree of procedural aggregates (house,
 window assembly, garden), their typed structural and region nodes, and opaque

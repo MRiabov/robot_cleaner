@@ -36,11 +36,11 @@ recorded transforms; it never creates scene, task, collision, or physics truth.
   [Simulation architecture](../../software/simulation/architecture.md),
   especially the OpenUSD delivery and realistic-rendering boundaries.
 - Related decisions:
-  [0001](../../simulation/hardware-definition/ADR.md#0001-the-robot-is-described-in-urdf),
-  [0001](../../simulation/scene/ADR.md#0001-scenes-compose-from-aggregates-region-trees-and-asset-leaves),
-  [0001](../../simulation/scene/features/imported-assets/ADR.md#0001-imported-assets-are-curated-cc0-prepared-once-stored-in-r2),
+  [01](../../simulation/hardware-definition/ADR.md#01-the-robot-is-described-in-urdf),
+  [01](../../simulation/scene/ADR.md#01-scenes-compose-from-aggregates-region-trees-and-asset-leaves),
+  [01](../../simulation/scene/features/imported-assets/ADR.md#01-imported-assets-are-curated-cc0-prepared-once-stored-in-r2),
   and proposed
-  [0001](../../simulation/ADR.md#0001-blender-is-not-the-authoritative-static-renderer).
+  [01](../../simulation/ADR.md#01-blender-is-not-the-authoritative-static-renderer).
 
 ## Dependencies
 
@@ -392,7 +392,7 @@ monitor rather than continuous polling.
 When the implementation and evidence are ready to merge:
 
 - accept
-  [Decision 0001](../../simulation/ADR.md#0001-blender-is-not-the-authoritative-static-renderer);
+  [Decision 01](../../simulation/ADR.md#01-blender-is-not-the-authoritative-static-renderer);
 - update the PRD, implementation plan, simulation architecture, software stack,
   quality standards, M8 tracker, M9/DQA source contracts, developer-compute
   runbook, and affected command documentation;

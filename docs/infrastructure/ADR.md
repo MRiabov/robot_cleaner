@@ -3,7 +3,7 @@
 Numbered decisions owned by the shared infrastructure. The entry format is in
 [the docs conventions](../docs-conventions.md#decisions).
 
-### 0001. CI runs on the Salad native job queue
+### 01. CI runs on the Salad native job queue
 
 **Decided:** Salad is the only remote compute for CI and development; four Batch
 replicas each run one native-queue job, coordinated by one fixed OVH machine
@@ -18,11 +18,11 @@ Hetzner runner fleet and its provisioning code.
 and Hetzner fleet.
 
 Superseded 2026-07-21 by
-[0002](#0002-github-actions-schedules-persistent-salad-runners).
+[0002](#02-github-actions-schedules-persistent-salad-runners).
 
 2026-07-19
 
-### 0002. GitHub Actions schedules persistent Salad runners
+### 02. GitHub Actions schedules persistent Salad runners
 
 **Decided:** GitHub Actions is the only scheduler; persistent Salad instances
 register as repository runners in two blue-green slots of two core and two burst
@@ -39,12 +39,12 @@ native queue had to rebuild.
 which cold-start every short job; ARC with KEDA; four separate fixed pools.
 
 Superseded in part 2026-10-29 by
-[0003](#0003-the-r2-asset-store-stays-ci-uses-github-caches): R2 signed URLs no
+[0003](#03-the-r2-asset-store-stays-ci-uses-github-caches): R2 signed URLs no
 longer carry CI overlays or artifacts.
 
 2026-07-21
 
-### 0003. The R2 asset store stays; CI uses GitHub caches
+### 03. The R2 asset store stays; CI uses GitHub caches
 
 **Decided:** the private `robot-cleaner-development-assets` R2 bucket stays as
 the development asset store; GitHub Actions cache and artifacts carry all CI

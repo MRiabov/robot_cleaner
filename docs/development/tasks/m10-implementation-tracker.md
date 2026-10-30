@@ -87,7 +87,7 @@ that must survive.
 
 This is the planned M10 v1 boundary for data sent to an inference worker. The
 rationale and alternatives are recorded in
-[Decision 0001](../../policy/ADR.md#0001-model-provider-requests-share-one-header-and-carry-a-typed-task).
+[Decision 01](../../policy/ADR.md#01-model-provider-requests-share-one-header-and-carry-a-typed-task).
 The field names below are normative for the M10 implementation. `MLP-10` may
 propose a revision before the decision and contracts are accepted, but provider
 adapters must not invent competing authoritative request formats.

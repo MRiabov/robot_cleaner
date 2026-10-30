@@ -27,7 +27,7 @@ that needs a physics engine belongs in a simulator tier, not in these two.
 
 The Genesis and rendering test tiers, their markers, fixtures, and
 process-scoped scene catalog were deleted when
-[Decision 0003](../docs/simulation/ADR.md#0003-mujoco-replaces-genesis-as-the-simulator-backend)
+[Decision 03](../docs/simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend)
 replaced Genesis with MuJoCo. The mechanism claims those tests made are recorded
 in [the mechanism test inventory](../docs/mechanism-test-inventory.md); that
 inventory is the checklist a future simulator tier must satisfy, and it is not

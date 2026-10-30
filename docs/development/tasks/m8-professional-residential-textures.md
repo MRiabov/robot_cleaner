@@ -20,9 +20,9 @@ material, collision, interaction-role, and cleanability truth.
   rendering pipeline.
 - Owning architecture: simulation architecture section 5.1.6.
 - Related decisions:
-  [scene composition](../../simulation/scene/ADR.md#0001-scenes-compose-from-aggregates-region-trees-and-asset-leaves)
+  [scene composition](../../simulation/scene/ADR.md#01-scenes-compose-from-aggregates-region-trees-and-asset-leaves)
   and
-  [asset sourcing](../../simulation/scene/features/imported-assets/ADR.md#0001-imported-assets-are-curated-cc0-prepared-once-stored-in-r2).
+  [asset sourcing](../../simulation/scene/features/imported-assets/ADR.md#01-imported-assets-are-curated-cc0-prepared-once-stored-in-r2).
 
 ## Dependencies
 
@@ -155,7 +155,7 @@ pending independent visual acceptance.
 - Hugging Face dataset namespace/revision remains an owner-authority blocker and
   is not guessed in this branch.
 - Geometry displacement or a resolution above the
-  [Decision 0001](../../simulation/scene/features/imported-assets/ADR.md#0001-imported-assets-are-curated-cc0-prepared-once-stored-in-r2)
+  [Decision 01](../../simulation/scene/features/imported-assets/ADR.md#01-imported-assets-are-curated-cc0-prepared-once-stored-in-r2)
   ceiling needs measured visual evidence and a separate decision. The checked-in
   height scale affects the visual normal only and never collision or support
   truth.

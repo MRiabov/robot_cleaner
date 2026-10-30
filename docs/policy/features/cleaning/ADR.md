@@ -3,7 +3,7 @@
 Numbered decisions owned by the cleaning feature. The entry format is in [the
 docs conventions](../../../docs-conventions.md#decisions).
 
-### 0001. A fixed executor, not a model provider, moves the mast while cleaning
+### 01. A fixed executor, not a model provider, moves the mast while cleaning
 
 **Decided:** once the runtime accepts a pane target and enters `MAST_OPERATION`,
 the mounted-cleaning executor generates every actuator reference. It owns

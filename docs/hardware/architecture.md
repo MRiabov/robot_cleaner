@@ -486,7 +486,7 @@ Recommended prototype path:
    stability are proven.
 
 For P0 software mechanics only,
-[Decision 0003](../simulation/hardware-definition/ADR.md#0003-the-mast-bends-as-a-passive-reduced-rigid-beam)
+[Decision 03](../simulation/hardware-definition/ADR.md#03-the-mast-bends-as-a-passive-reduced-rigid-beam)
 uses five `1.5 m` estimated pultruded tubes at `50, 44, 38, 32, 26 mm` outside
 diameter, `1.0 mm` wall, `125 GPa` effective bending modulus, and `1550 kg/m3`
 density. Successive stages retain `0.25 m` overlap at the `6.5 m` reach. This

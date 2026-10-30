@@ -8,7 +8,7 @@ a lint run.
 
 Context and decisions:
 - [CI and CD](../../docs/general-architecture/ci-cd.md) - to be written by PR 3.
-- [Decision 0003](../../docs/simulation/ADR.md#0003-mujoco-replaces-genesis-as-the-simulator-backend) - MuJoCo replaces Genesis; the CI
+- [Decision 03](../../docs/simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend) - MuJoCo replaces Genesis; the CI
   topology exists to pay for Genesis and is deleted with it.
 
 ## PR 1 - Delete Genesis from CI and the test tree
@@ -227,7 +227,7 @@ In scope:
   `salad-manual.yml`. Hosted runners replace all of it with
   `actions/upload-artifact` and `actions/cache`, which need no bucket and no
   credentials. The development *asset* store is separate and is kept by
-  [0003](../../docs/infrastructure/ADR.md#0003-the-r2-asset-store-stays-ci-uses-github-caches).
+  [03](../../docs/infrastructure/ADR.md#03-the-r2-asset-store-stays-ci-uses-github-caches).
 - Delete the empty sharded-test machinery: `ci_shard.py`, `test_planner.py`,
   and `config/developer-compute/test-durations-v1.json`, whose
   `durations_seconds` is `{}`.
@@ -240,7 +240,7 @@ In scope:
 
 Out of scope:
 - The R2 development asset store. It is kept by
-  [0003](../../docs/infrastructure/ADR.md#0003-the-r2-asset-store-stays-ci-uses-github-caches); only its CI
+  [03](../../docs/infrastructure/ADR.md#03-the-r2-asset-store-stays-ci-uses-github-caches); only its CI
   transport is deleted here. CI state lives in GitHub cache and artifacts.
 
 Acceptance:

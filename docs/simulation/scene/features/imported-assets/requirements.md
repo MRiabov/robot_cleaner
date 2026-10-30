@@ -5,7 +5,7 @@
 ## Requirements
 
 The preparation budgets set by
-[decision 0001](ADR.md#0001-imported-assets-are-curated-cc0-prepared-once-stored-in-r2).
+[decision 01](ADR.md#01-imported-assets-are-curated-cc0-prepared-once-stored-in-r2).
 They are ceilings, not targets; an exception needs a failed visual review at
 the ceiling plus measured render and collision cost.
 

@@ -55,7 +55,7 @@ do not become qualification evidence merely because they ran remotely.
 
 The former Lightning GitHub-runner fleet and automatic overflow dispatcher were
 retired by
-[ADR 0001](../infrastructure/ADR.md#0001-ci-runs-on-the-salad-native-job-queue).
+[ADR 01](../infrastructure/ADR.md#01-ci-runs-on-the-salad-native-job-queue).
 The remaining commands are isolated compatibility tools and can be removed after
 the Salad post-cutover observation period.
 

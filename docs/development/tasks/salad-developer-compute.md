@@ -1,7 +1,7 @@
 # Agent Task: SaladCloud Developer-Compute And CI
 
 > Superseded for CI scheduling by
-> [ADR 0002](../../infrastructure/ADR.md#0002-github-actions-schedules-persistent-salad-runners).
+> [ADR 02](../../infrastructure/ADR.md#02-github-actions-schedules-persistent-salad-runners).
 > This tracker remains historical evidence for the disabled native-queue
 > rollback path.
 

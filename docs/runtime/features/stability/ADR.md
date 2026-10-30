@@ -3,7 +3,7 @@
 Numbered decisions owned by the stability feature. The entry format is in [the
 docs conventions](../../../docs-conventions.md#decisions).
 
-### 0001. Stability is a signed moment about every support edge
+### 01. Stability is a signed moment about every support edge
 
 **Decided:** the stability margin is the least restoring moment about any edge
 of the support polygon, minus the configured minimum, in N·m. The robot ground

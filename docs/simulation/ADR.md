@@ -3,7 +3,7 @@
 Numbered decisions owned by the simulation epic. The entry format is in [the
 docs conventions](../docs-conventions.md#decisions).
 
-### 0001. Blender is not the authoritative static renderer
+### 01. Blender is not the authoritative static renderer
 
 **Rejected:** 2026-10-29; the proposal is kept so it is not proposed again.
 Blender 5.2 with Eevee would have become the authoritative renderer for every
@@ -17,12 +17,12 @@ shadows were disabled and the views were hard to read.
 **Why:** authority would add a Blender-versus-simulator parity
 corpus and an external executable to the acceptance path, and nothing in it
 needs one.
-[0004](#0004-openusd-stays-behind-a-renderer-neutral-offline-lifecycle) keeps
+[0004](#04-openusd-stays-behind-a-renderer-neutral-offline-lifecycle) keeps
 the renderer-neutral lifecycle and OpenUSD.
 
 2026-07-23
 
-### 0002. The OpenUSD stage inventory is read once and carried across layers
+### 02. The OpenUSD stage inventory is read once and carried across layers
 
 **Decided:** each authored prim is read back from the OpenUSD stage once; an
 ordered inventory is carried across composition layers, so each layer hashes and
@@ -41,7 +41,7 @@ memoizing whole scenes, which helps only exact repeats.
 
 2026-07-25
 
-### 0003. MuJoCo replaces Genesis as the simulator backend
+### 03. MuJoCo replaces Genesis as the simulator backend
 
 **Decided:** MuJoCo (`mujoco==3.17.0`) owns reset, stepping, and simulation
 time, behind the same simulator-neutral contracts. It loads `p0_robot.urdf`
@@ -62,7 +62,7 @@ Drake, slower for the fidelity claimed; PyBullet, weaker contact.
 
 2026-10-29
 
-### 0004. OpenUSD stays, behind a renderer-neutral offline lifecycle
+### 04. OpenUSD stays, behind a renderer-neutral offline lifecycle
 
 **Decided:** OpenUSD and the prepare, render, release contract in
 `contracts/rendering/offline.py` stay; Blender is one optional implementation
@@ -74,7 +74,7 @@ fields `genesis_entity_name` and `genesis_locator` become `entity_name` and
 exists and a later renderer implements the same three calls.
 
 **Rejected:** authoritative Blender
-([0001](#0001-blender-is-not-the-authoritative-static-renderer)); dropping USD
+([0001](#01-blender-is-not-the-authoritative-static-renderer)); dropping USD
 and Blender, which loses the review imagery for no structural gain.
 
 2026-10-29

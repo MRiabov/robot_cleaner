@@ -3,7 +3,7 @@
 Numbered decisions that span epics and so belong to no single epic. The entry
 format is in [the docs conventions](../docs-conventions.md#decisions).
 
-### 0001. Ruff is the only Python quality tool
+### 01. Ruff is the only Python quality tool
 
 **Decided:** Ruff formats and lints all Python, with rules `E4`, `E7`, `E9`,
 `F`, `I`, and `ANN`; there is no separate type checker. `ANN401` is ignored only
@@ -19,7 +19,7 @@ checker later amends this entry.
 
 2026-07-14
 
-### 0002. Python packages are named by responsibility
+### 02. Python packages are named by responsibility
 
 **Decided:** packages are named for what they own: `contracts`, `scene`,
 `evaluation`, `policy`, `runtime`, `simulation`, `orchestration`. Package roots
