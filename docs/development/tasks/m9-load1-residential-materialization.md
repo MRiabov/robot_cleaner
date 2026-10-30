@@ -27,7 +27,7 @@ integration remain in `LOAD-1B`.
 - Related decisions:
   [OpenUSD aggregate composition](../../simulation/scene/ADR.md#01-scenes-are-built-from-generated-families-and-imported-assets)
   and
-  [articulated robot abstraction](../../simulation/hardware-definition/ADR.md#02-the-robot-moves-only-through-its-wheels-and-joints).
+  [articulated robot abstraction](../../simulation/hardware-definition/ADR.md#02-accepted-motion-comes-from-the-represented-mechanism).
 
 ## Dependencies
 

@@ -77,7 +77,7 @@ path; do not tune a replacement to make that old command-result object pass.
 - Decisions:
   [URDF/Xacro robot description](../../simulation/hardware-definition/ADR.md#01-the-robot-is-described-in-urdf)
   and
-  [P0 articulated model and drive abstraction](../../simulation/hardware-definition/ADR.md#02-the-robot-moves-only-through-its-wheels-and-joints).
+  [P0 articulated model and drive abstraction](../../simulation/hardware-definition/ADR.md#02-accepted-motion-comes-from-the-represented-mechanism).
 
 ## Dependencies
 

@@ -277,7 +277,7 @@ mechanisms bound to runtime and downstream tasks.
 The selected P0 model is one free articulated URDF with four collidable,
 inertial wheel links driven as left/right pairs, plus working stabilizer, mast
 yaw/elevation/extension, and camera joints. This decision is recorded in
-[hardware-definition ADR 02](../simulation/hardware-definition/ADR.md#02-the-robot-moves-only-through-its-wheels-and-joints).
+[hardware-definition ADR 02](../simulation/hardware-definition/ADR.md#02-accepted-motion-comes-from-the-represented-mechanism).
 It is a bounded simulator abstraction, not production CAD or calibrated
 drivetrain fidelity.
 
