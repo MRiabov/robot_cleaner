@@ -3,9 +3,11 @@
 PRs 1-5. The code restructure that follows the docs is
 [part-restructure.plan.md](part-restructure.plan.md).
 
-Status (2026-10-30): PRs 1 and 2 are written - the glossary, the empty epic
+Status (2026-10-30): PRs 1 and 2 are merged - the glossary, the empty epic
 and feature tree, the conventions, the principles, and `docs/README.md` as the
-router. PR 3 is next. At the start `docs/` was 113 files and 29,382 lines
+router. PR 3 is written on `claude/blissful-volta-86ml9g`: `docs/decisions/` is
+gone, the 19 files are 20 entries across 11 `ADR.md` files (the second `0010`
+is now `0012`), and 0018's backlog is in `docs/todo/`. PR 4 is next. At the start `docs/` was 113 files and 29,382 lines
 - 49 development-task journals with 37 distinct status strings, 19 numbered
 decision files, and canonical architecture documents that still describe
 Genesis as the backend in 113/61/35 places. Naming is not stable: milestone
@@ -17,7 +19,7 @@ Context and decisions:
 - The working reference tree is `~/Work/job/RunAudit/runaudit/docs/`; the
   `develop` worktree carries the current convention and its own cutover plan
   (`plans/clarify-docs-structure.md`) is the model for this one.
-- [Decision 0018](../../docs/decisions/0018-mujoco-simulation-backend.md) - the simulator decision, whose
+- [Decision 0018](../../docs/simulation/ADR.md#0018-mujoco-replaces-genesis-as-the-simulator-backend) - the simulator decision, whose
   implementation backlog moves out of the ADR and into a plan.
 
 ## Measured context
@@ -32,7 +34,7 @@ These numbers fixed the order and are not re-litigated:
 | `tests/genesis/` | 9,883 | re-expressed, then deleted (developer-loop PR 1) |
 | Genesis scripts (42) | 9,986 | deleted (developer-loop PR 2) |
 | scene generation | 20,276 | moves unchanged into the scene part |
-| OpenUSD (one-way to Blender) | 6,107 | kept by [0019](../../docs/decisions/0019-blender-optional-renderer.md); one fixture move and two field renames |
+| OpenUSD (one-way to Blender) | 6,107 | kept by [0019](../../docs/simulation/ADR.md#0019-openusd-stays-behind-a-renderer-neutral-offline-lifecycle); one fixture move and two field renames |
 
 `genesis` appears 4,004 times in 341 files, but only **212 are API calls**:
 1,366 are docs, 772 are tests, 253 are scripts, and the rest of `src` is naming.
@@ -41,7 +43,7 @@ The rename is a script, not a rewrite.
 ## Open questions
 
 None. The last one, the R2 asset store, is decided in
-[0020](../../docs/decisions/0020-r2-development-asset-store.md): keep the
+[0020](../../docs/infrastructure/ADR.md#0020-the-r2-asset-store-stays-ci-uses-github-caches): keep the
 development asset store, and move CI caches to GitHub.
 
 The parts are settled: `simulation`, with `simulation/scene` (the assembled
@@ -632,7 +634,7 @@ In scope:
   figures - not background reading for another area. It is doc-only and exempt
   from the package bijection.
 
-- **R2 is decided in [0020](../../docs/decisions/0020-r2-development-asset-store.md).**
+- **R2 is decided in [0020](../../docs/infrastructure/ADR.md#0020-the-r2-asset-store-stays-ci-uses-github-caches).**
   Keep the development asset store; delete only its CI transport. The CI half -
   `compute/object_store.py`, the digest-addressed source overlay, and the
   presigned overlay/artifact URLs - goes with the compute platform in the

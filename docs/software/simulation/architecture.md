@@ -12,14 +12,14 @@ Status: Draft Date: 2026-06-29 Owner: Maksym Riabov Related document:
 Use the P0 simulator for verification and iteration before risky real-world
 tests.
 
-[Decision 0018](../../decisions/0018-mujoco-simulation-backend.md) selects
-**MuJoCo** as the P0 physics and in-loop simulation backend, replacing Genesis.
-The P0 workload is at most about four concurrent environments, each a large,
-heterogeneous residential scene with one articulated robot. That suits a serial
-CPU simulator, not a GPU-batched one. On the developer laptop, MuJoCo compiled
-complete generated scenes in 4-7 ms and stepped them at 4.5-15x real time with
-brush contact. The recorded Genesis cost on the same machine was 99-221 s
-`Scene.build` and below real time; see the
+[Decision 0018](../../simulation/ADR.md#0018-mujoco-replaces-genesis-as-the-simulator-backend)
+selects **MuJoCo** as the P0 physics and in-loop simulation backend, replacing
+Genesis. The P0 workload is at most about four concurrent environments, each a
+large, heterogeneous residential scene with one articulated robot. That suits a
+serial CPU simulator, not a GPU-batched one. On the developer laptop, MuJoCo
+compiled complete generated scenes in 4-7 ms and stepped them at 4.5-15x real
+time with brush contact. The recorded Genesis cost on the same machine was
+99-221 s `Scene.build` and below real time; see the
 [benchmark](../../development/mujoco-cpu-benchmark.md).
 
 Backend boundaries under Decision 0018:
@@ -97,7 +97,7 @@ needed by the claimed behavior. Purely visual housings remain explicitly
 visual-only. Visual geometry may be more detailed than conservative collision
 geometry, but both representations must be reviewed together.
 
-[Decision 0006](../../decisions/0006-genesis-p0-robot-model-and-drive.md)
+[Decision 0006](../../simulation/hardware-definition/ADR.md#0006-the-robot-moves-only-through-its-wheels-and-joints)
 selects a four-wheel differential/skid-steer abstraction for P0. Each wheel is
 a collidable rigid link on a continuous revolute joint. Equal left/right pair
 targets produce straight motion; differential pair targets produce forward
@@ -548,16 +548,17 @@ adapter resolves the stage through the supported USD and Genesis
 surface/texture APIs without making rendering vocabulary part of policy
 contracts.
 
-M8 uses OpenUSD according to [Decision
-0004](../../decisions/0004-aggregate-scene-composition.md): USD is the generated
-compiled 3D environment delivery format, not the canonical procedural, task, or
-policy model. The typed neutral specification, asset catalog, task oracle, and
-validation evidence remain authoritative. The stage is not hand edited or
-reverse-imported; a versioned sidecar maps stable semantic IDs to prim paths,
-source and derived digests, interaction roles, and Genesis outcomes. M8 defines
-no custom USD schema. Missing/extra prims, mapping collisions, stale references,
-unsupported features, or neutral/USD/Genesis transform, bounds, material,
-visibility, and collision-role disagreement fail closed.
+M8 uses OpenUSD according to
+[Decision 0004](../../simulation/scene/ADR.md#0004-scenes-compose-from-aggregates-region-trees-and-asset-leaves):
+USD is the generated compiled 3D environment delivery format, not the canonical
+procedural, task, or policy model. The typed neutral specification, asset
+catalog, task oracle, and validation evidence remain authoritative. The stage is
+not hand edited or reverse-imported; a versioned sidecar maps stable semantic
+IDs to prim paths, source and derived digests, interaction roles, and Genesis
+outcomes. M8 defines no custom USD schema. Missing/extra prims, mapping
+collisions, stale references, unsupported features, or neutral/USD/Genesis
+transform, bounds, material, visibility, and collision-role disagreement fail
+closed.
 
 The compiler emits stable prims and references in semantic-ID order and records
 a canonical resolved-stage inventory digest independent of incidental USDC
@@ -642,7 +643,8 @@ absent from that catalog, and per-house texture allocations are forbidden.
 
 #### 5.1.2 Residential Composition
 
-M8 follows [Decision 0004](../../decisions/0004-aggregate-scene-composition.md):
+M8 follows
+[Decision 0004](../../simulation/scene/ADR.md#0004-scenes-compose-from-aggregates-region-trees-and-asset-leaves):
 procedural aggregates, rooted region trees, and imported asset leaves compile
 into a flat immutable scene. It does not model every semantic element as a peer
 in one universal graph.
@@ -686,7 +688,7 @@ evidence derive from processed geometry. Provably unreachable visual context
 omits physics geometry under the interaction-role rules.
 
 M8 asset acquisition and distribution follow
-[Decision 0005](../../decisions/0005-m8-cc0-asset-sourcing-and-distribution.md).
+[Decision 0005](../../simulation/scene/features/imported-assets/ADR.md#0005-imported-assets-are-curated-cc0-prepared-once-stored-in-r2).
 During the current non-commercial PoC, the preparation tooling selectively
 acquires manifest-named CC0 assets from Poly Haven, supplements residential
 surfaces from ambientCG, and uses individually verified CC0 gap assets or
@@ -1347,10 +1349,10 @@ tests.
   parameters, and deployment compatibility.
 
 The initial P0 robot-description choice is recorded in
-[Decision 0001](../../decisions/0001-genesis-robot-description-format.md). URDF
-remains canonical, with Xacro reserved as a generation layer and MJCF retained
-as a measured fallback rather than a second hand-maintained model.
-[Decision 0006](../../decisions/0006-genesis-p0-robot-model-and-drive.md)
+[Decision 0001](../../simulation/hardware-definition/ADR.md#0001-the-robot-is-described-in-urdf).
+URDF remains canonical, with Xacro reserved as a generation layer and MJCF
+retained as a measured fallback rather than a second hand-maintained model.
+[Decision 0006](../../simulation/hardware-definition/ADR.md#0006-the-robot-moves-only-through-its-wheels-and-joints)
 defines the articulated P0 assembly, four-wheel differential drive, and coarse
 PBD brush that must replace the checked-in placeholders.
 
@@ -1479,7 +1481,7 @@ or actuator-load claim; the documented `1.5 kg`, `5 kg`, and `8 kg` mast cases
 require a parameterized mass model once measured stage/BOM data exist.
 
 R3E separately selects the passive reduced-beam mechanics in
-[Decision 0009](../../decisions/0009-genesis-elastic-mast-representation.md).
+[Decision 0009](../../simulation/hardware-definition/ADR.md#0009-the-mast-bends-as-a-passive-reduced-rigid-beam).
 At nominal `0.25 m` spacing, orthogonal passive Genesis joints carry stiffness
 from overlap-aware tube `EI` and damping from downstream represented inertia.
 The visible cylinders and rigid head are collision-bearing members of the same

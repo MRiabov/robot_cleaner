@@ -1,8 +1,8 @@
 # MuJoCo CPU Benchmark Against Recorded Genesis Cost
 
 Status: Developer evidence for
-[Decision 0018](../decisions/0018-mujoco-simulation-backend.md) Date: 2026-10-29
-Owner: Maksym Riabov
+[Decision 0018](../simulation/ADR.md#0018-mujoco-replaces-genesis-as-the-simulator-backend)
+Date: 2026-10-29 Owner: Maksym Riabov
 
 ## Question
 

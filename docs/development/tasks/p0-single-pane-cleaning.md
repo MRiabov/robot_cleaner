@@ -28,7 +28,7 @@ injected cleaning faults.
   [cleaning](../../software/implementation-plan.md#64-cleaning), and
   [simulation runtime integration](../../software/simulation/architecture.md#7-runtime-integration).
 - Related decisions:
-  [Decision 0001](../../decisions/0001-genesis-robot-description-format.md).
+  [Decision 0001](../../simulation/hardware-definition/ADR.md#0001-the-robot-is-described-in-urdf).
 
 ## Dependencies
 

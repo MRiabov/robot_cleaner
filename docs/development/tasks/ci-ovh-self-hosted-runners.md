@@ -35,7 +35,7 @@ integration on a generated hash mismatch.
 - Owning architecture:
   [Software quality standards](../../software/quality-standards.md).
 - Related decisions:
-  [Ruff-only quality gate](../../decisions/0008-ruff-only-python-quality-gate.md).
+  [Ruff-only quality gate](../../general-architecture/ADR.md#0008-ruff-is-the-only-python-quality-tool).
 
 ## Dependencies
 

@@ -8,7 +8,7 @@ in [the docs conventions](docs-conventions.md#the-tree).
 
 The content move has not landed. The epic and cross-cutting directories exist
 but are mostly empty, so most topics are still owned by their documents under
-`software/`, `product/`, `development/`, and `decisions/`. When a topic moves,
+`software/`, `product/`, and `development/`. When a topic moves,
 its row below changes in the same pull request.
 
 ## Read next
@@ -41,12 +41,12 @@ its row below changes in the same pull request.
 | Learned perception, estimated maps, reasoning, data, and model evaluation | [AI/ML architecture](software/ai-ml/architecture.md) |
 | Runtime state, actuator-command authority, safety, and hardware-facing contracts | [Robot runtime architecture](software/robot-runtime/architecture.md) |
 | Simulator backend, simulation timing, scenarios, and dynamics | [Simulation architecture](software/simulation/architecture.md) |
-| Simulator selection and the Genesis-to-MuJoCo migration | [Decision 0018](decisions/0018-mujoco-simulation-backend.md) |
+| Simulator selection and the Genesis-to-MuJoCo migration | [Decision 0018](simulation/ADR.md#0018-mujoco-replaces-genesis-as-the-simulator-backend) |
 | MuJoCo CPU measurements behind Decision 0018 | [MuJoCo CPU benchmark](development/mujoco-cpu-benchmark.md) |
 | Physical geometry, mass, stability inputs, and hardware constraints | [Hardware architecture](hardware/architecture.md) |
 | Language, libraries, and tooling | [MVP software stack](software/stack.md) |
 | Repository-wide verification expectations | [Software quality standards](software/quality-standards.md) |
-| Numbered decisions and their template | [Architecture decision records](decisions/README.md) |
+| Where a numbered decision lives and its entry format | [Decisions](docs-conventions.md#decisions) |
 | Scope, acceptance scenarios, and completion of one agent task | [Agent task template](development/task-template.md) |
 | Robot model, wheel and mast movement, and compliant-brush checks | [Robot model and motion remediation](development/tasks/p0-genesis-robot-mobility.md) |
 | Residential scene delivery order and its 3D acceptance records | [Scene delivery tracker](development/tasks/m8-implementation-tracker.md) |

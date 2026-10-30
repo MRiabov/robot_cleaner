@@ -24,20 +24,20 @@ plus colour and image textures. M8 preserves that separation in a
 simulator-neutral scene specification; only the Genesis adapter constructs
 Genesis surface and texture objects.
 
-M8 uses the generated OpenUSD delivery boundary from [Decision
-0004](../../decisions/0004-aggregate-scene-composition.md). The typed neutral
-scene, visual catalog, asset catalog, collision/cleanability truth, and task
-oracle remain authoritative. After validation, M8 exports the composed
-environment geometry, references, parity-approved instances, selected declared
-variants, transforms, material bindings, visibility, render purpose, and
-collision/physics declarations to a USD stage plus a sidecar
+M8 uses the generated OpenUSD delivery boundary from
+[Decision 0004](../../simulation/scene/ADR.md#0004-scenes-compose-from-aggregates-region-trees-and-asset-leaves).
+The typed neutral scene, visual catalog, asset catalog, collision/cleanability
+truth, and task oracle remain authoritative. After validation, M8 exports the
+composed environment geometry, references, parity-approved instances, selected
+declared variants, transforms, material bindings, visibility, render purpose,
+and collision/physics declarations to a USD stage plus a sidecar
 semantic/prim/runtime mapping. The stage is not hand edited or reverse-imported,
 and M8 defines no custom USD schema.
 
 ## Asset Acquisition And Distribution
 
 Asset sourcing follows
-[Decision 0005](../../decisions/0005-m8-cc0-asset-sourcing-and-distribution.md).
+[Decision 0005](../../simulation/scene/features/imported-assets/ADR.md#0005-imported-assets-are-curated-cc0-prepared-once-stored-in-r2).
 M8 optimizes for a small coherent investor-review portfolio rather than a large
 asset count: `15-30` model families, `16-24` residential material families, and
 three environment-lighting families in the first pack, with a `1 GiB` compressed

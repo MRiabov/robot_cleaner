@@ -36,10 +36,11 @@ recorded transforms; it never creates scene, task, collision, or physics truth.
   [Simulation architecture](../../software/simulation/architecture.md),
   especially the OpenUSD delivery and realistic-rendering boundaries.
 - Related decisions:
-  [0001](../../decisions/0001-genesis-robot-description-format.md),
-  [0004](../../decisions/0004-aggregate-scene-composition.md),
-  [0005](../../decisions/0005-m8-cc0-asset-sourcing-and-distribution.md), and
-  proposed [0016](../../decisions/0016-blender-offline-rendering-authority.md).
+  [0001](../../simulation/hardware-definition/ADR.md#0001-the-robot-is-described-in-urdf),
+  [0004](../../simulation/scene/ADR.md#0004-scenes-compose-from-aggregates-region-trees-and-asset-leaves),
+  [0005](../../simulation/scene/features/imported-assets/ADR.md#0005-imported-assets-are-curated-cc0-prepared-once-stored-in-r2),
+  and proposed
+  [0016](../../simulation/ADR.md#0016-blender-is-not-the-authoritative-static-renderer).
 
 ## Dependencies
 

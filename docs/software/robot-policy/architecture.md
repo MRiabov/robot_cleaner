@@ -9,7 +9,7 @@ Related documents:
 - [WindowCleaner paper](../../paper/window-cleaner-paper.tex)
 - [Software implementation plan](../implementation-plan.md)
 - [Robotic policy execution tracker](../../development/tasks/robotic-policy-execution-tracker.md)
-- [Decision 0011: deterministic mounted cleaning execution](../../decisions/0011-deterministic-mounted-cleaning-execution.md)
+- [Decision 0011: deterministic mounted cleaning execution](../../policy/features/cleaning/ADR.md#0011-a-fixed-executor-not-a-model-provider-moves-the-mast-while-cleaning)
 - [Robot runtime architecture](../robot-runtime/architecture.md)
 - [AI/ML architecture](../ai-ml/architecture.md)
 - [Simulation architecture](../simulation/architecture.md)
@@ -100,7 +100,7 @@ the slice includes actual image-space perception, an actual model-backed
 3D/reconstruction path, persistent world updates, slow model reasoning, and
 fast embodied action generation for at least one navigation or local-obstacle-
 response responsibility. Mounted cleaning remains deterministic under
-[Decision 0011](../../decisions/0011-deterministic-mounted-cleaning-execution.md);
+[Decision 0011](../../policy/features/cleaning/ADR.md#0011-a-fixed-executor-not-a-model-provider-moves-the-mast-while-cleaning);
 cleaning-related models own evidence or bounded goals, not the physical
 cleaning trajectory.
 
@@ -125,7 +125,7 @@ construction. Complete use cases that coordinate policy decisions with runtime
 authority and an execution adapter live in `robot_cleaner.orchestration`.
 Consequently, simulation is one way to execute policy rather than the owner of
 the world representation or the policy workflow. See
-[decision 0014](../../decisions/0014-python-package-ownership-boundaries.md).
+[decision 0014](../../general-architecture/ADR.md#0014-python-packages-are-named-by-responsibility).
 
 8. Semantic site-boundary inference remains separate from boundary
    enforcement. Prompt compliance is not a motion constraint.
@@ -220,9 +220,9 @@ belongs to the milestone that implements each boundary.
 M10's proposed external inference boundary uses one provider-neutral request,
 typed task payloads, detached large inputs, and provider-specific invocation
 metadata as recorded in
-[Decision 0010](../../decisions/0010-model-request-envelope.md). The model view
-is derived from the authoritative types below; it is not a second copy of policy
-state.
+[Decision 0010](../../policy/ADR.md#0010-model-provider-requests-share-one-header-and-carry-a-typed-task).
+The model view is derived from the authoritative types below; it is not a second
+copy of policy state.
 
 ### 5.1 Observation Bundle
 

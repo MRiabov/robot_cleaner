@@ -75,9 +75,9 @@ path; do not tune a replacement to make that old command-result object pass.
   [chassis concept drawing](../../images/chassis_concept_draft.png), and
   [mast concept drawing](../../images/mast_angle_guidance_cad_draft.png).
 - Decisions:
-  [URDF/Xacro robot description](../../decisions/0001-genesis-robot-description-format.md)
+  [URDF/Xacro robot description](../../simulation/hardware-definition/ADR.md#0001-the-robot-is-described-in-urdf)
   and
-  [P0 articulated model and drive abstraction](../../decisions/0006-genesis-p0-robot-model-and-drive.md).
+  [P0 articulated model and drive abstraction](../../simulation/hardware-definition/ADR.md#0006-the-robot-moves-only-through-its-wheels-and-joints).
 
 ## Dependencies
 

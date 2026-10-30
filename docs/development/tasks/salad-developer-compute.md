@@ -1,9 +1,9 @@
 # Agent Task: SaladCloud Developer-Compute And CI
 
 > Superseded for CI scheduling by
-> [ADR 0015](../../decisions/0015-github-scheduled-salad-compute.md). This
-> tracker remains historical evidence for the disabled native-queue rollback
-> path.
+> [ADR 0015](../../infrastructure/ADR.md#0015-github-actions-schedules-persistent-salad-runners).
+> This tracker remains historical evidence for the disabled native-queue
+> rollback path.
 
 Status: Live CI accepted; four-shard DQA render acceptance pending
 Owner: Maksym Riabov

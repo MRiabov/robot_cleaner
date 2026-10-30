@@ -40,11 +40,12 @@ close this task.
 - Owning architecture:
   [P0 procedural residential environment generation](../../software/simulation/architecture.md#51-p0-procedural-residential-environment-generation).
 - Related decisions:
-  [Decision 0001](../../decisions/0001-genesis-robot-description-format.md),
-  [Decision 0003](../../decisions/0003-site-navigation-local-frame.md), and
-  [Decision 0004](../../decisions/0004-aggregate-scene-composition.md).
+  [Decision 0001](../../simulation/hardware-definition/ADR.md#0001-the-robot-is-described-in-urdf),
+  [Decision 0003](../../policy/features/navigation/ADR.md#0003-job-site-geometry-is-in-a-named-local-xy-metre-frame),
+  and
+  [Decision 0004](../../simulation/scene/ADR.md#0004-scenes-compose-from-aggregates-region-trees-and-asset-leaves).
 - Asset acquisition/distribution decision:
-  [Decision 0005](../../decisions/0005-m8-cc0-asset-sourcing-and-distribution.md).
+  [Decision 0005](../../simulation/scene/features/imported-assets/ADR.md#0005-imported-assets-are-curated-cc0-prepared-once-stored-in-r2).
 - Real-world research input:
   [Dublin residential frontage references](../../research/procedural-environments/dublin-residential-frontages/README.md).
 - Real-world research input:
@@ -61,9 +62,9 @@ close this task.
   based on upstream discussion #2517, merged PR #2522, and the pinned package
   API.
 - OpenUSD implementation boundary:
-  [Decision 0004](../../decisions/0004-aggregate-scene-composition.md), the
-  official [OpenUSD introduction](https://openusd.org/dev/intro.html), and the
-  official
+  [Decision 0004](../../simulation/scene/ADR.md#0004-scenes-compose-from-aggregates-region-trees-and-asset-leaves),
+  the official [OpenUSD introduction](https://openusd.org/dev/intro.html), and
+  the official
   [Genesis USD import contract](https://genesis-world.readthedocs.io/en/latest/user_guide/assets/usd_import.html).
 - Owner-declared research input:
   [Procedural window configuration requirements](../../research/procedural-environments/window-configuration-requirements.md).

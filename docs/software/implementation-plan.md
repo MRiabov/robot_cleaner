@@ -23,12 +23,12 @@ for the P0 software-only robotics-policy milestone.
 The P0 outcome is at least 90% successful autonomous job completion by the
 combined paper-faithful model-backed policy on the frozen held-out simulated
 qualification suite (MuJoCo backend per
-[Decision 0018](../decisions/0018-mujoco-simulation-backend.md)), under passive
-human supervision and without routine human driving, target selection, alignment
-confirmation, exception approval, or per-pane completion confirmation. P0 first
-proves one representative job, then iterates through measured failure
-remediation and sealed qualification. It validates policy, runtime,
-deterministic safety and stability, simulation integration, and
+[Decision 0018](../simulation/ADR.md#0018-mujoco-replaces-genesis-as-the-simulator-backend)),
+under passive human supervision and without routine human driving, target
+selection, alignment confirmation, exception approval, or per-pane completion
+confirmation. P0 first proves one representative job, then iterates through
+measured failure remediation and sealed qualification. It validates policy,
+runtime, deterministic safety and stability, simulation integration, and
 business-relevant job execution. It does not claim physical readiness or
 real-world cleaning quality.
 
@@ -162,10 +162,11 @@ owning delivery milestone begins.
 
 ### Simulator Migration Reading Rule
 
-[Decision 0018](../decisions/0018-mujoco-simulation-backend.md) replaces
-Genesis with MuJoCo as the P0 simulation backend. Until each milestone's
-acceptance text is rewritten by the migration batch that re-proves it,
-"Genesis" in the milestones below means "the P0 simulation backend", now MuJoCo:
+[Decision 0018](../simulation/ADR.md#0018-mujoco-replaces-genesis-as-the-simulator-backend)
+replaces Genesis with MuJoCo as the P0 simulation backend. Until each
+milestone's acceptance text is rewritten by the migration batch that re-proves
+it, "Genesis" in the milestones below means "the P0 simulation backend", now
+MuJoCo:
 
 - **Backend-neutral gates carry over unchanged.** These include displacement,
   heading, contact, attitude, compression, tolerance, safety, and replay bounds.
@@ -252,8 +253,8 @@ robot. The complete, measurable execution record is
 
 Simulator migration: the R1-R6 acceptance below was earned on Genesis and is
 historical under
-[Decision 0018](../decisions/0018-mujoco-simulation-backend.md). The migration
-route, one PR per batch, is:
+[Decision 0018](../simulation/ADR.md#0018-mujoco-replaces-genesis-as-the-simulator-backend).
+The migration route, one PR per batch, is:
 
 | Batch | Required result |
 | --- | --- |
@@ -276,9 +277,9 @@ mechanisms bound to runtime and downstream tasks.
 The selected P0 model is one free articulated URDF with four collidable,
 inertial wheel links driven as left/right pairs, plus working stabilizer, mast
 yaw/elevation/extension, and camera joints. This decision is recorded in
-[Decision 0006](../decisions/0006-genesis-p0-robot-model-and-drive.md). It is a
-bounded simulator abstraction, not production CAD or calibrated drivetrain
-fidelity.
+[Decision 0006](../simulation/hardware-definition/ADR.md#0006-the-robot-moves-only-through-its-wheels-and-joints).
+It is a bounded simulator abstraction, not production CAD or calibrated
+drivetrain fidelity.
 
 Execute the remediation in this order:
 
@@ -518,17 +519,17 @@ Implement:
   semi-detached, and terraced arrangements where practical, including house
   fronts/facades, multiple elevations, doors, windows and panes, side
   entrances/passages, rear extensions, and neighbouring or rear houses.
-- The aggregate composition model from [Decision
-  0004](../decisions/0004-aggregate-scene-composition.md): houses own structural
-  child trees, windows own bounded internal graphs, gardens/front yards own
-  rooted region trees with derived spatial relationships, and cars or similar
-  reusable objects are imported asset leaves. All compile to a small shared
-  geometry vocabulary with centrally derived bounds; semantic component kinds
-  do not implement bounding boxes, public CSG, equivalent BReps, or generic
-  Genesis materialization logic. After neutral validation, the compiled scene
-  exports one-way to a deterministic OpenUSD environment stage plus a sidecar
-  semantic/geometry/interaction mapping; USD never becomes the procedural or
-  task authority.
+- The aggregate composition model from
+  [Decision 0004](../simulation/scene/ADR.md#0004-scenes-compose-from-aggregates-region-trees-and-asset-leaves):
+  houses own structural child trees, windows own bounded internal graphs,
+  gardens/front yards own rooted region trees with derived spatial
+  relationships, and cars or similar reusable objects are imported asset leaves.
+  All compile to a small shared geometry vocabulary with centrally derived
+  bounds; semantic component kinds do not implement bounding boxes, public CSG,
+  equivalent BReps, or generic Genesis materialization logic. After neutral
+  validation, the compiled scene exports one-way to a deterministic OpenUSD
+  environment stage plus a sidecar semantic/geometry/interaction mapping; USD
+  never becomes the procedural or task authority.
 - A single imported-asset pipeline for cars and ordinary clutter—including
   shovels, tyres, benches, tools, toys, and garden furniture—that
   normalizes and decimates render meshes, records provenance and derived hashes,
@@ -540,19 +541,18 @@ Implement:
   and collides so failed avoidance produces real contact; a separate proxy is an
   optional measured-cost fallback. Provably unreachable visual-only context has
   no collision at all.
-- The CC0 acquisition and pinned distribution boundary from [Decision
-  0005](../decisions/0005-m8-cc0-asset-sourcing-and-distribution.md): selective
-  Poly Haven/ambientCG and verified gap sourcing for the non-commercial PoC,
-  deterministic low-resolution GLB/texture preparation, and a small private
-  project-owned R2 pack locked by Git-tracked content-addressed manifests and
-  hashes.
-  The same preparation deterministically derives referenced USD asset layers
-  from the normalized GLB, with geometry, transform, bounds, UV/material-slot,
-  and hash parity rather than a separately authored USD copy. Every accepted
-  M8 model begins from a realistically proportioned, non-stylized source or a
-  project-authored equivalent; Kenney, Quaternius and comparable stylized packs
-  are debug-fixture-only and cannot enter any M8 scene/profile or acceptance
-  corpus.
+- The CC0 acquisition and pinned distribution boundary from
+  [Decision 0005](../simulation/scene/features/imported-assets/ADR.md#0005-imported-assets-are-curated-cc0-prepared-once-stored-in-r2):
+  selective Poly Haven/ambientCG and verified gap sourcing for the
+  non-commercial PoC, deterministic low-resolution GLB/texture preparation, and
+  a small private project-owned R2 pack locked by Git-tracked content-addressed
+  manifests and hashes. The same preparation deterministically derives
+  referenced USD asset layers from the normalized GLB, with geometry, transform,
+  bounds, UV/material-slot, and hash parity rather than a separately authored
+  USD copy. Every accepted M8 model begins from a realistically proportioned,
+  non-stylized source or a project-authored equivalent; Kenney, Quaternius and
+  comparable stylized packs are debug-fixture-only and cannot enter any M8
+  scene/profile or acceptance corpus.
 - An open-ended window-assembly grammar rather than a finite template enum. It
   composes opening shape, frame/pane topology, mullions/transoms/bars, operating
   style, projection/reveal, glazing treatment, state, elevation, obstruction,
@@ -1039,10 +1039,10 @@ Implement:
   bounded action chunks without forcing every model to use the same output
   representation.
 - The provider-neutral request and provider-specific invocation boundary from
-  [Decision 0010](../decisions/0010-model-request-envelope.md): exact
-  source-state revisions, simulation-time validity, strict task-specific input
-  payloads, detached large sensor inputs, allowed output limits, and separate
-  request and invocation digests for paired model/baseline evaluation.
+  [Decision 0010](../policy/ADR.md#0010-model-provider-requests-share-one-header-and-carry-a-typed-task):
+  exact source-state revisions, simulation-time validity, strict task-specific
+  input payloads, detached large sensor inputs, allowed output limits, and
+  separate request and invocation digests for paired model/baseline evaluation.
 - A common provider interface for oracle, recorded/replay, stub-worker,
   deterministic, model-backed, and hybrid providers.
 - Versioned experiment records that answer five separate questions: did the
@@ -1078,7 +1078,7 @@ Acceptance gate:
   model-backed 3D/reconstruction path, persistent update, slow reasoning, and
   fast embodied action for at least one navigation or local-obstacle-response
   responsibility. Under
-  [Decision 0011](../decisions/0011-deterministic-mounted-cleaning-execution.md),
+  [Decision 0011](../policy/features/cleaning/ADR.md#0011-a-fixed-executor-not-a-model-provider-moves-the-mast-while-cleaning),
   mounted-cleaning model work ends at target, anomaly, visibility, contact, or
   completion evidence and cannot own the physical cleaning trajectory.
 - Raw images, credentials, and unstructured model reasoning are absent from
@@ -1856,7 +1856,7 @@ selects the versioned scrub pattern and owns internal scrub cycles, speed,
 overlap, contact/force envelope, and water timing. The model chooses only the
 bounded one-or-two-pass `repeat_count`; it cannot command brush strokes or mast
 action chunks. See
-[Decision 0011](../decisions/0011-deterministic-mounted-cleaning-execution.md).
+[Decision 0011](../policy/features/cleaning/ADR.md#0011-a-fixed-executor-not-a-model-provider-moves-the-mast-while-cleaning).
 
 ### 6.5 Stability And Wind
 

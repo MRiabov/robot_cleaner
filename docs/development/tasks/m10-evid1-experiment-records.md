@@ -34,9 +34,9 @@ unevaluated states remain explicit.
 - Delivery batch:
   [`EVID-1`](./robotic-policy-execution-tracker.md#m10-batches-policy-contracts-and-evidence-foundation).
 - Related decision:
-  [Decision 0010](../../decisions/0010-model-request-envelope.md) defines the
-  later request/invocation boundary; this batch records its identities but does
-  not implement it.
+  [Decision 0010](../../policy/ADR.md#0010-model-provider-requests-share-one-header-and-carry-a-typed-task)
+  defines the later request/invocation boundary; this batch records its
+  identities but does not implement it.
 
 ## Dependencies
 

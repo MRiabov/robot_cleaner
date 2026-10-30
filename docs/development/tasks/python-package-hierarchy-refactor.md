@@ -38,8 +38,9 @@ remain unchanged.
 - Quality owner:
   [Software quality standards](../../software/quality-standards.md).
 - Related decisions: the implementation must add a decision record using the
-  [decision template](../../decisions/template.md) for the package taxonomy,
-  dependency direction, explicit-leaf-import policy, and atomic migration.
+  [decision template](../../docs-conventions.md#decisions) for the package
+  taxonomy, dependency direction, explicit-leaf-import policy, and atomic
+  migration.
 
 ## Dependencies
 

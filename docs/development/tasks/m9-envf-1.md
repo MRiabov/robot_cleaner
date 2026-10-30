@@ -25,7 +25,7 @@ raw M3 adapter snapshots in this batch remain explicitly internal.
 
 - [Milestone 9](../../software/implementation-plan.md#milestone-9-policy-ready-simulation-and-data-handoff).
 - [`ENVF-1` and `LOAD-1`](./m9-implementation-tracker.md#delivery-map).
-- [OpenUSD delivery boundary](../../decisions/0004-aggregate-scene-composition.md#openusd-delivery-boundary).
+- [OpenUSD delivery boundary](../../simulation/scene/ADR.md#0004-scenes-compose-from-aggregates-region-trees-and-asset-leaves).
 - [M8 P2 delivery contract](./m8-implementation-tracker.md#p2--openusd-delivery-and-genesis-stage-import-foundation).
 - [M8 spawn contract](../../software/simulation/architecture.md#51-p0-procedural-residential-environment-generation).
 

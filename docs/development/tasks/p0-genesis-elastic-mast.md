@@ -28,7 +28,7 @@ quietly implement an elastic representation.
   and
   [hardware architecture](../../hardware/architecture.md#5-water-fed-pole-assembly).
 - Related decision:
-  [Decision 0006](../../decisions/0006-genesis-p0-robot-model-and-drive.md).
+  [Decision 0006](../../simulation/hardware-definition/ADR.md#0006-the-robot-moves-only-through-its-wheels-and-joints).
 
 ## Dependencies
 
@@ -171,7 +171,7 @@ the comparison evidence when the cheapest credible representation is known.
 
 ## Implemented Result — 2026-07-16
 
-[Decision 0009](../../decisions/0009-genesis-elastic-mast-representation.md)
+[Decision 0009](../../simulation/hardware-definition/ADR.md#0009-the-mast-bends-as-a-passive-reduced-rigid-beam)
 selects a passive reduced rigid beam with nominal `0.25 m` collision-bearing
 segments and orthogonal Genesis bending joints. The five estimated `1.5 m`
 tubes retain their real overlap: all are nested at `1.5 m` contracted reach and

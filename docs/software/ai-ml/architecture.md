@@ -7,7 +7,7 @@ Status: Draft Date: 2026-06-29 Owner: Maksym Riabov Related document:
 companion: [Robot Runtime Architecture](../robot-runtime/architecture.md)
 Simulation companion: [Simulation Architecture](../simulation/architecture.md)
 Mounted-cleaning decision:
-[Decision 0011](../../decisions/0011-deterministic-mounted-cleaning-execution.md)
+[Decision 0011](../../policy/features/cleaning/ADR.md#0011-a-fixed-executor-not-a-model-provider-moves-the-mast-while-cleaning)
 
 ## 1. Purpose
 

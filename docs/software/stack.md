@@ -33,15 +33,15 @@ measured profiling, hardware, or deployment case, per the rule above.
   compute. Pydantic remains the external contract layer, not the hot-loop data
   representation.
 - [ ] `mujoco==3.17.0` as the P0 physics and in-loop simulation backend, per
-  [Decision 0018](../decisions/0018-mujoco-simulation-backend.md). It runs
-  serially on CPU, one model per process, and up to four concurrent
-  environments run as separate processes. The robot loads from the canonical
-  URDF through `MjSpec`. The physics scene is built directly from the
-  simulator-neutral `ResidentialSceneSpec`; the neutral height field becomes a
-  native `hfield`. The
-  [CPU benchmark](../development/mujoco-cpu-benchmark.md) measured 4-7 ms
-  scene compile and 4.5-15x real time with brush contact on the developer
-  laptop. `MJ-1` adds the locked dependency, and this item is checked then.
+      [Decision 0018](../simulation/ADR.md#0018-mujoco-replaces-genesis-as-the-simulator-backend).
+      It runs serially on CPU, one model per process, and up to four concurrent
+      environments run as separate processes. The robot loads from the canonical
+      URDF through `MjSpec`. The physics scene is built directly from the
+      simulator-neutral `ResidentialSceneSpec`; the neutral height field becomes
+      a native `hfield`. The
+      [CPU benchmark](../development/mujoco-cpu-benchmark.md) measured 4-7 ms
+      scene compile and 4.5-15x real time with brush contact on the developer
+      laptop. `MJ-1` adds the locked dependency, and this item is checked then.
 - [x] `torch==2.13.0`, resolved from PyTorch's explicit CPU-only wheel index,
   in the `ml` extra. Nothing in `src/`, `tests/`, or `scripts/` imports it
   today; it is not a base dependency.
@@ -141,10 +141,10 @@ runs inside Markdown; Ruff excludes `docs/` on purpose. The pre-commit hook runs
 run `rumdl check .` as the gate.
 
 Ruff enforces annotation presence, not type compatibility.
-[Decision 0008](../decisions/0008-ruff-only-python-quality-gate.md) records this
-boundary. If a future P0 milestone requires static compatibility analysis, it
-must select and document a type checker through a new decision record rather
-than assuming Ruff provides one.
+[Decision 0008](../general-architecture/ADR.md#0008-ruff-is-the-only-python-quality-tool)
+records this boundary. If a future P0 milestone requires static compatibility
+analysis, it must select and document a type checker through a new decision
+record rather than assuming Ruff provides one.
 
 When that trigger fires, the intended pair is **Pyrefly** for type compatibility
 and **Ruff** for formatting and linting. Pyrefly is not installed and no gate
