@@ -30,3 +30,9 @@ that looks like a floating hedge rather than a support error.
 difference between ground planting and planting on a structure.
 
 2026-10-30
+
+## Open questions
+
+- [01](#01-one-conservative-box-is-the-collision-authority-for-planting) gives
+  one box per shrub or hedge. Above what size does a single box stop being a
+  fair obstacle and start hiding a gap the robot could pass?

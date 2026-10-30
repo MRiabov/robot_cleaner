@@ -422,7 +422,9 @@ not a section in a step document.
 
 `##` lists are closed. An extra `##` is how an unstructured essay returns. The
 docs check parses the headings and fails a file whose `##` set is not the one
-below. `###` and `####` are open unless a file says otherwise.
+below. `###` and `####` are open unless a file says otherwise. Every document
+may also end with one `## Open questions` section, described under
+[open questions](#open-questions).
 
 **`README.md`** — `## What this is`, `## Read next`, `## Consumes`, `## Owns`.
 An epic's README has `## Closes when` and `## Read next`. A container README
@@ -460,9 +462,9 @@ after Verify, in that relative order, at most one each.
 `## Must not`, `## Do`, `## Persist`, `## Fail`, `## Out`, `## Invariants`.
 Optional: `## Reads`, `## Loads`, `## Sends`, `## Calls`, `## Parallelism`.
 
-**`ADR.md`** — H1 and intro, then `### NN. <decision>` entries. It has no
-`##` at all; an entry that needs a section is a decision that is not narrow
-enough.
+**`ADR.md`** — H1 and intro, then `### NN. <decision>` entries, and optionally
+one `## Open questions` section at the end. Nothing else: an entry that needs a
+section of its own is a decision that is not narrow enough.
 
 ## Decisions
 
@@ -477,7 +479,10 @@ of the feature or epic that owns it:
 The narrowest owner wins. A decision that applies to one feature is not recorded
 at the top because it is important.
 
-Each entry is five to fifteen lines:
+Length is not the test. An entry is usually a handful of paragraphs, and one
+that runs past about thirty-five lines is more likely to hold two decisions than
+one; a ten-line entry can still hold two. The question is always whether the
+title names one rule:
 
 ```markdown
 ### 07. A scene build starts from its manifest
@@ -494,11 +499,16 @@ revision invisible.
 2026-10-29
 ```
 
-The title is the decision, the `**Decided:**` paragraph is the rule, and it
-bounds the entry. `**Why:**` gives the reason; `**Rejected:**` names the
-alternative that was considered, so the next reader does not propose it again.
-The date is the day the decision was made. The three labels are the parts a
-reader scans, so they stay bold and each is its own paragraph.
+**One entry is one decision.** The title is the decision, the `**Decided:**`
+paragraph is the rule, and it bounds the entry. A title that needs "and" is two
+entries, and a rule that needs a second rule to make sense is a decision that
+has not been found yet. A decision that only one feature acts on belongs to that
+feature, not to the epic whose document happens to be open.
+
+`**Why:**` gives the reason and `**Rejected:**` names the alternative that was
+considered, so the next reader does not propose it again. The date is the day
+the decision was made. The three labels are the parts a reader scans, so they
+stay bold and each is its own paragraph.
 
 Numbers are per file and two digits: every `ADR.md` counts its own entries from
 `01`, so a number names one entry in one file. Two digits are enough because
@@ -516,8 +526,34 @@ decision that holds until a later entry supersedes it. A superseded entry keeps
 its text and gains the supersession date in place. Nothing is deleted for being
 superseded.
 
-An `ADR.md` is capped at 200 lines. A longer one is a document, not a decision
-list.
+**A long `ADR.md` is a placement signal, not a length problem.** A decision log
+grows, so the cap is never met by trimming a decision. It is met by putting each
+decision in the narrowest owner: a decision that only one feature acts on
+belongs in that feature's `ADR.md`, and moving it there is the first answer.
+Only when the epic's remaining decisions are still architectural and still too
+many does the file split into sub-files by subject. Splitting is the last resort
+because numbers are per file: a split renumbers entries that other documents
+cite, so it is done once, deliberately, and the citations move in the same
+change.
+
+### Open questions
+
+A document may end with `## Open questions`. It is the one section that is not a
+statement of what is true: it lists what the owner still has to settle, so the
+work can be read document by document instead of being reconstructed from a
+conversation.
+
+- Each line is a question, and it names what would change when it is answered:
+  a decision number, a requirement id, or a document.
+- The section belongs where the answer will land. A decision that is not made
+  yet goes in the `ADR.md` it will enter; a requirement that is not settled goes
+  in the document that owns it. In an `ADR.md`, `## Open questions` is the only
+  `##` section and it comes after the last entry.
+- It is a list of questions, never a plan, a status, or a placeholder for work
+  that has an owner. Work with an owner lives in `todo/`.
+- A question is deleted when it is answered, and the answer becomes an entry or
+  a requirement. An open-questions section that never shrinks is a decision the
+  owner has not been asked to make.
 
 ## Named identifiers
 
@@ -590,12 +626,11 @@ a document; name the data model and its fields in a table. Do not say "uses" or
 | warning | 800 lines | every Markdown document |
 | hard failure | 1,200 lines | every Markdown document |
 | exception | no split | `glossary.md`; one ubiquitous-language file, always |
-| separate cap | 200 lines | `ADR.md` |
 | folder fan-out | 16 entries | one directory, counting files and child directories, excluding `images/` and the `docs/` root, which the tree below already enumerates |
 
-A document that exceeds the warning is split by subject, not by section number.
-A folder that exceeds its limit is grouped by a real distinction, not by an
-alphabet.
+A document that exceeds the warning is split by subject, not by section number,
+except the two that are exempt. A folder that exceeds its limit is grouped by a
+real distinction, not by an alphabet.
 
 ## Writing
 

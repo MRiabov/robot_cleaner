@@ -24,3 +24,10 @@ leave a fault unseen in every development run while the same code path carries
 qualification.
 
 2026-10-30
+
+## Open questions
+
+- The `100 Hz` mechanism rate
+  ([01](#01-one-fixed-mechanism-rate-and-a-declared-rate-for-simulator-only-diagnostics))
+  was chosen on Genesis. Does it stay on MuJoCo, or is it re-derived from the
+  new step cost and the wheel control loop?

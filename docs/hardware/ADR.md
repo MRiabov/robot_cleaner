@@ -100,3 +100,18 @@ justified until the complete installed machine is measured against passive
 alternatives.
 
 2026-06-29
+
+## Open questions
+
+- Do two front outriggers give enough lateral support for a `6.5 m` mast in
+  street-channelled wind
+  ([02](#02-two-front-outriggers-support-mast-operation))? If not, rear support
+  or a constrained mast yaw enters the baseline.
+- The extension architecture is still open between pneumatic, internal cable, a
+  manual carbon mast, and a hybrid
+  ([04](#04-extension-is-chosen-on-the-whole-machine-not-on-mast-mass)). Does P0
+  need it settled, or does the simulated mast stand in until a bench prototype?
+- The packaging study reaches `21.8 kg` dry against the sub-`10 kg` requirement
+  (`PHY-001`). Does the requirement move, or the design?
+- Is self-righting in P0 or P1 scope at all, or is it a P2 recovery capability
+  the simulation only has to leave room for?

@@ -111,3 +111,22 @@ field name that names one backend would force every later renderer to carry it.
 backend; aliases, which keep two names for one field.
 
 2026-10-29
+
+## Open questions
+
+- Does [05](#05-blender-is-one-optional-renderer-behind-the-render-contract)
+  stand as its own entry? It states the consequence of
+  [01](#01-blender-is-not-the-authoritative-static-renderer), and two entries
+  for one decision is the duplication this file exists to prevent.
+- Is a review render allowed to come from the OpenUSD stage while physics is
+  built from the scene specification? If the two builders drift, a review shows
+  geometry the solver never created; does the sidecar parity check prove they
+  agree, or should the review render the physics scene?
+- Genesis is frozen until the cleaning and navigation reruns pass, but those
+  reruns need the articulated robot that does not exist. Do the reruns happen on
+  Genesis at all, or are they re-expressed on MuJoCo and Genesis deleted
+  earlier?
+- [03](#03-mujoco-replaces-genesis-as-the-simulator-backend) states the backend
+  choice, URDF as the description source, physics built from the scene
+  specification rather than OpenUSD, and renderer freedom. Is that one decision
+  with consequences, or four entries?

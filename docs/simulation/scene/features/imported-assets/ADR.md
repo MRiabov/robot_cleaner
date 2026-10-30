@@ -39,3 +39,10 @@ a second time, and the review renders came out wrongly oriented.
 multi-material source into one component.
 
 2026-07-14
+
+## Open questions
+
+- [02](#02-the-runtime-glb-keeps-its-source-up-axis-the-usd-layer-is-z-up) makes
+  every consumer read the up axis from the file. Now that the OpenUSD copy is
+  separate, is one prepared orientation cheaper than a convention every reader
+  has to honour?

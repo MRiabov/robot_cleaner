@@ -34,3 +34,10 @@ contradicts the job site edge and would let a fault envelope design the road
 contract.
 
 2026-10-30
+
+## Open questions
+
+- [02](#02-the-public-road-is-drawn-never-collidable) leaves the road without
+  collision, so a robot that ever reached it would fall through. Is that
+  acceptable given the job site edge refusal, or should the road be a collidable
+  recovery floor?

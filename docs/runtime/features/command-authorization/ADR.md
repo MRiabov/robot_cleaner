@@ -22,3 +22,10 @@ which would have made the safety path depend on a platform account component
 that does not exist yet.
 
 2026-06-29
+
+## Open questions
+
+- [01](#01-control-authority-is-a-source-label-with-precedence-not-authentication)
+  is a P0 safety decision with a P2 security answer. Before a remote supervisor
+  can act, what proves the label, and does that mechanism have to be decided
+  here?

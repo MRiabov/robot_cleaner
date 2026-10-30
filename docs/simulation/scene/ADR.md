@@ -30,3 +30,12 @@ bounds code.
 B-rep per component; OpenUSD as the editable source.
 
 2026-07-12
+
+## Open questions
+
+- [01](#01-scenes-are-built-from-generated-families-and-imported-assets) is now
+  restated by ten feature ADRs. Does it still earn its place at epic level, or
+  is it the feature list with a justification attached?
+- [01](#01-scenes-are-built-from-generated-families-and-imported-assets) also
+  fixes centrally derived bounds and refuses generic CSG. Are those consequences
+  of the composition approach or separate decisions?

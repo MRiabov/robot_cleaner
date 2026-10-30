@@ -44,3 +44,13 @@ while it was paused.
 resume as a continuation of the interrupted pass.
 
 2026-10-30
+
+## Open questions
+
+- [02](#02-water-is-enabled-only-inside-an-authorized-cleaning-pass) leaves a
+  field technician unable to rinse by hand, while `OPR-002` promises a manual
+  cleaning start and stop. Does manual water return, and in which workflow
+  state?
+- Is `25 %` of the pane and one or two repeats the right bound on a re-clean
+  request (`CLN-008`), or is it a number to derive from brush width and water
+  budget?

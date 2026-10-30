@@ -31,3 +31,16 @@ answered.
 request shape per prediction origin.
 
 2026-07-18
+
+## Open questions
+
+- Are the five task types of
+  [01](#01-prediction-requests-share-one-envelope-and-one-typed-task) right, or
+  should a task carry a capability list instead? No real-model probe has run
+  against a model provider yet.
+- Should a request bound the size of a detached input, so a model provider is
+  never handed media it will refuse?
+- [01](#01-prediction-requests-share-one-envelope-and-one-typed-task) holds the
+  envelope, the five task types, the input-slot statuses, and the digest rule.
+  Which of those is the decision, and which are consequences that belong in a
+  data model?

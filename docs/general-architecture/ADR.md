@@ -64,3 +64,9 @@ a Node runtime; leaving type compatibility to the tests, the gap
 [01](#01-ruff-is-the-only-python-quality-tool) accepted while the tree moved.
 
 2026-10-30
+
+## Open questions
+
+- [03](#03-pyrefly-checks-type-compatibility) exempts the Genesis adapter and
+  the OpenUSD exporter. When Genesis is removed, does the exemption shrink to
+  the exporter only, and is that enforced by the check or by review?
