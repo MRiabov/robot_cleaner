@@ -82,6 +82,7 @@ format:
 lint:
     uv run --locked ruff format --check .
     uv run --locked ruff check .
+    uv run --locked rumdl check .
 
 # Enforce Python source-file size limits.
 file-size:

@@ -10,15 +10,42 @@ permissions:
   contents: read
 
 jobs:
+  # Plans the run and holds every cheap pre-commit-style gate. A pull request
+  # that changes only Markdown skips the pytest tiers; one that changes only
+  # Markdown and Python runs the tests testmon selects against main's baseline;
+  # any other change, and every push or dispatch, runs the complete tiers.
   quality:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      python: ${{ steps.plan.outputs.python }}
+      full: ${{ steps.plan.outputs.full }}
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with: {fetch-depth: 2}
+      - name: Plan the test tiers
+        id: plan
+        run: |
+          python=true full=true
+          if [[ $GITHUB_EVENT_NAME == pull_request ]]; then
+            # A pull request checks out its merge commit; the first parent is
+            # the base branch, so this diff is exactly what the PR changes.
+            changed=$(git diff --name-only HEAD^1 HEAD)
+            # Testmon sees only executed Python, so data, config, dependency,
+            # and workflow changes force the complete tiers.
+            printf '%s' "$changed" | grep -qv '\.md$' || python=false
+            printf '%s' "$changed" | grep -qvE '\.(md|py)$' || full=false
+          fi
+          echo "python=$python" >> "$GITHUB_OUTPUT"
+          echo "full=$full" >> "$GITHUB_OUTPUT"
       - uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
         with: {version: "0.11.29"}
       - name: Install the locked environment
         run: uv sync --locked
+      - name: Check Markdown
+        run: uv run --locked rumdl check .
+      - name: Check the glossary
+        run: uv run --locked pytest tests/general/tooling/test_glossary.py -q
       - name: Check formatting
         run: uv run --locked ruff format --check .
       - name: Lint
@@ -26,28 +53,46 @@ jobs:
       - name: Enforce Python file-size limits
         run: uv run --locked python scripts/development/check_python_file_size.py --all-tracked
 
-  general:
+  # General keeps a testmon baseline that only complete runs outside pull
+  # requests save; pull requests restore the newest main baseline and never
+  # write one, so a partial or failing branch cannot corrupt it. Environment
+  # generation always runs complete: testmon's line tracing nearly doubles its
+  # CPU-bound scene construction and pushes tests past the 30-second budget.
+  tests:
+    name: ${{ matrix.tier }}
     needs: quality
+    if: needs.quality.outputs.python == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {tier: general, paths: tests/general, workers: auto, testmon: true}
+          - {tier: environment-generation, paths: tests/environment_generation, workers: "4", testmon: false}
+    env:
+      TESTMON_DATAFILE: ${{ github.workspace }}/.testmondata-${{ matrix.tier }}
+      TESTMON_SELECTION: ${{ !matrix.testmon && ' ' || needs.quality.outputs.full == 'true' && '--testmon-noselect' || '--testmon-forceselect' }}
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
         with: {version: "0.11.29"}
       - name: Install the locked environment
         run: uv sync --locked --extra render
-      - name: Run the general tier
-        run: uv run --locked --extra render pytest tests/general -q --timeout=30
-
-  environment-generation:
-    needs: quality
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      - uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
-        with: {version: "0.11.29"}
-      - name: Install the locked environment
-        run: uv sync --locked --extra render
-      - name: Run the environment-generation tier
-        run: uv run --locked --extra render pytest tests/environment_generation -n 4 -q --timeout=30
+      - name: Restore the testmon baseline
+        if: matrix.testmon
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.TESTMON_DATAFILE }}
+          key: testmon-${{ matrix.tier }}-v1-${{ github.sha }}
+          restore-keys: testmon-${{ matrix.tier }}-v1-
+      - name: Run the ${{ matrix.tier }} tier
+        run: >-
+          uv run --locked --extra render pytest ${{ matrix.paths }}
+          -n ${{ matrix.workers }} -q --timeout=30 $TESTMON_SELECTION
+      - name: Save the testmon baseline
+        if: matrix.testmon && github.event_name != 'pull_request'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.TESTMON_DATAFILE }}
+          key: testmon-${{ matrix.tier }}-v1-${{ github.sha }}
