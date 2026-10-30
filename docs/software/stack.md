@@ -102,6 +102,16 @@ make provider-specific output canonical acceptance evidence.
 
 - [ ] `ruff format` for formatting.
 - [ ] `ruff check` for linting, import ordering, and function-annotation presence.
+- [x] `rumdl` (pinned `rumdl==0.2.78` in the `dev` group) for Markdown
+  formatting and linting.
+
+rumdl is configured in `pyproject.toml` under `[tool.rumdl]`: prose wraps at 80
+columns, tables and fenced code are exempt, headings are checked but never
+wrapped, and `plans/` is excluded. MD051 and MD057 (link targets) are disabled
+because internal link resolution belongs to docs-check. No code-block formatter
+runs inside Markdown; Ruff excludes `docs/` on purpose. The pre-commit hook runs
+`rumdl check --fix` on staged Markdown, and
+`tests/general/tooling/test_markdown_format.py` is the gate.
 
 Ruff enforces annotation presence, not type compatibility. [Decision 0008](../decisions/0008-ruff-only-python-quality-gate.md) records this boundary. If a future P0 milestone requires static compatibility analysis, it must select and document a type checker through a new decision record rather than assuming Ruff provides one.
 
@@ -174,6 +184,7 @@ Once the corresponding tools are configured, the standard local and CI commands 
 uv sync --locked
 uv run ruff format --check .
 uv run ruff check .
+uv run --locked rumdl check .
 uv run --locked --extra render pytest tests/general
 ```
 

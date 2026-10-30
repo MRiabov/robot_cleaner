@@ -66,6 +66,7 @@ dev = [
     "pytest-timeout>=2.4.0",
     "pytest-xdist>=3.8.0",
     "ruff>=0.15.21",
+    "rumdl==0.2.78",
 ]
 
 [tool.ruff]
@@ -77,6 +78,18 @@ select = ["E4", "E7", "E9", "F", "I", "ANN"]
 
 [tool.ruff.lint.per-file-ignores]
 "src/robot_cleaner/simulation/genesis/**/*.py" = ["ANN401"]
+
+[tool.rumdl.global]
+exclude = ["plans/**"]
+disable = ["MD051", "MD057"]
+
+[tool.rumdl.MD013]
+line-length = 80
+reflow = true
+reflow-mode = "default"
+code-blocks = false
+tables = false
+headings = true
 
 [tool.pytest.ini_options]
 addopts = ["-n", "auto", "--dist", "loadgroup"]

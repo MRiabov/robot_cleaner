@@ -530,7 +530,13 @@ a document; name the data model and its fields in a table. Do not say "uses" or
 - One H1, and it is the document's title.
 - Wrap prose at 80 columns. Tables, fenced code, headings, and links are not
   wrapped. Do not hand-wrap a table; if a cell is a paragraph, the table is the
-  wrong shape.
+  wrong shape. `uv run --locked rumdl fmt .` applies the wrap; the pre-commit
+  hook does the same for staged files.
+- Never let a wrapped line begin with `#`: a link text like `#2517` at the
+  start of a line parses as a heading. Keep such a link on one line.
+- A heading that would need wrapping is too long; shorten it.
+- Metadata (`Status:`, `Owner:`, ...) is a bullet list. Consecutive plain lines
+  are one paragraph and reflow merges them.
 - Tables use compact separators: `| --- | --- |`.
 - File names are lowercase and hyphenated. Code package directories use
   underscores because they are Python imports. A path uses one convention:
@@ -607,6 +613,7 @@ added with the rule rather than after it.
 | --- | --- |
 | `tests/general/tooling/test_glossary.py` | the Don't say table binds the glossary's own descriptions; every in-document link resolves; every `In code:` reference exists |
 | `docs-check`, a test under `tests/general/tooling/` | the per-feature file set, the closed headings, `README.md` and `ADR.md` presence, link resolution, the line caps, and the step-to-script bijection |
+| `tests/general/tooling/test_markdown_format.py` | Markdown outside `plans/` passes `rumdl check` at 80 columns |
 | `tests/general/tooling/test_dependency_boundaries.py` | a feature imports only `shared/` and the features it declares |
 | `tests/general/tooling/test_package_layout.py` | package names and the part structure |
 | `tests/general/tooling/test_genesis_import_boundary.py` | a simulator API is imported only by its backend |

@@ -13,6 +13,13 @@ repos:
         language: system
         types: [python]
 
+      - id: rumdl
+        name: rumdl check --fix
+        entry: uv run --locked rumdl check --fix
+        language: system
+        types: [markdown]
+        exclude: ^plans/
+
       - id: python-file-size
         name: Python file-size limits
         entry: uv run --locked python scripts/development/check_python_file_size.py
