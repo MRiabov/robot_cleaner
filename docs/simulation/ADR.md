@@ -1,4 +1,4 @@
 # Simulation decisions
 
-Numbered decisions owned by the simulation part. The entry format is in [the
+Numbered decisions owned by the simulation epic. The entry format is in [the
 docs conventions](../docs-conventions.md#decisions).

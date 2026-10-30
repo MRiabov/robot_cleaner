@@ -45,11 +45,14 @@ research in `reference/` is one such source: background, not a requirement.
 
 ## The tree
 
-The tree mirrors the application. A **part** is a slice of the application with
-its own lifecycle. A **feature** is a vertical slice of a part: its code, tests,
-and documents share one path suffix. A **sub-part** is a part nested inside
-another part, and follows the same rules. `shared/` is the exception: it is the
-names every part uses, with no lifecycle and no owner.
+The tree mirrors the application. An [epic](glossary.md#epic) is a lasting
+slice of the application that closes when its
+[exit condition](glossary.md#exit-condition) holds. A
+[feature](glossary.md#feature) is a vertical slice of an epic: its code, tests,
+and documents share one path suffix. A [nested epic](glossary.md#nested-epic)
+is an epic inside another epic, and follows the same rules. `shared/` is the
+exception: it is the names every epic uses, with no exit condition and no
+owner.
 
 ```text
 docs/
@@ -60,46 +63,55 @@ docs/
   development-context.md     what is true now: proven, assumed, gaps
   glossary.md                the ubiquitous language
   prd.md                     the product requirements
-  general-architecture/      rules that bind every area
+  general-architecture/      rules that bind every epic
   infrastructure/            shared machinery: compute, assets, rendering
   hardware/                  the physical machine
   reference/                 Dublin and Tralee typology research
   paper/                     the LaTeX paper and its figures
   todo/                      the owner-action ledger
-  simulation/                part
-  policy/                    part
-  runtime/                   part
-  evaluation/                part
-  shared/                    names every part uses; no behaviour, no owner
+  simulation/                epic
+  policy/                    epic
+  runtime/                   epic
+  evaluation/                epic
+  shared/                    names every epic uses; no behaviour, no owner
 ```
 
 This is the target tree. Until the content move lands, `docs/README.md` is the
 map of what exists today.
 
-### Parts
+### Epics
 
-| Part | What it owns | Its `infrastructure/` | Its features |
+| Epic | What it owns | Its `infrastructure/` | Its features |
 | --- | --- | --- | --- |
-| `simulation/` | building and running a scene | MuJoCo backend, bindings, assets, rendering, OpenUSD export | `scene/` (sub-part), `hardware-definition/` |
+| `simulation/` | building and running a scene | MuJoCo backend, bindings, assets, rendering, OpenUSD export | `scene/` (nested epic), `hardware-definition/` |
 | `policy/` | what to clean and where next | window-order plumbing, plan structures, policy proposal plumbing | `window-order`, `cleaning`, `navigation`; perception and policy proposal when their code exists |
 | `runtime/` | whether and how an actuator command runs | controller plumbing, safety evaluation | `control-loop`, `command-authorization`, `stability` |
 | `evaluation/` | whether a job attempt counted and succeeded | job record store, corpus tooling | `qualification`, `job-records` |
 | `shared/` | geometry primitives, units, seeds, step index | none | none |
 
-`evaluation/` is a part, not a verb. Qualification and job records are its
+`evaluation/` is an epic, not a verb. Qualification and job records are its
 features. The [counted job attempts](glossary.md#counted-job-attempts) have
 exactly one definition, in `evaluation/features/qualification/data-models.md`,
-and every other area links to it. `general-architecture/record-readers.md` holds
-only the conventions that bind every area; it never holds the number.
+and every other epic links to it. `general-architecture/record-readers.md` holds
+only the conventions that bind every epic; it never holds the number.
 
-Every part except `shared/` has its own `infrastructure/`. The backend adapter,
-the scene geometry, and the window-order plumbing have nothing to do with each
-other, and none of them may be imported by another part. A part other than
-`shared/` that contains no `infrastructure/` is a folder, not a part.
+Every epic has its own `infrastructure/`. The backend adapter, the scene
+geometry, and the window-order plumbing have nothing to do with each other, and
+none of them may be imported by another epic. `shared/` is not an epic and has
+no `infrastructure/`.
 
-Each part's documents:
+The list of epics is closed. Adding, removing, or nesting an epic is an entry in
+`general-architecture/ADR.md`.
 
-| Part | Documents |
+Each epic's `README.md` states its exit condition under `## Closes when`. The
+exit condition is a requirement, so it lives there; whether the epic has closed
+is progress, so it lives in `development-context.md`. Closing an epic ends its
+delivery, not its code: the directories stay, and later work in it is a change
+to one of its features.
+
+Each epic's documents:
+
+| Epic | Documents |
 | --- | --- |
 | `simulation/` | `README.md`, `ADR.md`, `architecture.md`, `timing.md`, `backend-mujoco.md`, `steps/`, `experiments/` |
 | `policy/` | `README.md`, `ADR.md`, `architecture.md`, `data.md`, `perception.md`, `jobs.md`, `cleaning.md`, `navigation.md`, `experiments/` |
@@ -107,19 +119,19 @@ Each part's documents:
 | `evaluation/` | `README.md`, `ADR.md`, `architecture.md`, `experiments/` |
 | `shared/` | `README.md` |
 
-`simulation/scene/` is a sub-part: it owns the assembled scene, its own
-`infrastructure/` (assembly, queries, validation, scene joins), and its content
-features. `simulation/scene/features/` holds `terrain`, `street-base`,
+`simulation/scene/` is the only nested epic: it owns the assembled scene, its
+own `infrastructure/` (assembly, queries, validation, scene joins), and its
+content features. `simulation/scene/features/` holds `terrain`, `street-base`,
 `house-structure`, `openings`, `glazing`, `vegetation`, `front-garden`,
-`backyard`, `interior-dressing`, and `imported-assets`. A family that fails
-the nesting test is a section in `simulation/scene/architecture.md`, not a
+`backyard`, `interior-dressing`, and `imported-assets`. A family that fails the
+nesting test is a section in `simulation/scene/architecture.md`, not a
 directory.
 
 `simulation/hardware-definition/` owns the URDF, the mechanism descriptions, and
 the mechanism checks; the URDF is the simulation's description of the hardware,
 not the hardware document.
 
-`simulation/steps/` is not a part. It holds the step documents for the scene
+`simulation/steps/` is not an epic. It holds the step documents for the scene
 build: assembly, admission, and loading. Its code lives in
 `simulation/scene/infrastructure/` and `simulation/infrastructure/`.
 
@@ -156,14 +168,14 @@ data models, or file paths.
 ## The router
 
 `README.md` is the entry point. It gives a reading order — principles, this
-file, the glossary, the product, the plan, then the area for the work at hand —
+file, the glossary, the product, the plan, then the epic for the work at hand —
 and a canonical-references table that maps a topic to the one document that owns
 it. It does not repeat the tree; it points into it.
 
-## Parts and features
+## Epics and features
 
 **Verticality.** When working on feature A, its code, tests, and documents are
-all at `.../<area>/.../feature-a/...`, and nothing about A lives anywhere else.
+all at `.../<epic>/.../feature-a/...`, and nothing about A lives anywhere else.
 The same path suffix appears in all three trees:
 
 ```text
@@ -176,7 +188,7 @@ A feature's name comes from the domain, not from the work that delivered it.
 `openings` is a feature; `o3-window-assembly` is a milestone code and is not a
 name.
 
-**A feature is not a layer.** A part does not get one directory for all data
+**A feature is not a layer.** An epic does not get one directory for all data
 models, one for all behaviour, and one for all tests. A feature is one complete
 slice from its requirements through its code and tests.
 
@@ -197,27 +209,27 @@ reading path, and its own checks.
 `window-order` and to rendering. They never share a directory, and a change to
 one never requires editing the other's documents.
 
-### What crosses a part
+### What crosses an epic
 
-| Interface | May cross a part? | Declaration |
+| Interface | May cross an epic? | Declaration |
 | --- | --- | --- |
 | `shared/` | yes | none; it holds no behaviour |
-| another part's published modules (`__init__.py`, `models.py`, a named `contract.py`) | yes | the importing feature lists it in its `README.md` |
-| another part's `infrastructure/` | never | none |
+| another epic's published modules (`__init__.py`, `models.py`, a named `contract.py`) | yes | the importing feature lists it in its `README.md` |
+| another epic's `infrastructure/` | never | none |
 | another feature's modules other than its published models and functions | never | none |
-| its own part's `infrastructure/` | yes | none |
+| its own epic's `infrastructure/` | yes | none |
 
-A cross-part import is the invisible sort of coupling: with no type checker, a
-changed field fails at run time in a part nobody edited. Listing the import in
+A cross-epic import is the invisible sort of coupling: with no type checker, a
+changed field fails at run time in an epic nobody edited. Listing the import in
 the importing feature's `README.md` and indexing the consumer makes it visible,
-and keeps the count honest. If a part publishes twenty data models, it is
+and keeps the count honest. If an epic publishes twenty data models, it is
 publishing internals and the split is wrong.
 
 **`shared/` has an admission test.** A name belongs there only if it would
 belong in a generic library that knows nothing about cleaning robots. Geometry
 primitives, units, seeds, and a step index pass. Anything with an emitter — a
-part that produces it and is therefore its owner — fails, and is published by
-that part instead.
+epic that produces it and is therefore its owner — fails, and is published by
+that epic instead.
 
 | In `shared/` | Published by its producer |
 | --- | --- |
@@ -226,8 +238,8 @@ that part instead.
 | `Seed`, `StepIndex` | `PhysicalMode`, `WorkflowState`, `CommandRejectionReason`, the four fault-code enums |
 | dimensionless scalars: confidence, probability, budget | anything named after a pane, a front elevation, or a plinth |
 
-A name needed by three parts is not a reason to move it into `shared/`. It is a
-reason for one part to publish it and three to declare the dependency.
+A name needed by three epics is not a reason to move it into `shared/`. It is a
+reason for one epic to publish it and three to declare the dependency.
 
 **Data models are owned by their producer and shaped by the consumer's
 requirements.** Not by a layer, not by a central registry. The producer is the
@@ -238,7 +250,7 @@ code that has to keep the data model true; the consumer states what it needs.
 - A feature's `README.md` lists the data models it consumes from other
   features, with a link to the producer.
 - `general-architecture/data-models.md` holds only the conventions that bind
-  every area and the index of every published data model with its owner. It
+  every epic and the index of every published data model with its owner. It
   owns no data model itself.
 
 **The document decides, not the current tree.** This document states
@@ -353,18 +365,17 @@ A staged flow of stored records gets a `steps/` directory, described below.
 
 ### `experiments/`
 
-One dated record per measurement:
-`experiments/<YYYY-MM-DD>-<path-label>.md`. There is no global experiments
-directory; a measurement belongs to the area whose question it answers. The date
-is part of the name because the numbers belong to a hardware and package
-revision. Each record states the
+One dated record per measurement: `experiments/<YYYY-MM-DD>-<path-label>.md`.
+There is no global experiments directory; a measurement belongs to the epic or
+feature whose question it answers. The date is part of the name because the
+numbers belong to a hardware and package revision. Each record states the
 question, hypothesis, data and splits, configuration, exact commands, hardware,
 outcomes, failures, and the paths of the records it produced. A decision links
 to the measurement; it never copies the numbers.
 
 ## Step documents
 
-A part or feature with a staged flow of stored records gets a `steps/`
+An epic or feature with a staged flow of stored records gets a `steps/`
 directory. The directory is the contract between the steps; the code is
 elsewhere.
 
@@ -405,7 +416,8 @@ docs check parses the headings and fails a file whose `##` set is not the one
 below. `###` and `####` are open unless a file says otherwise.
 
 **`README.md`** — `## What this is`, `## Read next`, `## Consumes`, `## Owns`.
-A container README needs only `## Read next`.
+An epic's README has `## Closes when` and `## Read next`. A container README
+needs only `## Read next`.
 
 **`requirements.md`** — `## Outcome`, `## Requirements`, `## Acceptance`,
 `## Out of scope`.
@@ -446,11 +458,11 @@ enough.
 ## Decisions
 
 There is no central decisions directory. A decision is an entry in the `ADR.md`
-of the area that owns it:
+of the feature or epic that owns it:
 
 1. a feature decision goes in the feature's `ADR.md`;
-2. a decision that spans a part's features goes in the part's `ADR.md`;
-3. a decision that spans parts goes in
+2. a decision that spans an epic's features goes in the epic's `ADR.md`;
+3. a decision that spans epics goes in
    `general-architecture/ADR.md`.
 
 The narrowest owner wins. A decision that applies to one feature is not recorded
@@ -615,7 +627,7 @@ added with the rule rather than after it.
 | `docs-check`, a test under `tests/general/tooling/` | the per-feature file set, the closed headings, `README.md` and `ADR.md` presence, link resolution, the line caps, and the step-to-script bijection |
 | `tests/general/tooling/test_markdown_format.py` | Markdown outside `plans/` passes `rumdl check` at 80 columns |
 | `tests/general/tooling/test_dependency_boundaries.py` | a feature imports only `shared/` and the features it declares |
-| `tests/general/tooling/test_package_layout.py` | package names and the part structure |
+| `tests/general/tooling/test_package_layout.py` | package names and the epic structure |
 | `tests/general/tooling/test_genesis_import_boundary.py` | a simulator API is imported only by its backend |
 
 A check is a test, not an entry point. There is no separate entry point: the

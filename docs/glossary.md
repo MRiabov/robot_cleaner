@@ -83,7 +83,7 @@ rather than a contradiction.
 
 **Nesting is a reading map.** A parent heading groups related terms and, where
 the parent is itself a term, defines it; the entries under it specialize it.
-Nesting never follows the package tree, and a package, part, or delivery batch
+Nesting never follows the package tree, and a package, epic, or delivery batch
 is never a heading.
 
 **A word under decision goes to Proposed additions.** Once its name is settled
@@ -1367,7 +1367,7 @@ be complete.
 
 ### Shared names
 
-The vocabulary every other part uses without owning it: units, frames, seeds,
+The vocabulary every epic uses without owning it: units, frames, seeds,
 counters, and shapes. Nothing here has behaviour.
 
 ---
@@ -1420,6 +1420,55 @@ object is published by the content family that creates it.
 
 `In code:` `Vec3`, `Point2D`, `Polygon2D`, `Bounds3D`, `OrientedBox`,
 `Transform3D`.
+
+### Repository structure
+
+How the application, its tests, and its documents are cut. These names describe
+the tree, never the product.
+
+---
+
+#### Epic
+
+One lasting slice of the application that closes when its
+[exit condition](#exit-condition) holds: `simulation`, `policy`, `runtime`, or
+`evaluation`. Its code, tests, and documents sit at the same path under
+`src/robot_cleaner/`, `tests/`, and `docs/`. It has its own infrastructure,
+which no other epic may import, its own decisions, and its [features](#feature).
+The list is closed. Closing an epic ends its delivery, not its code.
+
+Distinct from: a part of a window, of a cleaning pass, or of the machine, which
+is ordinary English and never names an epic; and a
+[delivery code](#delivery-code) (a moment in delivery, not a slice of the
+application).
+
+---
+
+#### Nested epic
+
+An [epic](#epic) inside another epic, one level deep at most. The scene under
+simulation is the only one: the assembled scene, with its own infrastructure,
+decisions, and features. It closes with its parent.
+
+---
+
+#### Feature
+
+One vertical slice of an [epic](#epic): its requirements, code, tests, and
+documents share one path suffix, and nothing about it lives anywhere else. Its
+name comes from the domain, never from the work that delivered it.
+
+Distinct from: a feature found in an image, which is a
+[3D detection](#3d-detection) once it is placed on the job site.
+
+---
+
+#### Exit condition
+
+The named check whose pass closes an [epic](#epic). It is a check that can fail,
+never a judgement that the work feels finished. Each epic states its own in its
+documents; whether it has passed is delivery progress, not part of the
+definition.
 
 ### Delivery
 
@@ -1566,6 +1615,7 @@ for how a row is matched.
 | stage | OpenUSD stage, or the named scene stage — say which |
 | handler / service / manager / engine / util | name what it does |
 | config | configuration, and name the setting |
+| sub-part | nested epic |
 
 ## Proposed additions
 
