@@ -233,8 +233,9 @@ Substantial tasks should provide the information in the
 requirements, dependencies, scope, contracts, acceptance scenarios,
 verification, documentation impact, and unresolved decisions.
 
-Consequential architectural choices should use the
-[decision-record template](./docs/decisions/template.md). Ordinary
+Consequential architectural choices are recorded as a numbered entry in the
+`ADR.md` of the area that owns them, in [the decision
+format](docs/docs-conventions.md#decisions). Ordinary
 implementation choices should remain in code and tests rather than creating
 unnecessary process documents.
 

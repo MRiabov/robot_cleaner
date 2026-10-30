@@ -62,10 +62,11 @@ non-allowlisted licenses, hashes every file, and uploads it under
 manifest is written only after every object upload and metadata check succeeds.
 Review and commit the manifest on the asset-owning branch.
 
-BlendKit assets remain subject to Decision 0005: an individual asset must be
-explicitly CC0 and retain its author, page, license, and source hash in the
-owning catalog. R2 storage does not turn a marketplace license into permission
-to redistribute it.
+BlendKit assets remain subject to
+[imported-assets ADR 01](../simulation/scene/features/imported-assets/ADR.md#01-imported-assets-are-curated-cc0-prepared-once-stored-in-r2):
+an individual asset must be explicitly CC0 and retain its author, page, license,
+and source hash in the owning catalog. R2 storage does not turn a marketplace
+license into permission to redistribute it.
 
 ## Publish and reuse the complete O8 catalog
 

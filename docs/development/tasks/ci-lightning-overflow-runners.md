@@ -5,9 +5,10 @@ Owner: Maksym Riabov
 Branch: `feature/lightning-ci-runners`
 Base: `origin/main`
 
-This task no longer describes active repository CI. ADR 0013 retires the
-Lightning GitHub Actions listeners and labels. Lightning remains an explicit
-manual development fallback only; do not provision new CI listeners.
+This task no longer describes active repository CI.
+[infrastructure ADR 01](../../infrastructure/ADR.md#01-ci-runs-on-the-salad-native-job-queue)
+retires the Lightning GitHub Actions listeners and labels. Lightning remains an
+explicit manual development fallback only; do not provision new CI listeners.
 
 ## Outcome
 

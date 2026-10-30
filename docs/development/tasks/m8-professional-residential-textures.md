@@ -19,7 +19,10 @@ material, collision, interaction-role, and cleanability truth.
 - Implementation milestone: software implementation plan Milestone 8 realistic
   rendering pipeline.
 - Owning architecture: simulation architecture section 5.1.6.
-- Related decisions: Decisions 0004 and 0005.
+- Related decisions:
+  [scene composition](../../simulation/scene/ADR.md#01-scenes-are-built-from-generated-families-and-imported-assets)
+  and
+  [asset sourcing](../../simulation/scene/features/imported-assets/ADR.md#01-imported-assets-are-curated-cc0-prepared-once-stored-in-r2).
 
 ## Dependencies
 
@@ -151,9 +154,11 @@ pending independent visual acceptance.
 
 - Hugging Face dataset namespace/revision remains an owner-authority blocker and
   is not guessed in this branch.
-- Geometry displacement or a resolution above the Decision 0005 ceiling needs
-  measured visual evidence and a separate decision. The checked-in height scale
-  affects the visual normal only and never collision or support truth.
+- Geometry displacement or a resolution above the
+  [imported-assets ADR 01](../../simulation/scene/features/imported-assets/ADR.md#01-imported-assets-are-curated-cc0-prepared-once-stored-in-r2)
+  ceiling needs measured visual evidence and a separate decision. The checked-in
+  height scale affects the visual normal only and never collision or support
+  truth.
 
 ## Completion Checklist
 

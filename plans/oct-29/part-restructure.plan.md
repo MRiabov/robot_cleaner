@@ -180,7 +180,7 @@ In scope:
   the renderer's subprocess entry point, invoked by library code, not a
   developer script.
 - Move `simulation/assets/` to `simulation/infrastructure/assets/`, per
-  [0020](../../docs/decisions/0020-r2-development-asset-store.md). The lock
+  [infrastructure ADR 03](../../docs/infrastructure/ADR.md#03-the-r2-asset-store-stays-ci-uses-github-caches). The lock
   manifests stay in `config/assets/locks/`; the publish/fetch command stays a
   documented script.
 - `simulation/hardware-definition/` takes `p0_robot.urdf` out of
@@ -294,7 +294,7 @@ Out of scope:
 Decided (2026-10-30, by the owner): a clean break, no backward compatibility.
 Old-format records stop parsing and are re-produced, not migrated; Genesis-era
 recorded results are already historical under
-[0018](../../docs/decisions/0018-mujoco-simulation-backend.md). The R2 lock
+[simulation ADR 03](../../docs/simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend). The R2 lock
 manifests in `config/assets/locks/` are regenerated like any other file; where a
 regenerated lock needs a republish to R2, that is an owner action named in the
 PR, because CI never holds R2 credentials. The decision moves to the owning

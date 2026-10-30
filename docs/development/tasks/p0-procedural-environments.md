@@ -40,11 +40,12 @@ close this task.
 - Owning architecture:
   [P0 procedural residential environment generation](../../software/simulation/architecture.md#51-p0-procedural-residential-environment-generation).
 - Related decisions:
-  [Decision 0001](../../decisions/0001-genesis-robot-description-format.md),
-  [Decision 0003](../../decisions/0003-site-navigation-local-frame.md), and
-  [Decision 0004](../../decisions/0004-aggregate-scene-composition.md).
+  [hardware-definition ADR 01](../../simulation/hardware-definition/ADR.md#01-the-robot-is-described-in-urdf),
+  [navigation ADR 01](../../policy/features/navigation/ADR.md#01-job-site-geometry-uses-the-job-site-frame),
+  and
+  [scene ADR 01](../../simulation/scene/ADR.md#01-scenes-are-built-from-generated-families-and-imported-assets).
 - Asset acquisition/distribution decision:
-  [Decision 0005](../../decisions/0005-m8-cc0-asset-sourcing-and-distribution.md).
+  [imported-assets ADR 01](../../simulation/scene/features/imported-assets/ADR.md#01-imported-assets-are-curated-cc0-prepared-once-stored-in-r2).
 - Real-world research input:
   [Dublin residential frontage references](../../research/procedural-environments/dublin-residential-frontages/README.md).
 - Real-world research input:
@@ -61,9 +62,9 @@ close this task.
   based on upstream discussion #2517, merged PR #2522, and the pinned package
   API.
 - OpenUSD implementation boundary:
-  [Decision 0004](../../decisions/0004-aggregate-scene-composition.md), the
-  official [OpenUSD introduction](https://openusd.org/dev/intro.html), and the
-  official
+  [scene ADR 01](../../simulation/scene/ADR.md#01-scenes-are-built-from-generated-families-and-imported-assets),
+  the official [OpenUSD introduction](https://openusd.org/dev/intro.html), and
+  the official
   [Genesis USD import contract](https://genesis-world.readthedocs.io/en/latest/user_guide/assets/usd_import.html).
 - Owner-declared research input:
   [Procedural window configuration requirements](../../research/procedural-environments/window-configuration-requirements.md).
@@ -195,7 +196,8 @@ challenge populations.
   or robot-description model; hand-edited generated stages; reverse-importing
   USD into generator truth; custom M8 USD schemas; or requiring every component
   author to maintain parallel typed and USD representations. USD is only the
-  generated compiled 3D environment delivery format defined by Decision 0004.
+  generated compiled 3D environment delivery format defined by
+  [scene ADR 01](../../simulation/scene/ADR.md#01-scenes-are-built-from-generated-families-and-imported-assets).
 - Procedural city generation beyond the bounded neighbourhood context required
   to establish adjacent properties, streets, footpaths, ordinary street
   infrastructure, occlusion, exits, and site boundaries.
@@ -249,8 +251,10 @@ challenge populations.
   task interaction region. It contributes no rigid dynamics, support, contact,
   collision, or constraints; a trajectory that touches the region is promoted to
   a collidable scenario object before motion.
-- The site frame follows Decision 0003: right-handed local Cartesian metres,
-  `+X` east, `+Y` north, `+Z` up. Every geometry record names its frame.
+- The site frame follows
+  [navigation ADR 01](../../policy/features/navigation/ADR.md#01-job-site-geometry-uses-the-job-site-frame):
+  right-handed local Cartesian metres, `+X` east, `+Y` north, `+Z` up. Every
+  geometry record names its frame.
 - Every scene records its seed, generator revision, asset-catalog revision,
   difficulty parameters, and ordered generation decisions.
 - Every scene records its visual-catalog, surface/texture-catalog, renderer,
@@ -282,7 +286,7 @@ challenge populations.
   vehicles, trees/vegetation, clutter, terrain regions, neighbourhood roads and
   footpaths, adjacent properties, street infrastructure, obstacles, and
   spawn/base/approach poses expose semantic ground truth suitable for
-  deterministic validation and later provider evaluation.
+  deterministic validation and later prediction-origin evaluation.
 - Every accepted scene has at least one qualified robot spawn candidate and
   names one deterministic default. Each candidate records a stable semantic ID;
   `T_site_chassis` as XYZ metres plus a normalized XYZW quaternion; the
@@ -755,7 +759,8 @@ remain visible and do not count as passed.
 
 ## Open Decisions And Escalation Points
 
-- The neutral scene and OpenUSD delivery boundary are selected by Decision 0004;
+- The neutral scene and OpenUSD delivery boundary are selected by
+  [scene ADR 01](../../simulation/scene/ADR.md#01-scenes-are-built-from-generated-families-and-imported-assets);
   the native terrain path remains selected by the terrain requirements. Fixed
   representative scenes must still pass the recorded parity, determinism,
   identity, physics-role, render, build/reset/step, memory, and artifact-size
@@ -765,12 +770,15 @@ remain visible and do not count as passed.
 - Establish numeric difficulty ranges from representative Irish/UK property
   evidence where possible. Do not silently turn provisional access widths,
   slopes, or clearances into physical product limits.
-- Asset sourcing and distribution are resolved by Decision 0005. M8 uses a
-  small curated CC0 pack rather than relying on primitives alone or importing a
-  large mixed-license library. Revisit only at the decision's measured triggers.
-- Reconsider or revert OpenUSD only at Decision 0004's measured triggers; do not
-  keep an undocumented semantic-object materializer that bypasses the compiled
-  stage and sidecar.
+- Asset sourcing and distribution are resolved by
+  [imported-assets ADR 01](../../simulation/scene/features/imported-assets/ADR.md#01-imported-assets-are-curated-cc0-prepared-once-stored-in-r2).
+  M8 uses a small curated CC0 pack rather than relying on primitives alone or
+  importing a large mixed-license library. Revisit only at the decision's
+  measured triggers.
+- Reconsider or revert OpenUSD only at
+  [scene ADR 01](../../simulation/scene/ADR.md#01-scenes-are-built-from-generated-families-and-imported-assets)'s
+  measured triggers; do not keep an undocumented semantic-object materializer
+  that bypasses the compiled stage and sidecar.
 - Stop for direction before introducing a new model provider, proprietary
   dataset, paid asset pack, or licensing obligation.
 

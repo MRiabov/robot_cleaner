@@ -1,8 +1,8 @@
 # MuJoCo CPU Benchmark Against Recorded Genesis Cost
 
 Status: Developer evidence for
-[Decision 0018](../decisions/0018-mujoco-simulation-backend.md) Date: 2026-10-29
-Owner: Maksym Riabov
+[simulation ADR 03](../simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend)
+Date: 2026-10-29 Owner: Maksym Riabov
 
 ## Question
 
@@ -44,9 +44,9 @@ balanced. The following are added when the model is built:
   contact uses an explicit `5 kN/m` stiffness (`solref=[-5000,-5]`).
 
 The robot collides with the world but not with itself. The resulting model has
-53 velocity degrees of freedom. A variant replaces the mast with Decision
-0009's 26-segment reduced beam, which has 52 passive hinges and 91 degrees of
-freedom.
+53 velocity degrees of freedom. A variant replaces the mast with
+[hardware-definition ADR 03](../simulation/hardware-definition/ADR.md#03-the-mast-bends-as-a-passive-reduced-rigid-beam)'s
+26-segment reduced beam, which has 52 passive hinges and 91 degrees of freedom.
 
 ### Scenes
 
@@ -168,7 +168,8 @@ evidence.
 | Heavy scene (657 geoms, 300 meshes of 2,000 vertices), 2 ms | 65 ms | 6.0x | 3.5x |
 
 The 26-segment beam mast diverged at a 3.3 ms step. It needs the 2 ms step
-already selected by Decision 0009.
+already selected by
+[hardware-definition ADR 03](../simulation/hardware-definition/ADR.md#03-the-mast-bends-as-a-passive-reduced-rigid-beam).
 
 ### Visual stability check
 

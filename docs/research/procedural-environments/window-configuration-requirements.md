@@ -176,7 +176,7 @@ truth. Exterior astragals and true divided lights remain separate open work.
   bars, bay roofs, adjacent panes, railings, vegetation, and facade fixtures.
 - [ ] Treat glass on different bay/conservatory planes as separate targets even
   when it belongs to one architectural assembly.
-- [ ] Prevent a provider proposal from merging across mullions, frames, doors,
+- [ ] Prevent a prediction from merging across mullions, frames, doors,
   neighbouring properties, or unsupported glazing families.
 - [ ] Preserve generator ground truth separately from model detection output so
   false merges, missed panes, and incorrect ownership remain measurable.

@@ -22,7 +22,8 @@ documents.
 Stay on Python. A 2026-10-29 review measured the portable carve-out at roughly
 4.2k of 74k lines, and the modelling that looked portable is the most
 Python-bound part of the repository. Go is not faster at the numerics - numpy
-already calls BLAS and vectorized C - and "better typed" is Decision 0008's
+already calls BLAS and vectorized C - and "better typed" is
+[general-architecture ADR 01](../general-architecture/ADR.md#01-ruff-is-the-only-python-quality-tool)'s
 removed type checker, not a language property. A non-Python sub-step needs a
 measured profiling, hardware, or deployment case, per the rule above.
 
@@ -33,23 +34,23 @@ measured profiling, hardware, or deployment case, per the rule above.
   compute. Pydantic remains the external contract layer, not the hot-loop data
   representation.
 - [ ] `mujoco==3.17.0` as the P0 physics and in-loop simulation backend, per
-  [Decision 0018](../decisions/0018-mujoco-simulation-backend.md). It runs
-  serially on CPU, one model per process, and up to four concurrent
-  environments run as separate processes. The robot loads from the canonical
-  URDF through `MjSpec`. The physics scene is built directly from the
-  simulator-neutral `ResidentialSceneSpec`; the neutral height field becomes a
-  native `hfield`. The
-  [CPU benchmark](../development/mujoco-cpu-benchmark.md) measured 4-7 ms
-  scene compile and 4.5-15x real time with brush contact on the developer
-  laptop. `MJ-1` adds the locked dependency, and this item is checked then.
+      [simulation ADR 03](../simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend).
+      It runs serially on CPU, one model per process, and up to four concurrent
+      environments run as separate processes. The robot loads from the canonical
+      URDF through `MjSpec`. The physics scene is built directly from the
+      simulator-neutral `ResidentialSceneSpec`; the neutral height field becomes
+      a native `hfield`. The
+      [CPU benchmark](../development/mujoco-cpu-benchmark.md) measured 4-7 ms
+      scene compile and 4.5-15x real time with brush contact on the developer
+      laptop. `MJ-1` adds the locked dependency, and this item is checked then.
 - [x] `torch==2.13.0`, resolved from PyTorch's explicit CPU-only wheel index,
   in the `ml` extra. Nothing in `src/`, `tests/`, or `scripts/` imports it
   today; it is not a base dependency.
 - [x] `huggingface-hub>=1.23.0` in the `ml` extra for later model-backed work.
 - [x] `genesis-world==1.2.2` (legacy) in the `sim` extra. It is frozen by
-  Decision 0018: no new Genesis feature work. It remains the runnable reference
-  until the MuJoCo M5/M7 reruns pass, then is removed with its adapter in
-  `MJ-5`.
+      [simulation ADR 03](../simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend):
+      no new Genesis feature work. It remains the runnable reference until the
+      MuJoCo M5/M7 reruns pass, then is removed with its adapter in `MJ-5`.
 - [x] `usd-core==25.11`, `pymeshlab==2025.7.post1`, `rtree==1.4.1`, and
   `openimageio>=3.0` in the `render` extra for M8's generated OpenUSD
   environment stage exporter, validator, and the optional Blender worker.
@@ -122,7 +123,7 @@ The locked development group includes the Lightning SDK for the optional
 That runner starts/stops one developer-owned Studio and executes existing
 CPU/EGL recipes over a locally configured SSH profile. It does not add a
 production deployment boundary, move Genesis behind a service interface, or
-make provider-specific output canonical acceptance evidence.
+make model-provider-specific output canonical acceptance evidence.
 
 ## Formatting, Linting, And Annotations
 
@@ -141,15 +142,16 @@ runs inside Markdown; Ruff excludes `docs/` on purpose. The pre-commit hook runs
 run `rumdl check .` as the gate.
 
 Ruff enforces annotation presence, not type compatibility.
-[Decision 0008](../decisions/0008-ruff-only-python-quality-gate.md) records this
-boundary. If a future P0 milestone requires static compatibility analysis, it
-must select and document a type checker through a new decision record rather
-than assuming Ruff provides one.
+[general-architecture ADR 01](../general-architecture/ADR.md#01-ruff-is-the-only-python-quality-tool)
+records this boundary. If a future P0 milestone requires static compatibility
+analysis, it must select and document a type checker through a new decision
+record rather than assuming Ruff provides one.
 
 When that trigger fires, the intended pair is **Pyrefly** for type compatibility
 and **Ruff** for formatting and linting. Pyrefly is not installed and no gate
-runs it today; selecting it is an amendment to Decision 0008, not an addition to
-the current toolchain.
+runs it today; selecting it is an amendment to
+[general-architecture ADR 01](../general-architecture/ADR.md#01-ruff-is-the-only-python-quality-tool),
+not an addition to the current toolchain.
 
 Do not add Black, Flake8, isort, mypy, Pyright, Pylint, or another linter for
 responsibilities already covered by this toolchain without a demonstrated gap.

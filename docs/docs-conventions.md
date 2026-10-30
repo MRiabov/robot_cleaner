@@ -261,16 +261,15 @@ be.
 
 ## Per-feature structure
 
-A feature directory is created with the same seven files, whether or not each
-one has content yet. `ADR.md` may carry no numbered decision. `testing.md` may
-name no end-to-end test yet. The seven are always present. An optional file is
+A feature directory is created with the same six files, whether or not each one
+has content yet. `ADR.md` may carry no numbered decision. `testing.md` may name
+no end-to-end test yet. The six are always present. An optional file is
 not created until it has content, so an empty file is never a placeholder.
 
 | File | Purpose |
 | --- | --- |
 | `README.md` | what the feature is, its reading path, and the data models it consumes |
 | `requirements.md` | the outcome, required behaviour, acceptance, and out of scope, in domain language |
-| `design.md` | the logic: entities, flows, and what changes when |
 | `data-models.md` | every data model the feature produces: fields, units, enums, invariants, and which are published |
 | `ADR.md` | numbered decisions; may carry none yet |
 | `testing.md` | the end-to-end and integration test contract |
@@ -280,6 +279,7 @@ These files are added only when the feature has that content:
 
 | File | Add when |
 | --- | --- |
+| `architecture.md` | the logic: entities, flows, and what changes when; add it when the requirements and data models do not make the machinery obvious |
 | `contract.md` | the feature publishes data models or functions to another feature |
 | `storage.md` | the feature writes stored records |
 | `behaviour.md` | a person can see the feature, or it moves the machine |
@@ -308,11 +308,13 @@ does it. Acceptance uses concrete scenarios — given, when, then — including 
 least one meaningful failure. "It compiles" and "the unit tests pass" are not
 acceptance.
 
-### `design.md`
+### `architecture.md`
 
-The logic: entities, flows, and what changes when. This is where a reader learns
-how the feature works without reading the code. It does not repeat the fields
-from `data-models.md` or the decisions from `ADR.md`; it links to them.
+The logic: entities, flows, and what changes when. This is where a reader
+learns how the feature works without reading the code. It does not repeat the
+fields from `data-models.md` or the decisions from `ADR.md`; it links to them.
+It is optional: most features explain themselves through their requirements and
+data models, and an empty file is never a placeholder.
 
 ### `data-models.md`
 
@@ -338,9 +340,9 @@ documented.
 ### `behaviour.md`
 
 What a person sees, what the machine does, and what happens when it cannot
-proceed. It is the observable side of the feature, distinct from `design.md`,
-which explains the machinery. Motion behaviour belongs here: which physical
-mode, which sequence, and what the machine does at a limit.
+proceed. It is the observable side of the feature, distinct from
+`architecture.md`, which explains the machinery. Motion behaviour belongs here:
+which physical mode, which sequence, and what the machine does at a limit.
 
 ### `testing.md`
 
@@ -422,7 +424,7 @@ needs only `## Read next`.
 **`requirements.md`** — `## Outcome`, `## Requirements`, `## Acceptance`,
 `## Out of scope`.
 
-**`design.md`** — `## Context`, `## Design`, `## Failure behaviour`.
+**`architecture.md`** — `## Context`, `## Flow`, `## Failure behaviour`.
 
 **`data-models.md`** — `## Models`, `## Enums`, `## Invariants`.
 
@@ -451,7 +453,7 @@ after Verify, in that relative order, at most one each.
 `## Must not`, `## Do`, `## Persist`, `## Fail`, `## Out`, `## Invariants`.
 Optional: `## Reads`, `## Loads`, `## Sends`, `## Calls`, `## Parallelism`.
 
-**`ADR.md`** — H1 and intro, then `### NNNN. <decision>` entries. It has no
+**`ADR.md`** — H1 and intro, then `### NN. <decision>` entries. It has no
 `##` at all; an entry that needs a section is a decision that is not narrow
 enough.
 
@@ -471,24 +473,35 @@ at the top because it is important.
 Each entry is five to fifteen lines:
 
 ```markdown
-### 0007. A scene build starts from its manifest
+### 07. A scene build starts from its manifest
 
-**One scene build is fully described by its manifest.** Seed, profile,
+**Decided:** one scene build is fully described by its manifest. Seed, profile,
 generator revision, asset catalogue revision, terrain, simulator backend
 revision, sensor rig, robot revision, and job revision are recorded.
 
-Why: the record is what makes a scene reproducible after the code changes.
+**Why:** the record is what makes a scene reproducible after the code changes.
 
-Rejected: rebuilding from the seed alone, which made the asset catalogue
+**Rejected:** rebuilding from the seed alone, which made the asset catalogue
 revision invisible.
 
 2026-10-29
 ```
 
-The title is the decision, the bold sentence is the rule, and the paragraph
-bounds it. `Why:` gives the reason; `Rejected:` names the alternative that was
-considered, so the next reader does not propose it again. The date is the day
-the decision was made.
+The title is the decision, the `**Decided:**` paragraph is the rule, and it
+bounds the entry. `**Why:**` gives the reason; `**Rejected:**` names the
+alternative that was considered, so the next reader does not propose it again.
+The date is the day the decision was made. The three labels are the parts a
+reader scans, so they stay bold and each is its own paragraph.
+
+Numbers are per file and two digits: every `ADR.md` counts its own entries from
+`01`, so a number names one entry in one file. Two digits are enough because
+that counter never reaches three. A repository-wide sequence, which the first
+draft used, needs a central allocator, leaves gaps when an entry is withdrawn,
+and would have forced the two former `0010`s to be renumbered. A reference from
+outside the file names the ADR's owner and links the entry:
+`[simulation ADR 03](simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend)`.
+Inside the same file the number alone is enough: `[04](#04-...)`. The link text
+uses the same two digits, so `[0004]` is a leftover rather than a variant.
 
 No status line. An entry is not "proposed", "accepted", or "done"; it is the
 decision that holds until a later entry supersedes it. A superseded entry keeps
@@ -553,8 +566,9 @@ a document; name the data model and its fields in a table. Do not say "uses" or
 - File names are lowercase and hyphenated. Code package directories use
   underscores because they are Python imports. A path uses one convention:
   hyphens under `docs/`, underscores under `src/` and `tests/`.
-- Links are relative and resolve. Link to a heading anchor, never a line
-  number. Cite code as `path::symbol`, and a decision as `ADR.md#NNNN`.
+- Links are relative and resolve. Link to a heading anchor, never a line number.
+  Cite code as `path::symbol`, and a decision as `<owner> ADR NN`, linked to
+  `path/ADR.md#NN`.
 - No HTML, no emoji, and no callout blocks. The document is the message.
 - No "TODO" in a canonical document. An open action belongs in `todo/`.
 - A canonical document describes what is true or required, not how far along

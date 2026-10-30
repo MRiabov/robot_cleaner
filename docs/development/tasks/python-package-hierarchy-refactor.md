@@ -38,8 +38,9 @@ remain unchanged.
 - Quality owner:
   [Software quality standards](../../software/quality-standards.md).
 - Related decisions: the implementation must add a decision record using the
-  [decision template](../../decisions/template.md) for the package taxonomy,
-  dependency direction, explicit-leaf-import policy, and atomic migration.
+  [decision template](../../docs-conventions.md#decisions) for the package
+  taxonomy, dependency direction, explicit-leaf-import policy, and atomic
+  migration.
 
 ## Dependencies
 
@@ -264,7 +265,7 @@ directory move:
   runtime commands.
 - `policy.reference` owns implementations explicitly identified as deterministic
   or oracle baselines.
-- Split the current `policy/navigation.py`: keep geometry-provider protocols and
+- Split the current `policy/navigation.py`: keep geometry-source protocols and
   `DeterministicNavigationGate` in `policy.navigation.authorization`; move
   `SiteNavigationWorkflow`, which invokes `RuntimeController`, to
   `orchestration.jobs.site_navigation`.

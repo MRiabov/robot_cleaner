@@ -60,5 +60,5 @@ Rules:
   part of a plan that is allowed to go stale without the plan being wrong.
 - A plan may record a decision; it is a staging place, not the permanent home.
   Every consequential choice names where it will live - the owning feature's
-  `ADR.md`, or `docs/decisions/NNNN-*` until the tree exists - and is transferred
+  `ADR.md`, or the epic's or `general-architecture/ADR.md` - and is transferred
   there before the plan is deleted. Plans are deleted; decisions are not.

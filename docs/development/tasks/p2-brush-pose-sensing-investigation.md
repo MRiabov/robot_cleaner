@@ -28,9 +28,11 @@ bill of materials, a safety-integrity claim, or physical-readiness evidence.
 - Runtime boundary: robot-runtime architecture Sections 4, 5, 6, and 12 require
   deterministic hardware state, local safety enforcement, freshness handling,
   and fail-closed behavior.
-- Related decision: Decision 0009 establishes that mast bending can materially
-  displace the cleaning head, but its simulation thresholds are not physical
-  sensor requirements or safe working limits.
+- Related decision:
+  [hardware-definition ADR 03](../../simulation/hardware-definition/ADR.md#03-the-mast-bends-as-a-passive-reduced-rigid-beam)
+  establishes that mast bending can materially displace the cleaning head, but
+  its simulation thresholds are not physical sensor requirements or safe working
+  limits.
 
 ## Context And Current Hypothesis
 

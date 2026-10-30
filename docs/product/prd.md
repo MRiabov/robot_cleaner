@@ -949,8 +949,8 @@ calibrated physical dynamics, or proof of real-world hardware readiness.
 - Every frozen completion-eligible manifest contributes exactly one recorded
   qualification attempt for a candidate revision. Bounded internal recovery is
   part of that attempt; external retries, timeouts, crashes, missing results,
-  required-provider loss, and safe autonomous-incomplete outcomes count as
-  failures.
+  loss of a required model provider, and safe autonomous-incomplete outcomes
+  count as failures.
 - Oracle-only and deterministic-reference variants remain baselines. They
   cannot satisfy the 90% model-backed gate or supply undeclared inputs to the
   combined policy.
@@ -1236,7 +1236,7 @@ afterthoughts.
   proposal, semantic perception, 3D reconstruction, and asynchronous reasoning
   approaches where the P0 policy exposes a measurable gap. Mounted-cleaning
   actuator execution remains deterministic under
-  [Decision 0011](../decisions/0011-deterministic-mounted-cleaning-execution.md).
+  [cleaning ADR 01](../policy/features/cleaning/ADR.md#01-the-mounted-cleaning-executor-not-the-policy-owns-mast-motion).
 - Keep all experiments software-only and Python-first unless the P0 results
   establish a specific requirement otherwise.
 

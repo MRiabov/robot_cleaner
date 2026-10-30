@@ -23,7 +23,7 @@ inside the configured boundary buffer.
   and
   [simulation runtime integration](../../software/simulation/architecture.md#7-runtime-integration).
 - Coordinate convention:
-  [Decision 0003](../../decisions/0003-site-navigation-local-frame.md).
+  [navigation ADR 01](../../policy/features/navigation/ADR.md#01-job-site-geometry-uses-the-job-site-frame).
 
 ## Dependencies
 
@@ -49,8 +49,8 @@ inside the configured boundary buffer.
   local manual transit is outside this M7 policy.
 - A rejected trajectory pauses in place and emits a stable reason; it never
   substitutes an exit or recovery path.
-- A deterministic oracle provider supplies fixed scenario geometry only. It
-  never authorizes motion by itself.
+- A deterministic oracle prediction origin supplies fixed scenario geometry
+  only. It never authorizes motion by itself.
 
 ## Acceptance Scenarios
 

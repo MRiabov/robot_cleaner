@@ -36,10 +36,11 @@ recorded transforms; it never creates scene, task, collision, or physics truth.
   [Simulation architecture](../../software/simulation/architecture.md),
   especially the OpenUSD delivery and realistic-rendering boundaries.
 - Related decisions:
-  [0001](../../decisions/0001-genesis-robot-description-format.md),
-  [0004](../../decisions/0004-aggregate-scene-composition.md),
-  [0005](../../decisions/0005-m8-cc0-asset-sourcing-and-distribution.md), and
-  proposed [0016](../../decisions/0016-blender-offline-rendering-authority.md).
+  [hardware-definition ADR 01](../../simulation/hardware-definition/ADR.md#01-the-robot-is-described-in-urdf),
+  [scene ADR 01](../../simulation/scene/ADR.md#01-scenes-are-built-from-generated-families-and-imported-assets),
+  [imported-assets ADR 01](../../simulation/scene/features/imported-assets/ADR.md#01-imported-assets-are-curated-cc0-prepared-once-stored-in-r2),
+  and proposed
+  [simulation ADR 01](../../simulation/ADR.md#01-blender-is-not-the-authoritative-static-renderer).
 
 ## Dependencies
 
@@ -390,7 +391,8 @@ monitor rather than continuous polling.
 
 When the implementation and evidence are ready to merge:
 
-- accept Decision 0016;
+- accept
+  [simulation ADR 01](../../simulation/ADR.md#01-blender-is-not-the-authoritative-static-renderer);
 - update the PRD, implementation plan, simulation architecture, software stack,
   quality standards, M8 tracker, M9/DQA source contracts, developer-compute
   runbook, and affected command documentation;
