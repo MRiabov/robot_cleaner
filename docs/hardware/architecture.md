@@ -1,10 +1,10 @@
 # Hardware Architecture
 
-Status: Draft / Deferred  
-Priority: P2 productionization  
-Date: 2026-06-29  
-Owner: Maksym Riabov  
-Related document: [PRD](../product/prd.md)
+- Status: Draft / Deferred
+- Priority: P2 productionization
+- Date: 2026-06-29
+- Owner: Maksym Riabov
+- Related document: [PRD](../product/prd.md)
 
 ## 1. Purpose
 

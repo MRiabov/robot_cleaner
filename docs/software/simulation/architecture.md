@@ -1125,10 +1125,8 @@ interaction region. On the pinned
 `genesis-world==1.2.2`, the adapter maps this role to
 `gs.materials.Kinematic()`. The resulting `KinematicEntity` is rendered but
 does not participate in physics simulation, collision detection, or constraint
-solving. This follows the Genesis collaborator recommendation in [discussion
-#2517](https://github.com/Genesis-Embodied-AI/genesis-world/discussions/2517)
-and the merged [`gs view` kinematic migration
-#2522](https://github.com/Genesis-Embodied-AI/genesis-world/pull/2522).
+solving. This follows the Genesis collaborator recommendation in [discussion #2517](https://github.com/Genesis-Embodied-AI/genesis-world/discussions/2517)
+and the merged [`gs view` kinematic migration #2522](https://github.com/Genesis-Embodied-AI/genesis-world/pull/2522).
 The role must be resolved before `Scene.build()`: loading visual context as a
 fixed or collision-disabled `RigidEntity` and relabelling it afterward is not
 equivalent because it still enters rigid-solver construction and kernel

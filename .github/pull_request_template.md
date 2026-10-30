@@ -1,3 +1,5 @@
+<!-- rumdl-disable-file MD041 -->
+
 ## Outcome
 
 Describe the observable behavior or repository capability delivered by this pull request.

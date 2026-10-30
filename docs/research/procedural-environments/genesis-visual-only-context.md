@@ -6,13 +6,11 @@ Applies to: [P0 procedural residential environments](../../software/implementati
 
 ## Source
 
-The project owner identified [Genesis discussion
-#2517](https://github.com/Genesis-Embodied-AI/genesis-world/discussions/2517).
+The project owner identified [Genesis discussion #2517](https://github.com/Genesis-Embodied-AI/genesis-world/discussions/2517).
 In that discussion, a Genesis collaborator explains that visualization still
 invokes kernels and compilation cannot be eliminated, but recommends
 `KinematicEntity` (`Avatar`) instead of `RigidEntity` for visualization-only
-content because it compiles much faster. The linked [Genesis PR
-#2522](https://github.com/Genesis-Embodied-AI/genesis-world/pull/2522) migrated
+content because it compiles much faster. The linked [Genesis PR #2522](https://github.com/Genesis-Embodied-AI/genesis-world/pull/2522) migrated
 `gs view` to kinematic entities to reduce compile time and was merged on
 2026-03-10.
 

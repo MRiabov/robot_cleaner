@@ -126,6 +126,7 @@ authority and an execution adapter live in `robot_cleaner.orchestration`.
 Consequently, simulation is one way to execute policy rather than the owner of
 the world representation or the policy workflow. See
 [decision 0014](../../decisions/0014-python-package-ownership-boundaries.md).
+
 8. Semantic site-boundary inference remains separate from boundary
    enforcement. Prompt compliance is not a motion constraint.
 9. Persistent job truth is reconstructed from append-only structured job
