@@ -98,7 +98,7 @@ needed by the claimed behavior. Purely visual housings remain explicitly
 visual-only. Visual geometry may be more detailed than conservative collision
 geometry, but both representations must be reviewed together.
 
-[hardware-definition ADR 02](../../simulation/hardware-definition/ADR.md#02-accepted-motion-comes-from-the-represented-mechanism)
+[hardware-definition ADR 02](../../simulation/hardware-definition/ADR.md#02-the-p0-drive-is-skid-steer)
 selects a four-wheel differential/skid-steer abstraction for P0. Each wheel is
 a collidable rigid link on a continuous revolute joint. Equal left/right pair
 targets produce straight motion; differential pair targets produce forward
@@ -1357,9 +1357,9 @@ The initial P0 robot-description choice is recorded in
 [hardware-definition ADR 01](../../simulation/hardware-definition/ADR.md#01-the-robot-is-described-in-urdf).
 URDF remains canonical, with Xacro reserved as a generation layer and MJCF
 retained as a measured fallback rather than a second hand-maintained model.
-[hardware-definition ADR 02](../../simulation/hardware-definition/ADR.md#02-accepted-motion-comes-from-the-represented-mechanism)
-defines the articulated P0 assembly, four-wheel differential drive, and coarse
-PBD brush that must replace the checked-in placeholders.
+[hardware-definition ADR 02](../../simulation/hardware-definition/ADR.md#02-the-p0-drive-is-skid-steer)
+fixes the four-wheel differential drive. The articulated assembly and the brush
+are requirements owned by the PRD and this architecture.
 
 The original M3 adapter acceptance remains invalidated for its historical
 motion evidence. R1-R4 provide the articulated robot, direct wheel-ground and

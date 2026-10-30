@@ -26,31 +26,26 @@ the Genesis loader clauses move to MuJoCo, which loads the same URDF through
 
 2026-07-11
 
-### 02. Accepted motion comes from the represented mechanism
+### 02. The P0 drive is skid-steer
 
-**Decided:** after reset, the only accepted cause of chassis displacement and
-heading change is bounded actuation of the wheel joints through wheel-ground
-contact; every articulation joint follows the same rule. The P0 drive is
-four-wheel skid-steer, because the hardware reference defines no steering
-linkage: equal left and right pair targets drive straight, and differential pair
-targets curve. A free-base pose or velocity write, a directly assigned joint
-endpoint, or a hidden driven body may initialize a test fixture but never counts
-as motion. The PRD owns robot composition and the required motion repertoire in
-its [P0 robot simulation
-qualification](../../product/prd.md#1112-p0-robot-simulation-qualification); the
-simulation architecture owns the model and its motion evidence in
-[P0 robot model and
+**Decided:** the four wheels are driven as a left pair and a right pair. Equal
+pair targets drive straight; differential pair targets curve. There is no
+steering actuator. The four-wheel chassis, the required motion repertoire, and
+the mechanism that must provide the evidence are owned by the PRD's [P0 robot
+simulation
+qualification](../../product/prd.md#1112-p0-robot-simulation-qualification) and
+by the simulation architecture's [P0 robot model and
 motion](../../software/simulation/architecture.md#11-p0-robot-model-and-motion).
 
-**Why:** injecting a free-base velocity cannot show wheel-ground propulsion,
-slip, support, or collision, so it cannot qualify a mobile robot.
+**Why:** the hardware reference defines no steering linkage, and skid-steer uses
+only the wheels the chassis already has.
 
-**Rejected:** free-base injection; Ackermann steering, whose geometry the
-hardware reference does not define; a hidden driven collision body.
+**Rejected:** Ackermann steering, whose geometry the hardware reference does not
+define; an added steered axle.
 
 Superseded in part 2026-10-29 by
 [simulation ADR 03](../ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend):
-the Genesis mechanics move to MuJoCo, and the drive and the articulation stand.
+the Genesis mechanics move to MuJoCo; the drive stands.
 
 2026-07-14
 

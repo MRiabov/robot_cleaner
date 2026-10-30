@@ -28,7 +28,7 @@ quietly implement an elastic representation.
   and
   [hardware architecture](../../hardware/architecture.md#5-water-fed-pole-assembly).
 - Related decision:
-  [hardware-definition ADR 02](../../simulation/hardware-definition/ADR.md#02-accepted-motion-comes-from-the-represented-mechanism).
+  [hardware-definition ADR 02](../../simulation/hardware-definition/ADR.md#02-the-p0-drive-is-skid-steer).
 
 ## Dependencies
 
