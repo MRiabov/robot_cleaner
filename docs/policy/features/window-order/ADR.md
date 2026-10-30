@@ -21,3 +21,10 @@ dependent on when a result happened to arrive; re-planning the whole order after
 every pane, which changes the sequence for no measured gain.
 
 2026-10-30
+
+## Open questions
+
+- The order is stable over an append-only record
+  ([01](#01-the-window-order-is-a-stable-cost-ordering-over-an-append-only-job-record)).
+  When a skip changes the cost of what is left, does the order stay stable or is
+  it recomputed?

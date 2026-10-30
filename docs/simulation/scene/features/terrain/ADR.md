@@ -34,3 +34,9 @@ solver, a second ground body, and a tuning parameter before any measurement
 shows it changes a support decision.
 
 2026-10-30
+
+## Open questions
+
+- [01](#01-the-frontage-run-snaps-to-the-terrain-grid-in-the-scene-compiler)
+  rounds the run to a whole `0.25 m` step. Does that hold on the steep cases,
+  where the run is short and the round is a large fraction of the grade?

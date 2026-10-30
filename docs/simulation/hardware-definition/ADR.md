@@ -94,3 +94,16 @@ which buys a closed linkage at the cost of a second description; keeping the
 depiction collidable and accepting the false body-to-boom contact.
 
 2026-07-15
+
+## Open questions
+
+- [04](#04-mast-elevation-is-the-independent-coordinate) was written from the
+  mechanism description as it stands. Is elevation as the independent coordinate
+  still the right description once the mast architecture is chosen?
+- [01](#01-the-robot-is-described-in-urdf) and
+  [02](#02-the-p0-drive-is-skid-steer) are marked superseded in part by the
+  MuJoCo decision. Which parts survive, and does the entry text have to say
+  which?
+- [03](#03-the-mast-bends-as-a-passive-reduced-rigid-beam) carries the beam rule
+  and the parameter set together. Is where the parameters came from a separate
+  decision?

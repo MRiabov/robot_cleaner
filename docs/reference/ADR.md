@@ -20,3 +20,10 @@ would have made a review of a scene depend on a picture rather than on the
 compiled geometry and the job specification.
 
 2026-10-30
+
+## Open questions
+
+- The four requirement checklists under `procedural-environments/` now restate
+  conditions that the scene features also require. Do they stay as background,
+  or are they deleted once the scene requirements are reviewed, leaving only the
+  image sets?

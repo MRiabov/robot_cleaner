@@ -47,3 +47,9 @@ region would authorise a cleaning pass the mounted executor cannot perform.
 so that a rule-based baseline could be tuned against it.
 
 2026-10-30
+
+## Open questions
+
+- [03](#03-pane-soiling-is-evaluator-truth-never-policy-input) fixes the soiling
+  cap at `25 %` inside the scene. Is the cap a scene decision or a cleaning
+  request decision, and should it move to the cleaning feature?

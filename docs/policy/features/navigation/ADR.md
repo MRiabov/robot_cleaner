@@ -40,3 +40,10 @@ the primary one; driving to the nearest edge and stopping there, which moves
 toward the failure rather than away from it.
 
 2026-10-30
+
+## Open questions
+
+- [02](#02-a-refused-trajectory-pauses-in-place-and-never-produces-an-exit-path)
+  stops the robot where it is. Near the job site edge, is pausing safer than a
+  bounded retreat into the region, and does a retreat risk contradicting the
+  field technician's intent?

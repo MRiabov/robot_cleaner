@@ -34,3 +34,9 @@ change what the job counts for a purely visual choice.
 obstructed pane.
 
 2026-10-30
+
+## Open questions
+
+- Interior dress is real geometry for one camera at close range. Is the cost of
+  per-pane furnished rooms worth what a review sees through the glass, or is a
+  smaller set of rooms enough?

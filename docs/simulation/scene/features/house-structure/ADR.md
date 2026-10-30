@@ -33,3 +33,9 @@ volume as decoration on the main shell.
 express a different wall run or a different storey count.
 
 2026-10-30
+
+## Open questions
+
+- [01](#01-the-property-owners-house-uses-a-300-mm-exterior-wall-assembly) uses
+  one wall depth. Do older Irish terraces need a second, shallower assembly for
+  the reveal and sill geometry to stay honest?

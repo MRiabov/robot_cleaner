@@ -40,3 +40,10 @@ ordinary test can see.
 from it as the backends changed.
 
 2026-06-29
+
+## Open questions
+
+- [02](#02-one-simulator-neutral-port-sits-under-the-authority) keeps an
+  adapter-side parked-assembly check beside the runtime's drive precondition.
+  Two checks of one rule is the duplication this tree otherwise refuses: what
+  does the adapter check add that the precondition cannot?

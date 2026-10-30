@@ -21,3 +21,9 @@ get the sensor origin in the job site frame without an implicit inverse.
 job site origin in the sensor frame and is easy to misuse.
 
 2026-07-18
+
+## Open questions
+
+- [01](#01-training-truth-stores-the-sensor-pose-in-the-job-site-frame) puts the
+  sensor pose in the training record. Is the separation from the policy enforced
+  by the record type alone, or also by the store each reader may open?

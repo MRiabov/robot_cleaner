@@ -49,3 +49,8 @@ scene.
 which would make the route true only in the manifest.
 
 2026-10-30
+
+## Open questions
+
+- Is at most one rear access per side right for a corner property, which has two
+  street frontages and may have a passage at each end?

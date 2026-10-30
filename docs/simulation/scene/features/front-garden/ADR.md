@@ -46,3 +46,9 @@ is the first thing a reviewer checks on a wide frontage.
 hinged motion contract the scene already has.
 
 2026-10-30
+
+## Open questions
+
+- [03](#03-a-driveway-names-exactly-two-independently-hinged-panels) refuses a
+  wide driveway with a sliding or one-piece gate. Is that form out of scope, or
+  does the scene need a second gate contract?

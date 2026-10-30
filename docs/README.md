@@ -13,6 +13,11 @@ required. What is currently delivered lives in
 [development context](development-context.md), and open work lives in
 [the todo ledger](todo/README.md).
 
+A document may end with `## Open questions`: the decisions and requirements the
+owner has not settled yet, each naming what would change when it is answered
+([the rule](docs-conventions.md#open-questions)). Reading those sections
+document by document is how a review of this tree is meant to run.
+
 ## Read next
 
 1. [Development principles](development-principles.md): how a reviewed change is

@@ -45,3 +45,9 @@ reach safely.
 window's job specification depend on a moving part beside it.
 
 2026-10-30
+
+## Open questions
+
+- [03](#03-an-assembly-with-an-open-section-leaves-the-target-set) removes a
+  whole window, including its closed panes, from the job. Is that the outcome a
+  technician expects, or should each closed pane stay a target on its own?

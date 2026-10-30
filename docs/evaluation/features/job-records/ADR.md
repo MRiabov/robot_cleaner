@@ -19,3 +19,10 @@ model-backed one by editing one field.
 which makes the invalid combinations representable.
 
 2026-10-30
+
+## Open questions
+
+- [01](#01-one-experiment-record-carries-a-discriminated-prediction-origin) is
+  one record per attempt. A combined policy uses several origins in one attempt:
+  is one record enough to attribute a job outcome, or is a record per origin
+  needed?
