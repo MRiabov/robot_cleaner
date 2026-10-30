@@ -1,10 +1,15 @@
 # Part restructure plan
 
-PRs 6-10. Restructures `src/` to the parts and features that
-[docs-cutover.plan.md](docs-cutover.plan.md) writes down. The docs are the
-authority; this plan is the code moving to them.
+PRs 6-12. Restructures `src/` to the parts and features that
+[docs-cutover.plan.md](docs-cutover.plan.md) writes down, then renames the code
+to the [glossary](../../docs/glossary.md). The docs are the authority; this plan
+is the code moving to them.
 
-Status (2026-10-29): not started. Blocked on docs-cutover PRs 1-5 - the target
+Status (2026-10-30, revised): not started. PR 12 is decided as a clean break. The glossary has grown into the larger half of
+the work: the code carries roughly 500 identifiers the `## Don't say` table
+forbids (see Measured drift), too many to rename by hand inside the move PRs.
+Renames are therefore their own track, PRs 11-12, run as a codemod after the
+moves. PRs 6-10 remain blocked on docs-cutover PRs 1-5 - the target
 structure must exist as documents before any module moves, because the whole
 point is that the destination is decided by a document rather than by whoever is
 moving the file. The taxonomy is settled: the scene is `simulation/scene`, the
@@ -19,6 +24,35 @@ Context and decisions:
 - Supersedes `docs/development/tasks/python-package-hierarchy-refactor.md`:
   keep its inventory, discard its target, which predates parts, features, and
   infrastructure-per-part.
+
+## Measured drift
+
+Measured 2026-10-30 with a throwaway `ast` scan of `src/robot_cleaner/` (266
+files): a defined name (class, function, annotated assignment) counts when one
+of its snake/camel segments is a `## Don't say` word. Segment matching
+over-counts against the table's whole-name rule, so these are upper bounds that
+size the work; PR 6's map gives the exact list.
+
+| | count |
+| --- | --- |
+| distinct defined names containing a banned word | 528 |
+| of which Pydantic fields - serialized keys in recorded JSON | 117 |
+| module path segments containing a banned word (`environment` 86, `site` 28, `evidence` 11, `model` 18) | ~145 |
+| largest by definitions: `stage`, `artifact`, `evidence`, `environment`, `observation`, `state`, `kind`, `command`, `site`, `surface`, `boundary` | 30-55 each |
+
+Three different costs follow, and each gets a different home:
+
+- **Path segments** are renamed by the move itself. A `git mv` already chooses
+  the destination, so choosing the glossary name costs nothing extra; PRs 7-10
+  never create a path the table forbids.
+- **Symbols** (classes, functions, constants, locals, non-serialized
+  attributes) are renamed by a codemod in PR 11, after every move has landed.
+  Mixing them into a move breaks the move PRs' "import paths only" acceptance
+  and degrades git's rename detection, so a reviewer can no longer see that a
+  move is a move.
+- **Serialized names** (Pydantic fields, `StrEnum` values, reason codes) change
+  recorded formats and content digests. They are PR 12, alone, because a format
+  change is a decision, not a rename.
 
 Import rules the result must satisfy, from the docs conventions:
 
@@ -46,7 +80,14 @@ In scope:
 - Every identifier the glossary's `## Don't say` table forbids, with its
   replacement, in the same table as the destination. The banned-term sweep is
   not a later archaeology pass: it is part of knowing where each module goes,
-  and doing it separately is how a rename lands in the wrong part.
+  and deciding it separately is how a rename lands in the wrong part. Deciding
+  the rename here does not mean applying it here: PRs 7-10 apply only the path
+  half, PR 11 applies the symbol half, PR 12 the serialized half.
+- Each rename row is tagged `path`, `symbol`, or `serialized`, keyed by the
+  fully qualified old name (`package.module.Class.attribute`), so the codemod in
+  PR 11 reads it as data. A row is tagged `manual` when its name is also reached
+  dynamically - quoted in `getattr`/`setattr`, a `model_dump` key, or a
+  `model_fields` lookup - because no rename tool follows a name through a string.
 - A checker asserting the map is total and injective: every module appears
   exactly once, no two modules map to one destination, and no destination is
   outside a part.
@@ -62,6 +103,9 @@ Acceptance:
 - The checker passes and its total equals `find src/robot_cleaner -name '*.py' |
   wc -l`.
 - Every destination names a part and, where applicable, a feature.
+- No destination path contains a `## Don't say` word as a whole segment.
+- Every name the Measured drift scan reports appears in the map, with a
+  replacement or an explicit `keep` and the glossary entry that permits it.
 
 ## PR 7 - Extract `kernel/` and `simulation/scene`
 
@@ -176,9 +220,6 @@ In scope:
   nothing. `orchestration/jobs/` (643) goes to `policy/features/job-sequencing/`.
   Anything else that cannot be placed is deleted rather than parked.
 - `contracts/` emptied and removed, its models distributed to their producers.
-- Rename the retired `environment` identifiers: `EnvironmentFactory*` and
-  `EnvironmentArtifactBundle` become backend-neutral names. The glossary records
-  them as `In code:` anchors until then.
 - The dependency test rewritten: it stops enforcing a layer ladder and starts
   enforcing that a feature imports only `kernel/`, its own part's
   `infrastructure/`, and the features its `README.md` declares.
@@ -190,22 +231,96 @@ Acceptance:
 - `rg 'robot_cleaner.contracts' src tests` returns nothing.
 - The new dependency test fails when a feature imports another part's
   `infrastructure/`, and when it imports an undeclared feature.
-- The `## Don't say` checker passes over `src/` and `scripts/`, which is the
-  first time it can: docs cutover PR 5 enforces it over documents, and this PR
-  completes the code half.
+- Test suite green.
+
+## PR 11 - Rename symbols to the glossary
+
+Goal: no class, function, constant, or attribute outside a serialized model
+carries a `## Don't say` word, and the change is reproducible from the map.
+
+In scope:
+- A one-off codemod that reads PR 6's `symbol` rows and applies each through
+  `rope`'s rename refactoring, across `src/`, `tests/`, and `scripts/`. `rope`
+  resolves each reference to its definition by type inference, so renaming
+  `JobRecord.state` leaves `ChannelSnapshot.state` alone; a syntax-only tool
+  such as `libcst` cannot tell those apart and would push every shared attribute
+  name (`state`, `kind`, `surface`, `command`) into hand edits. `rope` is a
+  pure-Python library, not a type checker, so it is a temporary dev dependency
+  recorded in the [stack](../../docs/software/stack.md) and removed by PR 12. A
+  language-server rename (pyright/basedpyright) infers better but means adopting
+  a type checker, which is its own stack decision and not this plan's.
+- A residual scan after the codemod: every old name from the map that still
+  appears as an identifier is a reference `rope` could not infer (an `Any`, an
+  untyped container) and fails the PR until it is renamed by hand. Inference
+  that misses a reference is silent; the scan is what makes it loud.
+- The `manual` rows, and docstring/backtick mentions, by hand, each kind in a
+  commit of its own. `rope`'s rename-in-strings option is plain text matching
+  and is not used.
+- The glossary's `In code:` notes updated to the new names, which
+  `test_in_code_references_exist` then holds.
+- May be split per part (scene, runtime/policy, simulation, evaluation), one
+  PR each, in the move order; each starts once that part's move has merged.
+
+Out of scope:
+- Pydantic field names, enum values, and reason codes (PR 12).
+- Any rename the map does not contain. A missing row goes back to PR 6's map
+  first; the codemod never decides a name.
+
+Acceptance:
+- Re-running the codemod on the merged tree changes nothing, and the residual
+  scan reports no old name.
+- The test diff is identifier renames only; any other test edit means the
+  rename changed behaviour.
+- The `## Don't say` checker passes over `src/` and `scripts/` for every name
+  not tagged `serialized`. Docs cutover PR 5 enforces it over documents; this
+  is the code half.
+- Test suite green.
+
+## PR 12 - Rename serialized names
+
+Goal: recorded formats speak the glossary too, and every format change is
+deliberate.
+
+In scope:
+- The `serialized` rows: Pydantic fields, `StrEnum` values, reason and fault
+  codes, through the same codemod and residual scan.
+- Any fixture, golden file, or lock manifest whose keys or digests change,
+  regenerated rather than hand-edited, with the derivation revision bumped.
+- Delete the codemod and the `rope` dependency.
+
+Out of scope:
+- Any alias, shim, or reader for the old names.
+
+Decided (2026-10-30, by the owner): a clean break, no backward compatibility.
+Old-format records stop parsing and are re-produced, not migrated; Genesis-era
+recorded results are already historical under
+[0018](../../docs/decisions/0018-mujoco-simulation-backend.md). The R2 lock
+manifests in `config/assets/locks/` are regenerated like any other file; where a
+regenerated lock needs a republish to R2, that is an owner action named in the
+PR, because CI never holds R2 credentials. The decision moves to the owning
+feature's `ADR.md` when this PR lands.
+
+Acceptance:
+- The `## Don't say` checker passes over all of `src/` and `scripts/` with no
+  exceptions, which is the first time it can.
+- Every regenerated digest is produced by a command named in the PR.
 - Test suite green.
 
 ## Order and handoff
 
-PR 6 → PR 7 → PR 8 → PR 9 → PR 10. PR 6 moves nothing and must merge first: at
-266 files, deciding destinations while moving turns a restructure into a
-rewrite.
+PR 6 → PR 7 → PR 8 → PR 9 → PR 10 → PR 11 → PR 12. PR 6 moves nothing and must
+merge first: at 266 files, deciding destinations while moving turns a
+restructure into a rewrite. PR 11 may start per part as soon as that part's move
+has merged, so it can overlap PRs 8-10; PR 12 waits for all of PR 11.
+
+Moves and renames never share a PR. A move PR that is also a rename PR cannot
+show, from its diff, that it preserved behaviour.
 
 Every move PR is behaviour-preserving. The only permitted test edit is an import
 path; if a test needs any other change, the move is wrong and the file stays
 where it is until PR 6's map is corrected. Use `git mv` so history follows.
 
-Run the test suite after each move PR, not at the end. A pure move that leaves
+Run the test suite after each move or rename PR, not at the end. A pure move that leaves
 the suite green is the only evidence that the restructure is a move.
 
 Deferred: the anchor-to-frame scene model. Trigger: a high violation rate in the
