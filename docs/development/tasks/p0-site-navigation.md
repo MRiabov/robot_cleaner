@@ -1,9 +1,8 @@
 # Agent Task: Site-Bounded Autonomous Navigation
 
-Status: Deterministic contracts implemented; Genesis navigation acceptance invalidated
-Owner: Maksym Riabov
-Branch: `feature/p0-site-navigation`
-Base: `origin/main`
+Status: Deterministic contracts implemented; Genesis navigation acceptance
+invalidated Owner: Maksym Riabov Branch: `feature/p0-site-navigation` Base:
+`origin/main`
 
 ## Outcome
 
@@ -14,10 +13,17 @@ inside the configured boundary buffer.
 
 ## Source Requirements
 
-- Product requirements: [MOB-008](../../product/prd.md#111-mobility), [MOB-014](../../product/prd.md#111-mobility), and [MOB-015](../../product/prd.md#111-mobility).
-- Implementation milestone: [Milestone 7](../../software/implementation-plan.md#milestone-7-site-bounded-autonomous-navigation).
-- Owning architecture: [semantic site boundary](../../software/robot-runtime/architecture.md#73-semantic-site-boundary) and [simulation runtime integration](../../software/simulation/architecture.md#7-runtime-integration).
-- Coordinate convention: [Decision 0003](../../decisions/0003-site-navigation-local-frame.md).
+- Product requirements: [MOB-008](../../product/prd.md#111-mobility),
+  [MOB-014](../../product/prd.md#111-mobility), and
+  [MOB-015](../../product/prd.md#111-mobility).
+- Implementation milestone:
+  [Milestone 7](../../software/implementation-plan.md#milestone-7-site-bounded-autonomous-navigation).
+- Owning architecture:
+  [semantic site boundary](../../software/robot-runtime/architecture.md#73-semantic-site-boundary)
+  and
+  [simulation runtime integration](../../software/simulation/architecture.md#7-runtime-integration).
+- Coordinate convention:
+  [Decision 0003](../../decisions/0003-site-navigation-local-frame.md).
 
 ## Dependencies
 
@@ -35,11 +41,16 @@ inside the configured boundary buffer.
 
 ## Contracts And Invariants
 
-- Geometry and localization are immutable simulator-neutral Pydantic contracts in a local XY metre frame.
-- Low confidence, stale/future data, boundary-buffer encroachment, no-go geometry, and site exit fail closed before a drive command is proposed.
-- Autonomous and remote-assisted requests share the same deterministic gate; local manual transit is outside this M7 policy.
-- A rejected trajectory pauses in place and emits a stable reason; it never substitutes an exit or recovery path.
-- A deterministic oracle provider supplies fixed scenario geometry only. It never authorizes motion by itself.
+- Geometry and localization are immutable simulator-neutral Pydantic contracts
+  in a local XY metre frame.
+- Low confidence, stale/future data, boundary-buffer encroachment, no-go
+  geometry, and site exit fail closed before a drive command is proposed.
+- Autonomous and remote-assisted requests share the same deterministic gate;
+  local manual transit is outside this M7 policy.
+- A rejected trajectory pauses in place and emits a stable reason; it never
+  substitutes an exit or recovery path.
+- A deterministic oracle provider supplies fixed scenario geometry only. It
+  never authorizes motion by itself.
 
 ## Acceptance Scenarios
 
@@ -56,9 +67,11 @@ inside the configured boundary buffer.
 
 ### Scenario: Boundary uncertainty or prohibited trajectory
 
-- Given: stale/low-confidence localization or a trajectory touching a no-go region, site edge, or buffer.
+- Given: stale/low-confidence localization or a trajectory touching a no-go
+  region, site edge, or buffer.
 - When: autonomy or remote assistance proposes that route.
-- Then: the gate rejects it with a stable reason and pauses without forwarding a drive command.
+- Then: the gate rejects it with a stable reason and pauses without forwarding a
+  drive command.
 
 ## Required Verification
 
@@ -100,6 +113,6 @@ confidence, stale semantic and localization observations, boundary buffers,
 frame mismatches, completion, and fault/connectivity stop-in-place behavior.
 
 This evidence remains accepted only for the simulator-neutral M7 contracts. The
-task returns to complete status only after `M3-R1` passes and the same observable
-job outcome is reproduced by measured Genesis chassis motion without direct
-fake-localization mutation.
+task returns to complete status only after `M3-R1` passes and the same
+observable job outcome is reproduced by measured Genesis chassis motion without
+direct fake-localization mutation.

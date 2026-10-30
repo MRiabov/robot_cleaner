@@ -1,24 +1,30 @@
 # AI/ML Architecture
 
-Status: Draft
-Date: 2026-06-29
-Owner: Maksym Riabov
-Related document: [PRD](../../product/prd.md)
-Hardware companion: [Hardware Architecture](../../hardware/architecture.md)
-Policy companion: [Robotic Policy Architecture](../robot-policy/architecture.md)
-Robot runtime companion: [Robot Runtime Architecture](../robot-runtime/architecture.md)
+Status: Draft Date: 2026-06-29 Owner: Maksym Riabov Related document:
+[PRD](../../product/prd.md) Hardware companion:
+[Hardware Architecture](../../hardware/architecture.md) Policy companion:
+[Robotic Policy Architecture](../robot-policy/architecture.md) Robot runtime
+companion: [Robot Runtime Architecture](../robot-runtime/architecture.md)
 Simulation companion: [Simulation Architecture](../simulation/architecture.md)
-Mounted-cleaning decision: [Decision 0011](../../decisions/0011-deterministic-mounted-cleaning-execution.md)
+Mounted-cleaning decision:
+[Decision 0011](../../decisions/0011-deterministic-mounted-cleaning-execution.md)
 
 ## 1. Purpose
 
-This document defines the AI/ML implementation direction for the window-cleaning robot. It covers perception, action proposal, reasoning, world modeling, stability estimation, accident prevention, data collection, and evaluation.
+This document defines the AI/ML implementation direction for the window-cleaning
+robot. It covers perception, action proposal, reasoning, world modeling,
+stability estimation, accident prevention, data collection, and evaluation.
 
-The software document defines the robot runtime and safety integration. This AI/ML document defines what intelligence components may produce, how they should be evaluated, and how they should be constrained before any output reaches physical hardware.
+The software document defines the robot runtime and safety integration. This
+AI/ML document defines what intelligence components may produce, how they should
+be evaluated, and how they should be constrained before any output reaches
+physical hardware.
 
 The central design principle is:
 
-AI/ML may propose actions, targets, interpretations, and plans. Deterministic robot software and firmware decide whether those outputs are safe, current, authorized, and executable.
+AI/ML may propose actions, targets, interpretations, and plans. Deterministic
+robot software and firmware decide whether those outputs are safe, current,
+authorized, and executable.
 
 During mounted cleaning, the model boundary is narrower: AI/ML may propose pane
 geometry, an alignment target, anomaly or accident evidence, visibility/contact
@@ -124,17 +130,20 @@ wrong assumptions expensive.
 
 ## 2. Product Context
 
-The robot operates at customer sites near houses, vehicles, windows, garden edges, people, hoses, debris, grass, rocks, steps, and uneven surfaces. It has:
+The robot operates at customer sites near houses, vehicles, windows, garden
+edges, people, hoses, debris, grass, rocks, steps, and uneven surfaces. It has:
 
 - Wheeled chassis.
 - Water-fed pole.
 - Yaw base.
 - Elevation actuator.
 - Telescopic extension.
-- Two front crane-style stabilizer legs for mast operation, with additional stabilization only if the measured envelope requires it.
+- Two front crane-style stabilizer legs for mast operation, with additional
+  stabilization only if the measured envelope requires it.
 - Multiple cameras.
 - Local and remote human oversight.
-- Future Raspberry Pi-class or equivalent onboard compute for streaming and gateway duties after software-only Python validation.
+- Future Raspberry Pi-class or equivalent onboard compute for streaming and
+  gateway duties after software-only Python validation.
 
 The AI/ML system should help the robot:
 
@@ -143,8 +152,8 @@ The AI/ML system should help the robot:
 - Propose and refine alignment targets for a selected pane.
 - Supervise deterministic cleaning through anomaly, visibility, contact, and
   completion evidence, including a single at-most-25% pane-local box and one-or-
-  two repeat request for abnormal dirt, with `extra_scrub_required` for localized
-  adhered contamination.
+  two repeat request for abnormal dirt, with `extra_scrub_required` for
+  localized adhered contamination.
 - Estimate completion.
 - Avoid damaging customer property.
 - Respect human instructions.
@@ -171,7 +180,8 @@ The AI/ML system should help the robot:
 - UI implementation.
 - Cloud account management.
 - Payment/subscription systems.
-- Mechanical design details except where AI/ML needs explicit geometry or stability inputs.
+- Mechanical design details except where AI/ML needs explicit geometry or
+  stability inputs.
 
 ## 4. AI/ML Architecture
 
@@ -183,9 +193,18 @@ show that a candidate does not add product value, but that result is reported as
 an honest rejection or triggers an explicit scope revision; it does not permit
 the capability to disappear behind an oracle, stub, or deterministic helper.
 
-For the software-only MVP, AI/ML implementation and orchestration are Python. GPU-backed inference workers are deployed separately from the Python CPU runtime monolith and return bounded model outputs; they do not directly execute Genesis or control actuators. Edge packaging, Raspberry Pi integration, and native deployment optimization are deferred until the Python reference workflow is validated.
+For the software-only MVP, AI/ML implementation and orchestration are Python.
+GPU-backed inference workers are deployed separately from the Python CPU runtime
+monolith and return bounded model outputs; they do not directly execute Genesis
+or control actuators. Edge packaging, Raspberry Pi integration, and native
+deployment optimization are deferred until the Python reference workflow is
+validated.
 
-The software-only reference target is a fully autonomous end-to-end job inside a validated simulated operating domain under human supervision. Supervision provides visibility, pause, intervention, exception approval, and recovery; it does not require routine human driving, target selection, alignment confirmation, or per-pane completion confirmation.
+The software-only reference target is a fully autonomous end-to-end job inside a
+validated simulated operating domain under human supervision. Supervision
+provides visibility, pause, intervention, exception approval, and recovery; it
+does not require routine human driving, target selection, alignment
+confirmation, or per-pane completion confirmation.
 
 ```mermaid
 flowchart TD
@@ -226,7 +245,9 @@ Before AI/ML controls anything, collect baseline data from manual operation:
 - Cleaning outcomes.
 - Faults and near misses.
 
-This baseline is essential. It defines what skilled human behavior looks like and gives data for later VLA, pointing, reconstruction, and verification work, but it does not satisfy the autonomous software-only reference target.
+This baseline is essential. It defines what skilled human behavior looks like
+and gives data for later VLA, pointing, reconstruction, and verification work,
+but it does not satisfy the autonomous software-only reference target.
 
 ### Level 1: Bounded VLA Mobility Action Streaming
 
@@ -234,7 +255,8 @@ One candidate implementation is that a VLA model observes robot video and
 context, then streams useful bounded chassis-navigation actions outside mast
 operation.
 
-VLA means Vision-Language-Action: a model that can interpret visual input, language instructions, and robot state, then propose actions.
+VLA means Vision-Language-Action: a model that can interpret visual input,
+language instructions, and robot state, then propose actions.
 
 Potential VLA action outputs:
 
@@ -284,9 +306,11 @@ The model's job becomes:
 - Identify an obstacle or forbidden region.
 - Propose a stabilizer deployment condition.
 
-The robot software then converts those outputs into deterministic motion plans and safety checks.
+The robot software then converts those outputs into deterministic motion plans
+and safety checks.
 
-This is likely safer and easier to debug than full continuous action streaming because the output is more inspectable:
+This is likely safer and easier to debug than full continuous action streaming
+because the output is more inspectable:
 
 - Pixel target.
 - 2D bounding box.
@@ -297,7 +321,8 @@ This is likely safer and easier to debug than full continuous action streaming b
 
 ### Level 3: 3D Reconstruction And Spatial World Model
 
-If VLA or pointing is insufficient, build a 3D reconstruction of the local environment.
+If VLA or pointing is insufficient, build a 3D reconstruction of the local
+environment.
 
 This may be necessary for:
 
@@ -320,11 +345,15 @@ Possible representations:
 - NeRF-like representation.
 - Hybrid semantic 3D map.
 
-NeRF is only one possible representation. For robot control, an explicit occupancy or signed-distance representation may be more actionable than a visually high-quality scene representation. The output should support collision checking, traversability, and target localization, not just rendering.
+NeRF is only one possible representation. For robot control, an explicit
+occupancy or signed-distance representation may be more actionable than a
+visually high-quality scene representation. The output should support collision
+checking, traversability, and target localization, not just rendering.
 
 ### Level 4: Semantic Perception Enhancements
 
-Segmentation and bounding-box models may be added to improve the world model and action proposals.
+Segmentation and bounding-box models may be added to improve the world model and
+action proposals.
 
 Likely classes:
 
@@ -383,14 +412,17 @@ An LLM or omnimodal model can process:
 Its output should be a structured operating constraint or plan, not raw motion:
 
 - Forbidden zones.
-- Standing mission constraint to remain on site, plus structured semantic site-exit/no-go boundaries derived from 3D reconstruction.
+- Standing mission constraint to remain on site, plus structured semantic
+  site-exit/no-go boundaries derived from 3D reconstruction.
 - Priority windows.
 - Required confirmations.
 - Operator reminders.
 - Natural-language explanation.
 - Suggested next task.
 
-Async reasoning can run slower than real-time control. It should influence mission policy and operator guidance, while low-level control remains deterministic.
+Async reasoning can run slower than real-time control. It should influence
+mission policy and operator guidance, while low-level control remains
+deterministic.
 
 ## 6. Core AI/ML Workflows
 
@@ -398,7 +430,8 @@ Async reasoning can run slower than real-time control. It should influence missi
 
 Goal:
 
-Identify candidate windows and panes from chassis, elevated, and cleaning-head camera views.
+Identify candidate windows and panes from chassis, elevated, and cleaning-head
+camera views.
 
 Outputs:
 
@@ -413,18 +446,21 @@ Outputs:
 Initial implementation:
 
 - Use VLA or pointing model to propose target panes.
-- Add bounding-box/segmentation model only if VLA output is inconsistent or hard to validate.
+- Add bounding-box/segmentation model only if VLA output is inconsistent or hard
+  to validate.
 
 Acceptance direction:
 
-- The system should reliably identify a target pane well enough for a human to confirm it.
+- The system should reliably identify a target pane well enough for a human to
+  confirm it.
 - Fully autonomous pane selection can come later.
 
 ### 6.2 Terrain And Traversability Estimation
 
 Goal:
 
-Estimate whether the chassis can drive near the target window without getting stuck, tipping, or entering unsafe terrain.
+Estimate whether the chassis can drive near the target window without getting
+stuck, tipping, or entering unsafe terrain.
 
 Inputs:
 
@@ -434,7 +470,8 @@ Inputs:
 - Wheel slip or motor current if available.
 - Physical mobility profile and attached/detached mast swept envelope.
 - Local proximity/clearance state where available.
-- Model-derived semantic stay/no-go regions, boundary margin, semantic confidence, and localization confidence/freshness.
+- Model-derived semantic stay/no-go regions, boundary margin, semantic
+  confidence, and localization confidence/freshness.
 - Optional 3D reconstruction.
 
 Outputs:
@@ -444,8 +481,10 @@ Outputs:
 - Hazard labels.
 - Suggested avoid zones.
 - Human-readable warning.
-- Narrow-corridor clearance/centering suggestion and a detach-mast recommendation when the attached sweep is not viable.
-- Site-boundary warning or manual-transit-required result; never a model authorization to cross the boundary autonomously.
+- Narrow-corridor clearance/centering suggestion and a detach-mast
+  recommendation when the attached sweep is not viable.
+- Site-boundary warning or manual-transit-required result; never a model
+  authorization to cross the boundary autonomously.
 
 Key classes:
 
@@ -457,9 +496,16 @@ Key classes:
 - Step/kerb: likely blocked unless within known threshold.
 - Mud/soft ground: likely blocked.
 
-The model should be conservative. When uncertain, it should ask for human confirmation or require manual driving.
+The model should be conservative. When uncertain, it should ask for human
+confirmation or require manual driving.
 
-Narrow side-passage traversal is a frequent target workflow, provisionally expected on approximately 50% of residential jobs. AI/ML may identify gate posts, downpipes, turns, clearance constraints, and the transition from private passage/driveway to public or neighbouring space, but v1 traversal should remain locally supervised. Deterministic software enforces the `NARROW_PASSAGE` profile and semantic no-go geometry and stops on uncertainty; model output cannot override that stop.
+Narrow side-passage traversal is a frequent target workflow, provisionally
+expected on approximately 50% of residential jobs. AI/ML may identify gate
+posts, downpipes, turns, clearance constraints, and the transition from private
+passage/driveway to public or neighbouring space, but v1 traversal should remain
+locally supervised. Deterministic software enforces the `NARROW_PASSAGE` profile
+and semantic no-go geometry and stops on uncertainty; model output cannot
+override that stop.
 
 ### 6.3 Cleaning-Head Alignment
 
@@ -483,7 +529,8 @@ Outputs:
 - Required human confirmation flag.
 - Unsafe contact warning if needed.
 
-The model can suggest where to align. Software and firmware handle the movement with speed limits, force/contact constraints, and abort behavior.
+The model can suggest where to align. Software and firmware handle the movement
+with speed limits, force/contact constraints, and abort behavior.
 
 ### 6.4 Cleaning Completion Estimation
 
@@ -498,7 +545,9 @@ Possible methods:
 - 3D/pane geometry estimate from reconstruction.
 - Hybrid of path coverage and visual confirmation.
 
-The 3D reconstruction path may improve completion estimates because it can define pane geometry more precisely and track which surface regions were reached by the cleaning head.
+The 3D reconstruction path may improve completion estimates because it can
+define pane geometry more precisely and track which surface regions were reached
+by the cleaning head.
 
 Outputs:
 
@@ -507,7 +556,8 @@ Outputs:
 - Confidence.
 - Coverage gaps if known.
 
-This should be treated as an estimate, not a guarantee, until real-world cleaning quality is validated.
+This should be treated as an estimate, not a guarantee, until real-world
+cleaning quality is validated.
 
 ### 6.5 Human Instruction Understanding
 
@@ -531,13 +581,16 @@ Outputs:
 - Expiry or scope.
 - Confirmation request if ambiguous.
 
-The model should ask for clarification when an instruction could be unsafe or ambiguous.
+The model should ask for clarification when an instruction could be unsafe or
+ambiguous.
 
 ## 7. Accident Prevention
 
 ### 7.1 Core Rule
 
-The robot should deterministically avoid actions that can damage property or injure people. AI/ML can detect objects and propose hazard regions, but execution should be gated by explicit collision and exclusion checks.
+The robot should deterministically avoid actions that can damage property or
+injure people. AI/ML can detect objects and propose hazard regions, but
+execution should be gated by explicit collision and exclusion checks.
 
 ### 7.2 Protected Objects And Zones
 
@@ -559,7 +612,8 @@ Important protected classes:
 - Public roads and footpaths outside the inferred semantic work region.
 - Neighbouring property and site exits.
 
-The system should create exclusion zones around protected objects. The exclusion margin should depend on object type and action:
+The system should create exclusion zones around protected objects. The exclusion
+margin should depend on object type and action:
 
 - Driving near a car needs one margin.
 - Swinging a pole near a car needs a larger swept-volume check.
@@ -567,17 +621,20 @@ The system should create exclusion zones around protected objects. The exclusion
 
 ### 7.3 Stabilizer Leg Accident Prevention
 
-The stabilizer legs are a specific hazard. A bad deployment could hit a parked car, wall, garden edge, or customer's property.
+The stabilizer legs are a specific hazard. A bad deployment could hit a parked
+car, wall, garden edge, or customer's property.
 
 Before deploying any stabilizer leg, software should check:
 
 - Proposed foot location.
-- Full swept path of the leg, including the provisional `30-45°` forward-outward deployment geometry and selected extension length.
+- Full swept path of the leg, including the provisional `30-45°` forward-outward
+  deployment geometry and selected extension length.
 - Detected obstacles in that swept volume.
 - Ground suitability at the foot location.
 - Human confirmation if visibility is poor.
 
-If the system cannot see or infer the leg deployment area, it should not deploy automatically. It should ask the local operator to inspect or manually approve.
+If the system cannot see or infer the leg deployment area, it should not deploy
+automatically. It should ask the local operator to inspect or manually approve.
 
 ### 7.4 Pole And Brush Collision Prevention
 
@@ -653,7 +710,8 @@ Capture:
 - Completion estimate.
 - Operator notes.
 
-Privacy policy should be decided before broad customer-site collection. By default, avoid storing more customer-site video than necessary.
+Privacy policy should be decided before broad customer-site collection. By
+default, avoid storing more customer-site video than necessary.
 
 ### 8.3 Labeling Priorities
 
@@ -672,7 +730,9 @@ Initial labels:
 - Stabilizer-unsafe area.
 - Cleaned/not-cleaned pane region if available.
 
-Labels should be tied to robot state where possible. For example, a window bounding box is more valuable if associated with pole position, cleaning attempt, and outcome.
+Labels should be tied to robot state where possible. For example, a window
+bounding box is more valuable if associated with pole position, cleaning
+attempt, and outcome.
 
 ## 9. AI/ML Acceptance Criteria
 
@@ -681,12 +741,18 @@ The first AI/ML prototype is acceptable when:
 - It can consume selected robot camera frames and robot state.
 - It can propose at least one useful target or action in a structured format.
 - It includes confidence and timestamp metadata.
-- Low-confidence or stale output is rejected, skipped, stopped, or sent for human intervention according to policy.
-- The software safety gate can reject outputs that violate stability or collision constraints.
+- Low-confidence or stale output is rejected, skipped, stopped, or sent for
+  human intervention according to policy.
+- The software safety gate can reject outputs that violate stability or
+  collision constraints.
 - The system can flag protected objects such as cars or people as avoid regions.
-- Stabilizer leg deployment is blocked when the leg path is unknown or obstructed.
-- Integrated with the runtime and Genesis, it supports completion of a representative end-to-end autonomous simulated job under human supervision without routine human driving or per-pane confirmation.
-- If required AI/ML output is unavailable or rejected, the robot stops safely or enters manual fallback and records the autonomous job as incomplete.
+- Stabilizer leg deployment is blocked when the leg path is unknown or
+  obstructed.
+- Integrated with the runtime and Genesis, it supports completion of a
+  representative end-to-end autonomous simulated job under human supervision
+  without routine human driving or per-pane confirmation.
+- If required AI/ML output is unavailable or rejected, the robot stops safely or
+  enters manual fallback and records the autonomous job as incomplete.
 
 This first-job gate proves integration only. It is not the P0 policy result.
 
@@ -759,12 +825,14 @@ after remediation, the next qualification uses a fresh held-out suite.
 
 - Consume the M9 environment factory, calibrated observation channels,
   policy/training/evaluator truth separation, raw episode records, population
-  catalog, and `DQA-9` source audit rather than creating a second simulation-data
-  boundary inside model code.
-- Run simulated manual/teleoperated sessions and use already available data where applicable.
+  catalog, and `DQA-9` source audit rather than creating a second
+  simulation-data boundary inside model code.
+- Run simulated manual/teleoperated sessions and use already available data
+  where applicable.
 - Store camera, telemetry, commands, and outcomes.
 - Define data schema.
-- Defer new physical field-data collection and its product privacy workflow to P2.
+- Defer new physical field-data collection and its product privacy workflow to
+  P2.
 
 ### Phase A1: VLA Experiment
 
@@ -780,27 +848,36 @@ after remediation, the next qualification uses a fresh held-out suite.
 
 - Test Perceptron MK1-style or Gemini Robotics-style pointing/action proposal.
 - Return target pane or target point.
-- Route normal-confidence targets through deterministic safety and stability gates; request human confirmation only where the exception policy requires it.
+- Route normal-confidence targets through deterministic safety and stability
+  gates; request human confirmation only where the exception policy requires it.
 - Convert target into deterministic robot action.
 - Evaluate repeatability and operator trust.
 
 ### Phase A3: Semantic Perception
 
-- Add detection/segmentation for windows, panes, cars, people, grass, rocks, steps, and debris.
+- Add detection/segmentation for windows, panes, cars, people, grass, rocks,
+  steps, and debris.
 - Use outputs to improve safety gates and operator context.
 - Evaluate false positives/false negatives in field-like conditions.
 
 ### Phase A4: 3D Reconstruction
 
 - Build local spatial model from robot cameras.
-- Evaluate representation choices: point cloud, occupancy grid, SDF, mesh, NeRF-like, Gaussian splats, or hybrid.
-- Use the model for window position, obstacle geometry, traversability, and completion estimate.
+- Evaluate representation choices: point cloud, occupancy grid, SDF, mesh,
+  NeRF-like, Gaussian splats, or hybrid.
+- Use the model for window position, obstacle geometry, traversability, and
+  completion estimate.
 
 ### Phase A5: Integrated Autonomous Simulation
 
-- Integrate site reconstruction, semantic boundary inference, navigation, window sequencing, alignment, cleaning execution, completion handling, and deterministic safety/stability gates in Genesis.
-- Complete a representative end-to-end autonomous simulated job under human supervision without routine driving, target selection, or per-pane confirmation.
-- Measure intervention rate, autonomous completion rate, unsafe-proposal rejection, latency, and failure modes.
+- Integrate site reconstruction, semantic boundary inference, navigation, window
+  sequencing, alignment, cleaning execution, completion handling, and
+  deterministic safety/stability gates in Genesis.
+- Complete a representative end-to-end autonomous simulated job under human
+  supervision without routine driving, target selection, or per-pane
+  confirmation.
+- Measure intervention rate, autonomous completion rate, unsafe-proposal
+  rejection, latency, and failure modes.
 - Iterate over development and validation failures until the combined
   model-backed candidate achieves at least 90% successful autonomous completion
   overall and in every mandatory stratum with zero executed critical safety
@@ -831,16 +908,26 @@ after remediation, the next qualification uses a fresh held-out suite.
 1. Is bounded VLA action streaming useful enough for supervised mobility and
    local obstacle response, or should navigation remain geometric/model-hybrid?
 2. Which VLA or pointing model should be tested first?
-3. What is the minimum acceptable confidence for autonomous alignment suggestions?
+3. What is the minimum acceptable confidence for autonomous alignment
+   suggestions?
 4. What latency budget is acceptable for VLA proposals?
-5. What 3D representation is most useful for control: occupancy, SDF, mesh, NeRF-like, Gaussian splats, or hybrid?
+5. What 3D representation is most useful for control: occupancy, SDF, mesh,
+   NeRF-like, Gaussian splats, or hybrid?
 6. What terrain classes are needed for the first Irish residential pilot?
 7. How should wind be estimated before a dedicated wind sensor exists?
 8. What stability margin is required before cleaning at full extension?
 9. What protected-object margin should be used around cars and people?
 10. What customer-site image/video retention policy is acceptable?
 11. How accurate must completion percentage be to be commercially useful?
-12. Which operating-envelope variables should the AI/ML stack estimate versus receive from deterministic sensors or configuration: slope, surface type, brush force, wind/load, tank level, support state, and pole pose?
-13. What real-world data is needed to validate terrain classification for paving, gravel, grass, wet grass, kerbs, steps, and garden-edge conditions?
-14. What false-positive and false-negative rates are acceptable for protected-object detection before allowing AI-assisted movement near cars, people, and stabilizer deployment zones?
-15. Which 3D reconstruction, semantic perception, reasoning, and localization outputs can automatically infer the site boundary without operator mapping, and how are uncertain or erroneous outputs prevented from authorizing autonomous site exit?
+12. Which operating-envelope variables should the AI/ML stack estimate versus
+    receive from deterministic sensors or configuration: slope, surface type,
+    brush force, wind/load, tank level, support state, and pole pose?
+13. What real-world data is needed to validate terrain classification for
+    paving, gravel, grass, wet grass, kerbs, steps, and garden-edge conditions?
+14. What false-positive and false-negative rates are acceptable for
+    protected-object detection before allowing AI-assisted movement near cars,
+    people, and stabilizer deployment zones?
+15. Which 3D reconstruction, semantic perception, reasoning, and localization
+    outputs can automatically infer the site boundary without operator mapping,
+    and how are uncertain or erroneous outputs prevented from authorizing
+    autonomous site exit?

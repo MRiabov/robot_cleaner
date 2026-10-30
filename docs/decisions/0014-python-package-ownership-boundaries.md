@@ -1,11 +1,10 @@
 # 0014: Python Package Ownership Boundaries
 
-Status: Accepted
-Date: 2026-07-20
-Owner: Software architecture
-Related requirements: `docs/development/tasks/python-package-hierarchy-refactor.md`
-Related architecture: `docs/software/robot-runtime/architecture.md`, `docs/software/robot-policy/architecture.md`, `docs/software/simulation/architecture.md`
-Related pull requests: Pending
+Status: Accepted Date: 2026-07-20 Owner: Software architecture Related
+requirements: `docs/development/tasks/python-package-hierarchy-refactor.md`
+Related architecture: `docs/software/robot-runtime/architecture.md`,
+`docs/software/robot-policy/architecture.md`,
+`docs/software/simulation/architecture.md` Related pull requests: Pending
 
 ## Context
 
@@ -26,9 +25,12 @@ them in Genesis.
 
 - Make responsibility and allowed dependencies visible in import paths.
 - Keep shared contracts and neutral scene definitions independent of execution.
-- Prevent policy and runtime authority from depending on Genesis or simulated construction.
-- Preserve all serialized fields, semantic identifiers, deterministic seeds, and safety behaviour.
-- Make regressions mechanically detectable rather than dependent on review convention.
+- Prevent policy and runtime authority from depending on Genesis or simulated
+  construction.
+- Preserve all serialized fields, semantic identifiers, deterministic seeds, and
+  safety behaviour.
+- Make regressions mechanically detectable rather than dependent on review
+  convention.
 
 ## Considered Options
 
@@ -67,21 +69,26 @@ general-tier tests enforce these rules.
 
 ### Positive
 
-- A future real-world perception or reconstruction path can produce the neutral scene model without importing simulation.
+- A future real-world perception or reconstruction path can produce the neutral
+  scene model without importing simulation.
 - Policy and runtime dependency violations fail in ordinary general-tier tests.
 - File paths remain stable when roadmap milestone ownership changes.
 - End-to-end execution is clearly distinguished from policy decisions.
 
 ### Negative Or Cost
 
-- The cutover changes many internal imports and checked-in command paths atomically.
+- The cutover changes many internal imports and checked-in command paths
+  atomically.
 - Contributors must choose an owning responsibility before adding a module.
-- Cross-object construction and validation require explicit transfer objects between scene and simulation packages.
+- Cross-object construction and validation require explicit transfer objects
+  between scene and simulation packages.
 
 ### Follow-Up Work
 
-- Keep the package-boundary tests aligned when a new top-level architectural layer is deliberately approved.
-- Record any future exception as a superseding decision rather than a package-level re-export.
+- Keep the package-boundary tests aligned when a new top-level architectural
+  layer is deliberately approved.
+- Record any future exception as a superseding decision rather than a
+  package-level re-export.
 
 ## Validation And Revisit Trigger
 

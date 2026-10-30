@@ -22,10 +22,10 @@ and core stops after 25 total idle minutes. Rollout may retain two old plus four
 new runners but desired A+B replicas may never exceed six.
 
 The scheduled lifecycle workflow reconciles every five minutes from exhaustively
-paginated GitHub jobs/runners and Salad groups/instances. SQLite WAL stores route generation,
-active/previous slot, image digests, and timestamps only. Missing, truncated,
-or unauthenticated state stops mutation. A lifecycle outage leaves registered
-runners accepting work and GitHub retaining queued work.
+paginated GitHub jobs/runners and Salad groups/instances. SQLite WAL stores
+route generation, active/previous slot, image digests, and timestamps only.
+Missing, truncated, or unauthenticated state stops mutation. A lifecycle outage
+leaves registered runners accepting work and GitHub retaining queued work.
 
 ## Runner And Credential Boundary
 
@@ -34,17 +34,16 @@ Ubuntu 24.04, the locked Python environment, Genesis prerequisites, uv, and
 Just. It never self-updates. Each instance registers once and remains
 persistent. Runner names encode slot, core/burst role, and Salad instance ID.
 
-Before accepting its first job, the supervisor runs bounded cleanup. A
-55-second completed-job hook repeats it between every subsequent job, killing
-leftover job processes and removing workspace, temporary files, checkout credentials,
-and job state.
-`/cache` alone survives. Failure creates a quarantine marker; readiness fails
-and PID 1 terminates the runner before it can accept another job.
-`/live` means the listener is healthy; `/ready` additionally requires no active
-job. Busy runners therefore stay live and are never replacement candidates.
-Genesis and Quadrants caches use `/cache` locally and a rolling GitHub Actions
-cache remotely so replacement instances retain the warm-atlas budget without
-receiving an R2 credential.
+Before accepting its first job, the supervisor runs bounded cleanup. A 55-second
+completed-job hook repeats it between every subsequent job, killing leftover job
+processes and removing workspace, temporary files, checkout credentials, and job
+state. `/cache` alone survives. Failure creates a quarantine marker; readiness
+fails and PID 1 terminates the runner before it can accept another job. `/live`
+means the listener is healthy; `/ready` additionally requires no active job.
+Busy runners therefore stay live and are never replacement candidates. Genesis
+and Quadrants caches use `/cache` locally and a rolling GitHub Actions cache
+remotely so replacement instances retain the warm-atlas budget without receiving
+an R2 credential.
 
 During the temporary overnight continuity exception, a repository-scoped
 Administration PAT, Salad API key, GHCR read credential, and SQLite state are
@@ -90,8 +89,10 @@ flip while previous core remains healthy.
 ## Failure Rules
 
 - Test failures are never retried automatically.
-- Runner loss yields GitHub's single interrupted/failed job; no result envelope exists.
-- GitHub or Salad uncertainty pauses scaling, draining, rollout, and stale cleanup.
+- Runner loss yields GitHub's single interrupted/failed job; no result envelope
+  exists.
+- GitHub or Salad uncertainty pauses scaling, draining, rollout, and stale
+  cleanup.
 - No busy, offline, missing, or ambiguously mapped runner is scaled down.
 - Work arriving during drain remains queued and restores capacity.
 - Three consecutive reconciliation failures create/update one health issue.

@@ -126,6 +126,7 @@ authority and an execution adapter live in `robot_cleaner.orchestration`.
 Consequently, simulation is one way to execute policy rather than the owner of
 the world representation or the policy workflow. See
 [decision 0014](../../decisions/0014-python-package-ownership-boundaries.md).
+
 8. Semantic site-boundary inference remains separate from boundary
    enforcement. Prompt compliance is not a motion constraint.
 9. Persistent job truth is reconstructed from append-only structured job
@@ -218,9 +219,10 @@ belongs to the milestone that implements each boundary.
 
 M10's proposed external inference boundary uses one provider-neutral request,
 typed task payloads, detached large inputs, and provider-specific invocation
-metadata as recorded in [Decision 0010](../../decisions/0010-model-request-envelope.md).
-The model view is derived from the authoritative types below; it is not a second
-copy of policy state.
+metadata as recorded in
+[Decision 0010](../../decisions/0010-model-request-envelope.md). The model view
+is derived from the authoritative types below; it is not a second copy of policy
+state.
 
 ### 5.1 Observation Bundle
 
@@ -500,10 +502,10 @@ must be measured against observation, inference, authorization, command, and
 actuator latency.
 
 During mounted cleaning, the fast path terminates at evidence and bounded-goal
-proposals. It may request stop, reobserve, skip, review, or one or two additional
-deterministic passes over one bounded pane-local box, but it does not generate
-yaw, elevation, extension, contact, water, or brush-coverage commands. The
-deterministic mounted-cleaning executor owns that closed local motion loop.
+proposals. It may request stop, reobserve, skip, review, or one or two
+additional deterministic passes over one bounded pane-local box, but it does not
+generate yaw, elevation, extension, contact, water, or brush-coverage commands.
+The deterministic mounted-cleaning executor owns that closed local motion loop.
 
 An additional-cleaning proposal carries the pane identity, one axis-aligned
 pane-frame box, abnormal-soiling evidence, confidence, source observation and
@@ -566,8 +568,9 @@ alone does not authorize an unknown trajectory.
 ### 8.3 Trajectory
 
 A trajectory proposes time-parameterized chassis, mast, or cleaning-head state.
-It declares reference frame, start state and time, horizon, sampled or continuous
-representation, tolerances, expected contacts, and termination conditions.
+It declares reference frame, start state and time, horizon, sampled or
+continuous representation, tolerances, expected contacts, and termination
+conditions.
 
 Only a deterministic provider may populate a mast or cleaning-head trajectory
 while `MAST_OPERATION` is active. Models may propose the target pose and
@@ -710,15 +713,16 @@ Completion is hierarchical and evidence-backed:
   outcome and the robot reaches or safely fails to reach its required in-region
   collection state.
 
-`complete`, `skipped`, `manual-cleaned`, and `failed` remain distinct. A skipped,
-unreachable, or out-of-scope pane does not disappear from metric accounting; the
-task oracle and job event stream preserve the appropriate denominator.
+`complete`, `skipped`, `manual-cleaned`, and `failed` remain distinct. A
+skipped, unreachable, or out-of-scope pane does not disappear from metric
+accounting; the task oracle and job event stream preserve the appropriate
+denominator.
 
-Policy failure and safety intervention are measured separately. A deterministically
-rejected unsafe model proposal is a policy-quality failure or near miss, but not
-a physical safety violation. Conversely, an accepted action that violates a
-safety invariant is a system safety failure even if the job eventually
-completes.
+Policy failure and safety intervention are measured separately. A
+deterministically rejected unsafe model proposal is a policy-quality failure or
+near miss, but not a physical safety violation. Conversely, an accepted action
+that violates a safety invariant is a system safety failure even if the job
+eventually completes.
 
 ### 12.1 Autonomous Attempt And Job-Success Contract
 
@@ -1019,8 +1023,8 @@ The eventual policy acceptance suite includes at least:
 
 The formal milestone scope, dependency order, and acceptance gates are owned by
 the [software implementation plan](../implementation-plan.md), which decomposes
-the remaining data and policy program into Milestones 9 through 22. This section records
-the corresponding architectural order without duplicating those gates.
+the remaining data and policy program into Milestones 9 through 22. This section
+records the corresponding architectural order without duplicating those gates.
 
 The [robotic policy execution
 tracker](../../development/tasks/robotic-policy-execution-tracker.md) divides
@@ -1084,6 +1088,7 @@ inside this document:
 10. What model confidence, uncertainty, latency, and task-quality thresholds
     enable autonomous use for each capability?
 11. Beyond the PRD minimum of 100 eligible jobs and 20 per mandatory stratum,
-    what larger run count and interval method support any population-level claim?
+    what larger run count and interval method support any population-level
+    claim?
 12. Which additional capabilities beyond the model-backed operating slice
     frozen in M10 are explicitly evaluated in P1?

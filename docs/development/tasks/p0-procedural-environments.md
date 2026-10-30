@@ -31,21 +31,50 @@ close this task.
 
 ## Source Requirements
 
-- Product requirement: [P0 software-only policy acceptance](../../product/prd.md#p0-software-only-policy-acceptance) and [market and site assumptions](../../product/prd.md#7-market-and-site-assumptions).
-- Implementation milestone: [Milestone 8](../../software/implementation-plan.md#milestone-8-procedural-residential-environment-generation).
-- Owning architecture: [P0 procedural residential environment generation](../../software/simulation/architecture.md#51-p0-procedural-residential-environment-generation).
-- Related decisions: [Decision 0001](../../decisions/0001-genesis-robot-description-format.md), [Decision 0003](../../decisions/0003-site-navigation-local-frame.md), and [Decision 0004](../../decisions/0004-aggregate-scene-composition.md).
-- Asset acquisition/distribution decision: [Decision 0005](../../decisions/0005-m8-cc0-asset-sourcing-and-distribution.md).
-- Real-world research input: [Dublin residential frontage references](../../research/procedural-environments/dublin-residential-frontages/README.md).
-- Real-world research input: [Tralee residential frontage references](../../research/procedural-environments/tralee-residential-frontages/README.md).
-- Real-world O9 research input: [Dublin residential street references](../../research/procedural-environments/dublin-residential-streets/README.md).
-- Real-world O9 research input: [Tralee residential street references](../../research/procedural-environments/tralee-residential-streets/README.md).
-- Owner-declared research input: [Backyard procedural requirements](../../research/procedural-environments/backyard-requirements.md); no images supplied.
-- Genesis implementation research: [Visual-only neighbourhood context](../../research/procedural-environments/genesis-visual-only-context.md), based on upstream discussion #2517, merged PR #2522, and the pinned package API.
-- OpenUSD implementation boundary: [Decision 0004](../../decisions/0004-aggregate-scene-composition.md), the official [OpenUSD introduction](https://openusd.org/dev/intro.html), and the official [Genesis USD import contract](https://genesis-world.readthedocs.io/en/latest/user_guide/assets/usd_import.html).
-- Owner-declared research input: [Procedural window configuration requirements](../../research/procedural-environments/window-configuration-requirements.md).
-- Rendering research input: [M8 realistic rendering pipeline requirements](../../research/procedural-environments/realistic-rendering-pipeline-requirements.md), based on the official Genesis surfaces/textures contract and the pinned adapter boundary.
-- Genesis terrain research and owner priority: [M8 terrain and ground-stability requirements](../../research/procedural-environments/terrain-and-stability-requirements.md), based on the official height-field and beyond-rigid-bodies guides plus pinned package compatibility.
+- Product requirement:
+  [P0 software-only policy acceptance](../../product/prd.md#p0-software-only-policy-acceptance)
+  and
+  [market and site assumptions](../../product/prd.md#7-market-and-site-assumptions).
+- Implementation milestone:
+  [Milestone 8](../../software/implementation-plan.md#milestone-8-procedural-residential-environment-generation).
+- Owning architecture:
+  [P0 procedural residential environment generation](../../software/simulation/architecture.md#51-p0-procedural-residential-environment-generation).
+- Related decisions:
+  [Decision 0001](../../decisions/0001-genesis-robot-description-format.md),
+  [Decision 0003](../../decisions/0003-site-navigation-local-frame.md), and
+  [Decision 0004](../../decisions/0004-aggregate-scene-composition.md).
+- Asset acquisition/distribution decision:
+  [Decision 0005](../../decisions/0005-m8-cc0-asset-sourcing-and-distribution.md).
+- Real-world research input:
+  [Dublin residential frontage references](../../research/procedural-environments/dublin-residential-frontages/README.md).
+- Real-world research input:
+  [Tralee residential frontage references](../../research/procedural-environments/tralee-residential-frontages/README.md).
+- Real-world O9 research input:
+  [Dublin residential street references](../../research/procedural-environments/dublin-residential-streets/README.md).
+- Real-world O9 research input:
+  [Tralee residential street references](../../research/procedural-environments/tralee-residential-streets/README.md).
+- Owner-declared research input:
+  [Backyard procedural requirements](../../research/procedural-environments/backyard-requirements.md);
+  no images supplied.
+- Genesis implementation research:
+  [Visual-only neighbourhood context](../../research/procedural-environments/genesis-visual-only-context.md),
+  based on upstream discussion #2517, merged PR #2522, and the pinned package
+  API.
+- OpenUSD implementation boundary:
+  [Decision 0004](../../decisions/0004-aggregate-scene-composition.md), the
+  official [OpenUSD introduction](https://openusd.org/dev/intro.html), and the
+  official
+  [Genesis USD import contract](https://genesis-world.readthedocs.io/en/latest/user_guide/assets/usd_import.html).
+- Owner-declared research input:
+  [Procedural window configuration requirements](../../research/procedural-environments/window-configuration-requirements.md).
+- Rendering research input:
+  [M8 realistic rendering pipeline requirements](../../research/procedural-environments/realistic-rendering-pipeline-requirements.md),
+  based on the official Genesis surfaces/textures contract and the pinned
+  adapter boundary.
+- Genesis terrain research and owner priority:
+  [M8 terrain and ground-stability requirements](../../research/procedural-environments/terrain-and-stability-requirements.md),
+  based on the official height-field and beyond-rigid-bodies guides plus pinned
+  package compatibility.
 
 ## Dependencies
 
@@ -132,12 +161,12 @@ challenge populations.
 - Exactly one deterministic scene-wide collision-bearing height map and one
   native Genesis `Terrain`, with all ordinary ground represented as
   surface/material regions rather than separate terrain entities, planes, or
-  supporting boxes. House, front/side/rear garden region trees and placed objects
-  compose on top. The default road/house surface uses the bounded centre-biased
-  signed offset, quintic interpolation and surface-specific relief owned by
-  `ENV-013`, alongside explicit structural ground geometry, conservative grass/
-  soft-ground semantics, terrain queries, stability evidence, and Genesis
-  materialization comparisons.
+  supporting boxes. House, front/side/rear garden region trees and placed
+  objects compose on top. The default road/house surface uses the bounded
+  centre-biased signed offset, quintic interpolation and surface-specific relief
+  owned by `ENV-013`, alongside explicit structural ground geometry,
+  conservative grass/ soft-ground semantics, terrain queries, stability
+  evidence, and Genesis materialization comparisons.
 - A bounded Genesis beyond-rigid-ground evaluation comparing the required rigid
   terrain baseline with a supported localized soft-body composition across
   compatibility, coupling, stability outcomes, determinism, timestep/substeps,
@@ -265,10 +294,10 @@ challenge populations.
   task-region/site-boundary escape, and missing profile-required route or
   retreat. A spawn is not a cleaning-base pose: exception scenes may have no
   valid cleaning base but still require a safe reset location.
-- Window opening, frame, cell/pane, operable-member, sill/reveal, and obstruction
-  identities remain stable and separate. Every cleanable pane has exact local
-  geometry, a site transform, outward normal, approach vector, ownership, and
-  cleanability state.
+- Window opening, frame, cell/pane, operable-member, sill/reveal, and
+  obstruction identities remain stable and separate. Every cleanable pane has
+  exact local geometry, a site transform, outward normal, approach vector,
+  ownership, and cleanability state.
 - Terrain is a height-aware surface, not an assumed flat plane. Slopes,
   cross-slopes, terraces, steps, stairs, kerbs, and irregular patches must
   preserve explicit elevation and surface semantics.
@@ -439,9 +468,9 @@ credibility.
   field, plus adjacent continuous lawn or driveway relief.
 - When: the generator validates and materializes the scene.
 - Then: continuous ground uses the one scene-wide collision-bearing height map,
-  structural or multi-valued features use joined explicit geometry, sub-grid hazards are
-  conservatively inflated or rejected, and unsupported topology fails with a
-  stable reason rather than becoming a false ramp or flat patch.
+  structural or multi-valued features use joined explicit geometry, sub-grid
+  hazards are conservatively inflated or rejected, and unsupported topology
+  fails with a stable reason rather than becoming a false ramp or flat patch.
 
 ### Scenario: Genesis soft-ground decision gate
 
@@ -536,8 +565,9 @@ credibility.
   region expands to include it.
 - When: scene validation runs before Genesis materialization.
 - Then: the scene rejects the role or promotes the object to
-  `STATIC_COLLIDABLE`/`DYNAMIC_RIGID` with a stable reason before relevant motion;
-  policy never executes against missing task-relevant collision geometry.
+  `STATIC_COLLIDABLE`/`DYNAMIC_RIGID` with a stable reason before relevant
+  motion; policy never executes against missing task-relevant collision
+  geometry.
 
 ### Scenario: Tiered materialization performance evidence
 
@@ -664,9 +694,9 @@ credibility.
 - Then: the model-review renderer emits the canonical views and overlays defined
   by the M8 tracker; the executing agent opens and inspects every image at
   original detail; a digest-bound review record resolves all task-relevant
-  defects; and missing, stale, or failed review prevents qualification. The final
-  reference/business portfolio receives a second pass from a fresh agent context
-  or human.
+  defects; and missing, stale, or failed review prevents qualification. The
+  final reference/business portfolio receives a second pass from a fresh agent
+  context or human.
 
 ## Required Verification
 
@@ -769,11 +799,12 @@ remain visible and do not count as passed.
       overlays, and review artifacts or explicit approved deferral.
 - [ ] Terrain and ground-stability requirements are resolved with deterministic
       one-map/one-native-entity evidence, explicit non-heightfield structures,
-      centre-biased bounded frontage interpolation, surface-specific relief, grass/soft-ground
-      semantics, resolution validation, fixed stability profiles, Genesis
-      comparisons, diagnostic overlays, and performance evidence or explicit
-      approved deferral.
+      centre-biased bounded frontage interpolation, surface-specific relief,
+      grass/soft-ground semantics, resolution validation, fixed stability
+      profiles, Genesis comparisons, diagnostic overlays, and performance
+      evidence or explicit approved deferral.
 - [ ] Structured faults and rejection reasons are used where applicable.
 - [ ] Canonical documentation remains accurate.
 - [ ] No unrelated refactoring or deferred P2 work is included.
-- [ ] PR description identifies validation, artifacts, deferred work, and reviewer focus.
+- [ ] PR description identifies validation, artifacts, deferred work, and
+      reviewer focus.

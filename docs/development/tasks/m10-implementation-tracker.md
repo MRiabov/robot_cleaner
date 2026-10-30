@@ -1,10 +1,11 @@
 # M10 Policy Contracts And Evidence Foundation — Implementation Guide
 
 Status: implementation groundwork may begin; none of the five M10 batches is
-accepted because `DQA-9` has not passed
-Owner: Maksym Riabov
-Milestone definition: [Milestone 10 in the software implementation plan](../../software/implementation-plan.md#milestone-10-policy-contracts-and-evidence-foundation)
-Authoritative batch status: [robotic policy execution tracker](./robotic-policy-execution-tracker.md#m10-batches-policy-contracts-and-evidence-foundation)
+accepted because `DQA-9` has not passed Owner: Maksym Riabov Milestone
+definition:
+[Milestone 10 in the software implementation plan](../../software/implementation-plan.md#milestone-10-policy-contracts-and-evidence-foundation)
+Authoritative batch status:
+[robotic policy execution tracker](./robotic-policy-execution-tracker.md#m10-batches-policy-contracts-and-evidence-foundation)
 Audited revisions: `origin/main` at `77e6003`; reusable unmerged branch
 `feature/p0-model-integration` at `963f619`
 
@@ -85,10 +86,11 @@ that must survive.
 ## Model Request And Invocation Schema
 
 This is the planned M10 v1 boundary for data sent to an inference worker. The
-rationale and alternatives are recorded in [Decision 0010](../../decisions/0010-model-request-envelope.md).
-The field names below are normative for the M10 implementation. `MLP-10` may
-propose a revision before the decision and contracts are accepted, but provider
-adapters must not invent competing authoritative request formats.
+rationale and alternatives are recorded in
+[Decision 0010](../../decisions/0010-model-request-envelope.md). The field names
+below are normative for the M10 implementation. `MLP-10` may propose a revision
+before the decision and contracts are accepted, but provider adapters must not
+invent competing authoritative request formats.
 
 ### Why Request And Invocation Are Separate
 
@@ -403,14 +405,14 @@ parts:
    escalation result; and
 5. `job` records success, failure, incomplete, or unevaluated job effect.
 
-The [generator](../../../scripts/qualification/generate_probe_fixture.py) writes a
-canonical example in which a model returns the wrong target, changes the policy
-decision, is rejected by the site-boundary authorization check, and leaves the
-job incomplete. The checked-in
+The [generator](../../../scripts/qualification/generate_probe_fixture.py) writes
+a canonical example in which a model returns the wrong target, changes the
+policy decision, is rejected by the site-boundary authorization check, and
+leaves the job incomplete. The checked-in
 [record](../../../tests/fixtures/m10/evid1-model-boundary-rejection.json) and
-[contract tests](../../../tests/general/evaluation/test_policy_evidence.py) prove stable
-serialization, explicit timeout handling, strict unknown-field rejection, and
-model/oracle non-substitutability.
+[contract tests](../../../tests/general/evaluation/test_policy_evidence.py)
+prove stable serialization, explicit timeout handling, strict unknown-field
+rejection, and model/oracle non-substitutability.
 
 This is implementation evidence, so the batch is `[-]`, not accepted. It
 cannot become `[x]` until `DQA-9` supplies accepted source evidence and EVID-1
@@ -483,7 +485,8 @@ The [audit command](../../../scripts/qualification/audit_probe_data.py),
 - required condition coverage for image-space, 3D, slow-reasoning, and
   fast-action probes.
 
-The checked-in [current-source report](../../../tests/fixtures/m10/dqa10-current-audit-report.json)
+The checked-in
+[current-source report](../../../tests/fixtures/m10/dqa10-current-audit-report.json)
 fails with 24 structured findings: 14 missing accepted-source mappings and 10
 uncovered probe conditions. The source findings route to `M9-OBS-1`,
 `M9-TRUTH-1`, `M9-TRACE-1`, and `M9-POP-1`; condition coverage remains owned by

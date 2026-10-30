@@ -1,6 +1,9 @@
+<!-- rumdl-disable-file MD041 -->
+
 ## Outcome
 
-Describe the observable behavior or repository capability delivered by this pull request.
+Describe the observable behavior or repository capability delivered by this pull
+request.
 
 ## Requirements And Decisions
 
@@ -26,7 +29,8 @@ Describe the observable behavior or repository capability delivered by this pull
 - [ ] Stale, missing, or uncertain safety inputs fail closed.
 - [ ] P0/P2 boundaries remain intact or an approved change is documented.
 - [ ] Canonical documentation matches the implemented behavior and contracts.
-- [ ] No secrets, environments, caches, model weights, or runtime artifacts are included.
+- [ ] No secrets, environments, caches, model weights, or runtime artifacts are
+      included.
 - [ ] Not applicable items above are explained below.
 
 Notes:
@@ -41,8 +45,11 @@ just check
 
 ## Demonstration Or Evaluation Artifacts
 
-Link or describe executable demonstrations, scenario manifests, seeds, parameter revisions, reports, screenshots, or other review evidence. Write `Not applicable` when this change does not produce an artifact.
+Link or describe executable demonstrations, scenario manifests, seeds, parameter
+revisions, reports, screenshots, or other review evidence. Write
+`Not applicable` when this change does not produce an artifact.
 
 ## Reviewer Focus
 
-Identify the contracts, safety invariants, failure paths, numerical assumptions, or tradeoffs that deserve particular scrutiny.
+Identify the contracts, safety invariants, failure paths, numerical assumptions,
+or tradeoffs that deserve particular scrutiny.

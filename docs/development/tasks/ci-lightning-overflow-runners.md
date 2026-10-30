@@ -19,10 +19,13 @@ machines instead of contending processes on one OVH host.
 
 ## Source Requirements
 
-- Product requirement: Not applicable; CI scheduling does not change product behavior.
+- Product requirement: Not applicable; CI scheduling does not change product
+  behavior.
 - Implementation milestone: Repository-wide verification requirements.
-- Owning architecture: [Software quality standards](../../software/quality-standards.md).
-- Related infrastructure: [OVH self-hosted runners](ci-ovh-self-hosted-runners.md).
+- Owning architecture:
+  [Software quality standards](../../software/quality-standards.md).
+- Related infrastructure:
+  [OVH self-hosted runners](ci-ovh-self-hosted-runners.md).
 
 ## Dependencies
 
@@ -212,7 +215,9 @@ simulation artifact is required.
 - [x] Success and meaningful failure paths are tested.
 - [x] `just check` passes.
 - [ ] Required demonstration or evaluation evidence is reproducible.
-- [x] Structured faults and rejection reasons are not applicable to this tooling.
+- [x] Structured faults and rejection reasons are not applicable to this
+      tooling.
 - [x] Canonical documentation remains accurate.
 - [x] No unrelated refactoring or deferred P2 work is included.
-- [x] PR description identifies validation, artifacts, deferred work, and reviewer focus.
+- [x] PR description identifies validation, artifacts, deferred work, and
+      reviewer focus.

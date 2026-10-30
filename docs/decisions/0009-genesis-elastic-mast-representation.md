@@ -1,11 +1,12 @@
 # 0009: Use A Passive Reduced Rigid Beam For The P0 Elastic Mast
 
-Status: Accepted; simulator-specific parts superseded by [0018](0018-mujoco-simulation-backend.md) (the reduced rigid beam stands, expressed as MuJoCo passive hinge stiffness and damping)
-Date: 2026-07-16
-Owner: Maksym Riabov
-Related requirements: `ARM-013`, `M3-R1/R3E`
-Related architecture: [Simulation architecture](../software/simulation/architecture.md), [hardware architecture](../hardware/architecture.md)
-Related pull requests: [#123](https://github.com/MRiabov/robot_cleaner/pull/123)
+Status: Accepted; simulator-specific parts superseded by
+[0018](0018-mujoco-simulation-backend.md) (the reduced rigid beam stands,
+expressed as MuJoCo passive hinge stiffness and damping) Date: 2026-07-16 Owner:
+Maksym Riabov Related requirements: `ARM-013`, `M3-R1/R3E` Related architecture:
+[Simulation architecture](../software/simulation/architecture.md),
+[hardware architecture](../hardware/architecture.md) Related pull requests:
+[#123](https://github.com/MRiabov/robot_cleaner/pull/123)
 
 ## Context
 
@@ -28,9 +29,11 @@ lightweight reference, with a separate `0.5 kg` rigid head payload.
 
 Those modulus, density, diameter, and wall assumptions lie within published
 pultruded tube ranges. Exel describes high-reach cleaning applications, typical
-`1.0-1.5 mm` walls, `125-175 GPa` longitudinal modulus, and `1.55 g/cm3`
-density in its [tube guide](https://exelcomposites.com/wp-content/uploads/2024/11/Exel-Composites-Tubes.pdf).
-Its [Crosslite data](https://exelcomposites.com/wp-content/uploads/2020/03/CROSSLITE.pdf)
+`1.0-1.5 mm` walls, `125-175 GPa` longitudinal modulus, and `1.55 g/cm3` density
+in its
+[tube guide](https://exelcomposites.com/wp-content/uploads/2024/11/Exel-Composites-Tubes.pdf).
+Its
+[Crosslite data](https://exelcomposites.com/wp-content/uploads/2020/03/CROSSLITE.pdf)
 also covers `10-60 mm` outside diameters and `1-2 mm` typical walls. Rock West's
 [telescoping tube assembly drawing](https://www.rockwestcomposites.com/on/demandware.static/-/Sites-rwc-master-catalog/default/dwb60e742b/downloads/INFINITubeTW_Fully_Assembled_Set_Drawing.PDF)
 provides an independent example of nested carbon-tube diameters and sub-
@@ -145,10 +148,10 @@ working loads.
 
 ## Validation And Revisit Trigger
 
-The reproducible `scripts/robot/evaluate_genesis_elastic_mast.py` run must pass at
-contracted, intermediate, and full reach and preserve its actual-physics render
-sequence. Revisit the representation if timestep variation materially changes
-bounded response, measured tube/head response differs by more than 20%, the
-R6 combined brush/contact scene cannot meet CPU or stability bounds, collision
-geometry separates from the mechanical centreline, or a later Genesis release
-makes the stepped hollow FEM alternative comparably cheap and coherent.
+The reproducible `scripts/robot/evaluate_genesis_elastic_mast.py` run must pass
+at contracted, intermediate, and full reach and preserve its actual-physics
+render sequence. Revisit the representation if timestep variation materially
+changes bounded response, measured tube/head response differs by more than 20%,
+the R6 combined brush/contact scene cannot meet CPU or stability bounds,
+collision geometry separates from the mechanical centreline, or a later Genesis
+release makes the stepped hollow FEM alternative comparably cheap and coherent.

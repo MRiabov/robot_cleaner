@@ -80,9 +80,9 @@ viewer mode, warm-up, and measured step count.
 
 ### Local diagnostic result
 
-The following fresh-process runs used seed `811`, the
-`dublin-street-close` profile, a 3-degree frontage grade, disabled visualizer
-updates, 30 warm-up steps, and 100 measured 0.01-second steps on the same laptop.
+The following fresh-process runs used seed `811`, the `dublin-street-close`
+profile, a 3-degree frontage grade, disabled visualizer updates, 30 warm-up
+steps, and 100 measured 0.01-second steps on the same laptop.
 
 | Loop | Safety samples | Sim/wall | Step p50 | Step p95 | Measured non-Genesis | Measured safety |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -98,9 +98,9 @@ not the Python reconciliation logic.
 
 The bare loop itself did not reach real time on this CPU, so removing Python
 cannot by itself make this scene real-time. The production run also spent more
-time inside `Scene.step()` than either the bare or development run; consequently,
-the difference between whole-run ratios must not be attributed entirely to
-Python. These are single-run diagnostics with substantial fresh-process scene
-build noise. The stage timings establish the safety cost directly, while a
-repeated interleaved benchmark is required before treating the whole-loop ratios
-as a stable performance comparison.
+time inside `Scene.step()` than either the bare or development run;
+consequently, the difference between whole-run ratios must not be attributed
+entirely to Python. These are single-run diagnostics with substantial
+fresh-process scene build noise. The stage timings establish the safety cost
+directly, while a repeated interleaved benchmark is required before treating the
+whole-loop ratios as a stable performance comparison.

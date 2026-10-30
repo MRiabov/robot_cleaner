@@ -25,9 +25,12 @@ that failure is the verified result, not a reason to invent model-ready data.
 ## Source Requirements
 
 - Product requirements: `AUT-006`, `AUT-009`, and `AUT-010`.
-- Implementation milestone: [M10 DQA-10](../../software/implementation-plan.md#milestone-10-policy-contracts-and-evidence-foundation).
-- Owning architecture: [AI/ML data boundary](../../software/ai-ml/architecture.md#14-real-model-probes-start-with-contract-work).
-- Delivery batch: [`DQA-10`](./robotic-policy-execution-tracker.md#m10-batches-policy-contracts-and-evidence-foundation).
+- Implementation milestone:
+  [M10 DQA-10](../../software/implementation-plan.md#milestone-10-policy-contracts-and-evidence-foundation).
+- Owning architecture:
+  [AI/ML data boundary](../../software/ai-ml/architecture.md#14-real-model-probes-start-with-contract-work).
+- Delivery batch:
+  [`DQA-10`](./robotic-policy-execution-tracker.md#m10-batches-policy-contracts-and-evidence-foundation).
 - Common-source dependency: [M9 DQA-9](./m9-dqa9-consumer-source-coverage.md).
 
 ## Dependencies
@@ -175,8 +178,8 @@ is evidence of known upstream gaps, not an accepted dataset.
 ## Completion Checklist
 
 - [x] Exact probe-data contracts and requirements are implemented.
-- [x] Complete, current-failure, view-leakage, timing, source, and mutation paths
-  are tested.
+- [x] Complete, current-failure, view-leakage, timing, source, and mutation
+      paths are tested.
 - [x] Current-source report regenerates byte-for-byte and fails honestly.
 - [x] Every failure routes to an earliest owner and invalidation target.
 - [x] Required focused tests pass through the development dispatcher.

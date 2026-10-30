@@ -1,11 +1,11 @@
 # 0011: Keep Mounted Cleaning Execution Deterministic
 
-Status: Accepted
-Date: 2026-07-18
-Owner: Maksym Riabov
-Related requirements: `ARM-010`, `AUT-004`, `AUT-005`, `CLN-005`
-Related architecture: [Robotic policy architecture](../software/robot-policy/architecture.md), [robot runtime architecture](../software/robot-runtime/architecture.md), [AI/ML architecture](../software/ai-ml/architecture.md)
-Related pull requests: [#172](https://github.com/MRiabov/robot_cleaner/pull/172)
+Status: Accepted Date: 2026-07-18 Owner: Maksym Riabov Related requirements:
+`ARM-010`, `AUT-004`, `AUT-005`, `CLN-005` Related architecture:
+[Robotic policy architecture](../software/robot-policy/architecture.md),
+[robot runtime architecture](../software/robot-runtime/architecture.md),
+[AI/ML architecture](../software/ai-ml/architecture.md) Related pull requests:
+[#172](https://github.com/MRiabov/robot_cleaner/pull/172)
 
 ## Context
 
@@ -178,10 +178,10 @@ measured Genesis mast and compliant-brush state, never direct endpoint
 assignment. The executor must meet coverage, contact, water, pause, abort,
 freshness, force, and safe-retraction gates without a model generating physical
 cleaning motion. Fixed abnormal-soiling evidence must also request valid and
-invalid pane-local boxes, one and two repeats, and extra scrubbing; each accepted
-request must interrupt at a safe checkpoint, cover no more than 25% of the
-cleanable pane, produce a deterministic localized path, and terminate after at
-most two additional passes within the declared resource budgets.
+invalid pane-local boxes, one and two repeats, and extra scrubbing; each
+accepted request must interrupt at a safe checkpoint, cover no more than 25% of
+the cleanable pane, produce a deterministic localized path, and terminate after
+at most two additional passes within the declared resource budgets.
 
 Revisit only if measured held-out evidence shows that deterministic target-to-
 trajectory conversion cannot achieve the required coverage or contact behavior

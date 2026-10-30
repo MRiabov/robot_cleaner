@@ -24,8 +24,10 @@ their credentials, cleanup, draining, and image rollout fail closed.
 - One authoritative result and cancellation surface per execution.
 - Shared capacity for CI, focused development work, Genesis, and renders.
 - Keep administration authority repository-scoped and out of job processes.
-- Warm one-to-three-minute selective CI, safe six-replica maximum, and bounded cost.
-- Continued execution while the OVH lifecycle service is temporarily unavailable.
+- Warm one-to-three-minute selective CI, safe six-replica maximum, and bounded
+  cost.
+- Continued execution while the OVH lifecycle service is temporarily
+  unavailable.
 
 ## Considered Options
 

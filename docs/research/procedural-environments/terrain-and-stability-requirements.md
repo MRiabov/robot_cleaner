@@ -10,8 +10,8 @@ dirt, paving, driveways, and mixed garden ground may contain slope, cross-slope,
 camber, low-frequency undulation, roots, ruts, settlement, depressions, and
 surface transitions at scales relevant to the robot support footprint.
 
-The official Genesis [terrain simulation and generation
-guide](https://genesis-world.readthedocs.io/en/latest/user_guide/getting_started/terrain.html)
+The official Genesis
+[terrain simulation and generation guide](https://genesis-world.readthedocs.io/en/latest/user_guide/getting_started/terrain.html)
 documents `gs.morphs.Terrain` as height-field geometry with a height map for
 fast collision queries, a watertight mesh for collision/SDF generation, and a
 simplified visual mesh. It supports custom height maps, grids of built-in
@@ -20,13 +20,13 @@ subterrains, and triangle-mesh-to-heightfield conversion. The pinned
 subterrain generators, UV scale, caching name, and terrain parameters.
 
 Morph and material are distinct: the morph supplies shape/topology, while the
-material selects physical behavior and solver. Genesis's [beyond-rigid-bodies
-guide](https://genesis-world.readthedocs.io/en/latest/user_guide/getting_started/beyond_rigid_bodies.html)
+material selects physical behavior and solver. Genesis's
+[beyond-rigid-bodies guide](https://genesis-world.readthedocs.io/en/latest/user_guide/getting_started/beyond_rigid_bodies.html)
 documents MPM, PBD, and SPH materials and solvers. However, combinations are
 capability constrained. In pinned 1.2.2 the `Terrain` morph is loaded by the
 rigid terrain path and cannot be paired directly with an MPM or FEM material.
-Soft ground therefore needs a separately supported Genesis soft-body
-composition rather than assuming that changing the `Terrain` material is valid.
+Soft ground therefore needs a separately supported Genesis soft-body composition
+rather than assuming that changing the `Terrain` material is valid.
 
 M8 must use these Genesis terrain facilities rather than hand-building a second
 lawn height-field or terrain-mesh generator. Every scene compiles exactly one
@@ -75,9 +75,9 @@ algorithms.
   ground-support boxes or planes, and coincident alternative ground support at
   the same elevation. Intended foundation-on-terrain contact is not duplicate
   ground authority.
-- [ ] Preserve terrain semantic IDs and expose materialized query results without
-  leaking Genesis geometry indexes, SDF indexes, or cache paths into policy and
-  runtime contracts.
+- [ ] Preserve terrain semantic IDs and expose materialized query results
+      without leaking Genesis geometry indexes, SDF indexes, or cache paths into
+      policy and runtime contracts.
 
 ## Residential Terrain Grammar Checklist
 
@@ -117,10 +117,10 @@ algorithms.
   elevation through coherent sloped lawns, drives or paths and, where required,
   landings, stairs, terraces and retaining structures rather than inserting an
   undeclared ramp.
-- [ ] Preserve the sampled road, kerb, footpath, gate/drive entry, path, landing,
-  threshold and foundation datums through terrain materialization. Validate
-  every transition for cracks, floating edges, unintended overlaps, false
-  ramps and implausible drainage traps within recorded tolerances.
+- [ ] Preserve the sampled road, kerb, footpath, gate/drive entry, path,
+      landing, threshold and foundation datums through terrain materialization.
+      Validate every transition for cracks, floating edges, unintended overlaps,
+      false ramps and implausible drainage traps within recorded tolerances.
 - [ ] Configure Genesis flat, random-uniform, sloped, pyramid-sloped, wave,
   fractal, discrete-obstacle, stair, and stepping-stone terrain families—or a
   validated compatible subset—to produce bounded residential grade, cross-slope,
@@ -133,9 +133,9 @@ algorithms.
   material parameters while keeping unmodelled particle motion, sinkage,
   displacement, and rut formation outside the rigid-heightfield claim.
 - [ ] Generate hard-surface imperfections such as uneven slabs, shallow joints,
-  patched tarmac, driveway fall, local repair lips, and drain approaches at
-  task-relevant scale; use texture/normal maps only below the collision-clearance
-  threshold.
+      patched tarmac, driveway fall, local repair lips, and drain approaches at
+      task-relevant scale; use texture/normal maps only below the
+      collision-clearance threshold.
 - [ ] Compose independently selected front, side, rear, public and neighbouring
   region profiles into the one final height map while validating plausible
   drainage direction, access connectivity, elevation transitions, and
@@ -143,10 +143,10 @@ algorithms.
 - [ ] Support mixed hard/soft boundaries, narrow firm strips, soft verges,
   planted no-go ground, tree-root regions, and local stabilizer exclusions.
 - [ ] Use explicit geometry for vertical or multi-valued features that a height
-  field cannot faithfully represent, including retaining-wall faces, overhangs,
-  tunnels, undercuts, gratings, deep open drains, and structural step/kerb faces.
-  Built-in stair/obstacle terrains may be used as stress profiles, not silently
-  substituted for semantic residential structures.
+      field cannot faithfully represent, including retaining-wall faces,
+      overhangs, tunnels, undercuts, gratings, deep open drains, and structural
+      step/kerb faces. Built-in stair/obstacle terrains may be used as stress
+      profiles, not silently substituted for semantic residential structures.
 - [ ] Reject or explicitly label unsupported terrain topology instead of
   flattening it into a height field.
 
@@ -165,14 +165,15 @@ algorithms.
   demonstrate the intended change in wheel/stabilizer support, chassis attitude,
   or stability authorization under the selected solver configuration.
 - [ ] If deformable grass/soil response is required for an acceptance question,
-  compose the Genesis-generated terrain profile with a supported localized
-  Genesis MPM/FEM/PBD soft entity or other demonstrated Genesis body setup behind
-  the adapter; do not implement a custom height-field or deformation solver.
+      compose the Genesis-generated terrain profile with a supported localized
+      Genesis MPM/FEM/PBD soft entity or other demonstrated Genesis body setup
+      behind the adapter; do not implement a custom height-field or deformation
+      solver.
 - [ ] Do not accept the soft profile until fixed tests demonstrate compatible
-  geometry/material composition, rigid-soft coupling, boundary/support behavior,
-  deterministic stability outputs, and acceptable build/step/memory cost against
-  the rigid height-field baseline. Do not assume every morph/material combination
-  is supported.
+      geometry/material composition, rigid-soft coupling, boundary/support
+      behavior, deterministic stability outputs, and acceptable
+      build/step/memory cost against the rigid height-field baseline. Do not
+      assume every morph/material combination is supported.
 - [ ] Treat unknown, saturated, visibly damaged, steep, highly uneven, or
   insufficiently observed grass conservatively through no-go, no-stabilize,
   reduced-speed, skip, or operator-review policy outcomes.
@@ -207,9 +208,9 @@ algorithms.
 - [ ] Evaluate chassis roll, pitch, clearance, wheel contact/support, and route
   feasibility over the height field rather than authorizing from a 2D polygon
   and nominal material label alone.
-- [ ] Evaluate every candidate cleaning base pose using local terrain heights and
-  normals at the wheel and stabilizer support locations, including unequal foot
-  elevations and approach/deployment paths.
+- [ ] Evaluate every candidate cleaning base pose using local terrain heights
+      and normals at the wheel and stabilizer support locations, including
+      unequal foot elevations and approach/deployment paths.
 - [ ] Compute deterministic support-polygon and stability-margin evidence using
   the robot configuration, estimated centre of mass/load case, local support
   geometry, and declared uncertainty; do not treat all points beneath the
@@ -238,16 +239,16 @@ algorithms.
   retaining geometry and stairs. The scene must preserve a qualified spawn and
   safe retreat or a structured no-safe-access/manual outcome; it must not
   invent a traversable planar ramp.
-- [ ] Fixed seed: mildly uneven dry lawn with a valid slow route and at least one
-  stable hardstanding cleaning pose.
+- [ ] Fixed seed: mildly uneven dry lawn with a valid slow route and at least
+      one stable hardstanding cleaning pose.
 - [ ] Fixed seed: sloped or cross-sloped lawn where driving may be allowed but
   mast/stabilizer operation is rejected.
 - [ ] Fixed seed: root-driven local rise and depression that changes wheel or
   stabilizer support relative to a planar approximation.
 - [ ] Fixed seed: uneven gravel/dirt access with bounded roughness and a
   conservative speed/clearance outcome.
-- [ ] Fixed seed: cambered or sloped driveway with unequal stabilizer heights and
-  a measurable stability decision.
+- [ ] Fixed seed: cambered or sloped driveway with unequal stabilizer heights
+      and a measurable stability decision.
 - [ ] Fixed seed: mixed hard/soft transition, narrow firm path, soft verge, and
   at least one pose rejected for partial support on unsuitable ground.
 - [ ] Fixed seed: split levels, kerb/step/retaining geometry, and the single
@@ -275,10 +276,10 @@ algorithms.
   reset, step, collision-query, render, SDF, and memory cost before selecting
   M8 capability limits.
 - [ ] Benchmark the required rigid Genesis `Terrain` grass profile against any
-  proposed Genesis soft-material profile, recording solver/backend, simulation
-  domain, grid/particle resolution, timestep/substeps, coupling, build/step cost,
-  memory, determinism, and whether the added response changes a stability or
-  authorization result enough to justify its cost.
+      proposed Genesis soft-material profile, recording solver/backend,
+      simulation domain, grid/particle resolution, timestep/substeps, coupling,
+      build/step cost, memory, determinism, and whether the added response
+      changes a stability or authorization result enough to justify its cost.
 - [ ] Include the smaller timestep, additional substeps, bounded solver domain,
   particle/grid density, and coupling overhead required by the selected Genesis
   beyond-rigid solver in the performance gate rather than comparing only mesh or

@@ -1,12 +1,12 @@
 # M8 Procedural Residential Environment Delivery Plan
 
-Status: Recovery in progress; `P1`-`P4` remain accepted foundation plumbing;
-no `O1`-`O9` 3D object batch is currently accepted against the complete
-current-revision evidence contract; `M8-FINAL` remains unaccepted
-Owner: Maksym Riabov
-Scope owner: [M8 procedural residential environment task](./p0-procedural-environments.md)
-Audited code revision: `71032fefd9ad26873cc392f875f5393e3fb4bcf7`
-(2026-07-21 implementation audit)
+Status: Recovery in progress; `P1`-`P4` remain accepted foundation plumbing; no
+`O1`-`O9` 3D object batch is currently accepted against the complete
+current-revision evidence contract; `M8-FINAL` remains unaccepted Owner: Maksym
+Riabov Scope owner:
+[M8 procedural residential environment task](./p0-procedural-environments.md)
+Audited code revision: `71032fefd9ad26873cc392f875f5393e3fb4bcf7` (2026-07-21
+implementation audit)
 
 Planned renderer transfer: [unify static rendering behind Blender and
 OpenUSD](./blender-offline-renderer-transfer.md). This proposed work changes no
@@ -373,12 +373,13 @@ Acceptance:
 - [x] Two exports of nested non-commuting transforms, primitives/extrusions,
   imported mesh, collidable, dynamic and visual-only fixture content produce
   identical canonical stage-inventory and sidecar digests.
-- [x] Every materialized fixture geometry ID maps reversibly to one semantic root
-  prim; every child prim has one owner; and the sidecar names an unambiguous
-  Genesis entity/subgeometry or visual-only locator, including batched context.
-  Non-geometric IDs create no dummy prims. Neutral/USD/Genesis transforms,
-  bounds, geometry, visibility and collision roles agree within declared
-  tolerances; visual-only content has no rigid/contact/constraint state.
+- [x] Every materialized fixture geometry ID maps reversibly to one semantic
+      root prim; every child prim has one owner; and the sidecar names an
+      unambiguous Genesis entity/subgeometry or visual-only locator, including
+      batched context. Non-geometric IDs create no dummy prims.
+      Neutral/USD/Genesis transforms, bounds, geometry, visibility and collision
+      roles agree within declared tolerances; visual-only content has no
+      rigid/contact/constraint state.
 - [x] A neutral oriented box exported as `UsdGeom.Cube` remains native Genesis
   box collision and matches the existing `gs.morphs.Box` fixture for pose,
   dimensions, contacts, reset behavior, rendering, and build/step cost. Shared
@@ -409,8 +410,9 @@ The reviewer opened the original-detail P2 Genesis stage, native-box, and
 native-terrain-plus-URDF rasters; no schematic, blank, floating, or duplicate
 geometry defect was found. Because P2 changed the sidecar digest, they also
 opened and rehashed all 48 reissued P1 rasters plus the direct fixture; all
-manifest digests matched. See [the P2 parity evidence](../m8-p2-openusd-parity.md)
-for the digest-bound report and visual observations.
+manifest digests matched. See
+[the P2 parity evidence](../m8-p2-openusd-parity.md) for the digest-bound report
+and visual observations.
 
 This acceptance unblocks `P3` only. It does not accept P3 review capability,
 P4 materials/assets, or any residential object batch.
@@ -603,22 +605,21 @@ The ordinary default records `road_height = base_height`, samples
 distribution with default `sigma = 0.5 m` and bounds `[-1.5 m, +1.5 m]`, sets
 `house_pad_height = base_height + signed_house_offset`, and smoothly
 interpolates between those endpoint-preserved datums using quintic smoothstep
-`s(t) = 6t^5 - 15t^4 + 10t^3`. Concrete, grass, gravel,
-dirt and other surfaces use distinct deterministic recorded relief/noise
-parameters. The sampled site also owns a signed frontage fall axis from its stable
-primary-frontage house-pad datum to the frontage road datum. Positive grade
-means the house starts above the road; negative grade means it starts below.
-Materialize signed near-level through `30-degree` road-facing macro grades while
-the house itself remains level and plumb. Foundations remain level or stepped;
-lawns, drives, paths, landings, stairs, terraces and retaining structures
-compose the elevation change. No case exceeds
-`abs(house_pad_height - road_height) = 1.5 m`; steep cases use a shorter run or
-structural transitions and must not stretch the entire frontage into a cliff.
-Requested grade, realized macro grade, local grade, cross-slope and the cap are
-separate evidence fields. Fixed coverage profiles may condition the sign, grade
-band and transition form to meet declared suite strata, but they keep the same
-elevation bound and record that conditioning rather than claiming an
-unconditioned default sample.
+`s(t) = 6t^5 - 15t^4 + 10t^3`. Concrete, grass, gravel, dirt and other surfaces
+use distinct deterministic recorded relief/noise parameters. The sampled site
+also owns a signed frontage fall axis from its stable primary-frontage house-pad
+datum to the frontage road datum. Positive grade means the house starts above
+the road; negative grade means it starts below. Materialize signed near-level
+through `30-degree` road-facing macro grades while the house itself remains
+level and plumb. Foundations remain level or stepped; lawns, drives, paths,
+landings, stairs, terraces and retaining structures compose the elevation
+change. No case exceeds `abs(house_pad_height - road_height) = 1.5 m`; steep
+cases use a shorter run or structural transitions and must not stretch the
+entire frontage into a cliff. Requested grade, realized macro grade, local
+grade, cross-slope and the cap are separate evidence fields. Fixed coverage
+profiles may condition the sign, grade band and transition form to meet declared
+suite strata, but they keep the same elevation bound and record that
+conditioning rather than claiming an unconditioned default sample.
 
 Batch-specific acceptance:
 
@@ -750,13 +751,13 @@ verdict restores O1 acceptance after the intervening road, reference-ground,
 corner-road, and raster-axis corrections, and accepts the integrated O2
 structural implementation recorded in the linked review.
 
-The historical acceptance was deliberately narrow. It did not accept O3 window/door
-surface realism or articulation, O4 projected glazing, O5-O9 site contents,
-motion-dependent spawn/task evidence, or `M8-FINAL`. Those remain subject to
-their own implementation and acceptance gates. It also does not establish
-current integrated O1/O2 acceptance after later terrain, material, scene,
-asset, adapter and runtime changes; the current-revision re-review recorded in
-the implementation audit remains open.
+The historical acceptance was deliberately narrow. It did not accept O3
+window/door surface realism or articulation, O4 projected glazing, O5-O9 site
+contents, motion-dependent spawn/task evidence, or `M8-FINAL`. Those remain
+subject to their own implementation and acceptance gates. It also does not
+establish current integrated O1/O2 acceptance after later terrain, material,
+scene, asset, adapter and runtime changes; the current-revision re-review
+recorded in the implementation audit remains open.
 
 ## O3 — Doors And Base Window Objects
 
@@ -1012,15 +1013,15 @@ Batch-specific acceptance:
   geometrically valid.
 
 Implementation handoff (updated 2026-07-18): branch
-`feature/m8-o5-o6-completion`
-implements the O5 assemblies, qualified-spawn/default contract, two-approach
-front route, retreat/safe-completion truth, full owner/support validation, and
-the actual-Genesis visual-review command `just render-m8-o5-front-garden-access`.
+`feature/m8-o5-o6-completion` implements the O5 assemblies,
+qualified-spawn/default contract, two-approach front route,
+retreat/safe-completion truth, full owner/support validation, and the
+actual-Genesis visual-review command `just render-m8-o5-front-garden-access`.
 Access contract `m8-o5-o6-access-v5` records each spawn check as
 `DETERMINISTIC_SCENE_PREFLIGHT`. Sampler `m8-o5-frontage-spawn-v1` derives a
-local frame from the generated street, front door and entrance path, then uses
-a separately recorded seed to sample position and route-facing yaw. It rotates
-the complete chassis and represented wheel footprints, rejects stay/no-go and
+local frame from the generated street, front door and entrance path, then uses a
+separately recorded seed to sample position and route-facing yaw. It rotates the
+complete chassis and represented wheel footprints, rejects stay/no-go and
 non-support collider overlap, and accepts the first bounded candidate whose
 front route is executable. There is no fixed slab, world-space spawn, or
 minimum-tilt ranking.
@@ -1039,14 +1040,14 @@ Spawn-generation correction — 2026-07-22: runtime and review source generation
 now compiles the final native terrain and mounts terrain-owned scene geometry
 before it samples the default spawn. The resulting scene serializes one
 candidate qualified against the same heightfield it later loads; the
-materializer no longer creates a provisional candidate and silently replaces
-it after terrain compilation. Context-tree assemblies are grounded as complete
-assemblies regardless of property owner so final-terrain validation cannot
-leave public or neighbouring trees at the provisional support datum. Sampler revision `m8-o5-frontage-spawn-v3`,
-access revision `m8-o5-o6-access-v6`, and generator revision
-`p0-residential-grammar-v13` invalidate older source digests. Fixed regressions
-cover preregistered seeds `100020` and `100091`, which previously exhausted
-exact-heightfield spawn selection despite usable support.
+materializer no longer creates a provisional candidate and silently replaces it
+after terrain compilation. Context-tree assemblies are grounded as complete
+assemblies regardless of property owner so final-terrain validation cannot leave
+public or neighbouring trees at the provisional support datum. Sampler revision
+`m8-o5-frontage-spawn-v3`, access revision `m8-o5-o6-access-v6`, and generator
+revision `p0-residential-grammar-v13` invalidate older source digests. Fixed
+regressions cover preregistered seeds `100020` and `100091`, which previously
+exhausted exact-heightfield spawn selection despite usable support.
 
 Terrain-realism correction — 2026-07-22: adapter revision
 `m8-o1-genesis-terrain-v11` removes the four central `flat_terrain` overrides
@@ -1075,12 +1076,12 @@ all four wheels geometrically supported, observe meaningful force at three
 wheels, report no unintended robot contact, stay in-region, and remain below
 `0.009337 m/s` planar and `0.036780 rad/s` angular speed. The same sampler also
 materializes distinct Dublin and Tralee poses, including nonzero roll/pitch,
-without an uprightness requirement. The local review manifest and settle video are beneath
-`artifacts/review/m8-m3-randomized-front-spawn/o5-rigid/`.
-This evidence does not claim route execution, mast deployment, policy behavior,
-or collision with site objects outside the reset neighbourhood, and independent
-owner review remains required before acceptance.
-The review manifest is written to
+without an uprightness requirement. The local review manifest and settle video
+are beneath `artifacts/review/m8-m3-randomized-front-spawn/o5-rigid/`. This
+evidence does not claim route execution, mast deployment, policy behavior, or
+collision with site objects outside the reset neighbourhood, and independent
+owner review remains required before acceptance. The review manifest is written
+to
 `artifacts/milestone-8/o5-front-garden-access/o5-runtime-review-manifest.json`;
 the inspected seed-0 portfolio maps 357 collision-disabled kinematic visual
 entities. Internal visual QA found the dedicated garden/gate shaded,
@@ -1351,18 +1352,20 @@ needed to add these assets without per-kind runtime code.
 Batch-specific acceptance:
 
 - [-] Every asset is licensed/provenanced, normalized to metres, aggressively
-  decimated, hash-pinned and inspected as the same runtime GLB loaded by Genesis.
+  decimated, hash-pinned and inspected as the same runtime GLB loaded by
+  Genesis.
 - [ ] Every visible source/runtime asset is realistically proportioned and
-  materially coherent after decimation. Kenney, Quaternius and comparable
-  stylized/toy-like packs are absent from the M8 catalog and every generated,
-  fixed, `ci_fast`, `review`, `perception_eval` and `ENV-012` scene; any isolated
-  `debug_fixture_only` asset is mechanically unselectable by those paths.
+      materially coherent after decimation. Kenney, Quaternius and comparable
+      stylized/toy-like packs are absent from the M8 catalog and every
+      generated, fixed, `ci_fast`, `review`, `perception_eval` and `ENV-012`
+      scene; any isolated `debug_fixture_only` asset is mechanically
+      unselectable by those paths.
 - [-] Reachable/protected assets render and collide through the runtime mesh or
   a measured bounded proxy; outside-context assets have no collision state.
 - [ ] Scale, grounding, material/UV, collision fit and recognition pass both
   isolated actual-3D review and at least one integrated site review.
-- [-] Nearby-car, bicycle, dense-clutter, hose-route and movable-object cases change
-  clearance/task outcomes without making every nominal route invalid.
+- [-] Nearby-car, bicycle, dense-clutter, hose-route and movable-object cases
+  change clearance/task outcomes without making every nominal route invalid.
 - [-] Decision 0005 triangle/texture budgets and immutable R2 asset-lock
   requirements pass; missing reviewed family manifests remain explicit.
 
@@ -1424,13 +1427,13 @@ explicit reviewer approval of the corresponding simplified meshes. A failed
 preparation likewise retains its scoped temporary workspace for another pass.
 
 The curated BlenderKit overlay pins a CC0 city bicycle by public asset/version
-identifier, file identifier, byte size and SHA-256. `just
-prepare-m8-o8-imported-catalog` reads `BLENDKIT_API_KEY` only from the process or
-an ignored env file and invokes a separately installed Blender executable for
-headless `.blend` to GLB conversion. Blender is not a project or CI Python
-dependency. The lock records the Blender version but never the credential or
-temporary signed URL; successful preparation retains both `.blend` and
-converted source GLB in the ignored review cache until the decimated mesh is
+identifier, file identifier, byte size and SHA-256.
+`just prepare-m8-o8-imported-catalog` reads `BLENDKIT_API_KEY` only from the
+process or an ignored env file and invokes a separately installed Blender
+executable for headless `.blend` to GLB conversion. Blender is not a project or
+CI Python dependency. The lock records the Blender version but never the
+credential or temporary signed URL; successful preparation retains both `.blend`
+and converted source GLB in the ignored review cache until the decimated mesh is
 explicitly approved. Van and wheelie-bin are not external-source gaps after the
 2026-07-21 P0 scope decision because accepted selectors do not select them.
 
@@ -1496,11 +1499,12 @@ remain open, so BG-1 and all object-batch acceptance states remain unchanged.
 
 The qualitative coverage basis is the owner-supplied
 [Dublin residential street](../../research/procedural-environments/dublin-residential-streets/README.md)
-and [Tralee residential street](../../research/procedural-environments/tralee-residential-streets/README.md)
+and
+[Tralee residential street](../../research/procedural-environments/tralee-residential-streets/README.md)
 reference sets. O9 implements their recurring, composable street-section,
 neighbourhood, vegetation, parking, utility and distant-context axes; it does
-not reconstruct a photographed street or infer dimensions and ownership from
-the screenshots.
+not reconstruct a photographed street or infer dimensions and ownership from the
+screenshots.
 
 The first implementation slice is `p0-residential-grammar-v9`. It adds eight
 mostly-fixed review profiles; each retains one source reference and permits
@@ -1614,13 +1618,13 @@ Add these 3D objects:
 - bounded distant context needed for credible occlusion and scene exits.
 
 Make them coherent with the O1 street and O2-O8 active property. Compile the 3D
-task interaction region from every normal/fault/recovery robot and task envelope.
-Context wholly outside it is visual-only; touching/inside objects are collidable
-or dynamic. Seeded visual motion uses simulation time and stays outside the
-region for its complete trajectory. The Genesis adapter must materialize every
-visual-only object before scene build through `gs.materials.Kinematic()` as a
-kinematic-solver-owned `KinematicEntity`, never as a fixed or
-collision-disabled `RigidEntity`.
+task interaction region from every normal/fault/recovery robot and task
+envelope. Context wholly outside it is visual-only; touching/inside objects are
+collidable or dynamic. Seeded visual motion uses simulation time and stays
+outside the region for its complete trajectory. The Genesis adapter must
+materialize every visual-only object before scene build through
+`gs.materials.Kinematic()` as a kinematic-solver-owned `KinematicEntity`, never
+as a fixed or collision-disabled `RigidEntity`.
 
 Batch-specific acceptance:
 

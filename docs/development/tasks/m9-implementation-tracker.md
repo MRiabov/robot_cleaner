@@ -1,9 +1,8 @@
 # M9 Policy-Ready Simulation And Data Handoff Delivery Tracker
 
 Status: Integration in progress; every M9 batch is `[-]`; no M9 batch is
-accepted
-Owner: Maksym Riabov
-Scope owner: [Milestone 9 in the software implementation plan](../../software/implementation-plan.md#milestone-9-policy-ready-simulation-and-data-handoff)
+accepted Owner: Maksym Riabov Scope owner:
+[Milestone 9 in the software implementation plan](../../software/implementation-plan.md#milestone-9-policy-ready-simulation-and-data-handoff)
 Audited code revision: `8028f85`
 
 ## Outcome
@@ -148,8 +147,8 @@ the policy path, semantic/normal beneath `training-truth`, exact measured
 `SimulationObservation`, faults, and the serialized command/result pair at one
 strictly increasing simulator sequence/time. The recorder applies the existing
 stationary-reset thresholds before writing an episode, so any `LOAD-1B` reset
-regression blocks the command rather than producing mislabeled measured evidence.
-It emits no `PolicyObservation`, evaluator truth, task outcome, or
+regression blocks the command rather than producing mislabeled measured
+evidence. It emits no `PolicyObservation`, evaluator truth, task outcome, or
 accepted population and therefore does not close `OBS-1`, `TRUTH-1`, `TRACE-1`,
 or `DQA-9` by itself.
 

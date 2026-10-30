@@ -60,11 +60,24 @@ path; do not tune a replacement to make that old command-result object pass.
 
 ## Source Requirements
 
-- Product requirements: [ROB-001 through ROB-006](../../product/prd.md#1112-p0-robot-simulation-qualification), [MOB-008, MOB-014, MOB-015, and MOB-017](../../product/prd.md#111-mobility), and [ARM-010, ARM-012, and ARM-013](../../product/prd.md#112-arm-and-reach).
-- Implementation milestone: [Milestone 3](../../software/implementation-plan.md#milestone-3-robot-simulation-foundation).
-- Owning architecture: [P0 Genesis robot model and motion](../../software/simulation/architecture.md#11-p0-robot-model-and-motion) and [runtime integration](../../software/simulation/architecture.md#7-runtime-integration).
-- Hardware inputs: [chassis](../../hardware/architecture.md#4-chassis), [mast axes](../../hardware/architecture.md#51-axes-of-motion), [chassis concept drawing](../../images/chassis_concept_draft.png), and [mast concept drawing](../../images/mast_angle_guidance_cad_draft.png).
-- Decisions: [URDF/Xacro robot description](../../decisions/0001-genesis-robot-description-format.md) and [P0 articulated model and drive abstraction](../../decisions/0006-genesis-p0-robot-model-and-drive.md).
+- Product requirements:
+  [ROB-001 through ROB-006](../../product/prd.md#1112-p0-robot-simulation-qualification),
+  [MOB-008, MOB-014, MOB-015, and MOB-017](../../product/prd.md#111-mobility),
+  and [ARM-010, ARM-012, and ARM-013](../../product/prd.md#112-arm-and-reach).
+- Implementation milestone:
+  [Milestone 3](../../software/implementation-plan.md#milestone-3-robot-simulation-foundation).
+- Owning architecture:
+  [P0 Genesis robot model and motion](../../software/simulation/architecture.md#11-p0-robot-model-and-motion)
+  and
+  [runtime integration](../../software/simulation/architecture.md#7-runtime-integration).
+- Hardware inputs: [chassis](../../hardware/architecture.md#4-chassis),
+  [mast axes](../../hardware/architecture.md#51-axes-of-motion),
+  [chassis concept drawing](../../images/chassis_concept_draft.png), and
+  [mast concept drawing](../../images/mast_angle_guidance_cad_draft.png).
+- Decisions:
+  [URDF/Xacro robot description](../../decisions/0001-genesis-robot-description-format.md)
+  and
+  [P0 articulated model and drive abstraction](../../decisions/0006-genesis-p0-robot-model-and-drive.md).
 
 ## Dependencies
 
@@ -263,12 +276,13 @@ full-reach deflection, stability, alignment, or cleaning-contact acceptance.
 - [x] Separate neutral, edge/wireframe, semantic-member, and active-collision
   overlay passes derive from the same runtime geometry.
 - [x] The review inventory explicitly accounts for chassis, four wheels/hubs,
-  yaw base, trunnion, actuator body/rod, every represented mast stage, cleaning
-  head backing, visible bristle/tuft surface, both stabilizers/feet, and all four
-  camera roles.
-- [x] The implementing reviewer finds no missing named assembly, disconnected/floating part,
-  unintended intersection, inverted wheel, wrong axle, implausible scale, or
-  collision proxy extending outside its documented conservative allowance.
+      yaw base, trunnion, actuator body/rod, every represented mast stage,
+      cleaning head backing, visible bristle/tuft surface, both
+      stabilizers/feet, and all four camera roles.
+- [x] The implementing reviewer finds no missing named assembly,
+      disconnected/floating part, unintended intersection, inverted wheel, wrong
+      axle, implausible scale, or collision proxy extending outside its
+      documented conservative allowance.
 - [x] Minimum/mid/maximum articulation views remain mechanically coherent. A
   semantic name or a colored box without the corresponding visible assembly
   cannot pass.

@@ -56,22 +56,22 @@ Fast Kinematic Genesis review portfolios were generated with seed `701`:
   `/tmp/m8-o4-canted-bay-fuller-glazing-v1-20260717`.
 
 The implementer inspected the front and opposing oblique shaded views plus the
-bay-closeup shaded, edge, semantic-ID and collision passes at original
-960 x 720 resolution. Both variants are recognisable, attached and grounded;
-all three faces are visible; the full-height form repeats the window stack; and
-the diagnostic passes preserve separate members and runtime identities. The
+bay-closeup shaded, edge, semantic-ID and collision passes at original 960 x 720
+resolution. Both variants are recognisable, attached and grounded; all three
+faces are visible; the full-height form repeats the window stack; and the
+diagnostic passes preserve separate members and runtime identities. The
 aggregate-bounds review camera was widened after its first render cropped the
 new full-height assembly. A subsequent user review rejected the first geometry
 pass because its panes were too wide and its rectangular cap/base crossed the
-house corner. The final controls shown above use aperture-scaled panes, clamp the
-complete bay inside the facade, and replace those rectangular shelves with a
-narrow central fill and canted perimeter cap members. They also retain a
-0.5–0.7 m corner reveal, close the vertical canted joints, and remove the
-ordinary facade window previously hidden behind the bay.
-The final user-review correction replaces the temporary white seam covers with
-a wider masonry bay shell and punched window apertures faithful to the Victoria
-Road reference. A separate profile-controlled fuller-glazing treatment retains
-the same masonry perimeter and 45-degree wall structure.
+house corner. The final controls shown above use aperture-scaled panes, clamp
+the complete bay inside the facade, and replace those rectangular shelves with a
+narrow central fill and canted perimeter cap members. They also retain a 0.5–0.7
+m corner reveal, close the vertical canted joints, and remove the ordinary
+facade window previously hidden behind the bay. The final user-review correction
+replaces the temporary white seam covers with a wider masonry bay shell and
+punched window apertures faithful to the Victoria Road reference. A separate
+profile-controlled fuller-glazing treatment retains the same masonry perimeter
+and 45-degree wall structure.
 
 These Kinematic previews prove visible geometry, transforms, composition,
 camera framing and runtime identity only. Physics, contact, support, collision

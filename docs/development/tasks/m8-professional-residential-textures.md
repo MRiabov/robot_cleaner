@@ -36,8 +36,8 @@ material, collision, interaction-role, and cleanability truth.
   texture dimensions.
 - Selective acquisition and deterministic `review`/`ci_fast` preparation of
   diffuse, roughness, OpenGL-normal, and displacement channels.
-- Per-face metric tiled UVs and shared Genesis PBR surfaces applied to the existing
-  O2 review scene, without a parallel scene renderer.
+- Per-face metric tiled UVs and shared Genesis PBR surfaces applied to the
+  existing O2 review scene, without a parallel scene renderer.
 - Bounded material-specific visual relief derived from Poly Haven displacement
   because Genesis 1.2.2 cannot consume a height channel directly.
 - Offline tests and an executable review artifact.
@@ -164,4 +164,5 @@ pending independent visual acceptance.
 - [x] Structured faults and rejection reasons are used where applicable.
 - [x] Canonical documentation remains accurate.
 - [x] No unrelated refactoring or deferred P2 work is included.
-- [ ] PR description identifies validation, artifacts, deferred work, and reviewer focus.
+- [ ] PR description identifies validation, artifacts, deferred work, and
+      reviewer focus.

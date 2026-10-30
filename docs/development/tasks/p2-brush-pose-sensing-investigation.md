@@ -99,9 +99,9 @@ markers or turn short emitter pulses into partial-frame bands. The mast's normal
 motion may be slow enough for a low-cost rolling-shutter sensor with short
 exposure, continuous emitters, or compatible modulation.
 
-Do not pay the global-shutter cost by assumption. Require it only if the rolling-
-shutter experiment exceeds the derived position/orientation error or cannot
-reliably diagnose motion, impact, or modulation artifacts.
+Do not pay the global-shutter cost by assumption. Require it only if the
+rolling- shutter experiment exceeds the derived position/orientation error or
+cannot reliably diagnose motion, impact, or modulation artifacts.
 
 ### Option D: Structural Or Inertial Redundancy
 
@@ -211,8 +211,8 @@ examining failures merely to preserve the low-cost option.
 
 ### Scenario: cross-channel disagreement
 
-- Given optical pose disagrees with actuator kinematics, contact state, head IMU,
-  or measured structural load beyond the validated residual envelope,
+- Given optical pose disagrees with actuator kinematics, contact state, head
+  IMU, or measured structural load beyond the validated residual envelope,
 - when mast motion is requested,
 - then authorization fails with a structured reason and no channel silently
   overrides the disagreement.
@@ -222,8 +222,8 @@ examining failures merely to preserve the low-cost option.
 - Given samples from each candidate supplier and multiple production batches,
 - when focus, exposure response, wavelength sensitivity, timing, temperature,
   vibration, and ingress-related tests run,
-- then every accepted unit passes the same end-of-line calibration and diagnostic
-  limits without undocumented component substitution.
+- then every accepted unit passes the same end-of-line calibration and
+  diagnostic limits without undocumented component substitution.
 
 ## Model And Data Work
 
@@ -311,9 +311,11 @@ any cost decision.
 
 - [ ] Hazard-derived measurement and diagnostic requirements are preregistered.
 - [ ] The low-cost monocular active-marker prototype is built and calibrated.
-- [ ] Nominal and meaningful failure scenarios are measured against ground truth.
+- [ ] Nominal and meaningful failure scenarios are measured against ground
+      truth.
 - [ ] Supplier/batch and complete installed-cost evidence is recorded.
 - [ ] A retain, upgrade, supplement, or reject recommendation is reviewed.
 - [ ] Any selected architecture is recorded in the narrow owning canonical
   document or decision record.
-- [ ] No P0 or physical-safety qualification claim is made from the investigation.
+- [ ] No P0 or physical-safety qualification claim is made from the
+      investigation.

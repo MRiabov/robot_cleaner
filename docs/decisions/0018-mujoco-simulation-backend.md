@@ -1,12 +1,12 @@
 # 0018: Replace Genesis With MuJoCo As The P0 Simulation Backend
 
-Status: Accepted
-Date: 2026-10-29
-Owner: Maksym Riabov
-Related requirements: `ROB-001` through `ROB-006`, `MOB-017`, `ARM-012`, `ARM-013`, `ENV-009`
-Related architecture: [Simulation architecture](../software/simulation/architecture.md), [MVP software stack](../software/stack.md), [implementation plan](../software/implementation-plan.md)
-Related evidence: [MuJoCo CPU benchmark](../development/mujoco-cpu-benchmark.md)
-Related pull requests: this decision's documentation PR (`docs-mujoco-migration`)
+Status: Accepted Date: 2026-10-29 Owner: Maksym Riabov Related requirements:
+`ROB-001` through `ROB-006`, `MOB-017`, `ARM-012`, `ARM-013`, `ENV-009` Related
+architecture: [Simulation architecture](../software/simulation/architecture.md),
+[MVP software stack](../software/stack.md),
+[implementation plan](../software/implementation-plan.md) Related evidence:
+[MuJoCo CPU benchmark](../development/mujoco-cpu-benchmark.md) Related pull
+requests: this decision's documentation PR (`docs-mujoco-migration`)
 
 ## Context
 
@@ -112,7 +112,7 @@ and an optional GPU path (MJX or MuJoCo-Warp).
 Adopt **MuJoCo** (pinned `mujoco==3.17.0` when the dependency is added) as the
 P0 physics and in-loop simulation backend, replacing Genesis.
 
-**Robot description**
+### Robot description
 
 - `p0_robot.urdf` remains the single canonical hand-maintained robot
   description.
@@ -122,7 +122,7 @@ P0 physics and in-loop simulation backend, replacing Genesis.
 - No hand-maintained MJCF is introduced. This keeps Decision 0001's URDF
   choice; its Genesis-specific clauses move to the MuJoCo adapter.
 
-**Scene construction**
+### Scene construction
 
 - The physics scene is built directly from the simulator-neutral
   `ResidentialSceneSpec`, not from the OpenUSD stage:

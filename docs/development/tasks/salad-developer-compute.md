@@ -1,7 +1,9 @@
 # Agent Task: SaladCloud Developer-Compute And CI
 
-> Superseded for CI scheduling by [ADR 0015](../../decisions/0015-github-scheduled-salad-compute.md).
-> This tracker remains historical evidence for the disabled native-queue rollback path.
+> Superseded for CI scheduling by
+> [ADR 0015](../../decisions/0015-github-scheduled-salad-compute.md). This
+> tracker remains historical evidence for the disabled native-queue rollback
+> path.
 
 Status: Live CI accepted; four-shard DQA render acceptance pending
 Owner: Maksym Riabov
@@ -11,9 +13,10 @@ Base: `main`
 ## Outcome
 
 Four Salad CPU workers execute developer jobs, PR CI, and authoritative main
-health through the native Job Queue. One fixed OVH self-hosted runner coordinates only.
-Workers consume short-lived object capabilities, claim attempts immutably,
-preserve disposable L1 caches, and return complete terminal evidence.
+health through the native Job Queue. One fixed OVH self-hosted runner
+coordinates only. Workers consume short-lived object capabilities, claim
+attempts immutably, preserve disposable L1 caches, and return complete terminal
+evidence.
 
 ## Scope And Invariants
 
@@ -36,17 +39,22 @@ preserve disposable L1 caches, and return complete terminal evidence.
 
 ## Delivered Boundaries
 
-- `salad_api.py`: credential-file-only, rate-aware container/instance/queue/job API.
+- `salad_api.py`: credential-file-only, rate-aware container/instance/queue/job
+  API.
 - `salad_contracts.py`: versioned envelope, result, and session state.
 - `salad_source.py`: deterministic patch/untracked overlay and safe application
   over an exact Git-fetched commit.
-- `salad_worker.py`: single-slot execution, immutable claim, L1 and artifact handling.
-- `salad_session.py`: explicit start/status/stop and measured instance accounting.
-- `salad_dispatch.py`: R2 capabilities, native queue polling, verified restoration.
+- `salad_worker.py`: single-slot execution, immutable claim, L1 and artifact
+  handling.
+- `salad_session.py`: explicit start/status/stop and measured instance
+  accounting.
+- `salad_dispatch.py`: R2 capabilities, native queue polling, verified
+  restoration.
 - `salad_ci.py`: one-source native-queue fan-out and terminal aggregation.
 - `ci.yml`: OVH coordination, conditional Cloud Build, rollout, and Salad CI.
 - `salad-reconcile.yml`: five-minute OVH idle reconciler.
-- `main-health*.yml`: twice-daily authoritative CI, incident reporter, and watchdog.
+- `main-health*.yml`: twice-daily authoritative CI, incident reporter, and
+  watchdog.
 - `salad-manual.yml`: manual commands plus four-worker, whole-seed DQA
   render and restored-channel acceptance.
 
@@ -63,8 +71,10 @@ Run and record:
 
 - [ ] Three scale-zero-to-four starts with four allocation observations each.
 - [ ] At least 20 real jobs and at least 10 labelled warm observations.
-- [ ] `just check`, four-way general fan-out, sequential Genesis, and one CPU render.
-- [ ] A four-vCPU/eight-GB control group using a separately named comparison group.
+- [ ] `just check`, four-way general fan-out, sequential Genesis, and one CPU
+      render.
+- [ ] A four-vCPU/eight-GB control group using a separately named comparison
+      group.
 - [ ] One idle-worker replacement followed by warm-up evidence.
 - [ ] One active-worker interruption with a terminal interrupted attempt.
 - [ ] Secret scan across Git, image history, logs, queue results, and artifacts.
@@ -78,7 +88,8 @@ Run and record:
 - [ ] Genesis atlas construction <= 180 seconds.
 - [ ] No representative OOM.
 - [ ] No interrupted or failed attempt becomes green.
-- [ ] A replacement worker warms successfully without stale source or cache state.
+- [ ] A replacement worker warms successfully without stale source or cache
+      state.
 - [ ] General throughput improves at least 20% over the former route, or queue
       contention disappears without a per-job p95 regression above 10%.
 - [ ] Genesis and rendering p95 stay within 10% of the recorded former baseline.
@@ -101,7 +112,8 @@ docker build --check -f deploy/developer-compute-salad/Dockerfile .
 - [x] Salad API key is available through the primary checkout's ignored
       `SALAD_CLOUD_API_KEY` dotenv entry and returns an authenticated provider
       response without entering argv or process environment.
-- [x] Salad organization and project identifiers are protected environment variables.
+- [x] Salad organization and project identifiers are protected environment
+      variables.
 - [x] A dedicated GHCR username/token with read-only package scope is stored in
       the protected `salad` environment.
 - [x] Published worker image:

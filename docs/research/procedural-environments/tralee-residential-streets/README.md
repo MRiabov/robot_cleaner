@@ -1,10 +1,11 @@
 # Tralee Residential Street References
 
-Status: Research input  
-Captured source: 10 Google Maps / Street View screenshots supplied by the
-project owner  
-Added: 2026-07-18  
-Applies to: [M8 O9 neighbourhood and external context objects](../../../development/tasks/m8-implementation-tracker.md#o9--neighbourhood-and-external-context-objects)
+- Status: Research input
+- Captured source: 10 Google Maps / Street View screenshots supplied by the
+  project owner
+- Added: 2026-07-18
+- Applies to:
+  [M8 O9 neighbourhood and external context objects](../../../development/tasks/m8-implementation-tracker.md#o9--neighbourhood-and-external-context-objects)
 
 ## Purpose And Use
 

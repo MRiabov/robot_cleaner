@@ -29,10 +29,13 @@ integration on a generated hash mismatch.
 
 ## Source Requirements
 
-- Product requirement: Not applicable; CI execution does not change product behavior.
+- Product requirement: Not applicable; CI execution does not change product
+  behavior.
 - Implementation milestone: Repository-wide verification requirements.
-- Owning architecture: [Software quality standards](../../software/quality-standards.md).
-- Related decisions: [Ruff-only quality gate](../../decisions/0008-ruff-only-python-quality-gate.md).
+- Owning architecture:
+  [Software quality standards](../../software/quality-standards.md).
+- Related decisions:
+  [Ruff-only quality gate](../../decisions/0008-ruff-only-python-quality-gate.md).
 
 ## Dependencies
 
@@ -69,13 +72,15 @@ OVH listener.
 - Pytest uses at most two xdist workers for ordinary jobs and one for Genesis
   integration or rendering jobs.
 - The runner account has no `sudo` authority.
-- Password and keyboard-interactive SSH authentication are disabled after key access is established.
+- Password and keyboard-interactive SSH authentication are disabled after key
+  access is established.
 - Only jobs carrying `[self-hosted, Linux, X64, robot-ci]` may select the host;
   jobs that initialize Genesis additionally require `robot-ci-genesis`.
 - When Genesis work is selected, static quality and general tests additionally
   require `robot-ci-ordinary`, reserving the Genesis-capable runner. When no
   Genesis work is selected, both runners remain eligible for ordinary jobs.
-- Registration tokens enter the provisioning script through standard input and are not persisted.
+- Registration tokens enter the provisioning script through standard input and
+  are not persisted.
 - A missing affected-test database or a dependency, workflow, task-runner, or
   simulator-asset change runs the complete relevant tier.
 - Testmon's recorded failures are rerun automatically; native `--last-failed`
@@ -101,18 +106,21 @@ OVH listener.
 
 - Given: Both runner services are online and idle.
 - When: A workflow exposes at least two runnable jobs.
-- Then: GitHub assigns one job to each runner and both complete within their resource limits.
+- Then: GitHub assigns one job to each runner and both complete within their
+  resource limits.
 
 ### Scenario: Genesis work is serialized per host
 
 - Given: Both runner services are online and ordinary work may select either.
 - When: Multiple Genesis integration or rendering jobs are ready.
 - Then: Only the runner carrying `robot-ci-genesis` accepts them, while the
-  ordinary runner remains available and at most one Genesis job runs on the host.
+  ordinary runner remains available and at most one Genesis job runs on the
+  host.
 
 ### Scenario: provisioning receives invalid or missing authority
 
-- Given: The provisioning script receives no registration token or an invalid checksum.
+- Given: The provisioning script receives no registration token or an invalid
+  checksum.
 - When: Provisioning starts.
 - Then: The script fails closed before configuring a runner service.
 
@@ -165,11 +173,12 @@ Additional verification:
 
 ## Demonstration Or Evaluation Artifacts
 
-The [GitHub Actions execution](https://github.com/MRiabov/robot_cleaner/actions/runs/29393075557)
+The
+[GitHub Actions execution](https://github.com/MRiabov/robot_cleaner/actions/runs/29393075557)
 demonstrates that `robot-ci-1` and `robot-ci-2` accept jobs concurrently. The
-Python quality and Genesis CPU jobs began together on separate services, and
-the queued Genesis rendering job started as soon as the Python quality slot
-became available. The rendering gate passed end to end in 2 minutes 8 seconds.
+Python quality and Genesis CPU jobs began together on separate services, and the
+queued Genesis rendering job started as soon as the Python quality slot became
+available. The rendering gate passed end to end in 2 minutes 8 seconds.
 
 Both runner cgroups initially peaked at approximately 3.0 GiB during concurrent
 execution. They recorded memory-pressure reclamation but zero hard-limit,
@@ -191,7 +200,8 @@ Genesis jobs now use one worker, have the host's single Genesis-capable runner,
 share the host's memory pool, and skip scene-cache traversal when GitHub cancels
 the job.
 
-The follow-up [shared-memory execution](https://github.com/MRiabov/robot_cleaner/actions/runs/29396013768)
+The follow-up
+[shared-memory execution](https://github.com/MRiabov/robot_cleaner/actions/runs/29396013768)
 completed Genesis CPU integration in 19 minutes 21 seconds without sustained
 memory pressure or material swap use. It also demonstrated that nine
 Genesis-materializing O1 tests were incorrectly owned by the general path and
@@ -219,7 +229,8 @@ the bounded parallelism applied to pytest.
 
 ## Open Decisions And Escalation Points
 
-- Revisit ephemeral runners only if untrusted contributors gain workflow-write authority.
+- Revisit ephemeral runners only if untrusted contributors gain workflow-write
+  authority.
 - Increase host memory only if a serialized, single-worker Genesis run still
   creates sustained host-level memory pressure.
 - The five-minute target is steady-state, not a promise for cold caches,
@@ -235,4 +246,5 @@ the bounded parallelism applied to pytest.
 - [x] Structured faults and rejection reasons are not applicable.
 - [x] Canonical documentation remains accurate.
 - [x] No unrelated refactoring or deferred P2 work is included.
-- [x] PR description identifies validation, artifacts, deferred work, and reviewer focus.
+- [x] PR description identifies validation, artifacts, deferred work, and
+      reviewer focus.

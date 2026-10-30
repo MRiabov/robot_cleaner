@@ -18,7 +18,8 @@ any downstream DQA gate is accepted.
 
 - Product requirement: [`ENV-012`](./p0-procedural-environments.md)
 - Implementation milestones: M8 ENV-012 and M9 DQA-9
-- Owning architecture: [simulation architecture](../../software/simulation/architecture.md)
+- Owning architecture:
+  [simulation architecture](../../software/simulation/architecture.md)
 - Data consumers: M13 `DQA-13`, M14 `DQA-14`, and M16 `DQA-16`
 
 ## Dependencies

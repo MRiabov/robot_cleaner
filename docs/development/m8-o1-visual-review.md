@@ -13,7 +13,8 @@ and in the delivery tracker is authoritative.
   /tmp/m8-o1-grade-30-kinematic-v6-20260714`
 - Runtime materialization: `KINEMATIC_VISUAL`, collision disabled. This is an
   actual Genesis camera review only; it is not collision evidence.
-- Scene digest: `71c6e66db65fcda75cb29ff61bc7c029fd2a166cf044c87c54332165525e02d1`
+- Scene digest:
+  `71c6e66db65fcda75cb29ff61bc7c029fd2a166cf044c87c54332165525e02d1`
 - Stage inventory digest:
   `f65ea0168821e6ac923a52d2ebbfad4be89b068b129ecdda07e850723c487ea1`
 - Sidecar inventory digest:
@@ -123,8 +124,9 @@ The exact passing current-revision checks were:
   tests/general/tooling/test_cli_environment_review.py -q` (`5 passed`);
 - `uv run --locked pytest tests/genesis/geometry/test_terrain_evidence.py -q`
   (`20 passed`);
-- the canonical CI-configured `tests/genesis/environment/test_street_base_review.py`
-  selection with `-n 0 -m genesis` (`5 passed`, `5 deselected`); and
+- the canonical CI-configured
+  `tests/genesis/environment/test_street_base_review.py` selection with
+  `-n 0 -m genesis` (`5 passed`, `5 deselected`); and
 - the isolated
   `test_o1_profile_terrain_without_the_compiled_field_fails_closed`
   (`1 passed`).

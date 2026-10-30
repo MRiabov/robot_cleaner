@@ -1,11 +1,10 @@
 # 0016: Blender Offline Rendering Authority
 
-Status: Rejected; replaced by [0019](0019-blender-optional-renderer.md)
-Date: 2026-07-23
-Owner: Maksym Riabov
-Related requirements: `ENV-009`, `ENV-010`, `ENV-012`, `ROB-005`
-Related architecture: [Simulation architecture](../software/simulation/architecture.md)
-Related pull requests: draft spike [#224](https://github.com/MRiabov/robot_cleaner/pull/224);
+Status: Rejected; replaced by [0019](0019-blender-optional-renderer.md) Date:
+2026-07-23 Owner: Maksym Riabov Related requirements: `ENV-009`, `ENV-010`,
+`ENV-012`, `ROB-005` Related architecture:
+[Simulation architecture](../software/simulation/architecture.md) Related pull
+requests: draft spike [#224](https://github.com/MRiabov/robot_cleaner/pull/224);
 replacement transfer series pending
 
 ## Context
@@ -43,8 +42,8 @@ before an online consumer or latency target exists.
   glass improvement where Blender supports it.
 - No weakening of Genesis physics, motion, contact, sensor, or qualification
   authority.
-- A small lifecycle seam for later prepared-scene reuse rather than a speculative
-  online service.
+- A small lifecycle seam for later prepared-scene reuse rather than a
+  speculative online service.
 
 ## Considered Options
 
@@ -103,11 +102,11 @@ Genesis sensor, motion, contact, runtime, and physical-qualification render
 paths remain in their current authority.
 
 The canonical neutral scene, asset catalogs, task oracle, robot URDF, height
-field, generated OpenUSD stage, sidecar, and source digests remain authoritative.
-The render package references those artifacts and may add visual terrain,
-presentation materials, the checked-in Irish overcast sky environment, cameras,
-and an optional deterministic robot presentation derived from the canonical
-URDF.
+field, generated OpenUSD stage, sidecar, and source digests remain
+authoritative. The render package references those artifacts and may add visual
+terrain, presentation materials, the checked-in Irish overcast sky environment,
+cameras, and an optional deterministic robot presentation derived from the
+canonical URDF.
 
 Blender owns static presentation only. Genesis continues to own:
 
@@ -123,9 +122,9 @@ packages. Robot motion/contact acceptance still requires Genesis state and
 motion evidence.
 
 The authority change occurs only when the fixed parity and performance evidence
-passes. Blender failure cannot silently fall back to Genesis for an authoritative
-sample. Until the implementation series merges, the existing Genesis acceptance
-language remains current.
+passes. Blender failure cannot silently fall back to Genesis for an
+authoritative sample. Until the implementation series merges, the existing
+Genesis acceptance language remains current.
 
 ## Consequences
 
@@ -184,9 +183,9 @@ textures, sky, coherent glass/shadows, aligned nonblank channels, complete
 failure accounting, lower total static-suite wall time than Genesis, and peak
 RSS below 12 GiB.
 
-Report the 2-second cached-load and 0.3-second 1280x720 warm-p95 targets honestly
-as `MET` or `MISSED`; a miss does not authorize altered measurements. Lock the
-accepted Blender baseline with a 15% regression budget.
+Report the 2-second cached-load and 0.3-second 1280x720 warm-p95 targets
+honestly as `MET` or `MISSED`; a miss does not authorize altered measurements.
+Lock the accepted Blender baseline with a 15% regression budget.
 
 Revisit this decision if Blender cannot preserve required semantics, cameras,
 depth, visibility, materials, deterministic regeneration, or the measured

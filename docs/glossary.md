@@ -1,6 +1,7 @@
 # Glossary
 
-The **ubiquitous language** of robot_cleaner. Read this before naming anything new.
+The **ubiquitous language** of robot_cleaner. Read this before naming anything
+new.
 
 > "By using the model-based language pervasively and not being satisfied until
 > it flows, we approach a model that is complete and comprehensible, made up of
@@ -40,66 +41,66 @@ documents, on screen, in acceptance stories, and in code where the code names
 that concept.
 
 **The parties have names.** A cleaning company buys and operates the robots; a
-field technician operates one at the job site; a property owner is responsible for the
-property being cleaned. A sentence says which party it is about.
+field technician operates one at the job site; a property owner is responsible
+for the property being cleaned. A sentence says which party it is about.
 
 **Enums** are the closed value sets. They live together under Enums, each with
 the module that owns it. A value is never a term of its own.
 
 **Internal** terms are our names for our own things: the simulator, the scene,
-the policy machinery, the evaluation apparatus, the geometry primitives. Use them
-in technical documents and code, and never on screen or in the product story.
+the policy machinery, the evaluation apparatus, the geometry primitives. Use
+them in technical documents and code, and never on screen or in the product
+story.
 
 **The test for Domain is the pitch.** Would a window cleaner say this word about
 their own work and mean the same thing? *Pane*, *sash*, *sill*, *job*, *skip* —
 yes. *Frontage*, *setback*, *reveal*, *transom*, *mast*, *outrigger*,
 *compliance*, *episode* — no. The second list is not less important; it is
 simply ours. When a word passes as a trade word but the design means something
-narrower by it, the trade word stays Domain and the narrow concept gets a second,
-qualified name (see below).
+narrower by it, the trade word stays Domain and the narrow concept gets a
+second, qualified name (see below).
 
 **One concept, one word.** A term names one thing; a thing has one term. A word
-that could name two things is qualified by what it names, and the qualified forms
-are the terms: `pane surface` and `mounting surface`, not `surface`; `job site`
-and `documentation site`, not `site`.
+that could name two things is qualified by what it names, and the qualified
+forms are the terms: `pane surface` and `mounting surface`, not `surface`;
+`job site` and `documentation site`, not `site`.
 
 **Qualifiers compose.** A name built on a qualified term keeps the qualifier: a
 frame on a job site is a `job site frame`, never a `site frame`. Shortening a
 qualified term re-introduces exactly the ambiguity the qualifier removed.
 
-**Definitions, not prescriptions.** An entry says what the word means and what it
-must not be confused with. It does not say what the system must do, what order
-steps run in, or which invariants hold; those belong to the document that owns
-the area. The `In code:` note exists so the word can be found in source, not to
-document the source.
+**Definitions, not prescriptions.** An entry says what the word means and what
+it must not be confused with. It does not say what the system must do, what
+order steps run in, or which invariants hold; those belong to the document that
+owns the area. The `In code:` note exists so the word can be found in source,
+not to document the source.
 
 **The glossary is the target vocabulary, not a transcript of the code.** The
-`In code:` note records the name a concept carries today; where the term here and
-the code disagree, the code is what changes. An entry may therefore name
+`In code:` note records the name a concept carries today; where the term here
+and the code disagree, the code is what changes. An entry may therefore name
 something the code still calls by another word, and that is a scheduled rename
 rather than a contradiction.
 
-**Nesting is a reading map.** A parent heading groups related terms and, where the
-parent is itself a term, defines it; the entries under it specialize it. Nesting
-never follows the package tree, and a package, part, or delivery batch is never a
-heading.
+**Nesting is a reading map.** A parent heading groups related terms and, where
+the parent is itself a term, defines it; the entries under it specialize it.
+Nesting never follows the package tree, and a package, part, or delivery batch
+is never a heading.
 
-**A word under decision goes to Proposed additions.** Once its name is settled it
-gets its entry here, whether or not code carries it yet: the `In code:` note says
-what the code calls it today, and is absent when there is nothing there to call
-it.
+**A word under decision goes to Proposed additions.** Once its name is settled
+it gets its entry here, whether or not code carries it yet: the `In code:` note
+says what the code calls it today, and is absent when there is nothing there to
+call it.
 
 **Delivery codes are not names.** A milestone, delivery batch, or content batch
-code is a bookmark in delivery. It is never a noun, a package name, a field, or a
-heading. Where a code named a capability, use the capability's term; where it
+code is a bookmark in delivery. It is never a noun, a package name, a field, or
+a heading. Where a code named a capability, use the capability's term; where it
 named nothing, it is deleted. The map is under Internal, delivery code.
 
 **An actuator command is rejected; everything else is refused.** A check that
-stops one returns a `CommandRejectionReason`. Anything a check will not accept is
-refused: scene artifacts at the scene admission stage, a policy proposal, an
-input.
-Both mean the check said no; use the verb that matches the check, and never a bare
-"blocked" or "failed".
+stops one returns a `CommandRejectionReason`. Anything a check will not accept
+is refused: scene artifacts at the scene admission stage, a policy proposal, an
+input. Both mean the check said no; use the verb that matches the check, and
+never a bare "blocked" or "failed".
 
 **The Don't say table is the checkable half of this file.** The definitions are
 for readers; the ban list is for the machine, checked in documents and in code —
@@ -115,9 +116,9 @@ a class name as much as it harms a sentence.
 - **Every row bans the bare term. Qualification is the escape.** There are no
   home markers and no path scoping: a term banned in one document is banned in
   every document.
-- The qualified forms are the Domain and Internal terms of this file, so the file
-  already contains the escape. The table only says which bare word is not one of
-  them.
+- The qualified forms are the Domain and Internal terms of this file, so the
+  file already contains the escape. The table only says which bare word is not
+  one of them.
 - **A ban matches the word used as a whole name** — on its own, capitalised, as
   `pane_surface`, or in `def pane_surface()` — and never a word inside a longer
   compound, so a qualified compound passes without a per-directory allowlist. In
@@ -129,16 +130,17 @@ a class name as much as it harms a sentence.
 ## Domain
 
 The words a window-cleaning company uses about the work and the property. If a
-cleaner would not say it, it is not here: the building's fabric, the plot geometry,
-and the robot's mechanism names live under Internal.
+cleaner would not say it, it is not here: the building's fabric, the plot
+geometry, and the robot's mechanism names live under Internal.
 
 ### Job site
 
-The property a job happens at: the house, its garden, the driveway and paths, and
-the ground the robot drives on. Always qualified, because "site" alone also means
-a documentation site or a marketing site.
+The property a job happens at: the house, its garden, the driveway and paths,
+and the ground the robot drives on. Always qualified, because "site" alone also
+means a documentation site or a marketing site.
 
-Distinct from: [scene](#scene) (the generated, simulated version of it, Internal).
+Distinct from: [scene](#scene) (the generated, simulated version of it,
+Internal).
 
 ---
 
@@ -227,21 +229,21 @@ Distinct from: opening (the aperture and its frame), pane (one sheet of glass).
 #### Georgian bar
 
 A thin glazing bar applied to or set inside a pane to suggest small panes.
-Surface-applied bars are a real exterior obstacle; bars between the glass sheets,
-and printed grids, are not, even though they look the same.
+Surface-applied bars are a real exterior obstacle; bars between the glass
+sheets, and printed grids, are not, even though they look the same.
 
 ### Garden
 
-The outdoor space of the job site the robot drives across and around: the ground in
-front of the house, the ground behind it, and the boundaries between them.
+The outdoor space of the job site the robot drives across and around: the ground
+in front of the house, the ground behind it, and the boundaries between them.
 
 ---
 
 #### Front garden
 
-The strip between the house and the street: lawn, path, drive, low wall, railing,
-planting, gate, and the clutter in it. It carries the frontage grade, so it is where
-approach and access geometry meet.
+The strip between the house and the street: lawn, path, drive, low wall,
+railing, planting, gate, and the clutter in it. It carries the frontage grade,
+so it is where approach and access geometry meet.
 
 ---
 
@@ -255,16 +257,16 @@ it through.
 
 ### Cleaning
 
-The work itself: what a pass over a pane consists of, and how a job's windows are
-ordered and finished.
+The work itself: what a pass over a pane consists of, and how a job's windows
+are ordered and finished.
 
 ---
 
 #### Job
 
-One cleaning assignment for one job site: the windows in scope, the order they are
-cleaned in, and what counts as done. A job is what a job attempt is counted against,
-and it is the word a cleaning company uses for one visit.
+One cleaning assignment for one job site: the windows in scope, the order they
+are cleaned in, and what counts as done. A job is what a job attempt is counted
+against, and it is the word a cleaning company uses for one visit.
 
 Distinct from: [route](#route) (the jobs a company serves in one area).
 
@@ -310,9 +312,9 @@ lets the glass dry without spotting.
 
 #### Job completion
 
-The judgement that a job is done: every window on the list is cleaned, skipped, or
-manually cleaned, and the record says which. It is a claim about the whole list, and
-the [job specification](#job-specification) defines what counts.
+The judgement that a job is done: every window on the list is cleaned, skipped,
+or manually cleaned, and the record says which. It is a claim about the whole
+list, and the [job specification](#job-specification) defines what counts.
 
 Distinct from: pane coverage and pane completion (Internal), and dirt (what is
 left on the glass).
@@ -336,8 +338,8 @@ It is requested per window, never per job.
 
 #### Manual clean
 
-A window the technician cleans by hand because the robot could not or should not.
-It is recorded, because it changes what job completion means.
+A window the technician cleans by hand because the robot could not or should
+not. It is recorded, because it changes what job completion means.
 
 `In code:` `MANUAL_CLEANED`.
 
@@ -354,17 +356,16 @@ Distinct from: mast (the robot's column).
 ### Robot
 
 The machine that does the work. The product is one robot; a company operates a
-fleet of them. Only the parts a property owner or a technician names out loud are here;
-the mechanism names are under Internal, robot mechanism.
+fleet of them. Only the parts a property owner or a technician names out loud
+are here; the mechanism names are under Internal, robot mechanism.
 
 ---
 
 #### Brush
 
 The compliant cleaning element that presses against the pane and does the work:
-the tuft array, its backing layer, and its brush contact parameters. The brush is
-a soft
-body, not a rigid tool.
+the tuft array, its backing layer, and its brush contact parameters. The brush
+is a soft body, not a rigid tool.
 
 ---
 
@@ -372,8 +373,8 @@ body, not a rigid tool.
 
 The purified water the robot cleans from: the cleaning company's vehicle-mounted
 DI supply, connected by hose, with the onboard tank as an access reserve.
-Reachability differs between the two, which is why the supply mode is part of the
-job rather than a setting.
+Reachability differs between the two, which is why the supply mode is part of
+the job rather than a setting.
 
 ---
 
@@ -393,9 +394,9 @@ The parties the product names.
 
 #### Cleaning company
 
-The business that buys the robots and sells the cleaning: the buyer, the employer
-of the field technician, and the company that runs the fleet. It is not the
-property owner.
+The business that buys the robots and sells the cleaning: the buyer, the
+employer of the field technician, and the company that runs the fleet. It is not
+the property owner.
 
 ---
 
@@ -408,9 +409,9 @@ supervises the job, handles exceptions, and can take manual control.
 
 #### Remote supervisor
 
-The person who monitors one or more robots from elsewhere, reviews alerts, and can
-intervene or approve. A remote supervisor can never authorize leaving the job
-site.
+The person who monitors one or more robots from elsewhere, reviews alerts, and
+can intervene or approve. A remote supervisor can never authorize leaving the
+job site.
 
 ---
 
@@ -489,8 +490,8 @@ Whether one observation channel is present and usable at this step.
 
 ### Fault code
 
-There is no single fault-code set. Each producer owns its own, and a code is only
-meaningful with the set it came from.
+There is no single fault-code set. Each producer owns its own, and a code is
+only meaningful with the set it came from.
 
 - `RuntimeFaultCode` — `SIMULATED_FAULT`, `FORCE_SPIKE`, `ACTUATOR_LIMIT`. Owned
   by the runtime.
@@ -509,8 +510,8 @@ meaningful with the set it came from.
 
 ### Command rejection reason
 
-Why an actuator command was rejected before it reached an adapter. Every rejection
-carries one of these, and none of them is a log line.
+Why an actuator command was rejected before it reached an adapter. Every
+rejection carries one of these, and none of them is a log line.
 
 - `E_STOP_ACTIVE`
 - `INVALID_WORKFLOW_STATE`
@@ -524,7 +525,8 @@ carries one of these, and none of them is a log line.
 - `MAST_PRECONDITION_FAILED`
 - `WATCHDOG_EXPIRED`
 
-`In code:` `CommandRejectionReason`, decided in `runtime/safety/authorization.py`.
+`In code:` `CommandRejectionReason`, decided in
+`runtime/safety/authorization.py`.
 
 ### Stability reason
 
@@ -575,9 +577,9 @@ Our names for our own things. Never on screen, never in the product story.
 
 #### Scene
 
-One generated residential setting: one job site plus the
-surroundings a camera or a route can see, with its content, job specification, and
-semantic identifiers.
+One generated residential setting: one job site plus the surroundings a camera
+or a route can see, with its content, job specification, and semantic
+identifiers.
 
 Distinct from: [job site](#job-site) (the property as the property owner knows
 it).
@@ -601,9 +603,9 @@ resolves to the recorded default, and the resolved value is recorded.
 
 The manifest, OpenUSD stage, OpenUSD stage sidecar, and asset closure for one
 scene, each referenced by location and exact content hash so the scene can be
-checked and loaded as one unit. If their revisions disagree with the manifest the
-scene cannot be loaded, which is why the four travel together instead of being
-fetched one at a time.
+checked and loaded as one unit. If their revisions disagree with the manifest
+the scene cannot be loaded, which is why the four travel together instead of
+being fetched one at a time.
 
 `In code:` `EnvironmentArtifactBundle`, `ArtifactReference`,
 `EnvironmentFactoryRequest`.
@@ -671,8 +673,8 @@ that id.
 The id of a scene object, or of an actuator, sensor, or fault: chosen by us and
 stable across a rebuild. It says which thing it is, not where it sits.
 
-Distinct from: the simulator's index, which is positional, changes with the scene,
-and never leaves the backend.
+Distinct from: the simulator's index, which is positional, changes with the
+scene, and never leaves the backend.
 
 `In code:` `SceneObject.semantic_id`, `UsdStageSidecar`,
 `SimulationFault.semantic_id`.
@@ -691,13 +693,13 @@ backend all load this rather than rebuilding the scene.
 
 #### OpenUSD prim
 
-One node of an OpenUSD stage's scene graph: a mesh, a transform, a material, or a
-grouping
-node, addressed by a path such as `/World/House/FrontWall`. It is what a renderer
-draws and what a backend imports, and a semantic id points at one.
+One node of an OpenUSD stage's scene graph: a mesh, a transform, a material, or
+a grouping node, addressed by a path such as `/World/House/FrontWall`. It is
+what a renderer draws and what a backend imports, and a semantic id points at
+one.
 
-Distinct from: [semantic id](#semantic-id) (our name for the thing; the prim path
-belongs to the export).
+Distinct from: [semantic id](#semantic-id) (our name for the thing; the prim
+path belongs to the export).
 
 `In code:` `semantic_prim_paths`, `root_prim_path`.
 
@@ -708,8 +710,8 @@ belongs to the export).
 The companion record of an [OpenUSD stage](#openusd-stage): semantic id to
 [OpenUSD prim](#openusd-prim) and runtime entity, bounds, visibility, collision
 role, and geometry form. An OpenUSD stage and its sidecar are loaded together or
-not at
-all, because the sidecar is what turns a prim into something the runtime can name.
+not at all, because the sidecar is what turns a prim into something the runtime
+can name.
 
 Distinct from: a container sidecar, which shares the word and nothing else.
 
@@ -748,8 +750,8 @@ them.
 
 #### Frontage
 
-The outer edge of the job site along the street, and the width of it; by extension, the
-side of the property that faces the street.
+The outer edge of the job site along the street, and the width of it; by
+extension, the side of the property that faces the street.
 
 Distinct from: front elevation (the house wall itself), setback (how far the
 wall sits back from the edge), frontage grade (the height difference along
@@ -779,8 +781,8 @@ detached house with a front garden. Plain words: how far back the house sits.
 #### Front elevation
 
 The face of the house that meets the street: the wall, its finish, its openings,
-and the ground in front of it. It is what the property owner means by the front of the
-house, and the face most jobs are sold on.
+and the ground in front of it. It is what the property owner means by the front
+of the house, and the face most jobs are sold on.
 
 Distinct from: [frontage](#frontage) (the street edge of the property, not the
 building), [rear elevation](#rear-elevation), mast elevation (the angle of the
@@ -838,16 +840,16 @@ obstructed, or restricted condition.
 #### Bay
 
 A window volume that projects out from the wall, with its own roof, cheeks, and
-glazing. A canted bay projects on angled cheeks, a box bay projects square, and a
-bow bay projects on a curve.
+glazing. A canted bay projects on angled cheeks, a box bay projects square, and
+a bow bay projects on a curve.
 
 ---
 
 #### Reveal
 
-The recessed return between the outer wall face and the window frame, measured as
-a depth. It is why a pane plane sits behind the wall face, and it is the part of an
-opening a brush cannot reach from outside.
+The recessed return between the outer wall face and the window frame, measured
+as a depth. It is why a pane plane sits behind the wall face, and it is the part
+of an opening a brush cannot reach from outside.
 
 ---
 
@@ -866,16 +868,16 @@ The vertical member between two panes or two parts of one window.
 
 ### Scene content
 
-The families a generated scene is dressed from. They are categories of our content
-library, not things a job names.
+The families a generated scene is dressed from. They are categories of our
+content library, not things a job names.
 
 ---
 
 #### Vegetation
 
 Trees, hedges, shrubs, and planting, as low-resolution forms that stay
-recognisable after decimation: trunk, root, branch, canopy, hedge, shrub, topiary,
-and plant.
+recognisable after decimation: trunk, root, branch, canopy, hedge, shrub,
+topiary, and plant.
 
 ---
 
@@ -897,8 +899,8 @@ house.
 #### Hedge
 
 A planted screen along the edge of the job site or between parts of the garden,
-trimmed to a face. It is both an obstacle and a privacy screen a technician has to
-work around.
+trimmed to a face. It is both an obstacle and a privacy screen a technician has
+to work around.
 
 ### Policy
 
@@ -913,24 +915,24 @@ poses needed to reach it.
 
 #### Pane coverage
 
-The part of one pane a cleaning pass has actually brushed. It is a property of the
-motion, not a claim about the result: a pane can be covered and still dirty.
+The part of one pane a cleaning pass has actually brushed. It is a property of
+the motion, not a claim about the result: a pane can be covered and still dirty.
 
 ---
 
 #### Pane completion
 
-The judgement that one pane is done: the pass finished, the pane coverage is what
-was planned, and the remaining dirt does not call for another pass. It is one
-input to job completion, never the whole of it.
+The judgement that one pane is done: the pass finished, the pane coverage is
+what was planned, and the remaining dirt does not call for another pass. It is
+one input to job completion, never the whole of it.
 
 ---
 
 #### Window order
 
 The order the windows in a job are cleaned in, and the reordering that follows a
-failure, a skip, or a new [policy observation](#policy-observation). It is a plan,
-not a queue: what is left can be reordered, and what is done cannot.
+failure, a skip, or a new [policy observation](#policy-observation). It is a
+plan, not a queue: what is left can be reordered, and what is done cannot.
 
 `In code:` `JobWorkflow`, `orchestration/jobs/sequencing.py`.
 
@@ -949,8 +951,8 @@ current, authorized, stable, and collision-free.
 `In code:` no single type; `Trajectory2D` is a navigation proposal, and
 `ProviderKind` records what produced each one.
 
-Distinct from: [actuator command](#actuator-command), what is sent to an actuator
-after authorization.
+Distinct from: [actuator command](#actuator-command), what is sent to an
+actuator after authorization.
 
 ---
 
@@ -963,32 +965,33 @@ those. It is what makes the policy closed-loop rather than a per-step function,
 and what an episode replay has to reproduce to show a decision was made for the
 recorded reasons.
 
-Distinct from: [policy observation](#policy-observation), what the policy is handed
-at one step, and [policy proposal](#policy-proposal), what it hands back; a world
-model, which also predicts what an action would cause and which this policy does
-not have; [runtime state snapshot](#runtime-state-snapshot), which is what the
-runtime knows about itself rather than what the policy knows about the job site.
+Distinct from: [policy observation](#policy-observation), what the policy is
+handed at one step, and [policy proposal](#policy-proposal), what it hands back;
+a world model, which also predicts what an action would cause and which this
+policy does not have; [runtime state snapshot](#runtime-state-snapshot), which
+is what the runtime knows about itself rather than what the policy knows about
+the job site.
 
 ---
 
 #### Belief state
 
 The uncertain part of the [internal representation](#internal-representation):
-what the policy currently thinks is true about the job site, where each field came
-from — measured, inferred, or proposed by a model provider — and how much to trust
-it. A conflict becomes an ambiguity or a refusal, never a last-writer-wins
-overwrite.
+what the policy currently thinks is true about the job site, where each field
+came from — measured, inferred, or proposed by a model provider — and how much
+to trust it. A conflict becomes an ambiguity or a refusal, never a
+last-writer-wins overwrite.
 
 ---
 
 #### Policy observation
 
 What the policy is allowed to see at one step, already projected for it:
-versioned sensor channels, camera intrinsics and extrinsics, the job site, robot,
-and sensor frames, a localization estimate, measured chassis and joint values,
-semantic identity, and an explicit note for every missing, occluded, unsupported,
-stale, or failed channel. It never carries the exact simulated pose, and the
-record of it is what training and evaluation keep.
+versioned sensor channels, camera intrinsics and extrinsics, the job site,
+robot, and sensor frames, a localization estimate, measured chassis and joint
+values, semantic identity, and an explicit note for every missing, occluded,
+unsupported, stale, or failed channel. It never carries the exact simulated
+pose, and the record of it is what training and evaluation keep.
 
 Distinct from: [runtime state snapshot](#runtime-state-snapshot), which is the
 runtime's own status and not what the policy sees; [agent state](#agent-state),
@@ -1027,10 +1030,10 @@ grounding (linking a spoken instruction to the job site), and the estimated map
 
 #### Estimated map
 
-The robot's own estimate of the job site, built from its observations and kept up
-to date as more arrive: geometry, occupancy, and the uncertainty each policy observation
-supports. It is what navigation plans against and what the localization estimate
-corrects to, and it is never the scene.
+The robot's own estimate of the job site, built from its observations and kept
+up to date as more arrive: geometry, occupancy, and the uncertainty each policy
+observation supports. It is what navigation plans against and what the
+localization estimate corrects to, and it is never the scene.
 
 Distinct from: the [scene](#scene), which is what the robot is trying to infer;
 [3D detection](#3d-detection), which resolves one scene object at one moment.
@@ -1040,9 +1043,9 @@ Distinct from: the [scene](#scene), which is what the robot is trying to infer;
 #### Model provider
 
 The host or local runtime that answers a request for a policy proposal: a hosted
-model provider, a local weights server, or a model provider that replays recorded
-responses. It has an identifier, a revision, a licence, and a failure mode. A
-model provider is not a data model.
+model provider, a local weights server, or a model provider that replays
+recorded responses. It has an identifier, a revision, a licence, and a failure
+mode. A model provider is not a data model.
 
 `In code:` `ProviderKind`, `ProviderFailureReason`.
 
@@ -1075,11 +1078,11 @@ the plumbing, not a learned capability.
 
 The scene's own record of what the job is: which panes are targets, which are
 expected to be manual or out of scope, and therefore what job completion means
-for that scene. Which job attempts count is derived from it, and it is created with the
-scene rather than chosen by the policy.
+for that scene. Which job attempts count is derived from it, and it is created
+with the scene rather than chosen by the policy.
 
-Distinct from: [oracle truth](#oracle-truth), which is the evaluator's privileged
-view of the same thing plus the exact simulated pose.
+Distinct from: [oracle truth](#oracle-truth), which is the evaluator's
+privileged view of the same thing plus the exact simulated pose.
 
 `In code:` `ResidentialTaskTruth`.
 
@@ -1089,8 +1092,8 @@ view of the same thing plus the exact simulated pose.
 
 The software that runs on the robot and does the deciding: runtime, policy,
 telemetry, and the actuator command path to the firmware. Firmware executes and
-enforces the interlocks; the robot agent is what a person configures, supervises,
-and reads.
+enforces the interlocks; the robot agent is what a person configures,
+supervises, and reads.
 
 `In code:` `src/robot_cleaner/runtime/`, `src/robot_cleaner/policy/`.
 
@@ -1123,9 +1126,9 @@ dropped for being stale; there is no fourth outcome.
 #### Runtime state snapshot
 
 What the runtime knows about itself at one step, as the safety gate reads it:
-sequence,
-simulation time, workflow state, physical mode, and whether the e-stop is active.
-It answers whether an actuator command may run, and it is not what the policy sees.
+sequence, simulation time, workflow state, physical mode, and whether the e-stop
+is active. It answers whether an actuator command may run, and it is not what
+the policy sees.
 
 Distinct from: [policy observation](#policy-observation).
 
@@ -1140,8 +1143,8 @@ state, physical mode, freshness, sequence, and safety input. It runs before the
 actuator command reaches an adapter, and its negative answer is a
 `CommandRejectionReason`.
 
-Distinct from: [stability](#stability), which asks whether the machine physically
-can rather than whether the actuator command is permitted.
+Distinct from: [stability](#stability), which asks whether the machine
+physically can rather than whether the actuator command is permitted.
 
 `In code:` `RuntimeSafetyGate`, `runtime/safety/authorization.py`.
 
@@ -1150,8 +1153,8 @@ can rather than whether the actuator command is permitted.
 #### Stability
 
 The part of runtime safety that answers *is the machine physically able*: mass,
-slope, support, wind load, and the margin between the current load and the limit.
-Stability does not authorize; it refuses.
+slope, support, wind load, and the margin between the current load and the
+limit. Stability does not authorize; it refuses.
 
 `In code:` `StabilityEvaluator`, `contracts/control/stability.py`.
 
@@ -1160,16 +1163,16 @@ Stability does not authorize; it refuses.
 #### Safety review
 
 The record of why an actuator command or a policy proposal was refused, and the
-measurement behind the refusal, as a structured reason code. It is what turns "the
-robot stopped" into an answer someone can act on.
+measurement behind the refusal, as a structured reason code. It is what turns
+"the robot stopped" into an answer someone can act on.
 
 ---
 
 #### Freshness bound
 
-The limit on how long an actuator command, a policy observation, or a support-load
-measurement stays valid. Expiry is a refusal with a reason code, never a silent
-stop, and `WATCHDOG_EXPIRED` is the reason it names.
+The limit on how long an actuator command, a policy observation, or a
+support-load measurement stays valid. Expiry is a refusal with a reason code,
+never a silent stop, and `WATCHDOG_EXPIRED` is the reason it names.
 
 `In code:` `WATCHDOG_EXPIRED`, `STALE_COMMAND`, `STALE_OBSERVATION`.
 
@@ -1177,9 +1180,9 @@ stop, and `WATCHDOG_EXPIRED` is the reason it names.
 
 #### Brush contact
 
-The touch between the brush and the glass: the condition the cleaning pass exists
-to hold. It is measured as a force or a flag, and losing it is a fault rather than
-an absence of data.
+The touch between the brush and the glass: the condition the cleaning pass
+exists to hold. It is measured as a force or a flag, and losing it is a fault
+rather than an absence of data.
 
 `In code:` `BrushParameters`, `CleaningFaultCode.CONTACT_LOSS`.
 
@@ -1188,23 +1191,23 @@ an absence of data.
 #### Ground contact
 
 The touch between the machine and the ground: a wheel, an outrigger foot, or the
-chassis. It is what support load is measured through, and an outrigger without it
-cannot authorize mast operation.
+chassis. It is what support load is measured through, and an outrigger without
+it cannot authorize mast operation.
 
 ---
 
 #### Fault
 
-A structured record that a check failed, carrying a code from the set of the part
-that produced it, and the measurement that produced it. A fault is not a log
-line.
+A structured record that a check failed, carrying a code from the set of the
+part that produced it, and the measurement that produced it. A fault is not a
+log line.
 
 ---
 
 ### Robot mechanism
 
-The machine's mechanism names. The product shows the property owner a brush and a
-tank, and technicians learn the rest, but these are engineering words for
+The machine's mechanism names. The product shows the property owner a brush and
+a tank, and technicians learn the rest, but these are engineering words for
 engineering parts.
 
 ---
@@ -1243,19 +1246,20 @@ rejected actuator command rather than a warning.
 
 #### Job attempt
 
-One execution of one job by one policy candidate, from start to a single recorded
-outcome. Every job attempt has exactly one outcome and exactly one entry in
-[counted job attempts](#counted-job-attempts), whether it succeeded, timed out,
-failed, crashed, or ended safely incomplete.
+One execution of one job by one policy candidate, from start to a single
+recorded outcome. Every job attempt has exactly one outcome and exactly one
+entry in [counted job attempts](#counted-job-attempts), whether it succeeded,
+timed out, failed, crashed, or ended safely incomplete.
 
 ---
 
 #### Counted job attempts
 
-The [job attempts](#job-attempt) that a success rate is computed over. They are fixed
-once, from the [job specification](#job-specification), before the run, and include
-every failed, timed-out, provider-failed, and safely-incomplete job attempt.
-Nothing is removed afterwards, so a rate cannot be improved by dropping a result.
+The [job attempts](#job-attempt) that a success rate is computed over. They are
+fixed once, from the [job specification](#job-specification), before the run,
+and include every failed, timed-out, provider-failed, and safely-incomplete job
+attempt. Nothing is removed afterwards, so a rate cannot be improved by dropping
+a result.
 
 ---
 
@@ -1286,10 +1290,10 @@ is regression data and cannot be used as a qualification suite again.
 
 The one run that decides whether the policy meets the 90% bar: a frozen
 [qualification suite](#qualification-suite) of jobs the policy was never tuned
-against, run once, with every eligible [job attempt](#job-attempt) counted. It is
-sealed because a qualification suite you may tune against stops measuring
-anything: after a
-result it is regression data, and the next attempt needs a new one.
+against, run once, with every eligible [job attempt](#job-attempt) counted. It
+is sealed because a qualification suite you may tune against stops measuring
+anything: after a result it is regression data, and the next attempt needs a new
+one.
 
 Distinct from: a development run, which is not sealed and may be tuned against.
 
@@ -1297,9 +1301,9 @@ Distinct from: a development run, which is not sealed and may be tuned against.
 
 #### Episode
 
-One recorded run of one scene from reset to termination: the policy observations,
-the actuator commands and their results, the faults, the events, and the outcome,
-aligned on simulation time.
+One recorded run of one scene from reset to termination: the policy
+observations, the actuator commands and their results, the faults, the events,
+and the outcome, aligned on simulation time.
 
 ---
 
@@ -1316,10 +1320,10 @@ physically separate and joined only by an authorized key.
 
 #### Record reader
 
-Which of the three may read a record: the policy, training, or the evaluator. The
-reader decides the record's type, where it is stored, and what may serialize it,
-so the three are physically separate rather than one type with a field that says
-who is looking. Naming a field "internal" is not a separation.
+Which of the three may read a record: the policy, training, or the evaluator.
+The reader decides the record's type, where it is stored, and what may serialize
+it, so the three are physically separate rather than one type with a field that
+says who is looking. Naming a field "internal" is not a separation.
 
 `In code:` `evaluation/evidence/truth.py`.
 
@@ -1329,9 +1333,9 @@ who is looking. Naming a field "internal" is not a separation.
 
 A check that the exact data a consumer is about to use is adequate for the claim
 about to be made: revisions, frames, calibration, timing, identity, labels,
-visibility, continuity, alignment, leakage, failure observability, diversity, and
-whether the downstream task can be derived at all. An inadequate audit routes to
-the earliest owner of the data and invalidates what depended on it.
+visibility, continuity, alignment, leakage, failure observability, diversity,
+and whether the downstream task can be derived at all. An inadequate audit
+routes to the earliest owner of the data and invalidates what depended on it.
 
 `In code:` `M8TaskOracleAudit`, `M8PopulationAudit`, `audit_task_oracle()`.
 
@@ -1339,9 +1343,10 @@ the earliest owner of the data and invalidates what depended on it.
 
 #### Job record
 
-One durable row per [job attempt](#job-attempt): how it ended, why, and whether it
-counts towards a success rate. It is the accounting record, not the trace: it says
-whether the attempt counted, and points at the trace that shows what happened.
+One durable row per [job attempt](#job-attempt): how it ended, why, and whether
+it counts towards a success rate. It is the accounting record, not the trace: it
+says whether the attempt counted, and points at the trace that shows what
+happened.
 
 Distinct from: [episode trace](#episode-trace), which is the step-by-step record
 of the same attempt and is replayable; the [job attempt](#job-attempt) itself,
@@ -1378,10 +1383,9 @@ scalar.
 
 #### Coordinate frame
 
-The frame a pose or a point is expressed in: the job site frame, the
-simulator's fixed world frame, the robot frame, or a sensor frame. A pose without
-a frame id is ambiguous, and `T_site_sensor` names the two frames a transform
-joins.
+The frame a pose or a point is expressed in: the job site frame, the simulator's
+fixed world frame, the robot frame, or a sensor frame. A pose without a frame id
+is ambiguous, and `T_site_sensor` names the two frames a transform joins.
 
 Distinct from: [frame](#frame) (a window's members, Domain) — always qualified.
 
@@ -1391,9 +1395,9 @@ Distinct from: [frame](#frame) (a window's members, Domain) — always qualified
 
 #### Seed
 
-The integer that makes a generated scene, a sampled profile, or a stochastic test
-repeatable. A seed is recorded with the parameters it produced, and one seed maps
-to one scene.
+The integer that makes a generated scene, a sampled profile, or a stochastic
+test repeatable. A seed is recorded with the parameters it produced, and one
+seed maps to one scene.
 
 `In code:` `simulation_seed: int`.
 
@@ -1401,8 +1405,8 @@ to one scene.
 
 #### Step index
 
-The monotonic counter of simulation steps inside one episode. It orders everything
-recorded in the episode, and it is not wall-clock time.
+The monotonic counter of simulation steps inside one episode. It orders
+everything recorded in the episode, and it is not wall-clock time.
 
 `In code:` the `step_index` field on step-scoped records, and `sequence_id`.
 
@@ -1414,19 +1418,20 @@ A shape the rest of the system composes from: vector, point, polygon, bounds,
 oriented box, and transform. A primitive is shared; a descriptor of one scene
 object is published by the content family that creates it.
 
-`In code:` `Vec3`, `Point2D`, `Polygon2D`, `Bounds3D`, `OrientedBox`, `Transform3D`.
+`In code:` `Vec3`, `Point2D`, `Polygon2D`, `Bounds3D`, `OrientedBox`,
+`Transform3D`.
 
 ### Delivery
 
 #### Delivery code
 
 A short label for one moment in delivery: a milestone, a delivery batch, or a
-content batch. A delivery code is a bookmark, not a concept. It is never used as a
-noun, a package name, a module name, a field, or a heading, and the capability it
-delivered is named by the term the table gives. Three outcomes, and every code
-below has exactly one: **named** (a term now names the capability), **retired**
-(the label named no capability of its own), or **deleted** (it carried nothing
-worth keeping).
+content batch. A delivery code is a bookmark, not a concept. It is never used as
+a noun, a package name, a module name, a field, or a heading, and the capability
+it delivered is named by the term the table gives. Three outcomes, and every
+code below has exactly one: **named** (a term now names the capability),
+**retired** (the label named no capability of its own), or **deleted** (it
+carried nothing worth keeping).
 
 `M8-FINAL` is the acceptance run of `M8` and follows `M8`'s outcome. Any other
 label of the same shape is a delivery code under the same rule.
@@ -1490,12 +1495,12 @@ label of the same shape is a delivery code under the same rule.
 
 ## Don't say
 
-Never in product text, document prose, technical documents, or code. The table is
-written to be parsed: a `Don't say | Say` header, the separator, and the data
+Never in product text, document prose, technical documents, or code. The table
+is written to be parsed: a `Don't say | Say` header, the separator, and the data
 rows, ending at the next `##` heading. The table is data, not a rule of its own:
 adding a row is a content change, and the table only grows. Removing a row is a
-recorded decision, not an edit. See
-[the Don't say table](#the-dont-say-table) for how a row is matched.
+recorded decision, not an edit. See [the Don't say table](#the-dont-say-table)
+for how a row is matched.
 
 | Don't say | Say |
 | --- | --- |
@@ -1567,6 +1572,6 @@ recorded decision, not an edit. See
 Names still under decision. Nothing here is a term yet; once one is settled it
 moves to its section, with or without code.
 
-- **job site topology** — the lot polygon, the terrain footprint, the stay region,
-  the no-go regions, and the job site frame. Internal; today it is
+- **job site topology** — the lot polygon, the terrain footprint, the stay
+  region, the no-go regions, and the job site frame. Internal; today it is
   `ResidentialSiteTopology` and `site.local`.

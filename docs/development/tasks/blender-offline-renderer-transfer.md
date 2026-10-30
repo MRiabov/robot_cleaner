@@ -32,9 +32,11 @@ recorded transforms; it never creates scene, task, collision, or physics truth.
   `ROB-005`](../../product/prd.md).
 - Implementation milestone: [Milestone 8 in the software implementation
   plan](../../software/implementation-plan.md).
-- Owning architecture: [Simulation architecture](../../software/simulation/architecture.md),
+- Owning architecture:
+  [Simulation architecture](../../software/simulation/architecture.md),
   especially the OpenUSD delivery and realistic-rendering boundaries.
-- Related decisions: [0001](../../decisions/0001-genesis-robot-description-format.md),
+- Related decisions:
+  [0001](../../decisions/0001-genesis-robot-description-format.md),
   [0004](../../decisions/0004-aggregate-scene-composition.md),
   [0005](../../decisions/0005-m8-cc0-asset-sourcing-and-distribution.md), and
   proposed [0016](../../decisions/0016-blender-offline-rendering-authority.md).
@@ -157,8 +159,9 @@ directly.
 - RGB, metric depth, view-normal, stable semantic-instance, and material-ID
   channels, plus derived semantic, edge, bounds, and requested collision-proxy
   review images.
-- Content-addressed Blender preparation/cache reuse, complete failure accounting,
-  resource/timing reports, and the fixed parity and performance evaluations.
+- Content-addressed Blender preparation/cache reuse, complete failure
+  accounting, resource/timing reports, and the fixed parity and performance
+  evaluations.
 - Canonical documentation and CI ownership changes required by the authority
   cutover.
 
@@ -238,7 +241,8 @@ or speculative online API.
 - O9 surrounding houses are not presumed absent. Package inventory and rendered
   visibility are independent checks: the former proves every expected
   `context.*` root exists; the latter proves required overview cameras contain
-  non-zero neighbouring-building semantic pixels and recognisable street context.
+  non-zero neighbouring-building semantic pixels and recognisable street
+  context.
 - One Eevee evaluation supplies RGB, metric depth, view normals, semantic
   instances, and material IDs. Semantic previews, edges, and projected bounds
   are deterministic post-processing. A collision-proxy view is a separately
@@ -258,8 +262,8 @@ or speculative online API.
 - Environment and DQA packages default to `include_robot=false`. Only explicit
   external static-review requests include the derived robot presentation.
 - Genesis remains responsible for the accepted start/intermediate/stop motion,
-  wheel-ground movement, mast articulation, support, collision, and brush-contact
-  evidence required by `ROB-005`.
+  wheel-ground movement, mast articulation, support, collision, and
+  brush-contact evidence required by `ROB-005`.
 
 ### Performance and failure accounting
 
@@ -272,10 +276,10 @@ or speculative online API.
 - Store a content-addressed compressed `.blend` cache keyed by the complete
   source/presentation closure, Blender version, backend revision, and render
   profile.
-- Measure process startup, USD composition/import, preparation, cache write/load,
-  first and warm renders, pass extraction, file writes, video encoding, peak
-  RSS, triangles, objects, meshes, instances, materials, images, and cache bytes
-  separately.
+- Measure process startup, USD composition/import, preparation, cache
+  write/load, first and warm renders, pass extraction, file writes, video
+  encoding, peak RSS, triangles, objects, meshes, instances, materials, images,
+  and cache bytes separately.
 - Preserve every requested sample as exactly one success or one structured
   failure. Timeouts, crashes, invalid output, missing assets, unsupported
   features, and partial writes are failures, not dropped samples.
@@ -304,14 +308,14 @@ or speculative online API.
 
 - Given the canonical URDF digest and declared parked or articulation pose,
 - When an explicit robot presentation request is rendered,
-- Then visible link inventory, transforms, materials, bounds, scale, and optional
-  collision-proxy overlay agree with the URDF-derived package, while the result
-  states that motion/contact behavior is not evaluated.
+- Then visible link inventory, transforms, materials, bounds, scale, and
+  optional collision-proxy overlay agree with the URDF-derived package, while
+  the result states that motion/contact behavior is not evaluated.
 
 ### Scenario: Source or renderer disagreement fails closed
 
-- Given a stale texture, missing semantic root, altered stage member, unsupported
-  pass, camera disagreement, Blender crash, or partial result,
+- Given a stale texture, missing semantic root, altered stage member,
+  unsupported pass, camera disagreement, Blender crash, or partial result,
 - When the host validates the package or worker result,
 - Then the affected sample receives a structured failure, no authoritative
   artifact is published, and Genesis fallback is not attempted.
@@ -418,7 +422,8 @@ sources, or weaker Genesis motion/contact evidence.
       existing consumers are edited, shared helpers are consolidated, and every
       superseded implementation has a named deletion or justified retention.
 - [ ] No benchmark-specific production contract, Blender-specific OpenUSD
-      exporter, duplicate asset catalog, or parallel `*_blender` command remains.
+      exporter, duplicate asset catalog, or parallel `*_blender` command
+      remains.
 - [ ] Direct Genesis static rendering remains only in the documented live-state
       allowlist, enforced by the boundary test.
 - [ ] Blender is authoritative only after the parity and performance gates pass.

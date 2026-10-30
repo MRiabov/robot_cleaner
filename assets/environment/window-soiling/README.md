@@ -3,7 +3,7 @@
 `fingerprints009-opacity.png` is the 1K PNG opacity map from ambientCG asset
 `Fingerprints009`.
 
-- Source: https://ambientcg.com/view?id=Fingerprints009
+- Source: <https://ambientcg.com/view?id=Fingerprints009>
 - Download bundle: `Fingerprints009_1K-PNG.zip`
 - Asset author: ambientCG / Lennart Demes
 - Source contribution note: individual fingerprints supplied by Texture.ninja

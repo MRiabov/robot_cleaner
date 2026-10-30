@@ -49,8 +49,8 @@ sensor-rig and robot revisions, selected spawn, camera role, and complete frame
 identity. It verifies the private semantic raster's canonical training-only
 path, media type, availability, and SHA-256 bytes before returning an opaque
 content address. It composes `T_site_sensor = T_site_robot * T_robot_sensor`
-from the admitted spawn and calibrated camera extrinsic. The convention is
-owned by [decision 0010](../../decisions/0010-training-truth-sensor-pose-frame.md).
+from the admitted spawn and calibrated camera extrinsic. The convention is owned
+by [decision 0010](../../decisions/0010-training-truth-sensor-pose-frame.md).
 
 The [physically separated episode storage](./m9-separated-episode-storage.md)
 persists policy, training, and evaluator schemas beneath distinct roots. Each
