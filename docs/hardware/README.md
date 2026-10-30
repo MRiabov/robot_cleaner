@@ -50,7 +50,7 @@ measurements of a built machine.
   wind, the mass and stability calculation, and self-righting.
 - [Research: base packaging and mass](research/base-internal-mass-layout/README.md):
   the base arrangement, with its reproducible geometry and drawings.
-- [Research: mast reach envelope](research/mast-reach-envelope/README.md): the
+- [Research: mast reach limits](research/mast-reach-limits/README.md): the
   elevation band, the stroke allowed at each angle, and the glass height at each
   stand-off.
 - [Decisions](ADR.md): the choices this area has already made.

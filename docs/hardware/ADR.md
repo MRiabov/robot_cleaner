@@ -115,7 +115,7 @@ into the glass and the tip is at its highest for lateral wind. The bottom is
 where a ground-floor head at `2.4 m` can still be reached from the `2.5 m`
 maximum stand-off; below it the machine reaches lower glass only from further
 back than the domain allows.
-[The reach study](research/mast-reach-envelope/README.md) derives both ends.
+[The reach study](research/mast-reach-limits/README.md) derives both ends.
 
 **Rejected:** a band up to `90` degrees, which gains `0.22 m` of height and
 loses contact control; a band down to `30` degrees, which reaches `2.2 m` only
