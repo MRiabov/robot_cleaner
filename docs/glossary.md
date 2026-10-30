@@ -1045,7 +1045,8 @@ Distinct from: the [scene](#scene), which is what the robot is trying to infer;
 The host or local runtime that answers a request for a policy proposal: a hosted
 model provider, a local weights server, or a model provider that replays
 recorded responses. It has an identifier, a revision, a licence, and a failure
-mode. A model provider is not a data model.
+mode. It answers; the [policy](#policy) proposes and the executor moves. A model
+provider is not a data model.
 
 `In code:` `ProviderKind`, `ProviderFailureReason`.
 
