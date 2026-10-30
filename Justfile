@@ -88,6 +88,10 @@ lint:
 file-size:
     uv run --locked python scripts/development/check_python_file_size.py --all-tracked
 
+# Enforce documentation image size limits.
+image-size:
+    uv run --locked python scripts/development/check_docs_images.py --all-tracked
+
 # Run deterministic tests that do not initialize a simulator.
 test-general:
     uv run --locked --extra render pytest {{general_test_paths}} --timeout=30
@@ -103,10 +107,10 @@ test: test-general test-environment-generation
 check: lint
 
 # Synchronize dependencies and run the complete required gate used by CI.
-ci: setup lint file-size test
+ci: setup lint file-size image-size test
 
 # Run fast, always-on repository quality checks without tests.
-ci-quality: setup lint file-size
+ci-quality: setup lint file-size image-size
 
 # Run dependency-affected general tests and tests that failed in this cache.
 ci-general-affected: setup

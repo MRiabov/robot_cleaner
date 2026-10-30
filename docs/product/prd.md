@@ -7,9 +7,9 @@ Product codename: TBD
 
 ## Concept References
 
-![Commercial facade concept](../images/Gemini_Generated_Image_ek9noxek9noxek9n.png)
+![Commercial facade concept](../images/Gemini_Generated_Image_ek9noxek9noxek9n.jpg)
 
-![Two-storey residential concept](../images/Gemini_Generated_Image_ov9itaov9itaov9i.png)
+![Two-storey residential concept](../images/Gemini_Generated_Image_ov9itaov9itaov9i.jpg)
 
 ## 1. Summary
 

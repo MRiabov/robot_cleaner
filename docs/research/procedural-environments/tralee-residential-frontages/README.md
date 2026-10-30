@@ -26,8 +26,9 @@ not recorded. Several images contain source UI, map fragments, or a visible
 person; the latter is treated only as an unlabeled transient protected-object
 example and no identity is recorded.
 
-The files are byte-for-byte copies of the supplied PNGs. Dimensions, source
-filename mapping, and SHA-256 hashes are in [manifest.csv](./manifest.csv).
+The files are WebP recompressions of the supplied PNGs at their original pixel
+dimensions. Dimensions, source filename mapping, and SHA-256 hashes of the
+committed files are recorded in [manifest.csv](./manifest.csv).
 
 Checklist semantics used below:
 
@@ -67,7 +68,7 @@ with shared primitives rather than isolated handcrafted maps.
 
 ## Reference 1: Extended Detached House With Curved Boundaries
 
-![Reference 1](./tralee-frontage-01.png)
+![Reference 1](./tralee-frontage-01.webp)
 
 Observed checklist:
 
@@ -101,7 +102,7 @@ Policy/evaluation checklist:
 
 ## Reference 2: Adjacent Detached Lots With Different Drive/Garden Use
 
-![Reference 2](./tralee-frontage-02.png)
+![Reference 2](./tralee-frontage-02.webp)
 
 Observed checklist:
 
@@ -132,7 +133,7 @@ Policy/evaluation checklist:
 
 ## Reference 3: Tree-Enclosed Detached House With Gravel Forecourt
 
-![Reference 3](./tralee-frontage-03.png)
+![Reference 3](./tralee-frontage-03.webp)
 
 Observed checklist:
 
@@ -161,7 +162,7 @@ Policy/evaluation checklist:
 
 ## Reference 4: Compact Semi-Detached Pair At A Road Edge
 
-![Reference 4](./tralee-frontage-04.png)
+![Reference 4](./tralee-frontage-04.webp)
 
 Observed checklist:
 
@@ -191,7 +192,7 @@ Policy/evaluation checklist:
 
 ## Reference 5: Hardscaped Semi-Detached Frontage With Projections
 
-![Reference 5](./tralee-frontage-05.png)
+![Reference 5](./tralee-frontage-05.webp)
 
 Observed checklist:
 
@@ -220,7 +221,7 @@ Policy/evaluation checklist:
 
 ## Reference 6: Car-Occluded Close Frontage
 
-![Reference 6](./tralee-frontage-06.png)
+![Reference 6](./tralee-frontage-06.webp)
 
 Observed checklist:
 
@@ -245,7 +246,7 @@ Policy/evaluation checklist:
 
 ## Reference 7: Wide Gated Drives With Split Garden Treatments
 
-![Reference 7](./tralee-frontage-07.png)
+![Reference 7](./tralee-frontage-07.webp)
 
 Observed checklist:
 
@@ -275,7 +276,7 @@ Policy/evaluation checklist:
 
 ## Reference 8: Gabled Detached House With Side Drive And Overhead Wires
 
-![Reference 8](./tralee-frontage-08.png)
+![Reference 8](./tralee-frontage-08.webp)
 
 Observed checklist:
 
@@ -307,7 +308,7 @@ Policy/evaluation checklist:
 
 ## Reference 9: Bay Windows, Glazed Porch, And Picket Boundary
 
-![Reference 9](./tralee-frontage-09.png)
+![Reference 9](./tralee-frontage-09.webp)
 
 Observed checklist:
 
@@ -338,7 +339,7 @@ Policy/evaluation checklist:
 
 ## Reference 10: Bungalow With Glazed Front Extensions And Corner Context
 
-![Reference 10](./tralee-frontage-10.png)
+![Reference 10](./tralee-frontage-10.webp)
 
 Observed checklist:
 
@@ -369,7 +370,7 @@ Policy/evaluation checklist:
 
 ## Reference 11: Bungalow Behind Partitioned Hedge Garden
 
-![Reference 11](./tralee-frontage-11.png)
+![Reference 11](./tralee-frontage-11.webp)
 
 Observed checklist:
 
@@ -398,7 +399,7 @@ Policy/evaluation checklist:
 
 ## Reference 12: Topiary-Dense Bungalow Frontages
 
-![Reference 12](./tralee-frontage-12.png)
+![Reference 12](./tralee-frontage-12.webp)
 
 Observed checklist:
 
