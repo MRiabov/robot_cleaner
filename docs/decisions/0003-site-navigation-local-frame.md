@@ -1,10 +1,8 @@
 # 0003: Use a Local XY Metre Frame for Site Navigation
 
-Status: Accepted
-Date: 2026-07-11
-Owner: Maksym Riabov
-Related requirements: MOB-008, MOB-014, MOB-015
-Related architecture: [Robot Runtime Architecture](../software/robot-runtime/architecture.md#73-semantic-site-boundary)
+Status: Accepted Date: 2026-07-11 Owner: Maksym Riabov Related requirements:
+MOB-008, MOB-014, MOB-015 Related architecture:
+[Robot Runtime Architecture](../software/robot-runtime/architecture.md#73-semantic-site-boundary)
 Related pull requests: M7 `feature/p0-site-navigation`
 
 ## Context
@@ -46,9 +44,9 @@ gate rejects mismatches. This keeps P0 geometry compact and simulator-neutral.
 
 Select Option 3. `Point2D` values represent metres in a named, right-handed
 local planar site frame. A `SiteGeometry`, `LocalizationEstimate`, and
-`WindowApproachPose` must share `frame_id` for one gate evaluation. `Trajectory2D`
-contains the explicit local start and target points. The gate never transforms,
-infers, or silently remaps frames.
+`WindowApproachPose` must share `frame_id` for one gate evaluation.
+`Trajectory2D` contains the explicit local start and target points. The gate
+never transforms, infers, or silently remaps frames.
 
 ## Consequences
 

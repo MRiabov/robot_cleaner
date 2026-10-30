@@ -1,10 +1,10 @@
 # 0005: M8 CC0 Asset Sourcing And R2 Distribution
 
-Status: Accepted
-Date: 2026-07-12; amended 2026-07-18 to select Cloudflare R2
-Owner: Maksym Riabov
-Related requirements: PRD `ENV-005`, `ENV-009`, and `ENV-010`; M8 imported-asset and realistic-rendering requirements
-Related architecture: [Simulation architecture](../software/simulation/architecture.md#516-realistic-rendering-pipeline)
+Status: Accepted Date: 2026-07-12; amended 2026-07-18 to select Cloudflare R2
+Owner: Maksym Riabov Related requirements: PRD `ENV-005`, `ENV-009`, and
+`ENV-010`; M8 imported-asset and realistic-rendering requirements Related
+architecture:
+[Simulation architecture](../software/simulation/architecture.md#516-realistic-rendering-pipeline)
 Related pull requests: TBD
 
 ## Context
@@ -196,16 +196,16 @@ record protected-property contact instead of passing through it.
 The compiler unions every interaction envelope into the conservative 3D task
 interaction region. Every object entirely outside that region is
 `KINEMATIC_VISUAL` and non-collidable; any touching/inside object remains
-collidable or dynamic. An optional still-coarser primitive or
-convex proxy may replace runtime-mesh collision when the decimated mesh exceeds a
-measured collision budget or behaves unreliably, but a separate proxy is not the
-default or a universal requirement.
+collidable or dynamic. An optional still-coarser primitive or convex proxy may
+replace runtime-mesh collision when the decimated mesh exceeds a measured
+collision budget or behaves unreliably, but a separate proxy is not the default
+or a universal requirement.
 
 External assets may be visually static or use deterministic simulation-time
-kinematic/render animation while their complete swept visual volume stays outside
-the task interaction region. They never acquire collision or rigid dynamics for
-visual motion. A trajectory that would touch the region is a collidable scenario
-object, not external visual context.
+kinematic/render animation while their complete swept visual volume stays
+outside the task interaction region. They never acquire collision or rigid
+dynamics for visual motion. A trajectory that would touch the region is a
+collidable scenario object, not external visual context.
 
 Initial maximum runtime triangle budgets are:
 
@@ -235,8 +235,8 @@ When a separate collision proxy is justified, its initial maximum complexity is:
 - ordinary clutter: one primitive or one convex hull with at most `32` vertices;
   at most four primitives only when one cannot conservatively express the
   clearance envelope;
-- car or van: at most eight primitives, or at most four convex hulls with at most
-  `32` vertices each;
+- car or van: at most eight primitives, or at most four convex hulls with at
+  most `32` vertices each;
 - bicycle, shovel, hose reel, bin or furniture: at most two boxes/capsules/
   cylinders by default and four only with recorded clearance evidence;
 - tree: trunk cylinder/capsule plus at most two simple canopy/branch-clearance
@@ -260,10 +260,10 @@ The private `robot-cleaner-development-assets` R2 bucket is the project-owned
 development distribution boundary. Non-secret bucket and key-prefix coordinates
 are tracked in `config/assets/r2-development-v1.json`; S3 credentials and the
 account-specific endpoint remain in ignored `.env.r2` or process environment.
-Every blob uses `v1/sha256/<first-two-hex>/<sha256>` as its immutable object key.
-Git-tracked lock manifests map human-meaningful logical paths to those keys and
-record the expected byte size, media type, SHA-256, provider, provider asset ID,
-license, source URI/revision, and deterministic derivation revision.
+Every blob uses `v1/sha256/<first-two-hex>/<sha256>` as its immutable object
+key. Git-tracked lock manifests map human-meaningful logical paths to those keys
+and record the expected byte size, media type, SHA-256, provider, provider asset
+ID, license, source URI/revision, and deterministic derivation revision.
 
 The commands in [the R2 asset-store guide](../development/r2-asset-store.md)
 publish prepared directories or a complete mixed-provenance O8 catalog, verify
@@ -325,8 +325,8 @@ content-addressed keys for cross-pack deduplication.
 ## Validation And Revisit Trigger
 
 Validate this decision when the initial fixed reference scenes render with the
-curated pack and satisfy asset-quality, licensing, visual-review, and performance
-gates. Revisit it if:
+curated pack and satisfy asset-quality, licensing, visual-review, and
+performance gates. Revisit it if:
 
 - reasonable API acquisition no longer fits the current non-commercial phase;
 - a provider changes asset licenses or access terms;

@@ -19,10 +19,13 @@ O5/O6, `ENVF-1`, `LOAD-1`, M8, or M9.
 ## Source Requirements
 
 - Product requirement: [P0 product requirements](../../product/prd.md).
-- Implementation milestone: [Milestone 9](../../software/implementation-plan.md#milestone-9-policy-ready-simulation-and-data-handoff).
-- Owning architecture: [procedural environment generation](../../software/simulation/architecture.md#51-p0-procedural-residential-environment-generation).
+- Implementation milestone:
+  [Milestone 9](../../software/implementation-plan.md#milestone-9-policy-ready-simulation-and-data-handoff).
+- Owning architecture:
+  [procedural environment generation](../../software/simulation/architecture.md#51-p0-procedural-residential-environment-generation).
 - Execution batch: [`ENVF-1`](./m9-implementation-tracker.md#delivery-map).
-- Related decisions: [OpenUSD aggregate composition](../../decisions/0004-aggregate-scene-composition.md).
+- Related decisions:
+  [OpenUSD aggregate composition](../../decisions/0004-aggregate-scene-composition.md).
 
 ## Dependencies
 

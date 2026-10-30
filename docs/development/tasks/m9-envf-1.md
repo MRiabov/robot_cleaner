@@ -1,8 +1,7 @@
 # Agent Task: M9 ENVF-1 OpenUSD Artifact Admission
 
-Status: `[-]` Fixture foundation complete; real-source closure pending; not accepted
-Owner: Maksym Riabov
-Branch: `feature/m9-envf1-complete-admission`
+Status: `[-]` Fixture foundation complete; real-source closure pending; not
+accepted Owner: Maksym Riabov Branch: `feature/m9-envf1-complete-admission`
 Base: `origin/main`
 
 ## Outcome

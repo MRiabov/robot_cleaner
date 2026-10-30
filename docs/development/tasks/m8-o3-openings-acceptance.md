@@ -38,7 +38,8 @@ rectangle.
   [M8 implementation tracker](m8-implementation-tracker.md).
 - Owning architecture: Milestone 8 scene generation and task truth in the
   [simulation architecture](../../software/simulation/architecture.md).
-- Related decision: [ADR 0004](../../decisions/0004-aggregate-scene-composition.md).
+- Related decision:
+  [ADR 0004](../../decisions/0004-aggregate-scene-composition.md).
 
 ## Dependencies
 
@@ -233,4 +234,5 @@ Door-arrangement follow-up review — 2026-07-18:
 - [x] Structured faults and rejection reasons are used.
 - [x] Canonical documentation remains accurate.
 - [x] No unrelated O4/O5 or P2 work is included.
-- [x] PR description identifies validation, artifacts, deferred work, and reviewer focus.
+- [x] PR description identifies validation, artifacts, deferred work, and
+      reviewer focus.

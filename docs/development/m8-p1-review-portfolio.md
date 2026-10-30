@@ -44,8 +44,8 @@ The reviewed output used these binding digests:
 | Generated stage inventory | `5c059634f872632afdc19ebcd1ae13c04260b653276e74ab18a62df09447e0b6` |
 | Runtime sidecar inventory | `4f6d5c1d3e4f94e08de807351c467837eb5278755481861770fa34737bd7cfff` |
 
-Any change to the P1 geometry, native-terrain, stage, sidecar, or review-revision
-digest invalidates this review and requires a fresh portfolio.
+Any change to the P1 geometry, native-terrain, stage, sidecar, or
+review-revision digest invalidates this review and requires a fresh portfolio.
 `m8-runtime-review-v3` supersedes the incomplete v2 portfolio.
 
 The v3 `runtime_mapping` contains all six P1 fixture inputs. Five entries carry

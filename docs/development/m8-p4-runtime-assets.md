@@ -105,11 +105,11 @@ does not retrospectively alter the accepted v2 fixture evidence above.
   runtime GLB preserves those components, and the derived USD layer has one
   mesh and material binding per component. This avoids flattening authored bark,
   foliage, glass, or other material slots into one arbitrary texture.
-- Fast Quadric Mesh Simplification's pinned deterministic QEM decimator and SciPy's deterministic
-  single-worker nearest-UV lookup are direct project dependencies. The former
-  handles disconnected photographed foliage safely; the latter avoids the
-  unbounded all-pairs UV transfer allocation that caused high-detail sources to
-  abort during preparation.
+- Fast Quadric Mesh Simplification's pinned deterministic QEM decimator and
+  SciPy's deterministic single-worker nearest-UV lookup are direct project
+  dependencies. The former handles disconnected photographed foliage safely; the
+  latter avoids the unbounded all-pairs UV transfer allocation that caused
+  high-detail sources to abort during preparation.
 - `render-m8-runtime-asset` now defaults to Kinematic-only visual review. The
   red semantic, yellow collision-selection, normal and edge outputs remain
   diagnostics. They do not claim contact or collision behavior. The former

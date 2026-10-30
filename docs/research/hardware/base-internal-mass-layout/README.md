@@ -95,7 +95,8 @@ current `24 V`, `20 Ah`, `480 Wh` LiFePO4 module is `216 x 150 x 100 mm` and
 Canbat's current `25.6 V`, `30 Ah`, `768 Wh` reference is approximately
 `260 x 168 x 214 mm` and `8.5 kg`, but its `15 A` continuous-discharge rating
 and tall case do not suit this concept; it is a mass/energy cross-check, not a
-selection ([Canbat CLI30-24 datasheet](https://www.canbat.com/downloads/CLI30-24.pdf)).
+selection
+([Canbat CLI30-24 datasheet](https://www.canbat.com/downloads/CLI30-24.pdf)).
 
 The study assigns one third of the earlier `8.5 kg` route-pack allowance to the
 installed cartridge: `2.833 kg` in a conceptual `135 x 190 x 75 mm` envelope.
@@ -215,12 +216,15 @@ manual-handling assessment.
 ## Reproducible Artifacts
 
 - [`layout-v0.json`](layout-v0.json): all dimensions, masses and duty factors.
-- [`generated/layout-v0.glb`](generated/layout-v0.glb): named-component 3D model.
+- [`generated/layout-v0.glb`](generated/layout-v0.glb): named-component 3D
+  model.
 - [`generated/analysis.json`](generated/analysis.json): calculated scenarios.
 - [`generated/layout-plan.png`](generated/layout-plan.png): dimensioned plan.
-- [`generated/layout-side.png`](generated/layout-side.png): longitudinal section.
+- [`generated/layout-side.png`](generated/layout-side.png): longitudinal
+  section.
 - [`generated/layout-isometric.png`](generated/layout-isometric.png): 3D review.
-- [`generated/mass-power-balance.png`](generated/mass-power-balance.png): fill and power plots.
+- [`generated/mass-power-balance.png`](generated/mass-power-balance.png): fill
+  and power plots.
 
 Regenerate them with:
 
@@ -243,8 +247,8 @@ uv run --locked python scripts/hardware/render_base_internal_layout.py
    certification evidence.
 6. Tank wall/baffle/headspace volume and measured slosh response.
 7. Frame, guards, mounts, harness, hoses, connectors and service-margin mass.
-8. Corner scales at empty, half and full tank with mast detached, in travel pose,
-   and at restrained cleaning poses.
+8. Corner scales at empty, half and full tank with mast detached, in travel
+   pose, and at restrained cleaning poses.
 
 Until those inputs exist, this layout is a strong packaging hypothesis, not an
 optimality proof or a safe physical operating envelope.

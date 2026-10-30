@@ -20,9 +20,12 @@ foundation PR #94. It does not accept LOAD-1.
 ## Source Requirements
 
 - Product requirement: [P0 software-only autonomy](../../product/prd.md)
-- Implementation milestone: [Milestone 9](../../software/implementation-plan.md#milestone-9-policy-ready-simulation-and-data-handoff)
-- Owning architecture: [Simulation architecture](../../software/simulation/architecture.md)
-- Execution boundary: [M9 authorized fixture work](./m9-execution-boundary-2026-07-14.md)
+- Implementation milestone:
+  [Milestone 9](../../software/implementation-plan.md#milestone-9-policy-ready-simulation-and-data-handoff)
+- Owning architecture:
+  [Simulation architecture](../../software/simulation/architecture.md)
+- Execution boundary:
+  [M9 authorized fixture work](./m9-execution-boundary-2026-07-14.md)
 - Delivery tracker: [`LOAD-1`](./m9-implementation-tracker.md#delivery-map)
 
 ## Dependencies
@@ -36,7 +39,8 @@ foundation PR #94. It does not accept LOAD-1.
 
 - Complete sidecar-to-runtime mapping validation after Genesis scene assembly.
 - Explicit runtime entity kind and name in the fixture load result.
-- Fail-closed mismatch reasons and scene destruction on every post-build failure.
+- Fail-closed mismatch reasons and scene destruction on every post-build
+  failure.
 - Fake deterministic mutation tests and one explicit Genesis qualification
   test for the independently constructed role-aware scene.
 
@@ -49,7 +53,8 @@ foundation PR #94. It does not accept LOAD-1.
 ## Contracts And Invariants
 
 - The expected runtime semantic set is exactly the admitted sidecar entry set.
-- Every mapping value equals the sidecar geometry prim path for that semantic ID.
+- Every mapping value equals the sidecar geometry prim path for that semantic
+  ID.
 - Every runtime entity name equals its stable semantic ID.
 - `KINEMATIC_VISUAL` maps only to `KinematicEntity`; static and dynamic rigid
   fixture members map only to `RigidEntity`.

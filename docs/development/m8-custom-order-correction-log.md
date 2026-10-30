@@ -40,8 +40,9 @@ retroactively certify their earlier implementation or evidence.
 The following changes belong to the simulator-neutral residential compilers,
 not to a drawing or review-image script:
 
-- The Tralee multi-glazed bungalow is widened and uses independent aperture-aware
-  wall openings instead of a bay used to simulate additional windows.
+- The Tralee multi-glazed bungalow is widened and uses independent
+  aperture-aware wall openings instead of a bay used to simulate additional
+  windows.
 - Front facades select aperture capacity from shell width. A wide two-storey
   form produces three ground-floor and three upper-floor front windows; its
   rear elevation produces the corresponding three-by-two layout.
@@ -71,11 +72,12 @@ not to a drawing or review-image script:
 
 ## Rendering and review changes
 
-`simulation/genesis/environment/review/complex_glazing.py` renders the same compiled OpenUSD/Genesis geometry;
-it does not author house geometry. Review cameras are now conditional on the
-forms actually emitted by a grammar branch. This permits a conventional house,
-a conservatory case, and a projected-glazing case to have different valid
-review portfolios without inventing absent components.
+`simulation/genesis/environment/review/complex_glazing.py` renders the same
+compiled OpenUSD/Genesis geometry; it does not author house geometry. Review
+cameras are now conditional on the forms actually emitted by a grammar branch.
+This permits a conventional house, a conservatory case, and a projected-glazing
+case to have different valid review portfolios without inventing absent
+components.
 
 The OpenUSD O4 exporter likewise exports the forms present in the compiled
 scene rather than demanding conservatory/gable geometry in every profile.

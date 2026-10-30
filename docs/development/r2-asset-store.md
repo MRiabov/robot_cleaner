@@ -3,8 +3,8 @@
 The private `robot-cleaner-development-assets` Cloudflare R2 bucket distributes
 large source packages and reviewed, decimated simulation assets without adding
 them to Git history or repeatedly transferring them between worktrees. Git owns
-the lock manifest; R2 owns immutable blobs; ignored `data/` directories are local
-checkouts and preparation caches.
+the lock manifest; R2 owns immutable blobs; ignored `data/` directories are
+local checkouts and preparation caches.
 
 This is an explicit development boundary. Runtime code, ordinary tests, and
 Lightning source synchronization never fetch assets automatically. A job that
@@ -25,16 +25,17 @@ CLOUDFLARE_SECRET_ACCESS_KEY=<S3 secret key>
 
 Feature worktrees discover that primary-checkout file through Git's common
 directory. Do not copy it into a commit, source archive, or command argument.
-Lightning source synchronization separately compares a remote secret-file
-digest and, only when needed, streams a narrowed three-variable payload over SSH
-stdin into the persistent Studio at mode `0600`. It never sends
-`CLOUDFLARE_ACCOUNT_ID`, the Cloudflare management API token, or secret values in
-SSH argv. Those management credentials are not required by the asset commands.
+Lightning source synchronization separately compares a remote secret-file digest
+and, only when needed, streams a narrowed three-variable payload over SSH stdin
+into the persistent Studio at mode `0600`. It never sends
+`CLOUDFLARE_ACCOUNT_ID`, the Cloudflare management API token, or secret values
+in SSH argv. Those management credentials are not required by the asset
+commands.
 
 The non-secret bucket and object-prefix configuration is tracked in
-`config/assets/r2-development-v1.json`. Asset-store invocations append structured
-records to `artifacts/development/asset-store/application.jsonl` in the primary
-checkout.
+`config/assets/r2-development-v1.json`. Asset-store invocations append
+structured records to `artifacts/development/asset-store/application.jsonl` in
+the primary checkout.
 
 ## Publish a prepared asset family
 
@@ -141,11 +142,11 @@ just asset-store-fetch config/assets/locks/example-v1.json
 
 The default is the primary checkout's ignored `data/distributed-assets/`, shared
 by all local worktrees and all Lightning worktrees inside one persistent Studio.
-Use `just asset-store-fetch-to <manifest> <output-root>` only when a recipe needs
-an explicit checkout. Valid cached files are reused. New payloads are downloaded
-to a sibling partial file, verified by byte size and SHA-256, and atomically
-renamed. A corrupt or incomplete download is never installed at the logical
-path.
+Use `just asset-store-fetch-to <manifest> <output-root>` only when a recipe
+needs an explicit checkout. Valid cached files are reused. New payloads are
+downloaded to a sibling partial file, verified by byte size and SHA-256, and
+atomically renamed. A corrupt or incomplete download is never installed at the
+logical path.
 
 ## Transfer and retention choices
 
@@ -157,9 +158,9 @@ as supplied. If a future pack contains many small, genuinely compressible files,
 measure an archive against selective fetching before changing this boundary.
 
 Durable content-addressed objects do not use the 24-hour worktree cleanup rule:
-that rule applies to remote Git worktrees, not accepted asset blobs. Unreferenced
-R2 objects may be garbage-collected only by a separate manifest reachability
-audit and explicit owner-approved deletion workflow.
+that rule applies to remote Git worktrees, not accepted asset blobs.
+Unreferenced R2 objects may be garbage-collected only by a separate manifest
+reachability audit and explicit owner-approved deletion workflow.
 
 ## Transfer and render measurements
 

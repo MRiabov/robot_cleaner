@@ -1,11 +1,12 @@
 # 0006: Use An Articulated URDF, Differential Drive, And Coarse PBD Brush For P0
 
-Status: Accepted; simulator-specific parts superseded by [0018](0018-mujoco-simulation-backend.md) (the articulated URDF and differential drive stand; the coarse PBD brush is replaced by a compliant tuft array)
-Date: 2026-07-14
-Owner: Maksym Riabov
-Related requirements: `ROB-001` through `ROB-006`, `MOB-017`, `ARM-012`
-Related architecture: [Simulation architecture](../software/simulation/architecture.md)
-Related pull requests: [#93](https://github.com/MRiabov/robot_cleaner/pull/93)
+Status: Accepted; simulator-specific parts superseded by
+[0018](0018-mujoco-simulation-backend.md) (the articulated URDF and differential
+drive stand; the coarse PBD brush is replaced by a compliant tuft array) Date:
+2026-07-14 Owner: Maksym Riabov Related requirements: `ROB-001` through
+`ROB-006`, `MOB-017`, `ARM-012` Related architecture:
+[Simulation architecture](../software/simulation/architecture.md) Related pull
+requests: [#93](https://github.com/MRiabov/robot_cleaner/pull/93)
 
 ## Context
 
@@ -173,8 +174,8 @@ claim calibrated bristle force, dirt removal, streaking, or cleaning quality.
 
 - Four-wheel skid steering may require careful contact, friction, inertia,
   effort, damping, gain, timestep, and initial-pose tuning on Genesis CPU.
-- Lateral tyre scrub and turning radius are simulation abstractions, not physical
-  predictions.
+- Lateral tyre scrub and turning radius are simulation abstractions, not
+  physical predictions.
 - Source geometry and mass data are incomplete, so several visible details and
   inertias remain labelled P0 estimates.
 - The independent elevation coordinate cannot reproduce a true two-ended

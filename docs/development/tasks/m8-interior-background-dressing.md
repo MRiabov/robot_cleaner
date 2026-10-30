@@ -63,8 +63,9 @@ until a final rendering pass.
 
 ## Out Of Scope
 
-- Detailed floor-plan variation, staircases, fitted kitchens/bedrooms, occupants,
-  traversable indoor environments, or interaction-ready interior physics.
+- Detailed floor-plan variation, staircases, fitted kitchens/bedrooms,
+  occupants, traversable indoor environments, or interaction-ready interior
+  physics.
 - Interior-window cleaning, indoor robot navigation, interior collision truth,
   acoustic background noise, or camera/sensor-noise models.
 - Calibrated indoor lighting, ray-traced global illumination, photorealism, or a
@@ -198,10 +199,10 @@ The reproducible development portfolios are:
   78 interior entities, 936 triangles, 1,167.471 ms scene build and first step,
   36,612.127 ms camera rendering, and 994,996 KiB peak RSS. Its reachable pane
   demonstrates the seeded closed-curtain occlusion case.
-- `artifacts/milestone-8/interior-background/single-storey/`, seed `205`, profile
-  `tralee-reference-10`, scene digest
-  `9390763d1ca750a21ee314d5a829db446a13c5403202413d5826a37e636f1746`;
-  48 interior entities, 576 triangles, 2,165.741 ms scene build and first step,
+- `artifacts/milestone-8/interior-background/single-storey/`, seed `205`,
+  profile `tralee-reference-10`, scene digest
+  `9390763d1ca750a21ee314d5a829db446a13c5403202413d5826a37e636f1746`; 48
+  interior entities, 576 triangles, 2,165.741 ms scene build and first step,
   33,723.859 ms camera rendering, and 993,796 KiB peak RSS. Its bare reachable
   pane shows the room closure and ceiling lamp through transparent glass.
 
@@ -238,4 +239,5 @@ visual review remain open before BG-1 can be accepted.
 - [x] Structured faults and rejection reasons are used where applicable.
 - [x] Canonical documentation remains accurate.
 - [x] No unrelated refactoring or deferred P2 work is included.
-- [x] PR description identifies validation, artifacts, deferred work, and reviewer focus.
+- [x] PR description identifies validation, artifacts, deferred work, and
+      reviewer focus.

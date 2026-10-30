@@ -1,10 +1,10 @@
 # 0001: Use URDF/Xacro For The Initial Genesis Robot Description
 
-Status: Accepted; simulator-specific parts superseded by [0018](0018-mujoco-simulation-backend.md) (URDF remains canonical; the Genesis-specific adapter clauses move to MuJoCo)
-Date: 2026-07-11
-Owner: Maksym Riabov
-Related requirements: Software implementation plan, Milestone 3
-Related architecture: [Simulation architecture](../software/simulation/architecture.md)
+Status: Accepted; simulator-specific parts superseded by
+[0018](0018-mujoco-simulation-backend.md) (URDF remains canonical; the
+Genesis-specific adapter clauses move to MuJoCo) Date: 2026-07-11 Owner: Maksym
+Riabov Related requirements: Software implementation plan, Milestone 3 Related
+architecture: [Simulation architecture](../software/simulation/architecture.md)
 Related pull requests: #12
 
 ## Context
@@ -16,25 +16,33 @@ The description must represent the complete P0 assembly selected by
 production CAD or sim-to-real calibration. This record chooses the source
 format; loading a URDF does not by itself accept the model or its movement.
 
-Genesis 1.2.2 loads both URDF/Xacro and MJCF. The CPU/headless import-and-contact
-evaluation loaded the primitive URDF as an 11-DOF articulated entity: six
-free-base DOFs plus named yaw, elevation, extension, and two stabilizer joints.
-Genesis preserved the required joint and link names when
+Genesis 1.2.2 loads both URDF/Xacro and MJCF. The CPU/headless
+import-and-contact evaluation loaded the primitive URDF as an 11-DOF articulated
+entity: six free-base DOFs plus named yaw, elevation, extension, and two
+stabilizer joints. Genesis preserved the required joint and link names when
 `merge_fixed_links=False`.
 
 ## Decision Drivers
 
-- Preserve stable semantic link and joint names across simulation and later hardware mappings.
+- Preserve stable semantic link and joint names across simulation and later
+  hardware mappings.
 - Maintain interoperability with common robotics tooling.
-- Keep primitive collision and inertial data readable during early feasibility work.
-- Allow later generated descriptions without maintaining two hand-authored dynamics formats.
+- Keep primitive collision and inertial data readable during early feasibility
+  work.
+- Allow later generated descriptions without maintaining two hand-authored
+  dynamics formats.
 - Avoid premature production CAD-to-dynamics automation.
 
 ## Considered Options
 
 ### Option 1: URDF/Xacro
 
-URDF provides broad robotics-tool interoperability and expresses the primitive articulated model needed for P0. Xacro can later remove repetition or consume generated parameters without changing the canonical output format. Its simulation-specific actuator and contact features are less expressive than MJCF, so Genesis-specific settings must remain in adapter/configuration code rather than custom URDF semantics.
+URDF provides broad robotics-tool interoperability and expresses the primitive
+articulated model needed for P0. Xacro can later remove repetition or consume
+generated parameters without changing the canonical output format. Its
+simulation-specific actuator and contact features are less expressive than MJCF,
+so Genesis-specific settings must remain in adapter/configuration code rather
+than custom URDF semantics.
 
 ### Option 2: MJCF
 
@@ -47,9 +55,15 @@ those extra features are required.
 
 ## Decision
 
-Use URDF as the checked-in canonical P0 robot description, with Xacro permitted as a generation layer when repetition or parameter generation warrants it. Use primitive collision geometry and explicit inertial data. Resolve Genesis-local indices from stable joint/link names inside the Genesis adapter; simulator indexes must not escape that adapter.
+Use URDF as the checked-in canonical P0 robot description, with Xacro permitted
+as a generation layer when repetition or parameter generation warrants it. Use
+primitive collision geometry and explicit inertial data. Resolve Genesis-local
+indices from stable joint/link names inside the Genesis adapter; simulator
+indexes must not escape that adapter.
 
-Do not maintain an independent MJCF copy. Revisit MJCF only if a measured Genesis limitation blocks contact stability, actuator behavior, or scenario fidelity.
+Do not maintain an independent MJCF copy. Revisit MJCF only if a measured
+Genesis limitation blocks contact stability, actuator behavior, or scenario
+fidelity.
 
 ## Consequences
 
@@ -62,10 +76,13 @@ Do not maintain an independent MJCF copy. Revisit MJCF only if a measured Genesi
 
 ### Negative Or Cost
 
-- Genesis free-base state uses seven position coordinates but six velocity DOFs, which the adapter must map explicitly.
+- Genesis free-base state uses seven position coordinates but six velocity DOFs,
+  which the adapter must map explicitly.
 - Fixed links must remain unmerged when their semantic frames are required.
 - URDF does not encode every future Genesis contact/controller setting.
-- The two-ended linear elevation actuator forms a closed loop with the mast and yaw plate, so the P0 URDF depicts it at the `75°` reference pose while using mast elevation angle as the independent generalized coordinate.
+- The two-ended linear elevation actuator forms a closed loop with the mast and
+  yaw plate, so the P0 URDF depicts it at the `75°` reference pose while using
+  mast elevation angle as the independent generalized coordinate.
 - The primitive model is not evidence of CAD parity or physical fidelity.
 
 ### Follow-Up Work
@@ -84,4 +101,7 @@ Genesis, reports joint limits and contacts, and reproduces reset state within
 acceptance additionally requires the visual, collision, drive, and articulation
 criteria in `M3-R1`; loader validation cannot satisfy them.
 
-Revisit this decision if Genesis cannot reproduce required contact behavior, joint/controller semantics, or model-loading fidelity with URDF primitives, or if maintaining interoperability creates a measured delivery cost greater than an MJCF-only path.
+Revisit this decision if Genesis cannot reproduce required contact behavior,
+joint/controller semantics, or model-loading fidelity with URDF primitives, or
+if maintaining interoperability creates a measured delivery cost greater than an
+MJCF-only path.

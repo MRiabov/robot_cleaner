@@ -22,11 +22,21 @@ unevaluated states remain explicit.
 
 ## Source Requirements
 
-- Product requirements: [AUT-006, AUT-009, and AUT-010](../../product/prd.md#116-ai-perception-and-autonomy).
-- Implementation milestone: [M10 policy contracts and evidence foundation](../../software/implementation-plan.md#milestone-10-policy-contracts-and-evidence-foundation).
-- Owning architecture: [learned responsibility](../../software/robot-policy/architecture.md#21-learned-responsibility-must-be-material), [oracle-to-model substitution](../../software/robot-policy/architecture.md#13-oracle-to-model-substitution), and [evaluation structure](../../software/robot-policy/architecture.md#15-evaluation-structure).
-- Delivery batch: [`EVID-1`](./robotic-policy-execution-tracker.md#m10-batches-policy-contracts-and-evidence-foundation).
-- Related decision: [Decision 0010](../../decisions/0010-model-request-envelope.md) defines the later request/invocation boundary; this batch records its identities but does not implement it.
+- Product requirements:
+  [AUT-006, AUT-009, and AUT-010](../../product/prd.md#116-ai-perception-and-autonomy).
+- Implementation milestone:
+  [M10 policy contracts and evidence foundation](../../software/implementation-plan.md#milestone-10-policy-contracts-and-evidence-foundation).
+- Owning architecture:
+  [learned responsibility](../../software/robot-policy/architecture.md#21-learned-responsibility-must-be-material),
+  [oracle-to-model substitution](../../software/robot-policy/architecture.md#13-oracle-to-model-substitution),
+  and
+  [evaluation structure](../../software/robot-policy/architecture.md#15-evaluation-structure).
+- Delivery batch:
+  [`EVID-1`](./robotic-policy-execution-tracker.md#m10-batches-policy-contracts-and-evidence-foundation).
+- Related decision:
+  [Decision 0010](../../decisions/0010-model-request-envelope.md) defines the
+  later request/invocation boundary; this batch records its identities but does
+  not implement it.
 
 ## Dependencies
 
@@ -136,9 +146,12 @@ Additional verification:
 
 ## Demonstration Or Evaluation Artifacts
 
-`uv run --locked python scripts/qualification/generate_probe_fixture.py --output <path>`
-writes a deterministic example JSON record and prints its SHA-256 record digest.
-The checked-in expected output is
+```bash
+uv run --locked python scripts/qualification/generate_probe_fixture.py --output <path>
+```
+
+This command writes a deterministic example JSON record and prints its SHA-256
+record digest. The checked-in expected output is
 `tests/fixtures/m10/evid1-model-boundary-rejection.json`.
 
 ## Documentation Impact

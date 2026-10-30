@@ -23,8 +23,10 @@ The resulting implementation remains pending independent O1/O2 acceptance.
   [M8 implementation tracker](m8-implementation-tracker.md).
 - Current evidence boundary:
   [M8 O2 structural-house review](../m8-o2-visual-review.md).
-- Related decisions: [aggregate scene composition](../../decisions/0004-aggregate-scene-composition.md)
-  and [M8 asset sourcing and distribution](../../decisions/0005-m8-cc0-asset-sourcing-and-distribution.md).
+- Related decisions:
+  [aggregate scene composition](../../decisions/0004-aggregate-scene-composition.md)
+  and
+  [M8 asset sourcing and distribution](../../decisions/0005-m8-cc0-asset-sourcing-and-distribution.md).
 
 ## Dependencies
 

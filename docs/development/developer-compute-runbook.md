@@ -168,10 +168,12 @@ independently.
 - Replace a runner and verify the remote Genesis/Quadrants cache is restored.
 - Cancel a job and kill a runner; each has one authoritative GitHub result.
 - Fail one blue/green canary; route generation and active slot remain unchanged.
-- Drain old/new pinned workflows without contention; desired replicas stay at most six.
+- Drain old/new pinned workflows without contention; desired replicas stay at
+  most six.
 - Run two PRs and a render concurrently; inspect shared active-slot balancing.
 - Prove signed URLs expire and never appear in job logs or artifacts.
-- Scan environment, argv, logs, workspace, and artifacts for every durable secret.
+- Scan environment, argv, logs, workspace, and artifacts for every durable
+  secret.
 - Verify complete main-health JUnit and tier-result artifacts.
 - Verify every compute job's expected Salad label and absence of `ubuntu-*`.
 - Run the emergency production/config line gate; it must report at most 1,666

@@ -9,8 +9,8 @@ integrated inspection found that the profile-specific corner road used a fixed
 placement and could intersect or crowd sampled houses, and that it remained a
 legacy raised box after the common road/drive terrain remediation. The
 topology-derived, terrain-bound correction is documented in the
-[O1 visual review](m8-o1-visual-review.md#corner-road-follow-up) and advances the
-integrated review contract to `m8-o2-runtime-review-v6`. O2 requires a fresh
+[O1 visual review](m8-o1-visual-review.md#corner-road-follow-up) and advances
+the integrated review contract to `m8-o2-runtime-review-v6`. O2 requires a fresh
 portfolio after that correction; none of the artifacts below may be used for
 acceptance.
 
@@ -172,10 +172,10 @@ just render-m8-o2-structural-forms \
 
 The separate full rigid review is retained under
 `artifacts/milestone-8/o2-implementation-v4-20260717/rigid-collision/dublin-reference-01`.
-It binds 266 collidable structural/site members to actual Genesis
-`RigidEntity` objects, renders all 14 canonical collision views, and has the
-same `dbfdd392...` scene digest as its visual pair. The aggregate digest over
-395 retained PNG, JSON, and USDA files is
+It binds 266 collidable structural/site members to actual Genesis `RigidEntity`
+objects, renders all 14 canonical collision views, and has the same
+`dbfdd392...` scene digest as its visual pair. The aggregate digest over 395
+retained PNG, JSON, and USDA files is
 `2d540c6097e22c8d8de2a65d09f762a9e1fc524ae46e70c3963ff4bc141b7909`.
 
 The prior v2 evidence is rejected and must not be used for acceptance. Its

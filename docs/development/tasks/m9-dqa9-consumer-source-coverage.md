@@ -1,8 +1,7 @@
 # Agent Task: M9 DQA-9 Downstream Data-Supply Coverage
 
-Status: `[-]` Implemented; acceptance remains blocked on accepted source evidence
-Owner: Maksym Riabov
-Branch: `feature/m9-dqa9-consumer-source-coverage`
+Status: `[-]` Implemented; acceptance remains blocked on accepted source
+evidence Owner: Maksym Riabov Branch: `feature/m9-dqa9-consumer-source-coverage`
 Base: `origin/feature/m9-load1-runtime-mapping`
 
 ## Outcome
@@ -88,7 +87,13 @@ Completed on 2026-07-17:
 
 - `just check`
 - `just file-size`
-- `uv run --locked pytest tests/general/evaluation/test_data_adequacy.py tests/environment_generation/test_environment_data_supply.py -q` (`16 passed`)
+- `16 passed`:
+
+  ```bash
+  uv run --locked pytest tests/general/evaluation/test_data_adequacy.py \
+    tests/environment_generation/test_environment_data_supply.py -q
+  ```
+
 - `just test-general` (`479 passed`)
 - `just ci` (`479` general tests and `66` Genesis/rendering CI tests passed)
 

@@ -3,7 +3,8 @@
 Lightning is a manual fallback for an operator who needs an existing persistent
 Studio. It is not part of ordinary CI, authoritative main health, automatic
 development routing, or Salad capacity management. The canonical execution
-policy is the [developer-compute architecture](../software/developer-compute.md).
+policy is the
+[developer-compute architecture](../software/developer-compute.md).
 
 ## Configuration
 

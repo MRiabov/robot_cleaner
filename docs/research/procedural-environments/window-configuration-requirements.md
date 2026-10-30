@@ -1,9 +1,8 @@
 # Procedural Window Configuration Requirements
 
 Status: Owner-declared research requirement, supported by Dublin and Tralee
-frontage references
-Added: 2026-07-12
-Applies to: [P0 procedural residential environments](../../software/implementation-plan.md#milestone-8-procedural-residential-environment-generation)
+frontage references Added: 2026-07-12 Applies to:
+[P0 procedural residential environments](../../software/implementation-plan.md#milestone-8-procedural-residential-environment-generation)
 
 ## Purpose
 
@@ -47,11 +46,11 @@ composition, not another hard-coded whole-window type.
 Implemented O3 baseline: ordinary Irish-profile windows include mirrored 68/32
 full-height vertical splits. Dublin references 6–13 supply the tall two-part
 sash proportions; Dublin 1–5 and Tralee 1–6 supply unequal, three-light and
-picture-with-sidelight groups; Tralee 5–8 and 11 supply repeated three/four-light
-and shallow-toplight arrangements. Their pane spans and off-centre members
-are derived from one general positive row/column-weight grid, which also retains
-two-over-two and three-row examples. Offset junctions and nested frames remain
-open below.
+picture-with-sidelight groups; Tralee 5–8 and 11 supply repeated
+three/four-light and shallow-toplight arrangements. Their pane spans and
+off-centre members are derived from one general positive row/column-weight grid,
+which also retains two-over-two and three-row examples. Offset junctions and
+nested frames remain open below.
 
 Implemented O4 reference detail: Tralee reference 07 visibly uses Georgian-style
 internal grids within its broader structural lights. The reference profile and

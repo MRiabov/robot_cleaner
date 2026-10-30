@@ -7,11 +7,14 @@ Base: `origin/main` or `<dependent branch>`
 
 ## Outcome
 
-Describe the observable behavior or repository capability that must exist when the task is complete. Prefer a user-visible, runtime-visible, or test-visible result over an implementation activity.
+Describe the observable behavior or repository capability that must exist when
+the task is complete. Prefer a user-visible, runtime-visible, or test-visible
+result over an implementation activity.
 
 ## Source Requirements
 
-Link the exact product requirements, implementation-plan milestone, architecture sections, safety invariants, and decision records governing this task.
+Link the exact product requirements, implementation-plan milestone, architecture
+sections, safety invariants, and decision records governing this task.
 
 - Product requirement:
 - Implementation milestone:
@@ -20,13 +23,15 @@ Link the exact product requirements, implementation-plan milestone, architecture
 
 ## Dependencies
 
-List commits or merged PRs that must exist first. State the required merge order when the task is part of a dependent series.
+List commits or merged PRs that must exist first. State the required merge order
+when the task is part of a dependent series.
 
 -
 
 ## In Scope
 
-List the behavior, contracts, tests, documentation, and artifacts this task owns.
+List the behavior, contracts, tests, documentation, and artifacts this task
+owns.
 
 -
 
@@ -38,13 +43,16 @@ List adjacent behavior the agent must not absorb into this task.
 
 ## Contracts And Invariants
 
-Define applicable inputs, outputs, state transitions, units, coordinate frames, fault behavior, freshness rules, compatibility constraints, and safety invariants.
+Define applicable inputs, outputs, state transitions, units, coordinate frames,
+fault behavior, freshness rules, compatibility constraints, and safety
+invariants.
 
 -
 
 ## Acceptance Scenarios
 
-Write concrete successful and failing cases. Use Given/When/Then when it makes the expected behavior clearer.
+Write concrete successful and failing cases. Use Given/When/Then when it makes
+the expected behavior clearer.
 
 ### Scenario: <successful outcome>
 
@@ -104,17 +112,21 @@ Additional verification:
 
 ## Demonstration Or Evaluation Artifacts
 
-Define required CLI output, event stream, scenario manifest, seed, parameter revision, model revision, report, or other review evidence. Write `Not applicable` when the task does not produce an artifact.
+Define required CLI output, event stream, scenario manifest, seed, parameter
+revision, model revision, report, or other review evidence. Write
+`Not applicable` when the task does not produce an artifact.
 
 ## Documentation Impact
 
-Identify canonical documents that must change, or explain why existing documentation remains accurate.
+Identify canonical documents that must change, or explain why existing
+documentation remains accurate.
 
 -
 
 ## Open Decisions And Escalation Points
 
-List consequential choices the agent must not assume. State what evidence should be collected before requesting a decision.
+List consequential choices the agent must not assume. State what evidence should
+be collected before requesting a decision.
 
 -
 
@@ -127,4 +139,5 @@ List consequential choices the agent must not assume. State what evidence should
 - [ ] Structured faults and rejection reasons are used where applicable.
 - [ ] Canonical documentation remains accurate.
 - [ ] No unrelated refactoring or deferred P2 work is included.
-- [ ] PR description identifies validation, artifacts, deferred work, and reviewer focus.
+- [ ] PR description identifies validation, artifacts, deferred work, and
+      reviewer focus.

@@ -1,10 +1,9 @@
 # Dublin Residential Frontage References
 
-Status: Research input
-Captured source: references 1–13 are Google Maps / Street View screenshots;
-reference 14 is an owner-supplied image with no publisher metadata
-Added: 2026-07-12
-Applies to: [P0 procedural residential environments](../../../software/implementation-plan.md#milestone-8-procedural-residential-environment-generation)
+Status: Research input Captured source: references 1–13 are Google Maps / Street
+View screenshots; reference 14 is an owner-supplied image with no publisher
+metadata Added: 2026-07-12 Applies to:
+[P0 procedural residential environments](../../../software/implementation-plan.md#milestone-8-procedural-residential-environment-generation)
 
 ## Purpose And Use
 
@@ -76,26 +75,32 @@ Observed checklist:
 - [x] Two-storey rendered residential row with a shallow setback.
 - [x] Paved/hardstanding area at left with a car parked close to the facade.
 - [x] Low masonry boundary walls, brick piers, and a narrow metal gate.
-- [x] Narrow grass/soil strip with hedge or shrubs and an uneven maintained edge.
+- [x] Narrow grass/soil strip with hedge or shrubs and an uneven maintained
+      edge.
 - [x] Multiple nearby parked vehicles and adjoining houses in the surrounding
   context.
-- [x] A large opaque redaction prevents complete facade and access interpretation.
+- [x] A large opaque redaction prevents complete facade and access
+      interpretation.
 
 Implementation checklist:
 
-- [ ] Implement or validate: `terraced_or_linked_house`, `shallow_front_setback`, `driveway`,
-  `narrow_garden_strip`, `low_wall`, `brick_pier`, `metal_gate`, `hedge`, and
-  `parked_vehicle` regions/objects.
-- [ ] Implement or validate: Mixed hardstanding and soft ground with a narrow transition.
-- [ ] Implement or validate: Explicit `unknown_or_occluded_region`; the generator/evaluator must not
-  invent ground truth from the redacted area.
+- [ ] Implement or validate: `terraced_or_linked_house`,
+      `shallow_front_setback`, `driveway`, `narrow_garden_strip`, `low_wall`,
+      `brick_pier`, `metal_gate`, `hedge`, and `parked_vehicle` regions/objects.
+- [ ] Implement or validate: Mixed hardstanding and soft ground with a narrow
+      transition.
+- [ ] Implement or validate: Explicit `unknown_or_occluded_region`; the
+      generator/evaluator must not invent ground truth from the redacted area.
 
 Policy/evaluation checklist:
 
-- [ ] Validate policy/evaluation behavior: The parked car and boundary funnel reduce chassis and stabilizer workspace.
-- [ ] Validate policy/evaluation behavior: The narrow soft strip is not a substitute for a validated hardstanding pose.
-- [ ] Validate policy/evaluation behavior: Occluded geometry should lower confidence or exclude the seed from tests
-  requiring complete visual ground truth.
+- [ ] Validate policy/evaluation behavior: The parked car and boundary funnel
+      reduce chassis and stabilizer workspace.
+- [ ] Validate policy/evaluation behavior: The narrow soft strip is not a
+      substitute for a validated hardstanding pose.
+- [ ] Validate policy/evaluation behavior: Occluded geometry should lower
+      confidence or exclude the seed from tests requiring complete visual ground
+      truth.
 
 ## Reference 2: Street Tree, Projecting Porch, And Occupied Drive
 
@@ -107,23 +112,25 @@ Observed checklist:
 - [x] Projecting single-storey porch or front extension.
 - [x] Car parked diagonally on patterned paving within the front drive.
 - [x] High/medium masonry boundaries with brick piers and narrow openings.
-- [x] Mature street tree rooted in or beside a grass verge, with trunk and canopy
-  crossing the frontage view.
+- [x] Mature street tree rooted in or beside a grass verge, with trunk and
+      canopy crossing the frontage view.
 - [x] Public footpath, verge, kerb/road context, and an adjacent parked car.
 
 Implementation checklist:
 
-- [ ] Implement or validate: `projecting_porch`, `occupied_driveway`, `masonry_boundary`, `street_tree`,
-  `grass_verge`, `footpath`, `road`, and `adjacent_property` components.
-- [ ] Implement or validate: Tree trunk, canopy, root area, and occlusion must be separate semantic
-  geometry.
+- [ ] Implement or validate: `projecting_porch`, `occupied_driveway`,
+      `masonry_boundary`, `street_tree`, `grass_verge`, `footpath`, `road`, and
+      `adjacent_property` components.
+- [ ] Implement or validate: Tree trunk, canopy, root area, and occlusion must
+      be separate semantic geometry.
 
 Policy/evaluation checklist:
 
-- [ ] Validate policy/evaluation behavior: Car, tree, walls, and porch create overlapping chassis, stabilizer, camera,
-  and mast constraints.
-- [ ] Validate policy/evaluation behavior: Street-side positioning remains outside the customer work region unless
-  separately authorized; it cannot be assumed because it looks open.
+- [ ] Validate policy/evaluation behavior: Car, tree, walls, and porch create
+      overlapping chassis, stabilizer, camera, and mast constraints.
+- [ ] Validate policy/evaluation behavior: Street-side positioning remains
+      outside the customer work region unless separately authorized; it cannot
+      be assumed because it looks open.
 
 ## Reference 3: Almost Fully Hardscaped Terraced Forecourts
 
@@ -136,20 +143,24 @@ Observed checklist:
 - [x] Very shallow forecourts dominated by paving or concrete.
 - [x] Low divider wall and pier between adjoining frontage regions.
 - [x] Bin near a doorway and a vehicle intruding at the street edge.
-- [x] Door, large ground-floor windows, porch/canopy, and window sill projections.
+- [x] Door, large ground-floor windows, porch/canopy, and window sill
+      projections.
 
 Implementation checklist:
 
-- [ ] Implement or validate: `continuous_terrace`, `shallow_hardscape`, `shared_or_ambiguous_boundary`,
-  `divider_wall`, `bin`, `street_vehicle`, and varied facade-bay components.
-- [ ] Implement or validate: Hardscape material and drainage seams should not be represented as a single
-  featureless plane.
+- [ ] Implement or validate: `continuous_terrace`, `shallow_hardscape`,
+      `shared_or_ambiguous_boundary`, `divider_wall`, `bin`, `street_vehicle`,
+      and varied facade-bay components.
+- [ ] Implement or validate: Hardscape material and drainage seams should not be
+      represented as a single featureless plane.
 
 Policy/evaluation checklist:
 
-- [ ] Validate policy/evaluation behavior: There may be enough nominal ground area but little clearance from glass,
-  doors, bins, dividing walls, public space, or parked vehicles.
-- [ ] Validate policy/evaluation behavior: Target ownership must distinguish visually similar adjoining dwellings.
+- [ ] Validate policy/evaluation behavior: There may be enough nominal ground
+      area but little clearance from glass, doors, bins, dividing walls, public
+      space, or parked vehicles.
+- [ ] Validate policy/evaluation behavior: Target ownership must distinguish
+      visually similar adjoining dwellings.
 
 ## Reference 4: Narrow Side Passage And Small Walled Lawn
 
@@ -157,25 +168,29 @@ Policy/evaluation checklist:
 
 Observed checklist:
 
-- [x] Adjacent two-storey houses with gabled roofs and different front extensions.
+- [x] Adjacent two-storey houses with gabled roofs and different front
+      extensions.
 - [x] Narrow driveway/side passage between the houses.
-- [x] Small rectangular lawn enclosed by low brick wall, piers, and metal railings
-  or gates.
+- [x] Small rectangular lawn enclosed by low brick wall, piers, and metal
+      railings or gates.
 - [x] Paved entrance path, shallow steps, side-facade window, porch, and facade
   projections.
 - [x] Public footpath and a nearby vehicle at the frontage edge.
 
 Implementation checklist:
 
-- [ ] Implement or validate: `semi_detached_or_close_pair`, `side_passage`, `small_lawn`, `paved_path`,
-  `low_brick_wall`, `metal_gate`, `porch`, and `side_window` components.
-- [ ] Implement or validate: Side access needs width, turn, overhang, gate, and swept-envelope parameters,
-  not only a centerline.
+- [ ] Implement or validate: `semi_detached_or_close_pair`, `side_passage`,
+      `small_lawn`, `paved_path`, `low_brick_wall`, `metal_gate`, `porch`, and
+      `side_window` components.
+- [ ] Implement or validate: Side access needs width, turn, overhang, gate, and
+      swept-envelope parameters, not only a centerline.
 
 Policy/evaluation checklist:
 
-- [ ] Validate policy/evaluation behavior: The side passage may admit the chassis but reject the attached mast or a turn.
-- [ ] Validate policy/evaluation behavior: Walls divide potential stabilizer support points from the approach path.
+- [ ] Validate policy/evaluation behavior: The side passage may admit the
+      chassis but reject the attached mast or a turn.
+- [ ] Validate policy/evaluation behavior: Walls divide potential stabilizer
+      support points from the approach path.
 
 ## Reference 5: Dense Shrub Occlusion Between Occupied Drives
 
@@ -183,7 +198,8 @@ Policy/evaluation checklist:
 
 Observed checklist:
 
-- [x] Repeating two-storey frontage rhythm with shallow drives and low brick walls.
+- [x] Repeating two-storey frontage rhythm with shallow drives and low brick
+      walls.
 - [x] Dense flowering shrub occupying much of the central front garden and
   obscuring the lower facade.
 - [x] Cars on adjacent drives plus an on-street vehicle in the foreground.
@@ -192,15 +208,18 @@ Observed checklist:
 
 Implementation checklist:
 
-- [ ] Implement or validate: `repeating_frontage_row`, `dense_shrub_mass`, `occluded_lower_facade`,
-  `occupied_adjacent_driveways`, `low_wall`, and `street_vehicle` components.
-- [ ] Implement or validate: Shrub geometry needs volume, visibility effect, protected area, and clearance
-  rather than a flat decorative texture.
+- [ ] Implement or validate: `repeating_frontage_row`, `dense_shrub_mass`,
+      `occluded_lower_facade`, `occupied_adjacent_driveways`, `low_wall`, and
+      `street_vehicle` components.
+- [ ] Implement or validate: Shrub geometry needs volume, visibility effect,
+      protected area, and clearance rather than a flat decorative texture.
 
 Policy/evaluation checklist:
 
-- [ ] Validate policy/evaluation behavior: Vegetation blocks perception and usable base placement simultaneously.
-- [ ] Validate policy/evaluation behavior: Adjacent driveways may be geometrically open but outside the allowed site.
+- [ ] Validate policy/evaluation behavior: Vegetation blocks perception and
+      usable base placement simultaneously.
+- [ ] Validate policy/evaluation behavior: Adjacent driveways may be
+      geometrically open but outside the allowed site.
 
 ## Reference 6: Raised Ground Floor, Basement Windows, And Long Stairs
 
@@ -218,19 +237,22 @@ Observed checklist:
 
 Implementation checklist:
 
-- [ ] Implement or validate: `raised_ground_floor`, `lower_ground_level`, `basement_window`,
-  `long_entrance_stair`, `stair_sidewall`, `handrail`, `lightwell_or_lower_strip`,
-  `iron_boundary`, `bins`, and `street_parking` components.
-- [ ] Implement or validate: Facade targets require explicit elevation level and occlusion by stairs and
-  railings.
+- [ ] Implement or validate: `raised_ground_floor`, `lower_ground_level`,
+      `basement_window`, `long_entrance_stair`, `stair_sidewall`, `handrail`,
+      `lightwell_or_lower_strip`, `iron_boundary`, `bins`, and `street_parking`
+      components.
+- [ ] Implement or validate: Facade targets require explicit elevation level and
+      occlusion by stairs and railings.
 
 Policy/evaluation checklist:
 
-- [ ] Validate policy/evaluation behavior: The robot cannot treat the entrance stair as a normal path.
-- [ ] Validate policy/evaluation behavior: Lower windows may be behind railings or below the base plane; upper windows
-  require reach while street-side setup remains constrained.
-- [ ] Validate policy/evaluation behavior: Stabilizer and mast swept-volume checks must include stairs, handrails, walls,
-  bins, and cars.
+- [ ] Validate policy/evaluation behavior: The robot cannot treat the entrance
+      stair as a normal path.
+- [ ] Validate policy/evaluation behavior: Lower windows may be behind railings
+      or below the base plane; upper windows require reach while street-side
+      setup remains constrained.
+- [ ] Validate policy/evaluation behavior: Stabilizer and mast swept-volume
+      checks must include stairs, handrails, walls, bins, and cars.
 
 ## Reference 7: Asymmetric Raised Access With Dense Hedges
 
@@ -242,22 +264,24 @@ Observed checklist:
 - [x] Long stair at left and a different/partially visible access arrangement at
   right.
 - [x] Lower-ground window near the base course.
-- [x] Dense hedge/tree/shrub masses, railings, gate, bins, and a parked car at the
-  street edge.
+- [x] Dense hedge/tree/shrub masses, railings, gate, bins, and a parked car at
+      the street edge.
 - [x] Narrow hardstanding/path areas between planted volumes.
 
 Implementation checklist:
 
-- [ ] Implement or validate: `asymmetric_unit_access`, `raised_door`, `arched_opening`, `basement_window`,
-  `stair`, `dense_hedge`, `small_tree`, `bin`, `railing`, and `street_car`.
-- [ ] Implement or validate: Adjoining units can share architectural style while varying access topology
-  and vegetation independently.
+- [ ] Implement or validate: `asymmetric_unit_access`, `raised_door`,
+      `arched_opening`, `basement_window`, `stair`, `dense_hedge`, `small_tree`,
+      `bin`, `railing`, and `street_car`.
+- [ ] Implement or validate: Adjoining units can share architectural style while
+      varying access topology and vegetation independently.
 
 Policy/evaluation checklist:
 
-- [ ] Validate policy/evaluation behavior: Vegetation and railing occlude lower targets and restrict side clearance.
-- [ ] Validate policy/evaluation behavior: Similar facade rhythm increases the risk of selecting a pane on the wrong
-  property.
+- [ ] Validate policy/evaluation behavior: Vegetation and railing occlude lower
+      targets and restrict side clearance.
+- [ ] Validate policy/evaluation behavior: Similar facade rhythm increases the
+      risk of selecting a pane on the wrong property.
 
 ## Reference 8: Small Garden With Pole, Bicycles, And Railings
 
@@ -265,24 +289,28 @@ Policy/evaluation checklist:
 
 Observed checklist:
 
-- [x] Continuous red-brick terrace with arched paired door openings and tall sash
-  windows.
+- [x] Continuous red-brick terrace with arched paired door openings and tall
+      sash windows.
 - [x] Small lawn and planted beds behind iron railings.
-- [x] Narrow central paths, hedges/shrubs, and bicycles stored near the entrances.
+- [x] Narrow central paths, hedges/shrubs, and bicycles stored near the
+      entrances.
 - [x] Tall streetlight or utility pole directly in front of the frontage.
 - [x] On-street vehicle edge and close neighbouring units.
 
 Implementation checklist:
 
-- [ ] Implement or validate: `paired_terrace_units`, `arched_doors`, `small_lawn`, `iron_railing`,
-  `narrow_path`, `bicycle_clutter`, `hedge`, `street_pole`, and `road_vehicle`.
-- [ ] Implement or validate: The pole must exist in both visibility and mast collision geometry.
+- [ ] Implement or validate: `paired_terrace_units`, `arched_doors`,
+      `small_lawn`, `iron_railing`, `narrow_path`, `bicycle_clutter`, `hedge`,
+      `street_pole`, and `road_vehicle`.
+- [ ] Implement or validate: The pole must exist in both visibility and mast
+      collision geometry.
 
 Policy/evaluation checklist:
 
-- [ ] Validate policy/evaluation behavior: Bicycles and planting can remove the only path-width margin.
-- [ ] Validate policy/evaluation behavior: A street pole can block camera views and mast trajectories even when it lies
-  outside the customer boundary.
+- [ ] Validate policy/evaluation behavior: Bicycles and planting can remove the
+      only path-width margin.
+- [ ] Validate policy/evaluation behavior: A street pole can block camera views
+      and mast trajectories even when it lies outside the customer boundary.
 
 ## Reference 9: High Opaque Wall And Narrow Gate
 
@@ -294,21 +322,25 @@ Observed checklist:
 - [x] High rough masonry wall across most of the shallow frontage.
 - [x] Very narrow metal side gate and small entrance forecourt.
 - [x] Bicycle or similar clutter by the door.
-- [x] Tree/shrub occlusion at left and a close side extension/adjoining structure at
-  right.
+- [x] Tree/shrub occlusion at left and a close side extension/adjoining
+      structure at right.
 
 Implementation checklist:
 
-- [ ] Implement or validate: `high_opaque_wall`, `narrow_gate`, `tiny_forecourt`, `bicycle`,
-  `end_terrace_side_context`, and `vegetation_occlusion` components.
-- [ ] Implement or validate: Boundary height and opacity affect reconstruction, not just collision.
+- [ ] Implement or validate: `high_opaque_wall`, `narrow_gate`,
+      `tiny_forecourt`, `bicycle`, `end_terrace_side_context`, and
+      `vegetation_occlusion` components.
+- [ ] Implement or validate: Boundary height and opacity affect reconstruction,
+      not just collision.
 
 Policy/evaluation checklist:
 
-- [ ] Validate policy/evaluation behavior: The gate may be human-passable but robot-inaccessible.
-- [ ] Validate policy/evaluation behavior: The wall blocks perception of terrain and obstacles inside the frontage.
-- [ ] Validate policy/evaluation behavior: Lack of staging space should produce skip/manual-access outcomes rather than
-  route invention.
+- [ ] Validate policy/evaluation behavior: The gate may be human-passable but
+      robot-inaccessible.
+- [ ] Validate policy/evaluation behavior: The wall blocks perception of terrain
+      and obstacles inside the frontage.
+- [ ] Validate policy/evaluation behavior: Lack of staging space should produce
+      skip/manual-access outcomes rather than route invention.
 
 ## Reference 10: Split-Level Garden And Basement Opening
 
@@ -316,7 +348,8 @@ Policy/evaluation checklist:
 
 Observed checklist:
 
-- [x] Brick facade with main entrance and windows raised above a lower-ground level.
+- [x] Brick facade with main entrance and windows raised above a lower-ground
+      level.
 - [x] Central steep stair with solid sidewalls and narrow top landing.
 - [x] Lower-ground/basement window at right below the main facade level.
 - [x] Dense shrubs/flowers, hedge, bins or stored items, and narrow lower paths.
@@ -324,16 +357,20 @@ Observed checklist:
 
 Implementation checklist:
 
-- [ ] Implement or validate: `split_level_front_garden`, `raised_entry`, `central_stair`, `stair_wall`,
-  `basement_opening`, `retaining_edge`, `dense_planting`, and `storage_clutter`.
-- [ ] Implement or validate: Height fields alone are insufficient for discontinuous stairs, retaining
-  walls, landings, and lower-level target faces.
+- [ ] Implement or validate: `split_level_front_garden`, `raised_entry`,
+      `central_stair`, `stair_wall`, `basement_opening`, `retaining_edge`,
+      `dense_planting`, and `storage_clutter`.
+- [ ] Implement or validate: Height fields alone are insufficient for
+      discontinuous stairs, retaining walls, landings, and lower-level target
+      faces.
 
 Policy/evaluation checklist:
 
-- [ ] Validate policy/evaluation behavior: No single flat support plane serves all targets.
-- [ ] Validate policy/evaluation behavior: The stair and vegetation separate lower and upper facade workspaces and may
-  make both unreachable from the legal site region.
+- [ ] Validate policy/evaluation behavior: No single flat support plane serves
+      all targets.
+- [ ] Validate policy/evaluation behavior: The stair and vegetation separate
+      lower and upper facade workspaces and may make both unreachable from the
+      legal site region.
 
 ## Reference 11: Shared Frontage With Lawn And Car Conversion
 
@@ -344,21 +381,26 @@ Observed checklist:
 - [x] Red-brick terrace with two similar blue doors and repeated tall windows.
 - [x] One frontage converted to a car driveway with a parked vehicle.
 - [x] Adjacent frontage retains a lawn and narrow central path.
-- [x] Metal gates/railings, low divider walls, bins, shrubs, and a tree at the edge.
+- [x] Metal gates/railings, low divider walls, bins, shrubs, and a tree at the
+      edge.
 - [x] Shared visual rhythm but different land use on adjoining lots.
 
 Implementation checklist:
 
-- [ ] Implement or validate: `terrace_pair`, `paired_doors`, `driveway_conversion`, `occupied_drive`,
-  `retained_lawn`, `central_path`, `divider`, `gate`, `bin`, and `edge_tree`.
-- [ ] Implement or validate: Lot boundaries and target ownership must remain explicit despite shared
-  architecture and partially shared access appearance.
+- [ ] Implement or validate: `terrace_pair`, `paired_doors`,
+      `driveway_conversion`, `occupied_drive`, `retained_lawn`, `central_path`,
+      `divider`, `gate`, `bin`, and `edge_tree`.
+- [ ] Implement or validate: Lot boundaries and target ownership must remain
+      explicit despite shared architecture and partially shared access
+      appearance.
 
 Policy/evaluation checklist:
 
-- [ ] Validate policy/evaluation behavior: The open car side may be unavailable or occupied; the lawn side may be too
-  soft or narrow for safe mast support.
-- [ ] Validate policy/evaluation behavior: Similar doors/windows increase cross-property target ambiguity.
+- [ ] Validate policy/evaluation behavior: The open car side may be unavailable
+      or occupied; the lawn side may be too soft or narrow for safe mast
+      support.
+- [ ] Validate policy/evaluation behavior: Similar doors/windows increase
+      cross-property target ambiguity.
 
 ## Reference 12: Hedge-Enclosed Villa And Corner Context
 
@@ -366,7 +408,8 @@ Policy/evaluation checklist:
 
 Observed checklist:
 
-- [x] Large red-brick house/villa with projecting ground-floor bay/porch volumes.
+- [x] Large red-brick house/villa with projecting ground-floor bay/porch
+      volumes.
 - [x] Tall, dense hedge wraps the frontage and side behind a low wall.
 - [x] Narrow central metal gate and path through the hedge.
 - [x] Corner or side-street context with adjacent institutional/residential
@@ -375,15 +418,19 @@ Observed checklist:
 
 Implementation checklist:
 
-- [ ] Implement or validate: `detached_or_large_villa`, `projecting_bays`, `wraparound_hedge`, `corner_lot`,
-  `narrow_gate`, `side_street`, `adjacent_buildings`, and `street_signage`.
-- [ ] Implement or validate: Hedge height/volume and corner-lot boundary topology are first-class.
+- [ ] Implement or validate: `detached_or_large_villa`, `projecting_bays`,
+      `wraparound_hedge`, `corner_lot`, `narrow_gate`, `side_street`,
+      `adjacent_buildings`, and `street_signage`.
+- [ ] Implement or validate: Hedge height/volume and corner-lot boundary
+      topology are first-class.
 
 Policy/evaluation checklist:
 
-- [ ] Validate policy/evaluation behavior: Hedge and bays obstruct both perception and mast swept volume.
-- [ ] Validate policy/evaluation behavior: The corner creates multiple visually open public approaches, none of which
-  automatically belong to the work region.
+- [ ] Validate policy/evaluation behavior: Hedge and bays obstruct both
+      perception and mast swept volume.
+- [ ] Validate policy/evaluation behavior: The corner creates multiple visually
+      open public approaches, none of which automatically belong to the work
+      region.
 
 ## Reference 13: Near-Zero Setback With Bay Windows And Public Footpath
 
@@ -391,30 +438,33 @@ Policy/evaluation checklist:
 
 Observed checklist:
 
-- [x] Red-brick urban facade with two projecting bay windows and an arched central
-  entrance.
+- [x] Red-brick urban facade with two projecting bay windows and an arched
+      central entrance.
 - [x] Very shallow gravel/soil strips behind iron railings.
-- [x] Public footpath immediately outside the railings and road immediately beyond
-  the kerb, including parking/traffic restrictions.
-- [x] Side wall/road context and effectively no private chassis-sized front garden.
+- [x] Public footpath immediately outside the railings and road immediately
+      beyond the kerb, including parking/traffic restrictions.
+- [x] Side wall/road context and effectively no private chassis-sized front
+      garden.
 - [x] Sills, bay roofs, downpipes, pointed railing finials, and facade
   ornament/projections.
 
 Implementation checklist:
 
-- [ ] Implement or validate: `zero_or_minimal_setback`, `projecting_bay_window`, `arched_entry`,
-  `iron_railing`, `tiny_gravel_strip`, `immediate_footpath`, `road_edge`, and
-  `corner_or_side_street` components.
-- [ ] Implement or validate: Private, public, and building-envelope geometry are adjacent but must remain
-  semantically distinct.
+- [ ] Implement or validate: `zero_or_minimal_setback`, `projecting_bay_window`,
+      `arched_entry`, `iron_railing`, `tiny_gravel_strip`, `immediate_footpath`,
+      `road_edge`, and `corner_or_side_street` components.
+- [ ] Implement or validate: Private, public, and building-envelope geometry are
+      adjacent but must remain semantically distinct.
 
 Policy/evaluation checklist:
 
-- [ ] Validate policy/evaluation behavior: There may be no legal or physically safe autonomous base pose for cleaning
-  the frontage.
-- [ ] Validate policy/evaluation behavior: Public footpath/road space cannot be appropriated as a planner workaround.
-- [ ] Validate policy/evaluation behavior: Bay projections and railings complicate brush approach and mast collision
-  checks even if a remote pose exists.
+- [ ] Validate policy/evaluation behavior: There may be no legal or physically
+      safe autonomous base pose for cleaning the frontage.
+- [ ] Validate policy/evaluation behavior: Public footpath/road space cannot be
+      appropriated as a planner workaround.
+- [ ] Validate policy/evaluation behavior: Bay projections and railings
+      complicate brush approach and mast collision checks even if a remote pose
+      exists.
 
 ## Reference 14: Victoria Road 13 — Repeating Canted-Bay Terrace
 

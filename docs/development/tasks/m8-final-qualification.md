@@ -3,11 +3,11 @@
 ## Context
 
 Milestone 8 already ships the neutral residential generator, O1--O9 OpenUSD and
-Genesis visual materializer, non-flat terrain compiler, stable semantic sidecars,
-qualified spawn/reset contracts, and LOAD-1 rigid robot runtime. The remaining
-code gap is an acceptance orchestrator which applies those capabilities to the
-entire preregistered population without replacing failures and proves the
-cross-corpus gates owned by `ENV-011`, `ENV-012`, and `M8-FINAL`.
+Genesis visual materializer, non-flat terrain compiler, stable semantic
+sidecars, qualified spawn/reset contracts, and LOAD-1 rigid robot runtime. The
+remaining code gap is an acceptance orchestrator which applies those
+capabilities to the entire preregistered population without replacing failures
+and proves the cross-corpus gates owned by `ENV-011`, `ENV-012`, and `M8-FINAL`.
 
 This task does not add or replace an O1--O9 object family. In particular,
 pane-local abnormal-soiling geometry and truth remain owned by the shipped O3
@@ -106,7 +106,8 @@ a synthetic suite-count placeholder.
 
 ## Verification
 
-- Focused simulator-neutral unit and CLI tests through `just development-dispatch`.
+- Focused simulator-neutral unit and CLI tests through
+  `just development-dispatch`.
 - Genesis lifecycle static gate.
 - One focused dispatched runtime/render worker smoke when the locked assets are
   available.

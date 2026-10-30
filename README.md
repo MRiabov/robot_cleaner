@@ -1,26 +1,46 @@
 # Robot Cleaner
 
-Software and engineering research for a supervised autonomous, ground-based exterior window-cleaning robot for professional window-cleaning companies.
+Software and engineering research for a supervised autonomous, ground-based
+exterior window-cleaning robot for professional window-cleaning companies.
 
-The current development phase is P0 software-only robotics-policy validation. The repository is building toward a representative end-to-end autonomous job in simulation: infer and obey the site operating region, navigate between reachable windows, stabilize, align the cleaning head, execute simulated cleaning, handle exceptions safely, and record the result under human supervision.
+The current development phase is P0 software-only robotics-policy validation.
+The repository is building toward a representative end-to-end autonomous job in
+simulation: infer and obey the site operating region, navigate between reachable
+windows, stabilize, align the cleaning head, execute simulated cleaning, handle
+exceptions safely, and record the result under human supervision.
 
-No physical robot, firmware, Raspberry Pi deployment, fleet platform, or production cleaning-quality claim is part of the current implementation milestone.
+No physical robot, firmware, Raspberry Pi deployment, fleet platform, or
+production cleaning-quality claim is part of the current implementation
+milestone.
 
 ## Start Here
 
-Coding agents must read [AGENTS.md](./AGENTS.md) before working in the repository.
+Coding agents must read [AGENTS.md](./AGENTS.md) before working in the
+repository.
 
 The primary planning and architecture references are:
 
-- [Software implementation plan](./docs/software/implementation-plan.md): tactical roadmap, milestone dependencies, and acceptance gates.
-- [Product requirements](./docs/product/prd.md): product goals, priorities, stories, and global acceptance criteria.
-- [Robot runtime architecture](./docs/software/robot-runtime/architecture.md): states, command authority, runtime safety, and integration contracts.
-- [Simulation architecture](./docs/software/simulation/architecture.md): simulator-backend boundaries, timing, scenarios, and transfer policy.
-- [Robotic policy architecture](./docs/software/robot-policy/architecture.md): closed-loop policy hierarchy, proposal/feedback contracts, replanning, and paper-capability traceability.
-- [AI/ML architecture](./docs/software/ai-ml/architecture.md): proposals, perception, reconstruction, reasoning, and evaluation.
-- [Robotic policy execution tracker](./docs/development/tasks/robotic-policy-execution-tracker.md): the dependency-ordered M9–M22 delivery batches, data-adequacy gates, reliability remediation, and sealed qualification plan.
-- [M8 environment delivery tracker](./docs/development/tasks/m8-implementation-tracker.md): the authoritative recovery plan and acceptance evidence for procedural residential environments.
-- [MVP software stack](./docs/software/stack.md): selected language, dependencies, and developer tooling.
+- [Software implementation plan](./docs/software/implementation-plan.md):
+  tactical roadmap, milestone dependencies, and acceptance gates.
+- [Product requirements](./docs/product/prd.md): product goals, priorities,
+  stories, and global acceptance criteria.
+- [Robot runtime architecture](./docs/software/robot-runtime/architecture.md):
+  states, command authority, runtime safety, and integration contracts.
+- [Simulation architecture](./docs/software/simulation/architecture.md):
+  simulator-backend boundaries, timing, scenarios, and transfer policy.
+- [Robotic policy architecture](./docs/software/robot-policy/architecture.md):
+  closed-loop policy hierarchy, proposal/feedback contracts, replanning, and
+  paper-capability traceability.
+- [AI/ML architecture](./docs/software/ai-ml/architecture.md): proposals,
+  perception, reconstruction, reasoning, and evaluation.
+- [Robotic policy execution tracker](./docs/development/tasks/robotic-policy-execution-tracker.md):
+  the dependency-ordered M9–M22 delivery batches, data-adequacy gates,
+  reliability remediation, and sealed qualification plan.
+- [M8 environment delivery tracker](./docs/development/tasks/m8-implementation-tracker.md):
+  the authoritative recovery plan and acceptance evidence for procedural
+  residential environments.
+- [MVP software stack](./docs/software/stack.md): selected language,
+  dependencies, and developer tooling.
 - [Documentation index](./docs/README.md): complete documentation ownership map.
 
 ## Repository Status
@@ -45,7 +65,9 @@ autonomous completion by the combined model-backed policy on a frozen held-out
 simulated qualification suite, with every completion-eligible attempt included
 in the result.
 
-See the [implementation plan](./docs/software/implementation-plan.md#5-delivery-roadmap) for the complete sequence and scope.
+See the
+[implementation plan](./docs/software/implementation-plan.md#5-delivery-roadmap)
+for the complete sequence and scope.
 
 ## Runnable Evidence
 
@@ -55,15 +77,23 @@ Run the first runtime demonstration after setup:
 uv run --locked --extra render robot-cleaner demo --seed 0
 ```
 
-The command records its fixed seed, boots, enables manual mobility, executes a bounded drive command, and explicitly stops it. It appends native `structlog` application records to `logs/application.jsonl` and deterministic replay events to `logs/runtime-events.jsonl`; routine logs are not written to the terminal. Use `--logs-dir <path>` to select another local log directory or `--events-path <path>` to override the event-artifact destination.
+The command records its fixed seed, boots, enables manual mobility, executes a
+bounded drive command, and explicitly stops it. It appends native `structlog`
+application records to `logs/application.jsonl` and deterministic replay events
+to `logs/runtime-events.jsonl`; routine logs are not written to the terminal.
+Use `--logs-dir <path>` to select another local log directory or
+`--events-path <path>` to override the event-artifact destination.
 
-Evaluate a deterministic stability feasibility snapshot from the checked-in parameter revision:
+Evaluate a deterministic stability feasibility snapshot from the checked-in
+parameter revision:
 
 ```bash
 uv run --locked --extra render robot-cleaner stability-demo --mast-case mast_5kg --wind-force-n 20
 ```
 
-The JSON result includes its parameter revision, signed support-edge margin, bounded operating limits, and fail-closed reasons. It is a P0 scenario-feasibility model, not physical stability validation.
+The JSON result includes its parameter revision, signed support-edge margin,
+bounded operating limits, and fail-closed reasons. It is a P0
+scenario-feasibility model, not physical stability validation.
 
 Run the initial deterministic single-pane cleaning workflow:
 
@@ -76,8 +106,8 @@ vertical coverage plan, and the same runtime command authority used by the
 foundations. Its final acceptance scenario is evaluated against M4's versioned
 stability gate rather than an independent cleaning-policy stability calculation.
 
-Run a deterministic multi-window job workflow and write its replayable event stream
-and machine-readable summary:
+Run a deterministic multi-window job workflow and write its replayable event
+stream and machine-readable summary:
 
 ```bash
 uv run --locked --extra render robot-cleaner job-demo
@@ -177,26 +207,36 @@ just --list
 
 ## Worktree Workflow
 
-Keep the primary checkout on `main`. Create production-bound work in a dedicated feature worktree:
+Keep the primary checkout on `main`. Create production-bound work in a dedicated
+feature worktree:
 
 ```bash
 scripts/create_worktree.sh feature/example-change
 cd .worktrees/feature-example-change
 ```
 
-The helper fetches `origin`, creates the branch from `origin/main` by default, and links the primary checkout's existing `.venv` when available. Pass an explicit second argument only for a documented dependent branch:
+The helper fetches `origin`, creates the branch from `origin/main` by default,
+and links the primary checkout's existing `.venv` when available. Pass an
+explicit second argument only for a documented dependent branch:
 
 ```bash
 scripts/create_worktree.sh feature/dependent-change feature/prerequisite
 ```
 
-Do not commit the linked environment, secrets, caches, simulation output, or other local runtime state.
+Do not commit the linked environment, secrets, caches, simulation output, or
+other local runtime state.
 
 ## Working With Coding Agents
 
-Substantial tasks should provide the information in the [task template](./docs/development/task-template.md): outcome, source requirements, dependencies, scope, contracts, acceptance scenarios, verification, documentation impact, and unresolved decisions.
+Substantial tasks should provide the information in the
+[task template](./docs/development/task-template.md): outcome, source
+requirements, dependencies, scope, contracts, acceptance scenarios,
+verification, documentation impact, and unresolved decisions.
 
-Consequential architectural choices should use the [decision-record template](./docs/decisions/template.md). Ordinary implementation choices should remain in code and tests rather than creating unnecessary process documents.
+Consequential architectural choices should use the
+[decision-record template](./docs/decisions/template.md). Ordinary
+implementation choices should remain in code and tests rather than creating
+unnecessary process documents.
 
 ## Current Quality Gate
 

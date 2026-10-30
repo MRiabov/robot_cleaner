@@ -1,6 +1,7 @@
 # Plan: cull unseen / untraversed geometry from Genesis scene builds
 
 ## Goal
+
 Stop compiling/rendering geometry and collision that the robot will never
 see or traverse, **mode-aware**: a physics/eval build keeps everything the task
 depends on; a visual/render build keeps only what a camera sees. Nothing may
@@ -117,20 +118,30 @@ Enforcement points inside `build_usd_fixture_scene`:
   (`openusd.py:303-313`).
 - `include_o9_dressing` is enforced at the **caller** (`final_runtime.py` /
   `final_scene.py`) by widening `excluded_visual_semantic_ids` to the O9 /
-  vegetation visual set (mechanism already exists: `_excluded_development_visual_ids`,
-  `o7_occluded_foliage_visual_ids`), so no new export path is needed.
+  vegetation visual set (mechanism already exists:
+  `_excluded_development_visual_ids`, `o7_occluded_foliage_visual_ids`), so no
+  new export path is needed.
 
 **Wiring / default recommendation (confirmed: `final_runtime` only):**
 `final_runtime.py` selects a lean toggle set for non-viewer / non-benchmark eval
-builds: `include_kinematic_visuals=False, include_textures=False,
-include_o9_dressing=False, include_review_lighting=False`. When `show_viewer` or
-`add_benchmark_camera` (a human/camera actually looks), pass the full-dressing
-toggles (today's behaviour). `_validate_runtime_roles` (`final_runtime.py:343`)
-is updated to expect the culled entity set when `include_kinematic_visuals` is
-false. **`loading.py` is left unchanged** — production LOAD-1 + OBS-1 binding may
-consume visual semantic ids for segmentation.
+builds:
 
-### Improvement B — split terrain: collidable RigidEntity only where the robot goes; surrounding = low-poly KinematicEntity (user's design)
+```python
+include_kinematic_visuals=False, include_textures=False,
+include_o9_dressing=False, include_review_lighting=False
+```
+
+When `show_viewer` or `add_benchmark_camera` (a human/camera actually looks),
+pass the full-dressing toggles (today's behaviour). `_validate_runtime_roles`
+(`final_runtime.py:343`) is updated to expect the culled entity set when
+`include_kinematic_visuals` is false. **`loading.py` is left unchanged** —
+production LOAD-1 + OBS-1 binding may consume visual semantic ids for
+segmentation.
+
+### Improvement B — split terrain by collision role
+
+The user's design: a collidable RigidEntity only where the robot goes, and a
+low-poly KinematicEntity for the surrounding terrain.
 
 Today the whole 193² / 48 m × 48 m field is ONE collidable RigidEntity SDF
 (~148,992 faces) — the +10 s compile. The robot only traverses a small central
@@ -151,21 +162,23 @@ run). We split terrain by region and mode:
    faces drop roughly in proportion to (reachable area / 48²), a large win.
 
 2. **Surrounding terrain = KinematicEntity, low-poly, VISUAL modes only.** The
-   ring outside the reachable rectangle is added as one (or a few) collision-free
-   KinematicEntity heightfield mesh(es), decimated to a coarse grid ("who needs
-   high-poly surrounding terrain?"). In PHYSICS_EVAL it is omitted entirely
-   (never seen, never traversed). In VISUAL_RENDER / DRESSED_RUNTIME it is
-   present but low-poly so cameras still see continuous ground.
+   ring outside the reachable rectangle is added as one (or a few)
+   collision-free KinematicEntity heightfield mesh(es), decimated to a coarse
+   grid ("who needs high-poly surrounding terrain?"). In PHYSICS_EVAL it is
+   omitted entirely (never seen, never traversed). In VISUAL_RENDER /
+   DRESSED_RUNTIME it is present but low-poly so cameras still see continuous
+   ground.
 
 3. **Permanent terrain crop (per user): the collidable RigidEntity is always
-   reduced.** Unlike the Improvement-A toggles, the terrain-collision crop is not
-   mode-gated — the reachable-rectangle collidable RigidEntity replaces the full
-   193² collidable field on every online residential build that supplies a
+   reduced.** Unlike the Improvement-A toggles, the terrain-collision crop is
+   not mode-gated — the reachable-rectangle collidable RigidEntity replaces the
+   full 193² collidable field on every online residential build that supplies a
    reachable rectangle. The rectangle is **derived from spec** at the caller:
    union of `house.main` / `house.foundation.plinth` `world_bounds`,
    `terrain_bound` surface footprints, and `access_plan.spawn_candidates` /
    traversable `regions`, padded by a safety margin (≥ robot footprint + a few
-   metres). A small helper `reachable_terrain_bounds(specification)` computes it.
+   metres). A small helper `reachable_terrain_bounds(specification)` computes
+   it.
 
 4. **Knobs on `build_usd_fixture_scene`:**
    `terrain_collision_bounds: Bounds2D | None` (reachable rectangle; `None`
@@ -209,7 +222,8 @@ baseline within tolerance.
    `terrain/reachable.py` — `reachable_terrain_bounds(...)` + the cropped-window
    heightfield helper shared with `openusd.py`.
 4. `loading.py` — **unchanged** this PR (documented decision).
-5. New test in `tests/genesis/environment/` for terrain split + toggle behaviour.
+5. New test in `tests/genesis/environment/` for terrain split + toggle
+   behaviour.
 
 ## Tests to run (`just` recipes)
 
@@ -220,9 +234,10 @@ baseline within tolerance.
   `test_residential_load_contract.py`, `test_residential_load_fixture.py`,
   `test_ci_terrain_proxy.py`, `test_final_scene_camera_contract.py`, and
   `tests/genesis/geometry/` incl. the P2 parity fixture.
-- Targeted: `test_final_runtime_control.py`, `test_geometry_contract_fixture.py`,
-  and any parity/terrain-evidence tests, to confirm PHYSICS_EVAL role counts and
-  that parity (`verify_p2_fixture_parity`) is unchanged.
+- Targeted: `test_final_runtime_control.py`,
+  `test_geometry_contract_fixture.py`, and any parity/terrain-evidence tests, to
+  confirm PHYSICS_EVAL role counts and that parity (`verify_p2_fixture_parity`)
+  is unchanged.
 
 ## Base / drift note (branched from origin/main @ 4fe540b)
 
@@ -232,6 +247,7 @@ is NOT merged to `origin/main` (lives on feature branches) — consistent with
 this being a standalone optimization.
 
 `terrain/residential.py` changed on origin/main (PR #220, adapter **v11**):
+
 - Removed `_CENTRAL_FLAT_PATCHES`; the selected terrain family is now
   materialized across the whole lot, so spawn qualification must find support on
   the real field. → the collidable crop MUST keep every spawn/traversal point
@@ -245,9 +261,10 @@ this being a standalone optimization.
   193²/48 m) are unchanged.
 
 ## Acceptance
+
 - Parity + collision evidence unchanged (P2 report identical; contact counts,
   AABB errors, `robot_within_terrain_xy` all hold).
 - PHYSICS_EVAL online build creates zero non-terrain `KinematicEntity`.
-- Terrain collision compile time drops when `terrain_collision_grid_size` is set,
-  with the authoritative 193² samples still driving `height_at_m`.
+- Terrain collision compile time drops when `terrain_collision_grid_size` is
+  set, with the authoritative 193² samples still driving `height_at_m`.
 - Review/render paths byte-identical (they stay VISUAL_RENDER).

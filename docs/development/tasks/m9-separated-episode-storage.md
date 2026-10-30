@@ -19,8 +19,10 @@ identical complete `ObservationJoinKey` across the physically separate roots.
 
 ## Source Requirements
 
-- Implementation milestone: [Milestone 9](../../software/implementation-plan.md#milestone-9-policy-ready-simulation-and-data-handoff)
-- Owning architecture: [AI/ML architecture](../../software/ai-ml/architecture.md)
+- Implementation milestone:
+  [Milestone 9](../../software/implementation-plan.md#milestone-9-policy-ready-simulation-and-data-handoff)
+- Owning architecture:
+  [AI/ML architecture](../../software/ai-ml/architecture.md)
 - Detailed state: [M9 implementation tracker](./m9-implementation-tracker.md)
 
 ## Dependencies

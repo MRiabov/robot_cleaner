@@ -1,10 +1,9 @@
 # 0010: Use A Common Model Request With Typed Task Payloads
 
-Status: Proposed
-Date: 2026-07-18
-Owner: Maksym Riabov
-Related requirements: AUT-003, AUT-004, AUT-006, AUT-007, AUT-008, AUT-009
-Related architecture: [Robotic policy architecture](../software/robot-policy/architecture.md#5-policy-information-model), [AI/ML architecture](../software/ai-ml/architecture.md#4-aiml-architecture)
+Status: Proposed Date: 2026-07-18 Owner: Maksym Riabov Related requirements:
+AUT-003, AUT-004, AUT-006, AUT-007, AUT-008, AUT-009 Related architecture:
+[Robotic policy architecture](../software/robot-policy/architecture.md#5-policy-information-model),
+[AI/ML architecture](../software/ai-ml/architecture.md#4-aiml-architecture)
 Related pull requests: #165
 
 ## Context
@@ -70,10 +69,11 @@ Select Option 3 for the M10 model-worker boundary.
 
 The external Pydantic boundary will contain two nested records:
 
-1. `ModelRequest` is provider-neutral. It has a stable `request_id` and canonical
-   digest covering task, source-state revisions, validity, selected input-slot
-   metadata, task payload, and allowed output. The same `ModelRequest` may be
-   evaluated by an oracle, deterministic baseline, replay, or several models.
+1. `ModelRequest` is provider-neutral. It has a stable `request_id` and
+   canonical digest covering task, source-state revisions, validity, selected
+   input-slot metadata, task payload, and allowed output. The same
+   `ModelRequest` may be evaluated by an oracle, deterministic baseline, replay,
+   or several models.
 2. `ModelInvocation` identifies one execution of that request. It adds a unique
    `invocation_id`, true provider kind, provider-specific implementation and
    configuration revisions, and wall-clock provider timeout. For a real model,
@@ -124,7 +124,8 @@ return. A response echoes request and invocation identity plus the source-state
 revisions. No response authorizes its own execution.
 
 The planned v1 field-level schema and task-variant requirements are maintained
-in the [M10 implementation guide](../development/tasks/m10-implementation-tracker.md#model-request-and-invocation-schema).
+in the
+[M10 implementation guide](../development/tasks/m10-implementation-tracker.md#model-request-and-invocation-schema).
 
 ## Consequences
 
@@ -150,8 +151,8 @@ in the [M10 implementation guide](../development/tasks/m10-implementation-tracke
 
 ### Follow-Up Work
 
-- `DQA-10` audits whether M9 can populate every required common and task-specific
-  field without evaluator leakage.
+- `DQA-10` audits whether M9 can populate every required common and
+  task-specific field without evaluator leakage.
 - `MLP-10` probes validate history length, input media, task variants, latency,
   and output constraints against real models.
 - `KRN-1` implements source-state revisions, validity, and targeted

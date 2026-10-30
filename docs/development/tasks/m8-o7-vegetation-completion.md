@@ -54,8 +54,9 @@ root- or branch-driven route, support, base-pose, or mast-clearance effect.
   semantic IDs; semantic kinds do not gain private spatial/materialization code.
 - Trunk, branch/canopy, and root/task-exclusion truth remain separately
   selectable even when they belong to one vegetation aggregate.
-- Bounds are grounded on the owning O1/O5/O6 support and must not unintentionally
-  intersect structures, leave their region, or invalidate every nominal route.
+- Bounds are grounded on the owning O1/O5/O6 support and must not
+  unintentionally intersect structures, leave their region, or invalidate every
+  nominal route.
 - Anything touching the conservative task-interaction region is
   `STATIC_COLLIDABLE` or `DYNAMIC_RIGID`; only wholly external content may be
   `KINEMATIC_VISUAL`.
@@ -158,4 +159,5 @@ evidence; only an independent review may change O7 acceptance status.
 - [x] Structured faults and rejection reasons are used where applicable.
 - [x] Canonical documentation remains accurate.
 - [x] No unrelated refactoring or deferred P2 work is included.
-- [x] PR description identifies validation, artifacts, deferred work, and reviewer focus.
+- [x] PR description identifies validation, artifacts, deferred work, and
+      reviewer focus.

@@ -13,11 +13,25 @@ Product codename: TBD
 
 ## 1. Summary
 
-Build an on-ground window-cleaning robot for professional window cleaning companies. The robot autonomously drives around customer sites, positions a cleaning head against exterior windows using an extendable arm, and cleans panes using water-fed brush/rinse operation under human supervision.
+Build an on-ground window-cleaning robot for professional window cleaning
+companies. The robot autonomously drives around customer sites, positions a
+cleaning head against exterior windows using an extendable arm, and cleans panes
+using water-fed brush/rinse operation under human supervision.
 
-The first product is a supervised autonomous commercial tool, not a fully unattended consumer appliance. Inside its validated operating domain, the robot is expected to navigate the site, identify and sequence reachable windows, position itself, clean panes, and record completion without routine driving or per-pane confirmation from a human. A local or remote human retains authority to monitor, pause, intervene, approve explicitly high-risk exceptions, and recover from unusual conditions.
+The first product is a supervised autonomous commercial tool, not a fully
+unattended consumer appliance. Inside its validated operating domain, the robot
+is expected to navigate the site, identify and sequence reachable windows,
+position itself, clean panes, and record completion without routine driving or
+per-pane confirmation from a human. A local or remote human retains authority to
+monitor, pause, intervene, approve explicitly high-risk exceptions, and recover
+from unusual conditions.
 
-The business model shapes the product. A target purchase price of approximately `$4,000` plus a rolling subscription of approximately `$2,500/month` means the product must deliver more than hardware. The subscription needs to justify fleet software, remote oversight tools, job proof, maintenance support, autonomy upgrades, operational analytics, safety controls, and customer-service workflows that help cleaning companies complete more work with less manual strain.
+The business model shapes the product. A target purchase price of approximately
+`$4,000` plus a rolling subscription of approximately `$2,500/month` means the
+product must deliver more than hardware. The subscription needs to justify fleet
+software, remote oversight tools, job proof, maintenance support, autonomy
+upgrades, operational analytics, safety controls, and customer-service workflows
+that help cleaning companies complete more work with less manual strain.
 
 ## 2. Baseline Product Inputs
 
@@ -46,13 +60,22 @@ The business model shapes the product. A target purchase price of approximately 
 | Initial wind assumption | Dublin city non-winter conditions; exact mean and gust limits remain to be measured. Treat gusting lateral wind as a primary load case because dense streets may channel wind approximately parallel to the facade and therefore sideways across a robot facing the window. |
 | Initial property focus | Two-storey residential and low-rise commercial exterior windows. |
 
-These inputs are treated as product constraints for this PRD. Some are engineering stretch goals, especially the weight and stability combination. The water mass may help stability, but the robot still needs a safe operating envelope that does not depend on a perfectly full tank.
+These inputs are treated as product constraints for this PRD. Some are
+engineering stretch goals, especially the weight and stability combination. The
+water mass may help stability, but the robot still needs a safe operating
+envelope that does not depend on a perfectly full tank.
 
 ## 3. Problem Statement
 
-Exterior window cleaning is repetitive, physical, and difficult to scale. Window cleaning companies rely on people carrying poles, managing hoses, moving around sites, reaching awkward upper windows, and maintaining consistent brush pressure from the ground. Skilled operators can do this well, but the work creates fatigue, slows route throughput, and limits how quickly a company can train additional staff.
+Exterior window cleaning is repetitive, physical, and difficult to scale. Window
+cleaning companies rely on people carrying poles, managing hoses, moving around
+sites, reaching awkward upper windows, and maintaining consistent brush pressure
+from the ground. Skilled operators can do this well, but the work creates
+fatigue, slows route throughput, and limits how quickly a company can train
+additional staff.
 
-For common two-storey houses and low-rise commercial sites, much of the work follows repeatable patterns:
+For common two-storey houses and low-rise commercial sites, much of the work
+follows repeatable patterns:
 
 - Move to a window.
 - Place the cleaning head on the pane.
@@ -61,16 +84,25 @@ For common two-storey houses and low-rise commercial sites, much of the work fol
 - Move to the next pane.
 - Record completion or handle exceptions.
 
-The opportunity is to let a robot perform the repetitive physical motion while a human supervises, handles customer/site judgment, and intervenes when conditions fall outside the robot's operating envelope.
+The opportunity is to let a robot perform the repetitive physical motion while a
+human supervises, handles customer/site judgment, and intervenes when conditions
+fall outside the robot's operating envelope.
 
 ## 4. Goals
 
-1. Enable window cleaning companies to clean common exterior windows with less manual strain and more consistent process control.
-2. Deliver an on-ground robot that can be deployed quickly at a normal customer site by one trained person.
-3. Support autonomous site navigation and cleaning with local and remote human oversight from the first commercial product direction.
-4. Provide job evidence, telemetry, and fleet operations features that justify the subscription model.
-5. Validate the mechanical architecture: lightweight base, reach, stability, water routing, cleaning-head contact, and safe outdoor mobility.
-6. Validate the autonomy architecture: teleoperation fallback, AI-assisted alignment, autonomous pane coverage, anomaly detection, and supervised recovery.
+1. Enable window cleaning companies to clean common exterior windows with less
+   manual strain and more consistent process control.
+2. Deliver an on-ground robot that can be deployed quickly at a normal customer
+   site by one trained person.
+3. Support autonomous site navigation and cleaning with local and remote human
+   oversight from the first commercial product direction.
+4. Provide job evidence, telemetry, and fleet operations features that justify
+   the subscription model.
+5. Validate the mechanical architecture: lightweight base, reach, stability,
+   water routing, cleaning-head contact, and safe outdoor mobility.
+6. Validate the autonomy architecture: teleoperation fallback, AI-assisted
+   alignment, autonomous pane coverage, anomaly detection, and supervised
+   recovery.
 
 ## 5. Non-Goals
 
@@ -80,27 +112,42 @@ The first product does not need to:
 - Climb glass or attach itself to the building.
 - Operate fully unattended with no human available locally or remotely.
 - Clean interior glass.
-- Handle every possible window geometry, including roof windows, conservatory roofs, heavily recessed windows, or inaccessible rear gardens.
-- Replace a cleaning company's full CRM, quoting, scheduling, payment, payroll, or accounting system.
-- Guarantee operation in heavy wind, freezing conditions, storms, unsafe ground, or poor access conditions.
+- Handle every possible window geometry, including roof windows, conservatory
+  roofs, heavily recessed windows, or inaccessible rear gardens.
+- Replace a cleaning company's full CRM, quoting, scheduling, payment, payroll,
+  or accounting system.
+- Guarantee operation in heavy wind, freezing conditions, storms, unsafe ground,
+  or poor access conditions.
 
 ## 6. Target Users
 
 ### Primary Buyer: Window Cleaning Company Owner Or Operations Manager
 
-This user buys or leases robots to increase route capacity, reduce staff fatigue, standardize quality, and make the business less dependent on highly skilled pole technique. They care about return on investment, daily uptime, job throughput, safety, customer perception, maintenance cost, and whether the monthly subscription produces measurable value.
+This user buys or leases robots to increase route capacity, reduce staff
+fatigue, standardize quality, and make the business less dependent on highly
+skilled pole technique. They care about return on investment, daily uptime, job
+throughput, safety, customer perception, maintenance cost, and whether the
+monthly subscription produces measurable value.
 
 ### Primary Operator: Local Field Technician
 
-This user brings the robot to site, unloads it, connects water where available, supervises operation, handles exceptions, and speaks to the customer if needed. They need fast setup, simple controls, clear safety states, and reliable manual override.
+This user brings the robot to site, unloads it, connects water where available,
+supervises operation, handles exceptions, and speaks to the customer if needed.
+They need fast setup, simple controls, clear safety states, and reliable manual
+override.
 
 ### Remote Operator Or Fleet Supervisor
 
-This user monitors one or more robots remotely, reviews alerts, can take over or approve actions, and helps less experienced field staff recover from issues. They need video/telemetry, intervention controls, fault history, job state, and confidence that remote control cannot create unsafe motion.
+This user monitors one or more robots remotely, reviews alerts, can take over or
+approve actions, and helps less experienced field staff recover from issues.
+They need video/telemetry, intervention controls, fault history, job state, and
+confidence that remote control cannot create unsafe motion.
 
 ### End Customer
 
-This user owns or occupies the property being cleaned. They care that the service is reliable, safe, non-damaging, and not disruptive. They may also value proof that windows were cleaned.
+This user owns or occupies the property being cleaned. They care that the
+service is reliable, safe, non-damaging, and not disruptive. They may also value
+proof that windows were cleaned.
 
 ## 7. Market And Site Assumptions
 
@@ -109,44 +156,71 @@ Initial target geography: Ireland.
 Initial target properties:
 
 - Two-storey detached, semi-detached, and terraced houses.
-- Low-rise commercial glass, shopfronts, schools, small offices, and similar sites.
+- Low-rise commercial glass, shopfronts, schools, small offices, and similar
+  sites.
 - Typical upstairs sill height up to approximately 5.5 m.
-- Typical cleaning distance from wall: 0.5 m to 2.5 m, depending on path, flowerbeds, gravel, or lawn.
+- Typical cleaning distance from wall: 0.5 m to 2.5 m, depending on path,
+  flowerbeds, gravel, or lawn.
 - Exterior access around at least the primary elevations.
-- Glass panes reachable by a water-fed pole-style arm without placing the base on steep slopes or unstable surfaces.
+- Glass panes reachable by a water-fed pole-style arm without placing the base
+  on steep slopes or unstable surfaces.
 
 Common site constraints:
 
-- Narrow side gates and passages, provisionally around `0.8 m` clear width but subject to site measurement; downpipes, gate hardware, walls, drains, bins, and turns may reduce the usable envelope.
+- Narrow side gates and passages, provisionally around `0.8 m` clear width but
+  subject to site measurement; downpipes, gate hardware, walls, drains, bins,
+  and turns may reduce the usable envelope.
 - Gravel, grass edges, paving slabs, kerbs, and driveway thresholds.
 - Window recesses, deep sills, openable casements, Georgian bars, exterior
   surface-applied decorative strips, true divided lights, vents, and frame
   protrusions. Between-glass or printed grids may look similar but do not create
   exterior cleaning obstacles; the system must not conflate the cases.
-- Gutters, soffits, satellite dishes, lights, outdoor sockets, bins, garden furniture, parked cars, and low walls.
+- Gutters, soffits, satellite dishes, lights, outdoor sockets, bins, garden
+  furniture, parked cars, and low walls.
 - Rain, mist, wind, low winter light, wet ground, and limited customer access.
 
-A commercially useful first product may skip unsafe or inaccessible windows and allow the operator to complete those manually. The product should make the common cases faster and easier rather than pretending every site is solvable.
+A commercially useful first product may skip unsafe or inaccessible windows and
+allow the operator to complete those manually. The product should make the
+common cases faster and easier rather than pretending every site is solvable.
 
 ## 8. Product Principles
 
-1. Human-overseen autonomy first: the robot executes routine work autonomously, while humans retain control of risk, exceptions, and recovery.
-2. Ground-based operation first: do not add wall-climbing or glass adhesion risk in v1.
-3. Instant deployment matters: if setup is slow, the product loses route economics.
-4. Cleaning reliability beats autonomy spectacle: a simple supervised robot that cleans well is more valuable than a clever robot that fails on real houses.
-5. Manual fallback is mandatory: drive, arm, water, and cleaning state need safe operator override.
-6. Subscription value must be visible: fleet tools, support, telemetry, job evidence, and updates need to be core product features.
-7. Site exceptions are normal: skipping, manual completion, and remote help are first-class workflows.
+1. Human-overseen autonomy first: the robot executes routine work autonomously,
+   while humans retain control of risk, exceptions, and recovery.
+2. Ground-based operation first: do not add wall-climbing or glass adhesion risk
+   in v1.
+3. Instant deployment matters: if setup is slow, the product loses route
+   economics.
+4. Cleaning reliability beats autonomy spectacle: a simple supervised robot that
+   cleans well is more valuable than a clever robot that fails on real houses.
+5. Manual fallback is mandatory: drive, arm, water, and cleaning state need safe
+   operator override.
+6. Subscription value must be visible: fleet tools, support, telemetry, job
+   evidence, and updates need to be core product features.
+7. Site exceptions are normal: skipping, manual completion, and remote help are
+   first-class workflows.
 
 ## 9. MVP Definition
 
-The MVP is a field-testable, supervised robot that a window cleaning company can use on selected residential or low-rise commercial sites.
+The MVP is a field-testable, supervised robot that a window cleaning company can
+use on selected residential or low-rise commercial sites.
 
 ### Software-Only First Iteration
 
-The first implementation iteration is software-only and requires no physical robot hardware. It uses simulation as the primary execution and validation environment for an end-to-end autonomous job under human supervision, including site reconstruction, navigation, window sequencing, positioning, deterministic safety and stability logic, cleaning execution, exception handling, and business-relevant feasibility questions before a hardware prototype is funded or built.
+The first implementation iteration is software-only and requires no physical
+robot hardware. It uses simulation as the primary execution and validation
+environment for an end-to-end autonomous job under human supervision, including
+site reconstruction, navigation, window sequencing, positioning, deterministic
+safety and stability logic, cleaning execution, exception handling, and
+business-relevant feasibility questions before a hardware prototype is funded or
+built.
 
-This iteration is Python-only at the application layer, including separately executed GPU/model workers; native numerical or robotics libraries may be consumed through Python bindings. Raspberry Pi deployment, physical firmware, board-specific integration, and non-Python production services are explicitly deferred until the Python implementation validates the core autonomy, simulation, safety/stability, and business workflows.
+This iteration is Python-only at the application layer, including separately
+executed GPU/model workers; native numerical or robotics libraries may be
+consumed through Python bindings. Raspberry Pi deployment, physical firmware,
+board-specific integration, and non-Python production services are explicitly
+deferred until the Python implementation validates the core autonomy,
+simulation, safety/stability, and business workflows.
 
 P0 navigation and cleaning evidence must move the instantiated Genesis robot,
 not only advance a command lifecycle, mutate abstract localization, or assign a
@@ -238,13 +312,13 @@ standard deviation are recorded so the centre-biased sampling is reproducible;
 the default standard deviation is `0.5 m`. The default interpolation is quintic
 smoothstep, `s(t) = 6t^5 - 15t^4 + 10t^3`, along the clamped road-to-house run.
 Seeded, bounded, surface-specific relief is then composed into the same final
-height map: concrete, grass, gravel, dirt, and other surfaces use distinct recorded
-noise amplitude, wavelength/correlation, and blending parameters. Required
-road/access datums and level house pads remain exact rather than being moved by
-noise. The absolute road-to-house-pad elevation difference never exceeds
-`1.5 m`, including explicit steep-site profiles; coherent positive macro grades
-through `30 degrees` arise from the horizontal run and structural transitions
-rather than a larger total elevation.
+height map: concrete, grass, gravel, dirt, and other surfaces use distinct
+recorded noise amplitude, wavelength/correlation, and blending parameters.
+Required road/access datums and level house pads remain exact rather than being
+moved by noise. The absolute road-to-house-pad elevation difference never
+exceeds `1.5 m`, including explicit steep-site profiles; coherent positive macro
+grades through `30 degrees` arise from the horizontal run and structural
+transitions rather than a larger total elevation.
 
 The height map is scene-base geometry. House, garden/front-yard/backyard region
 trees, structures, vegetation, vehicles, clutter, and other placed content are
@@ -278,174 +352,318 @@ the terrain angle. Joins must not be flattened into false ramps, and route,
 spawn, stabilizer, cleaning-base, retreat, skip and manual outcomes must follow
 from the materialized grade and support geometry.
 
-This iteration is a predecessor to the physical MVP; it does not replace the field, cleaning-quality, hardware-safety, or real-world acceptance criteria below.
+This iteration is a predecessor to the physical MVP; it does not replace the
+field, cleaning-quality, hardware-safety, or real-world acceptance criteria
+below.
 
-Sim-to-real transfer readiness is P2 productionization work. The simulator should preserve clean runtime contracts and useful physical parameters during policy research, but systematic calibration, hardware-in-the-loop, deployment fidelity, and formal reality-gap closure are deferred until the robotics policy is validated.
+Sim-to-real transfer readiness is P2 productionization work. The simulator
+should preserve clean runtime contracts and useful physical parameters during
+policy research, but systematic calibration, hardware-in-the-loop, deployment
+fidelity, and formal reality-gap closure are deferred until the robotics policy
+is validated.
 
 ### MVP Must Do
 
 - Deploy quickly from arrival to ready-to-clean state.
-- Be transported between customer locations in the cleaning company's truck, van, or service vehicle.
+- Be transported between customer locations in the cleaning company's truck,
+  van, or service vehicle.
 - Operate on the ground without attaching to the building.
 - Run for a target of 4 hours on a rechargeable battery.
-- Target less than 10 kg chassis weight without water supply and approximately 20 kg chassis operating weight with water supply, excluding the separately weighed telescopic mast.
-- Use DI/purified water from the cleaning company's vehicle-mounted system when available.
-- Use a small onboard internal clean-water tank as an access reserve when the vehicle hose cannot conveniently reach, especially for otherwise inaccessible backyards, side passages, terraces, or short operations.
-- Keep the pole contracted to approximately 1.5-2 m during driving and transport.
-- Autonomously traverse representative narrow side gates/passages under human supervision using a constrained mobility profile, with the contracted mast held at its validated elevated travel pose or detached when the attached configuration cannot pass safely.
-- Permit chassis driving only while the mast and cleaning head are in their validated mobility-safe state and all stabilizers are confirmed retracted.
-- Disable chassis drive during stabilizer deployment, mast positioning, and cleaning; require the two front stabilizers to be deployed and carrying the required load before mast operation.
+- Target less than 10 kg chassis weight without water supply and approximately
+  20 kg chassis operating weight with water supply, excluding the separately
+  weighed telescopic mast.
+- Use DI/purified water from the cleaning company's vehicle-mounted system when
+  available.
+- Use a small onboard internal clean-water tank as an access reserve when the
+  vehicle hose cannot conveniently reach, especially for otherwise inaccessible
+  backyards, side passages, terraces, or short operations.
+- Keep the pole contracted to approximately 1.5-2 m during driving and
+  transport.
+- Autonomously traverse representative narrow side gates/passages under human
+  supervision using a constrained mobility profile, with the contracted mast
+  held at its validated elevated travel pose or detached when the attached
+  configuration cannot pass safely.
+- Permit chassis driving only while the mast and cleaning head are in their
+  validated mobility-safe state and all stabilizers are confirmed retracted.
+- Disable chassis drive during stabilizer deployment, mast positioning, and
+  cleaning; require the two front stabilizers to be deployed and carrying the
+  required load before mast operation.
 - Support easy pole detachment for transport, service, and recovery.
-- Allow local operator supervision, intervention, and manual fallback without making routine operator driving part of the nominal workflow.
+- Allow local operator supervision, intervention, and manual fallback without
+  making routine operator driving part of the nominal workflow.
 - Allow remote monitoring and intervention where connectivity allows.
-- Keep autonomous driving inside the automatically inferred semantic site operating region; do not autonomously depart the site at job completion, on fault, or during recovery.
-- Complete a representative end-to-end autonomous job inside the validated operating domain, including navigation between windows, window/pane targeting, positioning, cleaning execution, and completion logging.
+- Keep autonomous driving inside the automatically inferred semantic site
+  operating region; do not autonomously depart the site at job completion, on
+  fault, or during recovery.
+- Complete a representative end-to-end autonomous job inside the validated
+  operating domain, including navigation between windows, window/pane targeting,
+  positioning, cleaning execution, and completion logging.
 - Clean selected exterior windows using repeatable brush/rinse coverage.
-- Log job state, completed windows, skipped windows, faults, runtime, and water/battery usage estimates.
+- Log job state, completed windows, skipped windows, faults, runtime, and
+  water/battery usage estimates.
 
 ### Supervision And Manual Fallback
 
-The nominal workflow is fully autonomous inside the validated operating domain and continuously supervisable by a local or remote human. Supervision means visibility, pause, intervention, exception approval where policy requires it, and recovery authority; it does not mean routine teleoperation or confirmation of every normal movement and pane. Manual driving, manual arm control, and local-only manual transit remain required fallback and recovery capabilities.
+The nominal workflow is fully autonomous inside the validated operating domain
+and continuously supervisable by a local or remote human. Supervision means
+visibility, pause, intervention, exception approval where policy requires it,
+and recovery authority; it does not mean routine teleoperation or confirmation
+of every normal movement and pane. Manual driving, manual arm control, and
+local-only manual transit remain required fallback and recovery capabilities.
 
 ### MVP Key Question
 
-Can a window cleaning company deploy this robot quickly enough, have it autonomously clean enough common windows under supervision, and reduce enough routine operator work to justify the hardware purchase and ongoing subscription?
+Can a window cleaning company deploy this robot quickly enough, have it
+autonomously clean enough common windows under supervision, and reduce enough
+routine operator work to justify the hardware purchase and ongoing subscription?
 
 ## 10. User Stories And Acceptance Criteria
 
-Acceptance criteria are written at product level. Detailed test procedures should be created in a separate prototype test plan.
+Acceptance criteria are written at product level. Detailed test procedures
+should be created in a separate prototype test plan.
 
 ### Story 1: Fast Site Deployment
 
-As a local field technician, I want to unload and start the robot quickly so that using the robot does not add unacceptable setup time to a normal route job.
+As a local field technician, I want to unload and start the robot quickly so
+that using the robot does not add unacceptable setup time to a normal route job.
 
 Acceptance criteria:
 
-- Given the robot is transported in the cleaning company's truck, van, or service vehicle, when one trained technician unloads it, then the robot can be placed at the first operating position without requiring a second person.
-- Given a normal site with safe access, when the technician powers on the robot, then the system reaches ready-to-clean state after checks without a long calibration procedure.
-- Given DI/purified water is available from the company vehicle hose, when the technician connects it, then the robot can start cleaning without filling the internal tank first.
-- Given the vehicle hose cannot conveniently reach, when the onboard clean-water tank has sufficient water, then the technician can perform limited cleaning without vehicle hose connection.
-- Given a representative narrow side passage, provisionally modeled at approximately `0.8 m` clear width, when the operator selects narrow-passage mobility, then the robot constrains speed, acceleration, and steering and keeps the contracted mast mechanically secured in its validated travel envelope.
-- Given gate hardware, a turn, a protrusion, or insufficient clearance makes attached-mast traversal unsafe, then the operator can detach and carry the mast separately rather than forcing the robot through.
-- Given deployment fails a safety or readiness check, then the operator receives a clear reason and recovery action.
+- Given the robot is transported in the cleaning company's truck, van, or
+  service vehicle, when one trained technician unloads it, then the robot can be
+  placed at the first operating position without requiring a second person.
+- Given a normal site with safe access, when the technician powers on the robot,
+  then the system reaches ready-to-clean state after checks without a long
+  calibration procedure.
+- Given DI/purified water is available from the company vehicle hose, when the
+  technician connects it, then the robot can start cleaning without filling the
+  internal tank first.
+- Given the vehicle hose cannot conveniently reach, when the onboard clean-water
+  tank has sufficient water, then the technician can perform limited cleaning
+  without vehicle hose connection.
+- Given a representative narrow side passage, provisionally modeled at
+  approximately `0.8 m` clear width, when the operator selects narrow-passage
+  mobility, then the robot constrains speed, acceleration, and steering and
+  keeps the contracted mast mechanically secured in its validated travel
+  envelope.
+- Given gate hardware, a turn, a protrusion, or insufficient clearance makes
+  attached-mast traversal unsafe, then the operator can detach and carry the
+  mast separately rather than forcing the robot through.
+- Given deployment fails a safety or readiness check, then the operator receives
+  a clear reason and recovery action.
 
 ### Story 2: Local Human Supervision
 
-As a local field technician, I want to supervise and override robot behavior on site so that I can keep people, property, and the robot safe.
+As a local field technician, I want to supervise and override robot behavior on
+site so that I can keep people, property, and the robot safe.
 
 Acceptance criteria:
 
-- Given the robot is moving or cleaning, when the local operator presses emergency stop, then drive, arm motion, and water actuation stop within the defined safety limit.
-- Given the robot is in autonomous or assisted mode, when the local operator pauses it, then the robot enters a stable paused state and does not resume without confirmation.
-- Given the robot detects excessive tilt, arm load, collision, communication loss, or unsafe reach, then it stops risky motion and reports the fault.
-- Given the mast is extended or its yaw/elevation is outside the validated mobility pose, then any chassis drive command is rejected locally. The mobility pose may itself be elevated near `75°` from the ground.
-- Given either front stabilizer is deployed or not positively confirmed retracted, then any chassis drive command is rejected locally.
-- Given mast operation is requested, then chassis speed must be zero, the parking brake or validated fail-safe drive-hold must be engaged, and both front stabilizers must be deployed with sufficient measured support load before mast motion is enabled.
-- Given measured or inferred wind/load exceeds the envelope for the current support and mast pose, or the wind/load estimate is stale or too uncertain, then further extension and cleaning motion are rejected and the robot enters its validated pause/retraction response.
-- Given an autonomous or remote-assisted trajectory would cross the model-derived semantic site boundary/no-go region, then the command is rejected locally and cannot be authorized by a remote-only approval.
-- Given localization confidence is insufficient to preserve the configured stop buffer near the site boundary, then autonomous movement stops before the boundary.
-- Given a rare reach case requires movement outside the current semantic work region, then a local operator must disable autonomy and use explicit manual transit or physically reposition the robot; the system must reconstruct and validate the new local work region automatically before autonomy can resume.
-- Given a window is awkward, blocked, or unsafe, when the operator marks it skipped, then the job can continue without resetting the full workflow.
+- Given the robot is moving or cleaning, when the local operator presses
+  emergency stop, then drive, arm motion, and water actuation stop within the
+  defined safety limit.
+- Given the robot is in autonomous or assisted mode, when the local operator
+  pauses it, then the robot enters a stable paused state and does not resume
+  without confirmation.
+- Given the robot detects excessive tilt, arm load, collision, communication
+  loss, or unsafe reach, then it stops risky motion and reports the fault.
+- Given the mast is extended or its yaw/elevation is outside the validated
+  mobility pose, then any chassis drive command is rejected locally. The
+  mobility pose may itself be elevated near `75°` from the ground.
+- Given either front stabilizer is deployed or not positively confirmed
+  retracted, then any chassis drive command is rejected locally.
+- Given mast operation is requested, then chassis speed must be zero, the
+  parking brake or validated fail-safe drive-hold must be engaged, and both
+  front stabilizers must be deployed with sufficient measured support load
+  before mast motion is enabled.
+- Given measured or inferred wind/load exceeds the envelope for the current
+  support and mast pose, or the wind/load estimate is stale or too uncertain,
+  then further extension and cleaning motion are rejected and the robot enters
+  its validated pause/retraction response.
+- Given an autonomous or remote-assisted trajectory would cross the
+  model-derived semantic site boundary/no-go region, then the command is
+  rejected locally and cannot be authorized by a remote-only approval.
+- Given localization confidence is insufficient to preserve the configured stop
+  buffer near the site boundary, then autonomous movement stops before the
+  boundary.
+- Given a rare reach case requires movement outside the current semantic work
+  region, then a local operator must disable autonomy and use explicit manual
+  transit or physically reposition the robot; the system must reconstruct and
+  validate the new local work region automatically before autonomy can resume.
+- Given a window is awkward, blocked, or unsafe, when the operator marks it
+  skipped, then the job can continue without resetting the full workflow.
 
 ### Story 3: Remote Human Oversight
 
-As a remote fleet supervisor, I want to monitor and intervene in robot jobs so that one experienced operator can support multiple field technicians or sites.
+As a remote fleet supervisor, I want to monitor and intervene in robot jobs so
+that one experienced operator can support multiple field technicians or sites.
 
 Acceptance criteria:
 
-- Given the robot has network connectivity, when a job is active, then the remote supervisor can view robot state, job state, battery, water state, faults, and camera/visual context where available.
-- Given the robot requests approval for a higher-risk action, when the remote supervisor approves or rejects it, then the robot follows that decision and logs it.
-- Given remote connectivity drops, then the robot continues only inside its local safety envelope and does not depend on remote control for emergency stopping.
-- Given a remote intervention occurs, then the job log records who intervened, when, and what action was taken.
+- Given the robot has network connectivity, when a job is active, then the
+  remote supervisor can view robot state, job state, battery, water state,
+  faults, and camera/visual context where available.
+- Given the robot requests approval for a higher-risk action, when the remote
+  supervisor approves or rejects it, then the robot follows that decision and
+  logs it.
+- Given remote connectivity drops, then the robot continues only inside its
+  local safety envelope and does not depend on remote control for emergency
+  stopping.
+- Given a remote intervention occurs, then the job log records who intervened,
+  when, and what action was taken.
 
 ### Story 4: Autonomous Window Selection And Alignment
 
-As a technician, I want the robot to identify reachable panes and align the cleaning head autonomously so that I do not need to select and position every pane manually.
+As a technician, I want the robot to identify reachable panes and align the
+cleaning head autonomously so that I do not need to select and position every
+pane manually.
 
 Acceptance criteria:
 
-- Given a camera view and spatial model of reachable windows, when the robot plans the next cleaning action, then it selects a target pane and computes an alignment target without routine human confirmation.
-- Given AI or geometry confidence is below threshold, then the system stops, skips the pane, requests human intervention, or falls back to manual positioning instead of acting silently.
-- Given a target pane passes the deterministic safety and stability gates, then the robot moves the arm/head toward the cleaning start position within configured motion limits.
-- Given the head contacts a frame, obstruction, or unexpected surface, then the robot stops or backs off according to the safety policy.
+- Given a camera view and spatial model of reachable windows, when the robot
+  plans the next cleaning action, then it selects a target pane and computes an
+  alignment target without routine human confirmation.
+- Given AI or geometry confidence is below threshold, then the system stops,
+  skips the pane, requests human intervention, or falls back to manual
+  positioning instead of acting silently.
+- Given a target pane passes the deterministic safety and stability gates, then
+  the robot moves the arm/head toward the cleaning start position within
+  configured motion limits.
+- Given the head contacts a frame, obstruction, or unexpected surface, then the
+  robot stops or backs off according to the safety policy.
 
 ### Story 5: Autonomous Pane Cleaning
 
-As a cleaning company, I want the robot to execute a repeatable cleaning pass once aligned so that window quality is less dependent on individual operator technique.
+As a cleaning company, I want the robot to execute a repeatable cleaning pass
+once aligned so that window quality is less dependent on individual operator
+technique.
 
 Acceptance criteria:
 
-- Given the autonomous planner has selected a pane and the target passes deterministic safety and stability gates, when cleaning starts, then the robot executes a defined coverage pattern without routine human confirmation.
-- Given water supply is available, then the robot applies water according to the selected cleaning mode.
-- Given the pass completes successfully, then the window is marked complete or flagged for review according to the configured completion-confidence policy.
-- Given visual evidence identifies abnormal dirt—including adhered contamination such as bird droppings—then the VLA/VLM may interrupt normal completion and request additional cleaning or `extra_scrub_required` for one pane-local rectangular box with one or two repeats; the box must be wholly cleanable and no larger than 25% of the target pane's cleanable area, and the deterministic executor generates the configured localized coverage or scrub pattern without routine human confirmation.
-- Given the robot detects loss of contact, excessive force, arm limit, low water, low battery, or obstruction, then it pauses and requests intervention.
+- Given the autonomous planner has selected a pane and the target passes
+  deterministic safety and stability gates, when cleaning starts, then the robot
+  executes a defined coverage pattern without routine human confirmation.
+- Given water supply is available, then the robot applies water according to the
+  selected cleaning mode.
+- Given the pass completes successfully, then the window is marked complete or
+  flagged for review according to the configured completion-confidence policy.
+- Given visual evidence identifies abnormal dirt—including adhered contamination
+  such as bird droppings—then the VLA/VLM may interrupt normal completion and
+  request additional cleaning or `extra_scrub_required` for one pane-local
+  rectangular box with one or two repeats; the box must be wholly cleanable and
+  no larger than 25% of the target pane's cleanable area, and the deterministic
+  executor generates the configured localized coverage or scrub pattern without
+  routine human confirmation.
+- Given the robot detects loss of contact, excessive force, arm limit, low
+  water, low battery, or obstruction, then it pauses and requests intervention.
 
 ### Story 6: Water Supply Flexibility
 
-As a field technician, I want to use the company vehicle's DI/purified-water supply as the primary water source and a small internal clean-water tank as an access reserve so that the robot can still clean limited areas where hose routing is impractical.
+As a field technician, I want to use the company vehicle's DI/purified-water
+supply as the primary water source and a small internal clean-water tank as an
+access reserve so that the robot can still clean limited areas where hose
+routing is impractical.
 
 Acceptance criteria:
 
-- Given the company vehicle's DI/purified-water hose supply is connected, then the robot can clean using vehicle-fed purified water without relying primarily on the internal tank.
-- Given the vehicle hose cannot conveniently reach an otherwise accessible cleaning area, such as a backyard reached through awkward side access, then the onboard internal clean-water tank can support short cleaning tasks inside the documented water capacity.
-- Given the robot is operating from the internal tank, then it uses a tank-conservation cleaning mode with controlled flow and water shutoff between active brush/rinse passes.
-- Given water pressure or flow is insufficient, then the robot reports the condition before cleaning quality is compromised silently.
-- Given the internal tank is filled, then tank mass is accounted for by stability checks and transport guidance.
+- Given the company vehicle's DI/purified-water hose supply is connected, then
+  the robot can clean using vehicle-fed purified water without relying primarily
+  on the internal tank.
+- Given the vehicle hose cannot conveniently reach an otherwise accessible
+  cleaning area, such as a backyard reached through awkward side access, then
+  the onboard internal clean-water tank can support short cleaning tasks inside
+  the documented water capacity.
+- Given the robot is operating from the internal tank, then it uses a
+  tank-conservation cleaning mode with controlled flow and water shutoff between
+  active brush/rinse passes.
+- Given water pressure or flow is insufficient, then the robot reports the
+  condition before cleaning quality is compromised silently.
+- Given the internal tank is filled, then tank mass is accounted for by
+  stability checks and transport guidance.
 
 ### Story 7: Battery Runtime And Recharge
 
-As an operations manager, I want predictable battery runtime and recharge workflow so that route planning is reliable.
+As an operations manager, I want predictable battery runtime and recharge
+workflow so that route planning is reliable.
 
 Acceptance criteria:
 
-- Given a fully charged battery and normal operating conditions, then the target operational runtime is 4 hours.
-- Given battery state falls below a configured threshold, then the robot warns the operator before starting a window it may not complete.
-- Given battery state reaches a critical threshold, then the robot stops new cleaning tasks and moves to a safe state.
-- Given the workday requires more than 4 hours, then the product documentation defines recharge, battery swap, or multi-robot operational options.
+- Given a fully charged battery and normal operating conditions, then the target
+  operational runtime is 4 hours.
+- Given battery state falls below a configured threshold, then the robot warns
+  the operator before starting a window it may not complete.
+- Given battery state reaches a critical threshold, then the robot stops new
+  cleaning tasks and moves to a safe state.
+- Given the workday requires more than 4 hours, then the product documentation
+  defines recharge, battery swap, or multi-robot operational options.
 
 ### Story 8: Lightweight Transport
 
-As a field technician, I want the robot to be light enough to carry or maneuver safely so that it can be used on normal residential routes.
+As a field technician, I want the robot to be light enough to carry or maneuver
+safely so that it can be used on normal residential routes.
 
 Acceptance criteria:
 
-- Given the robot has no water supply loaded, then target chassis weight is less than 10 kg, excluding the separately weighed telescopic mast.
-- Given the robot includes water supply, then target chassis operating weight is approximately 20 kg, excluding the separately weighed telescopic mast.
-- Given the tank is full, then the robot remains stable inside its documented operating envelope.
-- Given the robot is lifted or moved manually, then handles, grip points, or transport fixtures support safe one-person handling where feasible.
+- Given the robot has no water supply loaded, then target chassis weight is less
+  than 10 kg, excluding the separately weighed telescopic mast.
+- Given the robot includes water supply, then target chassis operating weight is
+  approximately 20 kg, excluding the separately weighed telescopic mast.
+- Given the tank is full, then the robot remains stable inside its documented
+  operating envelope.
+- Given the robot is lifted or moved manually, then handles, grip points, or
+  transport fixtures support safe one-person handling where feasible.
 
 ### Story 9: Job Evidence And Company Reporting
 
-As a window cleaning company owner, I want proof of completed work and job analytics so that I can justify the subscription, manage staff, and answer customer questions.
+As a window cleaning company owner, I want proof of completed work and job
+analytics so that I can justify the subscription, manage staff, and answer
+customer questions.
 
 Acceptance criteria:
 
-- Given a job is completed, then the system records completed windows, skipped windows, runtime, faults, operator notes, battery usage, and water usage estimate.
-- Given the customer disputes or queries completion, then the company can review available job evidence subject to privacy settings.
-- Given a robot experiences repeated faults, then the company can see fault history and maintenance indicators.
-- Given multiple robots are in use, then the fleet dashboard shows active jobs and robot availability.
+- Given a job is completed, then the system records completed windows, skipped
+  windows, runtime, faults, operator notes, battery usage, and water usage
+  estimate.
+- Given the customer disputes or queries completion, then the company can review
+  available job evidence subject to privacy settings.
+- Given a robot experiences repeated faults, then the company can see fault
+  history and maintenance indicators.
+- Given multiple robots are in use, then the fleet dashboard shows active jobs
+  and robot availability.
 
 ### Story 10: Subscription-Backed Fleet Value
 
-As a paying company, I want the monthly subscription to provide operational value beyond the physical robot so that the recurring cost is commercially defensible.
+As a paying company, I want the monthly subscription to provide operational
+value beyond the physical robot so that the recurring cost is commercially
+defensible.
 
 Acceptance criteria:
 
-- Given a company pays the subscription, then it receives fleet monitoring, remote oversight capability, software updates, support tooling, and job analytics.
-- Given a robot needs assistance, then support can inspect relevant telemetry or logs with permission.
-- Given autonomy improvements ship, then the company can receive updates without replacing the robot hardware where compatible.
-- Given subscription service is unavailable, then the robot's local safety functions remain operational.
+- Given a company pays the subscription, then it receives fleet monitoring,
+  remote oversight capability, software updates, support tooling, and job
+  analytics.
+- Given a robot needs assistance, then support can inspect relevant telemetry or
+  logs with permission.
+- Given autonomy improvements ship, then the company can receive updates without
+  replacing the robot hardware where compatible.
+- Given subscription service is unavailable, then the robot's local safety
+  functions remain operational.
 
 ## 11. Functional Requirements
 
 Priority definitions:
 
-- P0: Required for the current robotics-policy vertical slice and its software-only acceptance gate.
-- P1: Follow-on robotics-policy capability or experiment after the first autonomous vertical slice.
-- P2: Deferred productization, including physical hardware, firmware, edge deployment, operator/platform software, commercial features, and sim-to-real transfer engineering.
+- P0: Required for the current robotics-policy vertical slice and its
+  software-only acceptance gate.
+- P1: Follow-on robotics-policy capability or experiment after the first
+  autonomous vertical slice.
+- P2: Deferred productization, including physical hardware, firmware, edge
+  deployment, operator/platform software, commercial features, and sim-to-real
+  transfer engineering.
 
-These priorities describe development sequence, not eventual product or safety criticality. A P2 requirement may still be mandatory before bench operation, a physical field trial, or commercial release.
+These priorities describe development sequence, not eventual product or safety
+criticality. A P2 requirement may still be mandatory before bench operation, a
+physical field trial, or commercial release.
 
 ### 11.1 Mobility
 
@@ -631,61 +849,89 @@ calibrated physical dynamics, or proof of real-world hardware readiness.
 ### Safety
 
 - Motion shall fail safe on communication loss.
-- Emergency stop shall disable drive, arm motion, and water pump or valve actuation.
+- Emergency stop shall disable drive, arm motion, and water pump or valve
+  actuation.
 - Safety-critical stop behavior shall not depend on cloud connectivity.
 - Arm shall have software limits and physical/mechanical limit protection.
 - Base shall detect tilt or instability and block further extension when unsafe.
-- Cleaning head shall limit contact force and avoid high-force impacts against frames, glass, vents, and seals.
+- Cleaning head shall limit contact force and avoid high-force impacts against
+  frames, glass, vents, and seals.
 - Operator workflow shall include a pre-cleaning site safety check.
 
 ### Reliability
 
 - Robot should tolerate wet outdoor operation.
-- Electronics shall be protected from splash, hose leaks, and rain appropriate to the target operating conditions.
-- System shall recover gracefully from low battery, water depletion, motor fault, arm limit, and communication loss.
-- Critical connectors, hoses, and cables shall be strain-relieved and field-serviceable.
-- Local operation shall remain possible for core safety and recovery actions when cloud service is degraded.
+- Electronics shall be protected from splash, hose leaks, and rain appropriate
+  to the target operating conditions.
+- System shall recover gracefully from low battery, water depletion, motor
+  fault, arm limit, and communication loss.
+- Critical connectors, hoses, and cables shall be strain-relieved and
+  field-serviceable.
+- Local operation shall remain possible for core safety and recovery actions
+  when cloud service is degraded.
 
 ### Usability
 
-- One trained person shall be able to deploy and supervise the robot under normal site conditions.
+- One trained person shall be able to deploy and supervise the robot under
+  normal site conditions.
 - Controls shall be understandable without robotics expertise.
 - Manual override shall be available for drive, arm, water, and cleaning state.
 - Fault messages shall be actionable, not just numeric error codes.
-- Remote and local control authority shall be clear so operators understand who is in control.
+- Remote and local control authority shall be clear so operators understand who
+  is in control.
 
 ### Maintainability
 
-- Brush, filters, hoses, nozzles, and wear parts shall be replaceable without specialist tools.
+- Brush, filters, hoses, nozzles, and wear parts shall be replaceable without
+  specialist tools.
 - Logs shall be available for debugging failed field trials.
-- Mechanical modules should be separable: base, mast/arm, cleaning head, water system, power/electronics.
-- Subscription-backed support should be able to inspect telemetry with company permission.
+- Mechanical modules should be separable: base, mast/arm, cleaning head, water
+  system, power/electronics.
+- Subscription-backed support should be able to inspect telemetry with company
+  permission.
 
 ## 13. Operating Workflow
 
-1. Technician transports the robot to the customer site in the company truck, van, or service vehicle.
+1. Technician transports the robot to the customer site in the company truck,
+   van, or service vehicle.
 2. Technician arrives on site and unloads the robot.
 3. Technician performs a pre-use safety check.
-4. Technician connects the company vehicle DI/purified-water hose if available, or confirms internal clean-water tank level for limited access-reserve work where hose routing is impractical.
+4. Technician connects the company vehicle DI/purified-water hose if available,
+   or confirms internal clean-water tank level for limited access-reserve work
+   where hose routing is impractical.
 5. Technician powers robot and verifies emergency stop.
-6. Robot automatically reconstructs the local scene, identifies the semantic site boundary/exits and no-go regions, and fails closed where boundary confidence is insufficient.
-7. Robot performs readiness checks: battery, water, comms, tilt, arm state, semantic-boundary state, localization confidence, and safety interlocks.
-8. Robot autonomously selects and navigates to the first reachable target window inside the inferred site region.
-9. Robot stops, engages its parking brake or validated drive hold, deploys and preloads both front stabilizers, and enters mast-operation mode after local checks pass.
+6. Robot automatically reconstructs the local scene, identifies the semantic
+   site boundary/exits and no-go regions, and fails closed where boundary
+   confidence is insufficient.
+7. Robot performs readiness checks: battery, water, comms, tilt, arm state,
+   semantic-boundary state, localization confidence, and safety interlocks.
+8. Robot autonomously selects and navigates to the first reachable target window
+   inside the inferred site region.
+9. Robot stops, engages its parking brake or validated drive hold, deploys and
+   preloads both front stabilizers, and enters mast-operation mode after local
+   checks pass.
 10. Robot detects the target pane and aligns the cleaning head.
-11. Deterministic safety and stability gates authorize the normal action; the robot requests human approval only for an explicitly classified exception.
+11. Deterministic safety and stability gates authorize the normal action; the
+    robot requests human approval only for an explicitly classified exception.
 12. Robot applies water and executes the cleaning pattern.
-13. Robot evaluates completion, performs or schedules a second pass according to policy, and flags uncertain quality for human review.
-14. Robot skips blocked or unsafe windows without breaking job flow; the supervisor can review or override the job outcome.
-15. Robot returns the mast/head to their mobility-safe state and retracts the stabilizers before drive can be re-enabled.
-16. Robot remains inside the inferred semantic site region and waits for local collection rather than autonomously departing toward the service vehicle or public route.
+13. Robot evaluates completion, performs or schedules a second pass according to
+    policy, and flags uncertain quality for human review.
+14. Robot skips blocked or unsafe windows without breaking job flow; the
+    supervisor can review or override the job outcome.
+15. Robot returns the mast/head to their mobility-safe state and retracts the
+    stabilizers before drive can be re-enabled.
+16. Robot remains inside the inferred semantic site region and waits for local
+    collection rather than autonomously departing toward the service vehicle or
+    public route.
 17. Robot stores and syncs job summary, telemetry, and maintenance warnings.
 
 ## 14. Global Acceptance Criteria
 
 ### P0 Software-Only Policy Acceptance
 
-- The software completes a representative end-to-end autonomous job in Genesis under human supervision without routine human driving, target selection, or per-pane confirmation.
+- The software completes a representative end-to-end autonomous job in Genesis
+  under human supervision without routine human driving, target selection, or
+  per-pane confirmation.
 - After the first executable job, the combined model-backed policy passes
   `AUT-009`: at least 90% observed successful autonomous completion overall and
   at least 90% within every mandatory stratum on a frozen held-out suite of at
@@ -720,8 +966,13 @@ calibrated physical dynamics, or proof of real-world hardware readiness.
   or retried in place. Its jobs become regression evidence, remediation returns
   to the earliest responsible milestone, and the next candidate is evaluated on
   a fresh preregistered held-out suite.
-- The policy autonomously navigates, selects and sequences reachable windows, aligns, executes simulated cleaning, records completion, and handles low-confidence model output safely inside the validated simulated operating domain.
-- The policy automatically infers the semantic site boundary without per-job operator mapping, rejects site-exit trajectories, and stops safely under boundary or localization uncertainty.
+- The policy autonomously navigates, selects and sequences reachable windows,
+  aligns, executes simulated cleaning, records completion, and handles
+  low-confidence model output safely inside the validated simulated operating
+  domain.
+- The policy automatically infers the semantic site boundary without per-job
+  operator mapping, rejects site-exit trajectories, and stops safely under
+  boundary or localization uncertainty.
 - A reproducible procedural residential environment suite collectively covers
   realistic building and neighbourhood context, gardens, lawns and trees,
   vehicles, walls and side access, rear structures, doors and windows, clutter,
@@ -744,82 +995,187 @@ The product is acceptable for controlled physical field trials when:
 
 - It can be deployed by one trained person on a representative site.
 - It operates from the ground and does not require building attachment.
-- It demonstrates the target 4-hour battery runtime under documented normal-use assumptions, or the measured gap is explicitly recorded as a prototype limitation.
-- It demonstrates the target weight class or documents the engineering gap and stability tradeoff.
-- It can use DI/purified water from the company vehicle supply and can perform limited cleaning from a small internal clean-water tank.
+- It demonstrates the target 4-hour battery runtime under documented normal-use
+  assumptions, or the measured gap is explicitly recorded as a prototype
+  limitation.
+- It demonstrates the target weight class or documents the engineering gap and
+  stability tradeoff.
+- It can use DI/purified water from the company vehicle supply and can perform
+  limited cleaning from a small internal clean-water tank.
 - It can reach and clean representative upstairs windows on a test property.
-- It can complete repeated cleaning passes without arm collapse, hose snagging, uncontrolled base movement, or software crash.
-- It supports local oversight, emergency stop, pause/resume, manual override, and skipped-window handling.
-- It supports remote visibility or intervention for at least one field-trial workflow when connectivity is available.
-- It autonomously navigates, selects and sequences reachable windows, aligns, cleans, records completion, and handles low-confidence AI output safely inside the validated operating domain.
-- It has documented operating limits: maximum reach, maximum wind assumption, maximum slope, supported surfaces, tank fill assumptions, and known exclusions.
-- It passes the defined high-priority lateral-wind and gust simulation gates, including safe detection, motion rejection, pause, and retraction/abort behavior with realistic sensor and actuator latency.
-- It automatically infers the semantic site boundary without per-job operator mapping, rejects autonomous site-exit trajectories, stops safely under boundary/localization uncertainty, and requires local manual transit for exceptional boundary crossing.
-- It produces logs sufficient to diagnose failures and evaluate route economics after a trial.
+- It can complete repeated cleaning passes without arm collapse, hose snagging,
+  uncontrolled base movement, or software crash.
+- It supports local oversight, emergency stop, pause/resume, manual override,
+  and skipped-window handling.
+- It supports remote visibility or intervention for at least one field-trial
+  workflow when connectivity is available.
+- It autonomously navigates, selects and sequences reachable windows, aligns,
+  cleans, records completion, and handles low-confidence AI output safely inside
+  the validated operating domain.
+- It has documented operating limits: maximum reach, maximum wind assumption,
+  maximum slope, supported surfaces, tank fill assumptions, and known
+  exclusions.
+- It passes the defined high-priority lateral-wind and gust simulation gates,
+  including safe detection, motion rejection, pause, and retraction/abort
+  behavior with realistic sensor and actuator latency.
+- It automatically infers the semantic site boundary without per-job operator
+  mapping, rejects autonomous site-exit trajectories, stops safely under
+  boundary/localization uncertainty, and requires local manual transit for
+  exceptional boundary crossing.
+- It produces logs sufficient to diagnose failures and evaluate route economics
+  after a trial.
 
 ## 15. Major Risks
 
 ### Stability Risk
 
-The arm may create large overturning moments, especially when extended high or far from the base. This is probably the central mechanical risk. The low chassis weight target improves deployability but makes stability harder once the separately weighed mast is attached: current manufacturer information suggests approximately `5 kg` for a mechanical-cable mast and an `8 kg` pessimistic case, compared with roughly `1.5 kg` for an unpowered carbon-fiber pole. Gusting lateral wind may be especially limiting because dense UK/Ireland streets can channel wind parallel to the facade, loading the robot across its narrow axis. Mitigations include low center of gravity, careful water mass placement, a lighter extension architecture, laterally effective support geometry, the baseline two front stabilizer legs, additional stabilization if the measured envelope requires it, conservative extension limits, direct load sensing, wind/load interlocks, and cleaning head force limits.
+The arm may create large overturning moments, especially when extended high or
+far from the base. This is probably the central mechanical risk. The low chassis
+weight target improves deployability but makes stability harder once the
+separately weighed mast is attached: current manufacturer information suggests
+approximately `5 kg` for a mechanical-cable mast and an `8 kg` pessimistic case,
+compared with roughly `1.5 kg` for an unpowered carbon-fiber pole. Gusting
+lateral wind may be especially limiting because dense UK/Ireland streets can
+channel wind parallel to the facade, loading the robot across its narrow axis.
+Mitigations include low center of gravity, careful water mass placement, a
+lighter extension architecture, laterally effective support geometry, the
+baseline two front stabilizer legs, additional stabilization if the measured
+envelope requires it, conservative extension limits, direct load sensing,
+wind/load interlocks, and cleaning head force limits.
 
 ### Subscription Value Risk
 
-A `$2,500/month` rolling subscription is a strong promise to window cleaning companies. If the subscription only provides basic connectivity, it will be hard to justify. The product needs visible operational value: remote oversight, job evidence, support, analytics, autonomy upgrades, maintenance tooling, and measurable throughput improvement.
+A `$2,500/month` rolling subscription is a strong promise to window cleaning
+companies. If the subscription only provides basic connectivity, it will be hard
+to justify. The product needs visible operational value: remote oversight, job
+evidence, support, analytics, autonomy upgrades, maintenance tooling, and
+measurable throughput improvement.
 
 ### Cleaning Quality Risk
 
-A robot may cover the glass but fail to match human technique around corners, frames, vents, and stubborn dirt. Mitigations include adjustable brush pressure, repeat passes, operator quality confirmation, and cleaning patterns tuned from real window-cleaning practice.
+A robot may cover the glass but fail to match human technique around corners,
+frames, vents, and stubborn dirt. Mitigations include adjustable brush pressure,
+repeat passes, operator quality confirmation, and cleaning patterns tuned from
+real window-cleaning practice.
 
 ### Access Risk
 
-Many houses have awkward side access, gravel, flowerbeds, sloped ground, or blocked rear access. Narrow side gates/passages are expected on roughly 50% of target residential jobs, so they are a core workflow rather than a rare exception. The robot needs a measured folded/swept envelope, constrained straight-through mobility, proximity awareness, and a quick mast-detachment fallback. The product should still allow skipped windows rather than forcing unsafe access.
+Many houses have awkward side access, gravel, flowerbeds, sloped ground, or
+blocked rear access. Narrow side gates/passages are expected on roughly 50% of
+target residential jobs, so they are a core workflow rather than a rare
+exception. The robot needs a measured folded/swept envelope, constrained
+straight-through mobility, proximity awareness, and a quick mast-detachment
+fallback. The product should still allow skipped windows rather than forcing
+unsafe access.
 
 ### Autonomy Risk
 
-End-to-end supervised autonomy is part of the commercial product hypothesis and may dominate software scope, data collection, and validation effort. The software-only reference iteration should expose that cost early, while the physical rollout constrains terrain, sites, weather, reach, and exception handling to a validated operating domain rather than replacing nominal autonomy with routine teleoperation.
+End-to-end supervised autonomy is part of the commercial product hypothesis and
+may dominate software scope, data collection, and validation effort. The
+software-only reference iteration should expose that cost early, while the
+physical rollout constrains terrain, sites, weather, reach, and exception
+handling to a validated operating domain rather than replacing nominal autonomy
+with routine teleoperation.
 
 ### Remote Operation Risk
 
-Remote control can improve fleet economics but creates safety and connectivity issues. The robot must retain local safety authority, degrade safely on network loss, and make control authority clear between local and remote operators.
+Remote control can improve fleet economics but creates safety and connectivity
+issues. The robot must retain local safety authority, degrade safely on network
+loss, and make control authority clear between local and remote operators.
 
 ### Liability Risk
 
-The robot operates near glass, customer property, people, vehicles, water, and electrical fixtures. Safety documentation, operator training, fail-safe design, insurance, and clear operating limits are part of the product, not afterthoughts.
+The robot operates near glass, customer property, people, vehicles, water, and
+electrical fixtures. Safety documentation, operator training, fail-safe design,
+insurance, and clear operating limits are part of the product, not
+afterthoughts.
 
 ## 16. Open Questions
 
-1. Is the approximately 6.5 m maximum pole extension/reach sufficient for the first Irish residential target segment?
-2. What internal tank capacity is compatible with the 10 kg dry / 20 kg wet chassis weight target, excluding the separately weighed carbon-fiber mast?
-3. What exact internal tank capacity is useful before weight and stability costs outweigh access-reserve value? A 10 L planning candidate gives roughly 7-10 minutes of water-on time at 1.0-1.5 L/min, before accounting for duty cycle.
+1. Is the approximately 6.5 m maximum pole extension/reach sufficient for the
+   first Irish residential target segment?
+2. What internal tank capacity is compatible with the 10 kg dry / 20 kg wet
+   chassis weight target, excluding the separately weighed carbon-fiber mast?
+3. What exact internal tank capacity is useful before weight and stability costs
+   outweigh access-reserve value? A 10 L planning candidate gives roughly 7-10
+   minutes of water-on time at 1.0-1.5 L/min, before accounting for duty cycle.
 4. What maximum horizontal offset from wall should the first prototype support?
-5. What brush force on glass is required for cleaning quality without risking glass, seals, or frames?
-6. What mean wind, gust speed, gust duration/rise time, turbulence, direction-change, and sensor-uncertainty limits should define Dublin city non-winter operation, particularly for street-channelled lateral wind?
-7. What maximum slope should the robot support while driving, positioning, and cleaning?
-8. Which terrain classes are in scope for v1: paving, concrete, tarmac, compact gravel, loose gravel, dry grass, wet grass, kerbs, shallow steps, or uneven garden edges?
-9. Is the onboard tank filled only with DI/purified water from the company vehicle, and what contamination/filtering rules keep it suitable for streak-free cleaning?
-10. What subsystem mass budget proves or rejects the less-than-10-kg dry chassis target, excluding the separately weighed carbon-fiber telescopic mast?
-11. What exactly is included in the quoted approximately `5 kg` mechanical-cable mast, and what are its center of mass and stage-by-stage mass distribution across extension lengths? Which assumptions produce the `8 kg` pessimistic case?
-12. What is the complete cleaning-head assembly mass after including the expected `350-500 g` brush, the top-mounted watertight camera and enclosure, camera mount/cabling, compliance mechanism, fittings, local hose, and retained water?
-13. Should mast extension use a pneumatic system or an antenna-style telescopic mast with internal cables?
-14. What mass, packaging, actuation, maintenance, and failure-mode tradeoffs come with the pneumatic and internal-cable mast options?
-15. Should the first version use active cleaning-head actuation, or is water-fed brush pressure plus arm motion enough?
-16. What cleaning-head choices are required for acceptable quality: brush type, bristle stiffness, jet layout, flow rate, compliance, force sensing, edge behavior, and repeat-pass strategy?
-17. What is the maximum setup time that still counts as "fairly instant" for route economics?
-18. What connectivity assumptions are acceptable for remote oversight on residential sites?
-19. Which remote actions are allowed in v1: view only, approve target, pause, drive, move pole, deploy stabilizers, recover from fault, or request local inspection?
-20. What regulatory, insurance, and site safety requirements apply before paid customer trials in Ireland?
-21. What minimum jobs-per-day or time-saving improvement makes `$4,000 + $2,500/month` compelling?
-22. Does the prototype reuse existing CAD dimensions and quotes, or should those be revalidated against this PRD?
-23. What data should be captured during trials to support future autonomy and product iteration?
-24. What minimum clear gate width, continuous path width, path length, corner geometry, vertical clearance, cross-slope, and obstacle protrusions cover the target Irish/UK residential segment? The current `0.8 m` figure is a provisional hypothesis, not a validated requirement.
-25. Can the attached contracted mast traverse representative side passages without unacceptable front/rear overhang or turning sweep, and what sites require mast detachment?
-26. What exact mast angle should be used during mobility? The current mechanism reaches approximately `75°` from the ground and could be redesigned toward `90°`; testing must resolve the tradeoff between forward gravity moment, center-of-mass height, cross-slope/roll stability, clearance, and actuator/linkage geometry.
-27. Which extension architecture gives the best complete-system result: lightweight internal cable, pneumatic, manually extended carbon pole, or a hybrid manual-coarse/powered-fine system?
-28. How much mast mass can actually be removed through lighter sheaves, synthetic line, base-mounted winch hardware, lighter locks/guides, or other redesign without compromising stiffness, fatigue life, retraction reliability, or field serviceability?
-29. Within the provisional `30-45°` forward-outward stabilizer range, what angle and extension length provide enough forward and lateral wind support without making deployment impractical around walls, cars, paths, and garden obstacles? Must mast yaw be constrained or rear/side support added?
-30. Which semantic 3D reconstruction and reasoning outputs reliably distinguish driveway/site surfaces, gates/exits, public footpaths/roads, and neighbouring property without per-job operator mapping?
-31. What confidence, localization source, and boundary buffer are sufficient to enforce the inferred semantic site region without relying on consumer GNSS accuracy near houses?
+5. What brush force on glass is required for cleaning quality without risking
+   glass, seals, or frames?
+6. What mean wind, gust speed, gust duration/rise time, turbulence,
+   direction-change, and sensor-uncertainty limits should define Dublin city
+   non-winter operation, particularly for street-channelled lateral wind?
+7. What maximum slope should the robot support while driving, positioning, and
+   cleaning?
+8. Which terrain classes are in scope for v1: paving, concrete, tarmac, compact
+   gravel, loose gravel, dry grass, wet grass, kerbs, shallow steps, or uneven
+   garden edges?
+9. Is the onboard tank filled only with DI/purified water from the company
+   vehicle, and what contamination/filtering rules keep it suitable for
+   streak-free cleaning?
+10. What subsystem mass budget proves or rejects the less-than-10-kg dry chassis
+    target, excluding the separately weighed carbon-fiber telescopic mast?
+11. What exactly is included in the quoted approximately `5 kg` mechanical-cable
+    mast, and what are its center of mass and stage-by-stage mass distribution
+    across extension lengths? Which assumptions produce the `8 kg` pessimistic
+    case?
+12. What is the complete cleaning-head assembly mass after including the
+    expected `350-500 g` brush, the top-mounted watertight camera and enclosure,
+    camera mount/cabling, compliance mechanism, fittings, local hose, and
+    retained water?
+13. Should mast extension use a pneumatic system or an antenna-style telescopic
+    mast with internal cables?
+14. What mass, packaging, actuation, maintenance, and failure-mode tradeoffs
+    come with the pneumatic and internal-cable mast options?
+15. Should the first version use active cleaning-head actuation, or is water-fed
+    brush pressure plus arm motion enough?
+16. What cleaning-head choices are required for acceptable quality: brush type,
+    bristle stiffness, jet layout, flow rate, compliance, force sensing, edge
+    behavior, and repeat-pass strategy?
+17. What is the maximum setup time that still counts as "fairly instant" for
+    route economics?
+18. What connectivity assumptions are acceptable for remote oversight on
+    residential sites?
+19. Which remote actions are allowed in v1: view only, approve target, pause,
+    drive, move pole, deploy stabilizers, recover from fault, or request local
+    inspection?
+20. What regulatory, insurance, and site safety requirements apply before paid
+    customer trials in Ireland?
+21. What minimum jobs-per-day or time-saving improvement makes
+    `$4,000 + $2,500/month` compelling?
+22. Does the prototype reuse existing CAD dimensions and quotes, or should those
+    be revalidated against this PRD?
+23. What data should be captured during trials to support future autonomy and
+    product iteration?
+24. What minimum clear gate width, continuous path width, path length, corner
+    geometry, vertical clearance, cross-slope, and obstacle protrusions cover
+    the target Irish/UK residential segment? The current `0.8 m` figure is a
+    provisional hypothesis, not a validated requirement.
+25. Can the attached contracted mast traverse representative side passages
+    without unacceptable front/rear overhang or turning sweep, and what sites
+    require mast detachment?
+26. What exact mast angle should be used during mobility? The current mechanism
+    reaches approximately `75°` from the ground and could be redesigned toward
+    `90°`; testing must resolve the tradeoff between forward gravity moment,
+    center-of-mass height, cross-slope/roll stability, clearance, and
+    actuator/linkage geometry.
+27. Which extension architecture gives the best complete-system result:
+    lightweight internal cable, pneumatic, manually extended carbon pole, or a
+    hybrid manual-coarse/powered-fine system?
+28. How much mast mass can actually be removed through lighter sheaves,
+    synthetic line, base-mounted winch hardware, lighter locks/guides, or other
+    redesign without compromising stiffness, fatigue life, retraction
+    reliability, or field serviceability?
+29. Within the provisional `30-45°` forward-outward stabilizer range, what angle
+    and extension length provide enough forward and lateral wind support without
+    making deployment impractical around walls, cars, paths, and garden
+    obstacles? Must mast yaw be constrained or rear/side support added?
+30. Which semantic 3D reconstruction and reasoning outputs reliably distinguish
+    driveway/site surfaces, gates/exits, public footpaths/roads, and
+    neighbouring property without per-job operator mapping?
+31. What confidence, localization source, and boundary buffer are sufficient to
+    enforce the inferred semantic site region without relying on consumer GNSS
+    accuracy near houses?
 
 ## 17. Suggested Next Documents
 
@@ -842,56 +1198,82 @@ The robot operates near glass, customer property, people, vehicles, water, and e
 - Collect old CAD, dimensions, quotes, notes, and photos.
 - Identify what is still valid and what needs redesign.
 - Produce a simple system diagram and risk register.
-- Reconcile existing mechanical assumptions with the dry/wet chassis weight targets and separately tracked carbon-fiber mast mass.
-- Import the previously documented component parameters and build the production component mass budget.
+- Reconcile existing mechanical assumptions with the dry/wet chassis weight
+  targets and separately tracked carbon-fiber mast mass.
+- Import the previously documented component parameters and build the production
+  component mass budget.
 
 ### P0: Software-Only Robotics Policy Prototype
 
 - Require no physical robot hardware.
-- Build and run the robot runtime, policy integration, semantic site reconstruction, autonomous navigation and window sequencing, deterministic safety and stability logic, cleaning execution, and representative scenarios in Genesis.
+- Build and run the robot runtime, policy integration, semantic site
+  reconstruction, autonomous navigation and window sequencing, deterministic
+  safety and stability logic, cleaning execution, and representative scenarios
+  in Genesis.
 - Build deterministic procedural residential environments with semantic ground
   truth, varied property layouts, bounded neighbourhood surroundings, gardens,
   trees, access constraints, vehicles, clutter, stone/concrete/dirt and other
   mixed surfaces, and non-trivial terrain for regression and policy evaluation.
-- Build the first parameterized stability-policy model using documented estimates and explicit uncertainty ranges rather than waiting for product-grade physical calibration.
+- Build the first parameterized stability-policy model using documented
+  estimates and explicit uncertainty ranges rather than waiting for
+  product-grade physical calibration.
 - Complete at least one representative end-to-end autonomous simulated job,
   then improve and qualify the combined paper-faithful model-backed policy to
   at least 90% successful autonomous completion under the P0 acceptance
   protocol without routine driving or per-pane confirmation.
-- Preserve typed simulator/runtime contracts and versioned parameters needed for later P2 transfer work without making sim-to-real productionization part of the current policy milestone.
-- Use the simulation results to evaluate technical feasibility and business-relevant operating assumptions before funding a hardware build.
+- Preserve typed simulator/runtime contracts and versioned parameters needed for
+  later P2 transfer work without making sim-to-real productionization part of
+  the current policy milestone.
+- Use the simulation results to evaluate technical feasibility and
+  business-relevant operating assumptions before funding a hardware build.
 
 ### P1: Follow-On Robotics Policy Experiments
 
-- Expand policy coverage for narrow passages, uncertain terrain, contact anomalies, low-confidence perception, completion estimation, and second-pass decisions.
-- Compare bounded VLA mobility/local-obstacle action streaming, pointing/goal proposal, semantic perception, 3D reconstruction, and asynchronous reasoning approaches where the P0 policy exposes a measurable gap. Mounted-cleaning actuator execution remains deterministic under [Decision 0011](../decisions/0011-deterministic-mounted-cleaning-execution.md).
-- Keep all experiments software-only and Python-first unless the P0 results establish a specific requirement otherwise.
+- Expand policy coverage for narrow passages, uncertain terrain, contact
+  anomalies, low-confidence perception, completion estimation, and second-pass
+  decisions.
+- Compare bounded VLA mobility/local-obstacle action streaming, pointing/goal
+  proposal, semantic perception, 3D reconstruction, and asynchronous reasoning
+  approaches where the P0 policy exposes a measurable gap. Mounted-cleaning
+  actuator execution remains deterministic under
+  [Decision 0011](../decisions/0011-deterministic-mounted-cleaning-execution.md).
+- Keep all experiments software-only and Python-first unless the P0 results
+  establish a specific requirement otherwise.
 
 ### P2: Bench Prototype And Transfer Productionization
 
 - Validate mast/arm extension and cleaning head contact.
-- Validate water routing, pump/valve behavior, hose input, tank use, and brush coverage.
+- Validate water routing, pump/valve behavior, hose input, tank use, and brush
+  coverage.
 - Validate basic controls, local emergency stop, and safety interlocks.
-- As P2 productionization, measure dynamics, actuator, contact, sensor, latency, and load parameters needed to calibrate the simulator and close the transfer-readiness gate before physical autonomy is treated as ready.
+- As P2 productionization, measure dynamics, actuator, contact, sensor, latency,
+  and load parameters needed to calibrate the simulator and close the
+  transfer-readiness gate before physical autonomy is treated as ready.
 
 ### P2: Mobile Supervised Prototype
 
 - Integrate base, arm, power, water, and controls.
 - Test stability across tank fill levels and reachable workspace.
-- Clean test panes at ground level and upstairs height under controlled conditions.
+- Clean test panes at ground level and upstairs height under controlled
+  conditions.
 - Add job logging and local operator workflow.
-- Exercise autonomous navigation, positioning, cleaning, and manual-recovery behavior inside a constrained test operating domain.
+- Exercise autonomous navigation, positioning, cleaning, and manual-recovery
+  behavior inside a constrained test operating domain.
 
 ### P2: Autonomous Field Trial
 
-- Transfer the validated autonomous policy to the physical system inside a constrained operating domain.
+- Transfer the validated autonomous policy to the physical system inside a
+  constrained operating domain.
 - Run on friendly residential and low-rise commercial sites.
-- Measure setup time, clean time, skipped windows, failure modes, water use, battery life, operator workload, and remote intervention value.
+- Measure setup time, clean time, skipped windows, failure modes, water use,
+  battery life, operator workload, and remote intervention value.
 - Iterate mechanical and workflow design based on actual site constraints.
 
 ### P2: Commercial Pilot
 
 - Use the robot in paid or semi-paid jobs with clear exclusions.
 - Provide remote oversight, job evidence, fleet dashboard, and support workflow.
-- Track customer satisfaction, cleaning quality, route economics, maintenance burden, safety incidents, and subscription value.
-- Decide whether the next investment should target better mechanics, better autonomy, better fleet software, or business workflow tooling.
+- Track customer satisfaction, cleaning quality, route economics, maintenance
+  burden, safety incidents, and subscription value.
+- Decide whether the next investment should target better mechanics, better
+  autonomy, better fleet software, or business workflow tooling.
