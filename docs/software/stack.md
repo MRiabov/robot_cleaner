@@ -130,6 +130,9 @@ make model-provider-specific output canonical acceptance evidence.
 - [ ] `ruff format` for formatting.
 - [ ] `ruff check` for linting, import ordering, and function-annotation
       presence.
+- [ ] `pyrefly check` for type compatibility across `src/`, `tests/`, and
+      `scripts`, at the `strict` preset. It is not installed yet;
+      part-restructure PR 13 adds it, once the glossary renames have landed.
 - [x] `rumdl` (pinned `rumdl==0.2.78` in the `dev` group) for Markdown
   formatting and linting.
 
@@ -143,15 +146,18 @@ run `rumdl check .` as the gate.
 
 Ruff enforces annotation presence, not type compatibility.
 [general-architecture ADR 01](../general-architecture/ADR.md#01-ruff-is-the-only-python-quality-tool)
-records this boundary. If a future P0 milestone requires static compatibility
-analysis, it must select and document a type checker through a new decision
-record rather than assuming Ruff provides one.
+records that boundary, and
+[general-architecture ADR 03](../general-architecture/ADR.md#03-pyrefly-checks-type-compatibility)
+adds the tool that checks the compatibility itself.
 
-When that trigger fires, the intended pair is **Pyrefly** for type compatibility
-and **Ruff** for formatting and linting. Pyrefly is not installed and no gate
-runs it today; selecting it is an amendment to
-[general-architecture ADR 01](../general-architecture/ADR.md#01-ruff-is-the-only-python-quality-tool),
-not an addition to the current toolchain.
+Ruff formats and lints, and Pyrefly checks type compatibility across `src/`,
+`tests/`, and `scripts/` at its `strict` preset. Pyrefly is pinned to an exact
+version: its diagnostics move between releases, so the pin and `uv.lock` are the
+check's identity, the way `rumdl` is pinned. It runs last in the quality check,
+after formatting, linting, and the file-size limit, so a text or size failure is
+reported first. The two boundaries that consume libraries with no type
+information, the legacy Genesis adapter and the OpenUSD exporter, carry a named
+exemption, and that exemption may only shrink.
 
 Do not add Black, Flake8, isort, mypy, Pyright, Pylint, or another linter for
 responsibilities already covered by this toolchain without a demonstrated gap.

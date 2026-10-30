@@ -219,11 +219,11 @@ one never requires editing the other's documents.
 | another feature's modules other than its published models and functions | never | none |
 | its own epic's `infrastructure/` | yes | none |
 
-A cross-epic import is the invisible sort of coupling: with no type checker, a
-changed field fails at run time in an epic nobody edited. Listing the import in
-the importing feature's `README.md` and indexing the consumer makes it visible,
-and keeps the count honest. If an epic publishes twenty data models, it is
-publishing internals and the split is wrong.
+A cross-epic import is the invisible sort of coupling: Pyrefly catches a changed
+field at the call site, and nothing catches a dependency that nobody declared.
+Listing the import in the importing feature's `README.md` and indexing the
+consumer makes it visible, and keeps the count honest. If an epic publishes
+twenty data models, it is publishing internals and the split is wrong.
 
 **`shared/` has an admission test.** A name belongs there only if it would
 belong in a generic library that knows nothing about cleaning robots. Geometry
@@ -640,6 +640,7 @@ added with the rule rather than after it.
 | `tests/general/tooling/test_glossary.py` | the Don't say table binds the glossary's own descriptions; every in-document link resolves; every `In code:` reference exists |
 | `docs-check`, a test under `tests/general/tooling/` | the per-feature file set, the closed headings, `README.md` and `ADR.md` presence, link resolution, the line caps, and the step-to-script bijection |
 | `rumdl check .`, in the CI `quality` job | Markdown outside `plans/` passes `rumdl check` at 80 columns |
+| `pyrefly check`, last in the CI `quality` job | every annotated call fits its annotation; the legacy Genesis adapter and the OpenUSD exporter are exempt by name |
 | `tests/general/tooling/test_dependency_boundaries.py` | a feature imports only `shared/` and the features it declares |
 | `tests/general/tooling/test_package_layout.py` | package names and the epic structure |
 | `tests/general/tooling/test_genesis_import_boundary.py` | a simulator API is imported only by its backend |

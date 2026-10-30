@@ -3,20 +3,22 @@
 Tool and library choices are defined in the [Software Stack](./stack.md).
 
 1. Production Python must use explicit function annotations. Ruff enforces
-   annotation presence and import hygiene in pre-commit and CI; tests remain
-   responsible for executable contract verification.
+   annotation presence and import hygiene in pre-commit and CI, and Pyrefly
+   checks that the annotated types fit; tests remain responsible for executable
+   contract verification.
 2. Deterministic software and AI/ML plumbing must have strong test coverage;
    model quality is validated through capability-specific evals rather than line
    coverage.
 3. Python files should remain under 800 lines; the required pre-commit hook
    warns at 800-1199 lines and fails at 1200 or more, with narrow exclusions for
    generated or vendored files.
-4. CI must repeat formatting, linting, annotation, and file-size gates for every
-   change that could affect the implementation, so bypassed local hooks cannot
-   merge non-compliant code. Change-triggered CI runs affected tests and known
-   failures from a compatible testmon cache; a cache miss runs the complete
-   selected tier. Every push to `main` runs every tier and refreshes the cache.
-   Documentation-only changes may skip Python gates.
+4. CI must repeat formatting, linting, annotation, type-compatibility, and
+   file-size gates for every change that could affect the implementation, so
+   bypassed local hooks cannot merge non-compliant code. Change-triggered CI
+   runs affected tests and known failures from a compatible testmon cache; a
+   cache miss runs the complete selected tier. Every push to `main` runs every
+   tier and refreshes the cache. Documentation-only changes may skip Python
+   gates.
 5. New code should not introduce competing tools for an already selected
    responsibility without an explicit stack decision.
 6. Numeric scene, geometry, collision, terrain, image, and batch-evaluation

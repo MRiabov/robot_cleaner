@@ -18,6 +18,9 @@ checking at the cost of a second tool and its Node runtime. The lost checking
 is accepted: a call with a wrong annotation now fails at run time, in the
 tests. Selecting a type checker later amends this entry.
 
+Amended 2026-10-30 by [03](#03-pyrefly-checks-type-compatibility): Pyrefly
+checks type compatibility, and Ruff remains the only formatter and linter.
+
 2026-07-14
 
 ### 02. Python packages are named by responsibility
@@ -40,3 +43,24 @@ dissolve into the epics that produce their data models, and `shared/` holds
 only what has no producer.
 
 2026-07-20
+
+### 03. Pyrefly checks type compatibility
+
+**Decided:** Pyrefly checks type compatibility across `src/`, `tests/`, and
+`scripts/` at its `strict` preset, as the last step of the quality check. It is
+pinned to an exact version, because its diagnostics move between releases. The
+legacy Genesis adapter and the OpenUSD exporter are exempt by name, because
+those libraries publish no type information.
+
+**Why:** Ruff checks that an annotation exists, never that the value fits it.
+Pyrefly is the stricter candidate and the only one past 1.0: `strict` adds
+implicit `Any`, uninitialized attributes, unused ignores, and `open-unpacking`,
+and the first run found names used before assignment that the alternative
+misses. It costs about 20 seconds, which the quality job absorbs.
+
+**Rejected:** ty, which is faster and arrives by the same `uv` path as Ruff, but
+is a 0.0.x preview with no preset above its defaults; basedpyright, which brings
+a Node runtime; leaving type compatibility to the tests, the gap
+[01](#01-ruff-is-the-only-python-quality-tool) accepted while the tree moved.
+
+2026-10-30
