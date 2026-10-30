@@ -625,14 +625,15 @@ added with the rule rather than after it.
 | --- | --- |
 | `tests/general/tooling/test_glossary.py` | the Don't say table binds the glossary's own descriptions; every in-document link resolves; every `In code:` reference exists |
 | `docs-check`, a test under `tests/general/tooling/` | the per-feature file set, the closed headings, `README.md` and `ADR.md` presence, link resolution, the line caps, and the step-to-script bijection |
-| `tests/general/tooling/test_markdown_format.py` | Markdown outside `plans/` passes `rumdl check` at 80 columns |
+| `rumdl check .`, in the CI `quality` job | Markdown outside `plans/` passes `rumdl check` at 80 columns |
 | `tests/general/tooling/test_dependency_boundaries.py` | a feature imports only `shared/` and the features it declares |
 | `tests/general/tooling/test_package_layout.py` | package names and the epic structure |
 | `tests/general/tooling/test_genesis_import_boundary.py` | a simulator API is imported only by its backend |
 
-A check is a test, not an entry point. There is no separate entry point: the
-CLI is a feature of the product, and a documentation rule is not. Each check
-must be able to fail on a real defect; a check that cannot fail is decoration.
+A check is a test, or a linter the CI `quality` job runs, not an entry point.
+There is no separate entry point: the CLI is a feature of the product, and a
+documentation rule is not. Each check must be able to fail on a real defect; a
+check that cannot fail is decoration.
 
 An allowlist (`leftover_*.py`) keeps the check green on the older tree and may
 only shrink. A new gap fails immediately. A stale entry fails with "leftover X
