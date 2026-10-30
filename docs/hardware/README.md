@@ -48,6 +48,9 @@ measurements of a built machine.
   the mast architecture decision.
 - [Stability](stability.md): the movement modes and interlocks, support legs,
   wind, the mass and stability calculation, and self-righting.
-- [Research](research/base-internal-mass-layout/README.md): the base packaging
-  and mass study, with its reproducible geometry and drawings.
+- [Research: base packaging and mass](research/base-internal-mass-layout/README.md):
+  the base arrangement, with its reproducible geometry and drawings.
+- [Research: mast reach envelope](research/mast-reach-envelope/README.md): the
+  elevation band, the stroke allowed at each angle, and the glass height at each
+  stand-off.
 - [Decisions](ADR.md): the choices this area has already made.

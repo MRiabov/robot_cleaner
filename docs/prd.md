@@ -59,8 +59,11 @@ support, updates, and the analytics that let a company see what the robot did.
 
 - Ireland; two-storey detached, semi-detached, and terraced houses, and low-rise
   commercial glass.
-- Upper sill height up to about `5.5 m`; cleaning distance from the wall of
-  about `0.5 m` to `2.5 m`.
+- Top of the upper glass up to about `5.5 m`: an ordinary two-storey head is
+  about `4.5 m`, and a period two-storey reaches `5.2` to `5.5 m`. Cleaning
+  distance from the wall of about `0.6 m` to `2.5 m`, and a pane at the top of
+  the range needs about `1.4 m` of stand-off because a near-vertical mast cannot
+  stand close to the wall.
 - Exterior access around the primary elevations, through
   [side access](glossary.md#side-access) of about `0.8 m` clear width as a
   provisional case.
@@ -395,7 +398,9 @@ The product is acceptable for a controlled physical field trial when:
 
 ## Open questions
 
-1. Is about `6.5 m` reach enough for the first Irish residential segment?
+1. Does the first product have to cover raised-basement upper floors, whose
+   glass tops out at `6.0` to `7.1 m`? A `6.5 m` mast reaches a `5.5 m` head,
+   and the taller case needs about `7.2 m`.
 2. What onboard tank capacity fits less than `10 kg` dry and about `20 kg` wet
    chassis, excluding the mast?
 3. What tank capacity is useful before its weight and stability cost outweigh
@@ -447,9 +452,9 @@ The product is acceptable for a controlled physical field trial when:
 25. Can the attached contracted mast pass a representative side passage without
     unacceptable overhang or turning sweep, and which job sites need mast
     detachment?
-26. What mast angle applies during mobility? The current mechanism reaches about
-    `75` degrees, and a redesign toward `90` degrees trades forward moment,
-    centre-of-mass height, cross-slope roll, clearance, and linkage geometry.
+26. Does the elevation linkage have to travel to `40` degrees? The working band
+    is `40` to `75` degrees above the ground with mobility at `75`, and the
+    current mechanism reaches `55` to `90`.
 27. Which extension architecture gives the best whole-machine result: a
     lightweight internal cable, a pneumatic system, a manual carbon-fibre mast,
     or a hybrid of manual coarse and powered fine?
