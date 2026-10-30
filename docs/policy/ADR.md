@@ -17,8 +17,8 @@ canonical JSON, excluding their own id. No response authorizes its own
 execution, and oracle truth never enters a request.
 
 **Why:** an oracle reference policy, a deterministic baseline, an episode
-replay, and several model providers can be
-compared on one request digest, while each sees only its task's inputs.
+replay, and several model providers can be compared on one request digest,
+while each sees only its task's inputs.
 
 **Rejected:** one flattened request carrying every policy record; a separate
 request shape per model provider.
