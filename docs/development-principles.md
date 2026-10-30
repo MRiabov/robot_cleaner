@@ -200,12 +200,14 @@ model provider.
 ## Python and data models
 
 - Python 3.12 or later. `uv` for dependencies; `ruff` for formatting and
-  linting. Do not add a competing formatter, linter, type checker, package
-  tool, task runner, validation library, or test runner without a stack
-  decision.
+  linting; `pyrefly` for type compatibility. Do not add a competing formatter,
+  linter, type checker, package tool, task runner, validation library, or test
+  runner without a stack decision.
 - Every production function is explicitly annotated. Ruff enforces annotation
-  presence; it does not check type compatibility
-  ([general-architecture ADR 01](general-architecture/ADR.md#01-ruff-is-the-only-python-quality-tool)).
+  presence, and Pyrefly checks that the types fit; see
+  [general-architecture ADR 01](general-architecture/ADR.md#01-ruff-is-the-only-python-quality-tool)
+  and
+  [general-architecture ADR 03](general-architecture/ADR.md#03-pyrefly-checks-type-compatibility).
 - Use Pydantic at network, model provider, file, configuration, simulator, and
   hardware edges. Use lighter typed structures for trusted internal high-rate
   data, and never route image, tensor, or simulation data through Pydantic for

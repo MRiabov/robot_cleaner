@@ -1,20 +1,23 @@
 # Part restructure plan
 
-PRs 6-12. Restructures `src/` to the parts and features that
-[docs-cutover.plan.md](docs-cutover.plan.md) writes down, then renames the code
-to the [glossary](../../docs/glossary.md). The docs are the authority; this plan
-is the code moving to them.
+PRs 6-13. Restructures `src/` to the parts and features that
+[docs-cutover.plan.md](docs-cutover.plan.md) writes down, renames the code to the
+[glossary](../../docs/glossary.md), then adds Pyrefly as the last check. The docs
+are the authority; this plan is the code moving to them.
 
-Status (2026-10-30, revised): not started. PR 12 is decided as a clean break. The glossary has grown into the larger half of
-the work: the code carries roughly 500 identifiers the `## Don't say` table
-forbids (see Measured drift), too many to rename by hand inside the move PRs.
-Renames are therefore their own track, PRs 11-12, run as a codemod after the
-moves. PRs 6-10 remain blocked on docs-cutover PRs 1-5 - the target
-structure must exist as documents before any module moves, because the whole
-point is that the destination is decided by a document rather than by whoever is
-moving the file. The taxonomy is settled: the scene is `simulation/scene`, the
-backend and renderer are `simulation/infrastructure`, and the AI/ML architecture
-lives under `policy/`.
+Status (2026-10-30, revised): not started. PR 12 is decided as a clean break,
+and PR 13 is added by the same owner decision: Pyrefly checks type compatibility
+at its `strict` preset as the last step of the quality check, which settles the
+type-checker question [docs-cutover](docs-cutover.plan.md) left deferred. The
+glossary has grown into the larger half of the work: the code carries roughly 500
+identifiers the `## Don't say` table forbids (see Measured drift), too many to
+rename by hand inside the move PRs. Renames are therefore their own track, PRs
+11-12, run as a codemod after the moves. PRs 6-10 remain blocked on
+docs-cutover PRs 1-5 - the target structure must exist as documents before any
+module moves, because the whole point is that a document decides the
+destination rather than whoever is moving the file. The taxonomy is settled: the
+scene is `simulation/scene`, the backend and renderer are
+`simulation/infrastructure`, and the AI/ML architecture lives under `policy/`.
 
 Context and decisions:
 - [Docs conventions](../../docs/docs-conventions.md) - the parts, features, and
@@ -247,8 +250,8 @@ In scope:
   name (`state`, `kind`, `surface`, `command`) into hand edits. `rope` is a
   pure-Python library, not a type checker, so it is a temporary dev dependency
   recorded in the [stack](../../docs/software/stack.md) and removed by PR 12. A
-  language-server rename (pyright/basedpyright) infers better but means adopting
-  a type checker, which is its own stack decision and not this plan's.
+  language-server rename (pyright or basedpyright) infers better, but it means
+  adding a second type checker beside the Pyrefly check PR 13 adds.
 - A residual scan after the codemod: every old name from the map that still
   appears as an identifier is a reference `rope` could not infer (an `Any`, an
   untyped container) and fails the PR until it is renamed by hand. Inference
@@ -306,15 +309,95 @@ Acceptance:
 - Every regenerated digest is produced by a command named in the PR.
 - Test suite green.
 
+## PR 13 - Add `pyrefly` and enforce it as the last check
+
+Goal: a call that contradicts its annotation fails the quality check, not a test
+run much later.
+
+The glossary renames are the last content changes; this PR is last, and changes
+no name and no behaviour beyond what the checker forces. Renames land first
+because `rope` resolves a reference by inference and the residual scan is what
+proves the rename complete; a checker added mid-rename would be red for the whole
+sequence, and repairing its findings inside a rename PR would break that PR's
+"the test diff is renames only" acceptance.
+
+In scope:
+- `pyrefly` pinned exactly in the `dev` dependency group. Its diagnostics move
+  between releases, so the pin and `uv.lock` are the check's identity, exactly as
+  `rumdl` is pinned. Raising the pin is a dependency change that runs the check.
+- `[tool.pyrefly]` in `pyproject.toml`:
+  - `preset = "strict"`, the strictest preset a mature tree can adopt. It adds
+    implicit `Any`, uninitialized attributes, unused ignores, strict callable
+    subtyping, and `missing-override-decorator`. The `all` preset is measured at
+    2,547 diagnostics and is not adopted as a check.
+  - `project-includes = ["src", "tests", "scripts"]`, the same three trees Ruff
+    reads.
+  - `min-severity = "warn"`, so the warnings the first run reports (51 at
+    `strict`) fail instead of accumulating.
+  - `[[sub-config]]` entries exempting the two boundaries that consume libraries
+    with no type information: the legacy Genesis adapter treats `genesis` as an
+    untyped import, and the OpenUSD exporter does the same for `pxr`. The
+    exemption is by name, carries its reason and its owner, and may only shrink:
+    the Genesis entry dies with `MJ-5`.
+- One `pyrefly check` step, last in the quality check: after
+  `ruff format --check`, `ruff check`, and the file-size limit, before the test
+  tiers. A type mismatch fails in seconds where a test run takes minutes. It is
+  one command in the pre-commit configuration and in the one CI workflow, not a
+  second entry point.
+- The repairs the first clean run needs. Measured 2026-10-30 on the
+  pre-restructure tree with `pyrefly 1.4.0` at `strict`, in about 20 seconds:
+
+  | Target | Diagnostics |
+  | --- | --- |
+  | `src/robot_cleaner/` | 362 |
+  | of which the legacy Genesis adapter | 156 |
+  | of which the OpenUSD exporter | 134 |
+  | `tests/` | 141 |
+  | `scripts/` | 234 |
+
+  These size the work, not the result: developer-loop PRs 2 and 3 delete most of
+  `scripts/`, PRs 7-10 move the rest, and `MJ-5` deletes the Genesis adapter, so
+  PR 13 measures again before dividing the repairs. Outside the two exempted
+  directories the 72 findings in `src/` are real defects rather than noise:
+  `site_navigation.py:201` reads `measured` and `distance` on a path where they
+  may be unbound, `data_adequacy.py` passes `object` where a comparable is
+  required, and `contracts/rendering/offline.py` builds `Literal[...]` from a
+  value and returns variable-length tuples where three-element tuples are
+  declared. Pyrefly is past 1.0 and catches names used before assignment that
+  the faster alternative misses; the rejected alternative and its reason are
+  recorded in
+  [general-architecture ADR 03](../../docs/general-architecture/ADR.md#03-pyrefly-checks-type-compatibility).
+- If the repairs are still large, split them by area, one PR each, and leave the
+  step out of the quality check until the last of them lands. A check that is
+  half enforced teaches everyone to ignore it, which is the failure mode this PR
+  exists to prevent.
+
+Out of scope:
+- Any rename. A name the checker dislikes is a row PR 6's map is missing.
+- Any behaviour change beyond what a type mismatch reveals. A mismatch that is a
+  defect gets its own fix and its own regression test, named in the PR.
+
+Acceptance:
+- `pyrefly check` exits 0 on the merged tree, and exits 1 when an argument of the
+  wrong type is passed to an annotated function, which is the check's own test.
+- Removing a sub-config that still covers code turns the check red, so each
+  exemption is visible in the failure it causes.
+- No `pyrefly: ignore` is added without the rule it narrows and the reason beside
+  it.
+- `ruff check`, the file-size limit, and the test tiers still pass; the only
+  changed Python is what the checker forced and its regression test.
+
 ## Order and handoff
 
-PR 6 → PR 7 → PR 8 → PR 9 → PR 10 → PR 11 → PR 12. PR 6 moves nothing and must
-merge first: at 266 files, deciding destinations while moving turns a
+PR 6 → PR 7 → PR 8 → PR 9 → PR 10 → PR 11 → PR 12 → PR 13. PR 6 moves nothing
+and must merge first: at 266 files, deciding destinations while moving turns a
 restructure into a rewrite. PR 11 may start per part as soon as that part's move
-has merged, so it can overlap PRs 8-10; PR 12 waits for all of PR 11.
+has merged, so it can overlap PRs 8-10; PR 12 waits for all of PR 11. PR 13 waits
+for PR 12: the check lands on a tree that has stopped moving.
 
 Moves and renames never share a PR. A move PR that is also a rename PR cannot
-show, from its diff, that it preserved behaviour.
+show, from its diff, that it preserved behaviour. The check neither moves nor
+renames anything, and lands alone for the same reason.
 
 Every move PR is behaviour-preserving. The only permitted test edit is an import
 path; if a test needs any other change, the move is wrong and the file stays

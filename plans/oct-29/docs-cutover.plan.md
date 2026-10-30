@@ -52,10 +52,15 @@ and `simulation/hardware-definition` (the URDF and mechanism models) as its
 sub-parts; `policy`, which owns both the robot policy and the AI/ML architecture;
 `runtime`, `evaluation`, and `kernel`.
 
-Deferred, not open: the type checker (intended pair Pyrefly + Ruff, recorded in
-`docs/software/stack.md`; selecting it is an amendment to
-[general-architecture ADR 01](../../docs/general-architecture/ADR.md#01-ruff-is-the-only-python-quality-tool)) and the
-anchor-to-frame scene model (trigger: a high violation rate in the
+Decided, not open: the type checker is Pyrefly at its `strict` preset, enforced
+as the last step of the quality check by
+[part-restructure](part-restructure.plan.md) PR 13, after the glossary renames.
+The choice is
+[general-architecture ADR 03](../../docs/general-architecture/ADR.md#03-pyrefly-checks-type-compatibility),
+which amends
+[general-architecture ADR 01](../../docs/general-architecture/ADR.md#01-ruff-is-the-only-python-quality-tool)
+and settles the Pyrefly intention this plan recorded as deferred. Still
+deferred: the anchor-to-frame scene model (trigger: a high violation rate in the
 scene-integrity gate; part-restructure PR 7).
 
 ## PR 1 - Glossary and taxonomy (blocking)
@@ -678,6 +683,14 @@ In scope:
   | `quality-standards.md` | 163 | `general-architecture/testing.md` and `verification.md` |
   | `developer-compute.md` | 106 | `infrastructure/compute.md`, rewritten to describe what the developer-loop plan actually built |
   | `platform/architecture.md` | 11 | fold into `infrastructure/` or delete |
+
+  `stack.md` and `quality-standards.md` carry
+  [general-architecture ADR 03](../../docs/general-architecture/ADR.md#03-pyrefly-checks-type-compatibility)
+  through the move: `general-architecture/stack.md` names Pyrefly at `strict` as
+  the type checker, pinned, and `general-architecture/testing.md` names it as the
+  last step of the quality check. Both files are corrected in `docs/software/`
+  before the move, so a re-home that copies the old wording cannot bring back
+  the intention-only text the entry replaced.
 
 - Split `implementation-plan.md` deliberately, because it is not a status
   board and the milestone dependency order is the most valuable content in
