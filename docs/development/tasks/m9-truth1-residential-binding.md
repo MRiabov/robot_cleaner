@@ -51,7 +51,7 @@ path, media type, availability, and SHA-256 bytes before returning an opaque
 content address. It composes `T_site_sensor = T_site_robot * T_robot_sensor`
 from the admitted spawn and calibrated camera extrinsic. The convention is owned
 by
-[decision 0010](../../evaluation/ADR.md#0012-training-truth-stores-the-sensor-pose-in-the-job-site-frame).
+[decision 0001](../../evaluation/ADR.md#0001-training-truth-stores-the-sensor-pose-in-the-job-site-frame).
 
 The [physically separated episode storage](./m9-separated-episode-storage.md)
 persists policy, training, and evaluator schemas beneath distinct roots. Each

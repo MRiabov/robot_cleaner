@@ -34,7 +34,7 @@ unevaluated states remain explicit.
 - Delivery batch:
   [`EVID-1`](./robotic-policy-execution-tracker.md#m10-batches-policy-contracts-and-evidence-foundation).
 - Related decision:
-  [Decision 0010](../../policy/ADR.md#0010-model-provider-requests-share-one-header-and-carry-a-typed-task)
+  [Decision 0001](../../policy/ADR.md#0001-model-provider-requests-share-one-header-and-carry-a-typed-task)
   defines the later request/invocation boundary; this batch records its
   identities but does not implement it.
 
@@ -66,7 +66,9 @@ unevaluated states remain explicit.
 ## Out Of Scope
 
 - `DQA-10` source auditing or remediation.
-- Implementing the Decision 0010 model request/invocation transport.
+- Implementing the
+  [Decision 0001](../../policy/ADR.md#0001-model-provider-requests-share-one-header-and-carry-a-typed-task)
+  model request/invocation transport.
 - Selecting models, providers, prompts, metrics, thresholds, or operating
   slices.
 - Running a real model or claiming model capability.
@@ -168,7 +170,8 @@ record digest. The checked-in expected output is
 - Final autonomous-attempt outcome codes belong to M21 `EVAL-1`; this batch uses
   only broad success/failure/incomplete/not-evaluated states.
 - Any need to persist raw sensor data in the result record would conflict with
-  Decision 0010 and requires an explicit decision revision.
+  [Decision 0001](../../policy/ADR.md#0001-model-provider-requests-share-one-header-and-carry-a-typed-task)
+  and requires an explicit decision revision.
 
 ## Completion Checklist
 

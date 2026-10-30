@@ -1,6 +1,6 @@
 """MuJoCo CPU benchmark on a real generated residential scene (simulator-neutral spec).
 
-Evidence for decision 0018; see docs/development/mujoco-cpu-benchmark.md. Runs in a
+Evidence for decision 0003 in docs/simulation/ADR.md; see docs/development/mujoco-cpu-benchmark.md. Runs in a
 scratch environment with `mujoco==3.17.0` plus the scene generator's light dependencies.
 """
 

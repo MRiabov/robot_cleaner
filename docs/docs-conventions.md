@@ -473,22 +473,27 @@ Each entry is five to fifteen lines:
 ```markdown
 ### 0007. A scene build starts from its manifest
 
-**One scene build is fully described by its manifest.** Seed, profile,
+**Decided:** one scene build is fully described by its manifest. Seed, profile,
 generator revision, asset catalogue revision, terrain, simulator backend
 revision, sensor rig, robot revision, and job revision are recorded.
 
-Why: the record is what makes a scene reproducible after the code changes.
+**Why:** the record is what makes a scene reproducible after the code changes.
 
-Rejected: rebuilding from the seed alone, which made the asset catalogue
+**Rejected:** rebuilding from the seed alone, which made the asset catalogue
 revision invisible.
 
 2026-10-29
 ```
 
-The title is the decision, the bold sentence is the rule, and the paragraph
-bounds it. `Why:` gives the reason; `Rejected:` names the alternative that was
-considered, so the next reader does not propose it again. The date is the day
-the decision was made.
+The title is the decision, the `**Decided:**` paragraph is the rule, and it
+bounds the entry. `**Why:**` gives the reason; `**Rejected:**` names the
+alternative that was considered, so the next reader does not propose it again.
+The date is the day the decision was made. The three labels are the parts a
+reader scans, so they stay bold and each is its own paragraph.
+
+Numbers are per file: every `ADR.md` counts its own entries from `0001`, so a
+number names one entry in one file. A reference from outside the file carries
+the path, and a link is `path/ADR.md#NNNN`.
 
 No status line. An entry is not "proposed", "accepted", or "done"; it is the
 decision that holds until a later entry supersedes it. A superseded entry keeps

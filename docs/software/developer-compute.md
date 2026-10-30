@@ -104,4 +104,4 @@ flip while previous core remains healthy.
   Declared capability expiry is the fallback orphan bound. It never retries it.
 
 See the [operator runbook](../development/developer-compute-runbook.md) and
-[ADR 0015](../infrastructure/ADR.md#0015-github-actions-schedules-persistent-salad-runners).
+[ADR 0002](../infrastructure/ADR.md#0002-github-actions-schedules-persistent-salad-runners).

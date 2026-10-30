@@ -8,7 +8,7 @@ Status: Draft Date: 2026-06-29 Owner: Maksym Riabov Related document:
 [Platform Architecture](../platform/architecture.md) Simulation companion:
 [Simulation Architecture](../simulation/architecture.md) Cleaning-execution
 decision:
-[Decision 0011](../../policy/features/cleaning/ADR.md#0011-a-fixed-executor-not-a-model-provider-moves-the-mast-while-cleaning)
+[Decision 0001](../../policy/features/cleaning/ADR.md#0001-a-fixed-executor-not-a-model-provider-moves-the-mast-while-cleaning)
 
 ## 1. Purpose
 
@@ -89,7 +89,7 @@ Runtime depends on shared `contracts` and narrowly required neutral `scene`
 interfaces; it does not import policy, simulated environment construction,
 orchestration, or Genesis. Simulation and a future physical deployment both
 implement the same runtime ports. See
-[decision 0014](../../general-architecture/ADR.md#0014-python-packages-are-named-by-responsibility).
+[decision 0002](../../general-architecture/ADR.md#0002-python-packages-are-named-by-responsibility).
 
 Separately deployed GPU inference workers are outside the monolith. During
 software-only validation, firmware, devices, sensors, and actuators are
@@ -457,7 +457,7 @@ geometry is permitted only as an early provider through that same contract.
 Every rejected proposal pauses in place with a structured reason, and the only
 autonomous completion target is a separately validated safe in-region pose. The
 coordinate convention is recorded in
-[Decision 0003](../../policy/features/navigation/ADR.md#0003-job-site-geometry-is-in-a-named-local-xy-metre-frame).
+[Decision 0001](../../policy/features/navigation/ADR.md#0001-job-site-geometry-is-in-a-named-local-xy-metre-frame).
 
 The robot agent owns semantic boundary enforcement because firmware does not
 have a trustworthy scene map. Firmware remains the final
@@ -740,7 +740,7 @@ signed restoring/overturning moments around every support-polygon edge, exposes
 the limiting edge and margin in `N·m`, and fails closed on stale/future support
 or wind data, wind uncertainty, inadequate support load, excessive slope, or a
 margin below the configured threshold. The numerical convention is recorded in
-[Decision 0002](../../runtime/features/stability/ADR.md#0002-stability-is-a-signed-moment-about-every-support-edge).
+[Decision 0001](../../runtime/features/stability/ADR.md#0001-stability-is-a-signed-moment-about-every-support-edge).
 The P0 support points are scenario estimates only because the physical
 multi-link crane-leg layout remains undefined; they are not evidence of physical
 stability.

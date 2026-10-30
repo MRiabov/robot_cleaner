@@ -5,7 +5,7 @@
 ## Requirements
 
 The reference mast section, `m3-r3e-reduced-beam-v1`, used by
-[decision 0009](ADR.md#0009-the-mast-bends-as-a-passive-reduced-rigid-beam):
+[decision 0003](ADR.md#0003-the-mast-bends-as-a-passive-reduced-rigid-beam):
 
 | Quantity | Value |
 | --- | --- |

@@ -36,7 +36,7 @@ criteria for procedural Genesis environments:
   simulator-neutral visual contracts, low-resolution render meshes and LODs,
   surfaces/textures, renderer profiles, asset provenance, performance budgets,
   and evidence requirements.
-- [Decision 0005: M8 CC0 asset sourcing and R2 distribution](../../simulation/scene/features/imported-assets/ADR.md#0005-imported-assets-are-curated-cc0-prepared-once-stored-in-r2):
+- [Decision 0001: M8 CC0 asset sourcing and R2 distribution](../../simulation/scene/features/imported-assets/ADR.md#0001-imported-assets-are-curated-cc0-prepared-once-stored-in-r2):
   selective PoC acquisition, initial curated-pack bounds, processing/runtime
   formats, licensing allowlist, and hash-locked delivery contract.
 - [M8 terrain and ground-stability requirements](./terrain-and-stability-requirements.md):

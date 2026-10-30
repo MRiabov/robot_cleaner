@@ -25,7 +25,10 @@ not mean acoustic simulation or sensor-noise modelling.
 - Implementation milestone: software implementation plan Milestone 8 realistic
   rendering pipeline.
 - Owning architecture: simulation architecture sections 5.1.6 and 5.1.7.
-- Related decisions: Decisions 0004 and 0005.
+- Related decisions:
+  [scene composition](../../simulation/scene/ADR.md#0001-scenes-compose-from-aggregates-region-trees-and-asset-leaves)
+  and
+  [asset sourcing](../../simulation/scene/features/imported-assets/ADR.md#0001-imported-assets-are-curated-cc0-prepared-once-stored-in-r2).
 
 ## Dependencies
 

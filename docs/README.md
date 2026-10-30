@@ -41,8 +41,8 @@ its row below changes in the same pull request.
 | Learned perception, estimated maps, reasoning, data, and model evaluation | [AI/ML architecture](software/ai-ml/architecture.md) |
 | Runtime state, actuator-command authority, safety, and hardware-facing contracts | [Robot runtime architecture](software/robot-runtime/architecture.md) |
 | Simulator backend, simulation timing, scenarios, and dynamics | [Simulation architecture](software/simulation/architecture.md) |
-| Simulator selection and the Genesis-to-MuJoCo migration | [Decision 0018](simulation/ADR.md#0018-mujoco-replaces-genesis-as-the-simulator-backend) |
-| MuJoCo CPU measurements behind Decision 0018 | [MuJoCo CPU benchmark](development/mujoco-cpu-benchmark.md) |
+| Simulator selection and the Genesis-to-MuJoCo migration | [Decision 0003](simulation/ADR.md#0003-mujoco-replaces-genesis-as-the-simulator-backend) |
+| MuJoCo CPU measurements behind [Decision 0003](simulation/ADR.md#0003-mujoco-replaces-genesis-as-the-simulator-backend) | [MuJoCo CPU benchmark](development/mujoco-cpu-benchmark.md) |
 | Physical geometry, mass, stability inputs, and hardware constraints | [Hardware architecture](hardware/architecture.md) |
 | Language, libraries, and tooling | [MVP software stack](software/stack.md) |
 | Repository-wide verification expectations | [Software quality standards](software/quality-standards.md) |

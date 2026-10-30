@@ -27,7 +27,7 @@ Each file was searched in `docs/`, `plans/`, the `Justfile`, `.github/workflows/
 
 | File | Lines | Claim | Named by | Fate |
 | --- | ---: | --- | --- | --- |
-| `scripts/assets/asset_store.py` | 208 | Operation: publish, verify, fetch hash-locked assets from the R2 development asset store | docs/development/r2-asset-store.md; kept by decision 0020 | keep - protected: asset store survives (0020); six `asset-store-*` Justfile recipes |
+| `scripts/assets/asset_store.py` | 208 | Operation: publish, verify, fetch hash-locked assets from the R2 development asset store | docs/development/r2-asset-store.md; kept by [decision 0003](../../docs/infrastructure/ADR.md#0003-the-r2-asset-store-stays-ci-uses-github-caches) | keep - protected: asset store survives (0003 in `infrastructure/ADR.md`); six `asset-store-*` Justfile recipes |
 | `scripts/assets/export_blender_glb.py` | 202 | none - Blender-hosted one-off GLB exporter; nothing imports, invokes, or documents it | none | delete - dead by all three claims; named for deletion by the plan |
 | `scripts/assets/prepare_imported_asset_catalog.py` | 126 | Operation: prepare the mixed-provider O8 catalog | none (Justfile recipe `prepare-m8-o8-imported-catalog`) | keep - protected: `prepare_*.py` re-judged after infrastructure/assets.md exists |
 | `scripts/assets/prepare_polyhaven_catalog.py` | 32 | Operation: prepare the curated Poly Haven O8 catalog | none (Justfile recipe `prepare-m8-o8-polyhaven-catalog`) | keep - protected: `prepare_*.py` re-judged after infrastructure/assets.md exists |
@@ -40,11 +40,11 @@ Each file was searched in `docs/`, `plans/`, the `Justfile`, `.github/workflows/
 
 | File | Lines | Claim | Named by | Fate |
 | --- | ---: | --- | --- | --- |
-| `scripts/benchmarks/mujoco/filament_video.py` | 168 | Reproduction: sustained Filament render cost on textured seed 801 | docs/development/mujoco-cpu-benchmark.md | keep - protected: MuJoCo benchmark evidence for decision 0018 |
-| `scripts/benchmarks/mujoco/residential_scene.py` | 448 | Reproduction: MuJoCo CPU benchmark on a generated residential scene | docs/development/mujoco-cpu-benchmark.md | keep - protected: MuJoCo benchmark evidence for decision 0018 |
-| `scripts/benchmarks/mujoco/synthetic_scene.py` | 520 | Reproduction: MuJoCo CPU benchmark on a synthetic residential-like scene | docs/development/mujoco-cpu-benchmark.md | keep - protected: MuJoCo benchmark evidence for decision 0018 |
-| `scripts/benchmarks/mujoco/textured_scene.py` | 267 | Reproduction: MuJoCo classic-vs-Filament frame cost with PBR textures | docs/development/mujoco-cpu-benchmark.md | keep - protected: MuJoCo benchmark evidence for decision 0018 |
-| `scripts/benchmarks/mujoco/video.py` | 104 | Helper: two-view MP4 recorder imported by `residential_scene.py` | docs/development/mujoco-cpu-benchmark.md (directory) | keep - protected: MuJoCo benchmark evidence for decision 0018 |
+| `scripts/benchmarks/mujoco/filament_video.py` | 168 | Reproduction: sustained Filament render cost on textured seed 801 | docs/development/mujoco-cpu-benchmark.md | keep - protected: MuJoCo benchmark evidence for [decision 0003](../../docs/simulation/ADR.md#0003-mujoco-replaces-genesis-as-the-simulator-backend) |
+| `scripts/benchmarks/mujoco/residential_scene.py` | 448 | Reproduction: MuJoCo CPU benchmark on a generated residential scene | docs/development/mujoco-cpu-benchmark.md | keep - protected: MuJoCo benchmark evidence for [decision 0003](../../docs/simulation/ADR.md#0003-mujoco-replaces-genesis-as-the-simulator-backend) |
+| `scripts/benchmarks/mujoco/synthetic_scene.py` | 520 | Reproduction: MuJoCo CPU benchmark on a synthetic residential-like scene | docs/development/mujoco-cpu-benchmark.md | keep - protected: MuJoCo benchmark evidence for [decision 0003](../../docs/simulation/ADR.md#0003-mujoco-replaces-genesis-as-the-simulator-backend) |
+| `scripts/benchmarks/mujoco/textured_scene.py` | 267 | Reproduction: MuJoCo classic-vs-Filament frame cost with PBR textures | docs/development/mujoco-cpu-benchmark.md | keep - protected: MuJoCo benchmark evidence for [decision 0003](../../docs/simulation/ADR.md#0003-mujoco-replaces-genesis-as-the-simulator-backend) |
+| `scripts/benchmarks/mujoco/video.py` | 104 | Helper: two-view MP4 recorder imported by `residential_scene.py` | docs/development/mujoco-cpu-benchmark.md (directory) | keep - protected: MuJoCo benchmark evidence for [decision 0003](../../docs/simulation/ADR.md#0003-mujoco-replaces-genesis-as-the-simulator-backend) |
 
 ### `development/`
 

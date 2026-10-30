@@ -1236,7 +1236,7 @@ afterthoughts.
   proposal, semantic perception, 3D reconstruction, and asynchronous reasoning
   approaches where the P0 policy exposes a measurable gap. Mounted-cleaning
   actuator execution remains deterministic under
-  [Decision 0011](../policy/features/cleaning/ADR.md#0011-a-fixed-executor-not-a-model-provider-moves-the-mast-while-cleaning).
+  [Decision 0001](../policy/features/cleaning/ADR.md#0001-a-fixed-executor-not-a-model-provider-moves-the-mast-while-cleaning).
 - Keep all experiments software-only and Python-first unless the P0 results
   establish a specific requirement otherwise.
 

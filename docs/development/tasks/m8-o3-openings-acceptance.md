@@ -39,7 +39,7 @@ rectangle.
 - Owning architecture: Milestone 8 scene generation and task truth in the
   [simulation architecture](../../software/simulation/architecture.md).
 - Related decision:
-  [ADR 0004](../../simulation/scene/ADR.md#0004-scenes-compose-from-aggregates-region-trees-and-asset-leaves).
+  [ADR 0001](../../simulation/scene/ADR.md#0001-scenes-compose-from-aggregates-region-trees-and-asset-leaves).
 
 ## Dependencies
 

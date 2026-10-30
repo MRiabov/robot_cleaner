@@ -32,8 +32,9 @@ wall remains the collision authority for vines.
   isolated worktrees, then verifies the same recorded hashes.
 - Each hedge uses up to six authored crowns as two staggered, strongly
   overlapping rows. This produces one continuous clipped foliage volume from
-  both garden sides while staying within the Decision 0005 `8,000`-triangle
-  vegetation ceiling.
+  both garden sides while staying within the
+  [Decision 0001](../../simulation/scene/features/imported-assets/ADR.md#0001-imported-assets-are-curated-cc0-prepared-once-stored-in-r2)
+  `8,000`-triangle vegetation ceiling.
 - Standalone bushes use three slightly offset authored crowns so the alpha
   cutout surface remains leafy without exposing the wall or terrain behind it
   as an apparent internal block.

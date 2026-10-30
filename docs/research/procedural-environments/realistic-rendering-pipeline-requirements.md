@@ -25,7 +25,7 @@ simulator-neutral scene specification; only the Genesis adapter constructs
 Genesis surface and texture objects.
 
 M8 uses the generated OpenUSD delivery boundary from
-[Decision 0004](../../simulation/scene/ADR.md#0004-scenes-compose-from-aggregates-region-trees-and-asset-leaves).
+[Decision 0001](../../simulation/scene/ADR.md#0001-scenes-compose-from-aggregates-region-trees-and-asset-leaves).
 The typed neutral scene, visual catalog, asset catalog, collision/cleanability
 truth, and task oracle remain authoritative. After validation, M8 exports the
 composed environment geometry, references, parity-approved instances, selected
@@ -37,7 +37,7 @@ and M8 defines no custom USD schema.
 ## Asset Acquisition And Distribution
 
 Asset sourcing follows
-[Decision 0005](../../simulation/scene/features/imported-assets/ADR.md#0005-imported-assets-are-curated-cc0-prepared-once-stored-in-r2).
+[Decision 0001](../../simulation/scene/features/imported-assets/ADR.md#0001-imported-assets-are-curated-cc0-prepared-once-stored-in-r2).
 M8 optimizes for a small coherent investor-review portfolio rather than a large
 asset count: `15-30` model families, `16-24` residential material families, and
 three environment-lighting families in the first pack, with a `1 GiB` compressed
@@ -118,11 +118,13 @@ derived-pack ceiling.
   furniture, tools, toys, and similar clutter through one versioned offline
   process; record source/derived hashes, processing revision, source/output
   triangle counts, scale/origin corrections, and visual review evidence.
-- [ ] Enforce the Decision 0005 initial runtime triangle ceilings: rendered-and-
-  collidable active-property cars/vans `12k`, bicycles `5k`, large props `3k`,
-  small clutter `1k`, and trees/large vegetation `8k`; distant visual-only
-  equivalents use `3k/1k/800/300/2k-or-billboard`. These are maxima; use the
-  lowest count that passes model, in-scene, and collision-behavior review.
+- [ ] Enforce the
+      [Decision 0001](../../simulation/scene/features/imported-assets/ADR.md#0001-imported-assets-are-curated-cc0-prepared-once-stored-in-r2)
+      initial runtime triangle ceilings: rendered-and- collidable
+      active-property cars/vans `12k`, bicycles `5k`, large props `3k`, small
+      clutter `1k`, and trees/large vegetation `8k`; distant visual-only
+      equivalents use `3k/1k/800/300/2k-or-billboard`. These are maxima; use the
+      lowest count that passes model, in-scene, and collision-behavior review.
 - [ ] Define asset-specific LOD chains or equivalent simplification rules for
   foreground/task geometry, active-property context, adjacent lots, and distant
   neighbourhood context; do not impose one polygon budget on every asset type.

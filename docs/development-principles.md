@@ -204,7 +204,8 @@ model provider.
   tool, task runner, validation library, or test runner without a stack
   decision.
 - Every production function is explicitly annotated. Ruff enforces annotation
-  presence; it does not check type compatibility (Decision 0008).
+  presence; it does not check type compatibility
+  ([Decision 0001](general-architecture/ADR.md#0001-ruff-is-the-only-python-quality-tool)).
 - Use Pydantic at network, model provider, file, configuration, simulator, and
   hardware edges. Use lighter typed structures for trusted internal high-rate
   data, and never route image, tensor, or simulation data through Pydantic for

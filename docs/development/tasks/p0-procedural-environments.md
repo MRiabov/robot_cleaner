@@ -41,11 +41,11 @@ close this task.
   [P0 procedural residential environment generation](../../software/simulation/architecture.md#51-p0-procedural-residential-environment-generation).
 - Related decisions:
   [Decision 0001](../../simulation/hardware-definition/ADR.md#0001-the-robot-is-described-in-urdf),
-  [Decision 0003](../../policy/features/navigation/ADR.md#0003-job-site-geometry-is-in-a-named-local-xy-metre-frame),
+  [Decision 0001](../../policy/features/navigation/ADR.md#0001-job-site-geometry-is-in-a-named-local-xy-metre-frame),
   and
-  [Decision 0004](../../simulation/scene/ADR.md#0004-scenes-compose-from-aggregates-region-trees-and-asset-leaves).
+  [Decision 0001](../../simulation/scene/ADR.md#0001-scenes-compose-from-aggregates-region-trees-and-asset-leaves).
 - Asset acquisition/distribution decision:
-  [Decision 0005](../../simulation/scene/features/imported-assets/ADR.md#0005-imported-assets-are-curated-cc0-prepared-once-stored-in-r2).
+  [Decision 0001](../../simulation/scene/features/imported-assets/ADR.md#0001-imported-assets-are-curated-cc0-prepared-once-stored-in-r2).
 - Real-world research input:
   [Dublin residential frontage references](../../research/procedural-environments/dublin-residential-frontages/README.md).
 - Real-world research input:
@@ -62,7 +62,7 @@ close this task.
   based on upstream discussion #2517, merged PR #2522, and the pinned package
   API.
 - OpenUSD implementation boundary:
-  [Decision 0004](../../simulation/scene/ADR.md#0004-scenes-compose-from-aggregates-region-trees-and-asset-leaves),
+  [Decision 0001](../../simulation/scene/ADR.md#0001-scenes-compose-from-aggregates-region-trees-and-asset-leaves),
   the official [OpenUSD introduction](https://openusd.org/dev/intro.html), and
   the official
   [Genesis USD import contract](https://genesis-world.readthedocs.io/en/latest/user_guide/assets/usd_import.html).
@@ -196,7 +196,8 @@ challenge populations.
   or robot-description model; hand-edited generated stages; reverse-importing
   USD into generator truth; custom M8 USD schemas; or requiring every component
   author to maintain parallel typed and USD representations. USD is only the
-  generated compiled 3D environment delivery format defined by Decision 0004.
+  generated compiled 3D environment delivery format defined by
+  [Decision 0001](../../simulation/scene/ADR.md#0001-scenes-compose-from-aggregates-region-trees-and-asset-leaves).
 - Procedural city generation beyond the bounded neighbourhood context required
   to establish adjacent properties, streets, footpaths, ordinary street
   infrastructure, occlusion, exits, and site boundaries.
@@ -250,8 +251,10 @@ challenge populations.
   task interaction region. It contributes no rigid dynamics, support, contact,
   collision, or constraints; a trajectory that touches the region is promoted to
   a collidable scenario object before motion.
-- The site frame follows Decision 0003: right-handed local Cartesian metres,
-  `+X` east, `+Y` north, `+Z` up. Every geometry record names its frame.
+- The site frame follows
+  [Decision 0001](../../policy/features/navigation/ADR.md#0001-job-site-geometry-is-in-a-named-local-xy-metre-frame):
+  right-handed local Cartesian metres, `+X` east, `+Y` north, `+Z` up. Every
+  geometry record names its frame.
 - Every scene records its seed, generator revision, asset-catalog revision,
   difficulty parameters, and ordered generation decisions.
 - Every scene records its visual-catalog, surface/texture-catalog, renderer,
@@ -756,7 +759,8 @@ remain visible and do not count as passed.
 
 ## Open Decisions And Escalation Points
 
-- The neutral scene and OpenUSD delivery boundary are selected by Decision 0004;
+- The neutral scene and OpenUSD delivery boundary are selected by
+  [Decision 0001](../../simulation/scene/ADR.md#0001-scenes-compose-from-aggregates-region-trees-and-asset-leaves);
   the native terrain path remains selected by the terrain requirements. Fixed
   representative scenes must still pass the recorded parity, determinism,
   identity, physics-role, render, build/reset/step, memory, and artifact-size
@@ -766,12 +770,15 @@ remain visible and do not count as passed.
 - Establish numeric difficulty ranges from representative Irish/UK property
   evidence where possible. Do not silently turn provisional access widths,
   slopes, or clearances into physical product limits.
-- Asset sourcing and distribution are resolved by Decision 0005. M8 uses a
-  small curated CC0 pack rather than relying on primitives alone or importing a
-  large mixed-license library. Revisit only at the decision's measured triggers.
-- Reconsider or revert OpenUSD only at Decision 0004's measured triggers; do not
-  keep an undocumented semantic-object materializer that bypasses the compiled
-  stage and sidecar.
+- Asset sourcing and distribution are resolved by
+  [Decision 0001](../../simulation/scene/features/imported-assets/ADR.md#0001-imported-assets-are-curated-cc0-prepared-once-stored-in-r2).
+  M8 uses a small curated CC0 pack rather than relying on primitives alone or
+  importing a large mixed-license library. Revisit only at the decision's
+  measured triggers.
+- Reconsider or revert OpenUSD only at
+  [Decision 0001](../../simulation/scene/ADR.md#0001-scenes-compose-from-aggregates-region-trees-and-asset-leaves)'s
+  measured triggers; do not keep an undocumented semantic-object materializer
+  that bypasses the compiled stage and sidecar.
 - Stop for direction before introducing a new model provider, proprietary
   dataset, paid asset pack, or licensing obligation.
 

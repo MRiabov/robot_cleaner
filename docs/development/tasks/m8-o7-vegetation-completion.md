@@ -23,8 +23,11 @@ root- or branch-driven route, support, base-pose, or mast-clearance effect.
   [software implementation plan](../../software/implementation-plan.md) and
   [M8 delivery tracker](./m8-implementation-tracker.md).
 - Owning architecture: simulation architecture sections 5.1.1 through 5.1.7.
-- Related decisions: Decision 0004 aggregate scene composition and Decision
-  0005 CC0 asset sourcing and distribution.
+- Related decisions:
+  [Decision 0001](../../simulation/scene/ADR.md#0001-scenes-compose-from-aggregates-region-trees-and-asset-leaves)
+  aggregate scene composition and
+  [Decision 0001](../../simulation/scene/features/imported-assets/ADR.md#0001-imported-assets-are-curated-cc0-prepared-once-stored-in-r2)
+  CC0 asset sourcing and distribution.
 
 ## Dependencies
 

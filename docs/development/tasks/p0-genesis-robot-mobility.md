@@ -77,7 +77,7 @@ path; do not tune a replacement to make that old command-result object pass.
 - Decisions:
   [URDF/Xacro robot description](../../simulation/hardware-definition/ADR.md#0001-the-robot-is-described-in-urdf)
   and
-  [P0 articulated model and drive abstraction](../../simulation/hardware-definition/ADR.md#0006-the-robot-moves-only-through-its-wheels-and-joints).
+  [P0 articulated model and drive abstraction](../../simulation/hardware-definition/ADR.md#0002-the-robot-moves-only-through-its-wheels-and-joints).
 
 ## Dependencies
 
@@ -885,9 +885,10 @@ without Genesis-local indexes.
   robot. R3 extension must progress continuously inside the existing scene;
   changing extension may update passive parameters but may not rebuild the
   scene, swap robots, assign elastic coordinates, or teleport the head.
-- Derive extension-dependent stiffness from Decision 0009's overlap-aware beam
-  reference. Record the reduced mapping and its error against contracted,
-  intermediate, and full-reach direct R3E cases.
+- Derive extension-dependent stiffness from
+  [Decision 0003](../../simulation/hardware-definition/ADR.md#0003-the-mast-bends-as-a-passive-reduced-rigid-beam)'s
+  overlap-aware beam reference. Record the reduced mapping and its error against
+  contracted, intermediate, and full-reach direct R3E cases.
 - Represent the quoted `5 kg` mechanical internal-cable mast, not the `1.5 kg`
   unpowered reference, in the integrated robot. Use `2.0 mm` estimated carbon
   tube walls (`2.630 kg` material) and retain the remaining `2.370 kg` as
