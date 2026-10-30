@@ -79,8 +79,9 @@ In scope:
   It gets the banner: background, not a PRD, not a source of requirements.
 
 Out of scope:
-- Renaming code. The glossary is normative for code, but the code sweep is a
-  separate PR after the tree is stable.
+- Renaming code. The glossary is normative for code, but the code sweep is
+  [part-restructure](part-restructure.plan.md) PRs 11-12, after the tree is
+  stable.
 
 Acceptance:
 - Every term in `## Domain` appears in the current source or product docs, or
