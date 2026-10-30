@@ -5,7 +5,7 @@ PRs 6-12. Restructures `src/` to the parts and features that
 to the [glossary](../../docs/glossary.md). The docs are the authority; this plan
 is the code moving to them.
 
-Status (2026-10-30): not started. The glossary has grown into the larger half of
+Status (2026-10-30, revised): not started. The glossary has grown into the larger half of
 the work: the code carries roughly 500 identifiers the `## Don't say` table
 forbids (see Measured drift), too many to rename by hand inside the move PRs.
 Renames are therefore their own track, PRs 11-12, run as a codemod after the
@@ -84,11 +84,10 @@ In scope:
   the rename here does not mean applying it here: PRs 7-10 apply only the path
   half, PR 11 applies the symbol half, PR 12 the serialized half.
 - Each rename row is tagged `path`, `symbol`, or `serialized`, keyed by the
-  fully qualified old name, so the codemod in PR 11 reads it as data. A row
-  whose old bare name is not unique across `src/`, `tests/`, and `scripts/`
-  (attribute names such as `kind` or `state` on unrelated models) is tagged
-  `manual`: a syntactic codemod cannot tell two `.state` attributes apart
-  without types, and guessing is how a rename changes behaviour.
+  fully qualified old name (`package.module.Class.attribute`), so the codemod in
+  PR 11 reads it as data. A row is tagged `manual` when its name is also reached
+  dynamically - quoted in `getattr`/`setattr`, a `model_dump` key, or a
+  `model_fields` lookup - because no rename tool follows a name through a string.
 - A checker asserting the map is total and injective: every module appears
   exactly once, no two modules map to one destination, and no destination is
   outside a part.
@@ -240,14 +239,23 @@ Goal: no class, function, constant, or attribute outside a serialized model
 carries a `## Don't say` word, and the change is reproducible from the map.
 
 In scope:
-- A one-off codemod that reads PR 6's `symbol` rows and rewrites definitions,
-  imports, references, `__all__`, and docstring/backtick mentions across `src/`,
-  `tests/`, and `scripts/`. It works on the syntax tree, not on text, so a
-  banned word inside a string literal or a longer compound is never touched.
-  Use `libcst` (round-trips formatting and comments; the stdlib `ast` does not)
-  as a temporary dev dependency, recorded in the [stack](../../docs/software/stack.md)
-  and removed by PR 12.
-- The `manual` rows, by hand, each in a commit of its own.
+- A one-off codemod that reads PR 6's `symbol` rows and applies each through
+  `rope`'s rename refactoring, across `src/`, `tests/`, and `scripts/`. `rope`
+  resolves each reference to its definition by type inference, so renaming
+  `JobRecord.state` leaves `ChannelSnapshot.state` alone; a syntax-only tool
+  such as `libcst` cannot tell those apart and would push every shared attribute
+  name (`state`, `kind`, `surface`, `command`) into hand edits. `rope` is a
+  pure-Python library, not a type checker, so it is a temporary dev dependency
+  recorded in the [stack](../../docs/software/stack.md) and removed by PR 12. A
+  language-server rename (pyright/basedpyright) infers better but means adopting
+  a type checker, which is its own stack decision and not this plan's.
+- A residual scan after the codemod: every old name from the map that still
+  appears as an identifier is a reference `rope` could not infer (an `Any`, an
+  untyped container) and fails the PR until it is renamed by hand. Inference
+  that misses a reference is silent; the scan is what makes it loud.
+- The `manual` rows, and docstring/backtick mentions, by hand, each kind in a
+  commit of its own. `rope`'s rename-in-strings option is plain text matching
+  and is not used.
 - The glossary's `In code:` notes updated to the new names, which
   `test_in_code_references_exist` then holds.
 - May be split per part (scene, runtime/policy, simulation, evaluation), one
@@ -259,7 +267,8 @@ Out of scope:
   first; the codemod never decides a name.
 
 Acceptance:
-- Re-running the codemod on the merged tree changes nothing.
+- Re-running the codemod on the merged tree changes nothing, and the residual
+  scan reports no old name.
 - The test diff is identifier renames only; any other test edit means the
   rename changed behaviour.
 - The `## Don't say` checker passes over `src/` and `scripts/` for every name
@@ -274,10 +283,10 @@ deliberate.
 
 In scope:
 - The `serialized` rows: Pydantic fields, `StrEnum` values, reason and fault
-  codes, through the same codemod.
+  codes, through the same codemod and residual scan.
 - Any fixture, golden file, or lock manifest whose keys or digests change,
   regenerated rather than hand-edited, with the derivation revision bumped.
-- Delete the codemod and the `libcst` dependency.
+- Delete the codemod and the `rope` dependency.
 
 Out of scope:
 - `validation_alias`/`serialization_alias` shims for the old names, unless the
