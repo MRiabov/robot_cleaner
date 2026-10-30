@@ -20,7 +20,7 @@ material, collision, interaction-role, and cleanability truth.
   rendering pipeline.
 - Owning architecture: simulation architecture section 5.1.6.
 - Related decisions:
-  [scene composition](../../simulation/scene/ADR.md#01-scenes-compose-from-aggregates-region-trees-and-asset-leaves)
+  [scene composition](../../simulation/scene/ADR.md#01-scenes-are-built-from-generated-families-and-imported-assets)
   and
   [asset sourcing](../../simulation/scene/features/imported-assets/ADR.md#01-imported-assets-are-curated-cc0-prepared-once-stored-in-r2).
 

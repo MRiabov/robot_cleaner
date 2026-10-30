@@ -3,23 +3,28 @@
 Numbered decisions owned by the scene nested epic. The entry format is in
 [the docs conventions](../../docs-conventions.md#decisions).
 
-### 01. Scenes compose from aggregates, region trees, and asset leaves
+### 01. Scenes are built from generated families and imported assets
 
-**Decided:** a scene is a rooted ownership tree of procedural aggregates (house,
-window assembly, garden), their typed structural and region nodes, and opaque
-imported asset leaves, compiled to a small shared geometry vocabulary. The
-vocabulary is one scene-wide height field, oriented primitives, extruded
-polygons, and mesh instances. Each scene has exactly one height field; ground
-regions are regions of it. Bounds and spatial indexes are derived from compiled
-geometry, never authored, and geometry code dispatches on geometry form, never
-on a semantic kind. Deliberate connections use named anchors. Collision follows
-interaction role: an asset wholly outside the task interaction region is
-`KINEMATIC_VISUAL`. The validated scene compiles one way, in semantic-id order,
-to a generated OpenUSD stage plus a sidecar mapping each semantic id to one root
-prim; the stage is never hand-edited or read back as scene truth.
+**Decided:** a scene is a tree of generated families (house, window assembly,
+garden) that own their parts, plus imported assets that are opaque leaves.
+Every part compiles into one of four shapes: the scene's single height field,
+an oriented primitive, an extruded polygon, or a mesh instance. Each scene has
+exactly one height field, and ground regions are regions of it. Bounds and
+spatial indexes are computed from the compiled shapes, never authored. Geometry
+code branches on which shape it has, not on what the scene object means. A
+connection that has to line up, such as a path meeting a gate, references a
+named anchor instead of a copied coordinate. A scene object collides only when
+the robot, the task, or a fault or recovery envelope can reach it; that is the
+scene object's [interaction role](../../glossary.md#interaction-role), and
+anything wholly outside that reach is `KINEMATIC_VISUAL`, not merely something
+policy should avoid. A validated scene exports once, in semantic id order, to a
+generated OpenUSD stage and a sidecar that maps each semantic id to its root
+prim. Nobody edits the stage by hand, and nothing reads it back as the source of
+truth.
 
-**Why:** aggregates keep house, terrain, paths, and gardens coherent, and a new
-asset is data, not a class with its own bounds code.
+**Why:** generated families keep the house, terrain, paths, and gardens
+coherent, and a new imported asset is data rather than a class with its own
+bounds code.
 
 **Rejected:** a flat object list; a universal scene graph; public CSG or B-rep
 per component; OpenUSD as the editable source.

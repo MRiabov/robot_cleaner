@@ -8,7 +8,7 @@ Status: Draft Date: 2026-06-29 Owner: Maksym Riabov Related document:
 [Platform Architecture](../platform/architecture.md) Simulation companion:
 [Simulation Architecture](../simulation/architecture.md) Cleaning-execution
 decision:
-[cleaning ADR 01](../../policy/features/cleaning/ADR.md#01-a-fixed-executor-not-a-model-provider-moves-the-mast-while-cleaning)
+[cleaning ADR 01](../../policy/features/cleaning/ADR.md#01-the-mounted-cleaning-executor-not-the-policy-owns-mast-motion)
 
 ## 1. Purpose
 
@@ -457,7 +457,7 @@ geometry is permitted only as an early provider through that same contract.
 Every rejected proposal pauses in place with a structured reason, and the only
 autonomous completion target is a separately validated safe in-region pose. The
 coordinate convention is recorded in
-[navigation ADR 01](../../policy/features/navigation/ADR.md#01-job-site-geometry-is-in-a-named-local-xy-metre-frame).
+[navigation ADR 01](../../policy/features/navigation/ADR.md#01-job-site-geometry-uses-the-job-site-frame).
 
 The robot agent owns semantic boundary enforcement because firmware does not
 have a trustworthy scene map. Firmware remains the final

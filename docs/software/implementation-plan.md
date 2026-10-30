@@ -520,7 +520,7 @@ Implement:
   fronts/facades, multiple elevations, doors, windows and panes, side
   entrances/passages, rear extensions, and neighbouring or rear houses.
 - The aggregate composition model from
-  [scene ADR 01](../simulation/scene/ADR.md#01-scenes-compose-from-aggregates-region-trees-and-asset-leaves):
+  [scene ADR 01](../simulation/scene/ADR.md#01-scenes-are-built-from-generated-families-and-imported-assets):
   houses own structural child trees, windows own bounded internal graphs,
   gardens/front yards own rooted region trees with derived spatial
   relationships, and cars or similar reusable objects are imported asset leaves.
@@ -1039,7 +1039,7 @@ Implement:
   bounded action chunks without forcing every model to use the same output
   representation.
 - The provider-neutral request and provider-specific invocation boundary from
-  [policy ADR 01](../policy/ADR.md#01-model-provider-requests-share-one-header-and-carry-a-typed-task):
+  [policy ADR 01](../policy/ADR.md#01-model-provider-requests-share-one-envelope-and-one-typed-task):
   exact source-state revisions, simulation-time validity, strict task-specific
   input payloads, detached large sensor inputs, allowed output limits, and
   separate request and invocation digests for paired model/baseline evaluation.
@@ -1078,7 +1078,7 @@ Acceptance gate:
   model-backed 3D/reconstruction path, persistent update, slow reasoning, and
   fast embodied action for at least one navigation or local-obstacle-response
   responsibility. Under
-  [cleaning ADR 01](../policy/features/cleaning/ADR.md#01-a-fixed-executor-not-a-model-provider-moves-the-mast-while-cleaning),
+  [cleaning ADR 01](../policy/features/cleaning/ADR.md#01-the-mounted-cleaning-executor-not-the-policy-owns-mast-motion),
   mounted-cleaning model work ends at target, anomaly, visibility, contact, or
   completion evidence and cannot own the physical cleaning trajectory.
 - Raw images, credentials, and unstructured model reasoning are absent from
@@ -1856,7 +1856,7 @@ selects the versioned scrub pattern and owns internal scrub cycles, speed,
 overlap, contact/force envelope, and water timing. The model chooses only the
 bounded one-or-two-pass `repeat_count`; it cannot command brush strokes or mast
 action chunks. See
-[cleaning ADR 01](../policy/features/cleaning/ADR.md#01-a-fixed-executor-not-a-model-provider-moves-the-mast-while-cleaning).
+[cleaning ADR 01](../policy/features/cleaning/ADR.md#01-the-mounted-cleaning-executor-not-the-policy-owns-mast-motion).
 
 ### 6.5 Stability And Wind
 

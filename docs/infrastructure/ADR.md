@@ -1,13 +1,13 @@
 # Infrastructure decisions
 
-Numbered decisions owned by the shared infrastructure. The entry format is in
+Numbered decisions owned by `infrastructure/`. The entry format is in
 [the docs conventions](../docs-conventions.md#decisions).
 
 ### 01. CI runs on the Salad native job queue
 
 **Decided:** Salad is the only remote compute for CI and development; four Batch
 replicas each run one native-queue job, coordinated by one fixed OVH machine
-that runs no heavy command. Workers hold no Salad, registry, or storage
+that runs no heavy job. Workers hold no Salad, registry, or storage
 credential; they fetch exact commits with a read-only token, and the group
 scales to zero after 25 idle minutes.
 
@@ -18,7 +18,7 @@ Hetzner runner fleet and its provisioning code.
 and Hetzner fleet.
 
 Superseded 2026-07-21 by
-[0002](#02-github-actions-schedules-persistent-salad-runners).
+[02](#02-github-actions-schedules-persistent-salad-runners).
 
 2026-07-19
 
@@ -35,11 +35,11 @@ replaces it.
 **Why:** GitHub then owns assignment, logs, cancellation, and results, which the
 native queue had to rebuild.
 
-**Rejected:** the native queue (0001); Kubernetes jobs through Virtual Kubelet,
+**Rejected:** the native queue (01); Kubernetes jobs through Virtual Kubelet,
 which cold-start every short job; ARC with KEDA; four separate fixed pools.
 
 Superseded in part 2026-10-29 by
-[0003](#03-the-r2-asset-store-stays-ci-uses-github-caches): R2 signed URLs no
+[03](#03-the-r2-asset-store-stays-ci-uses-github-caches): R2 signed URLs no
 longer carry CI overlays or artifacts.
 
 2026-07-21
@@ -47,9 +47,10 @@ longer carry CI overlays or artifacts.
 ### 03. The R2 asset store stays; CI uses GitHub caches
 
 **Decided:** the private `robot-cleaner-development-assets` R2 bucket stays as
-the development asset store; GitHub Actions cache and artifacts carry all CI
-state. `.env.r2` is the only credential file, the lock manifests stay tracked,
-and runtime, ordinary tests, and CI never fetch from R2 implicitly.
+the development asset store; GitHub Actions cache and job artifacts carry
+everything CI has to keep between jobs. `.env.r2` is the only credential file,
+the lock manifests stay tracked, and runtime, ordinary tests, and CI never fetch
+from R2 implicitly.
 
 **Why:** the assets are still too large for Git and shared across worktrees, but
 the CI transport existed only for the distributed pool.

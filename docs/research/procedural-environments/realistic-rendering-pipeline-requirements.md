@@ -25,7 +25,7 @@ simulator-neutral scene specification; only the Genesis adapter constructs
 Genesis surface and texture objects.
 
 M8 uses the generated OpenUSD delivery boundary from
-[scene ADR 01](../../simulation/scene/ADR.md#01-scenes-compose-from-aggregates-region-trees-and-asset-leaves).
+[scene ADR 01](../../simulation/scene/ADR.md#01-scenes-are-built-from-generated-families-and-imported-assets).
 The typed neutral scene, visual catalog, asset catalog, collision/cleanability
 truth, and task oracle remain authoritative. After validation, M8 exports the
 composed environment geometry, references, parity-approved instances, selected

@@ -493,11 +493,15 @@ alternative that was considered, so the next reader does not propose it again.
 The date is the day the decision was made. The three labels are the parts a
 reader scans, so they stay bold and each is its own paragraph.
 
-Numbers are per file: every `ADR.md` counts its own entries from `01`, so a
-number names one entry in one file. A reference from outside the file names the
-ADR's owner and links the entry:
+Numbers are per file and two digits: every `ADR.md` counts its own entries from
+`01`, so a number names one entry in one file. Two digits are enough because
+that counter never reaches three. A repository-wide sequence, which the first
+draft used, needs a central allocator, leaves gaps when an entry is withdrawn,
+and would have forced the two former `0010`s to be renumbered. A reference from
+outside the file names the ADR's owner and links the entry:
 `[simulation ADR 03](simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend)`.
-Inside the same file the number alone is enough: `[04](#04-...)`.
+Inside the same file the number alone is enough: `[04](#04-...)`. The link text
+uses the same two digits, so `[0004]` is a leftover rather than a variant.
 
 No status line. An entry is not "proposed", "accepted", or "done"; it is the
 decision that holds until a later entry supersedes it. A superseded entry keeps

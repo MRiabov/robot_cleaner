@@ -552,7 +552,7 @@ surface/texture APIs without making rendering vocabulary part of policy
 contracts.
 
 M8 uses OpenUSD according to
-[scene ADR 01](../../simulation/scene/ADR.md#01-scenes-compose-from-aggregates-region-trees-and-asset-leaves):
+[scene ADR 01](../../simulation/scene/ADR.md#01-scenes-are-built-from-generated-families-and-imported-assets):
 USD is the generated compiled 3D environment delivery format, not the canonical
 procedural, task, or policy model. The typed neutral specification, asset
 catalog, task oracle, and validation evidence remain authoritative. The stage is
@@ -647,7 +647,7 @@ absent from that catalog, and per-house texture allocations are forbidden.
 #### 5.1.2 Residential Composition
 
 M8 follows
-[scene ADR 01](../../simulation/scene/ADR.md#01-scenes-compose-from-aggregates-region-trees-and-asset-leaves):
+[scene ADR 01](../../simulation/scene/ADR.md#01-scenes-are-built-from-generated-families-and-imported-assets):
 procedural aggregates, rooted region trees, and imported asset leaves compile
 into a flat immutable scene. It does not model every semantic element as a peer
 in one universal graph.

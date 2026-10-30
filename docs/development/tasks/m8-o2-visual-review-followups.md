@@ -24,7 +24,7 @@ The resulting implementation remains pending independent O1/O2 acceptance.
 - Current evidence boundary:
   [M8 O2 structural-house review](../m8-o2-visual-review.md).
 - Related decisions:
-  [aggregate scene composition](../../simulation/scene/ADR.md#01-scenes-compose-from-aggregates-region-trees-and-asset-leaves)
+  [aggregate scene composition](../../simulation/scene/ADR.md#01-scenes-are-built-from-generated-families-and-imported-assets)
   and
   [M8 asset sourcing and distribution](../../simulation/scene/features/imported-assets/ADR.md#01-imported-assets-are-curated-cc0-prepared-once-stored-in-r2).
 

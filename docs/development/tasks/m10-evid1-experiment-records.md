@@ -34,7 +34,7 @@ unevaluated states remain explicit.
 - Delivery batch:
   [`EVID-1`](./robotic-policy-execution-tracker.md#m10-batches-policy-contracts-and-evidence-foundation).
 - Related decision:
-  [policy ADR 01](../../policy/ADR.md#01-model-provider-requests-share-one-header-and-carry-a-typed-task)
+  [policy ADR 01](../../policy/ADR.md#01-model-provider-requests-share-one-envelope-and-one-typed-task)
   defines the later request/invocation boundary; this batch records its
   identities but does not implement it.
 
@@ -67,7 +67,7 @@ unevaluated states remain explicit.
 
 - `DQA-10` source auditing or remediation.
 - Implementing the
-  [policy ADR 01](../../policy/ADR.md#01-model-provider-requests-share-one-header-and-carry-a-typed-task)
+  [policy ADR 01](../../policy/ADR.md#01-model-provider-requests-share-one-envelope-and-one-typed-task)
   model request/invocation transport.
 - Selecting models, providers, prompts, metrics, thresholds, or operating
   slices.
@@ -170,7 +170,7 @@ record digest. The checked-in expected output is
 - Final autonomous-attempt outcome codes belong to M21 `EVAL-1`; this batch uses
   only broad success/failure/incomplete/not-evaluated states.
 - Any need to persist raw sensor data in the result record would conflict with
-  [policy ADR 01](../../policy/ADR.md#01-model-provider-requests-share-one-header-and-carry-a-typed-task)
+  [policy ADR 01](../../policy/ADR.md#01-model-provider-requests-share-one-envelope-and-one-typed-task)
   and requires an explicit decision revision.
 
 ## Completion Checklist

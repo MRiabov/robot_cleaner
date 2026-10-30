@@ -708,10 +708,10 @@ path belongs to the export).
 #### OpenUSD stage sidecar
 
 The companion record of an [OpenUSD stage](#openusd-stage): semantic id to
-[OpenUSD prim](#openusd-prim) and runtime entity, bounds, visibility, collision
-role, and geometry form. An OpenUSD stage and its sidecar are loaded together or
-not at all, because the sidecar is what turns a prim into something the runtime
-can name.
+[OpenUSD prim](#openusd-prim) and runtime entity, bounds, visibility,
+[interaction role](#interaction-role), and geometry form. An OpenUSD stage and
+its sidecar are loaded together or not at all, because the sidecar is what turns
+a prim into something the runtime can name.
 
 Distinct from: a container sidecar, which shares the word and nothing else.
 
@@ -736,6 +736,21 @@ One collision body carrying many static scene objects, so the solver sees one
 entity instead of hundreds and the scene keeps one collision owner per region.
 
 `In code:` `aggregate_id`.
+
+---
+
+#### Interaction role
+
+How a scene object takes part in physics: `DYNAMIC_RIGID` moves and can be
+pushed, `STATIC_COLLIDABLE` stays put and stops the robot, and
+`KINEMATIC_VISUAL` is drawn while nothing collides with it. The role follows
+whether the robot, the task, or a fault or recovery envelope can reach the scene
+object, not whether policy would rather avoid it.
+
+Distinct from: [collision aggregate](#collision-aggregate), which is how many
+scene objects share one collision body.
+
+`In code:` `InteractionRole`.
 
 ---
 

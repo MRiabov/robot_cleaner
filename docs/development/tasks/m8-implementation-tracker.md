@@ -106,7 +106,7 @@ manifest-only assertions, or a status change. Re-run independent visual review
 after the corrected evidence is available.
 
 The product requirements, M8 task, simulation architecture, and
-[scene composition](../../simulation/scene/ADR.md#01-scenes-compose-from-aggregates-region-trees-and-asset-leaves)
+[scene composition](../../simulation/scene/ADR.md#01-scenes-are-built-from-generated-families-and-imported-assets)
 and
 [asset sourcing](../../simulation/scene/features/imported-assets/ADR.md#01-imported-assets-are-curated-cc0-prepared-once-stored-in-r2)
 remain authoritative. This document owns delivery order, current acceptance
@@ -792,7 +792,7 @@ expected treatment remain outside policy-visible observations. M8 may author
 multiple deposits on a pane, but it does not pre-authorize a model request: the
 later policy may activate only one wholly cleanable box of at most 25% pane area
 at a time under
-[cleaning ADR 01](../../policy/features/cleaning/ADR.md#01-a-fixed-executor-not-a-model-provider-moves-the-mast-while-cleaning).
+[cleaning ADR 01](../../policy/features/cleaning/ADR.md#01-the-mounted-cleaning-executor-not-the-policy-owns-mast-motion).
 
 The canted-bay implementation now provides a profile-driven one- or two-storey
 front projection. Each level has a broad centre window, two windows on exact

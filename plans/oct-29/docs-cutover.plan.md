@@ -34,7 +34,7 @@ These numbers fixed the order and are not re-litigated:
 | `tests/genesis/` | 9,883 | re-expressed, then deleted (developer-loop PR 1) |
 | Genesis scripts (42) | 9,986 | deleted (developer-loop PR 2) |
 | scene generation | 20,276 | moves unchanged into the scene part |
-| OpenUSD (one-way to Blender) | 6,107 | kept by [simulation ADR 04](../../docs/simulation/ADR.md#04-openusd-stays-behind-a-renderer-neutral-offline-lifecycle); one fixture move and two field renames |
+| OpenUSD (one-way to Blender) | 6,107 | kept by [simulation ADR 04](../../docs/simulation/ADR.md#04-openusd-stays-and-the-renderer-is-replaceable); one fixture move and two field renames |
 
 `genesis` appears 4,004 times in 341 files, but only **212 are API calls**:
 1,366 are docs, 772 are tests, 253 are scripts, and the rest of `src` is naming.

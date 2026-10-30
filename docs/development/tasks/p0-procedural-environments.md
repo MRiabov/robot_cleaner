@@ -41,9 +41,9 @@ close this task.
   [P0 procedural residential environment generation](../../software/simulation/architecture.md#51-p0-procedural-residential-environment-generation).
 - Related decisions:
   [hardware-definition ADR 01](../../simulation/hardware-definition/ADR.md#01-the-robot-is-described-in-urdf),
-  [navigation ADR 01](../../policy/features/navigation/ADR.md#01-job-site-geometry-is-in-a-named-local-xy-metre-frame),
+  [navigation ADR 01](../../policy/features/navigation/ADR.md#01-job-site-geometry-uses-the-job-site-frame),
   and
-  [scene ADR 01](../../simulation/scene/ADR.md#01-scenes-compose-from-aggregates-region-trees-and-asset-leaves).
+  [scene ADR 01](../../simulation/scene/ADR.md#01-scenes-are-built-from-generated-families-and-imported-assets).
 - Asset acquisition/distribution decision:
   [imported-assets ADR 01](../../simulation/scene/features/imported-assets/ADR.md#01-imported-assets-are-curated-cc0-prepared-once-stored-in-r2).
 - Real-world research input:
@@ -62,7 +62,7 @@ close this task.
   based on upstream discussion #2517, merged PR #2522, and the pinned package
   API.
 - OpenUSD implementation boundary:
-  [scene ADR 01](../../simulation/scene/ADR.md#01-scenes-compose-from-aggregates-region-trees-and-asset-leaves),
+  [scene ADR 01](../../simulation/scene/ADR.md#01-scenes-are-built-from-generated-families-and-imported-assets),
   the official [OpenUSD introduction](https://openusd.org/dev/intro.html), and
   the official
   [Genesis USD import contract](https://genesis-world.readthedocs.io/en/latest/user_guide/assets/usd_import.html).
@@ -197,7 +197,7 @@ challenge populations.
   USD into generator truth; custom M8 USD schemas; or requiring every component
   author to maintain parallel typed and USD representations. USD is only the
   generated compiled 3D environment delivery format defined by
-  [scene ADR 01](../../simulation/scene/ADR.md#01-scenes-compose-from-aggregates-region-trees-and-asset-leaves).
+  [scene ADR 01](../../simulation/scene/ADR.md#01-scenes-are-built-from-generated-families-and-imported-assets).
 - Procedural city generation beyond the bounded neighbourhood context required
   to establish adjacent properties, streets, footpaths, ordinary street
   infrastructure, occlusion, exits, and site boundaries.
@@ -252,7 +252,7 @@ challenge populations.
   collision, or constraints; a trajectory that touches the region is promoted to
   a collidable scenario object before motion.
 - The site frame follows
-  [navigation ADR 01](../../policy/features/navigation/ADR.md#01-job-site-geometry-is-in-a-named-local-xy-metre-frame):
+  [navigation ADR 01](../../policy/features/navigation/ADR.md#01-job-site-geometry-uses-the-job-site-frame):
   right-handed local Cartesian metres, `+X` east, `+Y` north, `+Z` up. Every
   geometry record names its frame.
 - Every scene records its seed, generator revision, asset-catalog revision,
@@ -760,7 +760,7 @@ remain visible and do not count as passed.
 ## Open Decisions And Escalation Points
 
 - The neutral scene and OpenUSD delivery boundary are selected by
-  [scene ADR 01](../../simulation/scene/ADR.md#01-scenes-compose-from-aggregates-region-trees-and-asset-leaves);
+  [scene ADR 01](../../simulation/scene/ADR.md#01-scenes-are-built-from-generated-families-and-imported-assets);
   the native terrain path remains selected by the terrain requirements. Fixed
   representative scenes must still pass the recorded parity, determinism,
   identity, physics-role, render, build/reset/step, memory, and artifact-size
@@ -776,7 +776,7 @@ remain visible and do not count as passed.
   importing a large mixed-license library. Revisit only at the decision's
   measured triggers.
 - Reconsider or revert OpenUSD only at
-  [scene ADR 01](../../simulation/scene/ADR.md#01-scenes-compose-from-aggregates-region-trees-and-asset-leaves)'s
+  [scene ADR 01](../../simulation/scene/ADR.md#01-scenes-are-built-from-generated-families-and-imported-assets)'s
   measured triggers; do not keep an undocumented semantic-object materializer
   that bypasses the compiled stage and sidecar.
 - Stop for direction before introducing a new model provider, proprietary

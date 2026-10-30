@@ -20,11 +20,11 @@ explicit non-acceptance CI, quick-pipeline and synthetic-training profiles.
 - Product requirements `ENV-001` through `ENV-010`.
 - M8 O8 in the software implementation plan and M8 delivery tracker.
 - Simulation architecture sections 5.1.1 through 5.1.7.
-- [scene ADR 01](../../simulation/scene/ADR.md#01-scenes-compose-from-aggregates-region-trees-and-asset-leaves)
+- [scene ADR 01](../../simulation/scene/ADR.md#01-scenes-are-built-from-generated-families-and-imported-assets)
   aggregate composition,
   [imported-assets ADR 01](../../simulation/scene/features/imported-assets/ADR.md#01-imported-assets-are-curated-cc0-prepared-once-stored-in-r2)
   CC0/project-owned asset sourcing, and
-  [imported-assets ADR 02](../../simulation/scene/features/imported-assets/ADR.md#02-the-runtime-glb-keeps-its-source-axis-the-usd-layer-is-z-up)
+  [imported-assets ADR 02](../../simulation/scene/features/imported-assets/ADR.md#02-the-runtime-glb-keeps-its-source-up-axis-the-usd-layer-is-z-up)
   runtime GLB axis boundary.
 
 ## Dependencies

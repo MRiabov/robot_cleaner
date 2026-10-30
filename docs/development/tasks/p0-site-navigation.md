@@ -23,7 +23,7 @@ inside the configured boundary buffer.
   and
   [simulation runtime integration](../../software/simulation/architecture.md#7-runtime-integration).
 - Coordinate convention:
-  [navigation ADR 01](../../policy/features/navigation/ADR.md#01-job-site-geometry-is-in-a-named-local-xy-metre-frame).
+  [navigation ADR 01](../../policy/features/navigation/ADR.md#01-job-site-geometry-uses-the-job-site-frame).
 
 ## Dependencies
 

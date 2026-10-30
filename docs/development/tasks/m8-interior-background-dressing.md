@@ -26,7 +26,7 @@ not mean acoustic simulation or sensor-noise modelling.
   rendering pipeline.
 - Owning architecture: simulation architecture sections 5.1.6 and 5.1.7.
 - Related decisions:
-  [scene composition](../../simulation/scene/ADR.md#01-scenes-compose-from-aggregates-region-trees-and-asset-leaves)
+  [scene composition](../../simulation/scene/ADR.md#01-scenes-are-built-from-generated-families-and-imported-assets)
   and
   [asset sourcing](../../simulation/scene/features/imported-assets/ADR.md#01-imported-assets-are-curated-cc0-prepared-once-stored-in-r2).
 

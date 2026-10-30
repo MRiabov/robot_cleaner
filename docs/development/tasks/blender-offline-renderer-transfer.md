@@ -37,7 +37,7 @@ recorded transforms; it never creates scene, task, collision, or physics truth.
   especially the OpenUSD delivery and realistic-rendering boundaries.
 - Related decisions:
   [hardware-definition ADR 01](../../simulation/hardware-definition/ADR.md#01-the-robot-is-described-in-urdf),
-  [scene ADR 01](../../simulation/scene/ADR.md#01-scenes-compose-from-aggregates-region-trees-and-asset-leaves),
+  [scene ADR 01](../../simulation/scene/ADR.md#01-scenes-are-built-from-generated-families-and-imported-assets),
   [imported-assets ADR 01](../../simulation/scene/features/imported-assets/ADR.md#01-imported-assets-are-curated-cc0-prepared-once-stored-in-r2),
   and proposed
   [simulation ADR 01](../../simulation/ADR.md#01-blender-is-not-the-authoritative-static-renderer).
