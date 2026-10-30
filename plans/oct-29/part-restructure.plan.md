@@ -5,7 +5,7 @@ PRs 6-12. Restructures `src/` to the parts and features that
 to the [glossary](../../docs/glossary.md). The docs are the authority; this plan
 is the code moving to them.
 
-Status (2026-10-30, revised): not started. The glossary has grown into the larger half of
+Status (2026-10-30, revised): not started. PR 12 is decided as a clean break. The glossary has grown into the larger half of
 the work: the code carries roughly 500 identifiers the `## Don't say` table
 forbids (see Measured drift), too many to rename by hand inside the move PRs.
 Renames are therefore their own track, PRs 11-12, run as a codemod after the
@@ -289,15 +289,16 @@ In scope:
 - Delete the codemod and the `rope` dependency.
 
 Out of scope:
-- `validation_alias`/`serialization_alias` shims for the old names, unless the
-  open question below decides otherwise.
+- Any alias, shim, or reader for the old names.
 
-Open question - decide before starting, record the answer in the owning
-feature's `ADR.md`: is a clean break acceptable? Genesis-era recorded results
-are already historical under [0018](../../docs/decisions/0018-mujoco-simulation-backend.md)
-and are re-produced on MuJoCo, which argues for no aliases. Anything that must
-still be read after the break - the R2 lock manifests in `config/assets/locks/`
-are the known case - is the argument against.
+Decided (2026-10-30, by the owner): a clean break, no backward compatibility.
+Old-format records stop parsing and are re-produced, not migrated; Genesis-era
+recorded results are already historical under
+[0018](../../docs/decisions/0018-mujoco-simulation-backend.md). The R2 lock
+manifests in `config/assets/locks/` are regenerated like any other file; where a
+regenerated lock needs a republish to R2, that is an owner action named in the
+PR, because CI never holds R2 credentials. The decision moves to the owning
+feature's `ADR.md` when this PR lands.
 
 Acceptance:
 - The `## Don't say` checker passes over all of `src/` and `scripts/` with no
