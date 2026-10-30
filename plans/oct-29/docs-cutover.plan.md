@@ -3,7 +3,9 @@
 PRs 1-5. The code restructure that follows the docs is
 [part-restructure.plan.md](part-restructure.plan.md).
 
-Status (2026-10-29): nothing written yet. `docs/` is 113 files and 29,382 lines
+Status (2026-10-30): PRs 1 and 2 are written - the glossary, the empty epic
+and feature tree, the conventions, the principles, and `docs/README.md` as the
+router. PR 3 is next. At the start `docs/` was 113 files and 29,382 lines
 - 49 development-task journals with 37 distinct status strings, 19 numbered
 decision files, and canonical architecture documents that still describe
 Genesis as the backend in 113/61/35 places. Naming is not stable: milestone
