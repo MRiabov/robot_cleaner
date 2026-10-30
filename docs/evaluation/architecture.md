@@ -1,0 +1,119 @@
+# Evaluation architecture
+
+Evaluation produces the number the product is judged by, and it is built so that
+the number cannot be improved after the fact. This document describes how one
+job attempt becomes a job record, how records become a qualification result, and
+what happens when something is missing.
+
+The records themselves are owned by
+[job records](features/job-records/README.md) and the qualification suite and
+the seal by [qualification](features/qualification/README.md).
+
+## Context
+
+A [job attempt](../glossary.md#job-attempt) is one execution of one job by one
+policy candidate revision, from the start pose to exactly one recorded outcome.
+Evaluation sits at the end of the attempt and asks two questions.
+
+1. **Did it count?** The attempt counts if the
+   [job specification](../glossary.md#job-specification) says its manifest is
+   completion-eligible. That decision is made before any policy result is seen.
+2. **Did it succeed?** The attempt succeeded if it meets the job completion test
+   in [the product acceptance](../prd.md#p0-software-only-policy-acceptance):
+   required panes cleaned, no critical safety or property event, inside the
+   preregistered simulation-time, water, and battery budget, and a safe
+   in-region terminal pose.
+
+Three readers keep the answer away from the policy
+([record readers](../general-architecture/record-readers.md)). The policy reads
+what it is given at one step. Training reads paired inputs and answers. The
+evaluator reads the job specification, the expected outcome, the counted job
+attempts, and every per-attempt record. The separation is physical: three
+records, three roots, three serializers, joined only by an authorized key.
+
+The evaluator's inputs are the frozen set of manifests and their job
+specifications, the candidate revisions under test, the policy observations, the
+actuator commands and their results, the faults and events, and the prediction
+origin of every model-backed answer. Its output is a job record per attempt and,
+at the end, one qualification report.
+
+The epic exists because the claim is a rate over attempts, not the behaviour of
+one attempt. A rate needs a fixed set, a fixed counting rule, and a way to show
+that nothing was removed.
+
+## Flow
+
+1. **Reserve the manifests.** Manifests are drawn from fixed seeds and split
+   into development, validation, future qualification, and challenge before any
+   result exists. A reservation records its manifests, their structural
+   signatures, and their job condition quotas, and the splits are disjoint. See
+   [the manifest reservation](features/qualification/data-models.md#manifest-reservation).
+2. **Freeze the candidate.** Software, policy, prediction origin, checkpoint
+   revision, prompt, threshold, simulator backend, generator, assets, job
+   specification, and aggregation are recorded before execution. A revision that
+   changes after freezing invalidates the run.
+3. **Run one attempt per manifest.** Every completion-eligible manifest and
+   candidate revision pair gets exactly one externally initiated attempt.
+   Bounded internal recovery is part of that attempt. The runtime owns actuator
+   authorization throughout; a model-backed policy proposal is an input to it.
+4. **Record the attempt.** The episode trace is an append-only, hash-chained
+   record aligned on simulation time, and it replays to the same digests. The
+   job record is one accounting row for the attempt: the outcome, the reason
+   codes, and whether it counts.
+5. **Record the experiment.** Where a model-backed decision is involved, one
+   experiment record answers five independent questions and keeps every answer
+   separate, including the ones the attempt never reached. See
+   [the five questions](features/job-records/README.md#the-five-questions).
+6. **Count and aggregate.** The counted job attempts are the attempts the job
+   specification made eligible, fixed before the run. Aggregation produces the
+   observed rate, a 95% confidence interval, every mandatory job condition
+   quota, the failure categories, the intervention rate, and the measured
+   results.
+7. **Attribute every failure.** Each failure is classified by its earliest
+   owner: scene or job specification, data, perception, estimated map,
+   localization, estimator, reasoning, action, policy, runtime, safety, or
+   evaluation. A repeatable cluster becomes a named repair at that owner.
+8. **Repeat, then seal.** Development and validation runs are tuned against.
+   When the combined model-backed candidate is ready, one sealed qualification
+   run is executed on the reserved qualification suite, and the result is final.
+
+The loop is the point. Step 7 is not a report; it is the instruction that sends
+work back to the epic that can fix it, and the loop repeats until the candidate
+meets the bar or the product scope changes deliberately.
+
+## Failure behaviour
+
+An outcome is never inferred from the absence of a record. A missing result, a
+timeout, a crash, a lost prediction origin, an intervention that changed the
+outcome, or a safe autonomous-incomplete ending is a recorded failure. So is an
+external retry, which is not part of the attempt.
+
+A refused actuator command or a refused policy proposal is not a physical
+failure. It is still a policy failure when it stops an eligible job from
+completing, because the product claim is job completion, not the absence of
+motion.
+
+The report refuses to publish when it cannot stand behind the number:
+
+- an attempt is missing, duplicated, or recorded against a manifest the job
+  specification did not make eligible;
+- the trace cannot be replayed to its recorded digests, or a trace entry was
+  modified, reordered, or truncated;
+- a mandatory job condition quota holds fewer eligible attempts than its
+  declared minimum, so one easy condition could carry the result;
+- the recorded revisions do not match the frozen candidate, or the aggregation
+  would omit a failing quota from the overall figure;
+- a counted job attempt was produced with oracle truth or another held-back
+  input available to the policy.
+
+The qualification result is sealed in both directions. Before the run, the
+manifests, quotas, and revisions are frozen and the outcomes are not available
+to whoever selects them. After the run, the result is kept exactly as produced
+and that qualification suite is never used as a qualification suite again: it
+becomes regression data for the reliability loop, repair returns to the earliest
+owner, and the next candidate is measured on a fresh, preregistered,
+never-inspected qualification suite.
+
+A failed sealed run does not get a second attempt on the same qualification
+suite, an adjusted counting rule, or a relabelled outcome. It gets a repair and
+a new qualification suite.

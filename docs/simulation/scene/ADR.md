@@ -19,14 +19,14 @@ scene object's [interaction role](../../glossary.md#interaction-role), and
 anything wholly outside that reach is `KINEMATIC_VISUAL`, not merely something
 policy should avoid. A validated scene exports once, in semantic id order, to a
 generated OpenUSD stage and a sidecar that maps each semantic id to its root
-prim. Nobody edits the stage by hand, and nothing reads it back as the source of
-truth.
+prim. Nobody edits the OpenUSD stage by hand, and nothing reads it back as the
+source of truth.
 
 **Why:** generated families keep the house, terrain, paths, and gardens
 coherent, and a new imported asset is data rather than a class with its own
 bounds code.
 
-**Rejected:** a flat object list; a universal scene graph; public CSG or B-rep
-per component; OpenUSD as the editable source.
+**Rejected:** a flat scene-object list; a universal scene graph; public CSG or
+B-rep per component; OpenUSD as the editable source.
 
 2026-07-12

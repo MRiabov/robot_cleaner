@@ -30,9 +30,9 @@ lifecycle, with the simulator keeping physics, motion, and sensor capture.
 **Decided:** each prim is read back from the OpenUSD stage once, and the ordered
 list of prims is passed forward through the composition layers, so each layer
 hashes and validates only the prims it adds. The resulting
-`stage_inventory_digest` is byte-identical to a full readback. A stage loaded
-from disk, with no list passed in, still gets the full readback, so a tampered
-stage is still rejected.
+`stage_inventory_digest` is byte-identical to a full readback. An OpenUSD stage
+loaded from disk, with no list passed in, still gets the full readback, so a
+tampered OpenUSD stage is still rejected.
 
 **Why:** every vertex was being read back once per layer and twice per
 validation. On a 2,134-prim, three-layer scene, authoring fell from 4.39 s to
@@ -64,7 +64,7 @@ those steps.
 **Why:** on the developer laptop, Genesis took 98.7-220.6 s to build a scene and
 stepped below real time; MuJoCo compiled the same scenes in 4.4-7.4 ms and
 stepped at 4.5-15x real time with the brush in contact, in about 129 MB
-([CPU benchmark](../development/mujoco-cpu-benchmark.md)).
+([CPU benchmark](experiments/2026-10-29-mujoco-cpu-benchmark.md)).
 
 **Rejected:** optimizing Genesis further; Isaac Sim, which needs an NVIDIA GPU;
 Drake, slower for the fidelity claimed; PyBullet, weaker contact.
@@ -90,7 +90,7 @@ gain.
 release contract, not the renderer. The render path is a `render` extra
 (`usd-core`, `openimageio`).
 
-**Why:** the renderer boundary already exists, so a later renderer only has to
+**Why:** the renderer contract already exists, so a later renderer only has to
 implement the same three steps.
 
 **Rejected:** authoritative Blender

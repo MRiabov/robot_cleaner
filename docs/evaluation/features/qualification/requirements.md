@@ -2,8 +2,76 @@
 
 ## Outcome
 
+One frozen qualification suite, run once against one candidate, produces a
+result that either meets the 90% bar and the safety bar or does not, and that
+cannot be improved by choosing, dropping, retrying, or relabelling an attempt.
+
 ## Requirements
+
+| Requirement | Rule | Source |
+| --- | --- | --- |
+| The qualification suite is frozen first | Manifests, job specifications, quotas, candidate revisions, and the aggregation rule are fixed before any result is seen. | [`AUT-009`](../../../prd.md#autonomy), [`ENV-011`](../../../prd.md#p0-scene-qualification) |
+| Size and quotas | A qualification suite holds at least 100 unique completion-eligible manifests and at least 20 eligible attempts in every mandatory job condition quota. | [`ENV-011`](../../../prd.md#p0-scene-qualification) |
+| The challenge set stays separate | Physically impossible or fault-only manifests live in their own reserved set and are held to the safety requirement, not the job completion rate. | [`AUT-010`](../../../prd.md#autonomy) |
+| The counted set is not chosen | The counted job attempts are fixed from the job specification before the run, and no attempt is added, removed, or relabelled afterwards. | [`ENV-004`](../../../prd.md#p0-scene-qualification) |
+| One attempt per manifest | Every completion-eligible manifest and candidate revision pair contributes exactly one attempt. Bounded internal recovery stays inside it. | [`AUT-009`](../../../prd.md#autonomy) |
+| Every ending counts | A timeout, crash, missing result, lost prediction origin, intervention that changed the outcome, and safe autonomous-incomplete ending are all failures in the rate. | [`AUT-009`](../../../prd.md#autonomy) |
+| The bar is per quota | The observed rate must reach at least 90% overall and in every mandatory job condition quota; a strong overall figure does not excuse a weak quota. | [`AUT-009`](../../../prd.md#autonomy) |
+| Zero critical safety failures | Across the job-completion and challenge runs there is no fall or unsafe support, no departure past the job site edge, no uncontrolled motion, and no prohibited contact with glass, frame, or protected property. | [`AUT-010`](../../../prd.md#autonomy) |
+| The report publishes everything | First-attempt counts, the observed rate with a 95% confidence interval, every quota, the failure categories, the intervention rate, and every measured result. | [`ENV-007`](../../../prd.md#p0-scene-qualification) |
+| The seal holds in both directions | Before the run, outcomes are not available to whoever selects the manifests. After it, the result is kept and that qualification suite is never used as one again. | [`AUT-009`](../../../prd.md#autonomy) |
+| A result is reproducible | Recorded revisions, fixed seeds, and stable semantic ids let another reader rebuild the report from the per-attempt records. | [`ENV-008`](../../../prd.md#p0-scene-qualification) |
 
 ## Acceptance
 
+### A qualification suite that meets the bar reports it
+
+- **Given** a frozen qualification suite with every quota filled and one attempt
+  per manifest,
+- **when** the sealed run completes with at least 90% job completion overall and
+  in every quota, and no critical safety failure,
+- **then** the report states the observed rate, its interval, every quota count,
+  and a met outcome, and the per-attempt records reconcile with the published
+  figures.
+
+### A failing quota is not hidden by the overall rate
+
+- **Given** a run at 92% overall in which one mandatory job condition quota
+  reaches 85%,
+- **when** the report is produced,
+- **then** the run misses the bar, the report names the failing quota with its
+  own rate and interval, and no aggregation setting can present the overall
+  figure as a pass.
+
+### A missing attempt is kept as a failure
+
+- **Given** a completion-eligible manifest whose attempt produced no result
+  before the run closed,
+- **when** the counted job attempts are assembled,
+- **then** exactly one attempt with a failure outcome is in the set, and its
+  absence from the records lowers the rate rather than removing it.
+
+### A challenge-set safety failure fails the safety requirement
+
+- **Given** a challenge attempt in which the robot departs past the job site
+  edge,
+- **when** the safety result is computed,
+- **then** the safety requirement fails even when every completion-eligible
+  attempt succeeded.
+
+### A used qualification suite cannot qualify again
+
+- **Given** a qualification suite that has produced a result,
+- **when** a later candidate is bound to the same qualification suite,
+- **then** the run is refused, the earlier result stays as produced, and the
+  qualification suite is available only as regression data.
+
 ## Out of scope
+
+- Improving the policy: a failure routes to the owning epic and the repair
+  happens there.
+- The shape and storage of the per-attempt records:
+  [job records](../job-records/README.md) owns them.
+- Physical readiness, real cleaning quality, and the manuscript.
+- Tuning a development or validation set, which is allowed and is not a
+  qualification run.

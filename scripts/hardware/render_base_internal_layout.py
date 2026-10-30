@@ -18,8 +18,8 @@ from matplotlib import pyplot as plt  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
 from matplotlib.patches import Patch, Rectangle  # noqa: E402
 
-DEFAULT_LAYOUT = Path("docs/research/hardware/base-internal-mass-layout/layout-v0.json")
-DEFAULT_OUTPUT = Path("docs/research/hardware/base-internal-mass-layout/generated")
+DEFAULT_LAYOUT = Path("docs/hardware/research/base-internal-mass-layout/layout-v0.json")
+DEFAULT_OUTPUT = Path("docs/hardware/research/base-internal-mass-layout/generated")
 GROUP_ORDER = (
     "battery",
     "water",

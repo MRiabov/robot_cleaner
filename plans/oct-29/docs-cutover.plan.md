@@ -5,9 +5,12 @@ PRs 1-5. The code restructure that follows the docs is
 
 Status (2026-10-30): PRs 1 and 2 are merged - the glossary, the empty epic
 and feature tree, the conventions, the principles, and `docs/README.md` as the
-router. PR 3 is written on `claude/blissful-volta-86ml9g`: `docs/decisions/` is
-gone, the 19 files are 20 entries across 11 `ADR.md` files, each numbering its
-own entries from `01`, and the MuJoCo decision's backlog is in `docs/todo/`. PR 4 is next. At the start `docs/` was 113 files and 29,382 lines
+router. PR 3 merged: `docs/decisions/` is gone, the 19 files are 20 entries
+across 11 `ADR.md` files, each numbering its own entries from `01`, and the
+MuJoCo decision's backlog is in `docs/todo/`. PR 4 is written on
+`docs-cutover-pr4`: the canonical set is re-homed, the journals are deleted, and
+`docs/` is 208 Markdown files with no banned term, no unresolved link, and no
+document over 800 lines. PR 5 is next. At the start `docs/` was 113 files and 29,382 lines
 - 49 development-task journals with 37 distinct status strings, 19 numbered
 decision files, and canonical architecture documents that still describe
 Genesis as the backend in 113/61/35 places. Naming is not stable: milestone

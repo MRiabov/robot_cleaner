@@ -4,7 +4,7 @@
 
 The current repository objective is the P0 software-only robotics-policy
 milestone defined in the
-[software implementation plan](docs/software/implementation-plan.md). The
+[software implementation plan](docs/development-plan.md). The
 required outcome is at least 90% successful autonomous job completion by the
 combined paper-faithful model-backed policy on the frozen held-out simulated
 qualification suite, under passive human supervision and without routine human
@@ -20,9 +20,10 @@ claim physical readiness or real-world cleaning quality.
 - Simulator migration:
   [simulation ADR 03](docs/simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend)
   replaces Genesis with MuJoCo as the P0 simulation backend. The decision is
-  based on the [CPU benchmark](docs/development/mujoco-cpu-benchmark.md): 4-7 ms
-  scene compile and 4.5-15x real time with brush contact, against Genesis's
-  99-221 s build and below-real-time stepping.
+  based on the
+  [CPU benchmark](docs/simulation/experiments/2026-10-29-mujoco-cpu-benchmark.md):
+  4-7 ms scene compile and 4.5-15x real time with brush contact, against
+  Genesis's 99-221 s build and below-real-time stepping.
   - Genesis is frozen. Do no new Genesis feature or optimisation work. It
     remains the runnable reference until the MuJoCo M5/M7 reruns pass.
   - Genesis-produced acceptance evidence is historical; every gate is re-proven
@@ -33,7 +34,7 @@ claim physical readiness or real-world cleaning quality.
     re-expression.
 - Milestones 1–2, M4, and M6 have deterministic runtime/policy foundations. M3
   is reopened under
-  [`M3-R1`](docs/development/tasks/p0-genesis-robot-mobility.md): its adapter
+  [`M3-R1`](docs/simulation/hardware-definition/requirements.md): its adapter
   and mast endpoints exist, but its robot remains a partial placeholder with
   fixed visual-only wheels, invisible support proxies, direct free-base velocity
   writes, and direct mast endpoint assignment. M3 must first model the complete
@@ -45,16 +46,16 @@ claim physical readiness or real-world cleaning quality.
   pass. None of these is evidence that a model-backed policy has met the P0
   autonomy gate.
 - Milestone 8 is in recovery. Its
-  [delivery tracker](docs/development/tasks/m8-implementation-tracker.md) is
+  [delivery tracker](docs/simulation/scene/README.md) is
   authoritative: no 3D object batch is accepted, and earlier schematic review
   outputs must not be reused as completed Genesis-scene evidence.
 - Milestone 9's detailed delivery state belongs in the
-  [M9 implementation tracker](docs/development/tasks/m9-implementation-tracker.md).
+  [M9 implementation tracker](docs/simulation/steps/00-end-to-end.md).
   Milestones 9–22 remain the dependency-ordered route from the M8/M9 data
   handoff through model-backed capabilities, integrated reliability remediation,
   and the sealed 90% qualification; the cross-milestone route and later
   execution state belong in the
-  [robotic policy execution tracker](docs/development/tasks/robotic-policy-execution-tracker.md).
+  [robotic policy execution tracker](docs/policy/architecture.md).
 
 Do not describe deterministic/oracle demos, prototype M8 artifacts, passing
 unit tests, or schema-valid stubs as model-backed policy qualification. The P0
@@ -65,39 +66,40 @@ denominator and safety requirements.
 
 Read the documents that own the area being changed before editing:
 
-- [Product requirements](docs/product/prd.md) own product behavior, priorities,
+- [Product requirements](docs/prd.md) own product behavior, priorities,
   and acceptance criteria.
-- [Software implementation plan](docs/software/implementation-plan.md) owns
+- [Software implementation plan](docs/development-plan.md) owns
   delivery order, milestone scope, and tactical acceptance gates.
-- [Robotic policy architecture](docs/software/robot-policy/architecture.md) owns
+- [Robotic policy architecture](docs/policy/architecture.md) owns
   closed-loop policy state, hierarchy, action proposals, feedback, replanning,
   and paper-capability traceability.
-- [Robot runtime architecture](docs/software/robot-runtime/architecture.md) owns
+- [Robot runtime architecture](docs/runtime/architecture.md) owns
   runtime state, command authority, safety integration, and hardware-facing
   contracts.
-- [Simulation architecture](docs/software/simulation/architecture.md) owns
+- [Simulation architecture](docs/simulation/architecture.md) owns
   simulator-backend integration (MuJoCo; legacy Genesis), simulation timing,
   scenarios, dynamics, and transfer boundaries.
 - [simulation ADR 03](docs/simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend)
   owns the simulator selection; its
-  [benchmark](docs/development/mujoco-cpu-benchmark.md) holds the measured
-  evidence, and [the ledger](docs/todo/README.md) holds the remaining migration
-  steps.
-- [AI/ML architecture](docs/software/ai-ml/architecture.md) owns model
+  [benchmark](docs/simulation/experiments/2026-10-29-mujoco-cpu-benchmark.md)
+  holds the measured evidence, and [the ledger](docs/todo/README.md) holds the
+  remaining migration steps.
+- [AI/ML architecture](docs/policy/perception.md) owns model
   proposals, perception, reconstruction, reasoning, and evaluation.
 - [Hardware architecture](docs/hardware/architecture.md) owns physical geometry,
   mass, stability inputs, and hardware constraints.
-- [MVP software stack](docs/software/stack.md) owns language and tool choices.
-- [Software quality standards](docs/software/quality-standards.md) own
+- [MVP software stack](docs/general-architecture/stack.md) owns language and
+  tool choices.
+- [Software quality standards](docs/general-architecture/testing.md) own
   repository-wide verification expectations.
-- [M8 environment delivery tracker](docs/development/tasks/m8-implementation-tracker.md)
+- [M8 environment delivery tracker](docs/simulation/scene/README.md)
   owns M8's recovery state, delivery order, and 3D acceptance evidence.
-- [M9 implementation tracker](docs/development/tasks/m9-implementation-tracker.md)
+- [M9 implementation tracker](docs/simulation/steps/00-end-to-end.md)
   owns M9's detailed delivery state, order, blockers, and acceptance evidence.
-- [M3 Genesis robot model and motion remediation](docs/development/tasks/p0-genesis-robot-mobility.md)
+- [M3 Genesis robot model and motion remediation](docs/simulation/hardware-definition/requirements.md)
   owns the complete articulated model, wheel/mast movement and compliant-brush
   gates, and downstream M5/M7 reacceptance.
-- [Robotic policy execution tracker](docs/development/tasks/robotic-policy-execution-tracker.md)
+- [Robotic policy execution tracker](docs/policy/architecture.md)
   owns the M9–M22 dependency route, M10–M22 detailed execution state,
   data-adequacy gates, remediation routing, and policy-qualification state.
 
@@ -120,7 +122,7 @@ instead of duplicating their content.
 5. Work, test, commit, push, and open the PR from the feature worktree.
 6. Confirm the task has an observable outcome, explicit scope, acceptance
    scenarios, and known dependencies. Use
-   [the task template](docs/development/task-template.md) for substantial work.
+   [the task template](docs/development-principles.md) for substantial work.
 
 Never implement production-bound changes directly in the primary checkout or an
 integration branch.
@@ -272,7 +274,7 @@ culling machinery to MuJoCo without a measured need.
 - Large imported source packages and reviewed decimated GLB/texture/USD outputs
   belong in the private R2 development asset store, not Git history and not
   ad-hoc worktree-to-worktree copies. Follow
-  [the R2 asset-store guide](docs/development/r2-asset-store.md): publish
+  [the R2 asset-store guide](docs/infrastructure/assets.md): publish
   through a Git-tracked content-addressed lock manifest and fetch explicitly
   into ignored `data/`. Runtime and ordinary tests must never fetch R2
   implicitly.
@@ -330,7 +332,7 @@ culling machinery to MuJoCo without a measured need.
   shaded, collision, semantic, or diagnostic slots when their source digest is
   identical.
 - Numeric scene-scale hot paths follow the vectorization rule in
-  [software quality standards](docs/software/quality-standards.md): cross once
+  [software quality standards](docs/general-architecture/testing.md): cross once
   into contiguous arrays and avoid Python object-pair loops or per-entity model
   allocation.
 - The shared four-vCPU/eight-GB CI host runs general before Genesis; do not

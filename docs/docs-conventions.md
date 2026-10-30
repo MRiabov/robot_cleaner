@@ -95,7 +95,8 @@ exactly one definition, in `evaluation/features/qualification/data-models.md`,
 and every other epic links to it. `general-architecture/record-readers.md` holds
 only the conventions that bind every epic; it never holds the number.
 
-Every epic has its own `infrastructure/`. The backend adapter, the scene
+An epic's shared machinery lives in its own `infrastructure/`, created when it
+has content. The backend adapter, the scene
 geometry, and the window-order plumbing have nothing to do with each other, and
 none of them may be imported by another epic. `shared/` is not an epic and has
 no `infrastructure/`.
@@ -114,10 +115,16 @@ Each epic's documents:
 | Epic | Documents |
 | --- | --- |
 | `simulation/` | `README.md`, `ADR.md`, `architecture.md`, `timing.md`, `backend-mujoco.md`, `steps/`, `experiments/` |
-| `policy/` | `README.md`, `ADR.md`, `architecture.md`, `data.md`, `perception.md`, `jobs.md`, `cleaning.md`, `navigation.md`, `experiments/` |
-| `runtime/` | `README.md`, `ADR.md`, `architecture.md`, `control-loop.md`, `command-authorization.md`, `stability.md`, `safety-review.md`, `experiments/` |
+| `policy/` | `README.md`, `ADR.md`, `architecture.md`, `data.md`, `perception.md`, `experiments/` |
+| `runtime/` | `README.md`, `ADR.md`, `architecture.md`, `safety-review.md`, `experiments/` |
 | `evaluation/` | `README.md`, `ADR.md`, `architecture.md`, `experiments/` |
 | `shared/` | `README.md` |
+
+An epic's document set names only the documents that hold something no feature
+holds. The capability detail of `policy/` lives in its features (`window-order`,
+`cleaning`, `navigation`), and of `runtime/` in `command-authorization`,
+`control-loop`, and `stability`; the epic document describes how they fit
+together and links to them.
 
 `simulation/scene/` is the only nested epic: it owns the assembled scene, its
 own `infrastructure/` (assembly, queries, validation, scene joins), and its
@@ -152,12 +159,12 @@ The list is short on purpose. Adding a directory needs a reason, not a heading.
 
 `general-architecture/` holds `README.md`, `ADR.md`, `data-models.md`,
 `record-readers.md`, `stack.md`, `testing.md`, `verification.md`, and
-`ci-cd.md`.
-`infrastructure/` holds `README.md`, `ADR.md`, `compute.md`, `assets.md`, and
-`rendering.md`. `hardware/` holds `README.md`, `architecture.md`, `images/`, and
-`research/base-internal-mass-layout/`. `reference/` holds `README.md`,
-`ADR.md`, and `procedural-environments/`. `todo/` holds `README.md` and
-`ADR.md`. `paper/` holds `README.md`, the LaTeX source, and `images/`.
+`ci-cd.md`. `infrastructure/` holds `README.md`, `ADR.md`, `compute.md`,
+`assets.md`, and `rendering.md`. `hardware/` holds `README.md`, `ADR.md`,
+`architecture.md`, `mechanism.md`, `stability.md`, `images/`, and
+`research/base-internal-mass-layout/`. `reference/` holds `README.md`, `ADR.md`,
+and `procedural-environments/`. `todo/` holds `README.md` and `ADR.md`. `paper/`
+holds `README.md`, the LaTeX source, and `images/`.
 
 ### The product
 
@@ -220,9 +227,9 @@ one never requires editing the other's documents.
 | its own epic's `infrastructure/` | yes | none |
 
 A cross-epic import is the invisible sort of coupling: Pyrefly catches a changed
-field at the call site, and nothing catches a dependency that nobody declared.
-Listing the import in the importing feature's `README.md` and indexing the
-consumer makes it visible, and keeps the count honest. If an epic publishes
+field at the calling module, and nothing catches a dependency that nobody
+declared. Listing the import in the importing feature's `README.md` and indexing
+the consumer makes it visible, and keeps the count honest. If an epic publishes
 twenty data models, it is publishing internals and the split is wrong.
 
 **`shared/` has an admission test.** A name belongs there only if it would
@@ -351,7 +358,7 @@ the code they exercise and are not listed here. This file lists end-to-end and
 integration tests only, named after the observable requirement or safety
 invariant they prove.
 
-An end-to-end test exercises the whole path with only an external paid service
+An end-to-end test exercises the whole path with only an external paid endpoint
 mocked. An integration test exercises the feature against its real stored
 records. A test that needs neither is a unit test.
 
@@ -500,8 +507,9 @@ draft used, needs a central allocator, leaves gaps when an entry is withdrawn,
 and would have forced the two former `0010`s to be renumbered. A reference from
 outside the file names the ADR's owner and links the entry:
 `[simulation ADR 03](simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend)`.
-Inside the same file the number alone is enough: `[04](#04-...)`. The link text
-uses the same two digits, so `[0004]` is a leftover rather than a variant.
+Inside the same file the number alone is enough: `[04](#04-the-decision)`. The
+link text uses the same two digits, so `[0004]` is a leftover rather than a
+variant.
 
 No status line. An entry is not "proposed", "accepted", or "done"; it is the
 decision that holds until a later entry supersedes it. A superseded entry keeps
@@ -583,7 +591,7 @@ a document; name the data model and its fields in a table. Do not say "uses" or
 | hard failure | 1,200 lines | every Markdown document |
 | exception | no split | `glossary.md`; one ubiquitous-language file, always |
 | separate cap | 200 lines | `ADR.md` |
-| folder fan-out | 16 entries | one directory, counting files and child directories, excluding `images/` |
+| folder fan-out | 16 entries | one directory, counting files and child directories, excluding `images/` and the `docs/` root, which the tree below already enumerates |
 
 A document that exceeds the warning is split by subject, not by section number.
 A folder that exceeds its limit is grouped by a real distinction, not by an
@@ -623,7 +631,7 @@ most 1200 pixels on the long edge, under 500 KB, encoded once from the original
 rather than from an earlier re-encode. PNG and GIF are for line art and
 animation. All images under `docs/` together stay under 10 MB. A record that
 must keep its exact source bytes belongs in the
-[asset store](development/r2-asset-store.md), not in `docs/`.
+[asset store](infrastructure/assets.md), not in `docs/`.
 
 ## Plans and the ledger
 

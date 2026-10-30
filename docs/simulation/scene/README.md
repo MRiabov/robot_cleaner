@@ -1,9 +1,44 @@
 # Scene
 
+One generated residential setting: one job site plus the surroundings a camera
+or a route can see, with its content, job specification, and semantic ids (see
+[scene](../../glossary.md#scene)). This nested epic under
+[simulation](../README.md) owns how such a setting is described, generated,
+joined, checked, exported, admitted, loaded, and reviewed. It owns the content
+families a scene is built from. It owns nothing about what the robot decides to
+do once it is there.
+
+The assembled scene is one [scene manifest](../../glossary.md#scene-manifest)
+plus four [scene artifacts](../../glossary.md#scene-artifacts), and the content
+they describe:
+
+- one terrain height map, with the road, footpath, verge, kerb, property owner's
+  lot, drives, paths, lawns and beds as regions of it;
+- the house, its extensions, and its neighbours' visible shells;
+- openings and glazing, with an exact pane surface for every cleanable pane;
+- the front garden and the backyard, with their access, steps, structures, and
+  water exclusions;
+- vegetation and imported assets, each with one interaction role;
+- the interior rooms a cleaning-head camera sees through the glass;
+- the joins where built things meet, and the task interaction region that
+  decides which of them may collide;
+- a generated OpenUSD stage and its sidecar, which a renderer or a review run
+  loads instead of rebuilding the scene.
+
 ## Closes when
 
-When [simulation](../README.md#closes-when) closes.
+A frozen set of scene manifests is generated, validated, exported, admitted,
+loaded, and rendered, and every content feature's review of created geometry
+passes on that same revision. The check is
+`just evaluate-procedural-environments`, and the requirements it proves are
+`ENV-010` for the review, `ENV-013` for the ground, and `ENV-012` for breadth.
+A manifest that is missing, stale, or invalid stays in the result as a failure;
+the epic does not close on a corrected subset.
 
 ## Read next
 
-- [features](features/README.md)
+- [Architecture](architecture.md): the generator, the composition rules, the
+  manifest, the four scene artifacts, admission, loading, and the review rule.
+- [Features](features/README.md): the ten content families, their requirements,
+  data models, decisions, checks, and files.
+- [Decisions](ADR.md): the choices this nested epic owns.

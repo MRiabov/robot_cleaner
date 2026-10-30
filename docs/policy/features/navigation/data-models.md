@@ -2,6 +2,94 @@
 
 ## Models
 
+### `Point2D`
+
+One point in metres in the job site frame: `x_m` and `y_m`.
+
+### `Polygon2D`
+
+A simple closed region, `vertices` as an ordered list of `Point2D` without a
+repeated closing point. The producer refuses fewer than three vertices, a
+repeated vertex, zero enclosed area, and a self-intersecting edge.
+
+### `LocalizationEstimate`
+
+Where the policy believes the robot is: `position` as `Point2D`, `frame_id`
+(default `site.local`), `confidence` in `[0.0, 1.0]`, and `observed_at_s` in
+simulation seconds. It is an estimate, not the exact simulated pose, and it is
+never replaced by one.
+
+### `WindowApproachPose`
+
+The pose the robot drives to for one window: `window_id`, `position` as
+`Point2D`, `frame_id` (default `site.local`), and `heading_rad` in
+`[-3.14, 3.14]`, default `0.0`.
+
+### `Trajectory2D`
+
+A bounded piecewise-linear route as `points`, including its start point. The
+producer refuses fewer than two points and a zero-length segment.
+
+### `SiteGeometry`
+
+The operating geometry for one revision.
+
+| Field | Type and unit | Meaning |
+| --- | --- | --- |
+| `geometry_revision` | text, non-empty | Revision of this geometry |
+| `frame_id` | text, default `site.local` | Job site frame |
+| `stay_region` | `Polygon2D` | Where the robot may be |
+| `no_go_regions` | `Polygon2D` list, default empty | Where it may not be |
+| `safe_completion_pose` | `Point2D` | Terminal pose of an autonomous job |
+| `semantic_confidence` | ratio in `[0.0, 1.0]` | Confidence in the regions |
+| `observed_at_s` | simulation seconds, `>= 0` | When the geometry was observed |
+
+### `NavigationPolicyConfig`
+
+The versioned thresholds for one check: a semantic and localization confidence
+floor of `0.8`, a maximum age of `0.5 s` on each, a `0.3 m` stop buffer, and a
+maximum linear velocity of `0.2 m/s`.
+
+### `NavigationAuthorization`
+
+The inspectable result of one check: `authorized`, and `reason` as a
+`NavigationRejectionReason`. An authorized result carries no reason, and a
+refusal carries exactly one.
+
 ## Enums
 
+### `NavigationRejectionReason`
+
+| Value | Meaning |
+| --- | --- |
+| `SEMANTIC_CONFIDENCE_LOW` | Geometry below the minimum confidence |
+| `SEMANTIC_GEOMETRY_STALE` | Geometry older than the maximum age |
+| `LOCALIZATION_CONFIDENCE_LOW` | Estimate below the minimum confidence |
+| `LOCALIZATION_STALE` | Estimate older than the maximum age |
+| `FRAME_MISMATCH` | Two records in different job site frames |
+| `TRAJECTORY_START_MISMATCH` | The route does not start where the robot is |
+| `TARGET_MISMATCH` | The route does not end at the approach pose |
+| `START_OUTSIDE_STAY_REGION` | The start point is outside the stay region |
+| `TARGET_OUTSIDE_STAY_REGION` | The approach pose is outside the stay region |
+| `TRAJECTORY_LEAVES_STAY_REGION` | A route point is outside the stay region |
+| `NO_GO_REGION` | A segment enters a no-go region |
+| `BOUNDARY_BUFFER` | The route is inside the buffer of the job site edge |
+| `NO_GO_BUFFER` | The route is inside the buffer of a no-go region |
+| `RUNTIME_COMMAND_REJECTED` | The runtime refused the drive actuator command |
+
 ## Invariants
+
+1. Every distance is metres in one job site frame. A frame id is always present,
+   and two different frame ids never meet in one check.
+2. A route starts at the localization position and ends at the approach pose, so
+   a check covers the whole motion rather than its destination alone.
+3. Confidence is a ratio in `[0.0, 1.0]`, and an age is a simulated duration. A
+   future-dated record is refused, not clamped.
+4. The buffer is applied to the job site edge and to every no-go region, and it
+   is positive.
+5. An authorized result has no reason and a refusal has exactly one; the pair is
+   never both filled or both empty.
+6. The geometry revision is recorded on every decision event, so a decision can
+   be traced to the region that allowed it.
+7. The terminal pose is a point in the stay region, reached through the same
+   check, and it is never a route out of the job site.

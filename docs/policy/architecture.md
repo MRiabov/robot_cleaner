@@ -1,0 +1,334 @@
+# Policy architecture
+
+The closed loop: what the policy is handed, what it carries between steps, how
+the slow and fast responsibilities divide, how a
+[prediction request](../glossary.md#prediction-request) becomes a policy
+proposal, what feedback does, and where the runtime's authority sits. Feature
+detail is in [the feature documents](features/README.md); each estimator and the
+responsibility it carries is in [perception](perception.md); the words are in
+[the glossary](../glossary.md).
+
+## Context
+
+The policy is a persistent, closed-loop decision process. It is not a
+vision-language reasoner, a vision-language-action policy, a planner, or a list
+of callable tools. Any of those may implement one responsibility inside it, and
+one of them alone is never the whole policy.
+
+The policy works from three records, and it reads each of them by revision:
+
+- A [policy observation](../glossary.md#policy-observation): versioned sensor
+  channels by camera role, camera intrinsics and calibrated extrinsics, the job
+  site, robot, and sensor frames, a localization estimate, measured chassis and
+  joint values, semantic identity, and an explicit note for every missing,
+  occluded, unsupported, stale, or failed channel.
+- The [job specification](../glossary.md#job-specification): which panes are
+  targets, which are expected to be manual or out of scope, and therefore what
+  job completion means for this scene. The policy reads it and never writes it.
+- The [runtime state snapshot](../glossary.md#runtime-state-snapshot): sequence,
+  simulation time, workflow state, physical mode, and whether the e-stop is
+  active.
+
+It is never handed the exact simulated pose,
+[oracle truth](../glossary.md#oracle-truth), an expected outcome, a
+qualification answer, or hidden reasoning text from another prediction. A policy
+record that carries one of those is a defect in the record, not an extra input.
+
+Between steps the policy carries an
+[internal representation](../glossary.md#internal-representation): the
+[estimated map](../glossary.md#estimated-map), the
+[belief state](../glossary.md#belief-state) built on it, the policy observations
+behind each field, how far the job has got, and the uncertainty and freshness of
+each. It is what makes the policy closed-loop rather than a per-step function,
+and it is what [episode replay](../glossary.md#episode-replay) has to reproduce
+to show that a decision was made for the recorded reasons.
+
+A model-backed prediction is a bounded policy proposal. The
+[prediction origin](../glossary.md#prediction-origin) records what produced the
+answer: `MODEL`, `ORACLE`, `DETERMINISTIC`, `REPLAY`, `STUB`, or `HYBRID`. The
+origin is recorded on every result, because an oracle-backed answer and a
+model-backed answer are different claims even when they are the same string.
+
+Three features implement the capability. Window order plans the job and applies
+its transitions. Cleaning executes a pane pass once the runtime authorizes mast
+operation. Navigation validates a route against the job site edge and stops
+inside it. Perception is not a feature directory yet; it is described in
+[perception](perception.md) until its code exists.
+
+No model-backed origin has been measured. The responsibility each one must
+carry, and the job outcome that must change when it does, is in
+[perception](perception.md); the measurements that would establish it are in
+[experiments](experiments/README.md).
+
+## Flow
+
+One decision cycle runs per simulation step or per policy update opportunity:
+
+1. The runtime hands over new sensor channels and the result of the last
+   authorized motion.
+2. The policy validates the revision, calibration, frame, and simulation-time
+   window of each input, and keeps an unavailable channel unavailable.
+3. It updates the belief state where the new input changes what the policy
+   thinks is true, and leaves the rest untouched.
+4. It associates new detections with existing scene objects, so the same pane
+   seen from a second view stays one pane.
+5. It records which conclusions and policy proposals depended on the input that
+   changed, and invalidates those.
+6. It applies the job transitions that a completed actuator command produced.
+7. It evaluates interrupts in priority order (see
+   [Failure behaviour](#failure-behaviour)).
+8. It decides whether the active policy proposal continues, shortens, or ends.
+9. It refreshes slow context when the assumptions behind it no longer hold.
+10. It produces the next fast policy proposal from the belief state and history.
+11. The runtime authorizes or refuses that policy proposal.
+12. Only the authorized part executes.
+13. The policy compares observed progress with the predicted outcome.
+14. It continues, re-observes, replans, recovers, skips, asks for a remote
+    supervisor, or stops.
+
+Every validity, timeout, and episode-replay comparison uses simulation time.
+Wall-clock inference duration is recorded as a performance figure and changes
+nothing about the scene.
+
+### The policy observation
+
+A policy observation is one simulation-time interval seen through a fixed rig.
+Its channels are versioned, and each unavailable channel carries a reason rather
+than a substitute. `ChannelState` separates `AVAILABLE`, `MISSING`, `OCCLUDED`,
+`UNSUPPORTED`, `STALE`, and `FAILED`; a channel that is not available holds no
+reference to stored bytes.
+
+An available channel is synchronized to the capture time of the policy
+observation, and the localization estimate is never newer than that time. The
+record names the configuration, OpenUSD stage, sidecar, runtime-mapping, and
+sensor-rig revisions it belongs to, so a result can be traced to the exact scene
+and rig that produced it. The record is also what training and evaluation keep,
+which is why it may not carry the exact simulated pose.
+
+### Internal representation and belief state
+
+The internal representation holds the estimated map, the belief state, the
+policy history, and job progress. The belief state is the uncertain part: what
+the policy thinks is true about the job site, whether each field was measured,
+inferred, or predicted, and how much to trust it.
+
+Fields carry a source revision, a capture time, an update time, an expiry, and
+an invalidation reason. When two sources disagree, the disagreement becomes an
+ambiguity or a refusal with a reason. It never becomes a last-writer-wins
+overwrite.
+
+The belief state has to represent robot pose and localization uncertainty, the
+semantic stay and no-go regions with the input behind each, traversability and
+support suitability, openings and their stable identities, protected scene
+objects, cleaning-base candidates and approach poses, dynamic changes, pane
+coverage, pane completion, and the disturbance estimates of wind, contact, hose,
+and water.
+
+A new revision is cut whenever an update could change a decision. A policy
+proposal records the revision it was produced from. A later change does not
+invalidate every policy proposal, only the ones whose supporting input it
+affected.
+
+### Slow responsibility
+
+The slow responsibility reasons over a longer horizon. It interprets an
+instruction or job note, revises task structure, prioritises targets, allocates
+water and time, compares route and base alternatives, explains an exceptional
+condition to a remote supervisor, and proposes the constraints and subgoals the
+fast path works inside.
+
+It runs on an event or a low fixed rate, and motion never waits on it: a remote
+slow path cannot hold a servo deadline. Its output carries the belief-state and
+job revisions it was produced from, the targets it affects, its scope, its
+expected validity, its uncertainty, and its assumptions. A change that violates
+one of those assumptions invalidates or re-evaluates the output.
+
+The slow responsibility may be a vision-language reasoner, another omnimodal
+policy, a rule-based planner, or a measured combination. Which one it is belongs
+to the experiment that selected it.
+
+### Fast responsibility
+
+The fast responsibility turns the current policy observation, belief state,
+measured robot values, history, and slow context into one bounded policy
+proposal inside the validity window of its inputs. It owns local navigation and
+obstacle response, target tracking, pane-pose and cleaning-start refinement, the
+record of obstruction, visibility, contact, and pane completion, and the
+short-horizon response to a change in visibility or load.
+
+Its horizon and cadence are measured against capture, inference, authorization,
+and actuator latency, and a policy proposal that outlives its inputs is refused
+rather than shortened silently.
+
+During mounted cleaning the fast responsibility stops at records and
+bounded-goal policy proposals. It may report an obstruction, a contact loss, a
+visibility change, a pane-completion judgement, or an abnormal-soiling region,
+and it may ask to stop, re-observe, skip, review, or clean one more bounded box.
+It never emits mast, contact, water, or brush-coverage actuator commands; the
+mounted executor in [cleaning](features/cleaning/README.md) owns that motion.
+
+### The prediction request
+
+A prediction request is the question the policy asks, written independently of
+which origin answers it: the source revisions it was built from, the simulation
+interval in which an answer is valid, the inputs it may use and the reason for
+each it cannot, the typed task, and the forms its answer may take.
+
+A separate prediction invocation records one attempt: the origin, the model
+provider, the weights, the prompt where one applies, the inference
+configuration, and the timeout. The request digest stays
+the same when several origins answer it, and each invocation carries its own
+digest. That is what makes a paired comparison of origins meaningful.
+
+Five task types are defined: `perception_2d`, `spatial_3d`, `slow_reasoning`,
+`fast_navigation`, and `fast_alignment_cleaning`. A task names exactly one of
+them; an input slot is either available with a digest, frame, calibration, and
+capture time, or explicitly missing, occluded, unsupported, or stale. Large
+inputs travel as detached attachments and never enter the stored record.
+
+The request is where the record of a prediction begins.
+[Policy ADR 01](ADR.md#01-prediction-requests-share-one-envelope-and-one-typed-task)
+owns the envelope shape.
+
+### The policy proposal
+
+A [policy proposal](../glossary.md#policy-proposal) is a
+[prediction](../glossary.md#prediction), or a rule the policy holds, put forward
+for action. It takes one of four forms:
+
+| Form | What it carries | What still has to happen |
+| --- | --- | --- |
+| Semantic subgoal | A pane to clean next, an elevation to prioritise, a recovery intent | It is placed into geometry and validated again |
+| Spatial goal | A chassis pose, a cleaning-head target pose, an approach vector | A planner produces the path, and authorization covers the path |
+| Trajectory | A time-parameterized chassis, mast, or cleaning-head path with start, horizon, tolerances, and termination | Authorization checks the swept volume and the whole horizon |
+| Bounded action chunk | A short sequence of bounded velocity or pose increments with the policy observation it starts from and a rate | Each chunk is short enough that a delayed policy observation cannot extend it |
+
+Every form carries its own identity and its prediction-origin identity, the
+revision of the weights, prompt, rule, or planner, the source belief-state, job,
+and instruction revisions, the simulation-time window, the target semantic ids
+and coordinate frames, the horizon and termination condition, the confidence and
+uncertainty, the expected outcome, the required physical mode, and its defined
+failure outcome.
+
+Only a `DETERMINISTIC` origin may fill a mast or cleaning-head trajectory while
+`MAST_OPERATION` is active. A model-backed origin may propose the target pose
+and the approach record from which the mounted executor derives that trajectory.
+
+### Feedback and invalidation
+
+A completed actuator command returns a result. The policy compares the observed
+progress with the predicted outcome: displacement, heading, brush contact, pane
+coverage, the record of the pass, and the water that flowed.
+
+That comparison does three things. It closes the policy proposal when its
+termination condition is met. It applies the job transition that the result
+supports, through the job record owned by
+[window order](features/window-order/README.md), and never through text. It
+invalidates the conclusions that the result contradicts, together with the
+policy proposals that were derived from them.
+
+A changing scene object follows the same path. A gate, vehicle, bin, person,
+hose, or piece of clutter that moves keeps its identity where association still
+holds, records the change and its simulation time, invalidates the affected
+route, base, visibility, reachability, support, collision, or pane-completion
+conclusion, and triggers a stop, a re-observation, a replan, a skip, or a
+request for a remote supervisor. A change never widens the job site edge.
+
+### Replanning
+
+Replanning is a policy activity, not a runtime one. The runtime stops or holds
+the machine; the policy then decides what to do next from the belief state it
+has left.
+
+Replanning is bounded. Each attempt carries a recovery budget, a horizon, and a
+termination condition. When the budget is spent, the outcome is a skip, a
+request for a remote supervisor, a manual-clean record, or an autonomous
+incomplete job, not an unbounded retry.
+
+### Where authority sits
+
+The runtime owns the answer to whether a policy proposal may move the robot. It
+checks the workflow state, the physical mode, who is asking, the sequence, the
+freshness of the policy proposal and of the policy observation behind it, the
+required confidence and uncertainty bounds, the semantic target against the job
+definition, the job site edge and its buffer, collision and protected scene
+objects, the swept volume, the stability envelope and support load, the actuator
+limits, and the water, battery, and connectivity preconditions.
+
+The answer is one of: accepted, accepted with a stated limit, refused, stopped,
+skipped, intervention required, or manual fallback required. Every
+non-acceptance carries a stable reason code and names the input or invariant
+that failed. A shortened horizon is recorded as both the proposed and the
+executed form. A change that alters the intended task is refused and returned
+for replanning, never reinterpreted.
+
+The policy never authorizes its own output, and a model provider that stops
+answering leaves no motion and no water running.
+
+### Pane, window, and job outcomes
+
+The outcome is hierarchical, and each level needs its own record:
+
+- A policy proposal ends when its declared termination condition is observed.
+- A local motion ends when the authorized target or trajectory tolerance is
+  reached without an unresolved fault.
+- A [cleaning pass](../glossary.md#cleaning-pass) ends when its authorized path
+  terminates and pane coverage, brush contact, water, and faults are recorded.
+- A pane receives a final outcome only through the job record.
+- A window outcome derives from its required pane outcomes.
+- A job ends when every required target has a final outcome and the robot
+  reaches its safe in-region terminal pose, or safely fails to.
+
+`COMPLETE`, `SKIPPED`, `MANUAL_CLEANED`, and `FAILED` stay distinct all the way
+into the job record. A [skipped window](../glossary.md#skipped-window) or an
+unreachable pane does not disappear from the accounting; the job specification
+and the job record keep it.
+
+## Failure behaviour
+
+The first applicable condition preempts ordinary progress, in this order:
+
+1. An e-stop or a runtime safety violation.
+2. Fault lockout, an invalid physical mode, or lost control authority.
+3. A stability, support, collision, protected-scene-object, or job site edge
+   violation.
+4. A stale or missing safety-relevant policy observation.
+5. Unexpected contact, excessive force, an actuator limit, or loss of brush
+   contact.
+6. A scene change that invalidates the active route, base, target, or
+   visibility.
+7. A field technician or remote supervisor pausing, aborting, changing a
+   constraint, or taking local control.
+8. A resource condition such as critical battery, insufficient water, or a hose
+   that invalidates the task.
+9. A prediction timeout, invalid output, low confidence, or a disagreement
+   beyond the acceptance rule of the selected policy.
+10. The expected outcome achieved.
+11. No progress, an expired horizon, or an exhausted recovery budget.
+12. Ordinary continuation or the next task.
+
+The immediate response and the later policy recovery are recorded separately. A
+contact event may force a stop and a back-off authorization before the slow path
+has decided whether to re-observe, retry, skip, or ask for a remote supervisor.
+
+The rules below hold at every step:
+
+- A missing, stale, low-confidence, or otherwise doubtful safety-relevant input
+  refuses the action with a reason code. It is never filled from a fallback, an
+  oracle-backed answer, or a stored answer.
+- A policy proposal below its acceptance threshold stops, skips, asks for a
+  remote supervisor, or falls back to manual
+  ([AUT-006](../prd.md#autonomy)).
+- A required model-backed responsibility that fails or times out leaves the job
+  autonomous-incomplete. It does not switch to an oracle-backed answer in the
+  same attempt.
+- An explanation is never required to authorize motion; structured fields and
+  reason codes are.
+- Safety and job completion are measured separately. A refused unsafe policy
+  proposal is a policy failure or a near miss, not a physical safety violation.
+  An accepted actuator command that breaks a safety invariant is a system safety
+  failure even when the job finishes.
+- A safe stop, a skip, or a manual fallback keeps the machine safe and does not
+  count as an autonomous success for a completion-eligible job.
+- No failure is repaired by filtering the attempt, injecting oracle truth, or
+  narrowing the operating slice after the result is seen.

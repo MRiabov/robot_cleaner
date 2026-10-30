@@ -1,0 +1,78 @@
+# CI and CD
+
+Continuous integration is GitHub Actions on GitHub-hosted `ubuntu-latest`
+machines. There is no runner pool, no dispatch endpoint, no container registry
+for runners, and no deployment workflow: this repository ships software and
+documents, and P0 has no deployed target.
+
+## The jobs
+
+`.github/workflows/ci.yml` has two jobs.
+
+**`quality`** plans the run and holds every cheap check:
+
+1. Plan the tiers from the changed paths.
+2. `rumdl check .` for Markdown.
+3. The glossary test.
+4. `ruff format --check .` and `ruff check .`.
+5. The Python file-size check.
+6. The documentation image-size check.
+
+It publishes two outputs, `python` and `full`, which the test job consumes.
+
+**`tests`** is a matrix over the tiers:
+
+| Tier | Paths | Workers | Affected-test selection |
+| --- | --- | --- | --- |
+| general | `tests/general` | automatic | `pytest-testmon`, against the newest `main` baseline |
+| environment-generation | `tests/environment_generation` | four | none; the tier always runs complete |
+
+Both restore the locked dependency set with `uv sync --locked --extra render`
+and run with a 30-second per-phase timeout. The general tier saves its testmon
+database only on a push outside a pull request; a pull request restores the
+newest `main` baseline and never writes one, so a partial or failing branch
+cannot corrupt it. A cold or missing database runs the complete tier.
+
+## Planning the run
+
+The plan is twelve lines of shell inside the `quality` job, not a script:
+
+- A pull request that changes only Markdown sets `python=false`, and the test
+  job is skipped.
+- A pull request that changes only Markdown and Python sets `full=false`, and
+  general runs the tests the baseline selects.
+- Any other change, and every push to `main` or manual dispatch, runs every tier
+  complete.
+
+There is no custom planner program. This repository is one package, the tiers
+are fixed jobs, and path filtering is GitHub's.
+
+## Why there is no simulator tier in CI
+
+The Genesis test tier was removed with its tests. Until the MuJoCo backend
+exists ([the todo ledger](../todo/README.md)), no CI job starts a simulator; the
+general and environment-generation tiers are simulator-neutral, and the scene
+construction they exercise never initializes one.
+
+A MuJoCo tier arrives with the MuJoCo package, on the same hosted runner, with
+its own measured time and memory budget, and the general tier keeps running
+before it so a cheap failure is reported first.
+
+## What CI does not do
+
+- It does not qualify the policy. A qualification run is a named recipe with a
+  frozen candidate and a sealed qualification suite, run deliberately and
+  reported with its counts. A green CI run is not a result.
+- It does not substitute for the failure-path test. A test that cannot fail is
+  decoration.
+- It does not deploy. P2 packaging and field deployment are outside P0.
+
+## Cache and budget rules
+
+- The testmon database is per tier, restored by prefix, and written only from a
+  complete run.
+- A change to dependencies, data, configuration, workflow, or assets forces the
+  complete tiers, because testmon sees only executed Python.
+- A tier that would exceed its budget is split by responsibility, not given a
+  longer timeout. A timeout is failure containment.
+- CI reports every phase that takes more than sixty seconds.

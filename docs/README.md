@@ -1,63 +1,68 @@
 # Documentation
 
+The entry point to `docs/`. It gives the reading order and names the one
+document that owns each topic. The tree itself is in
+[the docs conventions](docs-conventions.md#the-tree); this page does not repeat
+it.
+
 ## What this is
 
-The entry point to `docs/`. It gives the reading order and maps each topic to
-the one document that owns it. It does not repeat the tree; the target layout is
-in [the docs conventions](docs-conventions.md#the-tree).
-
-The content move has not landed. The epic and cross-cutting directories exist
-but are mostly empty, so most topics are still owned by their documents under
-`software/`, `product/`, and `development/`. When a topic moves,
-its row below changes in the same pull request.
+The specification of the product and of the system that delivers it, written in
+[the glossary](glossary.md)'s words. A document here describes what is true or
+required. What is currently delivered lives in
+[development context](development-context.md), and open work lives in
+[the todo ledger](todo/README.md).
 
 ## Read next
 
-### Reading order
-
-1. [Development principles](development-principles.md): how a reviewed
-   development task is defined, and the rules every review enforces.
-2. [Docs conventions](docs-conventions.md): how documents are laid out and
-   written, and which checks enforce it.
-3. [Glossary](glossary.md): the ubiquitous language, and the Don't say table.
-4. [Product requirements](product/prd.md): the problem, the roles, and the
-   observable outcome.
-5. [Software implementation plan](software/implementation-plan.md): delivery
-   order, milestones, and their acceptance checks.
+1. [Development principles](development-principles.md): how a reviewed change is
+   defined, and the rules every review enforces.
+2. [Docs conventions](docs-conventions.md): the tree, the per-feature document
+   set, and the checks.
+3. [Glossary](glossary.md): the ubiquitous language and the Don't say table.
+4. [Product requirements](prd.md): the problem, the parties, and the observable
+   outcome.
+5. [The development plan](development-plan.md): the delivery order and the check
+   that closes each step.
 6. The epic for the work at hand: [simulation](simulation/README.md),
    [policy](policy/README.md), [runtime](runtime/README.md), or
-   [evaluation](evaluation/README.md), then the topic's owner below.
+   [evaluation](evaluation/README.md), then the feature's own `README.md`.
 
-### Canonical references
+## Canonical references
 
 | Topic | Owner |
 | --- | --- |
-| Development task definition and review rules | [Development principles](development-principles.md) |
-| Document layout, headings, line caps, and doc checks | [Docs conventions](docs-conventions.md) |
 | Terms, enums, and banned words | [Glossary](glossary.md) |
-| Product behaviour, roles, priorities, and acceptance criteria | [Product requirements](product/prd.md) |
-| Delivery order, milestone scope, and acceptance checks | [Software implementation plan](software/implementation-plan.md) |
-| Policy state, hierarchy, policy proposals, feedback, and replanning | [Robotic policy architecture](software/robot-policy/architecture.md) |
-| Learned perception, estimated maps, reasoning, data, and model evaluation | [AI/ML architecture](software/ai-ml/architecture.md) |
-| Runtime state, actuator-command authority, safety, and hardware-facing contracts | [Robot runtime architecture](software/robot-runtime/architecture.md) |
-| Simulator backend, simulation timing, scenarios, and dynamics | [Simulation architecture](software/simulation/architecture.md) |
-| Simulator selection and the Genesis-to-MuJoCo migration | [simulation ADR 03](simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend) |
-| MuJoCo CPU measurements behind [simulation ADR 03](simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend) | [MuJoCo CPU benchmark](development/mujoco-cpu-benchmark.md) |
-| Physical geometry, mass, stability inputs, and hardware constraints | [Hardware architecture](hardware/architecture.md) |
-| Language, libraries, and tooling | [MVP software stack](software/stack.md) |
-| Repository-wide verification expectations | [Software quality standards](software/quality-standards.md) |
-| Where a numbered decision lives and its entry format | [Decisions](docs-conventions.md#decisions) |
-| Scope, acceptance scenarios, and completion of one agent task | [Agent task template](development/task-template.md) |
-| Robot model, wheel and mast movement, and compliant-brush checks | [Robot model and motion remediation](development/tasks/p0-genesis-robot-mobility.md) |
-| Residential scene delivery order and its 3D acceptance records | [Scene delivery tracker](development/tasks/m8-implementation-tracker.md) |
-| Policy-ready simulation and data handoff | [Data handoff tracker](development/tasks/m9-implementation-tracker.md) |
-| Model-backed policy route through the sealed 90% qualification | [Robotic policy execution tracker](development/tasks/robotic-policy-execution-tracker.md) |
-| Imported asset storage and its lock manifest | [R2 asset store](development/r2-asset-store.md) |
-| Rules that bind every epic | [General architecture](general-architecture/README.md) |
-| Compute, assets, and rendering shared by every epic | [Infrastructure](infrastructure/README.md) |
-| Geometry primitives, units, seeds, and the step index | [Shared names](shared/README.md) |
-| Dublin and Tralee residential typology, as a source of terms | [Reference](reference/README.md) |
+| How a reviewed change is defined and reviewed | [Development principles](development-principles.md) |
+| Document structure, headings, line caps, and the doc checks | [Docs conventions](docs-conventions.md) |
+| Product behaviour, parties, priorities, and acceptance | [Product requirements](prd.md) |
+| Delivery order and the check for each step | [The development plan](development-plan.md) |
+| What is proven now, what is assumed, and what blocks | [Development context](development-context.md) |
+| Language, libraries, and tool choices | [The stack](general-architecture/stack.md) |
+| Test tiers and what a test proves | [Testing](general-architecture/testing.md) |
+| The commands that check a change | [Verification](general-architecture/verification.md) |
+| The integration jobs and how a run is planned | [CI and CD](general-architecture/ci-cd.md) |
+| Data-model rules and the index of published data models | [Data models](general-architecture/data-models.md) |
+| Policy, training, and evaluator record separation | [Record readers](general-architecture/record-readers.md) |
+| The laptop, the integration runner, and where a heavy run goes | [Compute](infrastructure/compute.md) |
+| The private asset store, its locks, and its licence rules | [Assets](infrastructure/assets.md) |
+| The prepare, render, and release contract | [Rendering](infrastructure/rendering.md) |
+| The physical machine: chassis, mast, cleaning head, power | [Hardware](hardware/README.md) |
+| Mass, wind, and stability of the physical machine | [Hardware stability](hardware/stability.md) |
+| Simulator contracts, the backend contract, and the scene stages | [Simulation](simulation/architecture.md) |
+| The MuJoCo backend and what it builds from | [MuJoCo backend](simulation/backend-mujoco.md) |
+| Simulation time, the loop rates, and the hot-loop rules | [Simulation timing](simulation/timing.md) |
+| The assembled scene, its content, and the review rule | [Scene](simulation/scene/README.md) |
+| The URDF, the mechanism description, and the mechanism checks | [Hardware definition](simulation/hardware-definition/README.md) |
+| The closed-loop policy, its proposals, feedback, and replanning | [Policy](policy/architecture.md) |
+| 2D perception, 3D detection, and the estimated map | [Perception](policy/perception.md) |
+| Training and evaluation data, splits, and adequacy | [Policy data](policy/data.md) |
+| Runtime state snapshot, actuator-command authority, and safety | [Runtime](runtime/architecture.md) |
+| What a refusal records | [Safety review](runtime/safety-review.md) |
+| The qualification suite, its quotas, and the seal | [Qualification](evaluation/features/qualification/README.md) |
+| The per-attempt record and the experiment record | [Job records](evaluation/features/job-records/README.md) |
+| The names every epic uses | [Shared](shared/README.md) |
+| Dublin and Tralee typology, as background | [Reference](reference/README.md) |
 | Owner actions that block delivery | [Todo](todo/README.md) |
-| Platform: no platform work is defined yet | [Platform architecture](software/platform/architecture.md) |
-| The WindowCleaner manuscript and its design figures | [WindowCleaner paper](paper/README.md) |
-| Plans in flight; ephemeral, never the spec | [Plans](../plans/README.md) |
+| The manuscript and its figures | [The paper](paper/README.md) |
+| Work in flight; ephemeral, never the spec | [Plans](../plans/README.md) |

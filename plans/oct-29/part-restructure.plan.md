@@ -24,7 +24,7 @@ Context and decisions:
   the infrastructure-per-part rule.
 - [Development plan](../../docs/development-plan.md) - the delivery order this
   serves.
-- Supersedes `docs/development/tasks/python-package-hierarchy-refactor.md`:
+- Supersedes `python-package-hierarchy-refactor.md`:
   keep its inventory, discard its target, which predates parts, features, and
   infrastructure-per-part.
 
@@ -94,7 +94,7 @@ In scope:
 - A checker asserting the map is total and injective: every module appears
   exactly once, no two modules map to one destination, and no destination is
   outside a part.
-- Read `docs/development/tasks/python-package-hierarchy-refactor.md` for its
+- Read `python-package-hierarchy-refactor.md` for its
   module inventory, then delete it. Its target hierarchy is discarded: it
   predates parts, features, and infrastructure-per-part. Docs cutover PR 4 holds
   the file back specifically so this PR can consume it.

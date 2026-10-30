@@ -1,0 +1,127 @@
+# Hardware definition architecture
+
+How one URDF becomes a moving mechanism: the link and joint chain, the drive
+conversion, the mast's coordinates and its passive bending, the brush, the
+outriggers, the camera frames, and how a bounded actuator command reaches them.
+
+## Context
+
+The robot is one free articulated body, described once in `p0_robot.urdf`
+([hardware-definition ADR 01](ADR.md#01-the-robot-is-described-in-urdf)). Every
+part that propels, supports, contacts, collides with, or constrains the robot
+has geometry, collision shape, joints, and inertia; camera housings, lens
+detail, and the elevation actuator depiction are visual-only and labelled as
+such. Visual detail may be finer than the collision shape, and both are reviewed
+together.
+
+Coordinates are metres, seconds, radians, newtons, and kilograms. Robot `+X` is
+forward, `+Y` is left, and `+Z` is up; positive chassis yaw is counter-clockwise
+about `+Z` seen from above.
+
+URDF is a tree, and the mast elevation is physically driven by a two-ended
+linear actuator, which is a closed loop. The description therefore keeps
+`mast_elevation` as the independent revolute coordinate and treats the actuator
+body and rod as a coherent visual depiction with no collision shape and no
+calibrated stroke-to-angle mapping. Giving that depiction collision produces
+contact between two pieces of the same mechanism, which is a false force.
+
+## Flow
+
+**The chassis and the drive.** The chassis is `0.75 m` by `0.40 m` by `0.15 m`.
+Four wheels sit outside the shell on continuous revolute joints about the axle
+(`+Y`), each with its own collision cylinder, inertia, and hub. The wheels are
+driven as a left pair and a right pair — skid-steer, with no steering actuator
+([hardware-definition ADR 02](ADR.md#02-the-p0-drive-is-skid-steer)).
+
+A runtime drive actuator command carries a forward speed `v` and a yaw rate `w`.
+With wheel radius `r`, left and right ground-contact centre spacing `t`, the
+wheel targets are `left = (v - w*t/2)/r` and `right = (v + w*t/2)/r`; equal
+targets drive straight, differential targets curve. The backend owns any
+per-joint sign change, so the actuator command is in semantic units and the
+URDF's axis directions stay a backend detail. Curves are required; zero-radius
+turning is not claimed.
+
+After reset, wheel targets and rigid contact are the only causes of chassis
+displacement and heading change. A free-base pose or velocity write, or a hidden
+driven body, may exist as a named test fixture and never counts as motion.
+
+**The mast chain.** `mast_yaw` is a revolute joint from the chassis to
+`mast_yaw_base`, about `+Z`, offset `0.15 m` behind the chassis centre, with a
+`0.19 m` turntable. It represents the output axis of an enclosed servo, so no
+separate exterior servo body exists and the whole upper assembly turns with it.
+
+Above it sits the trunnion, then `mast_elevation` — a revolute joint about `+Y`
+with a `0.18 m` pivot height — then the boom and the four telescopic sections.
+Each telescopic section is `1.45 m` long and travels `1.25 m`, leaving `0.20 m`
+of overlap at full extension. The head sits `1.45 m` above the last section,
+which gives `1.50 m` contracted and `6.50 m` fully extended reach. One semantic
+extension coordinate, `0..5 m`, is distributed equally across the four extension
+joints, so the runtime and the policy never see four numbers where the machine
+has one degree of freedom.
+
+Mobility uses a contracted, parked pose: yaw zero, elevation at its travel
+angle, extension zero, outriggers and elevated camera retracted. A wheel target
+is refused while the measured assembly is outside that pose.
+
+**Passive bending.** Five fixed stations sit in the mast chain, each carrying
+two orthogonal revolute axes (`+Y` then `+X`) with `±0.20 rad` limits, giving
+ten passive coordinates that never change with extension
+([hardware-definition ADR 03](ADR.md#03-the-mast-bends-as-a-passive-reduced-rigid-beam)).
+Stiffness is `EI/h` from the overlap-aware tube section, damping is
+`2ζ√(k·J)` from the represented downstream inertia, and `ζ = 0.70`. The topology
+is fixed on purpose: changing extension updates passive parameters, and it never
+rebuilds the scene, swaps robots, or assigns an elastic coordinate.
+
+**The cleaning head and the brush.** The head is a rigid link whose cleaning
+face and head camera point along the front-elevation normal. It carries a
+visible tufted brush face and exactly one coarse compliant volume whose backing
+layer is attached to the head; the exposed part compresses and recovers. Two
+capability modes are recorded with a run: `visual_only` creates no compliant
+volume and may carry navigation, and `soft_contact` creates it and is the only
+mode that can supply brush contact or pane cleaning.
+
+**The outriggers.** Two prismatic legs leave the chassis at `+0.30 m` forward,
+`±0.13 m` lateral, angled `0.305 rad` downward and `45` degrees outward, with
+`0.30 m` of travel and a `0.06 m` foot. Retracted, both legs and feet stay
+inside the chassis shell; deployed, the feet reach the ground ahead of the wheel
+contact line and widen the support polygon. The support pose is a bounded
+target, not the travel limit, so the leg presses into the ground instead of
+running out of stroke.
+
+**The camera frames.** Four named roles — `front_drive`, `rear_drive`,
+`elevated_context`, and `cleaning_head` — are fixed links with modelled lens
+positions. The rear camera is rotated to face backwards; the elevated camera
+rides a `0.25 m` prismatic extension so it can see over the head.
+
+**Commands and measurement.** A bounded actuator command becomes persisted
+controller targets that survive across steps until they are replaced or halted.
+Yaw, elevation, extension, and the outrigger pair each declare a limit, a target
+rate, position and velocity gains, a force ceiling, an arrival tolerance, a
+residual-speed bound, a hard-limit margin, and a simulation-time timeout. An
+actuator command that returns has not finished: arrival is read from measured
+position and residual speed, and a timeout is a fault. Every measurement leaves
+the backend as a semantic actuator or sensor id.
+
+## Failure behaviour
+
+- A target outside a joint limit is refused with `JOINT_LIMIT` before the
+  mechanism moves, and the refusal carries the semantic actuator id and the
+  limit.
+- A wheel target above the declared speed bound is refused with `ACTUATOR_LIMIT`
+  and leaves the wheel targets at zero, so a refused actuator command cannot
+  coast.
+- A drive target while the mast, outriggers, or elevated camera are outside the
+  parked pose is refused, and a mast target while the chassis is still moving is
+  refused: chassis drive and mast operation never actuate together.
+- A stop, pause, freshness-bound expiry, fault, or emergency stop sends zero
+  wheel targets and holds the articulated axes at their measured pose. Elastic
+  coordinates keep evolving, because freezing them would represent a different
+  machine.
+- A non-finite elastic value is an immediate fault. Excessive deflection is
+  confirmed over `0.25` simulated seconds before it latches, so a bounded
+  deployment overshoot can damp instead of latching a fault.
+- A missing, non-finite, excessive, or non-recovering mast value makes the head
+  reading invalid, and an invalid head cannot count as contact, alignment, or
+  cleaning.
+- A brush that loses contact, exceeds its force transient, or fails to recover
+  within its bound produces a fault rather than a smaller success.

@@ -11,7 +11,7 @@ that runs no heavy job. Workers hold no Salad, registry, or storage
 credential; they fetch exact commits with a read-only token, and the group
 scales to zero after 25 idle minutes.
 
-**Why:** one provider, one queue, and per-second billing replace the OVH and
+**Why:** one supplier, one queue, and per-second billing replace the OVH and
 Hetzner runner fleet and its provisioning code.
 
 **Rejected:** Salad containers as GitHub self-hosted runners; keeping the OVH
