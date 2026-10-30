@@ -30,9 +30,9 @@ dataset without a separate licensing review. Precise addresses are
 intentionally not transcribed or inferred; some source UI and street labels
 remain visible in the supplied pixels.
 
-The persisted files are byte-for-byte copies of the supplied PNGs. Dimensions,
-source filename mapping and SHA-256 hashes are recorded in
-[manifest.csv](./manifest.csv).
+The persisted files are WebP recompressions of the supplied PNGs at their
+original pixel dimensions. Dimensions, source filename mapping, and SHA-256
+hashes of the committed files are recorded in [manifest.csv](./manifest.csv).
 
 Checklist semantics used below:
 
@@ -68,7 +68,7 @@ is in Tralee.
 
 ## Reference 1: Broad Estate Street With Open Verges
 
-![Tralee street reference 1](./tralee-street-01.png)
+![Tralee street reference 1](./tralee-street-01.webp)
 
 Observed checklist:
 
@@ -80,7 +80,7 @@ Observed checklist:
 
 ## Reference 2: Enclosed Estate Court
 
-![Tralee street reference 2](./tralee-street-02.png)
+![Tralee street reference 2](./tralee-street-02.webp)
 
 Observed checklist:
 
@@ -91,7 +91,7 @@ Observed checklist:
 
 ## Reference 3: Housing Beside A Large Green
 
-![Tralee street reference 3](./tralee-street-03.png)
+![Tralee street reference 3](./tralee-street-03.webp)
 
 Observed checklist:
 
@@ -104,7 +104,7 @@ Observed checklist:
 
 ## Reference 4: Residential Edge Beside Open Land
 
-![Tralee street reference 4](./tralee-street-04.png)
+![Tralee street reference 4](./tralee-street-04.webp)
 
 Observed checklist:
 
@@ -117,7 +117,7 @@ Observed checklist:
 
 ## Reference 5: Bungalow Street With Distant Hills
 
-![Tralee street reference 5](./tralee-street-05.png)
+![Tralee street reference 5](./tralee-street-05.webp)
 
 Observed checklist:
 
@@ -129,7 +129,7 @@ Observed checklist:
 
 ## Reference 6: Open-Plan Bungalow Estate
 
-![Tralee street reference 6](./tralee-street-06.png)
+![Tralee street reference 6](./tralee-street-06.webp)
 
 Observed checklist:
 
@@ -141,7 +141,7 @@ Observed checklist:
 
 ## Reference 7: Curving Street Around A Shared Green
 
-![Tralee street reference 7](./tralee-street-07.png)
+![Tralee street reference 7](./tralee-street-07.webp)
 
 Observed checklist:
 
@@ -154,7 +154,7 @@ Observed checklist:
 
 ## Reference 8: Narrow Tree-And-Hedge Corridor
 
-![Tralee street reference 8](./tralee-street-08.png)
+![Tralee street reference 8](./tralee-street-08.webp)
 
 Observed checklist:
 
@@ -167,7 +167,7 @@ Observed checklist:
 
 ## Reference 9: Traffic-Calmed Detached-House Street
 
-![Tralee street reference 9](./tralee-street-09.png)
+![Tralee street reference 9](./tralee-street-09.webp)
 
 Observed checklist:
 
@@ -179,7 +179,7 @@ Observed checklist:
 
 ## Reference 10: Mature Avenue Beside A Shared Green
 
-![Tralee street reference 10](./tralee-street-10.png)
+![Tralee street reference 10](./tralee-street-10.webp)
 
 Observed checklist:
 

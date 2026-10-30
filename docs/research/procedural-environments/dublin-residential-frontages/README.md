@@ -27,9 +27,9 @@ review. Precise addresses are intentionally not inferred beyond the supplied
 label. Image 1 contains a supplied opaque redaction and several screenshots
 contain portions of the source UI.
 
-The persisted files are byte-for-byte copies of the supplied PNGs. Dimensions,
-source filename mapping, and SHA-256 hashes are recorded in
-[manifest.csv](./manifest.csv).
+The persisted files are WebP recompressions of the supplied PNGs at their
+original pixel dimensions. Dimensions, source filename mapping, and SHA-256
+hashes of the committed files are recorded in [manifest.csv](./manifest.csv).
 
 Checklist semantics used below:
 
@@ -68,7 +68,7 @@ justify a finite list of complete frontage templates.
 
 ## Reference 1: Shallow Mixed Frontage With Redacted Context
 
-![Reference 1](./dublin-frontage-01.png)
+![Reference 1](./dublin-frontage-01.webp)
 
 Observed checklist:
 
@@ -104,7 +104,7 @@ Policy/evaluation checklist:
 
 ## Reference 2: Street Tree, Projecting Porch, And Occupied Drive
 
-![Reference 2](./dublin-frontage-02.png)
+![Reference 2](./dublin-frontage-02.webp)
 
 Observed checklist:
 
@@ -134,7 +134,7 @@ Policy/evaluation checklist:
 
 ## Reference 3: Almost Fully Hardscaped Terraced Forecourts
 
-![Reference 3](./dublin-frontage-03.png)
+![Reference 3](./dublin-frontage-03.webp)
 
 Observed checklist:
 
@@ -164,7 +164,7 @@ Policy/evaluation checklist:
 
 ## Reference 4: Narrow Side Passage And Small Walled Lawn
 
-![Reference 4](./dublin-frontage-04.png)
+![Reference 4](./dublin-frontage-04.webp)
 
 Observed checklist:
 
@@ -194,7 +194,7 @@ Policy/evaluation checklist:
 
 ## Reference 5: Dense Shrub Occlusion Between Occupied Drives
 
-![Reference 5](./dublin-frontage-05.png)
+![Reference 5](./dublin-frontage-05.webp)
 
 Observed checklist:
 
@@ -223,7 +223,7 @@ Policy/evaluation checklist:
 
 ## Reference 6: Raised Ground Floor, Basement Windows, And Long Stairs
 
-![Reference 6](./dublin-frontage-06.png)
+![Reference 6](./dublin-frontage-06.webp)
 
 Observed checklist:
 
@@ -256,7 +256,7 @@ Policy/evaluation checklist:
 
 ## Reference 7: Asymmetric Raised Access With Dense Hedges
 
-![Reference 7](./dublin-frontage-07.png)
+![Reference 7](./dublin-frontage-07.webp)
 
 Observed checklist:
 
@@ -285,7 +285,7 @@ Policy/evaluation checklist:
 
 ## Reference 8: Small Garden With Pole, Bicycles, And Railings
 
-![Reference 8](./dublin-frontage-08.png)
+![Reference 8](./dublin-frontage-08.webp)
 
 Observed checklist:
 
@@ -314,7 +314,7 @@ Policy/evaluation checklist:
 
 ## Reference 9: High Opaque Wall And Narrow Gate
 
-![Reference 9](./dublin-frontage-09.png)
+![Reference 9](./dublin-frontage-09.webp)
 
 Observed checklist:
 
@@ -344,7 +344,7 @@ Policy/evaluation checklist:
 
 ## Reference 10: Split-Level Garden And Basement Opening
 
-![Reference 10](./dublin-frontage-10.png)
+![Reference 10](./dublin-frontage-10.webp)
 
 Observed checklist:
 
@@ -374,7 +374,7 @@ Policy/evaluation checklist:
 
 ## Reference 11: Shared Frontage With Lawn And Car Conversion
 
-![Reference 11](./dublin-frontage-11.png)
+![Reference 11](./dublin-frontage-11.webp)
 
 Observed checklist:
 
@@ -404,7 +404,7 @@ Policy/evaluation checklist:
 
 ## Reference 12: Hedge-Enclosed Villa And Corner Context
 
-![Reference 12](./dublin-frontage-12.png)
+![Reference 12](./dublin-frontage-12.webp)
 
 Observed checklist:
 
@@ -434,7 +434,7 @@ Policy/evaluation checklist:
 
 ## Reference 13: Near-Zero Setback With Bay Windows And Public Footpath
 
-![Reference 13](./dublin-frontage-13.png)
+![Reference 13](./dublin-frontage-13.webp)
 
 Observed checklist:
 
@@ -468,7 +468,7 @@ Policy/evaluation checklist:
 
 ## Reference 14: Victoria Road 13 — Repeating Canted-Bay Terrace
 
-![Victoria Road 13, Dublin](./dublin-victoria-road-13.png)
+![Victoria Road 13, Dublin](./dublin-victoria-road-13.webp)
 
 Source label: `Victoria Road 13, Dublin`, supplied by the project owner. The
 image is treated as a qualitative morphology reference for a representative

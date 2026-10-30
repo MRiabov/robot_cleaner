@@ -604,6 +604,13 @@ inside that document's directory. There is no global image tree. Name the image
 for what it shows, and say in the document what it proves. An image with no
 referrer is deleted.
 
+A documentation image is a JPEG or WebP sized for the page that shows it: at
+most 1200 pixels on the long edge, under 500 KB, encoded once from the original
+rather than from an earlier re-encode. PNG and GIF are for line art and
+animation. All images under `docs/` together stay under 10 MB. A record that
+must keep its exact source bytes belongs in the
+[asset store](development/r2-asset-store.md), not in `docs/`.
+
 ## Plans and the ledger
 
 `plans/<batch>/<path-label>.plan.md` is a route to a change: scope, order,
@@ -629,6 +636,7 @@ added with the rule rather than after it.
 | `tests/general/tooling/test_dependency_boundaries.py` | a feature imports only `shared/` and the features it declares |
 | `tests/general/tooling/test_package_layout.py` | package names and the epic structure |
 | `tests/general/tooling/test_genesis_import_boundary.py` | a simulator API is imported only by its backend |
+| `just image-size` | a tracked image under `docs/` stays under 500 KB, and all of them together under 10 MB |
 
 A check is a test, or a linter the CI `quality` job runs, not an entry point.
 There is no separate entry point: the CLI is a feature of the product, and a

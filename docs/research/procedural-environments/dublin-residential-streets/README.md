@@ -31,9 +31,9 @@ dataset without a separate licensing review. Precise addresses are
 intentionally not transcribed or inferred; some source UI and street labels
 remain visible in the supplied pixels.
 
-The persisted files are byte-for-byte copies of the supplied PNGs. Dimensions,
-source filename mapping and SHA-256 hashes are recorded in
-[manifest.csv](./manifest.csv).
+The persisted files are WebP recompressions of the supplied PNGs at their
+original pixel dimensions. Dimensions, source filename mapping, and SHA-256
+hashes of the committed files are recorded in [manifest.csv](./manifest.csv).
 
 Checklist semantics used below:
 
@@ -70,7 +70,7 @@ is in Dublin.
 
 ## Reference 1: Tree-Lined Local Street With Mixed Verges
 
-![Dublin street reference 1](./dublin-street-01.png)
+![Dublin street reference 1](./dublin-street-01.webp)
 
 Observed checklist:
 
@@ -82,7 +82,7 @@ Observed checklist:
 
 ## Reference 2: Enclosed Residential Close
 
-![Dublin street reference 2](./dublin-street-02.png)
+![Dublin street reference 2](./dublin-street-02.webp)
 
 Observed checklist:
 
@@ -95,7 +95,7 @@ Observed checklist:
 
 ## Reference 3: Marked Residential Distributor
 
-![Dublin street reference 3](./dublin-street-03.png)
+![Dublin street reference 3](./dublin-street-03.webp)
 
 Observed checklist:
 
@@ -109,7 +109,7 @@ Observed checklist:
 
 ## Reference 4: Constrained Bus Corridor
 
-![Dublin street reference 4](./dublin-street-04.png)
+![Dublin street reference 4](./dublin-street-04.webp)
 
 Observed checklist:
 
@@ -122,7 +122,7 @@ Observed checklist:
 
 ## Reference 5: Stone-Walled Mature Frontage
 
-![Dublin street reference 5](./dublin-street-05.png)
+![Dublin street reference 5](./dublin-street-05.webp)
 
 Observed checklist:
 
@@ -133,7 +133,7 @@ Observed checklist:
 
 ## Reference 6: Traffic-Calmed Tree-Lined Street
 
-![Dublin street reference 6](./dublin-street-06.png)
+![Dublin street reference 6](./dublin-street-06.webp)
 
 Observed checklist:
 
@@ -147,7 +147,7 @@ Observed checklist:
 
 ## Reference 7: Dense Inner-Urban Residential Street
 
-![Dublin street reference 7](./dublin-street-07.png)
+![Dublin street reference 7](./dublin-street-07.webp)
 
 Observed checklist:
 
@@ -159,7 +159,7 @@ Observed checklist:
 
 ## Reference 8: Utility-Lined Local Avenue
 
-![Dublin street reference 8](./dublin-street-08.png)
+![Dublin street reference 8](./dublin-street-08.webp)
 
 Observed checklist:
 
@@ -173,7 +173,7 @@ Observed checklist:
 
 ## Reference 9: Housing Beside A Public Green
 
-![Dublin street reference 9](./dublin-street-09.png)
+![Dublin street reference 9](./dublin-street-09.webp)
 
 Observed checklist:
 
@@ -185,7 +185,7 @@ Observed checklist:
 
 ## Reference 10: Residential Waterfront Edge
 
-![Dublin street reference 10](./dublin-street-10.png)
+![Dublin street reference 10](./dublin-street-10.webp)
 
 Observed checklist:
 
