@@ -25,9 +25,9 @@ integration remain in `LOAD-1B`.
   [OpenUSD and Genesis delivery boundary](../../software/simulation/architecture.md#51-p0-procedural-residential-environment-generation).
 - Execution batch: [`LOAD-1`](./m9-implementation-tracker.md#delivery-map).
 - Related decisions:
-  [OpenUSD aggregate composition](../../decisions/0004-aggregate-scene-composition.md)
+  [OpenUSD aggregate composition](../../simulation/scene/ADR.md#01-scenes-are-built-from-generated-families-and-imported-assets)
   and
-  [articulated robot abstraction](../../decisions/0006-genesis-p0-robot-model-and-drive.md).
+  [P0 skid-steer drive](../../simulation/hardware-definition/ADR.md#02-the-p0-drive-is-skid-steer).
 
 ## Dependencies
 

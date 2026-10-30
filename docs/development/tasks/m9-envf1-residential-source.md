@@ -25,7 +25,7 @@ O5/O6, `ENVF-1`, `LOAD-1`, M8, or M9.
   [procedural environment generation](../../software/simulation/architecture.md#51-p0-procedural-residential-environment-generation).
 - Execution batch: [`ENVF-1`](./m9-implementation-tracker.md#delivery-map).
 - Related decisions:
-  [OpenUSD aggregate composition](../../decisions/0004-aggregate-scene-composition.md).
+  [OpenUSD aggregate composition](../../simulation/scene/ADR.md#01-scenes-are-built-from-generated-families-and-imported-assets).
 
 ## Dependencies
 

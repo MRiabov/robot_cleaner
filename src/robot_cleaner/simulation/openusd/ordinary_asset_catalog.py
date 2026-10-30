@@ -468,7 +468,7 @@ def _write_source_glb(path: Path, grouped_parts: MeshParts) -> None:
         mesh = trimesh.util.concatenate(parts)
         # The portable runtime GLB is authored in glTF's Y-up convention.
         # Preparation derives the separate Z-up USD copy; Genesis consumes this
-        # exact unrotated runtime artifact per Decision 0007.
+        # exact unrotated runtime artifact per decision 02 in docs/simulation/scene/features/imported-assets/ADR.md.
         mesh.apply_transform(
             trimesh.transformations.rotation_matrix(-np.pi / 2.0, (1.0, 0.0, 0.0))
         )

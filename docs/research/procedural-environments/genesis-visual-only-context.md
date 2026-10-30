@@ -200,8 +200,9 @@ kinematic and rigid solver counts in addition to wall-clock build/compile time.
       an injected policy failure, while visual-only GLBs generate no contact.
 - [ ] Reject a high-detail source mesh loaded at runtime, a collidable import
       with `none`, visual-only context with mesh/proxy collision, an over-budget
-      runtime mesh, and an optional proxy exceeding Decision 0005 limits without
-      an accepted catalog exception.
+      runtime mesh, and an optional proxy exceeding
+      [imported-assets ADR 01](../../simulation/scene/features/imported-assets/ADR.md#01-imported-assets-are-curated-cc0-prepared-once-stored-in-r2)
+      limits without an accepted catalog exception.
 - [ ] Preserve stable semantic identifiers and render visibility across role
   materialization.
 - [ ] Test default and enabled visual-raycasting behavior explicitly.

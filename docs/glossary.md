@@ -542,9 +542,9 @@ Why a stability check refused a motion or a pose.
 
 `In code:` `StabilityReason`, `contracts/control/stability.py`.
 
-### Provider kind
+### Prediction origin
 
-What answered a request for a policy proposal.
+What produced one prediction.
 
 - `MODEL`
 - `ORACLE`
@@ -555,9 +555,9 @@ What answered a request for a policy proposal.
 
 `In code:` `ProviderKind`, `evaluation/evidence/policy_evidence.py`.
 
-### Provider failure reason
+### Prediction failure reason
 
-Why a model provider did not return a usable answer.
+Why a prediction origin did not return a usable prediction.
 
 - `UNAVAILABLE`
 - `TIMEOUT`
@@ -708,10 +708,10 @@ path belongs to the export).
 #### OpenUSD stage sidecar
 
 The companion record of an [OpenUSD stage](#openusd-stage): semantic id to
-[OpenUSD prim](#openusd-prim) and runtime entity, bounds, visibility, collision
-role, and geometry form. An OpenUSD stage and its sidecar are loaded together or
-not at all, because the sidecar is what turns a prim into something the runtime
-can name.
+[OpenUSD prim](#openusd-prim) and runtime entity, bounds, visibility,
+[interaction role](#interaction-role), and geometry form. An OpenUSD stage and
+its sidecar are loaded together or not at all, because the sidecar is what turns
+a prim into something the runtime can name.
 
 Distinct from: a container sidecar, which shares the word and nothing else.
 
@@ -736,6 +736,21 @@ One collision body carrying many static scene objects, so the solver sees one
 entity instead of hundreds and the scene keeps one collision owner per region.
 
 `In code:` `aggregate_id`.
+
+---
+
+#### Interaction role
+
+How a scene object takes part in physics: `DYNAMIC_RIGID` moves and can be
+pushed, `STATIC_COLLIDABLE` stays put and stops the robot, and
+`KINEMATIC_VISUAL` is drawn while nothing collides with it. The role follows
+whether the robot, the task, or a fault or recovery envelope can reach the scene
+object, not whether policy would rather avoid it.
+
+Distinct from: [collision aggregate](#collision-aggregate), which is how many
+scene objects share one collision body.
+
+`In code:` `InteractionRole`.
 
 ---
 
@@ -938,18 +953,47 @@ plan, not a queue: what is left can be reordered, and what is done cannot.
 
 ---
 
+#### Prediction request
+
+The question the policy asks one [prediction origin](#prediction-origin),
+written independently of which origin answers it: the simulation interval in
+which the answer is valid, the revision of every input it reads, the inputs it
+may use and the reason for each it cannot, the typed task, and the forms its
+answer may take. The origin and its configuration are recorded on the separate
+invocation, so an oracle reference policy, a rule-based baseline, an episode
+replay, and a model-backed policy can be scored against one request digest.
+
+Distinct from: [policy observation](#policy-observation), which is what the
+policy sees rather than what it asks; [policy proposal](#policy-proposal), which
+is what comes back.
+
+---
+
+#### Prediction
+
+What one [prediction origin](#prediction-origin) returns for one
+[prediction request](#prediction-request): a label, a detection, a target, a
+pose, a trajectory, or a judgement. It is what came back, not what the policy
+decided to do with it. The policy turns the part it can act on into a
+[policy proposal](#policy-proposal), and runtime safety decides whether any of
+it may move the robot.
+
+Distinct from: [policy proposal](#policy-proposal), the bounded suggestion the
+policy considers for action; [policy observation](#policy-observation), which is
+the input rather than the answer.
+
+---
+
 #### Policy proposal
 
-A bounded suggestion from a model provider's answer or from a rule the policy
-holds:
+A [prediction](#prediction), or a rule the policy holds, put forward for action:
 a target, a pose, a trajectory, a label, a judgement that a pane or a job is
-complete. A policy proposal
-is an input to a decision and never the decision; command authorization decides
-whether it is
-current, authorized, stable, and collision-free.
+complete. A policy proposal is an input to a decision and never the decision;
+command authorization decides whether it is current, authorized, stable, and
+collision-free.
 
 `In code:` no single type; `Trajectory2D` is a navigation proposal, and
-`ProviderKind` records what produced each one.
+`ProviderKind` records the prediction origin of each one.
 
 Distinct from: [actuator command](#actuator-command), what is sent to an
 actuator after authorization.
@@ -978,9 +1022,8 @@ the job site.
 
 The uncertain part of the [internal representation](#internal-representation):
 what the policy currently thinks is true about the job site, where each field
-came from — measured, inferred, or proposed by a model provider — and how much
-to trust it. A conflict becomes an ambiguity or a refusal, never a
-last-writer-wins overwrite.
+came from — measured, inferred, or predicted — and how much to trust it. A
+conflict becomes an ambiguity or a refusal, never a last-writer-wins overwrite.
 
 ---
 
@@ -1042,12 +1085,16 @@ Distinct from: the [scene](#scene), which is what the robot is trying to infer;
 
 #### Model provider
 
-The host or local runtime that answers a request for a policy proposal: a hosted
-model provider, a local weights server, or a model provider that replays
-recorded responses. It has an identifier, a revision, a licence, and a failure
-mode. A model provider is not a data model.
+The external adapter that answers a model-backed prediction: Amazon Bedrock,
+OpenRouter, OpenAI, Anthropic, Qwen, or a local weights server. It owns an
+endpoint, credentials, the deployed checkpoint identifier, and its own timeout,
+retry, and failure behaviour. It is an adapter around someone else's API. It is
+not the weights and not the [prediction origin](#prediction-origin) recorded on
+an experiment result.
 
-`In code:` `ProviderKind`, `ProviderFailureReason`.
+Distinct from: [prediction origin](#prediction-origin), which records what
+produced an answer; the weights and inference configuration, which identify the
+checkpoint behind a `MODEL` prediction.
 
 ---
 
@@ -1103,7 +1150,7 @@ supervises, and reads.
 
 Everything the robot agent knows at one step: workflow state and physical mode,
 the e-stop, the estimated map and its version, the job site edge margin,
-localization and model provider confidence with their freshness, and whether
+localization and prediction confidence with their freshness, and whether
 manual transit
 is authorized. It is the runtime state snapshot and the internal representation
 together, plus the edge and confidence facts that both of them read.
@@ -1257,9 +1304,9 @@ timed out, failed, crashed, or ended safely incomplete.
 
 The [job attempts](#job-attempt) that a success rate is computed over. They are
 fixed once, from the [job specification](#job-specification), before the run,
-and include every failed, timed-out, provider-failed, and safely-incomplete job
-attempt. Nothing is removed afterwards, so a rate cannot be improved by dropping
-a result.
+and include every failed, timed-out, prediction-origin-failed, and
+safely-incomplete job attempt. Nothing is removed afterwards, so a rate cannot
+be improved by dropping a result.
 
 ---
 
@@ -1593,7 +1640,7 @@ for how a row is matched.
 | idempotent | safe to retry |
 | de-duplicated | duplicates removed |
 | immutable | kept / never overwritten |
-| provider | name the service, or the model provider |
+| provider | model provider, or prediction origin |
 | knob / knobs | option, or the field or variable that holds it |
 | kind | name the kind of what |
 | user / operator | name the role: cleaning company, field technician, remote supervisor, property owner |
@@ -1610,7 +1657,7 @@ for how a row is matched.
 | watchdog | freshness bound |
 | orchestration | window order |
 | oracle | oracle truth, or oracle reference policy — say which |
-| model | data model, model provider, mechanism description — say which |
+| model | data model, model provider, model-backed prediction, mechanism description — say which |
 | pipeline | scene assembly stage, or qualification |
 | stage | OpenUSD stage, or the named scene stage — say which |
 | handler / service / manager / engine / util | name what it does |

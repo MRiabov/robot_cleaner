@@ -9,13 +9,15 @@ names. Where a claim is simulator-neutral it is marked as such, because that
 assertion can move to `tests/general` or `tests/environment_generation` and does
 not need a simulator to be re-proven.
 
-**How to use it.** Decision 0018 replaces Genesis with MuJoCo, so every entry in
-the right-hand column is a re-proof obligation: a MuJoCo-tier test that makes
-the same claim about the same production contract. A row whose target names a
-pure function or an asset file is a smaller job than one whose target names a
-solver behaviour. Do not treat this file as evidence that anything is currently
-verified; it is a checklist of what must be verified again, and the MuJoCo
-migration's own acceptance documents own the result.
+**How to use it.**
+[simulation ADR 03](simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend)
+replaces Genesis with MuJoCo, so every entry in the right-hand column is a
+re-proof obligation: a MuJoCo-tier test that makes the same claim about the same
+production contract. A row whose target names a pure function or an asset file
+is a smaller job than one whose target names a solver behaviour. Do not treat
+this file as evidence that anything is currently verified; it is a checklist of
+what must be verified again, and the MuJoCo migration's own acceptance documents
+own the result.
 
 **Conventions.** `Fixture/step` states how the module reached the simulator:
 `genesis_environment` (the normal adapter), a `genesis_case` atlas slot,

@@ -56,7 +56,7 @@ _PARAMETER_COLOURS: dict[SurfaceMaterial | None, tuple[float, float, float]] = {
 # Genesis static review (opening_assemblies._o3_surface_colour and
 # soiling_texture.FILM_OPACITY_BY_CLASS). A soiling film mesh legitimately spans
 # the whole pane in the neutral scene (its removable grime lives in a texture,
-# not the geometry, per Decision 0016), so the presentation layer must render it
+# not the geometry, per decision 01 in docs/simulation/ADR.md), so the presentation layer must render it
 # mostly translucent: opacity scales with severity so a light film reads as faint
 # grime over visible glass instead of an opaque near-black occluder. Colour
 # darkens with severity to match the review strata.

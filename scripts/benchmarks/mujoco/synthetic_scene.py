@@ -1,6 +1,6 @@
 """MuJoCo CPU cost benchmark: P0 robot in a synthetic residential-like scene.
 
-Evidence for decision 0018; see docs/development/mujoco-cpu-benchmark.md. Runs in a
+Evidence for decision 03 in docs/simulation/ADR.md; see docs/development/mujoco-cpu-benchmark.md. Runs in a
 scratch environment with `mujoco==3.17.0` (not yet a locked project dependency).
 """
 
@@ -83,7 +83,7 @@ def set_spring(j: mujoco.MjsJoint, k: float, zeta: float, inertia: float = 6.0) 
 
 
 def replace_mast_with_reduced_beam(spec: mujoco.MjSpec, n: int) -> None:
-    """Decision 0009 shape: n x 0.25 m collision cylinders, each with two passive hinges."""
+    """Decision 03 shape (docs/simulation/hardware-definition/ADR.md): n x 0.25 m collision cylinders, each with two passive hinges."""
     head_parent = spec.body("mast_elastic_y_0")
     spec.delete(
         spec.body("mast_elastic_x_0")

@@ -105,10 +105,12 @@ is visibly and semantically inspectable. Do not replace this with profile tags,
 manifest-only assertions, or a status change. Re-run independent visual review
 after the corrected evidence is available.
 
-The product requirements, M8 task, simulation architecture, and Decisions 0004
-and 0005 remain authoritative. This document owns delivery order, current
-acceptance state, and the evidence required to call an object batch
-complete.
+The product requirements, M8 task, simulation architecture, and
+[scene composition](../../simulation/scene/ADR.md#01-scenes-are-built-from-generated-families-and-imported-assets)
+and
+[asset sourcing](../../simulation/scene/features/imported-assets/ADR.md#01-imported-assets-are-curated-cc0-prepared-once-stored-in-r2)
+remain authoritative. This document owns delivery order, current acceptance
+state, and the evidence required to call an object batch complete.
 
 ## Recovery From The Previous Plan
 
@@ -782,14 +784,15 @@ stable identity and cleanability state.
 Soiling is policy-visible scene appearance and versioned task/evaluator truth,
 not a dirt-removal physics claim. Each variant records the generation seed,
 soiling class and severity, affected pane, pane-local region boxes, and whether
-the authored case expects ordinary recleaning or permits
-`extra_scrub_required`. The visual material or overlay must remain attached to
-the correct pane through OpenUSD and Genesis rendering and must be visible from
-the relevant robot cameras under the declared lighting/viewpoint cases. Labels,
-severity and expected treatment remain outside policy-visible observations.
-M8 may author multiple deposits on a pane, but it does not pre-authorize a
-model request: the later policy may activate only one wholly cleanable box of
-at most 25% pane area at a time under Decision 0011.
+the authored case expects ordinary recleaning or permits `extra_scrub_required`.
+The visual material or overlay must remain attached to the correct pane through
+OpenUSD and Genesis rendering and must be visible from the relevant robot
+cameras under the declared lighting/viewpoint cases. Labels, severity and
+expected treatment remain outside policy-visible observations. M8 may author
+multiple deposits on a pane, but it does not pre-authorize a prediction request:
+the later policy may activate only one wholly cleanable box of at most 25% pane
+area at a time under
+[cleaning ADR 01](../../policy/features/cleaning/ADR.md#01-the-mounted-cleaning-executor-not-the-policy-owns-mast-motion).
 
 The canted-bay implementation now provides a profile-driven one- or two-storey
 front projection. Each level has a broad centre window, two windows on exact
@@ -1366,8 +1369,10 @@ Batch-specific acceptance:
   isolated actual-3D review and at least one integrated site review.
 - [-] Nearby-car, bicycle, dense-clutter, hose-route and movable-object cases
   change clearance/task outcomes without making every nominal route invalid.
-- [-] Decision 0005 triangle/texture budgets and immutable R2 asset-lock
-  requirements pass; missing reviewed family manifests remain explicit.
+- [-]
+  [imported-assets ADR 01](../../simulation/scene/features/imported-assets/ADR.md#01-imported-assets-are-curated-cc0-prepared-once-stored-in-r2)
+  triangle/texture budgets and immutable R2 asset-lock requirements pass;
+  missing reviewed family manifests remain explicit.
 
 Corrective implementation note (2026-07-18): the project-authored 15-family
 catalog is retained only as lightweight CI, pipeline-diagnostic and

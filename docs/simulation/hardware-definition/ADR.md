@@ -2,3 +2,78 @@
 
 Numbered decisions owned by the hardware-definition feature. The entry format is
 in [the docs conventions](../../docs-conventions.md#decisions).
+
+### 01. The robot is described in URDF
+
+**Decided:** `p0_robot.urdf` is the single hand-maintained robot description.
+Xacro may generate it once the repetition justifies it; there is no second MJCF
+copy. The [simulation architecture's P0 robot
+model](../../software/simulation/architecture.md#11-p0-robot-model-and-motion)
+owns the description rules that follow from this choice: primitive collision,
+explicit inertia, backend-local indices resolved from stable names, and the
+open-chain elevation actuator.
+
+**Why:** URDF keeps link and joint names readable by common robotics tooling,
+and those names are the mapping to later hardware.
+
+**Rejected:** MJCF as the source, which carries richer actuator and contact
+settings but narrows tooling and invites a second description.
+
+Superseded in part 2026-10-29 by
+[simulation ADR 03](../ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend):
+the Genesis loader clauses move to MuJoCo, which loads the same URDF through
+`MjSpec`.
+
+2026-07-11
+
+### 02. The P0 drive is skid-steer
+
+**Decided:** the four wheels are driven as a left pair and a right pair. Equal
+pair targets drive straight; differential pair targets curve. There is no
+steering actuator. The four-wheel chassis, the required motion repertoire, and
+the mechanism that must provide the evidence are owned by the PRD's [P0 robot
+simulation
+qualification](../../product/prd.md#1112-p0-robot-simulation-qualification) and
+by the simulation architecture's [P0 robot model and
+motion](../../software/simulation/architecture.md#11-p0-robot-model-and-motion).
+
+**Why:** the hardware reference defines no steering linkage, and skid-steer uses
+only the wheels the chassis already has.
+
+**Rejected:** Ackermann steering, whose geometry the hardware reference does not
+define; an added steered axle.
+
+Superseded in part 2026-10-29 by
+[simulation ADR 03](../ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend):
+the Genesis mechanics move to MuJoCo; the drive stands.
+
+2026-07-14
+
+### 03. The mast bends as a passive reduced rigid beam
+
+**Decided:** the mast bends through passive compliant joints, never through an
+assigned deflection. Nominal 0.25 m collision-bearing segments carry two
+orthogonal hinges each (6 contracted, 16 at intermediate reach, 26 at full
+reach), with stiffness `EI/h` and damping `2ζ√(k·J)`. Here `E` and `I` are the
+tube's bending modulus and second moment, `h` is the segment length, `k` is the
+hinge stiffness, `J` is the inertia of everything below the hinge, and ζ = 0.70.
+The segment length stays nominal at every reach, because squeezing 26 segments
+into the contracted mast stiffens it until the step becomes unstable. A stepped
+Euler-Bernoulli beam is the independent static reference: 0.1127 m of tip
+deflection at 6.5 m reach under a 5 N load. The reference section and the load
+envelope are in [the requirements](requirements.md#requirements).
+
+**Why:** it measured 0.1256 m against that reference (within 12%), settled back
+to within 0.00014 m of its resting position in five seconds, did not change when
+the timestep moved between 0.001 and 0.004 s, and ran on CPU in tens of seconds.
+
+**Rejected:** the analytic beam alone, which has no collision body or recovery;
+a native finite-element body, which took over 90 s for 3 simulated seconds and
+could not mesh a hollow stepped tube.
+
+Superseded in part 2026-10-29 by
+[simulation ADR 03](../ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend):
+the hinges become MuJoCo passive joint stiffness and damping, with a physics
+step of at most 2 ms.
+
+2026-07-16

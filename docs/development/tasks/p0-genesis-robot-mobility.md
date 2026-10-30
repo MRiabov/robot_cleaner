@@ -75,9 +75,9 @@ path; do not tune a replacement to make that old command-result object pass.
   [chassis concept drawing](../../images/chassis_concept_draft.png), and
   [mast concept drawing](../../images/mast_angle_guidance_cad_draft.png).
 - Decisions:
-  [URDF/Xacro robot description](../../decisions/0001-genesis-robot-description-format.md)
+  [URDF/Xacro robot description](../../simulation/hardware-definition/ADR.md#01-the-robot-is-described-in-urdf)
   and
-  [P0 articulated model and drive abstraction](../../decisions/0006-genesis-p0-robot-model-and-drive.md).
+  [P0 skid-steer drive](../../simulation/hardware-definition/ADR.md#02-the-p0-drive-is-skid-steer).
 
 ## Dependencies
 
@@ -885,9 +885,10 @@ without Genesis-local indexes.
   robot. R3 extension must progress continuously inside the existing scene;
   changing extension may update passive parameters but may not rebuild the
   scene, swap robots, assign elastic coordinates, or teleport the head.
-- Derive extension-dependent stiffness from Decision 0009's overlap-aware beam
-  reference. Record the reduced mapping and its error against contracted,
-  intermediate, and full-reach direct R3E cases.
+- Derive extension-dependent stiffness from
+  [hardware-definition ADR 03](../../simulation/hardware-definition/ADR.md#03-the-mast-bends-as-a-passive-reduced-rigid-beam)'s
+  overlap-aware beam reference. Record the reduced mapping and its error against
+  contracted, intermediate, and full-reach direct R3E cases.
 - Represent the quoted `5 kg` mechanical internal-cable mast, not the `1.5 kg`
   unpowered reference, in the integrated robot. Use `2.0 mm` estimated carbon
   tube walls (`2.630 kg` material) and retain the remaining `2.370 kg` as

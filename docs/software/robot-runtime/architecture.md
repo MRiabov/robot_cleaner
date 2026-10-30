@@ -8,7 +8,7 @@ Status: Draft Date: 2026-06-29 Owner: Maksym Riabov Related document:
 [Platform Architecture](../platform/architecture.md) Simulation companion:
 [Simulation Architecture](../simulation/architecture.md) Cleaning-execution
 decision:
-[Decision 0011](../../decisions/0011-deterministic-mounted-cleaning-execution.md)
+[cleaning ADR 01](../../policy/features/cleaning/ADR.md#01-the-mounted-cleaning-executor-not-the-policy-owns-mast-motion)
 
 ## 1. Purpose
 
@@ -89,7 +89,7 @@ Runtime depends on shared `contracts` and narrowly required neutral `scene`
 interfaces; it does not import policy, simulated environment construction,
 orchestration, or Genesis. Simulation and a future physical deployment both
 implement the same runtime ports. See
-[decision 0014](../../decisions/0014-python-package-ownership-boundaries.md).
+[general-architecture ADR 02](../../general-architecture/ADR.md#02-python-packages-are-named-by-responsibility).
 
 Separately deployed GPU inference workers are outside the monolith. During
 software-only validation, firmware, devices, sensors, and actuators are
@@ -453,11 +453,12 @@ approach poses. The gate fails closed on a frame mismatch, stale or future
 input, low confidence, leaving the stay region, intersecting a no-go region, or
 entering either buffer. It checks each proposed line segment directly against
 polygon boundaries; it does not depend on sampling rate or a Genesis API. Oracle
-geometry is permitted only as an early provider through that same contract.
+geometry is permitted only as an early prediction origin through that same
+contract.
 Every rejected proposal pauses in place with a structured reason, and the only
 autonomous completion target is a separately validated safe in-region pose. The
 coordinate convention is recorded in
-[Decision 0003](../../decisions/0003-site-navigation-local-frame.md).
+[navigation ADR 01](../../policy/features/navigation/ADR.md#01-job-site-geometry-uses-the-job-site-frame).
 
 The robot agent owns semantic boundary enforcement because firmware does not
 have a trustworthy scene map. Firmware remains the final
@@ -740,9 +741,10 @@ signed restoring/overturning moments around every support-polygon edge, exposes
 the limiting edge and margin in `N·m`, and fails closed on stale/future support
 or wind data, wind uncertainty, inadequate support load, excessive slope, or a
 margin below the configured threshold. The numerical convention is recorded in
-[Decision 0002](../../decisions/0002-stability-edge-moment-convention.md). The
-P0 support points are scenario estimates only because the physical multi-link
-crane-leg layout remains undefined; they are not evidence of physical stability.
+[stability ADR 01](../../runtime/features/stability/ADR.md#01-stability-is-a-signed-moment-about-every-support-edge).
+The P0 support points are scenario estimates only because the physical
+multi-link crane-leg layout remains undefined; they are not evidence of physical
+stability.
 
 ### 12.4 Real-Time Requirements
 

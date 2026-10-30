@@ -59,7 +59,8 @@ that failure is the verified result, not a reason to invent model-ready data.
 
 - Repairing M8/M9 data sources or changing their acceptance state.
 - Generating missing pixels, depth, truth, traces, labels, or population units.
-- Selecting a real model, prompt, checkpoint, metric threshold, or provider.
+- Selecting a real model, prompt, checkpoint, metric threshold, or model
+  provider.
 - Running MLP-10 probes or freezing KRN-1/PROP-1.
 - Treating a fixture manifest as accepted data or model capability evidence.
 

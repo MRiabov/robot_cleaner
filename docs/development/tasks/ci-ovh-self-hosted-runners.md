@@ -5,10 +5,11 @@ Owner: Maksym Riabov
 Branch: `ci/ovh-self-hosted-runners`
 Base: `origin/main`
 
-This task no longer describes active repository CI. ADR 0013 and the
-[developer-compute architecture](../../software/developer-compute.md) retire
-the OVH runner services, labels, and daily workflow. Do not provision or route
-new work through this contract.
+This task no longer describes active repository CI.
+[infrastructure ADR 01](../../infrastructure/ADR.md#01-ci-runs-on-the-salad-native-job-queue)
+and the [developer-compute architecture](../../software/developer-compute.md)
+retire the OVH runner services, labels, and daily workflow. Do not provision or
+route new work through this contract.
 
 ## Outcome
 
@@ -35,7 +36,7 @@ integration on a generated hash mismatch.
 - Owning architecture:
   [Software quality standards](../../software/quality-standards.md).
 - Related decisions:
-  [Ruff-only quality gate](../../decisions/0008-ruff-only-python-quality-gate.md).
+  [Ruff-only quality gate](../../general-architecture/ADR.md#01-ruff-is-the-only-python-quality-tool).
 
 ## Dependencies
 

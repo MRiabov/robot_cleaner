@@ -12,17 +12,18 @@ Status: Draft Date: 2026-06-29 Owner: Maksym Riabov Related document:
 Use the P0 simulator for verification and iteration before risky real-world
 tests.
 
-[Decision 0018](../../decisions/0018-mujoco-simulation-backend.md) selects
-**MuJoCo** as the P0 physics and in-loop simulation backend, replacing Genesis.
-The P0 workload is at most about four concurrent environments, each a large,
-heterogeneous residential scene with one articulated robot. That suits a serial
-CPU simulator, not a GPU-batched one. On the developer laptop, MuJoCo compiled
-complete generated scenes in 4-7 ms and stepped them at 4.5-15x real time with
-brush contact. The recorded Genesis cost on the same machine was 99-221 s
-`Scene.build` and below real time; see the
+[simulation ADR 03](../../simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend)
+selects **MuJoCo** as the P0 physics and in-loop simulation backend, replacing
+Genesis. The P0 workload is at most about four concurrent environments, each a
+large, heterogeneous residential scene with one articulated robot. That suits a
+serial CPU simulator, not a GPU-batched one. On the developer laptop, MuJoCo
+compiled complete generated scenes in 4-7 ms and stepped them at 4.5-15x real
+time with brush contact. The recorded Genesis cost on the same machine was
+99-221 s `Scene.build` and below real time; see the
 [benchmark](../../development/mujoco-cpu-benchmark.md).
 
-Backend boundaries under Decision 0018:
+Backend boundaries under
+[simulation ADR 03](../../simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend):
 
 - **Robot.** The canonical URDF is loaded through `MjSpec`. The free base,
   actuators, passive mast stiffness and damping, brush tufts, and collision
@@ -97,7 +98,14 @@ needed by the claimed behavior. Purely visual housings remain explicitly
 visual-only. Visual geometry may be more detailed than conservative collision
 geometry, but both representations must be reviewed together.
 
-[Decision 0006](../../decisions/0006-genesis-p0-robot-model-and-drive.md)
+Primitive collision geometry and explicit inertia keep the description readable
+and reviewable. The simulator backend resolves its own indices from stable link
+and joint names, and those indices never leave the backend. A two-ended
+elevation actuator cannot close a loop in URDF, so the description places it at
+the 75° reference pose and uses the mast elevation angle as the independent
+coordinate.
+
+[hardware-definition ADR 02](../../simulation/hardware-definition/ADR.md#02-the-p0-drive-is-skid-steer)
 selects a four-wheel differential/skid-steer abstraction for P0. Each wheel is
 a collidable rigid link on a continuous revolute joint. Equal left/right pair
 targets produce straight motion; differential pair targets produce forward
@@ -120,11 +128,13 @@ actuator depiction, nested mast stages, cleaning head, camera, and their active
 collision shapes remain connected and coherent through minimum, intermediate,
 and maximum poses. Direct joint assignment is permitted only for reset fixtures.
 
-Under Decision 0018 the brush medium described next (a Genesis PBD volume) is
-replaced by a compliant tuft array: sprung, damped, travel-limited slide-joint
-tufts with explicit contact stiffness. `MJ-2` re-expresses the R4 compression,
-recovery, step-time, and memory gates for it. The paragraph below records the
-legacy Genesis mechanism.
+Under
+[simulation ADR 03](../../simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend)
+the brush medium described next (a Genesis PBD volume) is replaced by a
+compliant tuft array: sprung, damped, travel-limited slide-joint tufts with
+explicit contact stiffness. `MJ-2` re-expresses the R4 compression, recovery,
+step-time, and memory gates for it. The paragraph below records the legacy
+Genesis mechanism.
 
 The cleaning head separates its rigid articulated backing from its brush
 medium. A low-polygon tufted surface makes the brush visible without rendering
@@ -548,16 +558,17 @@ adapter resolves the stage through the supported USD and Genesis
 surface/texture APIs without making rendering vocabulary part of policy
 contracts.
 
-M8 uses OpenUSD according to [Decision
-0004](../../decisions/0004-aggregate-scene-composition.md): USD is the generated
-compiled 3D environment delivery format, not the canonical procedural, task, or
-policy model. The typed neutral specification, asset catalog, task oracle, and
-validation evidence remain authoritative. The stage is not hand edited or
-reverse-imported; a versioned sidecar maps stable semantic IDs to prim paths,
-source and derived digests, interaction roles, and Genesis outcomes. M8 defines
-no custom USD schema. Missing/extra prims, mapping collisions, stale references,
-unsupported features, or neutral/USD/Genesis transform, bounds, material,
-visibility, and collision-role disagreement fail closed.
+M8 uses OpenUSD according to
+[scene ADR 01](../../simulation/scene/ADR.md#01-scenes-are-built-from-generated-families-and-imported-assets):
+USD is the generated compiled 3D environment delivery format, not the canonical
+procedural, task, or policy model. The typed neutral specification, asset
+catalog, task oracle, and validation evidence remain authoritative. The stage is
+not hand edited or reverse-imported; a versioned sidecar maps stable semantic
+IDs to prim paths, source and derived digests, interaction roles, and Genesis
+outcomes. M8 defines no custom USD schema. Missing/extra prims, mapping
+collisions, stale references, unsupported features, or neutral/USD/Genesis
+transform, bounds, material, visibility, and collision-role disagreement fail
+closed.
 
 The compiler emits stable prims and references in semantic-ID order and records
 a canonical resolved-stage inventory digest independent of incidental USDC
@@ -642,7 +653,8 @@ absent from that catalog, and per-house texture allocations are forbidden.
 
 #### 5.1.2 Residential Composition
 
-M8 follows [Decision 0004](../../decisions/0004-aggregate-scene-composition.md):
+M8 follows
+[scene ADR 01](../../simulation/scene/ADR.md#01-scenes-are-built-from-generated-families-and-imported-assets):
 procedural aggregates, rooted region trees, and imported asset leaves compile
 into a flat immutable scene. It does not model every semantic element as a peer
 in one universal graph.
@@ -686,7 +698,7 @@ evidence derive from processed geometry. Provably unreachable visual context
 omits physics geometry under the interaction-role rules.
 
 M8 asset acquisition and distribution follow
-[Decision 0005](../../decisions/0005-m8-cc0-asset-sourcing-and-distribution.md).
+[imported-assets ADR 01](../../simulation/scene/features/imported-assets/ADR.md#01-imported-assets-are-curated-cc0-prepared-once-stored-in-r2).
 During the current non-commercial PoC, the preparation tooling selectively
 acquires manifest-named CC0 assets from Poly Haven, supplements residential
 surfaces from ambientCG, and uses individually verified CC0 gap assets or
@@ -757,7 +769,9 @@ produce contact, falls, entrapment, and protected-property outcomes. A separate
 still-coarser proxy is optional only when measured collision cost or unreliable
 mesh behavior justifies it. `KINEMATIC_VISUAL` context alone has no collision or
 physics shape. Initial per-family runtime-mesh and optional-proxy ceilings are
-versioned by Decision 0005 and enforced before scene build.
+versioned by
+[imported-assets ADR 01](../../simulation/scene/features/imported-assets/ADR.md#01-imported-assets-are-curated-cc0-prepared-once-stored-in-r2)
+and enforced before scene build.
 
 Terrain/building coherence is expressed through aggregate interfaces rather
 than a universal boolean union: foundations declare footprint, datum, support,
@@ -1347,12 +1361,12 @@ tests.
   parameters, and deployment compatibility.
 
 The initial P0 robot-description choice is recorded in
-[Decision 0001](../../decisions/0001-genesis-robot-description-format.md). URDF
-remains canonical, with Xacro reserved as a generation layer and MJCF retained
-as a measured fallback rather than a second hand-maintained model.
-[Decision 0006](../../decisions/0006-genesis-p0-robot-model-and-drive.md)
-defines the articulated P0 assembly, four-wheel differential drive, and coarse
-PBD brush that must replace the checked-in placeholders.
+[hardware-definition ADR 01](../../simulation/hardware-definition/ADR.md#01-the-robot-is-described-in-urdf).
+URDF remains canonical, with Xacro reserved as a generation layer and MJCF
+retained as a measured fallback rather than a second hand-maintained model.
+[hardware-definition ADR 02](../../simulation/hardware-definition/ADR.md#02-the-p0-drive-is-skid-steer)
+fixes the four-wheel differential drive. The articulated assembly and the brush
+are requirements owned by the PRD and this architecture.
 
 The original M3 adapter acceptance remains invalidated for its historical
 motion evidence. R1-R4 provide the articulated robot, direct wheel-ground and
@@ -1479,7 +1493,7 @@ or actuator-load claim; the documented `1.5 kg`, `5 kg`, and `8 kg` mast cases
 require a parameterized mass model once measured stage/BOM data exist.
 
 R3E separately selects the passive reduced-beam mechanics in
-[Decision 0009](../../decisions/0009-genesis-elastic-mast-representation.md).
+[hardware-definition ADR 03](../../simulation/hardware-definition/ADR.md#03-the-mast-bends-as-a-passive-reduced-rigid-beam).
 At nominal `0.25 m` spacing, orthogonal passive Genesis joints carry stiffness
 from overlap-aware tube `EI` and damping from downstream represented inertia.
 The visible cylinders and rigid head are collision-bearing members of the same
@@ -1754,10 +1768,15 @@ environments, and performance evaluations are excluded from the normal PR gate.
 4. Which lateral-wind and gust scenarios, parameter ranges, sensor faults, and
    recovery outcomes are mandatory field-trial blockers for each mast
    extension/support envelope?
-5. Resolved by Decisions 0001 and 0018: URDF stays canonical and MuJoCo loads it
-   through `MjSpec`. The in-loop camera renderer is a configurable backend
-   (none, MuJoCo native, MuJoCo Filament, or remote Blender Eevee) per Decision
-   0018. Open instead: the default backend for each workflow, and whether the
+5. Resolved by
+   [hardware-definition ADR 01](../../simulation/hardware-definition/ADR.md#01-the-robot-is-described-in-urdf)
+   and
+   [simulation ADR 03](../../simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend):
+   URDF stays canonical and MuJoCo loads it through `MjSpec`. The in-loop camera
+   renderer is a configurable backend (none, MuJoCo native, MuJoCo Filament, or
+   remote Blender Eevee) per
+   [simulation ADR 03](../../simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend).
+   Open instead: the default backend for each workflow, and whether the
    compliant tuft array or a MuJoCo flex body is the accepted brush.
 6. Which CAD-to-dynamics parameters can be exported automatically, which require
    measured overrides, and what tolerances should fail the model-parity checks?

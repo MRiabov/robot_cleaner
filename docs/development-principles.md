@@ -21,7 +21,7 @@ a check or a reviewer can reject.
 - `docs/` is the specification. Code conforms to it, and generated output is a
   derived view, never a source of names.
 - Every changeset starts in `docs/`. The owning feature's `requirements.md`,
-  `design.md`, `data-models.md`, `testing.md`, and `file-trees.md` are written
+  `data-models.md`, `testing.md`, and `file-trees.md` are written
   or corrected before the code, together with `contract.md`, `storage.md`, and
   `behaviour.md` where the feature has them.
 - If code needs a data model, record, path, or function the documents do not
@@ -204,7 +204,8 @@ model provider.
   tool, task runner, validation library, or test runner without a stack
   decision.
 - Every production function is explicitly annotated. Ruff enforces annotation
-  presence; it does not check type compatibility (Decision 0008).
+  presence; it does not check type compatibility
+  ([general-architecture ADR 01](general-architecture/ADR.md#01-ruff-is-the-only-python-quality-tool)).
 - Use Pydantic at network, model provider, file, configuration, simulator, and
   hardware edges. Use lighter typed structures for trusted internal high-rate
   data, and never route image, tensor, or simulation data through Pydantic for
@@ -275,9 +276,8 @@ model provider.
 Every task that trains, adapts, or evaluates a learned policy names:
 
 - the business hypothesis;
-- the material responsibility of the model provider;
-- the model provider revision, its weights and license, and where they came
-  from;
+- the material responsibility of the model-backed prediction;
+- the model revision, its weights and license, and where they came from;
 - the data and its splits;
 - the training, adaptation, or checkpoint method;
 - the inference compute and latency;
@@ -290,8 +290,9 @@ Record every call to a model provider: internal reasoning, the visible output,
 and the tool calls. Store them so a later reader can reconstruct the call
 without the original process.
 
-A model provider that reads oracle truth or performs an episode replay is a
-development tool. Its result does not prove that a learned policy works.
+A prediction origin that reads oracle truth or performs an episode replay is a
+development tool. Its result does not prove that a model-backed prediction
+works.
 
 ## Logging and records
 
@@ -299,7 +300,7 @@ development tool. Its result does not prove that a learned policy works.
   directly.
 - Logs are append-only JSONL under `logs/`. Each run begins with
   `runtime.run_started`, which records the seed and the run start.
-- Bind context identifiers: run, scene, robot, job, request, and model provider
+- Bind context identifiers: run, scene, robot, job, request, and model
   revision.
 - Log stable event names and structured fields, not a formatted message that
   hides the values.

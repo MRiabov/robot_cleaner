@@ -18,11 +18,11 @@ claim physical readiness or real-world cleaning quality.
 ## Current Delivery Position
 
 - Simulator migration:
-  [Decision 0018](docs/decisions/0018-mujoco-simulation-backend.md) replaces
-  Genesis with MuJoCo as the P0 simulation backend. The decision is based on the
-  [CPU benchmark](docs/development/mujoco-cpu-benchmark.md): 4-7 ms scene
-  compile and 4.5-15x real time with brush contact, against Genesis's 99-221 s
-  build and below-real-time stepping.
+  [simulation ADR 03](docs/simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend)
+  replaces Genesis with MuJoCo as the P0 simulation backend. The decision is
+  based on the [CPU benchmark](docs/development/mujoco-cpu-benchmark.md): 4-7 ms
+  scene compile and 4.5-15x real time with brush contact, against Genesis's
+  99-221 s build and below-real-time stepping.
   - Genesis is frozen. Do no new Genesis feature or optimisation work. It
     remains the runnable reference until the MuJoCo M5/M7 reruns pass.
   - Genesis-produced acceptance evidence is historical; every gate is re-proven
@@ -78,10 +78,11 @@ Read the documents that own the area being changed before editing:
 - [Simulation architecture](docs/software/simulation/architecture.md) owns
   simulator-backend integration (MuJoCo; legacy Genesis), simulation timing,
   scenarios, dynamics, and transfer boundaries.
-- [Decision 0018](docs/decisions/0018-mujoco-simulation-backend.md) owns the
-  simulator selection and the Genesis-to-MuJoCo migration route; its
+- [simulation ADR 03](docs/simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend)
+  owns the simulator selection; its
   [benchmark](docs/development/mujoco-cpu-benchmark.md) holds the measured
-  evidence.
+  evidence, and [the ledger](docs/todo/README.md) holds the remaining migration
+  steps.
 - [AI/ML architecture](docs/software/ai-ml/architecture.md) owns model
   proposals, perception, reconstruction, reasoning, and evaluation.
 - [Hardware architecture](docs/hardware/architecture.md) owns physical geometry,
@@ -377,10 +378,11 @@ Every implementation PR must include:
 
 ## Documentation And Decisions
 
-Update canonical documentation when shipped behavior changes it. Use a decision
-record based on [the decision template](docs/decisions/template.md) when a
-consequential choice affects contracts, coordinate frames, formats, numerical
-conventions, dependencies, or multiple later milestones.
+Update canonical documentation when shipped behavior changes it. Record a
+numbered entry in the owning area's `ADR.md`, in
+[the decision format](docs/docs-conventions.md#decisions), when a consequential
+choice affects contracts, coordinate frames, formats, numerical conventions,
+dependencies, or multiple later milestones.
 
 Do not create a decision record for ordinary local implementation choices.
 
