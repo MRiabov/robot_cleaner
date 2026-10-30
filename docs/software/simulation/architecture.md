@@ -98,6 +98,13 @@ needed by the claimed behavior. Purely visual housings remain explicitly
 visual-only. Visual geometry may be more detailed than conservative collision
 geometry, but both representations must be reviewed together.
 
+Primitive collision geometry and explicit inertia keep the description readable
+and reviewable. The simulator backend resolves its own indices from stable link
+and joint names, and those indices never leave the backend. A two-ended
+elevation actuator cannot close a loop in URDF, so the description places it at
+the 75° reference pose and uses the mast elevation angle as the independent
+coordinate.
+
 [hardware-definition ADR 02](../../simulation/hardware-definition/ADR.md#02-the-p0-drive-is-skid-steer)
 selects a four-wheel differential/skid-steer abstraction for P0. Each wheel is
 a collidable rigid link on a continuous revolute joint. Equal left/right pair

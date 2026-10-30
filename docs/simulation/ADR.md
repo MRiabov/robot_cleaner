@@ -7,9 +7,10 @@ docs conventions](../docs-conventions.md#decisions).
 
 **Decided:** Blender is not the authority for static review or data-adequacy
 images, and this entry is kept so it is not reopened.
-[04](#04-openusd-stays-and-the-renderer-is-replaceable) keeps the
-renderer-neutral lifecycle and OpenUSD; Blender is one optional renderer behind
-them.
+[04](#04-openusd-stays-as-the-scene-interchange-format) keeps OpenUSD and the
+renderer-neutral lifecycle, and
+[05](#05-blender-is-one-optional-renderer-behind-the-render-contract) keeps
+Blender optional behind it.
 
 **Why:** authority would put a Blender-versus-simulator parity corpus and an
 external executable on the acceptance path, and the acceptance path needs
@@ -66,19 +67,43 @@ Drake, slower for the fidelity claimed; PyBullet, weaker contact.
 
 2026-10-29
 
-### 04. OpenUSD stays, and the renderer is replaceable
+### 04. OpenUSD stays as the scene interchange format
 
-**Decided:** OpenUSD, and the prepare, render, and release contract in
-`contracts/rendering/offline.py`, stay. Blender is one optional renderer behind
-that contract, not the renderer. `usd-core` and `openimageio` form a `render`
-extra, and the sidecar fields `genesis_entity_name` and `genesis_locator`
-become `entity_name` and `entity_locator`.
+**Decided:** OpenUSD stays, together with the prepare, render, and release
+contract in `contracts/rendering/offline.py`.
 
-**Why:** the USD export calls no Genesis API, so the renderer boundary already
-exists, and a later renderer only has to implement the same three steps.
+**Why:** the USD export calls no Genesis API, so it survives the backend
+change, and dropping it loses the review imagery for no structural gain.
+
+**Rejected:** dropping USD, which loses the review imagery for no structural
+gain.
+
+2026-10-29
+
+### 05. Blender is one optional renderer behind the render contract
+
+**Decided:** Blender is one optional renderer behind the prepare, render, and
+release contract, not the renderer. The render path is a `render` extra
+(`usd-core`, `openimageio`).
+
+**Why:** the renderer boundary already exists, so a later renderer only has to
+implement the same three steps.
 
 **Rejected:** authoritative Blender
-([01](#01-blender-is-not-the-authoritative-static-renderer)); dropping USD and
-Blender, which loses the review imagery for no structural gain.
+([01](#01-blender-is-not-the-authoritative-static-renderer)); a mandatory
+renderer dependency.
+
+2026-10-29
+
+### 06. Rendering sidecar fields drop the Genesis prefix
+
+**Decided:** the sidecar fields `genesis_entity_name` and `genesis_locator`
+become `entity_name` and `entity_locator`, without aliases.
+
+**Why:** the sidecar describes the rendering scene, not the simulator, and a
+field name that names one backend would force every later renderer to carry it.
+
+**Rejected:** keeping the `genesis_` prefix, which ties the sidecar to one
+backend; aliases, which keep two names for one field.
 
 2026-10-29

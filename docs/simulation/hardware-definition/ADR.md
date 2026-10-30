@@ -7,11 +7,11 @@ in [the docs conventions](../../docs-conventions.md#decisions).
 
 **Decided:** `p0_robot.urdf` is the single hand-maintained robot description.
 Xacro may generate it once the repetition justifies it; there is no second MJCF
-copy. Collision is made of primitives and inertia is written out explicitly.
-The simulator backend resolves its own indices from stable link and joint names,
-and those indices never leave the backend. The mast elevation angle is the
-independent coordinate; the elevation actuator is placed with both ends at the
-75° reference pose and is not closed into a loop.
+copy. The [simulation architecture's P0 robot
+model](../../software/simulation/architecture.md#11-p0-robot-model-and-motion)
+owns the description rules that follow from this choice: primitive collision,
+explicit inertia, backend-local indices resolved from stable names, and the
+open-chain elevation actuator.
 
 **Why:** URDF keeps link and joint names readable by common robotics tooling,
 and those names are the mapping to later hardware.
