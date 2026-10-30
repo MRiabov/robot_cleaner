@@ -50,12 +50,16 @@ memoizing whole scenes, which helps only exact repeats.
 reset, stepping, and simulation time, behind the same simulator-neutral
 contracts. It loads `p0_robot.urdf` through `MjSpec` and adds the free base and
 actuators, then the passive stiffness, brush tufts, and collision filtering P0
-needs, at build time. The physics scene is built from `ResidentialSceneSpec`,
-not from OpenUSD: the height field becomes an `hfield`, boxes stay boxes, and
-prisms and roofs become convex meshes. A run may render with MuJoCo's OpenGL
-viewer, with Filament, with Blender, or not at all, and the renderer never
-changes simulated behaviour. Genesis is frozen and removed once the cleaning and
-navigation reruns pass; [the ledger](../todo/README.md) holds those steps.
+needs, at build time. URDF is an import format for MuJoCo, not its native one:
+the parser accepts a subset and does not schema-check it, so the URDF stays the
+description source and every MuJoCo-only setting is added in the spec rather
+than a second hand-maintained MJCF. The physics scene is built from
+`ResidentialSceneSpec`, not from OpenUSD: the height field becomes an `hfield`,
+boxes stay boxes, and prisms and roofs become convex meshes. A run may render
+with MuJoCo's OpenGL viewer, with Filament, with Blender, or not at all, and the
+renderer never changes simulated behaviour. Genesis is frozen and removed once
+the cleaning and navigation reruns pass; [the ledger](../todo/README.md) holds
+those steps.
 
 **Why:** on the developer laptop, Genesis took 98.7-220.6 s to build a scene and
 stepped below real time; MuJoCo compiled the same scenes in 4.4-7.4 ms and
