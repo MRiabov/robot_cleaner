@@ -211,9 +211,10 @@ separate sequential groups while independent simulator-neutral tests run in
 parallel. Genesis-marked tests are excluded from `test-general` even when their
 source module remains under `tests/general/`.
 
-Pull-request CI uses `pytest-testmon` with separate general and
-environment-generation databases in the GitHub Actions cache. Pushes to `main`
-run every tier and save the baseline; pull requests restore the newest `main`
+Pull-request CI uses `pytest-testmon` for the general tier, with its database in
+the GitHub Actions cache; environment generation runs complete because tracing
+nearly doubles its runtime. Pushes to `main` run every tier and save the
+baseline; pull requests restore the newest `main`
 baseline and never save one. A cold or missing database runs the complete tier.
 Native pytest `--last-failed` is not a default because rerunning an
 authoritative failure into green is forbidden. The production Genesis

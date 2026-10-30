@@ -123,10 +123,11 @@ The environment-generation tier is also simulator-neutral, but owns every test
 that instantiates the complete residential scene generator, compiles a complete
 generated scene, or validates a complete generated corpus. Pure scene models,
 topology sampling, geometry kernels, validators, and safety contracts stay in
-general. Environment generation keeps its own testmon baseline and runs on four
-workers. Testmon tracks only executed Python, so a pull request that changes
-anything other than Python or Markdown (data, configuration, assets,
-dependencies, or workflows) runs every tier in full.
+general. Environment generation runs without testmon on four workers: line
+tracing nearly doubles its CPU-bound scene construction and pushes tests past
+the 30-second budget. General uses testmon, which tracks only executed Python,
+so a pull request that changes anything other than Python or Markdown (data,
+configuration, assets, dependencies, or workflows) runs it in full.
 
 The ordinary Genesis atlas applies the same opt-in rule at slot registration.
 A selected render/materialization slot must not contribute colliders merely

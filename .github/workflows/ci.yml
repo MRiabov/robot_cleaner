@@ -53,9 +53,11 @@ jobs:
       - name: Enforce Python file-size limits
         run: uv run --locked python scripts/development/check_python_file_size.py --all-tracked
 
-  # Each tier keeps a testmon baseline that only complete runs outside pull
+  # General keeps a testmon baseline that only complete runs outside pull
   # requests save; pull requests restore the newest main baseline and never
-  # write one, so a partial or failing branch cannot corrupt it.
+  # write one, so a partial or failing branch cannot corrupt it. Environment
+  # generation always runs complete: testmon's line tracing nearly doubles its
+  # CPU-bound scene construction and pushes tests past the 30-second budget.
   tests:
     name: ${{ matrix.tier }}
     needs: quality
@@ -66,11 +68,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {tier: general, paths: tests/general, workers: auto}
-          - {tier: environment-generation, paths: tests/environment_generation, workers: "4"}
+          - {tier: general, paths: tests/general, workers: auto, testmon: true}
+          - {tier: environment-generation, paths: tests/environment_generation, workers: "4", testmon: false}
     env:
       TESTMON_DATAFILE: ${{ github.workspace }}/.testmondata-${{ matrix.tier }}
-      TESTMON_SELECTION: ${{ needs.quality.outputs.full == 'true' && '--testmon-noselect' || '--testmon-forceselect' }}
+      TESTMON_SELECTION: ${{ !matrix.testmon && ' ' || needs.quality.outputs.full == 'true' && '--testmon-noselect' || '--testmon-forceselect' }}
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
@@ -78,6 +80,7 @@ jobs:
       - name: Install the locked environment
         run: uv sync --locked --extra render
       - name: Restore the testmon baseline
+        if: matrix.testmon
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ env.TESTMON_DATAFILE }}
@@ -88,7 +91,7 @@ jobs:
           uv run --locked --extra render pytest ${{ matrix.paths }}
           -n ${{ matrix.workers }} -q --timeout=30 $TESTMON_SELECTION
       - name: Save the testmon baseline
-        if: github.event_name != 'pull_request'
+        if: matrix.testmon && github.event_name != 'pull_request'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ env.TESTMON_DATAFILE }}
