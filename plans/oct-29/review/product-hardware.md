@@ -380,11 +380,13 @@ baseline case and not an exception".
 
 **The objection.**
 
-- The legs do not fit the corridor they justify. Deployed feet span `0.764 m`
-  outside-to-outside (centres `±0.322`, `0.06 m` pads), leaving `18 mm` per side in
-  a `800 mm` gap before body roll, foot sinkage or wall irregularity — and mast
-  operation *requires* the legs, so the profile that exists for the passage cannot
-  be used to work while in it.
+- The legs do not fit while working. The machine transits retracted — a `0.4 m`
+  chassis and about `0.55 m` across the wheels — so `0.8 m` is a driving
+  envelope. The deployed feet span `0.764 m` outside-to-outside (centres
+  `±0.322`, `0.06 m` pads), leaving `18 mm` per side in a `800 mm` gap before
+  body roll, foot sinkage or wall irregularity. Mast operation *requires* the
+  legs, so the profile that exists for the passage cannot be used to work while
+  in it.
 - Even if it fitted, a side-elevation pane needs yaw near `90°`; at that yaw the
   mast is a `6.3 m` cantilever out of the passage with nothing under the tip, and
   the static gate calls that stable. So the narrow passage buys transit, not work.
