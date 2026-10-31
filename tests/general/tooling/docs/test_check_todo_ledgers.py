@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from scripts.development.docs.check_todo_ledgers import _ledger_problems
+from scripts.development.checks.docs.check_todo_ledgers import _ledger_problems
 
 INDEX = """# Todo
 

@@ -18,7 +18,7 @@ the restructure lands ahead of them rather than behind.
 
 Status (2026-10-31): docs-cutover PRs 1-5 have landed, so the target structure
 exists as documents, and PR 6 landed as #251: the map is at
-`scripts/development/package_structure/move-map.json` behind `move_map.py check`
+`scripts/development/checks/folder_structure/move-map.json` behind `move_map.py check`
 and its unit test. The owner resolved the four naming decisions in favour of the
 docs, so no row is blocked; 209 rows are decided and 57 are proposed for the
 owner's review, eight of them added by the demo-code review in
@@ -444,9 +444,9 @@ path; if a test needs any other change, the move is wrong and the file stays
 where it is until PR 6's map is corrected. Use `git mv` so history follows.
 
 A move that shrinks or deletes a directory recorded in
-`tests/general/tooling/test_directory_fanout.py` updates that record in the same
-PR, because the test fails once the directory is gone or down to its limit. That
-test-data edit is the one other permitted test edit.
+`scripts/development/checks/folder_structure/check_directory_fanout.py` updates
+that record in the same PR, because the check fails once the directory is gone
+or down to its limit. That record edit is the one other permitted test edit.
 
 Run the test suite after each move or rename PR, not at the end. A pure move that leaves
 the suite green is the only evidence that the restructure is a move.

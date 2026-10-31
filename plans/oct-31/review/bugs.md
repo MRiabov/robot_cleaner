@@ -13,76 +13,76 @@ from the `Area` column.
 
 | Id | Area | Where | Finding |
 | --- | --- | --- | --- |
-| ROOT-3 | [Root and product](root.md) | docs/development-context.md:21 | Development context claims counted job attempts are built; the ledgers say they have no producer |
-| ROOT-5 | [Root and product](root.md) | docs/development-plan.md:147-152 | The build order still lists the landed docs cutover as a track that must run before step 1 |
-| ROOT-7 | [Root and product](root.md) | docs/development-plan.md:120-124; docs/docs-conventions.md:321-322 | The plan says every verified step has a verification entry point; the tree has no scripts/verification |
-| ROOT-8 | [Root and product](root.md) | docs/development-plan.md:29-32 | The plan calls P2 software-only while the PRD and the plan's own rows make it physical product work |
-| ROOT-9 | [Root and product](root.md) | docs/prd.md:15-18, 22-25; docs/development-plan.md:20-21; AGENTS.md:13-15 | The P0 rate is copied into three documents and two copies drop qualifiers |
-| ROOT-12 | [Root and product](root.md) | docs/development-context.md:63-64 | The benchmark sentence reports the drive maximum as a brush-contact rate |
-| ROOT-13 | [Root and product](root.md) | docs/development-plan.md:99 | The frozen EASY suite is defined in panes where the tier is defined in target windows |
-| ROOT-14 | [Root and product](root.md) | docs/development-plan.md:200-204 | The plan's Open questions section contains a settled decision, not a question |
-| GA-6 | [General architecture and infrastructure](general-architecture.md) | docs/general-architecture/data-models.md:59 | The data-model index omits five published control-loop models that its owner document defines |
-| GA-7 | [General architecture and infrastructure](general-architecture.md) | docs/general-architecture/todo.md:9 | The general-architecture ledger keeps a row whose file was deleted two commits before the map landed |
-| GA-10 | [General architecture and infrastructure](general-architecture.md) | docs/general-architecture/file-trees.md:133 | `file-trees.md` omits five existing documents and directories, including a research subtree three canonical documents link to |
-| GA-11 | [General architecture and infrastructure](general-architecture.md) | docs/general-architecture/record-readers.md:20 | `record-readers.md` says three stores and three paths; the code enforces four roots, and the "training pair" is not stored |
-| GA-14 | [General architecture and infrastructure](general-architecture.md) | docs/infrastructure/assets.md:61 | `assets.md` omits the `fetch-o8-catalog` subcommand |
-| GLOS-5 | [Glossary and vocabulary](glossary.md) | docs/glossary.md:1658 | "Step index" names a field that does not exist |
-| GLOS-6 | [Glossary and vocabulary](glossary.md) | docs/glossary.md:673 | "Terrain height map" points at a digest, not the height field |
-| GLOS-7 | [Glossary and vocabulary](glossary.md) | docs/glossary.md:794 | "Frontage grade" mixes an angle with a height difference and a request with a realisation |
-| GLOS-10 | [Glossary and vocabulary](glossary.md) | docs/glossary.md:846 | `leaf_width_m` is a local variable, so "Opening panel" points at no name |
-| SIM-2 | [Simulation core](simulation.md) | docs/simulation/ADR.md:66 (also ADR.md:131-132, ADR.md:176-177, | The headline benchmark range mixes a drive number into a brush-contact claim |
-| SIM-3 | [Simulation core](simulation.md) | docs/simulation/steps/io-contracts.md:66-67 | The authoritative spawn invariant forbids what the step, the code, and two tests allow |
-| SIM-4 | [Simulation core](simulation.md) | docs/simulation/steps/02-loading.md:149-154 | The loading stage's `## Fail` codes do not match the validator's codes |
-| SIM-5 | [Simulation core](simulation.md) | docs/simulation/steps/testing/02-loading.md:69-77 | The loading test mirror asserts a case and codes that its module never produces |
-| SIM-6 | [Simulation core](simulation.md) | docs/simulation/steps/02-loading.md:176-179 | The loading stage states the Genesis substep count as the P0 step |
-| SIM-7 | [Simulation core](simulation.md) | docs/simulation/steps/01-assembly.md:10 (also :116) | Assembly says it writes five files and its table lists four |
-| SIM-8 | [Simulation core](simulation.md) | docs/simulation/steps/io-contracts.md:27-37 | The authoritative sub-step table omits the step output and misassigns stored data |
-| SIM-10 | [Simulation core](simulation.md) | docs/simulation/ADR.md:60-62 and docs/simulation/todo.md:10 | Genesis is deleted on four different conditions, and the owner's answer is missing from two of them |
-| SIM-15 | [Simulation core](simulation.md) | docs/simulation/backend-mujoco.md:8-10 | "`mujoco` is not a locked dependency" is false as written |
-| SCN-1 | [Scene](scene.md) | docs/simulation/scene/README.md:12 | The scene has four artifacts in one document and three in every authority |
-| SCN-2 | [Scene](scene.md) | docs/simulation/scene/features/glazing/requirements.md:28 | The privacy-glazing requirement falls out of the requirements table |
-| SCN-4 | [Scene](scene.md) | docs/simulation/scene/features/house-structure/data-models.md:62 | `AggregateCompilationReason` is documented with a refusal code that does not exist |
-| SCN-5 | [Scene](scene.md) | docs/simulation/scene/features/street-base/data-models.md:13 | Street-base's semantic-id table omits the driveway crossing and a kerb variant |
-| SCN-8 | [Scene](scene.md) | docs/simulation/scene/features/terrain/data-models.md:59 | The terrain profile invariant cites a field the model does not have |
-| SCN-9 | [Scene](scene.md) | docs/simulation/scene/README.md:42 | The scene's “requirements it proves” list omits two requirements the run proves |
-| SCN-13 | [Scene](scene.md) | docs/simulation/scene/features/street-base/requirements.md:22 | Street-base's ownership requirement is anchored to the corpus-split requirement |
-| SCX-5 | [Scene](scene.md) | `docs/simulation/scene/features/backyard/file-trees.md:32`, | Every scene feature file-tree names a test home with no tier segment |
-| SCX-9 | [Scene](scene.md) | `docs/simulation/scene/features/backyard/README.md:32` | Backyard README claims to consume two models its own documents produce |
-| SCX-11 | [Scene](scene.md) | `docs/simulation/scene/features/imported-assets/requirements.md:61` | Imported-assets requirements render the last row as a table header |
-| SCX-12 | [Scene](scene.md) | `docs/simulation/scene/features/imported-assets/requirements.md:33` | The collision enum is spelled three ways, and the requirement uses a name that does not exist |
-| SCX-13 | [Scene](scene.md) | `docs/simulation/scene/features/front-garden/data-models.md:20-21` | The region-tree table mixes two data models and omits the connection model |
-| SCX-14 | [Scene](scene.md) | `docs/simulation/scene/features/vegetation/data-models.md:23-25` | `tree_assembly_lifts` is described as a data contract it is not |
-| POL-3 | [Policy epic](policy.md) | docs/policy/features/cleaning/testing.md:9 | Cleaning integration tests are described as using the real stability evaluator and a fixed-seed scene |
-| POL-4 | [Policy epic](policy.md) | docs/policy/features/navigation/verification.md:24 (also testing.md:8-10) | Navigation verification cites a manual smoke that disclaims route execution |
-| POL-5 | [Policy epic](policy.md) | docs/policy/features/window-order/testing.md:16 (also :35, :59) | Window-order testing.md misdescribes the fixture, the replay test, and a window outcome |
-| POL-6 | [Policy epic](policy.md) | docs/policy/architecture.md:227 (also docs/glossary.md:1008; docs/policy/todo.md:7) | ADR 02 replaced the task with a capability, but the request and todo still say task |
-| POL-7 | [Policy epic](policy.md) | docs/policy/features/cleaning/README.md:12 | Cleaning says it starts after MAST_OPERATION; the workflow starts in STABILIZING and enters it |
-| POL-10 | [Policy epic](policy.md) | docs/policy/features/navigation/README.md:49 (also file-trees.md:38) | Navigation says window order supplies approach poses; it does not |
-| POL-15 | [Policy epic](policy.md) | docs/policy/features/navigation/file-trees.md:43 (also cleaning/file-trees.md:50) | File-trees generated filenames do not match the CLI |
-| RT-1 | [Runtime epic](runtime.md) | docs/runtime/features/stability/requirements.md:18 | The stability refusal threshold is 20 N·m too high |
-| RT-2 | [Runtime epic](runtime.md) | docs/runtime/features/stability/README.md:36 | The stability review artifacts are claimed at a path nothing writes to |
-| RT-6 | [Runtime epic](runtime.md) | docs/runtime/safety-review.md:76 | The safety-review reader instructions name a refusal as a machine stop and are numbered 1, 2, 3, 4, 4 |
-| RT-7 | [Runtime epic](runtime.md) | docs/runtime/features/command-authorization/contract.md:8 | `CommandResultStatus` is consumed across epics but is not published |
-| RT-8 | [Runtime epic](runtime.md) | docs/runtime/features/stability/requirements.md:17 | Requirement 5 requires a pose freshness no data model can express |
-| RT-13 | [Runtime epic](runtime.md) | docs/runtime/todo.md:7 | Two runtime ledger rows misstate the code they ask the owner to change |
-| EVAL-7 | [Evaluation epic](evaluation.md) | `docs/evaluation/features/job-records/data-models.md:86-88` | The non-completed-invocation invariant contradicts the `UNSUPPORTED` path |
-| EVAL-8 | [Evaluation epic](evaluation.md) | `docs/evaluation/features/job-records/README.md:64`, `file-trees.md:40`, | `ProviderKind` is attributed to the policy epic, but evaluation owns it |
-| EVAL-9 | [Evaluation epic](evaluation.md) | `docs/evaluation/features/policy-qualification/README.md:14` | The policy qualification report link contains a space and never parses |
-| EVAL-10 | [Evaluation epic](evaluation.md) | `docs/evaluation/features/policy-qualification/data-models.md:42-51` | "Manifest reservation" is one table for three models and omits `PopulationEntry` |
-| EVAL-12 | [Evaluation epic](evaluation.md) | `docs/evaluation/features/job-records/file-trees.md:19-20` | The planned code and test paths contradict the move map and the tree rule |
-| EVAL-13 | [Evaluation epic](evaluation.md) | `docs/evaluation/features/job-records/data-models.md:26-32` | The episode-trace table puts `RawTraceRecord` fields on `RawTrace` |
-| HDL-7 | [Hardware](hardware.md) | `docs/hardware/mechanism.md:212`, `docs/hardware/ADR.md:205` | The face-travel angle is 50°, not 73° |
-| HDL-8 | [Hardware](hardware.md) | `docs/hardware/todo.md:7` | The todo conflates the joint coordinate with the angle above ground |
-| HDL-9 | [Hardware](hardware.md) | `docs/simulation/hardware-definition/data-models.md:23`, `docs/simulation/hardware-defi... | The visual-only row denies inertia the URDF actually has |
-| HDL-10 | [Hardware](hardware.md) | `docs/simulation/hardware-definition/requirements.md:26`, `docs/simulation/hardware-def... | The brush budget is required and tested but never declared |
-| HDL-11 | [Hardware](hardware.md) | `docs/simulation/hardware-definition/testing.md:7` | "Three checks run today" is two |
-| REF-5 | [Reference, paper, and shared](reference.md) | docs/shared/README.md:24 | The published-vs-produced table names models that do not exist |
-| REF-8 | [Reference, paper, and shared](reference.md) | docs/simulation/scene/reference/procedural-environments/realistic-rendering-pipeline-requirements.md:45 | The rendering checklist restates an out-of-date asset budget |
-| REF-9 | [Reference, paper, and shared](reference.md) | docs/paper/window-cleaner-paper.tex:179 | The manuscript states the target with the wrong unit and a banned term |
-| REF-10 | [Reference, paper, and shared](reference.md) | docs/simulation/scene/reference/procedural-environments/README.md:39 | A decision is cited without a link or number |
-| REF-11 | [Reference, paper, and shared](reference.md) | docs/development-context.md:91 | The grade range is attributed to research that disclaims grades |
-| REF-12 | [Reference, paper, and shared](reference.md) | docs/shared/geometry/primitives/README.md:16 | The primitive table is incomplete against the geometry module |
-| X-1 | [Cross-cutting](cross-cutting.md) | docs/simulation/ADR.md:213-215; docs/simulation/scene/ADR.md:48-50 | Two ADRs carry `## Open questions` with the body `None.` |
+| ROOT-3 | [Root and product](document/areas/root.md) | docs/development-context.md:21 | Development context claims counted job attempts are built; the ledgers say they have no producer |
+| ROOT-5 | [Root and product](document/areas/root.md) | docs/development-plan.md:147-152 | The build order still lists the landed docs cutover as a track that must run before step 1 |
+| ROOT-7 | [Root and product](document/areas/root.md) | docs/development-plan.md:120-124; docs/docs-conventions.md:321-322 | The plan says every verified step has a verification entry point; the tree has no scripts/verification |
+| ROOT-8 | [Root and product](document/areas/root.md) | docs/development-plan.md:29-32 | The plan calls P2 software-only while the PRD and the plan's own rows make it physical product work |
+| ROOT-9 | [Root and product](document/areas/root.md) | docs/prd.md:15-18, 22-25; docs/development-plan.md:20-21; AGENTS.md:13-15 | The P0 rate is copied into three documents and two copies drop qualifiers |
+| ROOT-12 | [Root and product](document/areas/root.md) | docs/development-context.md:63-64 | The benchmark sentence reports the drive maximum as a brush-contact rate |
+| ROOT-13 | [Root and product](document/areas/root.md) | docs/development-plan.md:99 | The frozen EASY suite is defined in panes where the tier is defined in target windows |
+| ROOT-14 | [Root and product](document/areas/root.md) | docs/development-plan.md:200-204 | The plan's Open questions section contains a settled decision, not a question |
+| GA-6 | [General architecture and infrastructure](document/areas/general-architecture.md) | docs/general-architecture/data-models.md:59 | The data-model index omits five published control-loop models that its owner document defines |
+| GA-7 | [General architecture and infrastructure](document/areas/general-architecture.md) | docs/general-architecture/todo.md:9 | The general-architecture ledger keeps a row whose file was deleted two commits before the map landed |
+| GA-10 | [General architecture and infrastructure](document/areas/general-architecture.md) | docs/general-architecture/file-trees.md:133 | `file-trees.md` omits five existing documents and directories, including a research subtree three canonical documents link to |
+| GA-11 | [General architecture and infrastructure](document/areas/general-architecture.md) | docs/general-architecture/record-readers.md:20 | `record-readers.md` says three stores and three paths; the code enforces four roots, and the "training pair" is not stored |
+| GA-14 | [General architecture and infrastructure](document/areas/general-architecture.md) | docs/infrastructure/assets.md:61 | `assets.md` omits the `fetch-o8-catalog` subcommand |
+| GLOS-5 | [Glossary and vocabulary](document/areas/glossary.md) | docs/glossary.md:1658 | "Step index" names a field that does not exist |
+| GLOS-6 | [Glossary and vocabulary](document/areas/glossary.md) | docs/glossary.md:673 | "Terrain height map" points at a digest, not the height field |
+| GLOS-7 | [Glossary and vocabulary](document/areas/glossary.md) | docs/glossary.md:794 | "Frontage grade" mixes an angle with a height difference and a request with a realisation |
+| GLOS-10 | [Glossary and vocabulary](document/areas/glossary.md) | docs/glossary.md:846 | `leaf_width_m` is a local variable, so "Opening panel" points at no name |
+| SIM-2 | [Simulation core](document/epics/simulation.md) | docs/simulation/ADR.md:66 (also ADR.md:131-132, ADR.md:176-177, | The headline benchmark range mixes a drive number into a brush-contact claim |
+| SIM-3 | [Simulation core](document/epics/simulation.md) | docs/simulation/steps/io-contracts.md:66-67 | The authoritative spawn invariant forbids what the step, the code, and two tests allow |
+| SIM-4 | [Simulation core](document/epics/simulation.md) | docs/simulation/steps/02-loading.md:149-154 | The loading stage's `## Fail` codes do not match the validator's codes |
+| SIM-5 | [Simulation core](document/epics/simulation.md) | docs/simulation/steps/testing/02-loading.md:69-77 | The loading test mirror asserts a case and codes that its module never produces |
+| SIM-6 | [Simulation core](document/epics/simulation.md) | docs/simulation/steps/02-loading.md:176-179 | The loading stage states the Genesis substep count as the P0 step |
+| SIM-7 | [Simulation core](document/epics/simulation.md) | docs/simulation/steps/01-assembly.md:10 (also :116) | Assembly says it writes five files and its table lists four |
+| SIM-8 | [Simulation core](document/epics/simulation.md) | docs/simulation/steps/io-contracts.md:27-37 | The authoritative sub-step table omits the step output and misassigns stored data |
+| SIM-10 | [Simulation core](document/epics/simulation.md) | docs/simulation/ADR.md:60-62 and docs/simulation/todo.md:10 | Genesis is deleted on four different conditions, and the owner's answer is missing from two of them |
+| SIM-15 | [Simulation core](document/epics/simulation.md) | docs/simulation/backend-mujoco.md:8-10 | "`mujoco` is not a locked dependency" is false as written |
+| SCN-1 | [Scene](document/epics/scene.md) | docs/simulation/scene/README.md:12 | The scene has four artifacts in one document and three in every authority |
+| SCN-2 | [Scene](document/epics/scene.md) | docs/simulation/scene/features/glazing/requirements.md:28 | The privacy-glazing requirement falls out of the requirements table |
+| SCN-4 | [Scene](document/epics/scene.md) | docs/simulation/scene/features/house-structure/data-models.md:62 | `AggregateCompilationReason` is documented with a refusal code that does not exist |
+| SCN-5 | [Scene](document/epics/scene.md) | docs/simulation/scene/features/street-base/data-models.md:13 | Street-base's semantic-id table omits the driveway crossing and a kerb variant |
+| SCN-8 | [Scene](document/epics/scene.md) | docs/simulation/scene/features/terrain/data-models.md:59 | The terrain profile invariant cites a field the model does not have |
+| SCN-9 | [Scene](document/epics/scene.md) | docs/simulation/scene/README.md:42 | The scene's “requirements it proves” list omits two requirements the run proves |
+| SCN-13 | [Scene](document/epics/scene.md) | docs/simulation/scene/features/street-base/requirements.md:22 | Street-base's ownership requirement is anchored to the corpus-split requirement |
+| SCX-5 | [Scene](document/epics/scene.md) | `docs/simulation/scene/features/backyard/file-trees.md:32`, | Every scene feature file-tree names a test home with no tier segment |
+| SCX-9 | [Scene](document/epics/scene.md) | `docs/simulation/scene/features/backyard/README.md:32` | Backyard README claims to consume two models its own documents produce |
+| SCX-11 | [Scene](document/epics/scene.md) | `docs/simulation/scene/features/imported-assets/requirements.md:61` | Imported-assets requirements render the last row as a table header |
+| SCX-12 | [Scene](document/epics/scene.md) | `docs/simulation/scene/features/imported-assets/requirements.md:33` | The collision enum is spelled three ways, and the requirement uses a name that does not exist |
+| SCX-13 | [Scene](document/epics/scene.md) | `docs/simulation/scene/features/front-garden/data-models.md:20-21` | The region-tree table mixes two data models and omits the connection model |
+| SCX-14 | [Scene](document/epics/scene.md) | `docs/simulation/scene/features/vegetation/data-models.md:23-25` | `tree_assembly_lifts` is described as a data contract it is not |
+| POL-3 | [Policy epic](document/epics/policy.md) | docs/policy/features/cleaning/testing.md:9 | Cleaning integration tests are described as using the real stability evaluator and a fixed-seed scene |
+| POL-4 | [Policy epic](document/epics/policy.md) | docs/policy/features/navigation/verification.md:24 (also testing.md:8-10) | Navigation verification cites a manual smoke that disclaims route execution |
+| POL-5 | [Policy epic](document/epics/policy.md) | docs/policy/features/window-order/testing.md:16 (also :35, :59) | Window-order testing.md misdescribes the fixture, the replay test, and a window outcome |
+| POL-6 | [Policy epic](document/epics/policy.md) | docs/policy/architecture.md:227 (also docs/glossary.md:1008; docs/policy/todo.md:7) | ADR 02 replaced the task with a capability, but the request and todo still say task |
+| POL-7 | [Policy epic](document/epics/policy.md) | docs/policy/features/cleaning/README.md:12 | Cleaning says it starts after MAST_OPERATION; the workflow starts in STABILIZING and enters it |
+| POL-10 | [Policy epic](document/epics/policy.md) | docs/policy/features/navigation/README.md:49 (also file-trees.md:38) | Navigation says window order supplies approach poses; it does not |
+| POL-15 | [Policy epic](document/epics/policy.md) | docs/policy/features/navigation/file-trees.md:43 (also cleaning/file-trees.md:50) | File-trees generated filenames do not match the CLI |
+| RT-1 | [Runtime epic](document/epics/runtime.md) | docs/runtime/features/stability/requirements.md:18 | The stability refusal threshold is 20 N·m too high |
+| RT-2 | [Runtime epic](document/epics/runtime.md) | docs/runtime/features/stability/README.md:36 | The stability review artifacts are claimed at a path nothing writes to |
+| RT-6 | [Runtime epic](document/epics/runtime.md) | docs/runtime/safety-review.md:76 | The safety-review reader instructions name a refusal as a machine stop and are numbered 1, 2, 3, 4, 4 |
+| RT-7 | [Runtime epic](document/epics/runtime.md) | docs/runtime/features/command-authorization/contract.md:8 | `CommandResultStatus` is consumed across epics but is not published |
+| RT-8 | [Runtime epic](document/epics/runtime.md) | docs/runtime/features/stability/requirements.md:17 | Requirement 5 requires a pose freshness no data model can express |
+| RT-13 | [Runtime epic](document/epics/runtime.md) | docs/runtime/todo.md:7 | Two runtime ledger rows misstate the code they ask the owner to change |
+| EVAL-7 | [Evaluation epic](document/epics/evaluation.md) | `docs/evaluation/features/job-records/data-models.md:86-88` | The non-completed-invocation invariant contradicts the `UNSUPPORTED` path |
+| EVAL-8 | [Evaluation epic](document/epics/evaluation.md) | `docs/evaluation/features/job-records/README.md:64`, `file-trees.md:40`, | `ProviderKind` is attributed to the policy epic, but evaluation owns it |
+| EVAL-9 | [Evaluation epic](document/epics/evaluation.md) | `docs/evaluation/features/policy-qualification/README.md:14` | The policy qualification report link contains a space and never parses |
+| EVAL-10 | [Evaluation epic](document/epics/evaluation.md) | `docs/evaluation/features/policy-qualification/data-models.md:42-51` | "Manifest reservation" is one table for three models and omits `PopulationEntry` |
+| EVAL-12 | [Evaluation epic](document/epics/evaluation.md) | `docs/evaluation/features/job-records/file-trees.md:19-20` | The planned code and test paths contradict the move map and the tree rule |
+| EVAL-13 | [Evaluation epic](document/epics/evaluation.md) | `docs/evaluation/features/job-records/data-models.md:26-32` | The episode-trace table puts `RawTraceRecord` fields on `RawTrace` |
+| HDL-7 | [Hardware](document/areas/hardware.md) | `docs/hardware/mechanism.md:212`, `docs/hardware/ADR.md:205` | The face-travel angle is 50°, not 73° |
+| HDL-8 | [Hardware](document/areas/hardware.md) | `docs/hardware/todo.md:7` | The todo conflates the joint coordinate with the angle above ground |
+| HDL-9 | [Hardware](document/areas/hardware.md) | `docs/simulation/hardware-definition/data-models.md:23`, `docs/simulation/hardware-defi... | The visual-only row denies inertia the URDF actually has |
+| HDL-10 | [Hardware](document/areas/hardware.md) | `docs/simulation/hardware-definition/requirements.md:26`, `docs/simulation/hardware-def... | The brush budget is required and tested but never declared |
+| HDL-11 | [Hardware](document/areas/hardware.md) | `docs/simulation/hardware-definition/testing.md:7` | "Three checks run today" is two |
+| REF-5 | [Reference, paper, and shared](document/areas/reference.md) | docs/shared/README.md:24 | The published-vs-produced table names models that do not exist |
+| REF-8 | [Reference, paper, and shared](document/areas/reference.md) | docs/simulation/scene/reference/procedural-environments/realistic-rendering-pipeline-requirements.md:45 | The rendering checklist restates an out-of-date asset budget |
+| REF-9 | [Reference, paper, and shared](document/areas/reference.md) | docs/paper/window-cleaner-paper.tex:179 | The manuscript states the target with the wrong unit and a banned term |
+| REF-10 | [Reference, paper, and shared](document/areas/reference.md) | docs/simulation/scene/reference/procedural-environments/README.md:39 | A decision is cited without a link or number |
+| REF-11 | [Reference, paper, and shared](document/areas/reference.md) | docs/development-context.md:91 | The grade range is attributed to research that disclaims grades |
+| REF-12 | [Reference, paper, and shared](document/areas/reference.md) | docs/shared/geometry/primitives/README.md:16 | The primitive table is incomplete against the geometry module |
+| X-1 | [Cross-cutting](document/areas/cross-cutting.md) | docs/simulation/ADR.md:213-215; docs/simulation/scene/ADR.md:48-50 | Two ADRs carry `## Open questions` with the body `None.` |
 
 ---
 
@@ -90,7 +90,7 @@ from the `Area` column.
 
 ### ROOT-3 · Development context claims counted job attempts are built; the ledgers say they have no producer
 
-*Area: [Root and product](root.md)*
+*Area: [Root and product](document/areas/root.md)*
 
 Class: BUG
 Where: docs/development-context.md:21
@@ -119,7 +119,7 @@ Confidence: high
 
 ### ROOT-5 · The build order still lists the landed docs cutover as a track that must run before step 1
 
-*Area: [Root and product](root.md)*
+*Area: [Root and product](document/areas/root.md)*
 
 Class: BUG
 Where: docs/development-plan.md:147-152
@@ -152,7 +152,7 @@ Confidence: high
 
 ### ROOT-7 · The plan says every verified step has a verification entry point; the tree has no scripts/verification
 
-*Area: [Root and product](root.md)*
+*Area: [Root and product](document/areas/root.md)*
 
 Class: BUG
 Where: docs/development-plan.md:120-124; docs/docs-conventions.md:321-322
@@ -167,7 +167,7 @@ promise a bijection check, but no script under `scripts/development/` reads
 `scripts/verification/`, and the cutover plan explicitly deferred the check
 because "the verification tree does not exist yet, so the check has no subject".
 Evidence: `ls scripts/verification` -> no such directory; `ls scripts` has no
-`verification`; `rg 'verification|scripts' scripts/development/docs/check_docs_structure.py`
+`verification`; `rg 'verification|scripts' scripts/development/checks/docs/check_docs_structure.py`
 finds only the `verification.md` heading set; `plans/oct-29/docs-cutover.plan.md`
 (Out of scope, PR 5).
 Fix:
@@ -200,7 +200,7 @@ Confidence: high
 
 ### ROOT-8 · The plan calls P2 software-only while the PRD and the plan's own rows make it physical product work
 
-*Area: [Root and product](root.md)*
+*Area: [Root and product](document/areas/root.md)*
 
 Class: BUG
 Where: docs/development-plan.md:29-32
@@ -234,7 +234,7 @@ Confidence: high
 
 ### ROOT-9 · The P0 rate is copied into three documents and two copies drop qualifiers
 
-*Area: [Root and product](root.md)*
+*Area: [Root and product](document/areas/root.md)*
 
 Class: BUG
 Where: docs/prd.md:15-18, 22-25; docs/development-plan.md:20-21; AGENTS.md:13-15
@@ -296,7 +296,7 @@ Confidence: high
 
 ### ROOT-12 · The benchmark sentence reports the drive maximum as a brush-contact rate
 
-*Area: [Root and product](root.md)*
+*Area: [Root and product](document/areas/root.md)*
 
 Class: BUG
 Where: docs/development-context.md:63-64
@@ -327,7 +327,7 @@ Confidence: high
 
 ### ROOT-13 · The frozen EASY suite is defined in panes where the tier is defined in target windows
 
-*Area: [Root and product](root.md)*
+*Area: [Root and product](document/areas/root.md)*
 
 Class: BUG
 Where: docs/development-plan.md:99
@@ -354,7 +354,7 @@ Confidence: high
 
 ### ROOT-14 · The plan's Open questions section contains a settled decision, not a question
 
-*Area: [Root and product](root.md)*
+*Area: [Root and product](document/areas/root.md)*
 
 Class: BUG
 Where: docs/development-plan.md:200-204
@@ -388,7 +388,7 @@ Confidence: high
 
 ### GA-6 · The data-model index omits five published control-loop models that its owner document defines
 
-*Area: [General architecture and infrastructure](general-architecture.md)*
+*Area: [General architecture and infrastructure](document/areas/general-architecture.md)*
 
 Class: BUG
 Where: docs/general-architecture/data-models.md:59
@@ -419,7 +419,7 @@ Confidence: high
 
 ### GA-7 · The general-architecture ledger keeps a row whose file was deleted two commits before the map landed
 
-*Area: [General architecture and infrastructure](general-architecture.md)*
+*Area: [General architecture and infrastructure](document/areas/general-architecture.md)*
 
 Class: BUG
 Where: docs/general-architecture/todo.md:9
@@ -434,14 +434,14 @@ conventions say to delete (`docs-conventions.md:633-639`).
 
 Evidence: `ls plans/oct-29/` (no such file); `git log --all --
 plans/oct-29/python-package-hierarchy-refactor.md` (deletion commit); parsed
-`scripts/development/package_structure/move-map.json` (266 rows).
+`scripts/development/checks/folder_structure/move-map.json` (266 rows).
 
 Fix: delete line 9.
 Confidence: high
 
 ### GA-10 · `file-trees.md` omits five existing documents and directories, including a research subtree three canonical documents link to
 
-*Area: [General architecture and infrastructure](general-architecture.md)*
+*Area: [General architecture and infrastructure](document/areas/general-architecture.md)*
 
 Class: BUG
 Where: docs/general-architecture/file-trees.md:133
@@ -482,7 +482,7 @@ Confidence: high
 
 ### GA-11 · `record-readers.md` says three stores and three paths; the code enforces four roots, and the "training pair" is not stored
 
-*Area: [General architecture and infrastructure](general-architecture.md)*
+*Area: [General architecture and infrastructure](document/areas/general-architecture.md)*
 
 Class: BUG
 Where: docs/general-architecture/record-readers.md:20
@@ -527,7 +527,7 @@ Confidence: high
 
 ### GA-14 · `assets.md` omits the `fetch-o8-catalog` subcommand
 
-*Area: [General architecture and infrastructure](general-architecture.md)*
+*Area: [General architecture and infrastructure](document/areas/general-architecture.md)*
 
 Class: BUG
 Where: docs/infrastructure/assets.md:61
@@ -559,7 +559,7 @@ Confidence: high
 
 ### GLOS-5 · "Step index" names a field that does not exist
 
-*Area: [Glossary and vocabulary](glossary.md)*
+*Area: [Glossary and vocabulary](document/areas/glossary.md)*
 
 Class: BUG
 Where: docs/glossary.md:1658
@@ -592,7 +592,7 @@ Confidence: high
 
 ### GLOS-6 · "Terrain height map" points at a digest, not the height field
 
-*Area: [Glossary and vocabulary](glossary.md)*
+*Area: [Glossary and vocabulary](document/areas/glossary.md)*
 
 Class: BUG
 Where: docs/glossary.md:673
@@ -623,7 +623,7 @@ Confidence: high
 
 ### GLOS-7 · "Frontage grade" mixes an angle with a height difference and a request with a realisation
 
-*Area: [Glossary and vocabulary](glossary.md)*
+*Area: [Glossary and vocabulary](document/areas/glossary.md)*
 
 Class: BUG
 Where: docs/glossary.md:794
@@ -676,7 +676,7 @@ Confidence: high
 
 ### GLOS-10 · `leaf_width_m` is a local variable, so "Opening panel" points at no name
 
-*Area: [Glossary and vocabulary](glossary.md)*
+*Area: [Glossary and vocabulary](document/areas/glossary.md)*
 
 Class: BUG
 Where: docs/glossary.md:846
@@ -705,7 +705,7 @@ Confidence: high
 
 ### SIM-2 · The headline benchmark range mixes a drive number into a brush-contact claim
 
-*Area: [Simulation core](simulation.md)*
+*Area: [Simulation core](document/epics/simulation.md)*
 
 Class: BUG
 Where: docs/simulation/ADR.md:66 (also ADR.md:131-132, ADR.md:176-177,
@@ -741,7 +741,7 @@ Confidence: high
 
 ### SIM-3 · The authoritative spawn invariant forbids what the step, the code, and two tests allow
 
-*Area: [Simulation core](simulation.md)*
+*Area: [Simulation core](document/epics/simulation.md)*
 
 Class: BUG
 Where: docs/simulation/steps/io-contracts.md:66-67
@@ -771,7 +771,7 @@ Confidence: high
 
 ### SIM-4 · The loading stage's `## Fail` codes do not match the validator's codes
 
-*Area: [Simulation core](simulation.md)*
+*Area: [Simulation core](document/epics/simulation.md)*
 
 Class: BUG
 Where: docs/simulation/steps/02-loading.md:149-154
@@ -815,7 +815,7 @@ deleted in the same change the `steps/todo.md` row already tracks)
 
 ### SIM-5 · The loading test mirror asserts a case and codes that its module never produces
 
-*Area: [Simulation core](simulation.md)*
+*Area: [Simulation core](document/epics/simulation.md)*
 
 Class: BUG
 Where: docs/simulation/steps/testing/02-loading.md:69-77
@@ -849,7 +849,7 @@ Confidence: high
 
 ### SIM-6 · The loading stage states the Genesis substep count as the P0 step
 
-*Area: [Simulation core](simulation.md)*
+*Area: [Simulation core](document/epics/simulation.md)*
 
 Class: BUG
 Where: docs/simulation/steps/02-loading.md:176-179
@@ -875,7 +875,7 @@ Confidence: high
 
 ### SIM-7 · Assembly says it writes five files and its table lists four
 
-*Area: [Simulation core](simulation.md)*
+*Area: [Simulation core](document/epics/simulation.md)*
 
 Class: BUG
 Where: docs/simulation/steps/01-assembly.md:10 (also :116)
@@ -904,7 +904,7 @@ Confidence: high
 
 ### SIM-8 · The authoritative sub-step table omits the step output and misassigns stored data
 
-*Area: [Simulation core](simulation.md)*
+*Area: [Simulation core](document/epics/simulation.md)*
 
 Class: BUG
 Where: docs/simulation/steps/io-contracts.md:27-37
@@ -946,7 +946,7 @@ Confidence: high
 
 ### SIM-10 · Genesis is deleted on four different conditions, and the owner's answer is missing from two of them
 
-*Area: [Simulation core](simulation.md)*
+*Area: [Simulation core](document/epics/simulation.md)*
 
 Class: BUG
 Where: docs/simulation/ADR.md:60-62 and docs/simulation/todo.md:10
@@ -972,7 +972,7 @@ Confidence: high
 
 ### SIM-15 · "`mujoco` is not a locked dependency" is false as written
 
-*Area: [Simulation core](simulation.md)*
+*Area: [Simulation core](document/epics/simulation.md)*
 
 Class: BUG
 Where: docs/simulation/backend-mujoco.md:8-10
@@ -998,7 +998,7 @@ Confidence: high
 
 ### SCN-1 · The scene has four artifacts in one document and three in every authority
 
-*Area: [Scene](scene.md)*
+*Area: [Scene](document/epics/scene.md)*
 
 Class: BUG
 Where: docs/simulation/scene/README.md:12
@@ -1039,7 +1039,7 @@ Confidence: high
 
 ### SCN-2 · The privacy-glazing requirement falls out of the requirements table
 
-*Area: [Scene](scene.md)*
+*Area: [Scene](document/epics/scene.md)*
 
 Class: BUG
 Where: docs/simulation/scene/features/glazing/requirements.md:28
@@ -1070,7 +1070,7 @@ Confidence: high
 
 ### SCN-4 · `AggregateCompilationReason` is documented with a refusal code that does not exist
 
-*Area: [Scene](scene.md)*
+*Area: [Scene](document/epics/scene.md)*
 
 Class: BUG
 Where: docs/simulation/scene/features/house-structure/data-models.md:62
@@ -1105,7 +1105,7 @@ Confidence: high
 
 ### SCN-5 · Street-base's semantic-id table omits the driveway crossing and a kerb variant
 
-*Area: [Scene](scene.md)*
+*Area: [Scene](document/epics/scene.md)*
 
 Class: BUG
 Where: docs/simulation/scene/features/street-base/data-models.md:13
@@ -1145,7 +1145,7 @@ Confidence: high
 
 ### SCN-8 · The terrain profile invariant cites a field the model does not have
 
-*Area: [Scene](scene.md)*
+*Area: [Scene](document/epics/scene.md)*
 
 Class: BUG
 Where: docs/simulation/scene/features/terrain/data-models.md:59
@@ -1175,7 +1175,7 @@ Confidence: high
 
 ### SCN-9 · The scene's “requirements it proves” list omits two requirements the run proves
 
-*Area: [Scene](scene.md)*
+*Area: [Scene](document/epics/scene.md)*
 
 Class: BUG
 Where: docs/simulation/scene/README.md:42
@@ -1208,7 +1208,7 @@ Confidence: high
 
 ### SCN-13 · Street-base's ownership requirement is anchored to the corpus-split requirement
 
-*Area: [Scene](scene.md)*
+*Area: [Scene](document/epics/scene.md)*
 
 Class: BUG
 Where: docs/simulation/scene/features/street-base/requirements.md:22
@@ -1227,7 +1227,7 @@ Confidence: high (mis-anchor), medium (that ENV-001 is the intended single ancho
 
 ### SCX-5 · Every scene feature file-tree names a test home with no tier segment
 
-*Area: [Scene](scene.md)*
+*Area: [Scene](document/epics/scene.md)*
 
 Class: BUG
 Where: `docs/simulation/scene/features/backyard/file-trees.md:32`,
@@ -1242,7 +1242,7 @@ Problem: `tests/<tier>/...` makes the tier the first segment.
 test path at all, and the mirrored home cannot be created as written. The same
 defect is repeated by the five sibling scene features and by the scene ledger
 row that is supposed to execute the move.
-Evidence: `scripts/development/package_structure/check_package_layout.py:40-44`;
+Evidence: `scripts/development/checks/folder_structure/check_package_layout.py:40-44`;
 `docs/general-architecture/testing.md:16-27`; no `tests/simulation` directory
 exists; the current tests are under `tests/environment_generation/`, the tier
 that builds a complete scene.
@@ -1260,7 +1260,7 @@ Confidence: high
 
 ### SCX-9 · Backyard README claims to consume two models its own documents produce
 
-*Area: [Scene](scene.md)*
+*Area: [Scene](document/epics/scene.md)*
 
 Class: BUG
 Where: `docs/simulation/scene/features/backyard/README.md:32`
@@ -1292,7 +1292,7 @@ Confidence: high
 
 ### SCX-11 · Imported-assets requirements render the last row as a table header
 
-*Area: [Scene](scene.md)*
+*Area: [Scene](document/epics/scene.md)*
 
 Class: BUG
 Where: `docs/simulation/scene/features/imported-assets/requirements.md:61`
@@ -1320,7 +1320,7 @@ Confidence: high
 
 ### SCX-12 · The collision enum is spelled three ways, and the requirement uses a name that does not exist
 
-*Area: [Scene](scene.md)*
+*Area: [Scene](document/epics/scene.md)*
 
 Class: BUG
 Where: `docs/simulation/scene/features/imported-assets/requirements.md:33`
@@ -1341,7 +1341,7 @@ Confidence: high
 
 ### SCX-13 · The region-tree table mixes two data models and omits the connection model
 
-*Area: [Scene](scene.md)*
+*Area: [Scene](document/epics/scene.md)*
 
 Class: BUG
 Where: `docs/simulation/scene/features/front-garden/data-models.md:20-21`
@@ -1379,7 +1379,7 @@ Confidence: high
 
 ### SCX-14 · `tree_assembly_lifts` is described as a data contract it is not
 
-*Area: [Scene](scene.md)*
+*Area: [Scene](document/epics/scene.md)*
 
 Class: BUG
 Where: `docs/simulation/scene/features/vegetation/data-models.md:23-25`
@@ -1412,7 +1412,7 @@ Confidence: high
 
 ### POL-3 · Cleaning integration tests are described as using the real stability evaluator and a fixed-seed scene
 
-*Area: [Policy epic](policy.md)*
+*Area: [Policy epic](document/epics/policy.md)*
 
 Class: BUG
 Where: docs/policy/features/cleaning/testing.md:9
@@ -1439,7 +1439,7 @@ Confidence: high
 
 ### POL-4 · Navigation verification cites a manual smoke that disclaims route execution
 
-*Area: [Policy epic](policy.md)*
+*Area: [Policy epic](document/epics/policy.md)*
 
 Class: BUG
 Where: docs/policy/features/navigation/verification.md:24 (also testing.md:8-10)
@@ -1476,7 +1476,7 @@ Confidence: high
 
 ### POL-5 · Window-order testing.md misdescribes the fixture, the replay test, and a window outcome
 
-*Area: [Policy epic](policy.md)*
+*Area: [Policy epic](document/epics/policy.md)*
 
 Class: BUG
 Where: docs/policy/features/window-order/testing.md:16 (also :35, :59)
@@ -1519,7 +1519,7 @@ Confidence: high
 
 ### POL-6 · ADR 02 replaced the task with a capability, but the request and todo still say task
 
-*Area: [Policy epic](policy.md)*
+*Area: [Policy epic](document/epics/policy.md)*
 
 Class: BUG
 Where: docs/policy/architecture.md:227 (also docs/glossary.md:1008; docs/policy/todo.md:7)
@@ -1555,7 +1555,7 @@ Confidence: high
 
 ### POL-7 · Cleaning says it starts after MAST_OPERATION; the workflow starts in STABILIZING and enters it
 
-*Area: [Policy epic](policy.md)*
+*Area: [Policy epic](document/epics/policy.md)*
 
 Class: BUG
 Where: docs/policy/features/cleaning/README.md:12
@@ -1586,7 +1586,7 @@ Confidence: high
 
 ### POL-10 · Navigation says window order supplies approach poses; it does not
 
-*Area: [Policy epic](policy.md)*
+*Area: [Policy epic](document/epics/policy.md)*
 
 Class: BUG
 Where: docs/policy/features/navigation/README.md:49 (also file-trees.md:38)
@@ -1621,7 +1621,7 @@ Confidence: high
 
 ### POL-15 · File-trees generated filenames do not match the CLI
 
-*Area: [Policy epic](policy.md)*
+*Area: [Policy epic](document/epics/policy.md)*
 
 Class: BUG
 Where: docs/policy/features/navigation/file-trees.md:43 (also cleaning/file-trees.md:50)
@@ -1675,7 +1675,7 @@ Confidence: high
 
 ### RT-1 · The stability refusal threshold is 20 N·m too high
 
-*Area: [Runtime epic](runtime.md)*
+*Area: [Runtime epic](document/epics/runtime.md)*
 
 Class: BUG
 Where: docs/runtime/features/stability/requirements.md:18
@@ -1715,7 +1715,7 @@ Confidence: high
 
 ### RT-2 · The stability review artifacts are claimed at a path nothing writes to
 
-*Area: [Runtime epic](runtime.md)*
+*Area: [Runtime epic](document/epics/runtime.md)*
 
 Class: BUG
 Where: docs/runtime/features/stability/README.md:36
@@ -1773,7 +1773,7 @@ Confidence: high
 
 ### RT-6 · The safety-review reader instructions name a refusal as a machine stop and are numbered 1, 2, 3, 4, 4
 
-*Area: [Runtime epic](runtime.md)*
+*Area: [Runtime epic](document/epics/runtime.md)*
 
 Class: BUG
 Where: docs/runtime/safety-review.md:76
@@ -1816,7 +1816,7 @@ Confidence: high
 
 ### RT-7 · `CommandResultStatus` is consumed across epics but is not published
 
-*Area: [Runtime epic](runtime.md)*
+*Area: [Runtime epic](document/epics/runtime.md)*
 
 Class: BUG
 Where: docs/runtime/features/command-authorization/contract.md:8
@@ -1846,7 +1846,7 @@ Confidence: high
 
 ### RT-8 · Requirement 5 requires a pose freshness no data model can express
 
-*Area: [Runtime epic](runtime.md)*
+*Area: [Runtime epic](document/epics/runtime.md)*
 
 Class: BUG
 Where: docs/runtime/features/stability/requirements.md:17
@@ -1874,7 +1874,7 @@ Confidence: high
 
 ### RT-13 · Two runtime ledger rows misstate the code they ask the owner to change
 
-*Area: [Runtime epic](runtime.md)*
+*Area: [Runtime epic](document/epics/runtime.md)*
 
 Class: BUG
 Where: docs/runtime/todo.md:7
@@ -1917,7 +1917,7 @@ Confidence: high
 
 ### EVAL-7 · The non-completed-invocation invariant contradicts the `UNSUPPORTED` path
 
-*Area: [Evaluation epic](evaluation.md)*
+*Area: [Evaluation epic](document/epics/evaluation.md)*
 
 Class: BUG
 Where: `docs/evaluation/features/job-records/data-models.md:86-88`
@@ -1961,7 +1961,7 @@ Confidence: high
 
 ### EVAL-8 · `ProviderKind` is attributed to the policy epic, but evaluation owns it
 
-*Area: [Evaluation epic](evaluation.md)*
+*Area: [Evaluation epic](document/epics/evaluation.md)*
 
 Class: BUG
 Where: `docs/evaluation/features/job-records/README.md:64`, `file-trees.md:40`,
@@ -2008,7 +2008,7 @@ Confidence: high
 
 ### EVAL-9 · The policy qualification report link contains a space and never parses
 
-*Area: [Evaluation epic](evaluation.md)*
+*Area: [Evaluation epic](document/epics/evaluation.md)*
 
 Class: BUG
 Where: `docs/evaluation/features/policy-qualification/README.md:14`
@@ -2043,7 +2043,7 @@ Confidence: high
 
 ### EVAL-10 · "Manifest reservation" is one table for three models and omits `PopulationEntry`
 
-*Area: [Evaluation epic](evaluation.md)*
+*Area: [Evaluation epic](document/epics/evaluation.md)*
 
 Class: BUG
 Where: `docs/evaluation/features/policy-qualification/data-models.md:42-51`
@@ -2054,7 +2054,7 @@ Claim:
 
 ### EVAL-12 · The planned code and test paths contradict the move map and the tree rule
 
-*Area: [Evaluation epic](evaluation.md)*
+*Area: [Evaluation epic](document/epics/evaluation.md)*
 
 Class: BUG
 Where: `docs/evaluation/features/job-records/file-trees.md:19-20`
@@ -2100,7 +2100,7 @@ Confidence: high
 
 ### EVAL-13 · The episode-trace table puts `RawTraceRecord` fields on `RawTrace`
 
-*Area: [Evaluation epic](evaluation.md)*
+*Area: [Evaluation epic](document/epics/evaluation.md)*
 
 Class: BUG
 Where: `docs/evaluation/features/job-records/data-models.md:26-32`
@@ -2150,7 +2150,7 @@ Confidence: high
 
 ### HDL-7 · The face-travel angle is 50°, not 73°
 
-*Area: [Hardware](hardware.md)*
+*Area: [Hardware](document/areas/hardware.md)*
 
 Class: BUG
 Where: `docs/hardware/mechanism.md:212`, `docs/hardware/ADR.md:205`
@@ -2164,7 +2164,7 @@ Confidence: high
 
 ### HDL-8 · The todo conflates the joint coordinate with the angle above ground
 
-*Area: [Hardware](hardware.md)*
+*Area: [Hardware](document/areas/hardware.md)*
 
 Class: BUG
 Where: `docs/hardware/todo.md:7`
@@ -2178,7 +2178,7 @@ Confidence: high
 
 ### HDL-9 · The visual-only row denies inertia the URDF actually has
 
-*Area: [Hardware](hardware.md)*
+*Area: [Hardware](document/areas/hardware.md)*
 
 Class: BUG
 Where: `docs/simulation/hardware-definition/data-models.md:23`, `docs/simulation/hardware-definition/data-models.md:141`
@@ -2193,7 +2193,7 @@ Confidence: high
 
 ### HDL-10 · The brush budget is required and tested but never declared
 
-*Area: [Hardware](hardware.md)*
+*Area: [Hardware](document/areas/hardware.md)*
 
 Class: BUG
 Where: `docs/simulation/hardware-definition/requirements.md:26`, `docs/simulation/hardware-definition/testing.md:176`, `docs/simulation/hardware-definition/data-models.md:88`
@@ -2207,7 +2207,7 @@ Confidence: high
 
 ### HDL-11 · "Three checks run today" is two
 
-*Area: [Hardware](hardware.md)*
+*Area: [Hardware](document/areas/hardware.md)*
 
 Class: BUG
 Where: `docs/simulation/hardware-definition/testing.md:7`
@@ -2225,7 +2225,7 @@ Confidence: high
 
 ### REF-5 · The published-vs-produced table names models that do not exist
 
-*Area: [Reference, paper, and shared](reference.md)*
+*Area: [Reference, paper, and shared](document/areas/reference.md)*
 
 Class: BUG
 Where: docs/shared/README.md:24
@@ -2257,7 +2257,7 @@ Confidence: high
 
 ### REF-8 · The rendering checklist restates an out-of-date asset budget
 
-*Area: [Reference, paper, and shared](reference.md)*
+*Area: [Reference, paper, and shared](document/areas/reference.md)*
 
 Class: BUG
 Where: docs/simulation/scene/reference/procedural-environments/realistic-rendering-pipeline-requirements.md:45
@@ -2279,7 +2279,7 @@ Confidence: high
 
 ### REF-9 · The manuscript states the target with the wrong unit and a banned term
 
-*Area: [Reference, paper, and shared](reference.md)*
+*Area: [Reference, paper, and shared](document/areas/reference.md)*
 
 Class: BUG
 Where: docs/paper/window-cleaner-paper.tex:179
@@ -2292,7 +2292,7 @@ job condition quota". The manuscript substitutes *jobs* for *attempts* and
 maps "stratum / strata" to "job condition quota". The `.tex` file is not scanned
 by `check_dont_say.py`, so the violation passes CI.
 Evidence: `docs/prd.md:221`; `docs/glossary.md:1831`;
-`scripts/development/docs/check_dont_say.py` (Markdown only).
+`scripts/development/checks/docs/check_dont_say.py` (Markdown only).
 Fix:
 old → "jobs, with at least 20 eligible jobs in each mandatory operating-domain stratum."
 new → "jobs, with at least 20 eligible attempts in every mandatory job condition quota."
@@ -2302,7 +2302,7 @@ Confidence: high
 
 ### REF-10 · A decision is cited without a link or number
 
-*Area: [Reference, paper, and shared](reference.md)*
+*Area: [Reference, paper, and shared](document/areas/reference.md)*
 
 Class: BUG
 Where: docs/simulation/scene/reference/procedural-environments/README.md:39
@@ -2322,7 +2322,7 @@ Confidence: high
 
 ### REF-11 · The grade range is attributed to research that disclaims grades
 
-*Area: [Reference, paper, and shared](reference.md)*
+*Area: [Reference, paper, and shared](document/areas/reference.md)*
 
 Class: BUG
 Where: docs/development-context.md:91
@@ -2345,7 +2345,7 @@ Confidence: high
 
 ### REF-12 · The primitive table is incomplete against the geometry module
 
-*Area: [Reference, paper, and shared](reference.md)*
+*Area: [Reference, paper, and shared](document/areas/reference.md)*
 
 Class: BUG
 Where: docs/shared/geometry/primitives/README.md:16
@@ -2375,7 +2375,7 @@ Confidence: high
 
 ### X-1 · Two ADRs carry `## Open questions` with the body `None.`
 
-*Area: [Cross-cutting](cross-cutting.md)*
+*Area: [Cross-cutting](document/areas/cross-cutting.md)*
 
 Class: BUG
 Where: docs/simulation/ADR.md:213-215; docs/simulation/scene/ADR.md:48-50

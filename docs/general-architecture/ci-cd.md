@@ -15,8 +15,8 @@ documents, and P0 has no deployed target.
 2. `rumdl check .` for Markdown.
 3. The repository checks: the glossary's own terms, links, and code pointers;
    package import boundaries; the package, test, and script structure; the
-   documentation tree and its line caps; the dependency extras; and the
-   owner-action ledgers.
+   documentation tree and its line caps; the dependency extras; the directory
+   fan-out; and the owner-action ledgers.
 4. The Don't say scan over governed Markdown.
 5. `ruff format --check .` and `ruff check .`.
 6. The Python file-size check.
@@ -60,9 +60,10 @@ A unit test of a tooling script is the exception. It may live under
 remains the gate. A check that reads the repository is not such a unit test.
 
 The repository checks that used to live under `tests/general/tooling/` now live
-under `scripts/development/`: the glossary, import boundaries, package
-structure, dependency extras, and owner-action ledgers. A test left in
-`tests/general/tooling/` pins a script or a product behaviour; a check that
+under `scripts/development/checks/`, grouped by subject: `docs/` for the ones
+that read `docs/`, and `folder_structure/` for the tracked tree, imports,
+dependencies, file sizes, the code move map, and the fan-out limit. A test left
+in `tests/general/tooling/` pins a script or a product behaviour; a check that
 reads the repository does not belong there.
 
 ## Planning the run
@@ -77,7 +78,9 @@ The plan is twelve lines of shell inside the `quality` job, not a script:
   complete.
 
 There is no custom planner program. This repository is one package, the tiers
-are fixed jobs, and path filtering is GitHub's.
+are fixed jobs, and path filtering is GitHub's. The plan decides the test tiers
+only: `quality` runs on every pull request, so a Markdown-only change still gets
+every repository check, including the directory fan-out.
 
 ## Why there is no simulator tier in CI
 

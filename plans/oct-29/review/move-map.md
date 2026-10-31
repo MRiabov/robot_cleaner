@@ -1,7 +1,7 @@
 # Move map: the demo code
 
 Scope: the `cli/` and `scenarios/` rows and the `simulation/adapters/` rows of
-`scripts/development/package_structure/move-map.json`, the plan's PR 9 and
+`scripts/development/checks/folder_structure/move-map.json`, the plan's PR 9 and
 PR 10 text, and the feature documents that claim the two scenario modules.
 
 Checked against the root `README.md`, `docs/docs-conventions.md`,
