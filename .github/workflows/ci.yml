@@ -56,6 +56,8 @@ jobs:
         run: uv run --locked --no-sync python scripts/development/check_dependency_extras.py
       - name: Check the owner-action ledgers
         run: uv run --locked --no-sync python scripts/development/check_todo_ledgers.py
+      - name: Check the documentation structure
+        run: uv run --locked --no-sync python scripts/development/check_docs_structure.py
       - name: Check the Don't say table
         run: uv run --locked --no-sync python scripts/development/check_dont_say.py --all-tracked
       - name: Check formatting

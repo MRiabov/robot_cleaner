@@ -43,6 +43,8 @@ document by document is how a review of this tree is meant to run.
 | Terms, enums, and banned words | [Glossary](glossary.md) |
 | How a reviewed change is defined and reviewed | [Development principles](development-principles.md) |
 | Document structure, headings, line caps, and the doc checks | [Docs conventions](docs-conventions.md) |
+| The rules that bind every epic | [General architecture](general-architecture/README.md) |
+| Shared machinery: compute, assets, rendering | [Infrastructure](infrastructure/README.md) |
 | Product behaviour, parties, priorities, and acceptance | [Product requirements](prd.md) |
 | Build order and the check for each step | [The development plan](development-plan.md) |
 | What is proven now, what is assumed, and what blocks | [Development context](development-context.md) |

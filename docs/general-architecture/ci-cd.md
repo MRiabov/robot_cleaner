@@ -15,7 +15,8 @@ documents, and P0 has no deployed target.
 2. `rumdl check .` for Markdown.
 3. The repository checks: the glossary's own terms, links, and code pointers;
    package import boundaries; the package, test, and script structure; the
-   dependency extras; and the owner-action ledgers.
+   documentation tree and its line caps; the dependency extras; and the
+   owner-action ledgers.
 4. The Don't say scan over governed Markdown.
 5. `ruff format --check .` and `ruff check .`.
 6. The Python file-size check.

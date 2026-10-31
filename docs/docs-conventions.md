@@ -87,8 +87,8 @@ docs/
     geometry/primitives/     the shapes every epic composes from
 ```
 
-This is the target tree. Until the content move lands, `docs/README.md` is the
-map of what exists today.
+This is the tree. The structure check fails a top-level entry that is not in it,
+and a nested directory has to pass the nesting test above to be a feature.
 
 ### Epics
 
@@ -460,14 +460,18 @@ not a section in a step document.
 ## Closed headings
 
 `##` lists are closed. An extra `##` is how an unstructured essay returns. The
-structure test parses the headings and fails a file whose `##` set is not the
-one below. `###` and `####` are open unless a file says otherwise. Every
-document may also end with `## Open questions` and `## Resolved questions`, in
-that order, described under [open and resolved questions](#open-questions).
+structure check (`scripts/development/check_docs_structure.py`) parses the
+headings and fails a file whose `##` set is not the one below. `###` and `####`
+are open unless a file says otherwise. Every document may also end with
+`## Open questions` and `## Resolved questions`, in that order, described under
+[open and resolved questions](#open-questions).
 
-**`README.md`** — `## What this is`, `## Read next`, `## Consumes`, `## Owns`.
-An epic's README has `## Closes when` and `## Read next`. A container README
-needs only `## Read next`.
+**A feature's `README.md`** — `## What this is`, `## Read next`, `## Consumes`,
+`## Owns`. A feature is the only directory whose README is closed: an epic's
+README carries `## Closes when` and `## Read next`, a container's README carries
+`## Read next`, and a cross-cutting area's README is an index of the area, so
+its section list follows the area's content, including the research and
+reference subtrees under it.
 
 **`requirements.md`** — `## Outcome`, `## Requirements`, `## Acceptance`,
 `## Out of scope`.
@@ -773,7 +777,7 @@ added with the rule rather than after it.
 | `uv run --locked python -m scripts.development.check_glossary` | the Don't say table binds the glossary's own descriptions; every in-document link resolves; every `In code:` reference exists |
 | `uv run --locked python scripts/development/check_dont_say.py --all-tracked` | no governed Markdown file uses an uncovered term from the Don't say table |
 | `uv run --locked python scripts/development/check_todo_ledgers.py` | the central todo README is an index with no actions; every feature ledger is indexed, and every action has three cells |
-| `scripts/development/check_docs_structure.py` (planned) | the documented area set, each area's `README.md` and `ADR.md`, the closed `##` set, router reachability, and the Markdown line limit |
+| `scripts/development/check_docs_structure.py` | the documented area set, each area's `README.md` and `ADR.md`, a feature's six documents and their closed `##` sets, router reachability, and the line caps |
 | `tests/general/tooling/test_directory_fanout.py` | no directory exceeds its fan-out limit, and a grandfathered directory never grows |
 | `rumdl check .`, in the CI `quality` job | Markdown outside `plans/` passes `rumdl check` at 80 columns, and every relative link and heading anchor resolves |
 | `pyrefly check`, last in the CI `quality` job | every annotated call fits its annotation; the legacy Genesis adapter and the OpenUSD exporter are exempt by name |
