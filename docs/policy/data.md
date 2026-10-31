@@ -157,9 +157,9 @@ It checks, where each applies:
 - label correctness, ambiguity, missingness, visibility, and negative examples;
 - separation of the development, validation, and held-out splits, including
   duplicates and near duplicates;
-- the seal, computed from the artifact set rather than read from a declaration:
-  no result exists for a reservation before its run, and nothing was selected
-  against a model-backed or policy outcome;
+- the isolation of the qualification splits, computed from the artifact set
+  rather than read from a declaration: no result exists for a split before its
+  run, and nothing was selected against a model-backed or policy outcome;
 - how much of the declared operating domain and its failure conditions is
   represented, and how evenly;
 - temporal continuity and observation-to-action alignment for embodied

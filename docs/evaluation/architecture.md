@@ -6,8 +6,8 @@ job attempt becomes a job record, how records become a qualification result, and
 what happens when something is missing.
 
 The records themselves are owned by
-[job records](features/job-records/README.md) and the qualification suite and
-the seal by [qualification](features/qualification/README.md).
+[job records](features/job-records/README.md), and the qualification suite and
+the one-run rule by [qualification](features/qualification/README.md).
 
 ## Context
 
@@ -46,15 +46,15 @@ It is a top-level epic rather than a policy feature for two reasons. The
 measured object is the whole candidate (scene, runtime, safety, and policy), so
 a failure is attributed to whichever of them produced it, not to the policy by
 default. And the instrument must not be owned by the thing it measures: the
-three readers are that separation, and a qualification suite and a seal under
-`policy/` would sit inside the boundary they exist to keep.
+three readers are that separation, and a qualification suite and its one-run
+rule under `policy/` would sit inside the boundary they exist to keep.
 
 Keeping the instrument here does not move any epic's acceptance out of it.
 Scene, runtime, and policy still prove their own behaviour with their own tests
 and manual cases; evaluation records the attempt, attributes the failure from
 the evidence the owner recorded, and routes the repair. What it adds is the
-common denominator, the counting rule, and the seal: the three things a measured
-epic cannot decide for itself.
+common denominator, the counting rule, and the single use of a suite: the three
+things a measured epic cannot decide for itself.
 
 ## Flow
 
@@ -94,9 +94,10 @@ epic cannot decide for itself.
    owner: scene or job specification, data, perception, estimated map,
    localization, estimator, reasoning, action, policy, runtime, safety, or
    evaluation. A repeatable cluster becomes a named repair at that owner.
-8. **Repeat, then seal.** Development and validation runs are tuned against.
-   When the combined model-backed candidate is ready, one sealed qualification
-   run is executed on the reserved qualification suite, and the result is final.
+8. **Repeat, then run the qualification suite once.** Development and validation
+   runs are tuned against. When the combined model-backed candidate is ready,
+   one qualification run is executed on the chosen qualification suite, and
+   the result is final.
 
 The loop is the point. Step 7 is not a report; it is the instruction that sends
 work back to the epic that can fix it, and the loop repeats until the candidate
@@ -129,14 +130,14 @@ The report refuses to publish when it cannot stand behind the number:
 - a counted job attempt was produced with oracle truth or another held-back
   input available to the policy.
 
-The qualification result is sealed in both directions. Before the run, the
-manifests, quotas, and revisions are frozen and the outcomes are not available
-to whoever selects them. After the run, the result is kept exactly as produced
+Before the run, the manifests, quotas, and revisions are frozen and the
+outcomes are not available to whoever selects them. After the run, the result
+is kept exactly as produced
 and that qualification suite is never used as a qualification suite again: it
 becomes regression data for the reliability loop, repair returns to the earliest
 owner, and the next candidate is measured on a fresh, preregistered,
 never-inspected qualification suite.
 
-A failed sealed run does not get a second attempt on the same qualification
-suite, an adjusted counting rule, or a relabelled outcome. It gets a repair and
-a new qualification suite.
+A failed qualification run does not get a second attempt on the same
+qualification suite, an adjusted counting rule, or a relabelled outcome. It gets
+a repair and a new qualification suite.

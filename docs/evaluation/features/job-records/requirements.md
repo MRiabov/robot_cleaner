@@ -64,6 +64,6 @@ gap.
   the counted job attempts.
 - Running the attempt, accepting an actuator command, or judging stability: the
   runtime owns those.
-- The qualification report and the seal.
+- The qualification report and the one-run rule.
 - Production access control, encryption, retention, and remote storage for the
   record roots.

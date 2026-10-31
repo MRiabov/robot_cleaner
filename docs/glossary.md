@@ -1330,9 +1330,9 @@ condition is ambiguous.
 #### Qualification suite
 
 A named, frozen set of manifests with its revisions and its job condition
-quotas, reserved
-before its results are seen. Once a qualification suite has produced a result it
-is regression data and cannot be used as a qualification suite again.
+quotas, chosen before any result is seen. Once a qualification suite has
+produced a result it is regression data and cannot be used as a qualification
+suite again.
 
 ---
 
@@ -1341,11 +1341,11 @@ is regression data and cannot be used as a qualification suite again.
 The one run that decides whether the policy meets the 90% bar: a frozen
 [qualification suite](#qualification-suite) of jobs the policy was never tuned
 against, run once, with every eligible [job attempt](#job-attempt) counted. It
-is sealed because a qualification suite you may tune against stops measuring
+is run once because a qualification suite you may tune against stops measuring
 anything: after a result it is regression data, and the next attempt needs a new
 one.
 
-Distinct from: a development run, which is not sealed and may be tuned against.
+Distinct from: a development run, which may be tuned against.
 
 ---
 

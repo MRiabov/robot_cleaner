@@ -1,13 +1,14 @@
 # Qualification testing
 
 The integration and end-to-end tests for the qualification suite, the quotas,
-the counted job attempts, and the seal. Unit tests live beside the code. The
+the counted job attempts, and the one-run rule. Unit tests live beside the
+code. The
 manual acceptance is the owner reading the published report, and it has no entry
 point yet.
 
 ## Integration
 
-### A reserved manifest set is sealed and disjoint from every other split
+### A manifest set chosen in advance is fixed and disjoint from every other split
 
 #### Setup
 
@@ -59,11 +60,11 @@ the test refuses the mismatch rather than accepting the stale result.
 
 ## E2E
 
-### The sealed run counts one attempt per manifest and meets every quota
+### The qualification run counts one attempt per manifest and meets every quota
 
 Planned, because no policy episode can be run until the articulated robot moves
 through contact. The test will live in
-`tests/qualification/qualification/test_sealed_qualification.py`.
+`tests/qualification/qualification/test_qualification_run.py`.
 
 #### Setup
 
@@ -73,7 +74,7 @@ challenge set, and one candidate revision.
 
 #### Exercise
 
-Run the sealed qualification once, with the runtime executing every attempt and
+Run the qualification once, with the runtime executing every attempt and
 no human input after the start.
 
 #### Verify

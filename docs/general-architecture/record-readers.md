@@ -9,7 +9,7 @@ There are three readers.
 | Reader | May read | May not read |
 | --- | --- | --- |
 | the policy | what the policy is given at one step: channels, calibration, frames, the localization estimate, measured robot values, semantic identity, and an explicit note for every channel that is missing, occluded, unsupported, stale, or failed | the exact simulated pose, the expected outcome, the counted job attempts, or any target the evaluator holds back |
-| training | paired inputs and their answers, including the exact simulated pose, for fitting and adaptation | the sealed qualification manifests and their outcomes |
+| training | paired inputs and their answers, including the exact simulated pose, for fitting and adaptation | the held-out qualification manifests and their outcomes |
 | the evaluator | the job specification, the expected outcome, the counted job attempts, and every per-attempt record | nothing it needs to report; it is the last reader |
 
 ## The rule

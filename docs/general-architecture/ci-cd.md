@@ -61,7 +61,7 @@ before it so a cheap failure is reported first.
 ## What CI does not do
 
 - It does not qualify the policy. A qualification run is a named recipe with a
-  frozen candidate and a sealed qualification suite, run deliberately and
+  frozen candidate and a frozen qualification suite, run deliberately and
   reported with its counts. A green CI run is not a result.
 - It does not substitute for the failure-path test. A test that cannot fail is
   decoration.
