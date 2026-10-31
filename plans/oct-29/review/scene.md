@@ -23,8 +23,11 @@ reproducible from a clean worktree:
 
 ## Status
 
-All eight findings are open. In SC-2 the failing seed is a reproduced
-generator defect and the clean-control minimum is still a design question.
+Parked for owner iteration. The generator produces output defects beyond the
+ones listed here, so none of these findings closes by a document change, and the
+corpus must not be called accepted until the owner has iterated on it. `SC-2`'s
+failing seed and its missing clean control are reproduced defects inside that
+work.
 
 ## Findings
 
