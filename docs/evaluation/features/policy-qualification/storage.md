@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | Manifest reservation and catalog | `scripts/qualification/reserve_populations.py` | the policy qualification run, and the reviewer who checks the quota minima |
 | Policy qualification suite | the run that freezes it | the policy qualification run, and the report |
-| Per-scene policy qualification result | `evaluate_procedural_environments` in `src/robot_cleaner/orchestration/qualification/procedural_environment.py` | the report, and the regression check |
+| Per-scene policy qualification result | `evaluate_procedural_environments` in `src/robot_cleaner/evaluation/features/policy_qualification/procedural_scene_evaluator.py` | the report, and the regression check |
 | Policy qualification report | the policy qualification run | the product decision, the reliability loop, and the manuscript |
 
 ## Paths
@@ -17,7 +17,7 @@
 | policy qualification suite | one frozen file beneath the run's output directory, carrying the candidate revision, the manifest digests, and the quotas |
 | per-scene result | one result beneath the run's output directory, referenced by its input digest |
 | report | one report per policy qualification run, beside the job records and episode traces it summarises |
-| checked-in corpus result | the capability manifest and result under `config/procedural-environments/`, checked by `tests/qualification/environment/test_environment_checked_in_evidence.py` |
+| checked-in corpus result | the capability manifest and result under `config/procedural-environments/`, checked by `tests/qualification/evaluation/features/policy_qualification/test_environment_checked_in_evidence.py` |
 
 The output directory is configured per run. A report is not committed as a
 policy qualification result until the run that produced it publishes; a

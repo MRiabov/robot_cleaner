@@ -10,7 +10,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
-from robot_cleaner.evaluation.data.dqa_render_batch import (
+from robot_cleaner.evaluation.infrastructure.corpus.dqa_render_batch import (
     DqaRenderBatchReport,
     DqaRenderCapture,
 )

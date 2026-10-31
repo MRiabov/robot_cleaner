@@ -3,8 +3,12 @@
 from argparse import ArgumentParser
 from pathlib import Path
 
-from robot_cleaner.evaluation.data.data_adequacy import DataSourceCatalog
-from robot_cleaner.evaluation.data.synthesis_corpus import SynthesisPlan
+from robot_cleaner.evaluation.infrastructure.corpus.data_adequacy import (
+    DataSourceCatalog,
+)
+from robot_cleaner.evaluation.infrastructure.corpus.synthesis_corpus import (
+    SynthesisPlan,
+)
 from robot_cleaner.simulation.scene.infrastructure.corpus.data_supply_manifests import (
     synthesis_corpus_source_manifest,
     synthesis_spatial_truth_source_manifest,

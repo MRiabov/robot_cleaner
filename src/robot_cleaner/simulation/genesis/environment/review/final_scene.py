@@ -13,7 +13,7 @@ from typing import cast
 import numpy as np
 from PIL import Image, ImageDraw
 
-from robot_cleaner.evaluation.evidence.visual_review import (
+from robot_cleaner.evaluation.features.policy_qualification.visual_review import (
     M8_FINAL_VIEW_IDS,
     CameraPose,
     m8_final_camera_fov,

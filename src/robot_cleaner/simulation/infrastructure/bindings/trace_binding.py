@@ -1,6 +1,9 @@
 """Bind policy-safe OBS-1 frames to append-only TRACE-1 raw records."""
 
-from robot_cleaner.evaluation.evidence.trace import RawTraceRecord, TraceIdentity
+from robot_cleaner.evaluation.features.job_records.trace import (
+    RawTraceRecord,
+    TraceIdentity,
+)
 from robot_cleaner.runtime.features.control_loop.models.policy_observation import (
     PolicyObservation,
 )

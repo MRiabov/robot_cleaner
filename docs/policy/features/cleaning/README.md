@@ -64,6 +64,13 @@ resume reauthorizes it before the next pass.
 - `PaneTargetProvider` from
   `src/robot_cleaner/policy/features/cleaning/oracle_reference.py`, which
   supplies the pane geometry and the bounded start and retraction poses.
+- `PolygonPaneGeometry`, `GablePrismGeometry`, and `PaneSurfaceBoundary` from
+  `src/robot_cleaner/simulation/scene/features/glazing/models.py`,
+  `src/robot_cleaner/simulation/scene/features/house_structure/models.py`, and
+  `src/robot_cleaner/simulation/scene/features/openings/surfaces.py`, and
+  `SceneObject` from `src/robot_cleaner/simulation/scene/models.py`, published
+  by the scene epic. The planner partitions the pane geometry the scene
+  compiled.
 
 ## Owns
 

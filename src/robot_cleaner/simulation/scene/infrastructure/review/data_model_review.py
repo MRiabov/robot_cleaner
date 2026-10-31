@@ -9,7 +9,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-from robot_cleaner.evaluation.evidence.visual_review import (
+from robot_cleaner.evaluation.features.policy_qualification.visual_review import (
     ISOLATED_VIEW_IDS,
     SCENE_VIEW_IDS,
     CameraManifest,

@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
-from robot_cleaner.evaluation.data.synthesis_corpus import (
+from robot_cleaner.evaluation.infrastructure.corpus.synthesis_corpus import (
     ENV_012_REQUIRED_COUNT,
     ENV_012_STRATUM_MINIMA,
     SynthesisCorpusReport,

@@ -1,1 +1,0 @@
-"""Shared simulator-independent contracts."""

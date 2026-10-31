@@ -31,6 +31,7 @@ physical divider creates two panes.
 | house shell and aperture planes | [house structure](../house-structure/README.md) |
 | `SurfaceMaterial` | `src/robot_cleaner/simulation/scene/infrastructure/materials.py` |
 | `PaneSurfaceBoundary` | `src/robot_cleaner/simulation/scene/features/openings/surfaces.py` |
+| `PanePoint` | [cleaning](../../../../policy/features/cleaning/data-models.md) |
 
 ## Owns
 

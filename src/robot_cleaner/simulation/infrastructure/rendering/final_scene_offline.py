@@ -20,13 +20,13 @@ from json import dumps
 from pathlib import Path
 from time import perf_counter
 
-from robot_cleaner.evaluation.evidence.static_dataset import (
-    write_static_dataset_frame,
-)
-from robot_cleaner.evaluation.evidence.visual_review import (
+from robot_cleaner.evaluation.features.policy_qualification.visual_review import (
     M8_FINAL_VIEW_IDS,
     m8_final_camera_fov,
     m8_final_camera_poses,
+)
+from robot_cleaner.evaluation.infrastructure.corpus.static_dataset import (
+    write_static_dataset_frame,
 )
 from robot_cleaner.simulation.infrastructure.openusd.neighbourhood_context import (
     export_o9_neighbourhood_stage,

@@ -11,7 +11,7 @@ from shutil import rmtree, which
 from subprocess import run
 from time import perf_counter
 
-from robot_cleaner.evaluation.rendering.benchmark import (
+from robot_cleaner.evaluation.infrastructure.render_benchmark import (
     OFFLINE_RENDER_BENCHMARK_REVISION,
     BenchmarkPreset,
     BenchmarkScene,

@@ -9,8 +9,8 @@ from typing import Protocol, cast
 import numpy as np
 from PIL import Image, ImageDraw
 
-from robot_cleaner.evaluation.data.render_corpus import CaptureArtifact
-from robot_cleaner.evaluation.data.robot_sensor_rig import (
+from robot_cleaner.evaluation.infrastructure.corpus.render_corpus import CaptureArtifact
+from robot_cleaner.evaluation.infrastructure.corpus.robot_sensor_rig import (
     CameraRole,
     RobotMountedCameraCapture,
 )

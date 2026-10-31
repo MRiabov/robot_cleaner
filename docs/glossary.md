@@ -556,7 +556,7 @@ What produced one prediction.
 - `STUB`
 - `HYBRID`
 
-`In code:` `ProviderKind`, `evaluation/evidence/policy_evidence.py`.
+`In code:` `ProviderKind`, `evaluation/features/job_records/records.py`.
 
 ### Prediction failure reason
 
@@ -570,7 +570,8 @@ Why a prediction origin did not return a usable prediction.
 - `MISSING_RESULT`
 - `INTERNAL_ERROR`
 
-`In code:` `ProviderFailureReason`, `evaluation/evidence/policy_evidence.py`.
+`In code:` `ProviderFailureReason`,
+`evaluation/features/job_records/records.py`.
 
 ## Internal
 
@@ -1106,7 +1107,8 @@ persisted for the policy and for an authorized join.
 Distinct from: [policy observation](#policy-observation), the value the policy
 reads at the step.
 
-`In code:` `PolicyObservationRecord`, `evaluation/evidence/truth.py`.
+`In code:` `PolicyObservationRecord`,
+`evaluation/features/job_records/truth.py`.
 
 ---
 
@@ -1172,7 +1174,7 @@ training and evaluation, never to a policy input.
 Distinct from: [job specification](#job-specification), which is the scene's own
 definition of what the job is, without the evaluator's privileged extras.
 
-`In code:` `evaluation/evidence/truth.py`.
+`In code:` `evaluation/features/job_records/truth.py`.
 
 ---
 
@@ -1479,7 +1481,7 @@ replayable to the same digests. The evaluator reads it; the policy and training
 read their own stored results ([record reader](#record-reader)), joined only by
 an authorized key.
 
-`In code:` `evaluation/evidence/trace.py`.
+`In code:` `evaluation/features/job_records/trace.py`.
 
 ---
 
@@ -1507,7 +1509,8 @@ an [experiment record](#experiment-record) cites it.
 Distinct from: [experiment record](#experiment-record), the dated document that
 reports a measurement.
 
-`In code:` `ExperimentResultRecord`, `evaluation/evidence/policy_evidence.py`.
+`In code:` `ExperimentResultRecord`,
+`evaluation/features/job_records/records.py`.
 
 ---
 
@@ -1538,7 +1541,7 @@ evaluator. The reader decides the type, where that type is stored, and what may
 serialize it, so the three are physically separate rather than one type with a
 field that says who is looking. Naming a field "internal" is not a separation.
 
-`In code:` `evaluation/evidence/truth.py`.
+`In code:` `evaluation/features/job_records/truth.py`.
 
 ---
 

@@ -33,6 +33,8 @@ backyard its job site makes impossible to enter.
 | `ResidentialRegionTree` | [front garden](../front-garden/data-models.md) |
 | `HeightFieldTerrain` | [terrain](../terrain/data-models.md) |
 | `DoorThresholdAnchor` | `src/robot_cleaner/simulation/scene/infrastructure/anchors.py` |
+| `WindowApproachPose` | [navigation](../../../../policy/features/navigation/data-models.md) |
+| the mobility-hold pose | [control loop](../../../../runtime/features/control-loop/data-models.md) |
 
 ## Owns
 

@@ -2,7 +2,9 @@
 
 from pathlib import Path
 
-from robot_cleaner.evaluation.data.dqa_render_batch import DqaRenderSample
+from robot_cleaner.evaluation.infrastructure.corpus.dqa_render_batch import (
+    DqaRenderSample,
+)
 
 DEFAULT_DQA_SEED_COUNT = 10
 DEFAULT_DQA_IMAGES_PER_SEED = 10

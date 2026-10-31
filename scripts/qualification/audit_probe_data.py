@@ -5,8 +5,10 @@ from __future__ import annotations
 from argparse import ArgumentParser
 from pathlib import Path
 
-from robot_cleaner.evaluation.data.data_adequacy import DataSourceCatalog
-from robot_cleaner.evaluation.data.probe_adequacy import (
+from robot_cleaner.evaluation.infrastructure.corpus.data_adequacy import (
+    DataSourceCatalog,
+)
+from robot_cleaner.evaluation.infrastructure.corpus.probe_adequacy import (
     M10ProbeProgram,
     audit_m10_probe_data,
 )

@@ -7,11 +7,19 @@ from argparse import ArgumentParser
 from functools import partial
 from pathlib import Path
 
-from robot_cleaner.evaluation.data.synthesis_corpus import SynthesisCorpusReport
-from robot_cleaner.evaluation.evidence.environment_qualification import (
+from robot_cleaner.evaluation.features.policy_qualification.scene_qualification import (
     M8CoverageSpecification,
     M8ExecutionStage,
     M8PerformanceBudget,
+)
+from robot_cleaner.evaluation.infrastructure.corpus.corpus_analysis import (
+    analyze_scene,
+    attach_execution_metrics,
+    build_coverage_report,
+    select_visual_review_sample,
+)
+from robot_cleaner.evaluation.infrastructure.corpus.synthesis_corpus import (
+    SynthesisCorpusReport,
 )
 from robot_cleaner.simulation.genesis.environment.qualification_corpus import (
     M8GenesisExecutionAssets,
@@ -23,12 +31,6 @@ from robot_cleaner.simulation.genesis.environment.review.street_base import (
 )
 from robot_cleaner.simulation.infrastructure.openusd.ordinary_asset_catalog import (
     O8CatalogProfile,
-)
-from robot_cleaner.simulation.scene.infrastructure.corpus.corpus_analysis import (
-    analyze_scene,
-    attach_execution_metrics,
-    build_coverage_report,
-    select_visual_review_sample,
 )
 from robot_cleaner.simulation.scene.infrastructure.corpus.corpus_execution import (
     M8StageFailure,
@@ -50,13 +52,15 @@ def main(arguments: list[str] | None = None) -> int:
         "--budget",
         type=Path,
         default=Path(
-            "config/procedural-environments/m8-final-performance-budget-v1.json"
+            "config/procedural-environments/qualification/m8-final-performance-budget-v1.json"
         ),
     )
     parser.add_argument(
         "--coverage",
         type=Path,
-        default=Path("config/procedural-environments/m8-final-coverage-v1.json"),
+        default=Path(
+            "config/procedural-environments/qualification/m8-final-coverage-v1.json"
+        ),
     )
     add_m8_final_asset_arguments(parser, default_o8_profile=O8CatalogProfile.M8_REVIEW)
     options = parser.parse_args(arguments)

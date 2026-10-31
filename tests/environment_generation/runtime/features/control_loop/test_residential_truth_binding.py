@@ -5,13 +5,13 @@ from pathlib import Path
 
 import pytest
 
-from robot_cleaner.evaluation.data.render_corpus import CaptureArtifact
-from robot_cleaner.evaluation.data.robot_sensor_rig import (
+from robot_cleaner.evaluation.features.job_records.truth import ObservationJoinKey
+from robot_cleaner.evaluation.infrastructure.corpus.render_corpus import CaptureArtifact
+from robot_cleaner.evaluation.infrastructure.corpus.robot_sensor_rig import (
     CameraRole,
     RobotMountedCameraCapture,
     RobotMountedSensorCaptureManifest,
 )
-from robot_cleaner.evaluation.evidence.truth import ObservationJoinKey
 from robot_cleaner.policy.features.navigation.models import LocalizationEstimate
 from robot_cleaner.runtime.features.control_loop.models.policy_observation import (
     CameraCalibration,

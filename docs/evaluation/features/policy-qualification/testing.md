@@ -44,7 +44,7 @@ against.
 #### Exercise
 
 Recompute the result through
-`tests/qualification/environment/test_environment_checked_in_evidence.py::test_checked_in_qualification_result_matches_current_inputs`.
+`tests/qualification/evaluation/features/policy_qualification/test_environment_checked_in_evidence.py::test_checked_in_qualification_result_matches_current_inputs`.
 
 #### Verify
 

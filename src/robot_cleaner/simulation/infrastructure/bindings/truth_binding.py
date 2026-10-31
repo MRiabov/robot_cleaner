@@ -4,16 +4,16 @@ from hashlib import sha256
 from math import sqrt
 from pathlib import Path
 
-from robot_cleaner.evaluation.data.robot_sensor_rig import (
-    CameraRole,
-    RobotMountedCameraCapture,
-    RobotMountedSensorCaptureManifest,
-)
-from robot_cleaner.evaluation.evidence.truth import (
+from robot_cleaner.evaluation.features.job_records.truth import (
     EvaluatorTruthRecord,
     ObservationJoinKey,
     PolicyObservationRecord,
     TrainingTruthRecord,
+)
+from robot_cleaner.evaluation.infrastructure.corpus.robot_sensor_rig import (
+    CameraRole,
+    RobotMountedCameraCapture,
+    RobotMountedSensorCaptureManifest,
 )
 from robot_cleaner.runtime.features.control_loop.models.policy_observation import (
     PolicyObservation,
