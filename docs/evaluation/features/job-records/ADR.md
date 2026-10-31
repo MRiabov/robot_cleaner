@@ -26,3 +26,11 @@ which makes the invalid combinations representable.
   one record per attempt. A combined policy uses several origins in one attempt:
   is one record enough to attribute a job outcome, or is a record per origin
   needed?
+- The episode trace is built by the simulation handoff from
+  `robot_cleaner.evaluation.evidence.trace`, so the producer imports the
+  consumer's record, and the model is absent from
+  [the data-model index](../../../general-architecture/data-models.md). Does the
+  trace belong to the runtime and simulation that write it, with evaluation
+  reading a versioned record, or does it stay here as a published contract
+  because the reader must survive a backend change? The answer moves the model,
+  the store, and the index.
