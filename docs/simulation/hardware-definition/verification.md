@@ -21,9 +21,13 @@ detail.
 
 ## Evidence
 
-- Entry point: `scripts/verification/simulation/hardware-definition/`
-- Artifact: `artifacts/verification/simulation/hardware-definition/<name>/`
-- Verdict: kept with the artifact, accepted or a correction that names the case.
+The scripts exist today under `scripts/robot/`; they move to
+`scripts/verification/simulation/hardware-definition/` when that tree exists.
 
-No entry point exists yet. The first one lands with the case that needs it;
-until then this list is run by hand, without a recording.
+- `render_genesis_robot.py` renders the URDF geometry review.
+- `evaluate_genesis_wheel_motion.py` runs and renders the fixed-seed
+  wheel-motion review, covering travel and stopping.
+- `evaluate_genesis_articulation_motion.py` runs the articulation review.
+- `evaluate_genesis_elastic_mast.py` writes the passive-bending review bundle.
+- `demonstrate_genesis_robot_brush.py` runs the focused brush-contact case.
+- Verdict: kept with the artifact, accepted or a correction that names the case.

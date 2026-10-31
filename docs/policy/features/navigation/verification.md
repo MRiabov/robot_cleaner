@@ -21,9 +21,9 @@ detail.
 
 ## Evidence
 
-- Entry point: `scripts/verification/policy/features/navigation/`
-- Artifact: `artifacts/verification/policy/features/navigation/<name>/`
-- Verdict: kept with the artifact, accepted or a correction that names the case.
+`scripts/robot/control_final_scene.py` drives by hand in the integrated scene,
+which reaches the boundary and the stop. There is no entry point for an
+autonomous route, because the route was never delivered.
 
-No entry point exists yet. The first one lands with the case that needs it;
-until then this list is run by hand, without a recording.
+The scripts move to `scripts/verification/policy/features/navigation/` when that
+tree exists.

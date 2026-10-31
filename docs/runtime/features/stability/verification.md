@@ -19,9 +19,9 @@ detail.
 
 ## Evidence
 
-- Entry point: `scripts/verification/runtime/features/stability/`
-- Artifact: `artifacts/verification/runtime/features/stability/<name>/`
-- Verdict: kept with the artifact, accepted or a correction that names the case.
+`scripts/robot/render_stability_review.py` writes the fixed-seed stability
+review artifacts, with the pose set at each wind and slope case. It moves to
+`scripts/verification/runtime/features/stability/` when that tree exists.
 
-No entry point exists yet. The first one lands with the case that needs it;
-until then this list is run by hand, without a recording.
+The cases are set by the scenario: wind at the envelope, a slope at the limit,
+and the reversal, rather than waiting for the condition to occur.
