@@ -659,8 +659,8 @@ a step in the scene build.
 
 Distinct from: [the scene build](simulation/steps/00-end-to-end.md), which is a
 sequence of stored-data steps, and the
-[evaluation harness](#evaluation-harness), which calls the loop once per
-manifest.
+[policy qualification runner](#policy-qualification-runner), which calls the
+loop once per manifest.
 
 ---
 
@@ -1368,12 +1368,14 @@ rejected actuator command rather than a warning.
 
 ### Evaluation
 
-#### Evaluation harness
+#### Policy qualification runner
 
-The setup that runs a policy qualification suite: it reserves the manifests,
-freezes the candidate, calls the [simulation loop](#simulation-loop) once per
-manifest, and aggregates the returned [job records](#job-record). It owns the
-setup, not the loop or the attempt.
+The runner for one [policy qualification](#policy-qualification): it reserves
+the manifests, freezes the candidate, calls the
+[simulation loop](#simulation-loop) once per manifest, and aggregates the
+returned [job records](#job-record). It owns the setup, not the loop or the
+attempt. It invokes the loop and tallies the result; it does not drive the
+policy or host its tools.
 
 Distinct from: the [simulation loop](#simulation-loop), which executes one
 episode, and the [record reader](#record-reader), which reads the stored

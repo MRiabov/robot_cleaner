@@ -16,7 +16,8 @@ stored data; the loop is a control cycle over a live scene, so it has no
 contract row in [the step contracts](../steps/io-contracts.md).
 
 `infrastructure/` is the epic's machinery that no other epic imports. The loop
-is the opposite: the [evaluation harness](../../glossary.md#evaluation-harness)
+is the opposite: the
+[policy qualification runner](../../glossary.md#policy-qualification-runner)
 imports it, so it is a published entry point.
 
 ## One iteration
@@ -45,9 +46,9 @@ it is not a step in the scene build.
 An [episode](../../glossary.md#episode) is the recorded run; a
 [job attempt](../../glossary.md#job-attempt) is the counting unit. A full job
 run is one episode, and a feature-level run such as one pane pass or one route
-is also an episode. The evaluation harness calls the loop once per manifest, so
-that episode is the counted attempt; a demo or verification episode is recorded
-and not counted.
+is also an episode. The policy qualification runner calls the loop once per
+manifest, so that episode is the counted attempt; a demo or verification
+episode is recorded and not counted.
 
 ## The two rates
 
@@ -73,9 +74,9 @@ rather than waiting.
 ## Entry point
 
 One entry point, published by the simulation epic and called by
-[the evaluation harness](../../evaluation/architecture.md#flow) once per
-manifest. A demo or a verification script calls the same entry point; it does
-not copy the loop.
+[the policy qualification runner](../../evaluation/architecture.md#flow)
+once per manifest. A demo or a verification script calls the same entry point;
+it does not copy the loop.
 
 ## Failure behaviour
 

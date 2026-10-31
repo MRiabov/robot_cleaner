@@ -85,11 +85,12 @@ qualification suite: the three things a measured epic cannot decide for itself.
    candidate revision pair gets exactly one externally initiated attempt.
    Bounded internal recovery is part of that attempt. The runtime owns actuator
    authorization throughout; a model-backed policy proposal is an input to it.
-   [The evaluation harness](../glossary.md#evaluation-harness) is the external
+   The [policy qualification
+   runner](../glossary.md#policy-qualification-runner) is the external
    initiator: it calls
    [the simulation loop](../simulation/simulation-loop/README.md) once per
    manifest with the frozen candidate, and records the returned episode trace
-   and job record. The loop is the system under test; the harness owns the
+   and job record. The loop is the system under test; the runner owns the
    setup.
 4. **Write the job record.** The episode trace is append-only and hash-chained,
    aligned on simulation time, and it replays to the same digests. The
