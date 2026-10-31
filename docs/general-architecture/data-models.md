@@ -92,7 +92,7 @@ The index answers "who owns this name". The owning document holds the fields.
 
 | Data model | Purpose | Owner |
 | --- | --- | --- |
-| `Vec3`, `Point2D`, `Point3D`, `Polygon2D`, `Bounds3D`, `OrientedBox`, `Transform3D` | geometry primitives | [shared](../shared/README.md) |
+| `Vec3`, `Point2D`, `Point3D`, `Polygon2D`, `Bounds3D`, `OrientedBox`, `Transform3D` | geometry primitives | [shared geometry](../shared/geometry/primitives/README.md) |
 | `Seed`, `StepIndex` | the repeatability and the clock | [shared](../shared/README.md) |
 
 ## What this document does not own
