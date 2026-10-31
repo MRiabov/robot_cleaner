@@ -81,7 +81,7 @@ prints each test module, test name, and the behaviour it checks, into
 instead of archaeology. It is a ten-minute mechanical extraction and it is the
 only copy of those mechanism claims. It cannot go into
 `simulation/hardware-definition/testing/` yet: that directory is created by
-part-restructure PR 9, long after this PR. Docs cutover PR 4 re-homes it.
+code restructure PR 9, long after this PR. Docs cutover PR 4 re-homes it.
 
 Resolved in PR 1's gate-fix commit:
 `scripts/rendering/blender_worker.py` was 1,229 lines against the 1,199 limit, so

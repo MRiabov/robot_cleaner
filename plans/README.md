@@ -14,7 +14,7 @@ plans/
   oct-29/              the batch opened 2026-10-29
     developer-loop.plan.md
     docs-cutover.plan.md
-    part-restructure.plan.md
+    code-restructure.plan.md
 ```
 
 Each plan owns its status, scope, open questions, and merge order. This file

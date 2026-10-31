@@ -211,7 +211,7 @@ PR 2's acceptance requires `docs-check` to fail a script that no owning document
 
 ## Verification boundary
 
-No file moves to `scripts/verification/<stage>/` in this workstream, for two reasons. The plan's first population (`render-m8-o2-*`, `index-m8-o2-*`, `render-m8-o1-*`) lives in the `robot-cleaner` Typer app, which PR 2 explicitly leaves alone, and none of it is a file under `scripts/`. The M8/M9 stage entry points that do live here (`scripts/qualification/*`, `scripts/environment/*`) can only move once the stage's `testing/<stage>.md` mirror exists, because the both-directions `docs-check` rule would otherwise fail either the script or the document. Those mirrors are created by the part-restructure and docs-cutover plans. Until then they stay in their area directories.
+No file moves to `scripts/verification/<stage>/` in this workstream, for two reasons. The plan's first population (`render-m8-o2-*`, `index-m8-o2-*`, `render-m8-o1-*`) lives in the `robot-cleaner` Typer app, which PR 2 explicitly leaves alone, and none of it is a file under `scripts/`. The M8/M9 stage entry points that do live here (`scripts/qualification/*`, `scripts/environment/*`) can only move once the stage's `testing/<stage>.md` mirror exists, because the both-directions `docs-check` rule would otherwise fail either the script or the document. Those mirrors are created by the code restructure and docs-cutover plans. Until then they stay in their area directories.
 
 Candidates for `scripts/verification/01-environment-source/` once that mirror exists:
 
