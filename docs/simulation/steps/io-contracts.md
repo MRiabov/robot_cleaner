@@ -30,7 +30,7 @@ coining until a caller needs to store one.
 | 02d build the scene | scene specification, seed | `ResidentialRuntimeBinding` per semantic id | none; held in the load result |
 | 02e build the terrain | the scene's one terrain height map | terrain entity and `terrain_heightmap_digest` | none; held in the load result |
 | 02f place the robot | scene frame transform, quaternion, initial actuator values | robot entity and `initial_state_digest` | none; held in the load result |
-| 02g bind and report | the whole assembly | `ResidentialLoadResult` | `load-report.json` from the load recipe |
+| 02g bind and report | the whole assembly | `ResidentialLoadResult` | `load-report.json` from the load invocation |
 
 ## Invariants
 

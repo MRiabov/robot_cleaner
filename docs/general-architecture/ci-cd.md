@@ -46,7 +46,7 @@ cannot corrupt it. A cold or missing database runs the complete tier.
 A check on the repository itself is tooling, not product behaviour. The
 glossary, the document tree, links, file sizes, import rules, and package
 structure are checked by programs under `scripts/development/`, run by a
-`just` recipe and a CI step. They are not pytest tests under `tests/`.
+pre-commit hook and a CI step. They are not pytest tests under `tests/`.
 
 Pytest proves product behaviour: runtime, policy, evaluation, simulation, and
 their failure paths. A test that only reads documents or source structure
@@ -91,8 +91,8 @@ before it so a cheap failure is reported first.
 
 ## What CI does not do
 
-- It does not qualify the policy. A qualification run is a named recipe with a
-  frozen candidate and a frozen qualification suite, run deliberately and
+- It does not qualify the policy. A qualification run is a named invocation with
+  a frozen candidate and a frozen qualification suite, run deliberately and
   reported with its counts. A green CI run is not a result.
 - It does not substitute for the failure-path test. A test that cannot fail is
   decoration.

@@ -147,5 +147,5 @@ uv run --locked python scripts/development/check_dont_say.py --all-tracked
 uv run --locked python scripts/development/check_dont_say.py --all-tracked --inline-code
 ```
 
-The prose scan runs in `just check`, pre-commit, and the CI `quality` job.
+The prose scan runs in pre-commit and the CI `quality` job.
 Inline code and code join it with the code move.

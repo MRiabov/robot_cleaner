@@ -251,11 +251,11 @@ def test_manifest_requires_nonempty_objects_under_its_logical_root() -> None:
         AssetPackManifest.model_validate(payload)
 
 
-def test_root_discovery_supports_lightning_sync_trees_without_git(
+def test_root_discovery_supports_sync_trees_without_git(
     tmp_path: Path,
 ) -> None:
     (tmp_path / "pyproject.toml").write_text("[project]\n", encoding="utf-8")
-    (tmp_path / "Justfile").write_text("default:\n", encoding="utf-8")
+    (tmp_path / "uv.lock").write_text("version = 1\n", encoding="utf-8")
     nested = tmp_path / "src" / "package"
     nested.mkdir(parents=True)
 

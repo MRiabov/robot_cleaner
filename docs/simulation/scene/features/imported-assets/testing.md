@@ -16,7 +16,13 @@ data directory.
 
 Compose an integrated OpenUSD stage through
 `tests/environment_generation/test_distributed_asset_catalog.py` and render it
-through `just render-m8-o8-imported-development`.
+through:
+
+```bash
+PYOPENGL_PLATFORM=egl uv run --locked --extra sim --extra render \
+  python scripts/assets/render_distributed_asset_catalog.py <asset-manifest> \
+  --output-dir artifacts/milestone-8/o8-imported-development
+```
 
 #### Verify
 

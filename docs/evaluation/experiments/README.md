@@ -17,7 +17,7 @@ that replaced it.
 | Hypothesis | what was expected, and what result would refute it |
 | Data and splits | the exact manifests, seeds, reservations, and whether they came from development, validation, challenge, or the qualification split |
 | Configuration | the revisions in force: software, policy, prediction origin, checkpoint, prompt, threshold, simulator backend, generator, assets, and job specification |
-| Recipes | the exact entry points that were run, with their arguments and working directory |
+| Invocations | the exact entry points that were run, with their arguments and working directory |
 | Machine | CPU or GPU type, core count, memory, and the time each phase took |
 | Outcome | the measured result, with its uncertainty and the number of attempts behind it |
 | Failures | every attempt that failed, timed out, was refused, or was not evaluated, and why |
@@ -39,7 +39,7 @@ checkpoint, prompt, and threshold revisions behind it.
 - **Failures stay in.** An experiment record that lists only the runs that
   worked is a promotion, not a measurement.
 - **An experiment record that cannot be reproduced is not a result.** Either the
-  recipes are sufficient to repeat it, or what it measured is not known.
+  invocations are sufficient to repeat it, or what it measured is not known.
 
 ## Read next
 

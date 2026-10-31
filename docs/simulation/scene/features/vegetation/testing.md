@@ -9,8 +9,15 @@ code.
 
 #### Setup
 
-A fixed seed with a mature front tree and a rear tree, rendered through
-`just render-m8-o7-vegetation`.
+A fixed seed with a mature front tree and a rear tree, rendered through:
+
+```bash
+PYOPENGL_PLATFORM=egl uv run --locked --extra sim --extra render robot-cleaner \
+  --logs-dir artifacts/milestone-8/o7-vegetation \
+  render-m8-o7-vegetation \
+  --asset-root artifacts/milestone-8/o7-imported-vegetation-catalog \
+  --output-dir artifacts/milestone-8/o7-vegetation --include-tree-model
+```
 
 #### Exercise
 

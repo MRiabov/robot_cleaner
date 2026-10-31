@@ -133,7 +133,7 @@ Nothing is written by validation; the `EnvironmentFactoryValidation` it returns
 is the result, and the caller keeps it with the run it is about to start.
 
 The scene itself is in memory and is owned by the caller, which destroys it when
-the run ends. The readable result is the report the load recipe writes,
+the run ends. The readable result is the report the load invocation writes,
 `load-report.json` from `scripts/environment/load_residential_source.py`: the
 source digests, the terrain digest, the spawn id, the entity counts, the runtime
 mapping digest, the build duration, and the claims the run does not make.

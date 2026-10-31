@@ -1429,10 +1429,10 @@ an authorized key.
 #### Experiment record
 
 One dated document under an epic's or feature's `experiments/` that reports one
-measurement: the question, hypothesis, data and splits, configuration, recipes,
-machine, outcome, failures, and the job records, episode traces, qualification
-result, reports, and renders it produced. It reports the measurement; it is not
-an [experiment result record](#experiment-result-record).
+measurement: the question, hypothesis, data and splits, configuration,
+invocations, machine, outcome, failures, and the job records, episode traces,
+qualification result, reports, and renders it produced. It reports the
+measurement; it is not an [experiment result record](#experiment-result-record).
 
 Distinct from: [experiment result record](#experiment-result-record), the stored
 result the experiment record cites.

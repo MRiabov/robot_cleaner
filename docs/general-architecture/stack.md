@@ -23,9 +23,15 @@ P2.
 ## Dependencies
 
 `uv` owns installation, dependency resolution, virtual environments, the
-lockfile, and running the project's recipes. `pyproject.toml` holds project and
-tool configuration, and `uv.lock` is committed. Do not add a parallel `pip`,
-Poetry, Pipenv, or Conda workflow.
+lockfile, and running the project's CLI invocations. `pyproject.toml` holds
+project and tool configuration, and `uv.lock` is committed. Do not add a
+parallel `pip`, Poetry, Pipenv, or Conda workflow.
+
+There is no task runner and no wrapper CLI for development or CI verbs. An
+operation is a script under `scripts/`, a pytest invocation, a pre-commit hook,
+or a `uv run ...` invocation; its arguments are written where the operation is
+documented. A wrapper earns its place only when it is the product's own CLI, not
+when it renames an invocation that already runs.
 
 The base install is the simulator-neutral runtime and command-line interface.
 Heavy capabilities are extras, and a checkout installs only what it imports:
@@ -33,7 +39,7 @@ Heavy capabilities are extras, and a checkout installs only what it imports:
 | Extra | Holds | Used by |
 | --- | --- | --- |
 | none | runtime, contracts, policy, evaluation, command-line interface | every ordinary test |
-| `sim` | `genesis-world==1.2.2`, the frozen reference backend | the legacy Genesis adapter and its recipes |
+| `sim` | `genesis-world==1.2.2`, the frozen reference backend | the legacy Genesis adapter and its invocations |
 | `render` | `usd-core==25.11`, `pymeshlab==2025.7.post1`, `rtree==1.4.1`, `openimageio>=3.0` | the OpenUSD exporter, the asset preparation, the optional Blender worker |
 | `ml` | `torch==2.13.0` (CPU wheel index), `huggingface-hub>=1.23.0` | model-backed work; nothing in `src/` imports it yet |
 

@@ -41,7 +41,7 @@ Notes:
 List exact CLI invocations and results.
 
 ```text
-just check
+uv run --locked pre-commit run --all-files
 ```
 
 ## Demonstration Or Evaluation Outputs

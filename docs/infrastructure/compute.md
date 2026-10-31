@@ -7,7 +7,7 @@ There is no runner pool, no dispatch program, and no persistent remote studio.
 
 | Place | Runs | Why |
 | --- | --- | --- |
-| the developer machine | `just check`, a focused test selection, a scene render when the change is about the scene | seconds to a few minutes of feedback |
+| the developer machine | the pre-commit gate, a focused test selection, a scene render when the change is about the scene | seconds to a few minutes of feedback |
 | GitHub Actions, `ubuntu-latest` | the quality job and the complete test tiers | the merge authority, and the only place a complete tier runs |
 | a machine sized for the job | a scene build, a long render, a policy run, or a model-backed evaluation | the work does not fit a laptop budget |
 
@@ -18,7 +18,7 @@ writes under `artifacts/`, which Git ignores.
 
 ## The laptop budget
 
-- `just check` before every commit.
+- `uv run --locked pre-commit run --all-files` before every commit.
 - At most a hundred focused test node ids by hand, as
   `uv run --locked --extra render pytest -q <test-file-or-node>`.
 - Do not run the complete general or environment-generation tier locally. Push
@@ -43,12 +43,12 @@ caches, and the budgets. Two facts shape local work:
   [assets](assets.md#credentials-and-configuration) owns that file.
 - A configuration value that a run needs to be reproduced is read from a tracked
   file or recorded with the run; it is never inferred from the ambient shell.
-- A development render profile is chosen explicitly by the recipe that runs it,
-  never inferred from a shell variable.
+- A development render profile is chosen explicitly by the invocation that runs
+  it, never inferred from a shell variable.
 
 ## What this document does not own
 
-The commands themselves:
+The invocations themselves:
 [verification](../general-architecture/verification.md). The tier rules and
 budgets: [testing](../general-architecture/testing.md). The asset store:
 [assets](assets.md).

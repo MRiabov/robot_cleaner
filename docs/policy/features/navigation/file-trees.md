@@ -13,7 +13,7 @@
 - `src/robot_cleaner/orchestration/scenarios/site_navigation.py` — the
   fixed-seed two-window scenario and its manifest.
 - `src/robot_cleaner/orchestration/cli/main.py` — the `site-navigation-demo`
-  recipe.
+  invocation.
 - `tests/general/orchestration/test_site_navigation.py`.
 
 ## Documents
@@ -41,7 +41,7 @@
 ## Generated
 
 - `navigation-events.jsonl` — the JSONL navigation event stream written by the
-  `site-navigation-demo` recipe, by default under the configured output
+  `site-navigation-demo` invocation, by default under the configured output
   directory.
 - `job-events.jsonl` and `job-summary.json` — the job record files the same
   scenario writes beside it.

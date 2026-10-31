@@ -15,7 +15,11 @@ A fixed seed for each of the four settlement forms.
 
 Generate and export each scene through
 `tests/environment_generation/test_building_structure_stage.py`, then render the
-front, rear, and oblique cameras through `just render-m8-o2-structural-forms`.
+front, rear, and oblique cameras with
+`robot-cleaner render-m8-o2-house-structural` at seeds `201`–`205` for profiles
+`dublin-reference-01`, `dublin-reference-04`, `dublin-reference-12`,
+`tralee-reference-01`, and `tralee-reference-10`, and index them with
+`robot-cleaner index-m8-o2-structural-forms`.
 
 #### Verify
 

@@ -10,7 +10,15 @@ code.
 #### Setup
 
 The fixed seeds that carry shaped, projected, and multi-plane glazing, rendered
-through `just render-m8-o4-complex-glazing`.
+through:
+
+```bash
+PYOPENGL_PLATFORM=egl uv run --locked --extra sim --extra render robot-cleaner \
+  --logs-dir artifacts/milestone-8/o4-complex-glazing \
+  render-m8-o4-complex-glazing --seed 101 \
+  --profile tralee-multi-glazed-bungalow \
+  --output-dir artifacts/milestone-8/o4-complex-glazing
+```
 
 #### Exercise
 
@@ -29,8 +37,15 @@ A shaped pane reported as a rectangle that contains it fails the check.
 
 #### Setup
 
-Seed `801` at profile `dublin-operable-windows`, rendered through
-`just render-m8-o4-operable-motion`.
+Seed `801` at profile `dublin-operable-windows`, rendered through:
+
+```bash
+PYOPENGL_PLATFORM=egl uv run --locked --extra sim --extra render robot-cleaner \
+  --logs-dir artifacts/milestone-8/o4-operable-motion \
+  render-m8-o4-operable-motion --seed 801 \
+  --profile dublin-operable-windows \
+  --output-dir artifacts/milestone-8/o4-operable-motion
+```
 
 #### Exercise
 

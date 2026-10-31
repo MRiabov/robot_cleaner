@@ -48,8 +48,8 @@
 ## Generated
 
 - `<scenario>.events.jsonl` — the JSONL event stream written by the
-  `single-pane-demo` and `genesis-single-pane-demo` recipes, by default under
-  the configured log directory.
+  `single-pane-demo` and `genesis-single-pane-demo` invocations, by default
+  under the configured log directory.
 - `<scenario>.manifest.json` — the scenario manifest written beside it: seed,
   pane geometry revision, planner configuration, and the stability parameter
   revision.

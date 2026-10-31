@@ -9,8 +9,8 @@ produced. A decision links to an experiment record; it never copies its numbers.
 An experiment record is written when a measurement has actually run. A question
 that has been preregistered but not run gets an experiment record too, and that
 experiment record says `Not run` and carries no numbers. Inventing a result is
-worse than having none: a number that cannot be reproduced from the recipe in
-the experiment record and a revision is not a measurement.
+worse than having none: a number that cannot be reproduced from the invocation
+in the experiment record and a revision is not a measurement.
 
 The policy has three questions it needs answered, in this order.
 

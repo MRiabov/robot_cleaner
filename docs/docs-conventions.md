@@ -40,9 +40,8 @@ inline code, and paths.
 The table is read by `scripts/development/check_dont_say.py`; its pass/fail
 examples are
 [check_dont_say_ref.md](../scripts/development/check_dont_say_ref.md). The scan
-covers document prose and runs in `just check`, pre-commit, and the CI
-`quality` job. Identifiers, docstrings, inline code, and paths join it with the
-code move.
+covers document prose and runs in pre-commit and the CI `quality` job.
+Identifiers, docstrings, inline code, and paths join it with the code move.
 
 There is exactly one `glossary.md` in the repository. A second copy is a fork,
 not a glossary.
@@ -754,21 +753,22 @@ added with the rule rather than after it.
 
 | Check | What it proves |
 | --- | --- |
-| `just glossary` | the Don't say table binds the glossary's own descriptions; every in-document link resolves; every `In code:` reference exists |
-| `just dont-say` | no governed Markdown file uses an uncovered term from the Don't say table |
-| `just todo-ledgers` | the central todo README is an index with no actions; every feature ledger is indexed, and every action has three cells |
+| `uv run --locked python -m scripts.development.check_glossary` | the Don't say table binds the glossary's own descriptions; every in-document link resolves; every `In code:` reference exists |
+| `uv run --locked python scripts/development/check_dont_say.py --all-tracked` | no governed Markdown file uses an uncovered term from the Don't say table |
+| `uv run --locked python scripts/development/check_todo_ledgers.py` | the central todo README is an index with no actions; every feature ledger is indexed, and every action has three cells |
 | `scripts/development/check_docs_structure.py` (planned) | the documented area set, each area's `README.md` and `ADR.md`, the closed `##` set, router reachability, and the size limits |
 | `rumdl check .`, in the CI `quality` job | Markdown outside `plans/` passes `rumdl check` at 80 columns, and every relative link and heading anchor resolves |
 | `pyrefly check`, last in the CI `quality` job | every annotated call fits its annotation; the legacy Genesis adapter and the OpenUSD exporter are exempt by name |
-| `just import-boundaries` | a feature imports only the layers beneath it, internal imports name the module that owns the name, and a simulator API is imported only by its backend, lazily |
-| `just package-layout` | architecture roots hold no loose module; no filename encodes a milestone; tests are nested by owner; simulator modules use domain names |
-| `just dependency-extras` | the base install pulls no simulator, render, or machine-learning stack, and each heavy dependency lives in its extra |
-| `just image-size` | a tracked image under `docs/` stays under 500 KB, and all of them together under 10 MB |
+| `uv run --locked python scripts/development/check_import_boundaries.py` | a feature imports only the layers beneath it, internal imports name the module that owns the name, and a simulator API is imported only by its backend, lazily |
+| `uv run --locked python scripts/development/check_package_layout.py` | architecture roots hold no loose module; no filename encodes a milestone; tests are nested by owner; simulator modules use domain names |
+| `uv run --locked python scripts/development/check_dependency_extras.py` | the base install pulls no simulator, render, or machine-learning stack, and each heavy dependency lives in its extra |
+| `uv run --locked python scripts/development/check_docs_images.py --all-tracked` | a tracked image under `docs/` stays under 500 KB, and all of them together under 10 MB |
 
 A check is a test, a linter, or a script under `scripts/development/` that
-pre-commit, `just check`, or CI runs. It is not part of the product CLI: the
-CLI is a feature of the product, and a documentation rule is not. Each check
-must be able to fail on a real defect; a check that cannot fail is decoration.
+pre-commit, CI, or a documented local invocation runs. It is not part of the
+product CLI: the CLI is a feature of the product, and a documentation rule is
+not. Each check must be able to fail on a real defect; a check that cannot fail
+is decoration.
 
 An allowlist (`leftover_*.py`) keeps the check green on the older tree and may
 only shrink. A new gap fails immediately. A stale entry fails with "leftover X

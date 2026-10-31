@@ -29,8 +29,17 @@ they describe:
 
 A frozen set of scene manifests is generated, validated, exported, validated,
 loaded, and rendered, and every content feature's review of created geometry
-passes on that same revision. The check is
-`just evaluate-procedural-environments`, and the requirements it proves are
+passes on that same revision. The check is:
+
+```bash
+uv run --locked --extra sim --extra render robot-cleaner \
+  --logs-dir artifacts/milestone-8/evaluation \
+  evaluate-procedural-environments \
+  --evidence-dir artifacts/milestone-8/final-qualification \
+  --output-dir artifacts/milestone-8/evaluation
+```
+
+The requirements it proves are
 `ENV-010` for the review, `ENV-013` for the ground, and `ENV-012` for breadth.
 A manifest that is missing, stale, or invalid stays in the result as a failure;
 the epic does not close on a corrected subset.

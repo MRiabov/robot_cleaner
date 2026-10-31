@@ -13,7 +13,7 @@ must not be prepared again for every checkout. The decision is
 
 - **Nothing fetches implicitly.** Runtime code, ordinary tests, and CI never
   read the store; a run that needs a family fetches its lock first, or uses a
-  recipe whose first phase does.
+  invocation whose first phase does.
 - **A missing blob is a refusal.** A missing manifest, credential, or locked
   blob stops the run with a reason. There is no cache-miss route to acquisition,
   preparation, or decimation.
@@ -28,10 +28,10 @@ The primary checkout's ignored `.env.r2` holds the only credential, at mode
 `0600`: `CLOUDFLARE_S3_API_ENDPOINT`, `CLOUDFLARE_R2_ACCESS_KEY_ID`, and
 `CLOUDFLARE_SECRET_ACCESS_KEY`. Feature worktrees find that file through Git's
 common directory. The credential never enters a commit, a source archive, or a
-recipe argument.
+invocation argument.
 
 The bucket and the blob prefix are not secret and are tracked in
-`config/assets/r2-development-v1.json`. Each asset recipe appends structured
+`config/assets/r2-development-v1.json`. Each asset invocation appends structured
 records to `artifacts/development/asset-store/application.jsonl`.
 
 ## Lock manifests
@@ -46,15 +46,22 @@ and the vegetation catalog. A lock is written only after every blob upload and
 metadata check succeeds, and it is reviewed and committed on the branch that
 owns the family.
 
-## Recipes
+## Invocations
 
-| Recipe | Does |
+Every subcommand runs as:
+
+```bash
+uv run --locked --extra sim --extra render \
+  python scripts/assets/asset_store.py <subcommand>
+```
+
+| Subcommand | Does |
 | --- | --- |
-| `just asset-store-publish` | publish one prepared directory and write its lock |
-| `just asset-store-publish-o8-catalog` | publish a complete imported catalog with portable paths |
-| `just asset-store-verify` | check that every locked blob exists with matching metadata, without downloading |
-| `just asset-store-fetch` | fetch and hash-check a lock into the shared ignored cache |
-| `just asset-store-fetch-to` | fetch a lock into an explicit ignored directory |
+| `publish-tree` | publish one prepared directory and write its lock |
+| `publish-o8-catalog` | publish a complete imported catalog with portable paths |
+| `verify` | check that every locked blob exists with matching metadata, without downloading |
+| `fetch` | fetch and hash-check a lock into the shared ignored cache |
+| `fetch <lock> <directory>` | fetch a lock into an explicit ignored directory |
 
 Publishing sorts regular files, refuses a symbolic link and a licence outside
 the allowed set, hashes every file, reuses a blob whose bytes already exist, and
@@ -76,7 +83,7 @@ directory that a lock then describes:
 - `prepare_vegetation_catalog.py` for the vegetation catalog.
 
 A family that a scene render can use through its published lock needs no
-separate render recipe. The two `render_distributed_*` scripts render a
+separate render invocation. The two `render_distributed_*` scripts render a
 published catalog for a one-off check and duplicate what a scene render already
 does; they are not part of this contract and are recorded for removal in
 [the infrastructure todo](../infrastructure/todo.md).
