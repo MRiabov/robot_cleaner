@@ -13,9 +13,9 @@ names. A block quotation is another author's words, so it is not scanned.
 The prose scan runs in pre-commit and the CI `quality` job. Code joins it
 through `--code`, which reads Python names, strings, and comments under `src/`
 and `scripts/`. A per-file ratchet at `dont_say_code_baseline.json` holds the
-findings that the serialized names still contribute: a new finding fails, a
-file that improved must lower its limit, and code restructure PR 12 deletes the
-file.
+findings the segment scan reports, including permitted compounds and prose: a
+new finding fails, and a file that improved must lower its limit. Code
+restructure PR 12 lowered every file after the serialized names landed.
 
 Standard library only, like the other checks under `scripts/development/`.
 """

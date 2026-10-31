@@ -151,4 +151,6 @@ uv run --locked python scripts/development/checks/docs/check_dont_say.py --all-t
 The prose scan runs in pre-commit and the CI `quality` job. Code joins it
 through `--code`; the gate adds `--baseline
 scripts/development/checks/docs/dont_say_code_baseline.json`, a per-file ratchet
-that only falls until code restructure PR 12 deletes it.
+that only falls. The scan splits identifiers into words, so it also reports
+permitted compounds and prose; code restructure PR 12 lowered every file after
+the serialized names landed.
