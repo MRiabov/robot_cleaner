@@ -53,6 +53,12 @@ CI, which owns the complete general and environment-generation tiers.
 `pyrefly` runs last in the quality job, so a text or size failure is reported
 before a type failure.
 
+The Don't say row is document prose. `--code` adds identifiers, docstrings,
+inline code, and paths with
+[code restructure PR 11](../../plans/oct-29/code-restructure.plan.md#pr-11---rename-symbols-to-the-glossary)
+and PR 12, inside the same check and the same process, so it raises that one
+parallel job rather than running a second time beside it.
+
 ## What a check has to prove
 
 A check earns its place when it can fail on a defect the step it guards can

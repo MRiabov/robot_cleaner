@@ -328,7 +328,13 @@ Acceptance:
   rename changed behaviour.
 - The `## Don't say` checker passes over `src/` and `scripts/` for every name
   not tagged `serialized`. Docs cutover PR 5 enforces it over documents; this
-  is the code half.
+  is the code half. The scan matches whole names and knows nothing of the map's
+  `serialized` tag, so over the whole tree it passes only after PR 12: either
+  the gate opens at PR 12, or this PR teaches the scan to accept the tag it
+  already filters by. Whichever opens it, the gate runs `--code` rather than a
+  hand invocation. The scan is one process inside the parallel job, so it then
+  costs that job its own run time; if it becomes the job's critical path,
+  spread its files inside the check rather than adding a second pool beside it.
 - Test suite green.
 
 ## PR 12 - Rename serialized names

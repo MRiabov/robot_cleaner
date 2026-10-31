@@ -41,7 +41,14 @@ The table is read by
 `scripts/development/checks/docs/check_dont_say.py`. Its pass/fail examples
 are [the reference](../scripts/development/checks/docs/check_dont_say_ref.md).
 The scan covers document prose and runs in pre-commit and the CI `quality` job.
-Identifiers, docstrings, inline code, and paths join it with the code move.
+Identifiers, docstrings, inline code, and paths join it as `--code` on the same
+check with
+[code restructure PR 11](../plans/oct-29/code-restructure.plan.md#pr-11---rename-symbols-to-the-glossary)
+and PR 12: PR 11 renames the symbol names, PR 12 the serialized ones, and the
+scan matches whole names rather than map rows, so it reports the tree as clean
+only after PR 12. The check stays one process beside the other repository
+checks; if the code half makes that job's critical path, the scan spreads its
+own files rather than asking for a second pool.
 
 There is exactly one `glossary.md` in the repository. A second copy is a fork,
 not a glossary.
