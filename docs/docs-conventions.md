@@ -40,9 +40,9 @@ inline code, and paths.
 The table is read by `scripts/development/check_dont_say.py`; its pass/fail
 examples are
 [check_dont_say_ref.md](../scripts/development/check_dont_say_ref.md). The scan
-covers document prose now and reports none; identifiers, docstrings, inline
-code, and paths join it with the code move. The check is not wired into
-`just check`, pre-commit, or CI yet: it joins the gate when that move lands.
+covers document prose and runs in `just check`, pre-commit, and the CI
+`quality` job. Identifiers, docstrings, inline code, and paths join it with the
+code move.
 
 There is exactly one `glossary.md` in the repository. A second copy is a fork,
 not a glossary.
@@ -755,6 +755,7 @@ added with the rule rather than after it.
 | Check | What it proves |
 | --- | --- |
 | `tests/general/tooling/test_glossary.py` | the Don't say table binds the glossary's own descriptions; every in-document link resolves; every `In code:` reference exists |
+| `just dont-say` | no governed Markdown file uses an uncovered term from the Don't say table |
 | `tests/general/tooling/test_todo_ledgers.py` | the central todo README is an index with no actions; every feature ledger is indexed, and every action has three cells |
 | `tests/general/tooling/test_docs_structure.py` | the documented area set, each area's `README.md` and `ADR.md`, the closed `##` set, router reachability, and the size limits |
 | `tests/general/tooling/test_docs_links.py` | every relative link and every heading anchor in `docs/` resolves |

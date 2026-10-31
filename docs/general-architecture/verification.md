@@ -28,9 +28,10 @@ CI, which owns the complete general and environment-generation tiers.
 | Recipe | Proves |
 | --- | --- |
 | `just lint` | formatting, lint rules, import order, annotation presence, and Markdown format |
+| `just dont-say` | no governed Markdown file uses an uncovered term from the Don't say table |
 | `just file-size` | no Python file over its size limit |
 | `just image-size` | no documentation image over 500 KB, and all of them under 10 MB |
-| `just check` | the three checks above that take seconds |
+| `just check` | the four checks above that take seconds |
 | `just test-general` | the simulator-neutral tier |
 | `just test-environment-generation` | complete generated scenes build and validate |
 | `just ci` | every tier the repository has implemented |

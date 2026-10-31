@@ -46,6 +46,8 @@ jobs:
         run: uv run --locked rumdl check .
       - name: Check the glossary
         run: uv run --locked pytest tests/general/tooling/test_glossary.py -q
+      - name: Check the Don't say table
+        run: uv run --locked python scripts/development/check_dont_say.py --all-tracked
       - name: Check formatting
         run: uv run --locked ruff format --check .
       - name: Lint

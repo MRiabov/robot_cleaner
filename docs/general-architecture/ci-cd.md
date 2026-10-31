@@ -14,9 +14,10 @@ documents, and P0 has no deployed target.
 1. Plan the tiers from the changed paths.
 2. `rumdl check .` for Markdown.
 3. The glossary test.
-4. `ruff format --check .` and `ruff check .`.
-5. The Python file-size check.
-6. The documentation image-size check.
+4. The Don't say scan over governed Markdown.
+5. `ruff format --check .` and `ruff check .`.
+6. The Python file-size check.
+7. The documentation image-size check.
 
 It publishes two outputs, `python` and `full`, which the test job consumes.
 

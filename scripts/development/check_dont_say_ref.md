@@ -147,6 +147,5 @@ uv run --locked python scripts/development/check_dont_say.py --all-tracked
 uv run --locked python scripts/development/check_dont_say.py --all-tracked --inline-code
 ```
 
-The check is not wired into `just check`, pre-commit, or CI yet. The prose scan
-is clean; inline code and code join it with the code move, and the gate is wired
-then.
+The prose scan runs in `just check`, pre-commit, and the CI `quality` job.
+Inline code and code join it with the code move.

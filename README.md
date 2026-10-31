@@ -36,7 +36,7 @@ Requirements: Git, Python 3.12 or later, [uv](https://docs.astral.sh/uv/), and
 
 ```bash
 just setup   # the sim and render extras
-just check   # formatting, lint, and file size
+just check   # formatting, lint, vocabulary, and file size
 ```
 
 A base-only `uv sync --locked` omits the simulator, renderer, and ml extras; add
@@ -66,7 +66,7 @@ incomplete and exits `20` rather than manufacturing a pass.
 ## Tests
 
 ```bash
-just check                          # formatting, lint, file size
+just check                          # formatting, lint, vocabulary, file size
 just test-general                   # simulator-neutral
 just test-environment-generation    # complete generated scenes
 ```

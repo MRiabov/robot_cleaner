@@ -94,7 +94,8 @@ things:
 
 1. it reproduces a named acceptance result or another result the repository
    relies on;
-2. it is a check that fails a real defect: formatting, linting, file size, docs;
+2. it is a check that fails a real defect: formatting, linting, file size,
+   vocabulary;
 3. it is an operation a person performs, and an owning document explains it.
 
 A script that does none is deleted. Git keeps it.

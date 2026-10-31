@@ -84,8 +84,8 @@ lint:
     uv run --locked ruff check .
     uv run --locked rumdl check .
 
-# Report the glossary's Don't say terms in document prose. Not part of `check`
-# until inline code and code join the scan with the code move.
+# Report the glossary's Don't say terms in document prose. Inline code and code
+# join the scan with the code move.
 dont-say:
     uv run --locked python scripts/development/check_dont_say.py --all-tracked
 
@@ -108,14 +108,14 @@ test-environment-generation:
 # Run every currently implemented test tier locally.
 test: test-general test-environment-generation
 
-# Run the fast local formatting and lint check.
-check: lint
+# Run the fast local formatting, lint, and vocabulary check.
+check: lint dont-say
 
 # Synchronize dependencies and run the complete required gate used by CI.
-ci: setup lint file-size image-size test
+ci: setup lint dont-say file-size image-size test
 
 # Run fast, always-on repository quality checks without tests.
-ci-quality: setup lint file-size image-size
+ci-quality: setup lint dont-say file-size image-size
 
 # Run dependency-affected general tests and tests that failed in this cache.
 ci-general-affected: setup
