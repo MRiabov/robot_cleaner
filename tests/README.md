@@ -7,8 +7,8 @@ keeps CI selection obvious without markers or test-name routing.
 - `general/` is the always-on gate. It holds simulator-neutral unit and
   integration tests: runtime and safety contracts, telemetry, scene data models,
   geometry kernels, validators, and the unit tests that pin repository tooling.
-  It runs on every pull request and at pre-commit and must finish in minutes,
-  not tens of minutes.
+  It runs on every pull request and must finish in minutes, not tens of
+  minutes.
 - `environment_generation/` constructs or compiles complete residential scene
   specifications and validates generated corpora. It is slower than `general`
   because it creates whole scenes, but it is still simulator-neutral: it needs
