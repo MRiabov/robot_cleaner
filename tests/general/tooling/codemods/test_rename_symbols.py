@@ -5,14 +5,12 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from rope.base.project import Project
-
 from scripts.development.codemods.rename_symbols import (
     MAP_PATH,
     REPOSITORY_ROOT,
     Target,
-    apply_target,
     current_definition,
+    needs_rename,
     rename_targets,
     residual_hits,
 )
@@ -67,16 +65,8 @@ def test_current_definition_finds_a_class_member(tmp_path: Path) -> None:
 
 def test_the_merged_tree_needs_no_rename() -> None:
     targets = rename_targets(document())
-    renamed = {(target.source, target.old_name): target.new_name for target in targets}
-    project = Project(str(REPOSITORY_ROOT), ropefolder=None)
-    try:
-        statuses = [apply_target(project, target, renamed) for target in targets]
-    finally:
-        project.close()
 
-    assert statuses == [
-        f"done  {target.qualified_name} -> {target.new_name}" for target in targets
-    ]
+    assert [target.qualified_name for target in targets if needs_rename(target)] == []
 
 
 def test_no_symbol_rename_is_left_in_the_tree() -> None:

@@ -179,6 +179,11 @@ def current_definition(path: Path, target: Target) -> Resolved | None:
     return Resolved(node, target.old_name, _name_offset(source, node))
 
 
+def needs_rename(target: Target) -> bool:
+    """Return whether *target* still carries its old name."""
+    return current_definition(REPOSITORY_ROOT / target.source, target) is not None
+
+
 def apply_target(
     project: Project, target: Target, renamed: dict[tuple[str, str], str]
 ) -> str:
@@ -241,6 +246,7 @@ def residual_hits(document: dict[str, object]) -> list[str]:
     applied = applied_name_map(document)
     sources = read_python_sources()
     parsed = {relative: ast.parse(text) for relative, text in sources.items()}
+    imports = _import_index(parsed)
     hits: list[str] = []
     seen: set[tuple[str, str]] = set()
     for target in rename_targets(document):
@@ -250,7 +256,7 @@ def residual_hits(document: dict[str, object]) -> list[str]:
         if current in kept:
             continue
         kind, owner, definition = _current_kind_and_owner(target, applied)
-        for relative in _reference_files(target, parsed, kind, owner):
+        for relative in _reference_files(target, parsed, imports, kind, owner):
             tree = _scanned_tree(parsed[relative], definition, kind, relative, target)
             for node in ast.walk(tree):
                 if not _references(node, target, kind):
@@ -347,9 +353,25 @@ def _references(node: ast.AST, target: Target, kind: DefinitionKind) -> bool:
     return False
 
 
+def _import_index(
+    parsed: dict[str, ast.Module],
+) -> dict[tuple[str, str], set[str]]:
+    """Map each imported module tail and name to the files that import it."""
+    imports: dict[tuple[str, str], set[str]] = {}
+    for relative, tree in parsed.items():
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.ImportFrom) or node.module is None:
+                continue
+            tail = node.module.rsplit(".", 1)[-1]
+            for alias in node.names:
+                imports.setdefault((tail, alias.name), set()).add(relative)
+    return imports
+
+
 def _reference_files(
     target: Target,
     parsed: dict[str, ast.Module],
+    imports: dict[tuple[str, str], set[str]],
     kind: DefinitionKind,
     owner: str,
 ) -> list[str]:
@@ -358,23 +380,8 @@ def _reference_files(
         return list(parsed)
     if target.scope and kind == DefinitionKind.FUNCTION:
         return [target.source]
-    return _importing_files(target, parsed, owner)
-
-
-def _importing_files(
-    target: Target, parsed: dict[str, ast.Module], owner: str
-) -> list[str]:
-    module_tail = target.module.rsplit(".", 1)[-1]
-    selected = {target.source}
-    for relative, tree in parsed.items():
-        for node in ast.walk(tree):
-            if not isinstance(node, ast.ImportFrom) or node.module is None:
-                continue
-            if not node.module.endswith(module_tail):
-                continue
-            if any(alias.name == owner for alias in node.names):
-                selected.add(relative)
-    return sorted(selected)
+    tail = target.module.rsplit(".", 1)[-1]
+    return sorted({target.source, *imports.get((tail, owner), set())})
 
 
 def main(argv: Sequence[str] | None = None) -> int:
