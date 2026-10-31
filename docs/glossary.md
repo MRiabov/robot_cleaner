@@ -509,7 +509,7 @@ only meaningful with the set it came from.
   `non_recovery`. Owned by mast compliance.
 
 `In code:` `runtime/features/command_authorization/models/faults.py`,
-`simulation/environment/contracts.py`, `simulation/robot/elastic_mast.py`.
+`simulation/models.py`, `simulation/hardware_definition/elastic_mast.py`.
 
 ### Command rejection reason
 
@@ -644,7 +644,8 @@ simulator: MuJoCo, with Genesis as the frozen reference until the migration
 lands. It owns reset, stepping, and simulation time, and exposes semantic
 actuator, sensor, and fault identifiers instead of its own indexes.
 
-`In code:` `EnvironmentAdapter`, `simulation/environment/factory.py`.
+`In code:` `EnvironmentAdapter`,
+`simulation/scene/infrastructure/scene_factory.py`.
 
 ---
 
@@ -707,7 +708,7 @@ loads this rather than rebuilding the scene. Physics is built from the scene
 specification, not from the OpenUSD stage
 ([simulation ADR 07](simulation/ADR.md#07-the-specification-is-the-physics-input-the-openusd-stage-is-the-render)).
 
-`In code:` `simulation/openusd/stage.py`.
+`In code:` `simulation/infrastructure/openusd/openusd_stage.py`.
 
 ---
 

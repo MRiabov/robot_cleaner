@@ -9,7 +9,14 @@ from robot_cleaner.evaluation.data.robot_sensor_rig import (
     CameraRole,
     RobotMountedSensorRig,
 )
-from robot_cleaner.simulation.bindings.sensor_sequence import (
+from robot_cleaner.simulation.genesis.environment.loading import ResidentialLoadResult
+from robot_cleaner.simulation.genesis.environment.sensor_artifacts import (
+    CaptureCamera,
+    CaptureRobot,
+    capture_all_camera_channels,
+)
+from robot_cleaner.simulation.genesis.geometry.openusd import RuntimeEntityProtocol
+from robot_cleaner.simulation.infrastructure.bindings.sensor_sequence import (
     ControllerCaptureAction,
     ControllerSensorEnvironment,
     ControllerSensorFrame,
@@ -18,18 +25,11 @@ from robot_cleaner.simulation.bindings.sensor_sequence import (
     validate_runtime_alignment,
     write_json_artifact,
 )
-from robot_cleaner.simulation.environment.contracts import SimulationObservation
-from robot_cleaner.simulation.environment.factory import (
+from robot_cleaner.simulation.models import SimulationObservation
+from robot_cleaner.simulation.scene.infrastructure.scene_factory import (
     EnvironmentCommand,
     EnvironmentCommandResult,
 )
-from robot_cleaner.simulation.genesis.environment.loading import ResidentialLoadResult
-from robot_cleaner.simulation.genesis.environment.sensor_artifacts import (
-    CaptureCamera,
-    CaptureRobot,
-    capture_all_camera_channels,
-)
-from robot_cleaner.simulation.genesis.geometry.openusd import RuntimeEntityProtocol
 
 
 def capture_controller_sensor_sequence(

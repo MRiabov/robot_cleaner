@@ -9,10 +9,6 @@ from dataclasses import dataclass
 from math import hypot
 from pathlib import Path
 
-from robot_cleaner.simulation.environment.residential.source import (
-    load_residential_registration_manifest,
-)
-from robot_cleaner.simulation.evaluation.artifact_contracts import canonical_json_sha256
 from robot_cleaner.simulation.genesis.environment.loading import (
     bind_loaded_residential_reset_ablation,
     load_registered_residential_reset_ablation,
@@ -21,9 +17,17 @@ from robot_cleaner.simulation.genesis.environment.review.spawn_qualification imp
     reset_neighborhood_objects,
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import release_genesis_runtime
-from robot_cleaner.simulation.openusd.stage import UsdStageSidecar
-from robot_cleaner.simulation.openusd.street_base import (
+from robot_cleaner.simulation.infrastructure.openusd.openusd_stage import (
+    UsdStageSidecar,
+)
+from robot_cleaner.simulation.infrastructure.openusd.street_base import (
     O1_TERRAIN_BOUND_SURFACE_IDS,
+)
+from robot_cleaner.simulation.scene.infrastructure.artifact_contracts import (
+    canonical_json_sha256,
+)
+from robot_cleaner.simulation.scene.infrastructure.registration_source import (
+    load_residential_registration_manifest,
 )
 from robot_cleaner.simulation.scene.models import InteractionRole, ResidentialSceneSpec
 

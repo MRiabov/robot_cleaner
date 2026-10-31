@@ -29,7 +29,7 @@ from robot_cleaner.simulation.genesis.runtime.adapter import (
     release_genesis_review_runtime,
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
-from robot_cleaner.simulation.openusd.front_garden_access import (
+from robot_cleaner.simulation.infrastructure.openusd.front_garden_access import (
     O5_TERRAIN_BOUND_SURFACE_IDS,
     export_o5_front_garden_access_stage,
 )

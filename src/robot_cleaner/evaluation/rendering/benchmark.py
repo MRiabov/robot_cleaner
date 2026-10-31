@@ -9,7 +9,13 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from robot_cleaner.contracts.rendering.offline import (
+from robot_cleaner.evaluation.evidence.visual_review import (
+    M8_FINAL_VIEW_IDS,
+    CameraPose,
+    m8_final_camera_fov,
+    m8_final_camera_poses,
+)
+from robot_cleaner.simulation.infrastructure.rendering.offline import (
     Matrix4,
     OfflineRenderRequest,
     PreparedRenderScene,
@@ -17,12 +23,6 @@ from robot_cleaner.contracts.rendering.offline import (
     RenderFrameState,
     RenderPass,
     RenderSampleRequest,
-)
-from robot_cleaner.evaluation.evidence.visual_review import (
-    M8_FINAL_VIEW_IDS,
-    CameraPose,
-    m8_final_camera_fov,
-    m8_final_camera_poses,
 )
 from robot_cleaner.simulation.scene.models import (
     ResidentialSceneSpec,

@@ -31,7 +31,7 @@ prepared runtime GLB, never a source mesh.
 | --- | --- |
 | `SurfaceMaterial` | `src/robot_cleaner/simulation/scene/infrastructure/materials.py` |
 | `InteractionRole` | `src/robot_cleaner/simulation/scene/models.py` |
-| `RuntimeRenderProfile` | `src/robot_cleaner/evaluation/evidence/visual_rendering.py` |
+| `RuntimeRenderProfile` | `src/robot_cleaner/simulation/infrastructure/rendering/runtime_profile.py` |
 
 ## Owns
 

@@ -74,7 +74,7 @@ Drake, slower for the fidelity claimed; PyBullet, weaker contact.
 ### 04. OpenUSD stays as the scene interchange format
 
 **Decided:** OpenUSD stays, together with the prepare, render, and release
-contract in `contracts/rendering/offline.py`.
+contract in `simulation/infrastructure/rendering/offline.py`.
 
 **Why:** the USD export calls no Genesis API, so it survives the backend
 change, and dropping it loses the review imagery for no structural gain.

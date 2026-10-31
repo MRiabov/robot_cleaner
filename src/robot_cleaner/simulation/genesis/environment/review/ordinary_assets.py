@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 
 from robot_cleaner.shared.geometry.primitives.primitives import Bounds3D, Vec3
-from robot_cleaner.simulation.evaluation.artifact_contracts import UsdStageSidecar
 from robot_cleaner.simulation.genesis.environment.review.outdoor_portfolio import (
     CameraPose,
     render_outdoor_portfolio,
@@ -13,20 +12,25 @@ from robot_cleaner.simulation.genesis.environment.review.outdoor_portfolio impor
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
     materialize_o1_runtime_specification,
 )
-from robot_cleaner.simulation.openusd.front_garden_access import (
+from robot_cleaner.simulation.infrastructure.openusd.front_garden_access import (
     O5_TERRAIN_BOUND_SURFACE_IDS,
 )
-from robot_cleaner.simulation.openusd.imported_assets import (
+from robot_cleaner.simulation.infrastructure.openusd.imported_assets import (
     export_o8_catalog_stage,
     export_o8_imported_assets_stage,
     load_o8_runtime_meshes,
 )
-from robot_cleaner.simulation.openusd.ordinary_asset_catalog import (
+from robot_cleaner.simulation.infrastructure.openusd.openusd_stage import (
+    stage_geometry_bounds,
+)
+from robot_cleaner.simulation.infrastructure.openusd.ordinary_asset_catalog import (
     O8AssetOrigin,
     O8CatalogProfile,
     load_o8_asset_catalog,
 )
-from robot_cleaner.simulation.openusd.stage import stage_geometry_bounds
+from robot_cleaner.simulation.scene.infrastructure.artifact_contracts import (
+    UsdStageSidecar,
+)
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
 O8_LOCAL_FIXTURE_REVIEW_REVISION = "m8-o8-local-fixture-review-v2"

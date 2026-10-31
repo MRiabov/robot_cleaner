@@ -10,10 +10,6 @@ from robot_cleaner.runtime.features.command_authorization.models.commands import
     DriveVelocityCommand,
     MastPositionCommand,
 )
-from robot_cleaner.simulation.bindings.sensor_sequence import ControllerCaptureAction
-from robot_cleaner.simulation.environment.residential.source import (
-    load_residential_registration_manifest,
-)
 from robot_cleaner.simulation.genesis.environment.controller_sensor_capture import (
     capture_controller_sensor_sequence,
 )
@@ -25,6 +21,12 @@ from robot_cleaner.simulation.genesis.environment.sensor_capture import (
     M9_ROBOT_MOUNTED_SENSOR_RIG,
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import release_genesis_runtime
+from robot_cleaner.simulation.infrastructure.bindings.sensor_sequence import (
+    ControllerCaptureAction,
+)
+from robot_cleaner.simulation.scene.infrastructure.registration_source import (
+    load_residential_registration_manifest,
+)
 
 
 def main() -> None:

@@ -6,8 +6,8 @@ from urllib.error import URLError
 import pytest
 from PIL import Image
 
-from robot_cleaner.simulation.assets.store import load_manifest
-from robot_cleaner.simulation.environment.residential.textures import (
+from robot_cleaner.simulation.infrastructure.assets.store import load_manifest
+from robot_cleaner.simulation.scene.features.imported_assets.textures import (
     POLYHAVEN_TEXTURE_SET_IDS,
     TEXTURE_CATALOG_REVISION,
     PolyHavenTextureSelection,
@@ -132,11 +132,11 @@ def test_verified_download_retries_transient_connection_failures(
         return Response()
 
     monkeypatch.setattr(
-        "robot_cleaner.simulation.environment.residential.textures.urlopen",
+        "robot_cleaner.simulation.scene.features.imported_assets.textures.urlopen",
         open_with_transient_failures,
     )
     monkeypatch.setattr(
-        "robot_cleaner.simulation.environment.residential.textures.sleep",
+        "robot_cleaner.simulation.scene.features.imported_assets.textures.sleep",
         lambda _: None,
     )
     target = tmp_path / "channel.jpg"

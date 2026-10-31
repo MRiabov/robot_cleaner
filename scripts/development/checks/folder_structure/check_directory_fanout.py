@@ -33,7 +33,12 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[4]
 
 FANOUT_LIMIT = 10
 FEATURE_CONTAINER_LIMIT = 15
-FEATURE_CONTAINERS = frozenset({"docs/simulation/scene/features"})
+FEATURE_CONTAINERS = frozenset(
+    {
+        "docs/simulation/scene/features",
+        "src/robot_cleaner/simulation/scene/features",
+    }
+)
 EXEMPT_DIRECTORIES = frozenset({"", "docs"})
 UNCOUNTED_DIRECTORY_NAMES = frozenset({"images"})
 EXCLUDED_TOP_LEVEL_DIRECTORIES = frozenset({"generated", "vendor", "vendored"})
@@ -50,24 +55,14 @@ class GrandfatheredDirectory:
 
 GRANDFATHERED: tuple[GrandfatheredDirectory, ...] = (
     GrandfatheredDirectory(
-        path="tests/environment_generation",
-        entries=34,
-        reason="one flat tier directory until the restructure gives tests the feature tree",
-    ),
-    GrandfatheredDirectory(
-        path="src/robot_cleaner/simulation/environment/residential/generation/site",
-        entries=27,
-        reason="dissolved into simulation/scene by code restructure PR 9",
-    ),
-    GrandfatheredDirectory(
-        path="tests/general/simulation",
-        entries=15,
-        reason="one flat tier directory until the restructure gives tests the feature tree",
-    ),
-    GrandfatheredDirectory(
-        path="src/robot_cleaner/simulation/openusd",
+        path="src/robot_cleaner/simulation/infrastructure/openusd",
         entries=19,
-        reason="moves under simulation/infrastructure in code restructure PR 9",
+        reason="one module per exported content family; one exporter package",
+    ),
+    GrandfatheredDirectory(
+        path="src/robot_cleaner/simulation/scene/infrastructure",
+        entries=15,
+        reason="the scene's assembly, queries, validation, review, and fixture machinery",
     ),
     GrandfatheredDirectory(
         path="src/robot_cleaner/simulation/genesis/environment/review",
@@ -113,16 +108,6 @@ GRANDFATHERED: tuple[GrandfatheredDirectory, ...] = (
         path="docs/simulation/scene/reference/procedural-environments/tralee-residential-streets",
         entries=12,
         reason="reference photographs sit beside their README; an images/ child would clear it",
-    ),
-    GrandfatheredDirectory(
-        path="src/robot_cleaner/simulation",
-        entries=11,
-        reason="PR 7 adds the scene nested epic; PR 9 dissolves adapters, environment, and evaluation",
-    ),
-    GrandfatheredDirectory(
-        path="src/robot_cleaner/simulation/environment/residential/generation/architecture",
-        entries=11,
-        reason="moves into simulation/scene by code restructure PR 9",
     ),
 )
 

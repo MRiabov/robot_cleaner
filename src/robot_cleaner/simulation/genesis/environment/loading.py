@@ -15,18 +15,6 @@ from robot_cleaner.evaluation.data.robot_sensor_rig import (
 from robot_cleaner.runtime.features.control_loop.models.policy_observation import (
     CameraCalibration,
 )
-from robot_cleaner.simulation.bindings.observation_binding import (
-    ObservationBindingContext,
-)
-from robot_cleaner.simulation.environment.factory import (
-    EnvironmentFactoryRequest,
-    canonical_model_digest,
-)
-from robot_cleaner.simulation.environment.residential.source import (
-    ResidentialEnvironmentRegistrationManifest,
-    load_residential_registration_manifest,
-)
-from robot_cleaner.simulation.evaluation.artifact_contracts import canonical_json_sha256
 from robot_cleaner.simulation.genesis.environment.residential_physics import (
     RESIDENTIAL_MOBILITY_HOLD_VELOCITY_GAIN,
     RESIDENTIAL_RESET_SETTLE_TIME_S,
@@ -51,12 +39,28 @@ from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_sce
 from robot_cleaner.simulation.genesis.runtime.safety_schedule import (
     GenesisExecutionProfile,
 )
-from robot_cleaner.simulation.openusd.backyard_access import (
+from robot_cleaner.simulation.infrastructure.bindings.observation_binding import (
+    ObservationBindingContext,
+)
+from robot_cleaner.simulation.infrastructure.openusd.backyard_access import (
     O6_TERRAIN_BOUND_SURFACE_IDS,
 )
-from robot_cleaner.simulation.openusd.stage import UsdStageSidecar
+from robot_cleaner.simulation.infrastructure.openusd.openusd_stage import (
+    UsdStageSidecar,
+)
 from robot_cleaner.simulation.scene.features.backyard.access_models import (
     RobotSpawnCandidate,
+)
+from robot_cleaner.simulation.scene.infrastructure.artifact_contracts import (
+    canonical_json_sha256,
+)
+from robot_cleaner.simulation.scene.infrastructure.registration_source import (
+    ResidentialEnvironmentRegistrationManifest,
+    load_residential_registration_manifest,
+)
+from robot_cleaner.simulation.scene.infrastructure.scene_factory import (
+    EnvironmentFactoryRequest,
+    canonical_model_digest,
 )
 from robot_cleaner.simulation.scene.models import InteractionRole, ResidentialSceneSpec
 
@@ -539,7 +543,7 @@ def _validated_bindings(
                 root_prim_path=entry.prim_path,
                 geometry_prim_path=entry.geometry_prim_path,
                 interaction_role=entry.interaction_role,
-                source_runtime_locator=entry.genesis_locator,
+                source_runtime_locator=entry.entity_locator,
                 runtime_entity_name=entity.name,
                 runtime_entity_kind=actual_kind,
                 runtime_locator=expected_locator,

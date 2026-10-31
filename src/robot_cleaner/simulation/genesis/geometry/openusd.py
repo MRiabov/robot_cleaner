@@ -36,7 +36,7 @@ from robot_cleaner.simulation.genesis.runtime.protocols import GenesisSceneProto
 from robot_cleaner.simulation.genesis.runtime.viewer_controls import (
     manual_viewer_options,
 )
-from robot_cleaner.simulation.openusd.stage import (
+from robot_cleaner.simulation.infrastructure.openusd.openusd_stage import (
     UsdStageSidecar,
     validate_fixture_stage,
 )

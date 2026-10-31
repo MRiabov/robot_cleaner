@@ -13,12 +13,6 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 from robot_cleaner.shared.geometry.primitives.primitives import Bounds3D, Vec3
-from robot_cleaner.simulation.environment.residential.generation.site.generation import (
-    ResidentialSceneGenerator,
-)
-from robot_cleaner.simulation.environment.residential.generation.site.soiling import (
-    FILM_INSTANCE_COUNT,
-)
 from robot_cleaner.simulation.genesis.environment.review.building_structure import (
     O2_RUNTIME_VIEW_IDS,
     HouseReviewScene,
@@ -45,11 +39,17 @@ from robot_cleaner.simulation.genesis.geometry.openusd import (
     build_usd_fixture_scene,
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
-from robot_cleaner.simulation.openusd.opening_assemblies import (
+from robot_cleaner.simulation.infrastructure.openusd.opening_assemblies import (
     export_o3_doors_windows_stage,
 )
 from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
 from robot_cleaner.simulation.scene.features.openings.models import PaneSoilingClass
+from robot_cleaner.simulation.scene.features.openings.soiling import (
+    FILM_INSTANCE_COUNT,
+)
+from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
+    ResidentialSceneGenerator,
+)
 from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec, SceneObject
 

@@ -15,11 +15,6 @@ from PIL import Image
 from pydantic import BaseModel, ConfigDict, Field
 
 from robot_cleaner.shared.geometry.primitives.primitives import Bounds3D, OrientedBox
-from robot_cleaner.simulation.genesis.geometry.fixture import (
-    p1_fixture_geometry,
-    p1_fixture_geometry_digest,
-    p1_native_terrain_spec,
-)
 from robot_cleaner.simulation.genesis.geometry.openusd import (
     RuntimeEntityProtocol,
     build_usd_fixture_scene,
@@ -33,10 +28,15 @@ from robot_cleaner.simulation.genesis.runtime.lifecycle import (
     create_genesis_scene,
 )
 from robot_cleaner.simulation.genesis.runtime.protocols import GenesisSceneProtocol
-from robot_cleaner.simulation.openusd.stage import (
+from robot_cleaner.simulation.infrastructure.openusd.openusd_stage import (
     UsdStageSidecar,
     export_fixture_stage,
     stage_geometry_bounds,
+)
+from robot_cleaner.simulation.scene.infrastructure.fixture_geometry import (
+    p1_fixture_geometry,
+    p1_fixture_geometry_digest,
+    p1_native_terrain_spec,
 )
 from robot_cleaner.simulation.scene.infrastructure.geometry import (
     SceneGeometry,
@@ -91,8 +91,8 @@ class P2RuntimeBinding(BaseModel):
     usd_geometry_prim_path: str
     geometry_form: str
     interaction_role: str
-    genesis_entity_name: str
-    genesis_locator: str
+    entity_name: str
+    entity_locator: str
     visible: bool
     collision_enabled: bool
     neutral_bounds: P2Bounds
@@ -396,7 +396,7 @@ def _runtime_bindings(
         entity = entities.get(entry.semantic_id)
         if entity is None:
             raise RuntimeError("P2_GENESIS_ENTITY_MISSING")
-        if entity.name != entry.genesis_entity_name:
+        if entity.name != entry.entity_name:
             raise RuntimeError("P2_GENESIS_ENTITY_NAME_MISMATCH")
         genesis_values = _entity_aabb(entity)
         usd_error = _bounds_error(neutral_values, usd_values)
@@ -412,8 +412,8 @@ def _runtime_bindings(
                 usd_geometry_prim_path=entry.geometry_prim_path,
                 geometry_form=entry.geometry_form,
                 interaction_role=entry.interaction_role.value,
-                genesis_entity_name=entry.genesis_entity_name,
-                genesis_locator=entry.genesis_locator,
+                entity_name=entry.entity_name,
+                entity_locator=entry.entity_locator,
                 visible=entry.visible,
                 collision_enabled=entry.collision_enabled,
                 neutral_bounds=_serializable_bounds(neutral_values),

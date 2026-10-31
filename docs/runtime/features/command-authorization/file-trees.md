@@ -40,7 +40,7 @@
   belongs to the control loop and is read here by the check.
 - `src/robot_cleaner/runtime/models.py` belongs to the epic; this
   feature emits events through it and never formats an event itself.
-- `src/robot_cleaner/simulation/adapters/fake.py` and
+- `src/robot_cleaner/simulation/infrastructure/fakes/actuators.py` and
   `src/robot_cleaner/simulation/genesis/runtime/adapter.py` implement the port
   from the simulation epic and are owned there.
 

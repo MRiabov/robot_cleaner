@@ -18,9 +18,14 @@ from robot_cleaner.evaluation.data.synthesis_corpus import (
     SynthesisSceneStatus,
     scene_manifest_digest,
 )
-from robot_cleaner.simulation.openusd.ordinary_asset_catalog import O8CatalogProfile
-from robot_cleaner.simulation.rendering.blender import BlenderOfflineRenderer
-from robot_cleaner.simulation.rendering.final_scene_offline import (
+from robot_cleaner.simulation.infrastructure.openusd.ordinary_asset_catalog import (
+    O8CatalogProfile,
+)
+from robot_cleaner.simulation.infrastructure.rendering.factory import (
+    RendererBackend,
+    create_offline_renderer,
+)
+from robot_cleaner.simulation.infrastructure.rendering.final_scene_offline import (
     M8_FINAL_OFFLINE_RENDER_REVISION,
     render_m8_final_scene_offline,
 )
@@ -75,9 +80,9 @@ def main(arguments: list[str] | None = None) -> int:
         o7_asset_root=options.o7_asset_root,
         o8_catalog_profile=O8CatalogProfile.QUICK_PIPELINE_REVIEW,
     )
-    renderer = BlenderOfflineRenderer(
-        blender_executable=options.blender,
-        worker_path=root / "scripts/rendering/blender_worker.py",
+    renderer = create_offline_renderer(
+        RendererBackend.BLENDER,
+        executable=options.blender,
         cache_dir=options.output_dir / ".blend-cache",
     )
     sky_environment_path = (
@@ -115,6 +120,7 @@ def main(arguments: list[str] | None = None) -> int:
                 sky_environment_path=sky_environment_path,
                 o8_catalog_profile=O8CatalogProfile.QUICK_PIPELINE_REVIEW,
                 resolution=(options.width, options.height),
+                specification=specification,
             )
             payload = loads(manifest_path.read_text(encoding="utf-8"))
             frames = payload["dataset_frames"]

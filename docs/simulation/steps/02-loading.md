@@ -95,7 +95,7 @@ optional requested spawn candidate id.
 
 Validation comes first, and the same function that validates a request is the
 one that receives it to build. `RegisteredEnvironmentFactory` in
-`src/robot_cleaner/simulation/environment/factory.py` returns one
+`src/robot_cleaner/simulation/scene/infrastructure/scene_factory.py` returns one
 `EnvironmentFactoryValidation`:
 
 1. `validate` finds the registration that names the request's neutral

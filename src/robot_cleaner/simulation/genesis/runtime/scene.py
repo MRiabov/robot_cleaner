@@ -19,7 +19,10 @@ from robot_cleaner.simulation.genesis.runtime.types import GenesisStaticUrdfAsse
 from robot_cleaner.simulation.genesis.runtime.viewer_controls import (
     manual_viewer_options,
 )
-from robot_cleaner.simulation.robot.brush import BrushCapabilityMode, BrushParameters
+from robot_cleaner.simulation.hardware_definition.brush import (
+    BrushCapabilityMode,
+    BrushParameters,
+)
 
 
 @dataclass(frozen=True)

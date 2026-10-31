@@ -9,9 +9,6 @@ from typing import Any, Protocol, cast
 
 import numpy as np
 
-from robot_cleaner.simulation.environment.residential.textures import (
-    PreparedResidentialTextureCatalog,
-)
 from robot_cleaner.simulation.genesis.environment.loading import (
     add_residential_runtime_robot,
 )
@@ -52,30 +49,35 @@ from robot_cleaner.simulation.genesis.runtime.viewer_controls import (
     MANUAL_VIEWER_RESOLUTION,
     set_manual_viewer_visible,
 )
-from robot_cleaner.simulation.openusd.front_garden_access import (
+from robot_cleaner.simulation.infrastructure.openusd.front_garden_access import (
     O5_TERRAIN_BOUND_SURFACE_IDS,
 )
-from robot_cleaner.simulation.openusd.imported_assets import load_o8_runtime_meshes
-from robot_cleaner.simulation.openusd.neighbourhood_context import (
+from robot_cleaner.simulation.infrastructure.openusd.imported_assets import (
+    load_o8_runtime_meshes,
+)
+from robot_cleaner.simulation.infrastructure.openusd.neighbourhood_context import (
     export_o9_neighbourhood_stage,
 )
-from robot_cleaner.simulation.openusd.ordinary_asset_catalog import (
+from robot_cleaner.simulation.infrastructure.openusd.ordinary_asset_catalog import (
     O8CatalogProfile,
     load_o8_asset_catalog,
 )
-from robot_cleaner.simulation.openusd.street_base import (
+from robot_cleaner.simulation.infrastructure.openusd.street_base import (
     O1_TERRAIN_BOUND_SURFACE_IDS,
 )
-from robot_cleaner.simulation.openusd.vegetation import (
+from robot_cleaner.simulation.infrastructure.openusd.vegetation import (
     load_o7_runtime_meshes,
     load_o7_runtime_textures,
     o7_occluded_foliage_visual_ids,
 )
-from robot_cleaner.simulation.openusd.vegetation_assets import (
+from robot_cleaner.simulation.infrastructure.openusd.vegetation_assets import (
     load_o7_vegetation_catalog,
 )
 from robot_cleaner.simulation.scene.features.backyard.access_models import (
     RobotSpawnCandidate,
+)
+from robot_cleaner.simulation.scene.features.imported_assets.textures import (
+    PreparedResidentialTextureCatalog,
 )
 from robot_cleaner.simulation.scene.models import InteractionRole, ResidentialSceneSpec
 

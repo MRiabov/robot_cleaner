@@ -2,15 +2,15 @@
 
 ## Owned
 
-- `src/robot_cleaner/simulation/environment/residential/generation/architecture/shell.py`
+- `src/robot_cleaner/simulation/scene/features/house_structure/shell.py`
   — walls, apertures, storey levels, and the structural boundaries.
-- `src/robot_cleaner/simulation/environment/residential/generation/architecture/roofs.py`
+- `src/robot_cleaner/simulation/scene/features/house_structure/roofs.py`
   — pitched, hipped, and flat roofs, gables, and drainage members.
-- `src/robot_cleaner/simulation/environment/residential/generation/architecture/features.py`
-  — projected entries, bays, conservatory, and dormer geometry.
-- `src/robot_cleaner/simulation/environment/residential/generation/architecture/common.py`
+- `src/robot_cleaner/simulation/scene/features/house_structure/projected_entries.py`
+  — projected entries and porches.
+- `src/robot_cleaner/simulation/scene/infrastructure/construction/shell_common.py`
   — the house shell profile, front elevation planes, and apertures.
-- `src/robot_cleaner/simulation/environment/residential/generation/site/extensions.py`
+- `src/robot_cleaner/simulation/scene/features/house_structure/extensions.py`
   — extension walls, heights, and the shared finished floor.
 - `src/robot_cleaner/simulation/scene/features/house_structure/models.py` —
   `BoxGeometry`, `GablePrismGeometry`, `HipRoofGeometry`.
@@ -21,8 +21,8 @@
   the aggregate compiler.
 - `src/robot_cleaner/simulation/scene/infrastructure/topology.py` — the job site
   topology.
-- `src/robot_cleaner/simulation/openusd/building_structure.py` — the structural
-  OpenUSD layer.
+- `src/robot_cleaner/simulation/infrastructure/openusd/building_structure.py` —
+  the structural OpenUSD layer.
 
 ## Documents
 
@@ -41,7 +41,6 @@
 ## Generated
 
 - Structural renders and OpenUSD layers under `artifacts/`, written per run.
-- `tests/simulation/scene/features/house-structure/` — planned home for the
-  feature-local tests; today they live in
-  `tests/environment_generation/test_building_structure_stage.py` and
-  `tests/general/scene/test_scene_aggregate_compiler.py`.
+- `tests/environment_generation/simulation/scene/features/house_structure/`
+  and `tests/general/simulation/scene/features/house_structure/`: the
+  feature-local tests.

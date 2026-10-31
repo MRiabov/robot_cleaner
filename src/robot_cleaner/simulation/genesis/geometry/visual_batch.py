@@ -16,7 +16,9 @@ import numpy as np
 import trimesh
 from pxr import Usd, UsdGeom
 
-from robot_cleaner.simulation.evaluation.artifact_contracts import UsdSidecarEntry
+from robot_cleaner.simulation.scene.infrastructure.artifact_contracts import (
+    UsdSidecarEntry,
+)
 from robot_cleaner.simulation.scene.models import InteractionRole
 
 VISUAL_BATCH_REVISION = "m9-static-visual-geometry-batch-v2"

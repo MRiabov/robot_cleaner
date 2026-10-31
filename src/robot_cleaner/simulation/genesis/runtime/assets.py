@@ -4,7 +4,7 @@ from pathlib import Path
 
 
 def robot_description_path() -> Path:
-    return Path(__file__).resolve().parents[1] / "assets" / "p0_robot.urdf"
+    return Path(__file__).resolve().parents[2] / "hardware_definition" / "p0_robot.urdf"
 
 
 def single_pane_description_path() -> Path:

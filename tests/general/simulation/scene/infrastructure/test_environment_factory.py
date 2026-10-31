@@ -17,13 +17,23 @@ from robot_cleaner.runtime.features.command_authorization.models.results import 
     ActuatorCommandResult,
     CommandResult,
 )
-from robot_cleaner.simulation.environment.contracts import (
+from robot_cleaner.simulation.models import (
     ActuatorId,
     SensorId,
     SimulationFault,
     SimulationObservation,
 )
-from robot_cleaner.simulation.environment.factory import (
+from robot_cleaner.simulation.scene.infrastructure.artifact_contracts import (
+    ASSET_CLOSURE_SCHEMA_REVISION,
+    USD_SIDECAR_SCHEMA_REVISION,
+    USD_STAGE_INVENTORY_SCHEMA_REVISION,
+    AssetClosureEntry,
+    UsdSidecarEntry,
+    UsdStageSidecar,
+    canonical_json_sha256,
+    write_asset_closure,
+)
+from robot_cleaner.simulation.scene.infrastructure.scene_factory import (
     ArtifactReference,
     EnvironmentArtifactBundle,
     EnvironmentFactoryRejected,
@@ -35,16 +45,6 @@ from robot_cleaner.simulation.environment.factory import (
     RegisteredEnvironmentArtifacts,
     RegisteredEnvironmentFactory,
     canonical_sha256,
-)
-from robot_cleaner.simulation.evaluation.artifact_contracts import (
-    ASSET_CLOSURE_SCHEMA_REVISION,
-    USD_SIDECAR_SCHEMA_REVISION,
-    USD_STAGE_INVENTORY_SCHEMA_REVISION,
-    AssetClosureEntry,
-    UsdSidecarEntry,
-    UsdStageSidecar,
-    canonical_json_sha256,
-    write_asset_closure,
 )
 from robot_cleaner.simulation.scene.models import InteractionRole
 
@@ -170,8 +170,8 @@ def artifacts(tmp_path: Path) -> EnvironmentArtifactBundle:
         interaction_role=InteractionRole.STATIC_COLLIDABLE,
         geometry_form="cube",
         collision_enabled=True,
-        genesis_entity_name="fixture.wall",
-        genesis_locator="genesis.entity:fixture.wall",
+        entity_name="fixture.wall",
+        entity_locator="genesis.entity:fixture.wall",
     )
     stage_inventory_digest = sha256(b"inventory-v1").hexdigest()
     sidecar_value = UsdStageSidecar(
@@ -526,7 +526,7 @@ def test_factory_import_does_not_load_pxr_or_genesis() -> None:
         (
             sys.executable,
             "-c",
-            "import sys; import robot_cleaner.simulation.environment.factory; "
+            "import sys; import robot_cleaner.simulation.scene.infrastructure.scene_factory; "
             "assert 'pxr' not in sys.modules; "
             "assert not any(name.startswith('robot_cleaner.simulation.genesis') "
             "for name in sys.modules)",

@@ -14,7 +14,7 @@ from robot_cleaner.runtime.features.control_loop.models.policy_observation impor
     PolicyObservation,
 )
 from robot_cleaner.shared.geometry.primitives.primitives import Point2D
-from robot_cleaner.simulation.bindings.trace_binding import (
+from robot_cleaner.simulation.infrastructure.bindings.trace_binding import (
     policy_observation_trace_record,
 )
 

@@ -20,9 +20,9 @@ from robot_cleaner.runtime.features.control_loop.models.manual import (
     MastTarget,
     MastVelocityTarget,
 )
-from robot_cleaner.simulation.adapters.clock import FakeSimulationClock
-from robot_cleaner.simulation.adapters.fake import FakeEnvironment
-from robot_cleaner.simulation.environment.contracts import SimulationObservation
+from robot_cleaner.simulation.infrastructure.fakes.actuators import FakeEnvironment
+from robot_cleaner.simulation.infrastructure.fakes.clock import FakeSimulationClock
+from robot_cleaner.simulation.models import SimulationObservation
 from scripts.robot.drive_genesis_robot import (
     ViewerKeys,
     _enter_mast_mode,

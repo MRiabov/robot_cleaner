@@ -51,22 +51,6 @@ from robot_cleaner.runtime.features.stability.models import (
     WindProfileKind,
 )
 from robot_cleaner.runtime.infrastructure.telemetry.events import configure_logging
-from robot_cleaner.simulation.adapters.clock import FakeSimulationClock
-from robot_cleaner.simulation.adapters.fake import FakeEnvironment
-from robot_cleaner.simulation.environment.residential.generation.site.generation import (
-    ResidentialSceneGenerator,
-)
-from robot_cleaner.simulation.environment.residential.generation.site.validation import (
-    SceneValidator,
-)
-from robot_cleaner.simulation.environment.residential.textures import (
-    load_prepared_texture_catalog,
-)
-from robot_cleaner.simulation.evaluation.model_review import (
-    render_m8_model_review,
-    write_fixture_review_record,
-)
-from robot_cleaner.simulation.evaluation.procedural_review import write_coverage_report
 from robot_cleaner.simulation.genesis.environment.assets.review import (
     render_prepared_runtime_asset_review,
     render_runtime_asset_evidence,
@@ -121,17 +105,35 @@ from robot_cleaner.simulation.genesis.runtime.adapter import GenesisEnvironment
 from robot_cleaner.simulation.genesis.runtime.safety_schedule import (
     GenesisExecutionProfile,
 )
-from robot_cleaner.simulation.openusd.assets import (
+from robot_cleaner.simulation.infrastructure.fakes.actuators import FakeEnvironment
+from robot_cleaner.simulation.infrastructure.fakes.clock import FakeSimulationClock
+from robot_cleaner.simulation.infrastructure.openusd.assets import (
     PreparedRuntimeAsset,
     RuntimeAssetRequest,
     prepare_runtime_asset,
     write_tiny_project_owned_runtime_fixture,
 )
-from robot_cleaner.simulation.openusd.stage import (
+from robot_cleaner.simulation.infrastructure.openusd.openusd_stage import (
     export_fixture_stage,
+)
+from robot_cleaner.simulation.scene.features.imported_assets.textures import (
+    load_prepared_texture_catalog,
+)
+from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
+    ResidentialSceneGenerator,
 )
 from robot_cleaner.simulation.scene.infrastructure.construction.generation_profile import (
     ResidentialGenerationProfile,
+)
+from robot_cleaner.simulation.scene.infrastructure.review.data_model_review import (
+    render_m8_model_review,
+    write_fixture_review_record,
+)
+from robot_cleaner.simulation.scene.infrastructure.review.procedural_review import (
+    write_coverage_report,
+)
+from robot_cleaner.simulation.scene.infrastructure.validation.scene_validator import (
+    SceneValidator,
 )
 
 app = typer.Typer(no_args_is_help=True)

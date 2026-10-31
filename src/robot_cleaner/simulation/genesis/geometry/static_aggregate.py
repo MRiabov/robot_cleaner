@@ -9,7 +9,9 @@ from typing import Mapping
 
 from pxr import Usd, UsdGeom, UsdPhysics
 
-from robot_cleaner.simulation.openusd.stage import UsdSidecarEntry
+from robot_cleaner.simulation.infrastructure.openusd.openusd_stage import (
+    UsdSidecarEntry,
+)
 
 STATIC_COLLIDABLE_AGGREGATE_NAME = "m8.static-collidable.aggregate"
 STATIC_COLLIDABLE_AGGREGATE_PRIM_PATH = "/StaticAggregate"

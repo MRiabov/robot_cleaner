@@ -13,16 +13,6 @@ from robot_cleaner.evaluation.evidence.environment_qualification import (
     M8ExecutionStage,
     M8PerformanceBudget,
 )
-from robot_cleaner.simulation.evaluation.corpus_analysis import (
-    analyze_scene,
-    attach_execution_metrics,
-    build_coverage_report,
-    select_visual_review_sample,
-)
-from robot_cleaner.simulation.evaluation.corpus_execution import (
-    M8StageFailure,
-    execute_m8_corpus,
-)
 from robot_cleaner.simulation.genesis.environment.qualification_corpus import (
     M8GenesisExecutionAssets,
     execute_m8_genesis_scene,
@@ -31,7 +21,19 @@ from robot_cleaner.simulation.genesis.environment.qualification_corpus import (
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
     materialize_o1_runtime_specification,
 )
-from robot_cleaner.simulation.openusd.ordinary_asset_catalog import O8CatalogProfile
+from robot_cleaner.simulation.infrastructure.openusd.ordinary_asset_catalog import (
+    O8CatalogProfile,
+)
+from robot_cleaner.simulation.scene.infrastructure.corpus.corpus_analysis import (
+    analyze_scene,
+    attach_execution_metrics,
+    build_coverage_report,
+    select_visual_review_sample,
+)
+from robot_cleaner.simulation.scene.infrastructure.corpus.corpus_execution import (
+    M8StageFailure,
+    execute_m8_corpus,
+)
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 from scripts.qualification.final_scene_assets import (
     add_m8_final_asset_arguments,

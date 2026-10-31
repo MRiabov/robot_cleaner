@@ -5,13 +5,13 @@ from math import cos, sin
 import pytest
 
 from robot_cleaner.shared.geometry.primitives.primitives import Point2D
-from robot_cleaner.simulation.environment.residential.generation.site.access import (
+from robot_cleaner.simulation.scene.features.terrain.terrain_kernel import (
+    terrain_height_samples,
+)
+from robot_cleaner.simulation.scene.infrastructure.construction.frontage_access import (
     _is_flat_supported_region,
     _soft_ground_fade,
     _terrain_case_height,
-)
-from robot_cleaner.simulation.environment.residential.generation.site.terrain_kernel import (
-    terrain_height_samples,
 )
 from robot_cleaner.simulation.scene.infrastructure.construction.generation_profile import (
     EnvironmentDifficulty,

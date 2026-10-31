@@ -7,16 +7,16 @@ from typing import Any
 import numpy as np
 from PIL import Image
 
-from robot_cleaner.simulation.environment.residential.textures import (
-    PreparedResidentialTextureCatalog,
-    PreparedTextureSet,
-    TextureChannel,
-)
 from robot_cleaner.simulation.genesis.environment.review.terrain_material import (
     _to_genesis_texture,
     o1_terrain_material_masks,
 )
 from robot_cleaner.simulation.genesis.geometry.openusd import ReviewUvMapping
+from robot_cleaner.simulation.scene.features.imported_assets.textures import (
+    PreparedResidentialTextureCatalog,
+    PreparedTextureSet,
+    TextureChannel,
+)
 from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
 from robot_cleaner.simulation.scene.models import (
     ResidentialSceneSpec,

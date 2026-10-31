@@ -106,4 +106,7 @@ markers = [
 ]
 
 [tool.setuptools.package-data]
-robot_cleaner = ["simulation/genesis/assets/*.urdf"]
+robot_cleaner = [
+    "simulation/hardware_definition/*.urdf",
+    "simulation/genesis/assets/*.urdf",
+]

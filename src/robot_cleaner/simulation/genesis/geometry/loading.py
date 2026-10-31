@@ -12,11 +12,13 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
-from robot_cleaner.simulation.environment.factory import EnvironmentArtifactBundle
 from robot_cleaner.simulation.genesis.geometry.openusd import build_usd_fixture_scene
-from robot_cleaner.simulation.openusd.stage import (
+from robot_cleaner.simulation.infrastructure.openusd.openusd_stage import (
     UsdStageSidecar,
     validate_fixture_stage,
+)
+from robot_cleaner.simulation.scene.infrastructure.scene_factory import (
+    EnvironmentArtifactBundle,
 )
 from robot_cleaner.simulation.scene.models import InteractionRole
 
@@ -125,7 +127,7 @@ def _validated_runtime_bindings(
                 root_prim_path=entry.prim_path,
                 geometry_prim_path=entry.geometry_prim_path,
                 interaction_role=entry.interaction_role.value,
-                runtime_locator=entry.genesis_locator,
+                runtime_locator=entry.entity_locator,
                 runtime_entity_name=entity_name,
                 runtime_entity_kind=expected_kind,
             )

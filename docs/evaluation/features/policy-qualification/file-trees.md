@@ -37,7 +37,7 @@ Planned, when the job-attempt policy qualification is built:
 | --- | --- |
 | `JobEvaluation`, `JobOutcome`, `ExperimentResultRecord` | [job records](../job-records/README.md) |
 | the job specification and its counted attempts | the scene, with the job |
-| the job condition quota minima | `simulation/environment/residential/`, where scene synthesis counts the same conditions |
+| the job condition quota minima | `simulation/scene/infrastructure/corpus/synthesis.py`, where scene synthesis counts the same conditions |
 | the candidate revision set | the policy, runtime, and simulation epics |
 
 ## Generated

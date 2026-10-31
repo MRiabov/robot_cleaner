@@ -27,7 +27,7 @@ from robot_cleaner.simulation.genesis.runtime.adapter import (
     release_genesis_review_runtime,
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
-from robot_cleaner.simulation.openusd.backyard_access import (
+from robot_cleaner.simulation.infrastructure.openusd.backyard_access import (
     export_o6_backyard_access_stage,
 )
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec

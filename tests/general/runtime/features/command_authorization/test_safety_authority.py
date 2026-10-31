@@ -35,8 +35,8 @@ from robot_cleaner.runtime.features.command_authorization.models.workflow_state 
 from robot_cleaner.runtime.features.control_loop.models.runtime_snapshot import (
     SafetyInputs,
 )
-from robot_cleaner.simulation.adapters.clock import FakeSimulationClock
-from robot_cleaner.simulation.adapters.fake import FakeEnvironment
+from robot_cleaner.simulation.infrastructure.fakes.actuators import FakeEnvironment
+from robot_cleaner.simulation.infrastructure.fakes.clock import FakeSimulationClock
 
 
 def runtime() -> tuple[RuntimeController, FakeEnvironment, FakeSimulationClock]:

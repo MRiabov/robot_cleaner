@@ -19,10 +19,6 @@ from robot_cleaner.evaluation.evidence.visual_review import (
     m8_final_camera_fov,
     m8_final_camera_poses,
 )
-from robot_cleaner.simulation.environment.residential.textures import (
-    PreparedResidentialTextureCatalog,
-    prepared_catalog_digest,
-)
 from robot_cleaner.simulation.genesis.environment.corpus_capture import (
     _normalize_semantic_ids,
 )
@@ -47,25 +43,31 @@ from robot_cleaner.simulation.genesis.runtime.adapter import (
     release_genesis_review_runtime,
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
-from robot_cleaner.simulation.openusd.backyard_access import (
+from robot_cleaner.simulation.infrastructure.openusd.backyard_access import (
     O6_TERRAIN_BOUND_SURFACE_IDS,
 )
-from robot_cleaner.simulation.openusd.imported_assets import load_o8_runtime_meshes
-from robot_cleaner.simulation.openusd.neighbourhood_context import (
+from robot_cleaner.simulation.infrastructure.openusd.imported_assets import (
+    load_o8_runtime_meshes,
+)
+from robot_cleaner.simulation.infrastructure.openusd.neighbourhood_context import (
     export_o9_neighbourhood_stage,
 )
-from robot_cleaner.simulation.openusd.ordinary_asset_catalog import (
+from robot_cleaner.simulation.infrastructure.openusd.ordinary_asset_catalog import (
     O8AssetOrigin,
     O8CatalogProfile,
     load_o8_asset_catalog,
     o8_acceptance_status,
 )
-from robot_cleaner.simulation.openusd.vegetation import (
+from robot_cleaner.simulation.infrastructure.openusd.vegetation import (
     load_o7_runtime_meshes,
     load_o7_runtime_textures,
 )
-from robot_cleaner.simulation.openusd.vegetation_assets import (
+from robot_cleaner.simulation.infrastructure.openusd.vegetation_assets import (
     load_o7_vegetation_catalog,
+)
+from robot_cleaner.simulation.scene.features.imported_assets.textures import (
+    PreparedResidentialTextureCatalog,
+    prepared_catalog_digest,
 )
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 

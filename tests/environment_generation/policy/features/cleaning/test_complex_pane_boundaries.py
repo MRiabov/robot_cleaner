@@ -7,10 +7,10 @@ from robot_cleaner.policy.features.cleaning.complex_glazing import (
     complex_pane_disposition,
     exact_complex_pane_boundary,
 )
-from robot_cleaner.simulation.environment.residential.generation.site import (
+from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
+from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
 )
-from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
 from robot_cleaner.simulation.scene.models import SceneObject
 
 

@@ -7,7 +7,7 @@ from robot_cleaner.evaluation.evidence.procedural_qualification import (
     CoveragePredicate,
     qualify_scene,
 )
-from robot_cleaner.simulation.environment.residential.generation.site import (
+from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
 )
 from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial

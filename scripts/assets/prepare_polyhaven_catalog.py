@@ -3,7 +3,7 @@
 from argparse import ArgumentParser
 from pathlib import Path
 
-from robot_cleaner.simulation.openusd.polyhaven_catalog import (
+from robot_cleaner.simulation.infrastructure.openusd.polyhaven_catalog import (
     prepare_polyhaven_development_catalog,
 )
 

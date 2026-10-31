@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Sequence
 
 from robot_cleaner.runtime.infrastructure.telemetry.events import configure_logging
-from robot_cleaner.simulation.assets.store import (
+from robot_cleaner.simulation.infrastructure.assets.store import (
     AssetProvenance,
     R2Credentials,
     fetch_manifest,
@@ -149,10 +149,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"published {len(manifest.objects)} immutable objects")
         return 0
     if arguments.command == "publish-o8-catalog":
-        from robot_cleaner.simulation.assets.distributed_catalog import (
+        from robot_cleaner.simulation.infrastructure.assets.distributed_catalog import (
             publish_o8_catalog,
         )
-        from robot_cleaner.simulation.openusd.ordinary_asset_catalog import (
+        from robot_cleaner.simulation.infrastructure.openusd.ordinary_asset_catalog import (
             O8CatalogProfile,
         )
 
@@ -180,10 +180,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         primary_checkout(root) / "data/distributed-assets"
     )
     if arguments.command == "fetch-o8-catalog":
-        from robot_cleaner.simulation.assets.distributed_catalog import (
+        from robot_cleaner.simulation.infrastructure.assets.distributed_catalog import (
             materialize_o8_catalog,
         )
-        from robot_cleaner.simulation.openusd.ordinary_asset_catalog import (
+        from robot_cleaner.simulation.infrastructure.openusd.ordinary_asset_catalog import (
             O8CatalogProfile,
         )
 

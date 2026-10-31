@@ -11,13 +11,6 @@ from shutil import rmtree, which
 from subprocess import run
 from time import perf_counter
 
-from robot_cleaner.contracts.rendering.offline import (
-    OfflineRenderRequest,
-    OfflineRenderResult,
-    PreparedRenderScene,
-    RenderPass,
-    RenderScenePackage,
-)
 from robot_cleaner.evaluation.rendering.benchmark import (
     OFFLINE_RENDER_BENCHMARK_REVISION,
     BenchmarkPreset,
@@ -26,22 +19,35 @@ from robot_cleaner.evaluation.rendering.benchmark import (
     build_video_request,
     select_benchmark_scenes,
 )
-from robot_cleaner.simulation.environment.residential.textures import (
-    PreparedResidentialTextureCatalog,
-    load_prepared_texture_catalog,
-)
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
     materialize_o1_visual_specification,
 )
-from robot_cleaner.simulation.openusd.neighbourhood_context import (
+from robot_cleaner.simulation.infrastructure.openusd.neighbourhood_context import (
     export_o9_neighbourhood_stage,
 )
-from robot_cleaner.simulation.openusd.ordinary_asset_catalog import O8CatalogProfile
-from robot_cleaner.simulation.openusd.presentation import (
+from robot_cleaner.simulation.infrastructure.openusd.ordinary_asset_catalog import (
+    O8CatalogProfile,
+)
+from robot_cleaner.simulation.infrastructure.openusd.presentation import (
     OPENUSD_PRESENTATION_REVISION,
     compose_offline_render_package,
 )
-from robot_cleaner.simulation.rendering.blender import BlenderOfflineRenderer
+from robot_cleaner.simulation.infrastructure.rendering.factory import (
+    RendererBackend,
+    create_offline_renderer,
+)
+from robot_cleaner.simulation.infrastructure.rendering.offline import (
+    OfflineRenderer,
+    OfflineRenderRequest,
+    OfflineRenderResult,
+    PreparedRenderScene,
+    RenderPass,
+    RenderScenePackage,
+)
+from robot_cleaner.simulation.scene.features.imported_assets.textures import (
+    PreparedResidentialTextureCatalog,
+    load_prepared_texture_catalog,
+)
 from scripts.assets.asset_store import primary_checkout, repository_root
 
 BUILD_EXPECTATION_S = 2.0
@@ -59,9 +65,9 @@ def main() -> int:
     texture_path, o7_root, o8_root = _asset_paths(arguments, primary)
     texture_catalog = load_prepared_texture_catalog(texture_path)
     blender = _resolve_executable(arguments.blender)
-    renderer = BlenderOfflineRenderer(
-        blender_executable=blender,
-        worker_path=root / "scripts/rendering/blender_worker.py",
+    renderer = create_offline_renderer(
+        RendererBackend.BLENDER,
+        executable=blender,
         cache_dir=arguments.output_dir / ".blend-cache",
         timeout_s=arguments.timeout_s,
     )
@@ -147,7 +153,7 @@ def _benchmark_scene(
     *,
     scene_index: int,
     arguments: Namespace,
-    renderer: BlenderOfflineRenderer,
+    renderer: OfflineRenderer,
     texture_catalog: PreparedResidentialTextureCatalog,
     o7_asset_root: Path,
     o8_asset_root: Path,

@@ -21,9 +21,6 @@ from robot_cleaner.runtime.features.control_loop.models.manual import (
     MOBILITY_HOLD_YAW_RAD,
 )
 from robot_cleaner.shared.geometry.primitives.primitives import Point2D
-from robot_cleaner.simulation.environment.residential.generation.site.access_geometry import (
-    point_in_polygon,
-)
 from robot_cleaner.simulation.genesis.environment.residential_physics import (
     RESIDENTIAL_MOBILITY_HOLD_VELOCITY_GAIN,
     RESIDENTIAL_RESET_SETTLE_TIME_S,
@@ -52,6 +49,9 @@ from robot_cleaner.simulation.genesis.runtime.adapter import (
 from robot_cleaner.simulation.genesis.runtime.lifecycle import (
     build_genesis_scene,
     create_genesis_scene,
+)
+from robot_cleaner.simulation.scene.features.backyard.access_geometry import (
+    point_in_polygon,
 )
 from robot_cleaner.simulation.scene.features.backyard.access_models import (
     RobotSpawnCandidate,

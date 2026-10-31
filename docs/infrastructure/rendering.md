@@ -20,8 +20,11 @@ cannot, so a caller learns that a depth pass is unsupported before it renders
 and not after. `RenderPass` and `RenderTextureChannel` name the passes;
 `RenderArtifact` and `RenderFailureCode` name what came back and why it did not.
 
-The contract lives in `src/robot_cleaner/contracts/rendering/offline.py`. It is
-the reason a renderer can be replaced without touching a scenario.
+The contract lives in
+`src/robot_cleaner/simulation/infrastructure/rendering/offline.py`. It is the
+reason a renderer can be replaced without touching a scenario. Callers ask
+`create_offline_renderer` in `rendering/factory.py` for the configured backend
+by name; they never construct a renderer class.
 
 ## What is drawn
 

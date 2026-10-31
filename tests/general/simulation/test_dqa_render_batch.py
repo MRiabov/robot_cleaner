@@ -10,7 +10,7 @@ from robot_cleaner.evaluation.data.dqa_render_batch import (
     DqaRenderCapture,
     DqaRenderFailure,
 )
-from robot_cleaner.simulation.evaluation.dqa_render_batch import (
+from robot_cleaner.simulation.scene.infrastructure.corpus.dqa_render_batch_samples import (
     build_batch_samples,
     shard_output_dir,
 )

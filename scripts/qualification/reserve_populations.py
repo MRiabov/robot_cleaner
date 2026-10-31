@@ -19,14 +19,16 @@ from robot_cleaner.evaluation.data.synthesis_corpus import (
     scene_manifest_digest,
     structural_diversity_signature,
 )
-from robot_cleaner.simulation.environment.residential.generation.site import (
+from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
-    SceneValidator,
 )
-from robot_cleaner.simulation.evaluation.corpus_analysis import (
+from robot_cleaner.simulation.scene.infrastructure.corpus.corpus_analysis import (
     analyze_scene,
     audit_population_catalog,
     audit_task_oracle,
+)
+from robot_cleaner.simulation.scene.infrastructure.validation.scene_validator import (
+    SceneValidator,
 )
 
 

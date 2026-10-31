@@ -3,8 +3,10 @@
 from argparse import ArgumentParser
 from pathlib import Path
 
-from robot_cleaner.evaluation.evidence.visual_rendering import RuntimeRenderProfile
-from robot_cleaner.simulation.environment.residential.textures import (
+from robot_cleaner.simulation.infrastructure.rendering.runtime_profile import (
+    RuntimeRenderProfile,
+)
+from robot_cleaner.simulation.scene.features.imported_assets.textures import (
     prepare_polyhaven_residential_textures,
 )
 

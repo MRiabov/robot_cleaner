@@ -14,7 +14,7 @@ from robot_cleaner.simulation.genesis.robot.manipulation.elastic_evaluation impo
     GenesisElasticMastEvaluator,
     validate_load,
 )
-from robot_cleaner.simulation.robot.elastic_mast import (
+from robot_cleaner.simulation.hardware_definition.elastic_mast import (
     ElasticMastLoadCase,
     ElasticMastParameters,
 )

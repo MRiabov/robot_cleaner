@@ -22,11 +22,6 @@ from robot_cleaner.evaluation.evidence.environment_qualification import (
     M8SceneExecutionResult,
     canonical_digest,
 )
-from robot_cleaner.simulation.environment.residential.textures import (
-    PreparedResidentialTextureCatalog,
-)
-from robot_cleaner.simulation.evaluation.corpus_analysis import audit_task_oracle
-from robot_cleaner.simulation.evaluation.corpus_execution import M8StageFailure
 from robot_cleaner.simulation.genesis.environment.loading import (
     bind_loaded_residential_runtime,
     load_registered_residential_bundle,
@@ -42,12 +37,23 @@ from robot_cleaner.simulation.genesis.environment.terrain.residential import (
     O1_TERRAIN_ADAPTER_REVISION,
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import release_genesis_runtime
-from robot_cleaner.simulation.openusd.backyard_access import (
+from robot_cleaner.simulation.infrastructure.openusd.backyard_access import (
     O6_TERRAIN_BOUND_SURFACE_IDS,
 )
-from robot_cleaner.simulation.openusd.ordinary_asset_catalog import O8CatalogProfile
-from robot_cleaner.simulation.openusd.residential_source import (
+from robot_cleaner.simulation.infrastructure.openusd.ordinary_asset_catalog import (
+    O8CatalogProfile,
+)
+from robot_cleaner.simulation.infrastructure.openusd.residential_source import (
     write_development_residential_source,
+)
+from robot_cleaner.simulation.scene.features.imported_assets.textures import (
+    PreparedResidentialTextureCatalog,
+)
+from robot_cleaner.simulation.scene.infrastructure.corpus.corpus_analysis import (
+    audit_task_oracle,
+)
+from robot_cleaner.simulation.scene.infrastructure.corpus.corpus_execution import (
+    M8StageFailure,
 )
 from robot_cleaner.simulation.scene.infrastructure.geometry import TriangleMeshGeometry
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec

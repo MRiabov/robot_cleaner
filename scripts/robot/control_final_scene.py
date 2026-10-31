@@ -10,7 +10,6 @@ from math import hypot
 from pathlib import Path
 
 from robot_cleaner.runtime.infrastructure.telemetry.events import configure_logging
-from robot_cleaner.simulation.environment.contracts import SimulationObservation
 from robot_cleaner.simulation.genesis.environment.final_runtime import (
     M8_FINAL_RUNTIME_REVISION,
     M8FinalRuntimeScene,
@@ -18,6 +17,7 @@ from robot_cleaner.simulation.genesis.environment.final_runtime import (
 )
 from robot_cleaner.simulation.genesis.runtime.adapter import GenesisEnvironment
 from robot_cleaner.simulation.genesis.runtime.lifecycle import release_genesis_runtime
+from robot_cleaner.simulation.models import SimulationObservation
 from scripts.assets.asset_store import primary_checkout, repository_root
 from scripts.qualification.final_scene_assets import (
     add_m8_final_asset_arguments,

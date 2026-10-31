@@ -47,11 +47,11 @@ from robot_cleaner.runtime.features.control_loop.models.runtime_snapshot import 
     SafetyInputs,
 )
 from robot_cleaner.runtime.infrastructure.telemetry.events import configure_logging
-from robot_cleaner.simulation.environment.contracts import (
+from robot_cleaner.simulation.genesis import GenesisEnvironment
+from robot_cleaner.simulation.models import (
     ActuatorId,
     SimulationObservation,
 )
-from robot_cleaner.simulation.genesis import GenesisEnvironment
 
 CONTROL_PERIOD_S = 0.05
 SIMULATED_SUPPORT_LOAD_N = 60.0

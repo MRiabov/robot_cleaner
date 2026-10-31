@@ -6,8 +6,10 @@ from argparse import ArgumentParser, Namespace
 from dataclasses import dataclass
 from pathlib import Path
 
-from robot_cleaner.simulation.assets.distributed_catalog import materialize_o8_catalog
-from robot_cleaner.simulation.assets.store import (
+from robot_cleaner.simulation.infrastructure.assets.distributed_catalog import (
+    materialize_o8_catalog,
+)
+from robot_cleaner.simulation.infrastructure.assets.store import (
     R2Credentials,
     fetch_manifest,
     load_manifest,
@@ -15,13 +17,15 @@ from robot_cleaner.simulation.assets.store import (
     make_r2_client,
     materialized_pack_root,
 )
-from robot_cleaner.simulation.environment.residential.textures import (
+from robot_cleaner.simulation.infrastructure.openusd.ordinary_asset_catalog import (
+    O8CatalogProfile,
+)
+from robot_cleaner.simulation.infrastructure.openusd.vegetation_assets import (
+    prepare_o7_vegetation_catalog,
+)
+from robot_cleaner.simulation.scene.features.imported_assets.textures import (
     PreparedResidentialTextureCatalog,
     load_prepared_texture_catalog,
-)
-from robot_cleaner.simulation.openusd.ordinary_asset_catalog import O8CatalogProfile
-from robot_cleaner.simulation.openusd.vegetation_assets import (
-    prepare_o7_vegetation_catalog,
 )
 from scripts.assets.asset_store import (
     credential_files,

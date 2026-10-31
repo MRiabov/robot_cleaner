@@ -19,19 +19,19 @@ from robot_cleaner.evaluation.data.synthesis_corpus import (
     scene_manifest_digest,
     structural_diversity_signature,
 )
-from robot_cleaner.simulation.environment.residential.generation.site import (
-    ResidentialSceneGenerator,
-)
-from robot_cleaner.simulation.environment.residential.generation.site.terrain import (
+from robot_cleaner.simulation.scene.features.terrain.terrain import (
     sample_frontage_grade_deg,
 )
-from robot_cleaner.simulation.environment.residential.synthesis import (
-    generate_synthesis_corpus,
+from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
+    ResidentialSceneGenerator,
 )
-from robot_cleaner.simulation.evaluation.data_supply import (
+from robot_cleaner.simulation.scene.infrastructure.corpus.data_supply_manifests import (
     synthesis_corpus_source_manifest,
     synthesis_spatial_truth_source_manifest,
     synthesis_terrain_truth_source_manifest,
+)
+from robot_cleaner.simulation.scene.infrastructure.corpus.synthesis import (
+    generate_synthesis_corpus,
 )
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 

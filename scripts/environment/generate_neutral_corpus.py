@@ -5,13 +5,13 @@ from pathlib import Path
 
 from robot_cleaner.evaluation.data.data_adequacy import DataSourceCatalog
 from robot_cleaner.evaluation.data.synthesis_corpus import SynthesisPlan
-from robot_cleaner.simulation.environment.residential.synthesis import (
-    generate_synthesis_corpus,
-)
-from robot_cleaner.simulation.evaluation.data_supply import (
+from robot_cleaner.simulation.scene.infrastructure.corpus.data_supply_manifests import (
     synthesis_corpus_source_manifest,
     synthesis_spatial_truth_source_manifest,
     synthesis_terrain_truth_source_manifest,
+)
+from robot_cleaner.simulation.scene.infrastructure.corpus.synthesis import (
+    generate_synthesis_corpus,
 )
 
 

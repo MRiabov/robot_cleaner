@@ -20,14 +20,6 @@ from robot_cleaner.runtime.features.command_authorization.models.results import 
     CommandResultStatus,
 )
 from robot_cleaner.runtime.features.control_loop.models.manual import ManualInputEvent
-from robot_cleaner.simulation.environment.contracts import (
-    ActuatorId,
-    ReplayResult,
-    SensorId,
-    SimulationFault,
-    SimulationFaultCode,
-    SimulationObservation,
-)
 from robot_cleaner.simulation.genesis.robot.cleaning.runtime import GenesisRuntimeBrush
 from robot_cleaner.simulation.genesis.runtime.assets import (
     robot_description_path,
@@ -93,11 +85,22 @@ from robot_cleaner.simulation.genesis.runtime.viewer_schedule import (
     MANUAL_VIEWER_REFRESH_RATE_HZ,
     ManualViewerUpdateScheduler,
 )
-from robot_cleaner.simulation.robot.brush import BrushCapabilityMode, BrushParameters
-from robot_cleaner.simulation.robot.elastic_mast import (
+from robot_cleaner.simulation.hardware_definition.brush import (
+    BrushCapabilityMode,
+    BrushParameters,
+)
+from robot_cleaner.simulation.hardware_definition.elastic_mast import (
     ElasticMastFaultCode,
     ElasticMastLoadCase,
     RuntimeElasticMastObservation,
+)
+from robot_cleaner.simulation.models import (
+    ActuatorId,
+    ReplayResult,
+    SensorId,
+    SimulationFault,
+    SimulationFaultCode,
+    SimulationObservation,
 )
 
 if TYPE_CHECKING:

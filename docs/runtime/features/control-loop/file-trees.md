@@ -34,11 +34,11 @@
   `WorkflowState` and `PhysicalMode`, belongs to
   [command authorization](../command-authorization/file-trees.md) and appears
   here only as a field of `RuntimeObservation`.
-- `src/robot_cleaner/simulation/bindings/observation_binding.py` builds one
-  policy observation from an adapter sample. It lives in the simulation epic
-  because it reads adapter captures; this feature owns the data model it
-  produces.
-- `src/robot_cleaner/simulation/environment/contracts.py` holds
+- `src/robot_cleaner/simulation/infrastructure/bindings/observation_binding.py`
+  builds one policy observation from an adapter sample. It lives in the
+  simulation epic because it reads adapter captures; this feature owns the data
+  model it produces.
+- `src/robot_cleaner/simulation/models.py` holds
   `SimulationObservation`, `ActuatorId`, and `SensorId`, the semantic names the
   loop reads. The simulation epic owns them.
 - `src/robot_cleaner/runtime/models.py` belongs to the epic; the loop

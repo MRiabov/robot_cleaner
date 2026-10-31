@@ -17,12 +17,12 @@ from robot_cleaner.evaluation.evidence.environment_qualification import (
     M8RuntimeEvidence,
     M8SceneExecutionResult,
 )
-from robot_cleaner.simulation.environment.residential.synthesis import (
-    generate_synthesis_corpus,
-)
-from robot_cleaner.simulation.evaluation.corpus_execution import (
+from robot_cleaner.simulation.scene.infrastructure.corpus.corpus_execution import (
     M8StageFailure,
     execute_m8_corpus,
+)
+from robot_cleaner.simulation.scene.infrastructure.corpus.synthesis import (
+    generate_synthesis_corpus,
 )
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 

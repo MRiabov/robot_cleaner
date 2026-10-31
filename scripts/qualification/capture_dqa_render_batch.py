@@ -17,21 +17,26 @@ from robot_cleaner.evaluation.data.dqa_render_batch import (
 )
 from robot_cleaner.evaluation.data.synthesis_corpus import scene_manifest_digest
 from robot_cleaner.evaluation.evidence.visual_review import M8_FINAL_VIEW_IDS
-from robot_cleaner.simulation.evaluation.dqa_render_batch import (
+from robot_cleaner.simulation.genesis.environment.review.street_base import (
+    materialize_o1_visual_specification,
+)
+from robot_cleaner.simulation.infrastructure.openusd.ordinary_asset_catalog import (
+    O8CatalogProfile,
+)
+from robot_cleaner.simulation.infrastructure.rendering.factory import (
+    RendererBackend,
+    create_offline_renderer,
+)
+from robot_cleaner.simulation.infrastructure.rendering.final_scene_offline import (
+    M8_FINAL_OFFLINE_RENDER_REVISION,
+    render_m8_final_scene_offline,
+)
+from robot_cleaner.simulation.scene.infrastructure.corpus.dqa_render_batch_samples import (
     DEFAULT_DQA_IMAGES_PER_SEED,
     DEFAULT_DQA_PROFILE,
     DEFAULT_DQA_SEED_COUNT,
     build_batch_samples,
     shard_output_dir,
-)
-from robot_cleaner.simulation.genesis.environment.review.street_base import (
-    materialize_o1_visual_specification,
-)
-from robot_cleaner.simulation.openusd.ordinary_asset_catalog import O8CatalogProfile
-from robot_cleaner.simulation.rendering.blender import BlenderOfflineRenderer
-from robot_cleaner.simulation.rendering.final_scene_offline import (
-    M8_FINAL_OFFLINE_RENDER_REVISION,
-    render_m8_final_scene_offline,
 )
 from scripts.assets.asset_store import primary_checkout, repository_root
 from scripts.qualification.final_scene_assets import materialize_final_scene_assets
@@ -63,9 +68,9 @@ def capture_batch(options: Namespace) -> Path:
         o7_asset_root=options.o7_asset_root,
         o8_catalog_profile=O8CatalogProfile.QUICK_PIPELINE_REVIEW,
     )
-    renderer = BlenderOfflineRenderer(
-        blender_executable=options.blender,
-        worker_path=root / "scripts/rendering/blender_worker.py",
+    renderer = create_offline_renderer(
+        RendererBackend.BLENDER,
+        executable=options.blender,
         cache_dir=output_dir / ".blend-cache",
     )
     sky_environment_path = (

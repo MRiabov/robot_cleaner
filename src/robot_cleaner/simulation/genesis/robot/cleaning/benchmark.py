@@ -9,7 +9,10 @@ from time import perf_counter_ns
 from robot_cleaner.simulation.genesis.robot.cleaning.contact import (
     GenesisBrushContactEvaluator,
 )
-from robot_cleaner.simulation.robot.brush import BrushCapabilityMode, BrushParameters
+from robot_cleaner.simulation.hardware_definition.brush import (
+    BrushCapabilityMode,
+    BrushParameters,
+)
 
 MIB_IN_KIB = 1024.0
 

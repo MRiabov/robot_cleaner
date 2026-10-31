@@ -2,17 +2,17 @@
 
 ## Owned
 
-- `src/robot_cleaner/simulation/environment/residential/generation/site/backyard.py`
+- `src/robot_cleaner/simulation/scene/features/backyard/backyard.py`
   — side passages, decks, outbuildings, raised beds, clotheslines, storage,
   utilities, the rear lot edge, and water exclusions.
 - `src/robot_cleaner/simulation/scene/features/backyard/access_models.py` —
   `BackyardAccessPoint`, `ResidentialAccessRoute`, and `ResidentialAccessPlan`.
-- `src/robot_cleaner/simulation/environment/residential/generation/site/access_plan.py`
+- `src/robot_cleaner/simulation/scene/features/backyard/access_plan.py`
   — route compilation and the recovery outcomes.
-- `src/robot_cleaner/simulation/environment/residential/generation/site/side_gates.py`
+- `src/robot_cleaner/simulation/scene/features/backyard/side_gate_access.py`
   — whether an access is gated.
-- `src/robot_cleaner/simulation/openusd/backyard_access.py` — the backyard
-  OpenUSD layer.
+- `src/robot_cleaner/simulation/infrastructure/openusd/backyard_access.py` — the
+  backyard OpenUSD layer.
 
 ## Documents
 
@@ -31,8 +31,5 @@
 ## Generated
 
 - Backyard render portfolios and manifests under `artifacts/`, written per run.
-- `tests/simulation/scene/features/backyard/` — planned home for the
-  feature-local tests; today they live in
-  `tests/environment_generation/test_backyard_access.py`,
-  `tests/environment_generation/test_backyard_access_stage.py`, and
-  `tests/environment_generation/test_residential_access_plan.py`.
+- `tests/environment_generation/simulation/scene/features/backyard/`: the
+  feature-local tests.

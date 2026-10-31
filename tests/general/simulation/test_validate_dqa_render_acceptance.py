@@ -12,7 +12,9 @@ from robot_cleaner.evaluation.data.dqa_render_batch import (
     DqaRenderBatchReport,
     DqaRenderCapture,
 )
-from robot_cleaner.simulation.evaluation.dqa_render_batch import build_batch_samples
+from robot_cleaner.simulation.scene.infrastructure.corpus.dqa_render_batch_samples import (
+    build_batch_samples,
+)
 from scripts.qualification.validate_dqa_render_acceptance import validate_acceptance
 
 

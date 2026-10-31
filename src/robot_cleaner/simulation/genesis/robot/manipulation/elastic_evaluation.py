@@ -13,7 +13,7 @@ from robot_cleaner.simulation.genesis.runtime.lifecycle import (
     build_genesis_scene,
     create_genesis_scene,
 )
-from robot_cleaner.simulation.robot.elastic_mast import (
+from robot_cleaner.simulation.hardware_definition.elastic_mast import (
     ElasticMastFault,
     ElasticMastFaultCode,
     ElasticMastLoadCase,

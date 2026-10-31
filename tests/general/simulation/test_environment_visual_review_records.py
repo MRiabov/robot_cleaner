@@ -18,7 +18,7 @@ from robot_cleaner.evaluation.evidence.visual_review import (
     ReviewVerdict,
     VisualReviewRecord,
 )
-from robot_cleaner.simulation.evaluation.model_review import (
+from robot_cleaner.simulation.scene.infrastructure.review.data_model_review import (
     FIXTURE_MODEL_IDS,
     OVERLAYS,
     render_m8_model_review,

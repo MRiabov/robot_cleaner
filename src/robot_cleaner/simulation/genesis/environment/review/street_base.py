@@ -13,13 +13,6 @@ from typing import Any, Protocol, cast
 import numpy as np
 from PIL import Image, ImageDraw
 
-from robot_cleaner.simulation.environment.residential.generation.site.generation import (
-    ResidentialSceneGenerator,
-)
-from robot_cleaner.simulation.environment.residential.generation.site.vegetation import (
-    tree_assembly_id,
-    tree_assembly_lifts,
-)
 from robot_cleaner.simulation.genesis.environment.review.terrain_material import (
     o1_terrain_material_texture,
 )
@@ -41,17 +34,26 @@ from robot_cleaner.simulation.genesis.runtime.lifecycle import (
     build_genesis_scene,
     genesis_ci_terrain_grid_size,
 )
-from robot_cleaner.simulation.openusd.stage import UsdStageSidecar
-from robot_cleaner.simulation.openusd.street_base import (
+from robot_cleaner.simulation.infrastructure.openusd.openusd_stage import (
+    UsdStageSidecar,
+)
+from robot_cleaner.simulation.infrastructure.openusd.street_base import (
     O1_TERRAIN_BOUND_SURFACE_IDS,
     export_o1_street_base_stage,
 )
-from robot_cleaner.simulation.openusd.terrain_evidence import (
+from robot_cleaner.simulation.infrastructure.openusd.terrain_evidence import (
     collect_o1_terrain_evidence,
 )
 from robot_cleaner.simulation.scene.features.terrain.models import (
     HeightFieldTerrain,
     ResidentialTerrainProfile,
+)
+from robot_cleaner.simulation.scene.features.vegetation.vegetation import (
+    tree_assembly_id,
+    tree_assembly_lifts,
+)
+from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
+    ResidentialSceneGenerator,
 )
 from robot_cleaner.simulation.scene.models import (
     InteractionRole,

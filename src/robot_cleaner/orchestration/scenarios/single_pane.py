@@ -46,9 +46,6 @@ from robot_cleaner.runtime.features.stability.models import (
     WindProfileKind,
 )
 from robot_cleaner.runtime.models import RuntimeEvent
-from robot_cleaner.simulation.adapters.clock import FakeSimulationClock
-from robot_cleaner.simulation.adapters.fake import FakeEnvironment
-from robot_cleaner.simulation.environment.contracts import ActuatorId
 from robot_cleaner.simulation.genesis.robot.cleaning.geometry import (
     head_origin,
     pane_front_x,
@@ -61,7 +58,13 @@ from robot_cleaner.simulation.genesis.runtime.adapter import (
 from robot_cleaner.simulation.genesis.runtime.safety_schedule import (
     GenesisExecutionProfile,
 )
-from robot_cleaner.simulation.robot.brush import BrushCapabilityMode, BrushParameters
+from robot_cleaner.simulation.hardware_definition.brush import (
+    BrushCapabilityMode,
+    BrushParameters,
+)
+from robot_cleaner.simulation.infrastructure.fakes.actuators import FakeEnvironment
+from robot_cleaner.simulation.infrastructure.fakes.clock import FakeSimulationClock
+from robot_cleaner.simulation.models import ActuatorId
 
 logger = structlog.get_logger(__name__)
 
