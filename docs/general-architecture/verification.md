@@ -106,7 +106,10 @@ and that entry point lives at the feature path under `scripts/verification/`.
   complete tiers.
 - It does not approve a result. A qualification result is produced by a
   qualification run and read against
-  [the product requirements](../prd.md#acceptance), never by CI.
+  [the product requirements](../prd.md#acceptance), never by CI. Verification
+  accepts one change and produces a verdict; evaluation measures one candidate
+  over a frozen suite and publishes a rate, so the instrument and its records
+  belong to [the evaluation epic](../evaluation/README.md).
 
 ## Reporting a measurement
 

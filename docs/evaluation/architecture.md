@@ -42,6 +42,13 @@ The epic exists because the claim is a rate over attempts, not the behaviour of
 one attempt. A rate needs a fixed set, a fixed counting rule, and a way to show
 that nothing was removed.
 
+It is a top-level epic rather than a policy feature for two reasons. The
+measured object is the whole candidate (scene, runtime, safety, and policy), so
+a failure is attributed to whichever of them produced it, not to the policy by
+default. And the instrument must not be owned by the thing it measures: the
+three readers are that separation, and a qualification suite and a seal under
+`policy/` would sit inside the boundary they exist to keep.
+
 ## Flow
 
 1. **Reserve the manifests.** Manifests are drawn from fixed seeds and split
