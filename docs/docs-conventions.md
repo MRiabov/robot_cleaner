@@ -170,7 +170,8 @@ The list is short on purpose. Adding a directory needs a reason, not a heading.
 `research/base-internal-mass-layout/`. `reference/` holds `README.md`, `ADR.md`,
 and `procedural-environments/`. `todo/` holds `README.md` and `ADR.md`; the
 feature actions live beside their features. `paper/`
-holds `README.md`, the LaTeX source, and `images/`.
+holds `README.md`, the LaTeX source, and `figures/`, the directory its LaTeX
+source names.
 
 ### The product
 
@@ -710,9 +711,10 @@ real distinction, not by an alphabet.
 ## Images
 
 An image lives beside the document that uses it, in an `images/` directory
-inside that document's directory. There is no global image tree. Name the image
-for what it shows, and say in the document what it proves. An image with no
-referrer is deleted.
+inside that document's directory. The manuscript keeps `figures/`, the name its
+LaTeX source uses. There is no global image tree. Name the image for what it
+shows, and say in the document what it proves. An image with no referrer is
+deleted.
 
 A documentation image is a JPEG or WebP sized for the page that shows it: at
 most 1200 pixels on the long edge, under 500 KB, encoded once from the original
