@@ -3,7 +3,7 @@
 Execution order across the plans is in [agenda](agenda.md).
 
 PRs 1-5. The code restructure that follows the docs is
-[part-restructure.plan.md](part-restructure.plan.md).
+[code-restructure.plan.md](code-restructure.plan.md).
 
 Status (2026-10-30): PRs 1 and 2 are merged - the glossary, the empty epic
 and feature tree, the conventions, the principles, and `docs/README.md` as the
@@ -38,7 +38,7 @@ These numbers fixed the order and are not re-litigated:
 | of which the review harness | 7,969 | re-hosted; content survives |
 | `tests/genesis/` | 9,883 | re-expressed, then deleted (developer-loop PR 1) |
 | Genesis scripts (42) | 9,986 | deleted (developer-loop PR 2) |
-| scene generation | 20,276 | moves unchanged into the scene part |
+| scene generation | 20,276 | moves unchanged into the scene epic |
 | OpenUSD (one-way to Blender) | 6,107 | kept by [simulation ADR 04](../../docs/simulation/ADR.md#04-openusd-stays-and-the-renderer-is-replaceable); one fixture move and two field renames |
 
 `genesis` appears 4,004 times in 341 files, but only **212 are API calls**:
@@ -51,22 +51,22 @@ None. The last one, the R2 asset store, is decided in
 [infrastructure ADR 03](../../docs/infrastructure/ADR.md#03-the-r2-asset-store-stays-ci-uses-github-caches): keep the
 development asset store, and move CI caches to GitHub.
 
-The parts are settled: `simulation`, with `simulation/scene` (the assembled
+The epics are settled: `simulation`, with `simulation/scene` (the assembled
 scene and its content), `simulation/infrastructure` (backend, renderer, OpenUSD),
 and `simulation/hardware-definition` (the URDF and mechanism models) as its
-sub-parts; `policy`, which owns both the robot policy and the AI/ML architecture;
+nested epics; `policy`, which owns both the robot policy and the AI/ML architecture;
 `runtime`, `evaluation`, and `kernel`.
 
 Decided, not open: the type checker is Pyrefly at its `strict` preset, enforced
 as the last step of the quality check by
-[part-restructure](part-restructure.plan.md) PR 13, after the glossary renames.
+[code restructure](code-restructure.plan.md) PR 13, after the glossary renames.
 The choice is
 [general-architecture ADR 03](../../docs/general-architecture/ADR.md#03-pyrefly-checks-type-compatibility),
 which amends
 [general-architecture ADR 01](../../docs/general-architecture/ADR.md#01-ruff-is-the-only-python-quality-tool)
 and settles the Pyrefly intention this plan recorded as deferred. Still
 deferred: the anchor-to-frame scene model (trigger: a high violation rate in the
-scene-integrity gate; part-restructure PR 7).
+scene-integrity gate; code restructure PR 7).
 
 ## PR 1 - Glossary and taxonomy (blocking)
 
@@ -95,7 +95,7 @@ In scope:
 
 Out of scope:
 - Renaming code. The glossary is normative for code, but the code sweep is
-  [part-restructure](part-restructure.plan.md) PRs 11-12, after the tree is
+  [code restructure](code-restructure.plan.md) PRs 11-12, after the tree is
   stable.
 
 Acceptance:
@@ -131,17 +131,17 @@ In scope:
   boundaries: `terrain` and `house-structure` are orthogonal to
   `job-sequencing` and to `rendering`, and they never share a directory.
 
-  **Every part of the app has its own `infrastructure/`.** That is why the tree
+  **Every epic of the app has its own `infrastructure/`.** That is why the tree
   is nested: the nesting is not taxonomy, it is recurring machinery. The backend
   adapter, the scene geometry kernel, and the policy's sequencing plumbing have
   nothing to do with each other, and none of them may be imported by another
-  part. A part is a slice of the app with its own lifecycle; it contains its own
-  machinery and either `features/` or further sub-parts.
+  epic. An epic is a slice of the app with its own lifecycle; it contains its own
+  machinery and either `features/` or further nested epics.
 
   ```text
   simulation/
     infrastructure/      MuJoCo backend, bindings, assets, rendering, OpenUSD export
-    scene/               sub-part: the assembled scene
+    scene/               nested epic: the assembled scene
       infrastructure/    geometry kernel, assembly, queries, validation, anchors
       features/          terrain  street-base  house-structure  openings  glazing
                          vegetation  front-garden  backyard  interior-dressing
@@ -162,46 +162,46 @@ In scope:
 
   Import rules, by *what* is imported rather than by *where* it sits:
 
-  | Surface | Cross-part? | Declaration needed |
+  | Surface | Cross-epic? | Declaration needed |
   | --- | --- | --- |
   | `kernel/` | yes | none - it holds no behaviour |
-  | another part's public surface: `models.py`, `api.py`, `__init__.py` | **yes** | yes - the importing feature lists it in its `README.md`, and the global model index records the consumer |
-  | another part's `infrastructure/` | **never** | - |
+  | another epic's public surface: `models.py`, `api.py`, `__init__.py` | **yes** | yes - the importing feature lists it in its `README.md`, and the global model index records the consumer |
+  | another epic's `infrastructure/` | **never** | - |
   | another feature's modules other than its public surface | **never** | - |
-  | its own part's `infrastructure/` | yes | none |
+  | its own epic's `infrastructure/` | yes | none |
 
-  So models may cross parts, but only through a **published surface**, not through
+  So models may cross epics, but only through a **published surface**, not through
   any module that happens to define a class. The distinction matters because
-  cross-part model imports are the invisible kind of coupling: with no type
-  checker, a changed field fails at runtime in a part nobody edited. Declaring it
+  cross-epic model imports are the invisible kind of coupling: with no type
+  checker, a changed field fails at runtime in an epic nobody edited. Declaring it
   in the importer's `README.md` and indexing the consumer makes it visible, and
-  keeps the count honest - if a part ends up with twenty published models, it is
+  keeps the count honest - if an epic ends up with twenty published models, it is
   publishing internals and the boundary is wrong.
 
-  Infrastructure never crosses a part boundary, which is the point of having one
-  per part. `simulation/scene` and `policy` are distinct parts, so nothing in
+  Infrastructure never crosses an epic boundary, which is the point of having one
+  per epic. `simulation/scene` and `policy` are distinct epics, so nothing in
   `policy/` may depend on scene materialization - only on the assembled scene
   specification that `simulation/scene` publishes.
 
-  This matches what the code already does: every cross-part import in `runtime/`
+  This matches what the code already does: every cross-epic import in `runtime/`
   (12 modules) and `policy/` (9) targets models only, never behaviour.
 
   Each feature directory carries its own README, requirements, `data-models.md`,
   `ADR.md`, `testing.md`, and `file-trees.md`; `architecture.md` is added when
   the logic needs explaining. Its code is
-  `src/robot_cleaner/<part>/.../<feature>/`, its tests are
-  `tests/<part>/.../<feature>/`, and its docs are `docs/<part>/.../<feature>/` -
+  `src/robot_cleaner/<epic>/.../<feature>/`, its tests are
+  `tests/<epic>/.../<feature>/`, and its docs are `docs/<epic>/.../<feature>/` -
   the same path suffix in all three, so the feature is unambiguous without a
   search.
 
-  `evaluation/` is a part, not a verb. Qualification and evidence are its
+  `evaluation/` is an epic, not a verb. Qualification and evidence are its
   features, they own the denominator, and `policy` depends on them rather than
   the reverse.
 
   `kernel/` has an admission test, because a shared kernel either stays tiny or
   becomes the new `contracts/`: **would this type belong in a generic library
   that knows nothing about cleaning robots?** Geometry primitives, units, seeds,
-  and a step index pass. Anything that has an *emitter* - a part that produces it
+  and a step index pass. Anything that has an *emitter* - an epic that produces it
   and is therefore its owner - fails, and is published instead of shared.
 
   | In `kernel/` | Published by its producer |
@@ -211,11 +211,11 @@ In scope:
   | `Seed`, `StepIndex` | `PhysicalMode`, `WorkflowState`, `CommandRejectionReason`, and the four fault sets (`RuntimeFaultCode`, `CleaningFaultCode`, `SimulationFaultCode`, `ElasticMastFaultCode`) from runtime |
   | dimensionless scalars: confidence, probability, budget | anything named after a pane, a frontage, or a plinth |
 
-  A thing needed by three parts is not a reason to move it into `kernel/`; it is a
-  reason for one part to publish it and three to declare the dependency. That is
+  A thing needed by three epics is not a reason to move it into `kernel/`; it is a
+  reason for one epic to publish it and three to declare the dependency. That is
   what keeps the shared surface from growing with the feature count, and it is
   also the only version that stays checkable: a kernel module may be imported by
-  anything, so every addition to it is a silent widening of every part's
+  anything, so every addition to it is a silent widening of every epic's
   dependency set.
 
   **Data models are owned by their producer and shaped by the consumer's
@@ -275,7 +275,7 @@ In scope:
     where it is produced and consumed, and because it is the next thing to be
     redesigned (anchors to frames).
 
-- **`evaluation/` is a part, and it owns the gate.** Its 5,657 lines answer one
+- **`evaluation/` is an epic, and it owns the gate.** Its 5,657 lines answer one
   question - did this attempt count, and did it succeed - so they stay together.
   Policy evaluation and evidence production become
   `evaluation/features/evidence/`; environment and policy qualification become
@@ -415,7 +415,7 @@ In scope:
 
   The checker is a test under `tests/general/tooling/` scanning `docs/` and
   `AGENTS.md` in this PR, plus a `ref.md` of worked pass/fail examples outside
-  the scan tree. `src/` and `scripts/` join the same test in part-restructure
+  the scan tree. `src/` and `scripts/` join the same test in code restructure
   PR 10: the identifier sweep is part of that move, and enabling the scan here
   would leave the gate red for the whole restructure and teach everyone to
   ignore it.
@@ -529,7 +529,7 @@ says MuJoCo loads unchanged - plus the
 - The cross-cutting directories `general-architecture/`, `infrastructure/`,
   `reference/`, `todo/`, each with `README.md` and `ADR.md`, initialised
   empty the way the reference does it - an `ADR.md` may carry no numbered
-  decision yet. `policy/` is a part, not a cross-cutting directory: it holds
+  decision yet. `policy/` is an epic, not a cross-cutting directory: it holds
   the AI/ML architecture alongside the job and cleaning policy.
 
 The file set is deliberately **not** the reference's web file set. There is no
@@ -596,7 +596,7 @@ Acceptance:
 Goal: the specification lives in `docs/`, and the journals are gone.
 
 In scope:
-- Fill `pipeline/`, `infrastructure/`, `general-architecture/`, and the parts
+- Fill `pipeline/`, `infrastructure/`, `general-architecture/`, and the epics
   from the existing `docs/software/`, `docs/hardware/`, `docs/product/`, and
   `docs/evaluation/` content, one fact one home, in glossary words.
 - Review three glossary calls before rewriting prose: `pole` -> `mast` (26 doc

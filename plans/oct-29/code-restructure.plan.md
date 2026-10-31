@@ -22,13 +22,13 @@ scene is `simulation/scene`, the backend and renderer are
 `simulation/infrastructure`, and the AI/ML architecture lives under `policy/`.
 
 Context and decisions:
-- [Docs conventions](../../docs/docs-conventions.md) - the parts, features, and
-  the infrastructure-per-part rule.
+- [Docs conventions](../../docs/docs-conventions.md) - the epics, features, and
+  the infrastructure-per-epic rule.
 - [Development plan](../../docs/development-plan.md) - the delivery order this
   serves.
 - Supersedes `python-package-hierarchy-refactor.md`:
-  keep its inventory, discard its target, which predates parts, features, and
-  infrastructure-per-part.
+  keep its inventory, discard its target, which predates epics, features, and
+  infrastructure-per-epic.
 
 ## Measured drift
 
@@ -61,11 +61,11 @@ Three different costs follow, and each gets a different home:
 
 Import rules the result must satisfy, from the docs conventions:
 
-| Surface | Cross-part? | Declaration |
+| Surface | Cross-epic? | Declaration |
 | --- | --- | --- |
 | `kernel/` | yes | none |
 | another part's `models.py`, `api.py`, `__init__.py` | yes | listed in the importing feature's `README.md` |
-| another part's `infrastructure/` | never | - |
+| another epic's `infrastructure/` | never | - |
 | another feature's non-public modules | never | - |
 
 ## PR 6 - The move map
@@ -78,14 +78,14 @@ turns into a rewrite. This PR produces the table and nothing else.
 In scope:
 - A table of every module under `src/robot_cleaner/` to its destination in the
   new tree, and its test and document paths - including `tests/conftest.py`,
-  `tests/README.md`, and the per-part fixture placement, which the vertical rule
+  `tests/README.md`, and the per-epic fixture placement, which the vertical rule
   leaves unstated.
-- Every model that crosses a feature or part boundary, with its producer and its
-  consumers - the input to each part's `data-models.md`.
+- Every model that crosses a feature or epic boundary, with its producer and its
+  consumers - the input to each epic's `data-models.md`.
 - Every identifier the glossary's `## Don't say` table forbids, with its
   replacement, in the same table as the destination. The banned-term sweep is
   not a later archaeology pass: it is part of knowing where each module goes,
-  and deciding it separately is how a rename lands in the wrong part. Deciding
+  and deciding it separately is how a rename lands in the wrong epic. Deciding
   the rename here does not mean applying it here: PRs 7-10 apply only the path
   half, PR 11 applies the symbol half, PR 12 the serialized half.
 - Each rename row is tagged `path`, `symbol`, or `serialized`, keyed by the
@@ -95,10 +95,10 @@ In scope:
   `model_fields` lookup - because no rename tool follows a name through a string.
 - A checker asserting the map is total and injective: every module appears
   exactly once, no two modules map to one destination, and no destination is
-  outside a part.
+  outside an epic.
 - Read `python-package-hierarchy-refactor.md` for its
   module inventory, then delete it. Its target hierarchy is discarded: it
-  predates parts, features, and infrastructure-per-part. Docs cutover PR 4 holds
+  predates epics, features, and infrastructure-per-epic. Docs cutover PR 4 holds
   the file back specifically so this PR can consume it.
 
 Out of scope:
@@ -107,7 +107,7 @@ Out of scope:
 Acceptance:
 - The checker passes and its total equals `find src/robot_cleaner -name '*.py' |
   wc -l`.
-- Every destination names a part and, where applicable, a feature.
+- Every destination names an epic and, where applicable, a feature.
 - No destination path contains a `## Don't say` word as a whole segment.
 - Every name the Measured drift scan reports appears in the map, with a
   replacement or an explicit `keep` and the glossary entry that permits it.
