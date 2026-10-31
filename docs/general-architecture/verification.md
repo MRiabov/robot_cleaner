@@ -66,8 +66,9 @@ done, and the owner is the only reader who can say the behaviour is right.
 
 The evidence is a reproducible scenario, not a session someone happened to run:
 
-- a script in `scripts/verification/<step>/` sets the case, its parameters, and
-  its seed, then drives or scripts the behaviour and writes the artifact;
+- a script in `scripts/verification/<epic>/.../<feature>/` sets the case, its
+  parameters, and its seed, then drives or scripts the behaviour and writes the
+  artifact;
 - the artifact is a recording or a frame set plus a one-screen summary of the
   cases, their parameters, and the observable each case expects;
 - the cases cover the nominal behaviour and the edges that are hard to provoke
@@ -84,7 +85,8 @@ Driving exists today as `scripts/robot/drive_genesis_robot.py`, with
 `capture_keyboard_evidence.py` for the OS-level evidence and
 `render_stability_review.py` for a pose set. They are the precedent for the
 entry points: interactive control, a captured artifact, and an owner review.
-They move to `scripts/verification/<step>/` when that directory exists.
+They move to their feature paths under `scripts/verification/` when that tree
+exists.
 
 ## What a local pass does not mean
 

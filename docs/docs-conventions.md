@@ -185,14 +185,15 @@ it. It does not repeat the tree; it points into it.
 
 ## Epics and features
 
-**Verticality.** When working on feature A, its code, tests, and documents are
-all at `.../<epic>/.../feature-a/...`, and nothing about A lives anywhere else.
-The same path suffix appears in all three trees:
+**Verticality.** When working on feature A, its code, tests, documents, and
+verification scripts are all at `.../<epic>/.../feature-a/...`, and nothing
+about A lives anywhere else. The same path suffix appears in all four trees:
 
 ```text
 docs/simulation/scene/features/openings/
 src/robot_cleaner/simulation/scene/features/openings/
 tests/simulation/scene/features/openings/
+scripts/verification/simulation/scene/features/openings/
 ```
 
 A feature's name comes from the domain, not from the work that delivered it.
@@ -411,9 +412,11 @@ A step document points at `io-contracts.md`; it never copies the table. It names
 the function that does the work in the first sentence of `## Do`.
 
 `testing/` mirrors the steps one for one. Each mirror names the
-`scripts/verification/<step>/` entry points that prove that step, and is their
-index. A script with no step document, or a step document naming a script that
-does not exist, fails the docs check.
+`scripts/verification/<epic>/.../<feature>/` entry points that prove it, and is
+their index; a stage that is a document uses the document's own directory, so
+its scripts sit beside their peers rather than in a flat
+`scripts/verification/`. A script with no document, or a document naming a
+script that does not exist, fails the docs check.
 
 A step stays a file until it earns a directory: it has its own sub-steps, its
 own stored records, and enough content that one document would exceed the line
@@ -624,8 +627,8 @@ a document; name the data model and its fields in a table. Do not say "uses" or
 5. Code names only documented data models, functions, records, and paths. A
    documented but unimplemented name is held in a `leftover_*.py` list that may
    only shrink.
-6. A `scripts/verification/<step>/` entry point names its step document, and the
-   step document names the entry point.
+6. A `scripts/verification/<epic>/.../<feature>/` entry point names the
+   `testing.md` that names it back, and neither exists without the other.
 
 ## Markdown
 

@@ -103,10 +103,11 @@ A script that does none is deleted. Git keeps it.
 - A one-off that produced a picture once is deleted.
 - A script that writes a record names the record and the invocation that
   reproduces it.
-- Scripts that prove how a step behaves live in `scripts/verification/<step>/`,
-  keyed by the step's `testing/<step>.md` mirror. The step document names its
-  scripts, and the docs check fails drift in either direction. A verification
-  script that belongs to no step is either a check, a measurement run, or dead.
+- Scripts that prove how a feature behaves live in
+  `scripts/verification/<epic>/.../<feature>/`, the same path suffix as its
+  code, tests, and documents. The feature's `testing.md` names its scripts, and
+  the docs check fails drift in either direction. A verification script that
+  belongs to no feature is either a check, a measurement run, or dead.
 - Shared logic lives in `src/` and is imported by the script. A script is an
   entry point, not a place to put behaviour.
 
