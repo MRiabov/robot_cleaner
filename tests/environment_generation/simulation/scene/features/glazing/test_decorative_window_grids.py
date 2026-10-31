@@ -14,7 +14,7 @@ def test_o4_georgian_grids_are_between_glass_visual_members() -> None:
     assert bars
     assert all(
         item.semantic_id.startswith("house.window.front.centre-west.pane")
-        and item.kind is SceneObjectKind.WINDOW_FRAME
+        and item.scene_object_kind is SceneObjectKind.WINDOW_FRAME
         and item.interaction_role is InteractionRole.KINEMATIC_VISUAL
         and not item.protected
         and item.parent_id is not None
@@ -49,7 +49,7 @@ def test_o4_georgian_grids_do_not_split_cleanable_pane_truth() -> None:
     structural_panes = tuple(
         item
         for item in scene.objects
-        if item.kind is SceneObjectKind.PANE
+        if item.scene_object_kind is SceneObjectKind.PANE
         and item.semantic_id.startswith("house.window.front.centre-west.pane")
     )
 
@@ -61,7 +61,7 @@ def test_o4_georgian_grids_do_not_split_cleanable_pane_truth() -> None:
         surface.pane_id for surface in scene.pane_surfaces
     }
     assert not {item.semantic_id for item in bars} & set(
-        scene.task_truth.target_pane_ids
+        scene.job_specification.target_pane_ids
     )
 
 

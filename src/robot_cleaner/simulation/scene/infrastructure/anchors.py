@@ -79,7 +79,7 @@ class SceneAnchor(BaseModel):
 class FoundationAnchor(SceneAnchor):
     """Foundation footprint, datum, and intended terrain support contact."""
 
-    kind: Literal[AnchorKind.FOUNDATION] = AnchorKind.FOUNDATION
+    anchor_kind: Literal[AnchorKind.FOUNDATION] = AnchorKind.FOUNDATION
     footprint: Annotated[tuple[Vec3, ...], Field(min_length=3)]
     datum_z_m: float
 
@@ -87,13 +87,13 @@ class FoundationAnchor(SceneAnchor):
 class TerrainSupportAnchor(SceneAnchor):
     """Terrain contact deliberately supporting a named building foundation."""
 
-    kind: Literal[AnchorKind.TERRAIN_SUPPORT] = AnchorKind.TERRAIN_SUPPORT
+    anchor_kind: Literal[AnchorKind.TERRAIN_SUPPORT] = AnchorKind.TERRAIN_SUPPORT
 
 
 class FacadeOpeningAnchor(SceneAnchor):
     """A typed facade aperture datum for a door or window aggregate."""
 
-    kind: Literal[AnchorKind.FACADE_OPENING] = AnchorKind.FACADE_OPENING
+    anchor_kind: Literal[AnchorKind.FACADE_OPENING] = AnchorKind.FACADE_OPENING
     width_m: Annotated[float, Field(gt=0.0)]
     height_m: Annotated[float, Field(gt=0.0)]
 
@@ -101,31 +101,33 @@ class FacadeOpeningAnchor(SceneAnchor):
 class DoorThresholdAnchor(SceneAnchor):
     """Door-floor contact available to exactly intentional access interfaces."""
 
-    kind: Literal[AnchorKind.DOOR_THRESHOLD] = AnchorKind.DOOR_THRESHOLD
+    anchor_kind: Literal[AnchorKind.DOOR_THRESHOLD] = AnchorKind.DOOR_THRESHOLD
 
 
 class ExtensionAttachmentAnchor(SceneAnchor):
     """Structural attachment face for an extension-to-house interface."""
 
-    kind: Literal[AnchorKind.EXTENSION_ATTACHMENT] = AnchorKind.EXTENSION_ATTACHMENT
+    anchor_kind: Literal[AnchorKind.EXTENSION_ATTACHMENT] = (
+        AnchorKind.EXTENSION_ATTACHMENT
+    )
 
 
 class GateAnchor(SceneAnchor):
     """Traversable gate endpoint used by a path connection."""
 
-    kind: Literal[AnchorKind.GATE] = AnchorKind.GATE
+    anchor_kind: Literal[AnchorKind.GATE] = AnchorKind.GATE
 
 
 class StepAnchor(SceneAnchor):
     """A step's intentional contact endpoint for a door or path."""
 
-    kind: Literal[AnchorKind.STEP] = AnchorKind.STEP
+    anchor_kind: Literal[AnchorKind.STEP] = AnchorKind.STEP
 
 
 class PathAnchor(SceneAnchor):
     """Path endpoint available to a step or gate, rather than inferred proximity."""
 
-    kind: Literal[AnchorKind.PATH] = AnchorKind.PATH
+    anchor_kind: Literal[AnchorKind.PATH] = AnchorKind.PATH
 
 
 ResidentialAnchor: TypeAlias = (
@@ -146,7 +148,7 @@ class AnchorConnection(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     connection_id: Annotated[str, Field(min_length=1)]
-    kind: AnchorConnectionKind
+    anchor_connection_kind: AnchorConnectionKind
     source_anchor_id: Annotated[str, Field(min_length=1)]
     target_anchor_id: Annotated[str, Field(min_length=1)]
     source_owner_id: Annotated[str, Field(min_length=1)]
@@ -172,7 +174,7 @@ class AnchorValidationReport(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    evidence: tuple[AnchorConnectionEvidence, ...]
+    anchor_connection_results: tuple[AnchorConnectionEvidence, ...]
 
 
 def validate_anchor_interfaces(
@@ -197,8 +199,11 @@ def validate_anchor_interfaces(
                     connection.target_anchor_id,
                 ),
             )
-        expected = _EXPECTED_KINDS[connection.kind]
-        if source.kind is not expected[0] or target.kind is not expected[1]:
+        expected = _EXPECTED_KINDS[connection.anchor_connection_kind]
+        if (
+            source.anchor_kind is not expected[0]
+            or target.anchor_kind is not expected[1]
+        ):
             raise AnchorValidationError(
                 AnchorValidationReason.WRONG_ANCHOR_KIND,
                 (connection.connection_id, source.anchor_id, target.anchor_id),
@@ -220,7 +225,10 @@ def validate_anchor_interfaces(
             )
         normal_dot = _dot(source.outward_normal, target.outward_normal)
         expected_dot = (
-            1.0 if connection.kind is AnchorConnectionKind.FOUNDATION_TERRAIN else -1.0
+            1.0
+            if connection.anchor_connection_kind
+            is AnchorConnectionKind.FOUNDATION_TERRAIN
+            else -1.0
         )
         if abs(normal_dot - expected_dot) > 1.0e-6:
             raise AnchorValidationError(
@@ -255,7 +263,7 @@ def validate_anchor_interfaces(
                 normal_dot_product=normal_dot,
             )
         )
-    return AnchorValidationReport(evidence=tuple(reports))
+    return AnchorValidationReport(anchor_connection_results=tuple(reports))
 
 
 _EXPECTED_KINDS: dict[AnchorConnectionKind, tuple[AnchorKind, AnchorKind]] = {

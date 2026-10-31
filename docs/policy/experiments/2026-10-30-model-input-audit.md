@@ -34,7 +34,7 @@ The probe programme requires these conditions:
 
 - Source catalogue: `tests/fixtures/m10/dqa10-current-source-catalog.json`.
 - Probe programme: `tests/fixtures/m10/dqa10-current-probe-program.json`.
-- Audit schema revision `m10-dqa10-v1`, run in acceptance mode.
+- Audit schema revision `m10-dqa10-v2`, run in acceptance mode.
 - Machine: an Ubuntu Linux x86-64 developer workstation. The audit is CPU only,
   reads checked-in fixtures, and runs no inference.
 - Package set: the locked set from `uv.lock`.
@@ -49,7 +49,7 @@ uv run --locked python scripts/qualification/audit_probe_data.py \
 ```
 
 The invocation exits `1` and prints
-`passes=false digest=e6028b71534049b5de0d167f5bc9302710b1d78ee8da66f7ecf2e3e8e3f6b80e`.
+`passes=false digest=db3f0ecf771688c7cd48c65ba06d10e761988ecaabbef4939bff771940e18353`.
 The output is the checked-in report
 `tests/fixtures/m10/dqa10-current-audit-report.json`, reproduced byte for byte.
 

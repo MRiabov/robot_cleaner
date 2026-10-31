@@ -119,7 +119,9 @@ def build_context_property(
         common_tags=common_tags,
     )
     facade_members = tuple(
-        item for item in primary_source if item.kind is SceneObjectKind.FACADE
+        item
+        for item in primary_source
+        if item.scene_object_kind is SceneObjectKind.ELEVATION_WALL
     )
     facade_min_z_m = min(
         item.geometry.world_bounds.minimum.z_m for item in facade_members
@@ -201,13 +203,13 @@ def _adapt_house_objects(
             geometry_updates["size_z_m"] = item.geometry.size_z_m * height_scale
         if faces_positive_y and hasattr(item.geometry, "yaw_deg"):
             geometry_updates["yaw_deg"] = _wrapped_yaw(item.geometry.yaw_deg + 180.0)
-        is_glazing = item.kind is SceneObjectKind.PANE
+        is_glazing = item.scene_object_kind is SceneObjectKind.PANE
         kind = (
             SceneObjectKind.WINDOW_FRAME
             if is_glazing
             else SceneObjectKind.NEIGHBOUR_HOUSE
-            if item.kind is SceneObjectKind.HOUSE
-            else item.kind
+            if item.scene_object_kind is SceneObjectKind.HOUSE
+            else item.scene_object_kind
         )
         material = (
             facade_material
@@ -218,7 +220,7 @@ def _adapt_house_objects(
             item.model_copy(
                 update={
                     "semantic_id": id_map[item.semantic_id],
-                    "kind": kind,
+                    "scene_object_kind": kind,
                     "interaction_role": InteractionRole.KINEMATIC_VISUAL,
                     "geometry": item.geometry.model_copy(update=geometry_updates),
                     "material": material,
@@ -321,7 +323,7 @@ def _house_form_family(layout: ContextLayout) -> tuple[str, tuple[str, ...]]:
 def _retain_in_context_lod(item: SceneObject) -> bool:
     """Drop active-property detail while retaining a recognisable exterior shell."""
     if (
-        item.kind
+        item.scene_object_kind
         in {
             SceneObjectKind.PANE,
             SceneObjectKind.WINDOW_FRAME,
@@ -331,9 +333,9 @@ def _retain_in_context_lod(item: SceneObject) -> bool:
         and ".front" not in item.semantic_id
     ):
         return False
-    if item.kind is SceneObjectKind.WINDOW_FRAME:
+    if item.scene_object_kind is SceneObjectKind.WINDOW_FRAME:
         return "window-frame" in item.tags or "door-frame" in item.tags
-    return item.kind in {
+    return item.scene_object_kind in {
         SceneObjectKind.HOUSE,
         SceneObjectKind.ROOF,
         SceneObjectKind.ROOF_RIDGE,

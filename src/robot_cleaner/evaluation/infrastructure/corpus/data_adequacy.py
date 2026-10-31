@@ -48,9 +48,9 @@ class DataConsumerGate(StrEnum):
 class DataCapability(StrEnum):
     """Source properties shared by multiple later consumer-specific gates."""
 
-    PROVENANCE = "PROVENANCE"
+    SOURCE_ORIGIN = "SOURCE_ORIGIN"
     CALIBRATED_OBSERVATION = "CALIBRATED_OBSERVATION"
-    TRUTH_SEPARATION = "TRUTH_SEPARATION"
+    RECORD_READER = "RECORD_READER"
     SEMANTIC_LABELS = "SEMANTIC_LABELS"
     VISIBILITY_MISSINGNESS = "VISIBILITY_MISSINGNESS"
     SPATIAL_TRUTH = "SPATIAL_TRUTH"
@@ -267,12 +267,16 @@ class DataAdequacyReport(BaseModel):
     audit_id: str = Field(min_length=1)
     fixture_only: bool = True
     failures: tuple[DataAdequacyFailure, ...]
-    coverage: tuple[RequirementCoverage, ...] = ()
+    requirement_coverage: tuple[RequirementCoverage, ...] = ()
 
     @property
     def passes(self) -> bool:
         """Only complete, non-fixture evidence can pass an adequacy gate."""
-        return not self.fixture_only and not self.failures and bool(self.coverage)
+        return (
+            not self.fixture_only
+            and not self.failures
+            and bool(self.requirement_coverage)
+        )
 
     @property
     def digest(self) -> str:
@@ -336,7 +340,7 @@ def audit_consumer_data_supply(
         audit_id=audit_id,
         fixture_only=fixture_only,
         failures=tuple(failures),
-        coverage=tuple(requirement_coverage),
+        requirement_coverage=tuple(requirement_coverage),
     )
 
 

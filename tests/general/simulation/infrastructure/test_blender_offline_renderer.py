@@ -78,7 +78,7 @@ def test_prepare_reuses_the_content_addressed_cache(
 
 def test_prepare_rejects_a_changed_source_artifact(tmp_path: Path) -> None:
     package = _package(tmp_path)
-    package.stage.path.write_text("changed", encoding="utf-8")
+    package.openusd_stage.path.write_text("changed", encoding="utf-8")
     renderer = BlenderOfflineRenderer(
         blender_executable=Path("blender"),
         worker_path=_write(tmp_path / "worker.py", "worker"),
@@ -198,7 +198,7 @@ def _package(tmp_path: Path) -> RenderScenePackage:
     )
     data = {
         "package_revision": "test",
-        "stage": stage,
+        "openusd_stage": stage,
         "sidecar": sidecar,
         "source_artifacts": (),
         "presentation_layers": (),

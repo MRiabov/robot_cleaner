@@ -91,7 +91,7 @@ def render_o7_vegetation_review(
     vegetation_focus_ids = tuple(
         item.semantic_id
         for item in specification.objects
-        if item.kind in {SceneObjectKind.HEDGE, SceneObjectKind.SHRUB}
+        if item.scene_object_kind in {SceneObjectKind.HEDGE, SceneObjectKind.SHRUB}
     )
     return render_outdoor_portfolio(
         specification,

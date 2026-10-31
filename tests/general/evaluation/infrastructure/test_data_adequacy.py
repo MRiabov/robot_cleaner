@@ -81,14 +81,14 @@ def _consumer_requirement() -> ConsumerDataRequirement:
         source_ids=("m13.fixture-generator",),
         required_capabilities=frozenset(
             {
-                DataCapability.PROVENANCE,
+                DataCapability.SOURCE_ORIGIN,
                 DataCapability.CALIBRATED_OBSERVATION,
                 DataCapability.SEMANTIC_LABELS,
                 DataCapability.SEALED_OUTCOMES,
             }
         ),
         required_splits=frozenset(
-            {PopulationSplit.DEVELOPMENT, PopulationSplit.FUTURE_QUALIFICATION}
+            {PopulationSplit.DEVELOPMENT, PopulationSplit.FUTURE_POLICY_QUALIFICATION}
         ),
         required_views=frozenset({DataView.POLICY, DataView.EVALUATOR}),
         required_strata=frozenset({"visible", "occluded"}),
@@ -109,14 +109,14 @@ def _source(**updates: object) -> DataSourceManifest:
         "acceptance_evidence_reference": "pr://accepted/m13-fixture-v1",
         "capabilities": frozenset(
             {
-                DataCapability.PROVENANCE,
+                DataCapability.SOURCE_ORIGIN,
                 DataCapability.CALIBRATED_OBSERVATION,
                 DataCapability.SEMANTIC_LABELS,
                 DataCapability.SEALED_OUTCOMES,
             }
         ),
         "splits": frozenset(
-            {PopulationSplit.DEVELOPMENT, PopulationSplit.FUTURE_QUALIFICATION}
+            {PopulationSplit.DEVELOPMENT, PopulationSplit.FUTURE_POLICY_QUALIFICATION}
         ),
         "views": frozenset({DataView.POLICY, DataView.EVALUATOR}),
         "unit_ids": frozenset({"scene-1", "scene-2"}),
@@ -147,7 +147,7 @@ def test_accepted_complete_supply_can_pass_without_claiming_fixture_acceptance()
 
     assert accepted.passes
     assert accepted.failures == ()
-    assert accepted.coverage[0].covered
+    assert accepted.requirement_coverage[0].covered
     assert not fixture.passes
     assert fixture.failures == ()
 
@@ -158,7 +158,9 @@ def test_missing_mapped_source_fails_closed_at_the_requirement_owner() -> None:
     )
 
     assert not report.passes
-    assert report.coverage[0].missing_source_ids == ("m13.fixture-generator",)
+    assert report.requirement_coverage[0].missing_source_ids == (
+        "m13.fixture-generator",
+    )
     assert {failure.code for failure in report.failures} >= {
         DataAdequacyFailureCode.SOURCE_COVERAGE_INADEQUATE
     }
@@ -176,7 +178,7 @@ def test_source_mutations_route_every_supply_insufficiency() -> None:
             DataAdequacyFailureCode.SOURCE_COVERAGE_INADEQUATE,
         ),
         (
-            {"capabilities": frozenset({DataCapability.PROVENANCE})},
+            {"capabilities": frozenset({DataCapability.SOURCE_ORIGIN})},
             DataAdequacyFailureCode.SOURCE_COVERAGE_INADEQUATE,
         ),
         ({"splits": frozenset()}, DataAdequacyFailureCode.SOURCE_COVERAGE_INADEQUATE),
@@ -221,7 +223,7 @@ def test_source_mutations_route_every_supply_insufficiency() -> None:
             fixture_only=False,
         )
         assert expected in {failure.code for failure in report.failures}
-        assert not report.coverage[0].covered
+        assert not report.requirement_coverage[0].covered
 
 
 def test_downstream_common_supply_inventory_covers_every_later_gate_once() -> None:
@@ -257,7 +259,7 @@ def test_supply_counts_unique_units_instead_of_summing_joined_views() -> None:
         fixture_only=False,
     )
 
-    assert report.coverage[0].distinct_unit_count == 2
+    assert report.requirement_coverage[0].distinct_unit_count == 2
     assert DataAdequacyFailureCode.STATISTICAL_POWER_INADEQUATE in {
         failure.code for failure in report.failures
     }
@@ -275,7 +277,7 @@ def test_supply_enforces_each_stratum_quota_independently() -> None:
         fixture_only=False,
     )
 
-    coverage = report.coverage[0]
+    coverage = report.requirement_coverage[0]
     assert coverage.stratum_unit_counts == {"occluded": 1, "visible": 1}
     assert coverage.missing_strata == ("occluded", "visible")
     assert DataAdequacyFailureCode.DIVERSITY_INADEQUATE in coverage.failure_codes
@@ -315,7 +317,7 @@ def test_cli_writes_complete_nonpassing_gap_report(tmp_path: Path) -> None:
     report = loads(output.read_text(encoding="utf-8"))
 
     assert exit_code == 1
-    assert len(report["coverage"]) == len(DataConsumerGate)
+    assert len(report["requirement_coverage"]) == len(DataConsumerGate)
     assert report["fixture_only"] is False
     assert report["failures"]
 
@@ -328,9 +330,10 @@ def test_currently_absent_downstream_sources_remain_machine_visible_blockers() -
     )
 
     assert not report.passes
-    assert len(report.coverage) == len(DataConsumerGate)
+    assert len(report.requirement_coverage) == len(DataConsumerGate)
     assert all(
-        not entry.covered and entry.missing_source_ids for entry in report.coverage
+        not entry.covered and entry.missing_source_ids
+        for entry in report.requirement_coverage
     )
     assert {
         failure.requirement_id

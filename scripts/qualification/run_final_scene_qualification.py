@@ -113,7 +113,7 @@ def main(arguments: list[str] | None = None) -> int:
         for code in (neutral_code, corpus_code, population_code, closure_code)
     )
     if machine_failed and evaluation_code is M8EvaluationExitCode.SUCCESS:
-        return int(M8EvaluationExitCode.QUALIFICATION_FAILED)
+        return int(M8EvaluationExitCode.POLICY_QUALIFICATION_FAILED)
     return int(evaluation_code)
 
 

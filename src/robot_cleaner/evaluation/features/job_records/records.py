@@ -16,7 +16,7 @@ from pydantic import (
     model_validator,
 )
 
-EVIDENCE_SCHEMA_REVISION = "m10-evid1-v1"
+EVIDENCE_SCHEMA_REVISION = "m10-evid1-v2"
 SHA256_PATTERN = r"^[0-9a-f]{64}$"
 CODE_PATTERN = r"^[A-Z][A-Z0-9_]*$"
 
@@ -24,10 +24,10 @@ CODE_PATTERN = r"^[A-Z][A-Z0-9_]*$"
 class ProviderKind(StrEnum):
     """True origin of one provider output."""
 
-    MODEL = "MODEL"
-    ORACLE = "ORACLE"
-    DETERMINISTIC = "DETERMINISTIC"
-    REPLAY = "REPLAY"
+    MODEL_PROVIDER = "MODEL_PROVIDER"
+    ORACLE_REFERENCE_POLICY = "ORACLE_REFERENCE_POLICY"
+    RULE_BASED = "RULE_BASED"
+    EPISODE_REPLAY = "EPISODE_REPLAY"
     STUB = "STUB"
     HYBRID = "HYBRID"
 
@@ -38,7 +38,7 @@ class ArtifactKind(StrEnum):
     MODEL_INPUT = "MODEL_INPUT"
     PROVIDER_OUTPUT = "PROVIDER_OUTPUT"
     POLICY_DECISION = "POLICY_DECISION"
-    PROPOSAL = "PROPOSAL"
+    POLICY_PROPOSAL = "POLICY_PROPOSAL"
     AUTHORIZED_PROPOSAL = "AUTHORIZED_PROPOSAL"
     JOB_EVENT = "JOB_EVENT"
     EVALUATION_REPORT = "EVALUATION_REPORT"
@@ -81,8 +81,8 @@ class EvidenceOriginRequirement(StrEnum):
     """Provider origin required by one capability claim."""
 
     MODEL_BACKED = "MODEL_BACKED"
-    ORACLE = "ORACLE"
-    DETERMINISTIC = "DETERMINISTIC"
+    ORACLE_REFERENCE_POLICY = "ORACLE_REFERENCE_POLICY"
+    RULE_BASED = "RULE_BASED"
 
 
 class CapabilityOutcome(StrEnum):
@@ -130,7 +130,7 @@ class ArtifactIdentity(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     artifact_id: str = Field(min_length=1)
-    kind: ArtifactKind
+    artifact_kind: ArtifactKind
     revision: str = Field(min_length=1)
     sha256: str = Field(pattern=SHA256_PATTERN)
     storage_reference: str | None = Field(default=None, min_length=1)
@@ -142,8 +142,8 @@ class EvidenceReference(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     evidence_id: str = Field(min_length=1)
-    kind: EvidenceKind
-    record_digest: str = Field(pattern=SHA256_PATTERN)
+    record_kind: EvidenceKind
+    reference_digest: str = Field(pattern=SHA256_PATTERN)
     storage_reference: str | None = Field(default=None, min_length=1)
 
 
@@ -156,7 +156,7 @@ class _ProviderIdentityBase(BaseModel):
 class ModelProviderIdentity(_ProviderIdentityBase):
     """Exact real-model execution identity."""
 
-    kind: Literal[ProviderKind.MODEL] = ProviderKind.MODEL
+    provider_kind: Literal[ProviderKind.MODEL_PROVIDER] = ProviderKind.MODEL_PROVIDER
     model_revision: str = Field(min_length=1)
     weights_digest: str = Field(pattern=SHA256_PATTERN)
     license_id: str = Field(min_length=1)
@@ -167,7 +167,9 @@ class ModelProviderIdentity(_ProviderIdentityBase):
 class OracleProviderIdentity(_ProviderIdentityBase):
     """Exact simulator/evaluator oracle identity."""
 
-    kind: Literal[ProviderKind.ORACLE] = ProviderKind.ORACLE
+    provider_kind: Literal[ProviderKind.ORACLE_REFERENCE_POLICY] = (
+        ProviderKind.ORACLE_REFERENCE_POLICY
+    )
     oracle_revision: str = Field(min_length=1)
     truth_query_revision: str = Field(min_length=1)
 
@@ -175,7 +177,7 @@ class OracleProviderIdentity(_ProviderIdentityBase):
 class DeterministicProviderIdentity(_ProviderIdentityBase):
     """Exact non-model algorithm and parameter identity."""
 
-    kind: Literal[ProviderKind.DETERMINISTIC] = ProviderKind.DETERMINISTIC
+    provider_kind: Literal[ProviderKind.RULE_BASED] = ProviderKind.RULE_BASED
     algorithm_revision: str = Field(min_length=1)
     parameter_digest: str = Field(pattern=SHA256_PATTERN)
 
@@ -183,13 +185,13 @@ class DeterministicProviderIdentity(_ProviderIdentityBase):
 class ReplayProviderIdentity(_ProviderIdentityBase):
     """Recorded invocation replayed without new provider inference."""
 
-    kind: Literal[ProviderKind.REPLAY] = ProviderKind.REPLAY
+    provider_kind: Literal[ProviderKind.EPISODE_REPLAY] = ProviderKind.EPISODE_REPLAY
     source_invocation_id: str = Field(min_length=1)
     replay_artifact: ArtifactIdentity
 
     @model_validator(mode="after")
     def require_provider_output_artifact(self) -> ReplayProviderIdentity:
-        if self.replay_artifact.kind is not ArtifactKind.PROVIDER_OUTPUT:
+        if self.replay_artifact.artifact_kind is not ArtifactKind.PROVIDER_OUTPUT:
             raise ValueError("EVID_REPLAY_ARTIFACT_KIND_INVALID")
         return self
 
@@ -197,7 +199,7 @@ class ReplayProviderIdentity(_ProviderIdentityBase):
 class StubProviderIdentity(_ProviderIdentityBase):
     """Credential-free stub or worker fixture identity."""
 
-    kind: Literal[ProviderKind.STUB] = ProviderKind.STUB
+    provider_kind: Literal[ProviderKind.STUB] = ProviderKind.STUB
     stub_revision: str = Field(min_length=1)
     configured_behavior_code: str = Field(pattern=CODE_PATTERN)
 
@@ -205,7 +207,7 @@ class StubProviderIdentity(_ProviderIdentityBase):
 class HybridProviderIdentity(_ProviderIdentityBase):
     """Composition whose model-owned responsibilities remain explicit."""
 
-    kind: Literal[ProviderKind.HYBRID] = ProviderKind.HYBRID
+    provider_kind: Literal[ProviderKind.HYBRID] = ProviderKind.HYBRID
     responsibility_map_revision: str = Field(min_length=1)
     component_invocation_ids: tuple[str, ...] = Field(min_length=2)
     model_owned_responsibility_ids: tuple[str, ...] = ()
@@ -241,7 +243,7 @@ ProviderIdentity = Annotated[
     | ReplayProviderIdentity
     | StubProviderIdentity
     | HybridProviderIdentity,
-    Field(discriminator="kind"),
+    Field(discriminator="provider_kind"),
 ]
 
 
@@ -285,7 +287,7 @@ class InvocationResult(BaseModel):
     request_digest: str = Field(pattern=SHA256_PATTERN)
     invocation_id: str = Field(min_length=1)
     invocation_digest: str = Field(pattern=SHA256_PATTERN)
-    provider: ProviderIdentity
+    model_provider: ProviderIdentity
     status: InvocationStatus
     output_artifact: ArtifactIdentity | None = None
     failure: ProviderFailure | None = None
@@ -303,7 +305,7 @@ class InvocationResult(BaseModel):
         if self.status is InvocationStatus.COMPLETED:
             if self.output_artifact is None or self.failure is not None:
                 raise ValueError("EVID_INVOCATION_COMPLETED_SHAPE_INVALID")
-            if self.output_artifact.kind is not ArtifactKind.PROVIDER_OUTPUT:
+            if self.output_artifact.artifact_kind is not ArtifactKind.PROVIDER_OUTPUT:
                 raise ValueError("EVID_INVOCATION_OUTPUT_KIND_INVALID")
             if self.measured_latency_ms is None:
                 raise ValueError("EVID_INVOCATION_LATENCY_MISSING")
@@ -353,7 +355,7 @@ class CapabilityAssessment(BaseModel):
     outcome: CapabilityOutcome
     metrics: tuple[MetricMeasurement, ...] = ()
     reason_codes: tuple[str, ...] = ()
-    evidence: tuple[EvidenceReference, ...] = ()
+    record_references: tuple[EvidenceReference, ...] = ()
 
     @model_validator(mode="after")
     def validate_assessment_shape(self) -> CapabilityAssessment:
@@ -364,10 +366,10 @@ class CapabilityAssessment(BaseModel):
             self.reason_codes, "EVID_CAPABILITY_REASON_CODES_NONCANONICAL"
         )
         _require_canonical_unique_evidence(
-            self.evidence, "EVID_CAPABILITY_REFERENCES_NONCANONICAL"
+            self.record_references, "EVID_CAPABILITY_REFERENCES_NONCANONICAL"
         )
         if self.outcome in {CapabilityOutcome.PASS, CapabilityOutcome.FAIL}:
-            if not self.metrics or not self.evidence:
+            if not self.metrics or not self.record_references:
                 raise ValueError("EVID_CAPABILITY_MEASUREMENT_MISSING")
         elif self.metrics or not self.reason_codes:
             raise ValueError("EVID_CAPABILITY_UNMEASURED_SHAPE_INVALID")
@@ -488,9 +490,9 @@ class ExperimentResultRecord(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     schema_revision: Literal[EVIDENCE_SCHEMA_REVISION] = EVIDENCE_SCHEMA_REVISION
-    record_id: str = Field(min_length=1)
+    result_id: str = Field(min_length=1)
     experiment_id: str = Field(min_length=1)
-    provenance: ExperimentProvenance
+    origin: ExperimentProvenance
     invocation: InvocationResult
     capability: CapabilityAssessment
     policy_effect: PolicyDecisionEffect
@@ -545,23 +547,24 @@ class ExperimentResultRecord(BaseModel):
         return self
 
     def _validate_capability_origin(self) -> None:
-        provider = self.invocation.provider
+        provider = self.invocation.model_provider
         required = self.capability.required_origin
         if required is EvidenceOriginRequirement.MODEL_BACKED:
-            model_backed = provider.kind is ProviderKind.MODEL or (
+            model_backed = provider.provider_kind is ProviderKind.MODEL_PROVIDER or (
                 isinstance(provider, HybridProviderIdentity)
                 and self.capability.responsibility_id
                 in provider.model_owned_responsibility_ids
             )
             if not model_backed:
                 raise ValueError("EVID_MODEL_ORIGIN_MISMATCH")
-        elif required is EvidenceOriginRequirement.ORACLE and provider.kind is not (
-            ProviderKind.ORACLE
+        elif (
+            required is EvidenceOriginRequirement.ORACLE_REFERENCE_POLICY
+            and provider.provider_kind is not (ProviderKind.ORACLE_REFERENCE_POLICY)
         ):
             raise ValueError("EVID_ORACLE_ORIGIN_MISMATCH")
         elif (
-            required is EvidenceOriginRequirement.DETERMINISTIC
-            and provider.kind is not (ProviderKind.DETERMINISTIC)
+            required is EvidenceOriginRequirement.RULE_BASED
+            and provider.provider_kind is not (ProviderKind.RULE_BASED)
         ):
             raise ValueError("EVID_DETERMINISTIC_ORIGIN_MISMATCH")
 

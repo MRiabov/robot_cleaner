@@ -34,7 +34,7 @@ One placed element and the region that supports it.
 | `semantic_id` | — | the placed element |
 | `region_id` | — | its owning region |
 | `category` | — | `STRUCTURE`, `VEGETATION`, `UTILITY`, `CLUTTER`, `EXCLUSION` |
-| `kind` | — | the content family name |
+| `placement_kind` | — | the content family name |
 | `support_material` | — | the material it rests on |
 | `connection_type` | — | `WALKABLE`, `GATED`, `BLOCKED` |
 | `deliberately_blocks_access` | — | required when the connection is blocked |

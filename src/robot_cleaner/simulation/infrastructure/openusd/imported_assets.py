@@ -91,7 +91,9 @@ def export_o8_imported_assets_stage(
     if stage is None:
         raise RuntimeError("O8_IMPORTED_ASSETS_STAGE_OPEN_FAILED")
     entries = list(o7.entries)
-    selected = tuple(item for item in specification.objects if item.kind in _O8_KINDS)
+    selected = tuple(
+        item for item in specification.objects if item.scene_object_kind in _O8_KINDS
+    )
     if not selected:
         raise ValueError("O8_IMPORTED_ASSETS_STAGE_MISSING_OBJECTS")
     for item in selected:

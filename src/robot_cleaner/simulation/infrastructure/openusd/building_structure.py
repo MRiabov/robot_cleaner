@@ -24,7 +24,7 @@ from robot_cleaner.simulation.scene.models import (
 _O2_KINDS = frozenset(
     {
         SceneObjectKind.HOUSE,
-        SceneObjectKind.FACADE,
+        SceneObjectKind.ELEVATION_WALL,
         # Apertures are physical house-shell members, not optional decorative
         # assets.  O2 must carry them through USD so Genesis can show and
         # inspect the real glazing and entrance assembly.
@@ -60,7 +60,7 @@ def export_o2_house_structural_stage(
         if _is_o1_structural_context(item)
         or (
             item.owner == "customer"
-            and item.kind in _O2_KINDS
+            and item.scene_object_kind in _O2_KINDS
             and item.semantic_id.startswith(("house.", "rear.extension"))
         )
         # Only architectural entrance rails belong in the structural-house
@@ -96,7 +96,7 @@ def export_o2_house_structural_stage(
 
 def _is_o1_structural_context(item: SceneObject) -> bool:
     """Keep later garden/access objects out of the O2 review atlas slot."""
-    return item.kind in O1_STREET_BASE_KINDS and (
+    return item.scene_object_kind in O1_STREET_BASE_KINDS and (
         item.semantic_id.startswith(("site.", "reference."))
         or item.semantic_id in {"terrain.driveway", "terrain.entrance-path"}
     )
@@ -114,7 +114,7 @@ def _validate_structural_relationships(objects: dict[str, SceneObject]) -> None:
     roofs = tuple(
         item.geometry.world_bounds
         for item in objects.values()
-        if item.kind is SceneObjectKind.ROOF
+        if item.scene_object_kind is SceneObjectKind.ROOF
         and item.semantic_id.startswith("house.roof.")
     )
     if not roofs or not _bounds_union_covers_plan(roofs, house):
@@ -144,7 +144,7 @@ def _validate_drainage(
     gutters = tuple(
         item
         for item in objects.values()
-        if item.kind is SceneObjectKind.GUTTER
+        if item.scene_object_kind is SceneObjectKind.GUTTER
         and item.semantic_id.startswith("house.gutter.")
     )
     roof_min_z_m = min(bounds.minimum.z_m for bounds in roof_bounds)
@@ -159,7 +159,7 @@ def _validate_drainage(
     for downpipe in (
         item
         for item in objects.values()
-        if item.kind is SceneObjectKind.DOWNPIPE
+        if item.scene_object_kind is SceneObjectKind.DOWNPIPE
         and item.semantic_id.startswith("house.downpipe.")
     ):
         facade = "front" if ".front." in downpipe.semantic_id else "rear"

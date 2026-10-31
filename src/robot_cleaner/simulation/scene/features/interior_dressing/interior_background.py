@@ -94,7 +94,7 @@ def validate_interior_background(
             raise ValueError("M8_INTERIOR_BACKGROUND_HOUSE_MISSING")
         return
     if any(
-        item.kind not in _INTERIOR_KINDS
+        item.scene_object_kind not in _INTERIOR_KINDS
         or item.interaction_role is not InteractionRole.KINEMATIC_VISUAL
         for item in background
     ):
@@ -115,19 +115,19 @@ def validate_interior_background(
         SceneObjectKind.LAMP,
         SceneObjectKind.INTERIOR_DECOR,
     }
-    if required_kinds - {item.kind for item in background}:
+    if required_kinds - {item.scene_object_kind for item in background}:
         raise ValueError("M8_INTERIOR_BACKGROUND_FAMILY_MISSING")
     closures = {
         tag
         for item in background
-        if item.kind is SceneObjectKind.INTERIOR_BACKDROP
+        if item.scene_object_kind is SceneObjectKind.INTERIOR_BACKDROP
         for tag in item.tags
         if tag.startswith("facade:")
     }
     if closures != {"facade:front", "facade:rear", "facade:east"}:
         raise ValueError("M8_INTERIOR_BACKGROUND_SIGHTLINE_UNCLOSED")
     curtains = tuple(
-        item for item in background if item.kind is SceneObjectKind.CURTAIN
+        item for item in background if item.scene_object_kind is SceneObjectKind.CURTAIN
     )
     if not curtains or any(
         not any(tag.startswith("curtain-state:") for tag in item.tags)
@@ -137,9 +137,9 @@ def validate_interior_background(
     exterior = tuple(
         item
         for item in object_tuple
-        if item.kind
+        if item.scene_object_kind
         in {
-            SceneObjectKind.FACADE,
+            SceneObjectKind.ELEVATION_WALL,
             SceneObjectKind.PANE,
             SceneObjectKind.WINDOW_FRAME,
             SceneObjectKind.WINDOW_SILL,

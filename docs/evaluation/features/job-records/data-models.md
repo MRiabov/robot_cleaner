@@ -26,12 +26,12 @@ to the same digests.
 
 | Field | Holds |
 | --- | --- |
-| `trace_id`, `records` | the episode, and its ordered `RawTraceRecord` entries |
+| `trace_id`, `records` | the episode, and its ordered `RawTraceEntry` entries |
 | `identity` | scene id, sensor id, sensor frame, frame, runtime mapping revision, and the inventory digests that bind the trace to one scene |
 | `sequence_id`, `simulation_time_s` | monotonic step index and simulation time, never wall-clock time |
 | `observation_reference`, `command_reference`, `command_result_reference`, `faults_reference`, `dynamic_events_reference` | content references to what happened at that step |
 
-The trace is `RawTrace`, one entry is `RawTraceRecord`, and its scene binding
+The trace is `RawTrace`, one entry is `RawTraceEntry`, and its scene binding
 is `TraceIdentity`. The feature publishes all three through
 [the contract](contract.md), because the producer imports them rather than
 defining them ([ADR 02](ADR.md#02-the-evaluator-owns-the-stored-result-format)).
@@ -43,16 +43,16 @@ decision.
 
 | Field | Holds |
 | --- | --- |
-| `schema_revision`, `record_id`, `experiment_id` | the schema, the identifier of this experiment result record, and the experiment id |
-| `provenance` | the revisions and inputs needed to repeat it |
+| `schema_revision`, `result_id`, `experiment_id` | the schema, the identifier of this experiment result record, and the experiment id |
+| `origin` | the revisions and inputs needed to repeat it |
 | `invocation` | the transport and execution of the prediction |
 | `capability` | whether the output was correct for the declared responsibility |
 | `policy_effect` | whether it changed a policy decision |
 | `authorization` | what the runtime did with the resulting policy proposal |
 | `job` | how the job ended |
 | `artifacts` | the content identities persisted with the experiment result record |
-| `provenance` revisions | `software_revision`, `scenario_revision`, `parameter_revision`, `policy_revision`, and `data_revision` where one applies |
-| `provenance` inputs | `random_seed` for stochastic work, and the content identity of every input |
+| `origin` revisions | `software_revision`, `scenario_revision`, `parameter_revision`, `policy_revision`, and `data_revision` where one applies |
+| `origin` inputs | `random_seed` for stochastic work, and the content identity of every input |
 | `invocation` identity | `request_id`, `request_digest`, `invocation_id`, `invocation_digest`, and the prediction origin |
 | `invocation` result | `status`, the output only when completed, the structured failure only when not, and finite `measured_latency_ms` |
 

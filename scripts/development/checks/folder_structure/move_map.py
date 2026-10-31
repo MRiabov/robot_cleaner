@@ -646,10 +646,12 @@ def rename_entries(
 def applied_name_map(
     document: dict[str, object],
 ) -> dict[tuple[str, tuple[str, ...], str], str]:
-    """Return where PR 11 moved each definition, keyed by its old qualified path."""
+    """Return where the rename track moved each definition, keyed by its old path."""
     applied: dict[tuple[str, tuple[str, ...], str], str] = {}
     for module, scope, name, rename in rename_entries(document):
-        if rename.get("applied_by") != "PR 11" or rename.get("new") is None:
+        if rename.get("applied_by") not in {"PR 11", "PR 12"}:
+            continue
+        if rename.get("new") is None:
             continue
         applied[(module, scope, name)] = str(rename["new"]).rsplit(".", 1)[-1]
     return applied
@@ -661,7 +663,7 @@ def current_qualified_name(
     name: str,
     applied: dict[tuple[str, tuple[str, ...], str], str],
 ) -> str:
-    """Return the name a row's definition carries after PR 11 has run."""
+    """Return the name a row's definition carries after the rename track."""
     renamed_scope = [
         applied.get((module, tuple(scope[:index]), segment), segment)
         for index, segment in enumerate(scope)

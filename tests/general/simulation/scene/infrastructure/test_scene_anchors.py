@@ -115,7 +115,7 @@ def _connections() -> tuple[AnchorConnection, ...]:
     return (
         AnchorConnection(
             connection_id="foundation-terrain",
-            kind=AnchorConnectionKind.FOUNDATION_TERRAIN,
+            anchor_connection_kind=AnchorConnectionKind.FOUNDATION_TERRAIN,
             source_anchor_id="house.foundation",
             target_anchor_id="terrain.support",
             source_owner_id="house.a",
@@ -123,7 +123,7 @@ def _connections() -> tuple[AnchorConnection, ...]:
         ),
         AnchorConnection(
             connection_id="door-step",
-            kind=AnchorConnectionKind.DOOR_STEP,
+            anchor_connection_kind=AnchorConnectionKind.DOOR_STEP,
             source_anchor_id="house.door",
             target_anchor_id="entry.step.door",
             source_owner_id="house.a",
@@ -131,7 +131,7 @@ def _connections() -> tuple[AnchorConnection, ...]:
         ),
         AnchorConnection(
             connection_id="step-path",
-            kind=AnchorConnectionKind.STEP_PATH,
+            anchor_connection_kind=AnchorConnectionKind.STEP_PATH,
             source_anchor_id="entry.step.path",
             target_anchor_id="entry.path.step",
             source_owner_id="entry.a",
@@ -139,7 +139,7 @@ def _connections() -> tuple[AnchorConnection, ...]:
         ),
         AnchorConnection(
             connection_id="gate-path",
-            kind=AnchorConnectionKind.GATE_PATH,
+            anchor_connection_kind=AnchorConnectionKind.GATE_PATH,
             source_anchor_id="entry.gate",
             target_anchor_id="entry.path.gate",
             source_owner_id="boundary.a",
@@ -147,7 +147,7 @@ def _connections() -> tuple[AnchorConnection, ...]:
         ),
         AnchorConnection(
             connection_id="extension-house",
-            kind=AnchorConnectionKind.EXTENSION_HOUSE,
+            anchor_connection_kind=AnchorConnectionKind.EXTENSION_HOUSE,
             source_anchor_id="extension.attach",
             target_anchor_id="house.attach",
             source_owner_id="extension.a",
@@ -161,12 +161,16 @@ def test_fixed_fixture_proves_foundation_door_step_path_gate_and_extension_conne
 ):
     report = validate_anchor_interfaces(_anchors(), _connections())
 
-    assert [item.connection_id for item in report.evidence] == [
+    assert [item.connection_id for item in report.anchor_connection_results] == [
         item.connection_id for item in _connections()
     ]
-    assert all(item.horizontal_gap_m == 0.0 for item in report.evidence)
-    assert report.evidence[0].normal_dot_product == 1.0
-    assert all(item.normal_dot_product == -1.0 for item in report.evidence[1:])
+    assert all(
+        item.horizontal_gap_m == 0.0 for item in report.anchor_connection_results
+    )
+    assert report.anchor_connection_results[0].normal_dot_product == 1.0
+    assert all(
+        item.normal_dot_product == -1.0 for item in report.anchor_connection_results[1:]
+    )
 
 
 def _replace_anchor(

@@ -205,7 +205,7 @@ def _asset_provenance(asset: O8CatalogAsset) -> AssetProvenance:
     else:
         raise ValueError(f"O8_ASSET_PACK_PROVIDER_UNSUPPORTED:{prepared.asset_id}")
     return AssetProvenance(
-        provider=provider,
+        upstream_source=provider,
         asset_id=provider_asset_id,
         license_id=prepared.license_id,
         source_uri=prepared.source_uri,

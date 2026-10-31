@@ -54,7 +54,7 @@ generation or results.
 
 | Field | Holds |
 | --- | --- |
-| `qualification_revision`, `input_digest` | the predicate set and the exact inputs it was run against |
+| `policy_qualification_revision`, `input_digest` | the predicate set and the exact inputs it was run against |
 | `results`, `summary` | one outcome per policy qualification predicate, and `passed`, `failed`, `unsupported`, `deferred` counts that must equal the raw results |
 
 ### Policy qualification report
@@ -74,7 +74,7 @@ The published result of one policy qualification run.
 
 | Enum | Values |
 | --- | --- |
-| `PopulationSplit` | `SYNTHESIS`, `DEVELOPMENT`, `VALIDATION`, `FUTURE_QUALIFICATION`, `CHALLENGE` |
+| `PopulationSplit` | `SYNTHESIS`, `DEVELOPMENT`, `VALIDATION`, `FUTURE_POLICY_QUALIFICATION`, `CHALLENGE` |
 | `QualificationStatus` | `PASS`, `FAIL`, `UNSUPPORTED`, `DEFERRED` |
 | `JobOutcome` | [job records'](../job-records/data-models.md#enums) |
 

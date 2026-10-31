@@ -33,7 +33,7 @@ def test_generated_house_has_full_depth_kinematic_rooms_for_head_camera() -> Non
     scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
     background = _background(scene.objects)
 
-    assert {item.kind for item in background} == {
+    assert {item.scene_object_kind for item in background} == {
         SceneObjectKind.INTERIOR_BACKDROP,
         SceneObjectKind.CURTAIN,
         SceneObjectKind.LAMP,
@@ -101,11 +101,11 @@ def test_background_is_deterministic_but_seeded_curtain_selection_changes() -> N
     assert {
         (item.semantic_id, item.tags)
         for item in _background(first.objects)
-        if item.kind is SceneObjectKind.CURTAIN
+        if item.scene_object_kind is SceneObjectKind.CURTAIN
     } != {
         (item.semantic_id, item.tags)
         for item in _background(changed.objects)
-        if item.kind is SceneObjectKind.CURTAIN
+        if item.scene_object_kind is SceneObjectKind.CURTAIN
     }
     summary = interior_background_summary(first.objects)
     assert summary["revision"] == INTERIOR_BACKGROUND_REVISION
@@ -128,7 +128,7 @@ def test_background_does_not_change_panes_cleanability_or_task_denominator() -> 
 
     assert exterior_surfaces == scene.pane_surfaces
     assert tuple(item.semantic_id for item in exterior_targets) == tuple(
-        scene.task_truth.target_pane_ids
+        scene.job_specification.target_pane_ids
     )
 
 

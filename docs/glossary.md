@@ -549,10 +549,10 @@ Why a stability check refused a motion or a pose.
 
 What produced one prediction.
 
-- `MODEL`
-- `ORACLE`
-- `DETERMINISTIC`
-- `REPLAY`
+- `MODEL_PROVIDER`
+- `ORACLE_REFERENCE_POLICY`
+- `RULE_BASED`
+- `EPISODE_REPLAY`
 - `STUB`
 - `HYBRID`
 
@@ -1161,7 +1161,7 @@ an experiment result.
 
 Distinct from: [prediction origin](#prediction-origin), which records what
 produced an answer; the weights and inference configuration, which identify the
-checkpoint behind a `MODEL` prediction.
+checkpoint behind a `MODEL_PROVIDER` prediction.
 
 ---
 

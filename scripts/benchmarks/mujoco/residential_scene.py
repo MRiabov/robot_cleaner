@@ -61,7 +61,7 @@ def kind_rgba(kind: str) -> list[float]:
             [0.72, 0.72, 0.7, 1],
         ),
         (
-            ("FACADE", "HOUSE", "WALL", "PIER", "LINTEL", "REVEAL"),
+            ("ELEVATION_WALL", "HOUSE", "WALL", "PIER", "LINTEL", "REVEAL"),
             [0.82, 0.72, 0.58, 1],
         ),
         (("FENCE", "GATE", "BOUNDARY"), [0.45, 0.33, 0.2, 1]),
@@ -258,7 +258,7 @@ def main() -> None:
         ids = {o.semantic_id for o in scene.objects}
         a.pane = next(
             pid
-            for pid in scene.task_truth.target_pane_ids
+            for pid in scene.job_specification.target_pane_ids
             if pid in ids
             and any(pid.startswith(ap.window_id) for ap in scene.approach_poses)
         )

@@ -12,7 +12,7 @@ from typing import Literal, Protocol, Self
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 SHA256_PATTERN = r"^[0-9a-f]{64}$"
-OFFLINE_RENDER_SCHEMA_REVISION = "offline-render-v1"
+OFFLINE_RENDER_SCHEMA_REVISION = "offline-render-v2"
 
 Matrix4 = tuple[
     float,
@@ -159,7 +159,7 @@ class RenderScenePackage(BaseModel):
         OFFLINE_RENDER_SCHEMA_REVISION
     )
     package_revision: str = Field(min_length=1)
-    stage: ArtifactIdentity
+    openusd_stage: ArtifactIdentity
     sidecar: ArtifactIdentity
     asset_closure: ArtifactIdentity | None = None
     source_artifacts: tuple[ArtifactIdentity, ...]
@@ -196,7 +196,7 @@ class RenderScenePackage(BaseModel):
         ) <= set(material_ids):
             raise ValueError("RENDER_PACKAGE_MATERIAL_MAPPING_MISMATCH")
         artifacts = (
-            self.stage,
+            self.openusd_stage,
             self.sidecar,
             *(self.source_artifacts),
             *(self.presentation_layers),
@@ -224,7 +224,7 @@ class RenderScenePackage(BaseModel):
             {
                 "schema_revision": self.schema_revision,
                 "package_revision": self.package_revision,
-                "stage": self.stage.content_digest(),
+                "openusd_stage": self.openusd_stage.content_digest(),
                 "sidecar": self.sidecar.content_digest(),
                 "asset_closure": (
                     self.asset_closure.content_digest()

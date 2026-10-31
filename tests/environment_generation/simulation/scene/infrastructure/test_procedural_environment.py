@@ -62,7 +62,7 @@ def test_selected_street_drain_is_physical_owned_geometry_not_a_coverage_tag() -
         item for item in scene.objects if item.semantic_id == "site.drain.frontage"
     )
 
-    assert drain.kind is SceneObjectKind.DRAIN
+    assert drain.scene_object_kind is SceneObjectKind.DRAIN
     assert drain.owner == "public"
     assert drain.interaction_role is InteractionRole.STATIC_COLLIDABLE
     assert drain.geometry.size_z_m > 0.0
@@ -142,7 +142,9 @@ def test_every_supplied_frontage_has_a_deterministic_source_derived_profile() ->
             in scene.generation_decisions
         )
         assert reference_objects
-        assert any(item.kind is SceneObjectKind.HOUSE for item in scene.objects)
+        assert any(
+            item.scene_object_kind is SceneObjectKind.HOUSE for item in scene.objects
+        )
 
 
 def test_reference_profiles_exercise_their_distinguishing_3d_constraints() -> None:
@@ -162,7 +164,8 @@ def test_reference_profiles_exercise_their_distinguishing_3d_constraints() -> No
 
     for profile_id, kinds in required_kinds.items():
         generated_kinds = {
-            item.kind for item in generator.generate(701, profile_id).objects
+            item.scene_object_kind
+            for item in generator.generate(701, profile_id).objects
         }
         assert kinds <= generated_kinds
 
@@ -456,7 +459,8 @@ def test_house_shell_has_metric_apertures_frames_sills_and_a_pitched_roof() -> N
         left_pane.geometry.center_y_m
     )
     assert any(
-        item.kind is SceneObjectKind.ROOF and item.geometry.pitch_deg != 0.0
+        item.scene_object_kind is SceneObjectKind.ROOF
+        and item.geometry.pitch_deg != 0.0
         for item in scene.objects
     )
     assert {
@@ -515,7 +519,7 @@ def test_house_shell_has_metric_apertures_frames_sills_and_a_pitched_roof() -> N
         )
 
     assert not any(
-        item.kind is SceneObjectKind.FACADE
+        item.scene_object_kind is SceneObjectKind.ELEVATION_WALL
         and "front-facade" in item.tags
         and "structural-wall" in item.tags
         and isinstance(item.geometry, BoxGeometry)
@@ -524,7 +528,7 @@ def test_house_shell_has_metric_apertures_frames_sills_and_a_pitched_roof() -> N
         for item in scene.objects
     )
     assert not any(
-        item.kind is SceneObjectKind.FACADE
+        item.scene_object_kind is SceneObjectKind.ELEVATION_WALL
         and "front-facade" in item.tags
         and "structural-wall" in item.tags
         and isinstance(item.geometry, BoxGeometry)
@@ -585,7 +589,7 @@ def test_side_boundaries_constrain_the_lot_but_leave_the_declared_gate_clear() -
         by_id["boundary.east.wall"],
     )
 
-    assert all(item.kind is SceneObjectKind.WALL for item in side_walls)
+    assert all(item.scene_object_kind is SceneObjectKind.WALL for item in side_walls)
     assert all("side-wall" in item.tags for item in side_walls)
     assert not any(item.geometry.overlaps_xy(gate.geometry) for item in side_walls)
 
@@ -627,7 +631,7 @@ def test_profiles_change_actual_house_topology_and_keep_rear_objects_behind_shel
         item
         for item in dublin.objects
         if item.semantic_id.startswith("neighbour.house.")
-        and item.kind is SceneObjectKind.ROOF
+        and item.scene_object_kind is SceneObjectKind.ROOF
     ]
     assert len(neighbour_roofs) == 4
     assert all(

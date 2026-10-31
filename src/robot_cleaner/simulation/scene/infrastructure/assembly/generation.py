@@ -701,7 +701,7 @@ class ResidentialSceneGenerator:
                 add(
                     _scene_object(
                         f"rear.extension.wall.{side}.boundary-join",
-                        SceneObjectKind.FACADE,
+                        SceneObjectKind.ELEVATION_WALL,
                         InteractionRole.STATIC_COLLIDABLE,
                         (boundary.geometry.center_x_m + extension_side_x_m) / 2.0,
                         rear_extension_centre_y_m,
@@ -1103,7 +1103,7 @@ class ResidentialSceneGenerator:
             no_go_regions=no_go,
             safe_completion_pose=safe_completion_pose,
             approach_poses=approach_poses,
-            task_truth=_job_specification(seed, compiled_objects, target_panes),
+            job_specification=_job_specification(seed, compiled_objects, target_panes),
             pane_surfaces=pane_surfaces,
             pane_soiling=pane_soiling,
             operable_window_states=operable_window_states,
@@ -1139,7 +1139,7 @@ class ResidentialSceneGenerator:
         report = SceneValidator().validate(spec)
         if not report.valid:
             raise ValueError(
-                f"generated scene invalid: {report.reasons}; evidence={report.evidence}"
+                f"generated scene invalid: {report.reasons}; evidence={report.validation_results}"
             )
         return spec
 
@@ -1161,7 +1161,7 @@ def _job_specification(
     dynamic_candidates = tuple(
         item
         for item in objects
-        if item.kind
+        if item.scene_object_kind
         in {SceneObjectKind.VEHICLE, SceneObjectKind.BIN, SceneObjectKind.GATE}
         and item.interaction_role is not InteractionRole.KINEMATIC_VISUAL
     )
@@ -1181,7 +1181,7 @@ def _job_specification(
         else ()
     )
     manual_panes = sum(
-        item.kind is SceneObjectKind.PANE and item.reachable is False
+        item.scene_object_kind is SceneObjectKind.PANE and item.reachable is False
         for item in objects
     )
     return ResidentialTaskTruth(

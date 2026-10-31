@@ -89,7 +89,7 @@ The index answers "who owns this name". The owning document holds the fields.
 | Data model | Purpose | Owner |
 | --- | --- | --- |
 | `JobEvaluation` | one attempt's outcome and whether it counts | [job records](../evaluation/features/job-records/data-models.md) |
-| `RawTrace`, `RawTraceRecord`, `TraceIdentity` | the episode trace the simulation handoff writes | [job records](../evaluation/features/job-records/data-models.md) |
+| `RawTrace`, `RawTraceEntry`, `TraceIdentity` | the episode trace the simulation handoff writes | [job records](../evaluation/features/job-records/data-models.md) |
 | `ExperimentResultRecord`, `ExperimentProvenance` | one experiment and where it came from | [job records](../evaluation/features/job-records/data-models.md) |
 | `CapabilityAssessment`, `PolicyDecisionEffect`, `AuthorizationEvaluation`, `JobOutcome` | the separate answers one experiment gives | [job records](../evaluation/features/job-records/data-models.md) |
 | `QualificationResult`, `QualificationSummary` | one policy qualification run | [policy qualification](../evaluation/features/policy-qualification/data-models.md) |

@@ -322,7 +322,7 @@ def render_o3_doors_windows_review(
         "passes": ("shaded", "semantic-id", "collision", "normal", "edge"),
         "runtime_mapping": runtime_mapping,
         "pane_surface_count": len(specification.pane_surfaces),
-        "target_pane_count": len(specification.task_truth.target_pane_ids),
+        "target_pane_count": len(specification.job_specification.target_pane_ids),
         "target_window_ids": sorted(
             {surface.window_id for surface in specification.pane_surfaces}
         ),

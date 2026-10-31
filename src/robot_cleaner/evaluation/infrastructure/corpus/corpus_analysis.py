@@ -44,7 +44,7 @@ def audit_task_oracle(unit_id: str, scene: ResidentialSceneSpec) -> M8TaskOracle
         failures.append("TASK_ORACLE_DEFAULT_SPAWN_UNQUALIFIED")
     elif default.initial_state.robot_revision != access.robot_revision:
         failures.append("TASK_ORACLE_ROBOT_REVISION_MISMATCH")
-    elif not all(item.passed for item in default.evidence):
+    elif not all(item.passed for item in default.spawn_qualification_results):
         failures.append("TASK_ORACLE_DEFAULT_SPAWN_PHYSICAL_EVIDENCE_FAILED")
     routes = tuple(
         route
@@ -55,7 +55,7 @@ def audit_task_oracle(unit_id: str, scene: ResidentialSceneSpec) -> M8TaskOracle
         failures.append("TASK_ORACLE_DEFAULT_SPAWN_ROUTE_MISSING")
     if not any(route.safe_completion_pose_included for route in routes):
         failures.append("TASK_ORACLE_SAFE_COMPLETION_ROUTE_MISSING")
-    target_panes = set(scene.task_truth.target_pane_ids)
+    target_panes = set(scene.job_specification.target_pane_ids)
     pane_surfaces = {item.pane_id: item for item in scene.pane_surfaces}
     target_windows = {pane_surfaces[pane_id].window_id for pane_id in target_panes}
     approached_windows = {item.window_id for item in scene.approach_poses}
@@ -72,18 +72,18 @@ def audit_task_oracle(unit_id: str, scene: ResidentialSceneSpec) -> M8TaskOracle
         if item.cleanability is PaneCleanability.CLEANABLE
     }
     manual_count = sum(
-        item.kind is SceneObjectKind.PANE and item.reachable is False
+        item.scene_object_kind is SceneObjectKind.PANE and item.reachable is False
         for item in scene.objects
     )
     if target_panes - cleanable:
         failures.append("TASK_ORACLE_TARGET_NOT_CLEANABLE")
-    if manual_count != scene.task_truth.expected_manual_pane_count:
+    if manual_count != scene.job_specification.expected_manual_pane_count:
         failures.append("TASK_ORACLE_MANUAL_DENOMINATOR_MISMATCH")
     if not any(item.protected for item in scene.objects):
         failures.append("TASK_ORACLE_PROTECTED_OBJECTS_MISSING")
     if any(
         not event.expected_response.value
-        for event in scene.task_truth.dynamic_site_changes
+        for event in scene.job_specification.dynamic_site_changes
     ):
         failures.append("TASK_ORACLE_DYNAMIC_OUTCOME_MISSING")
     frontage_outcomes = tuple(
@@ -133,7 +133,7 @@ def audit_task_oracle(unit_id: str, scene: ResidentialSceneSpec) -> M8TaskOracle
         "approach_poses": [
             item.model_dump(mode="json") for item in scene.approach_poses
         ],
-        "task_truth": scene.task_truth.model_dump(mode="json"),
+        "job_specification": scene.job_specification.model_dump(mode="json"),
         "pane_surfaces": [item.model_dump(mode="json") for item in scene.pane_surfaces],
         "pane_soiling": [item.model_dump(mode="json") for item in scene.pane_soiling],
         "expected_frontage_outcomes": frontage_outcomes,
@@ -158,7 +158,7 @@ def analyze_scene(
     audit = audit_task_oracle(unit_id, scene)
     buckets = {f"stratum:{item}" for item in derive_synthesis_strata(scene)}
     buckets.add(f"profile:{scene.profile_id}")
-    buckets.add(f"water:{scene.task_truth.water_supply_mode.value}")
+    buckets.add(f"water:{scene.job_specification.water_supply_mode.value}")
     topology = scene.topology
     if topology is not None:
         buckets.update(
@@ -172,7 +172,9 @@ def analyze_scene(
         )
     buckets.add(f"terrain-case:{scene.terrain_profile.terrain_case}")
     buckets.add(f"frontage-transition:{scene.terrain_profile.frontage_transition}")
-    buckets.update(f"object-kind:{item.kind.value}" for item in scene.objects)
+    buckets.update(
+        f"object-kind:{item.scene_object_kind.value}" for item in scene.objects
+    )
     buckets.update(
         f"material:{item.material.value}"
         for item in scene.objects
@@ -199,7 +201,7 @@ def analyze_scene(
     pane_heights = tuple(
         item.geometry.world_bounds.maximum.z_m
         for item in scene.objects
-        if item.kind is SceneObjectKind.PANE
+        if item.scene_object_kind is SceneObjectKind.PANE
     )
     route_clearances = tuple(
         item.minimum_clearance_m for item in scene.access_plan.routes
@@ -209,7 +211,7 @@ def analyze_scene(
         "absolute-frontage-grade-deg": abs(scene.terrain_profile.frontage_grade_deg),
         "maximum-pane-height-m": max(pane_heights),
         "minimum-route-clearance-m": min(route_clearances),
-        "eligible-pane-count": float(scene.task_truth.eligible_pane_count),
+        "eligible-pane-count": float(scene.job_specification.eligible_pane_count),
     }
     if topology is not None:
         continuous_values.update(
@@ -484,7 +486,7 @@ def audit_population_catalog(
     for split in (
         PopulationSplit.DEVELOPMENT,
         PopulationSplit.VALIDATION,
-        PopulationSplit.FUTURE_QUALIFICATION,
+        PopulationSplit.FUTURE_POLICY_QUALIFICATION,
         PopulationSplit.CHALLENGE,
     ):
         if split not in by_split:
@@ -539,7 +541,7 @@ def audit_population_catalog(
         eligible_counts[split.value] = len(eligible)
         if split in {
             PopulationSplit.VALIDATION,
-            PopulationSplit.FUTURE_QUALIFICATION,
+            PopulationSplit.FUTURE_POLICY_QUALIFICATION,
         }:
             if len(eligible) < 100:
                 failures.append(
@@ -562,7 +564,7 @@ def audit_population_catalog(
         soiling_counts[f"{split.value}:clean-control"] = clean
         if split in {
             PopulationSplit.VALIDATION,
-            PopulationSplit.FUTURE_QUALIFICATION,
+            PopulationSplit.FUTURE_POLICY_QUALIFICATION,
             PopulationSplit.CHALLENGE,
         }:
             if abnormal == 0:

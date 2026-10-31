@@ -57,7 +57,7 @@ class CapabilityDefinition(BaseModel):
 
     capability_id: Annotated[str, Field(pattern=r"^[a-z][a-z0-9_.-]*$")]
     category: CapabilityCategory
-    state: CapabilityState
+    capability_state: CapabilityState
     description: Annotated[str, Field(min_length=1)]
     limits: tuple[Annotated[str, Field(min_length=1)], ...] = ()
 
@@ -69,7 +69,7 @@ class CompatibleCapabilityPair(BaseModel):
 
     first_capability_id: Annotated[str, Field(pattern=r"^[a-z][a-z0-9_.-]*$")]
     second_capability_id: Annotated[str, Field(pattern=r"^[a-z][a-z0-9_.-]*$")]
-    state: CapabilityState
+    capability_state: CapabilityState
     rationale: Annotated[str, Field(min_length=1)]
 
     @model_validator(mode="after")
@@ -225,7 +225,7 @@ class PolicyQualificationResult(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    qualification_revision: Annotated[str, Field(min_length=1)]
+    policy_qualification_revision: Annotated[str, Field(min_length=1)]
     input_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
     results: tuple[CoveragePredicateResult, ...]
     summary: PolicyQualificationSummary
@@ -265,7 +265,7 @@ class ArtifactIndex(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     schema_version: Annotated[int, Field(ge=1)]
-    qualification_input_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+    policy_qualification_input_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
     artifacts: tuple[ArtifactEntry, ...]
 
     @model_validator(mode="after")
@@ -294,7 +294,10 @@ def evaluate_coverage_predicate(
     matching_objects = tuple(
         item
         for item in scene.objects
-        if (not predicate.required_kinds or item.kind in predicate.required_kinds)
+        if (
+            not predicate.required_kinds
+            or item.scene_object_kind in predicate.required_kinds
+        )
         and (
             not predicate.required_materials
             or item.material in predicate.required_materials
@@ -309,7 +312,7 @@ def evaluate_coverage_predicate(
     approach_present = not predicate.require_approach_pose or bool(scene.approach_poses)
     status = (
         PolicyQualificationStatus.UNSUPPORTED
-        if capability.state is CapabilityState.UNSUPPORTED
+        if capability.capability_state is CapabilityState.UNSUPPORTED
         else PolicyQualificationStatus.PASS
         if matching_ids and required_ids_present and approach_present
         else PolicyQualificationStatus.FAIL
@@ -353,7 +356,7 @@ def qualify_scene(
         for status in PolicyQualificationStatus
     }
     return PolicyQualificationResult(
-        qualification_revision=qualification_revision,
+        policy_qualification_revision=qualification_revision,
         input_digest=input_digest,
         results=results,
         summary=PolicyQualificationSummary(

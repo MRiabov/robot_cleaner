@@ -314,7 +314,7 @@ def _garden_composition(
             semantic_id=semantic_id,
             region_id=region_id,
             category=category,
-            kind=item.kind.value,
+            placement_kind=item.scene_object_kind.value,
             support_material=region.material,
             connection_type=connection_type,
             deliberately_blocks_access=deliberately_blocks_access,

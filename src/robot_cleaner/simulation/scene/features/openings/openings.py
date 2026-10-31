@@ -638,7 +638,7 @@ def _add_facade_block(
     objects.append(
         _scene_object(
             semantic_id,
-            SceneObjectKind.FACADE,
+            SceneObjectKind.ELEVATION_WALL,
             x_m,
             y_m,
             z_m,
@@ -900,7 +900,7 @@ def _add_opening_geometry(
     objects.append(
         member(
             f"{opening.semantic_stem}.lintel",
-            SceneObjectKind.FACADE,
+            SceneObjectKind.ELEVATION_WALL,
             lateral_m,
             -0.02,
             opening.bottom_v_m + opening.height_m + 0.08,
@@ -916,7 +916,7 @@ def _add_opening_geometry(
         objects.append(
             member(
                 f"{opening.semantic_stem}.reveal.{side}",
-                SceneObjectKind.FACADE,
+                SceneObjectKind.ELEVATION_WALL,
                 lateral_m + direction * (opening.width_m / 2.0 - 0.025),
                 -frame_setback_m / 2.0,
                 opening.bottom_v_m + opening.height_m / 2.0,

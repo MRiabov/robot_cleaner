@@ -44,7 +44,9 @@ def test_unaccepted_residential_supply_cannot_close_a_downstream_gate() -> None:
         "dqa-9-current-residential-v1", (source,), fixture_only=False
     )
     dqa_16 = next(
-        entry for entry in report.coverage if entry.consumer_gate.value == "DQA-16"
+        entry
+        for entry in report.requirement_coverage
+        if entry.consumer_gate.value == "DQA-16"
     )
 
     assert source.source_id in dqa_16.mapped_source_ids

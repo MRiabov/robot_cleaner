@@ -123,7 +123,7 @@ def _add_gable_glazing(
     objects.append(
         SceneObject(
             semantic_id="house.window.gable.front.pane.triangle",
-            kind=SceneObjectKind.PANE,
+            scene_object_kind=SceneObjectKind.PANE,
             interaction_role=InteractionRole.STATIC_COLLIDABLE,
             geometry=GablePrismGeometry(
                 center_x_m=centre_x_m,
@@ -185,7 +185,7 @@ def _add_supported_glazing_forms(
         objects.append(
             SceneObject(
                 semantic_id=f"{prefix}.pane",
-                kind=SceneObjectKind.PANE,
+                scene_object_kind=SceneObjectKind.PANE,
                 interaction_role=InteractionRole.STATIC_COLLIDABLE,
                 geometry=PolygonPaneGeometry(
                     center_x_m=x_m,
@@ -290,7 +290,7 @@ def _add_hip_roof(
     objects.append(
         SceneObject(
             semantic_id="house.roof.west",
-            kind=SceneObjectKind.ROOF,
+            scene_object_kind=SceneObjectKind.ROOF,
             interaction_role=InteractionRole.STATIC_COLLIDABLE,
             geometry=HipRoofGeometry(
                 center_x_m=centre_x_m,
@@ -371,7 +371,7 @@ def _add_gable_roof(
         objects.append(
             SceneObject(
                 semantic_id=f"house.gable.{end}",
-                kind=SceneObjectKind.GABLE,
+                scene_object_kind=SceneObjectKind.GABLE,
                 interaction_role=InteractionRole.STATIC_COLLIDABLE,
                 geometry=GablePrismGeometry(
                     center_x_m=centre_x_m,

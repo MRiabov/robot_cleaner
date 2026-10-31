@@ -739,7 +739,7 @@ def _mount_customer_components_to_frontage(
                     + support_height_m(item.geometry.center_y_m)
                 }
             )
-        elif item.kind in _FRONTAGE_FOLLOWING_SURFACE_KINDS:
+        elif item.scene_object_kind in _FRONTAGE_FOLLOWING_SURFACE_KINDS:
             start_height_m = support_height_m(bounds.minimum.y_m)
             end_height_m = support_height_m(bounds.maximum.y_m)
             plan_run_m = bounds.maximum.y_m - bounds.minimum.y_m
@@ -754,7 +754,7 @@ def _mount_customer_components_to_frontage(
                     "roll_deg": grade_deg,
                 }
             )
-        elif item.semantic_id.startswith("boundary.") and item.kind in {
+        elif item.semantic_id.startswith("boundary.") and item.scene_object_kind in {
             SceneObjectKind.FENCE,
             SceneObjectKind.HEDGE,
             SceneObjectKind.WALL,

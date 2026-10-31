@@ -45,13 +45,13 @@ class M8SuiteName(StrEnum):
 
     NEUTRAL_PROPERTY = "neutral-property"
     REFERENCE_CLOSURE = "reference-closure"
-    GENESIS_QUALIFICATION = "genesis-qualification"
+    GENESIS_POLICY_QUALIFICATION = "genesis-policy-qualification"
     BUSINESS_JOB = "business-job"
 
 
 class M8EvaluationExitCode(IntEnum):
     SUCCESS = 0
-    QUALIFICATION_FAILED = 10
+    POLICY_QUALIFICATION_FAILED = 10
     M8_INCOMPLETE = 20
 
 
@@ -68,7 +68,7 @@ class M8SuiteResult(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    suite: M8SuiteName
+    qualification_suite: M8SuiteName
     checks: tuple[M8SuiteCheck, ...] = Field(min_length=1)
     status: PolicyQualificationStatus
 
@@ -84,7 +84,7 @@ class M8EvaluationReport(BaseModel):
     status: str
     missing_required_artifacts: tuple[str, ...]
     invalid_artifacts: tuple[str, ...]
-    qualification_input_digest: str
+    policy_qualification_input_digest: str
     input_artifact_digests: dict[str, str]
 
 
@@ -159,7 +159,7 @@ def evaluate_procedural_environments(
             review_selection,
             review_closure,
         ),
-        M8SuiteName.GENESIS_QUALIFICATION: _genesis_suite(
+        M8SuiteName.GENESIS_POLICY_QUALIFICATION: _genesis_suite(
             neutral, execution, evidence_dir
         ),
         M8SuiteName.BUSINESS_JOB: _business_suite(
@@ -175,7 +175,11 @@ def evaluate_procedural_environments(
         item.status is not PolicyQualificationStatus.PASS for item in suite_results
     )
     status = (
-        "M8_INCOMPLETE" if incomplete else "QUALIFICATION_FAILED" if failed else "PASS"
+        "M8_INCOMPLETE"
+        if incomplete
+        else "POLICY_QUALIFICATION_FAILED"
+        if failed
+        else "PASS"
     )
     report = M8EvaluationReport(
         evaluation_revision=_EVALUATION_REVISION,
@@ -184,14 +188,14 @@ def evaluate_procedural_environments(
         status=status,
         missing_required_artifacts=tuple(sorted(missing)),
         invalid_artifacts=tuple(sorted(invalid)),
-        qualification_input_digest=input_digest,
+        policy_qualification_input_digest=input_digest,
         input_artifact_digests=dict(sorted(digests.items())),
     )
     _write_artifacts(output_dir / input_digest, report, population_audit, execution)
     if incomplete:
         return report, M8EvaluationExitCode.M8_INCOMPLETE
     if failed:
-        return report, M8EvaluationExitCode.QUALIFICATION_FAILED
+        return report, M8EvaluationExitCode.POLICY_QUALIFICATION_FAILED
     return report, M8EvaluationExitCode.SUCCESS
 
 
@@ -380,7 +384,7 @@ def _genesis_suite(
             "render, overview, and registration artifact bytes match the report",
         ),
     )
-    return _qualification_suite(M8SuiteName.GENESIS_QUALIFICATION, checks)
+    return _qualification_suite(M8SuiteName.GENESIS_POLICY_QUALIFICATION, checks)
 
 
 def _business_suite(
@@ -512,7 +516,7 @@ def _qualification_suite(
     suite: M8SuiteName, checks: tuple[M8SuiteCheck, ...]
 ) -> M8SuiteResult:
     return M8SuiteResult(
-        suite=suite,
+        qualification_suite=suite,
         checks=checks,
         status=(
             PolicyQualificationStatus.PASS
@@ -537,7 +541,7 @@ def _write_artifacts(
         "summary.json": report.model_dump_json(indent=2) + "\n",
         "coverage-matrix.json": dumps(
             {
-                result.suite.value: {
+                result.qualification_suite.value: {
                     check.check_id: check.passed for check in result.checks
                 }
                 for result in report.suite_results
@@ -570,7 +574,7 @@ def _write_artifacts(
         ),
     }
     for result in report.suite_results:
-        artifacts[f"suite-results/{result.suite.value}.json"] = (
+        artifacts[f"suite-results/{result.qualification_suite.value}.json"] = (
             result.model_dump_json(indent=2) + "\n"
         )
     for relative_path, contents in artifacts.items():
@@ -589,7 +593,7 @@ def _write_artifacts(
     (output_dir / "artifact-index.json").write_text(
         ArtifactIndex(
             schema_version=1,
-            qualification_input_digest=report.qualification_input_digest,
+            policy_qualification_input_digest=report.policy_qualification_input_digest,
             artifacts=entries,
         ).model_dump_json(indent=2)
         + "\n",

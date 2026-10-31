@@ -45,7 +45,7 @@ def main() -> None:
         initial_time_s = environment.observe().simulation_time_s
         actions = (
             ControllerCaptureAction(
-                command=DriveVelocityCommand(
+                actuator_command=DriveVelocityCommand(
                     sequence_id=1,
                     issued_at_s=initial_time_s,
                     linear_velocity_mps=0.08,
@@ -54,7 +54,7 @@ def main() -> None:
                 post_command_steps=49,
             ),
             ControllerCaptureAction(
-                command=DriveVelocityCommand(
+                actuator_command=DriveVelocityCommand(
                     sequence_id=2,
                     issued_at_s=initial_time_s + 0.50,
                     linear_velocity_mps=0.0,
@@ -63,7 +63,7 @@ def main() -> None:
                 post_command_steps=99,
             ),
             ControllerCaptureAction(
-                command=MastPositionCommand(
+                actuator_command=MastPositionCommand(
                     sequence_id=3,
                     issued_at_s=initial_time_s + 1.50,
                     yaw_rad=0.08,

@@ -604,7 +604,7 @@ def _street_tree(
         result.append(
             SceneObject(
                 semantic_id=semantic_id,
-                kind=kind,
+                scene_object_kind=kind,
                 interaction_role=InteractionRole.KINEMATIC_VISUAL,
                 geometry=VegetationGeometry(
                     center_x_m=x_m,

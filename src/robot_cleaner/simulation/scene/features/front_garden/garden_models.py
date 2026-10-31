@@ -40,7 +40,7 @@ class GardenPlacement(BaseModel):
     semantic_id: str = Field(min_length=1)
     region_id: str = Field(min_length=1)
     category: GardenContentCategory
-    kind: str = Field(min_length=1)
+    placement_kind: str = Field(min_length=1)
     support_material: SurfaceMaterial
     connection_type: GardenConnectionType
     deliberately_blocks_access: bool = False

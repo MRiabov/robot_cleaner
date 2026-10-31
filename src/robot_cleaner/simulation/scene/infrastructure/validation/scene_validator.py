@@ -106,10 +106,14 @@ class SceneValidator:
                     SceneValidationReason.MISSING_PARENT,
                     (item.semantic_id, item.parent_id),
                 )
-            if item.kind is SceneObjectKind.PANE and item.parent_id not in {
-                "house.main",
-                "rear.extension",
-            }:
+            if (
+                item.scene_object_kind is SceneObjectKind.PANE
+                and item.parent_id
+                not in {
+                    "house.main",
+                    "rear.extension",
+                }
+            ):
                 reject(SceneValidationReason.PANE_OUTSIDE_FACADE, (item.semantic_id,))
             if (
                 item.interaction_role is InteractionRole.KINEMATIC_VISUAL
@@ -143,7 +147,8 @@ class SceneValidator:
         if len({pose.window_id for pose in scene.approach_poses}) < 2:
             reject(SceneValidationReason.INVALID_APPROACH_POSE)
         if not any(
-            item.kind is SceneObjectKind.PANE and item not in selectable_panes
+            item.scene_object_kind is SceneObjectKind.PANE
+            and item not in selectable_panes
             for item in scene.objects
         ):
             reject(SceneValidationReason.MISSING_UNREACHABLE_PANE)
@@ -173,14 +178,16 @@ class SceneValidator:
         return SceneValidationReport(
             valid=not reasons,
             reasons=tuple(sorted(set(reasons), key=str)),
-            evidence=tuple(validation_results),
+            validation_results=tuple(validation_results),
         )
 
     def _validate_vegetation(self, scene: ResidentialSceneSpec, reject: object) -> None:
         """Require grounded trees with distinct root, branch, and canopy semantics."""
         by_id = {item.semantic_id: item for item in scene.objects}
         for trunk in (
-            item for item in scene.objects if item.kind is SceneObjectKind.TREE_TRUNK
+            item
+            for item in scene.objects
+            if item.scene_object_kind is SceneObjectKind.TREE_TRUNK
         ):
             root_id = f"{trunk.semantic_id.removesuffix('.trunk')}.root"
             member_prefix = trunk.semantic_id.removesuffix(".trunk")
@@ -189,14 +196,14 @@ class SceneValidator:
                 item
                 for item in scene.objects
                 if item.semantic_id.startswith(f"{member_prefix}.branch.")
-                and item.kind is SceneObjectKind.TREE_BRANCH
+                and item.scene_object_kind is SceneObjectKind.TREE_BRANCH
             )
             canopy = by_id.get(f"{member_prefix}.canopy")
             if (
                 root is None
                 or not branches
                 or canopy is None
-                or canopy.kind is not SceneObjectKind.TREE_CANOPY
+                or canopy.scene_object_kind is not SceneObjectKind.TREE_CANOPY
             ):
                 reject(  # type: ignore[operator]
                     SceneValidationReason.INVALID_VEGETATION_ASSEMBLY,
@@ -241,7 +248,8 @@ class SceneValidator:
                     (pane_id,),
                 )
             if (
-                actual_surface.boundary != expected_surface.boundary
+                actual_surface.pane_surface_boundary
+                != expected_surface.pane_surface_boundary
                 or actual_surface.approach_vector != expected_surface.approach_vector
                 or actual_surface.cleanability != expected_surface.cleanability
             ):
@@ -259,10 +267,12 @@ class SceneValidator:
                 for surface in scene.pane_surfaces
                 if surface.approach_vector.y_m > 0.5
             }
-        if selected_ids != set(scene.task_truth.target_pane_ids):
+        if selected_ids != set(scene.job_specification.target_pane_ids):
             reject(  # type: ignore[operator]
                 SceneValidationReason.INVALID_PANE_GEOMETRY,
-                tuple(sorted(selected_ids ^ set(scene.task_truth.target_pane_ids))),
+                tuple(
+                    sorted(selected_ids ^ set(scene.job_specification.target_pane_ids))
+                ),
             )
 
     def _validate_opening_joins(
@@ -272,7 +282,7 @@ class SceneValidator:
         by_id = {item.semantic_id: item for item in scene.objects}
         facades_by_tag: dict[str, list[SceneObject]] = {}
         for item in scene.objects:
-            if item.kind is not SceneObjectKind.FACADE:
+            if item.scene_object_kind is not SceneObjectKind.ELEVATION_WALL:
                 continue
             for tag in item.tags:
                 if tag.endswith("-facade"):
@@ -288,7 +298,7 @@ class SceneValidator:
             return cached
 
         for item in scene.objects:
-            if item.kind not in {
+            if item.scene_object_kind not in {
                 SceneObjectKind.DOOR,
                 SceneObjectKind.PANE,
             } or not item.semantic_id.startswith(("house.door.", "house.window.")):
@@ -318,7 +328,7 @@ class SceneValidator:
                         SceneValidationReason.INCOHERENT_JOIN,
                         (item.semantic_id, wall.semantic_id),
                     )  # type: ignore[operator]
-            if item.kind is SceneObjectKind.DOOR:
+            if item.scene_object_kind is SceneObjectKind.DOOR:
                 threshold = by_id.get(f"{item.semantic_id}.threshold")
                 if threshold is None or not _threshold_joins_door(
                     bounds(item), bounds(threshold)
@@ -547,7 +557,7 @@ def select_cleanable_panes(
             (
                 item
                 for item in objects
-                if item.kind is SceneObjectKind.PANE
+                if item.scene_object_kind is SceneObjectKind.PANE
                 and item.semantic_id in cleanable_ids
             ),
             key=lambda item: item.semantic_id,

@@ -112,10 +112,10 @@ def test_minimal_house_window_garden_and_imported_leaf_compile_with_stable_prove
     assert [item.semantic_id for item in scene.objects] == sorted(
         item.semantic_id for item in scene.objects
     )
-    assert {item.provenance.kind for item in scene.objects} == set(ProvenanceKind)
+    assert {item.origin.origin_kind for item in scene.objects} == set(ProvenanceKind)
     by_id = {item.semantic_id: item for item in scene.objects}
-    assert by_id["window.a.pane"].provenance.aggregate_id == "window.a"
-    assert by_id["garden.a.bin"].provenance.source_id == "garden.a.lawn"
+    assert by_id["window.a.pane"].origin.aggregate_id == "window.a"
+    assert by_id["garden.a.bin"].origin.source_id == "garden.a.lawn"
     assert isinstance(by_id["garden.a.bin"].geometry, TriangleMeshReference)
 
 

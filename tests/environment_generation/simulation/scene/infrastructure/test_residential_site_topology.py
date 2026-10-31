@@ -68,7 +68,7 @@ def _assert_portfolio_contracts(
     assert all(
         item.owner == "customer"
         for item in scene.objects
-        if item.kind is SceneObjectKind.PANE
+        if item.scene_object_kind is SceneObjectKind.PANE
     ), case
     for item in scene.objects:
         if item.owner not in {"public", "neighbour"}:

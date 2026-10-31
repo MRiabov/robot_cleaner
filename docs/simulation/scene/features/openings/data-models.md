@@ -11,7 +11,7 @@ The cleanable truth of one pane.
 | `pane_id` | — | stable id of the pane |
 | `window_id` | — | the window assembly that owns it |
 | `facade_id` | — | the front, rear, or side elevation that owns the window |
-| `boundary` | — | `PaneSurfaceBoundary`: outline, transform, outward normal |
+| `pane_surface_boundary` | — | `PaneSurfaceBoundary`: outline, transform, outward normal |
 | `approach_vector` | unit vector | the direction a cleaning head approaches from |
 | `cleanability` | — | `CLEANABLE`, `MANUAL`, `NON_TARGET` |
 

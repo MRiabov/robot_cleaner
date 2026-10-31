@@ -103,7 +103,7 @@ def test_development_texture_pack_is_immutable_and_complete() -> None:
     assert manifest.logical_root == "prepared-textures/m8/residential/development-v1"
     assert len(manifest.objects) == 1 + 19 * 4
     assert sum(item.size_bytes for item in manifest.objects) < 2_000_000
-    assert {item.provenance.derivation_revision for item in manifest.objects} == {
+    assert {item.origin.derivation_revision for item in manifest.objects} == {
         "m8-residential-texture-preparation-v3-128px"
     }
 

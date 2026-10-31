@@ -285,14 +285,14 @@ def test_equivalent_configurations_have_one_identity_but_distinct_request_ids(
         == second_request.environment_configuration_digest
     )
     assert builder.admissions == [(second_request, "spawn.default")]
-    assert reset.identity == command.observation.identity == stepped.identity
+    assert reset.identity == command.runtime_state_snapshot.identity == stepped.identity
     assert session.identity.model_dump().keys() == {
         "request_digest",
         "environment_configuration_digest",
     }
     assert not hasattr(session, "request")
-    assert command.observation.observation.sequence_id == 1
-    assert stepped.observation.sequence_id == 4
+    assert command.runtime_state_snapshot.runtime_state_snapshot.sequence_id == 1
+    assert stepped.runtime_state_snapshot.sequence_id == 4
 
 
 def test_stage_mismatch_fails_before_builder_initialization(tmp_path: Path) -> None:

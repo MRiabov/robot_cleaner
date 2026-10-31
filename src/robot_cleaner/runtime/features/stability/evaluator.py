@@ -230,17 +230,17 @@ def sample_wind(profile: WindProfile, at_s: float) -> tuple[float, float]:
     elapsed_s = max(0.0, at_s - profile.started_at_s)
     gust = profile.gust_force_n
     direction = profile.direction_rad
-    if profile.kind is WindProfileKind.MEAN:
+    if profile.wind_profile_kind is WindProfileKind.MEAN:
         magnitude = profile.mean_force_n
-    elif profile.kind is WindProfileKind.RAMP:
+    elif profile.wind_profile_kind is WindProfileKind.RAMP:
         magnitude = profile.mean_force_n + gust * min(
             1.0, elapsed_s / profile.ramp_duration_s
         )
-    elif profile.kind is WindProfileKind.STEP:
+    elif profile.wind_profile_kind is WindProfileKind.STEP:
         magnitude = profile.mean_force_n + (
             gust if elapsed_s >= profile.ramp_duration_s else 0.0
         )
-    elif profile.kind is WindProfileKind.REPEATED:
+    elif profile.wind_profile_kind is WindProfileKind.REPEATED:
         phase = (elapsed_s % profile.period_s) / profile.period_s
         magnitude = profile.mean_force_n + (gust if phase < 0.5 else 0.0)
     else:

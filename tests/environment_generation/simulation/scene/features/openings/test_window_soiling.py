@@ -102,7 +102,7 @@ def test_soiling_visuals_are_non_colliding_pane_children_outside_the_glass() -> 
             assert len(assignment.visual_object_ids) == 1
         for visual_id in assignment.visual_object_ids:
             visual = by_id[visual_id]
-            assert visual.kind is SceneObjectKind.PANE_SOILING
+            assert visual.scene_object_kind is SceneObjectKind.PANE_SOILING
             assert visual.interaction_role is InteractionRole.KINEMATIC_VISUAL
             assert visual.parent_id == pane.semantic_id
             assert visual.protected and visual.reachable is False

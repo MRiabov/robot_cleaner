@@ -46,9 +46,10 @@ to show that a decision was made for the recorded reasons.
 
 A model-backed prediction is a bounded policy proposal. The
 [prediction origin](../glossary.md#prediction-origin) records what produced the
-answer: `MODEL`, `ORACLE`, `DETERMINISTIC`, `REPLAY`, `STUB`, or `HYBRID`. The
-origin is recorded on every result, because an oracle-backed answer and a
-model-backed answer are different claims even when they are the same string.
+answer: `MODEL_PROVIDER`, `ORACLE_REFERENCE_POLICY`, `RULE_BASED`,
+`EPISODE_REPLAY`, `STUB`, or `HYBRID`. The origin is recorded on every result,
+because an oracle-backed answer and a model-backed answer are different claims
+even when they are the same string.
 
 Three features implement the capability. Window order plans the job and applies
 its transitions. Cleaning executes a pane pass once the runtime authorizes mast
@@ -266,7 +267,7 @@ and coordinate frames, the horizon and termination condition, the confidence and
 uncertainty, the expected outcome, the required physical mode, and its defined
 failure outcome.
 
-Only a `DETERMINISTIC` origin may fill a mast or cleaning-head trajectory while
+Only a `RULE_BASED` origin may fill a mast or cleaning-head trajectory while
 `MAST_OPERATION` is active. A model-backed origin may propose the target pose
 and the approach pose from which the mounted executor derives that trajectory.
 

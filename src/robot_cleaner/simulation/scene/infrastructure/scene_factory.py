@@ -237,7 +237,7 @@ class EnvironmentRuntimeObservation(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     identity: EnvironmentIdentity
-    observation: SimulationObservation
+    runtime_state_snapshot: SimulationObservation
 
 
 class EnvironmentStepRequest(BaseModel):
@@ -259,9 +259,9 @@ class EnvironmentRuntimeCommandEnvelope(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    command: EnvironmentCommand
+    actuator_command: EnvironmentCommand
     result: EnvironmentCommandResult
-    observation: EnvironmentRuntimeObservation
+    runtime_state_snapshot: EnvironmentRuntimeObservation
     faults: tuple[SimulationFault, ...]
 
 
@@ -380,9 +380,9 @@ class EnvironmentSession:
         else:
             result = self._adapter.execute_water(command)
         return EnvironmentRuntimeCommandEnvelope(
-            command=command,
+            actuator_command=command,
             result=result,
-            observation=self._envelope(self._adapter.observe()),
+            runtime_state_snapshot=self._envelope(self._adapter.observe()),
             faults=self._adapter.faults,
         )
 
@@ -407,7 +407,7 @@ class EnvironmentSession:
     ) -> EnvironmentRuntimeObservation:
         return EnvironmentRuntimeObservation(
             identity=self._identity,
-            observation=observation,
+            runtime_state_snapshot=observation,
         )
 
     def _require_active(self) -> None:

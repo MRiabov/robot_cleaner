@@ -128,7 +128,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if arguments.command == "publish-tree":
         provenance = AssetProvenance(
-            provider=arguments.provider,
+            upstream_source=arguments.provider,
             asset_id=arguments.asset_id,
             license_id=arguments.license_id,
             source_uri=arguments.source_uri,

@@ -53,10 +53,12 @@ CI, which owns the complete general and environment-generation tiers.
 `pyrefly` runs last in the quality job, so a text or size failure is reported
 before a type failure.
 
-The Don't say code half runs with a ratchet while code restructure PR 12 still
-owns the serialized names. Each file's allowed count only falls; a finding above
-it fails, and a stale allowance fails until it is lowered. PR 12 deletes the
-file when the serialized names carry their glossary replacements.
+The Don't say code half runs with a per-file ratchet. The code scan splits an
+identifier into words and also reads strings and comments, so it sees permitted
+compounds and prose as well as bare names; a zero count is not reachable without
+renaming names the whole-name rule allows. Each file's allowed count only falls:
+a finding above it fails, and a stale allowance fails until it is lowered. Code
+restructure PR 12 lowered every file after the serialized names landed.
 
 ## What a check has to prove
 

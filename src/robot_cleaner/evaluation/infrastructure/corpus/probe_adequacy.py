@@ -23,7 +23,7 @@ from robot_cleaner.runtime.features.control_loop.models.policy_observation impor
     ChannelState,
 )
 
-M10_DATA_ADEQUACY_REVISION = "m10-dqa10-v1"
+M10_DATA_ADEQUACY_REVISION = "m10-dqa10-v2"
 SHA256_PATTERN = r"^[0-9a-f]{64}$"
 CODE_PATTERN = r"^[A-Z][A-Z0-9_]*$"
 
@@ -102,7 +102,7 @@ class ProbeArtifact(BaseModel):
 
     artifact_id: str = Field(min_length=1)
     role: ProbeInputRole
-    state: ChannelState
+    probe_state: ChannelState
     source_id: str = Field(min_length=1)
     source_revision: str = Field(min_length=1)
     source_evidence_digest: str = Field(pattern=SHA256_PATTERN)
@@ -133,7 +133,7 @@ class ProbeArtifact(BaseModel):
             not value for value in self.identity_ids.values()
         ):
             raise ValueError("DQA10_ARTIFACT_IDENTITY_EMPTY")
-        if self.state is ChannelState.AVAILABLE:
+        if self.probe_state is ChannelState.AVAILABLE:
             if (
                 self.artifact_digest is None
                 or self.storage_reference is None
@@ -322,7 +322,7 @@ class M10DataAdequacyReport(BaseModel):
     program_digest: str = Field(pattern=SHA256_PATTERN)
     legacy_disposition: LegacyExampleDisposition
     legacy_inadequacy_codes: tuple[str, ...]
-    coverage: tuple[ProbeCoverage, ...]
+    probe_coverage: tuple[ProbeCoverage, ...]
     failures: tuple[ProbeAuditFailure, ...]
 
     @property
@@ -330,8 +330,8 @@ class M10DataAdequacyReport(BaseModel):
         return (
             self.acceptance_mode
             and not self.failures
-            and bool(self.coverage)
-            and all(entry.covered for entry in self.coverage)
+            and bool(self.probe_coverage)
+            and all(entry.covered for entry in self.probe_coverage)
         )
 
     @property
@@ -439,7 +439,7 @@ def audit_m10_probe_data(
         program_digest=program.digest,
         legacy_disposition=program.legacy_examples.disposition,
         legacy_inadequacy_codes=program.legacy_examples.inadequacy_codes,
-        coverage=tuple(probe_coverage),
+        probe_coverage=tuple(probe_coverage),
         failures=_sort_failures(failures),
     )
 
@@ -551,7 +551,7 @@ def _audit_sample(
         available = tuple(
             artifact
             for artifact in role_artifacts
-            if artifact.state is ChannelState.AVAILABLE
+            if artifact.probe_state is ChannelState.AVAILABLE
             and artifact.source_id in role_requirement.source_ids
             and artifact.view is role_requirement.required_view
         )
@@ -567,13 +567,13 @@ def _audit_sample(
                 )
             )
         for artifact in role_artifacts:
-            if artifact.state is not ChannelState.AVAILABLE:
+            if artifact.probe_state is not ChannelState.AVAILABLE:
                 failures.append(
                     _sample_failure(
                         requirement,
                         sample,
                         ProbeAuditFailureCode.ARTIFACT_UNAVAILABLE,
-                        f"ARTIFACT_{artifact.state.value}_{artifact.role.value}",
+                        f"ARTIFACT_{artifact.probe_state.value}_{artifact.role.value}",
                         artifact.earliest_owner,
                         (artifact,),
                     )
@@ -660,7 +660,7 @@ def _audit_join_identity(
     available = tuple(
         artifact
         for artifact in sample.artifacts
-        if artifact.state is ChannelState.AVAILABLE
+        if artifact.probe_state is ChannelState.AVAILABLE
     )
     failures: list[ProbeAuditFailure] = []
     if len({artifact.population_unit_id for artifact in available}) > 1:
@@ -702,7 +702,7 @@ def _audit_synchronization(
         artifacts = tuple(
             artifact
             for artifact in sample.artifacts
-            if artifact.role in roles and artifact.state is ChannelState.AVAILABLE
+            if artifact.role in roles and artifact.probe_state is ChannelState.AVAILABLE
         )
         times = {artifact.simulation_time_s for artifact in artifacts}
         sequences = {artifact.sequence_id for artifact in artifacts}
@@ -727,7 +727,7 @@ def _audit_action_alignment(
         role: tuple(
             artifact
             for artifact in sample.artifacts
-            if artifact.role is role and artifact.state is ChannelState.AVAILABLE
+            if artifact.role is role and artifact.probe_state is ChannelState.AVAILABLE
         )
         for role in (
             ProbeInputRole.ACTION_COMMAND,

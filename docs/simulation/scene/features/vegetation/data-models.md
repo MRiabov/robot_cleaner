@@ -40,8 +40,8 @@ catalog.
 ### Planting placement
 
 A planting element is a garden placement: `semantic_id`, `region_id`,
-`category = VEGETATION`, `kind`, `support_material`, `connection_type`, and
-whether it deliberately blocks access.
+`category = VEGETATION`, `placement_kind`, `support_material`,
+`connection_type`, and whether it deliberately blocks access.
 
 Invariants: the region exists, the support material matches the owning region,
 and an element that blocks access says so.

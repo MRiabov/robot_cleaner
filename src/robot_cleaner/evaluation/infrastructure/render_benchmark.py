@@ -367,7 +367,7 @@ def _first_object(
     animation_kind: str,
 ) -> tuple[SceneObject | None, str]:
     return next(
-        (item for item in specification.objects if item.kind is kind),
+        (item for item in specification.objects if item.scene_object_kind is kind),
         None,
     ), animation_kind
 

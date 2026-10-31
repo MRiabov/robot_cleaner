@@ -260,7 +260,7 @@ def _composition_evidence(
     connections = (
         AnchorConnection(
             connection_id="foundation-terrain",
-            kind=AnchorConnectionKind.FOUNDATION_TERRAIN,
+            anchor_connection_kind=AnchorConnectionKind.FOUNDATION_TERRAIN,
             source_anchor_id="foundation",
             target_anchor_id="terrain-support",
             source_owner_id="house.main",
@@ -268,7 +268,7 @@ def _composition_evidence(
         ),
         AnchorConnection(
             connection_id="door-step",
-            kind=AnchorConnectionKind.DOOR_STEP,
+            anchor_connection_kind=AnchorConnectionKind.DOOR_STEP,
             source_anchor_id="door",
             target_anchor_id="step-door",
             source_owner_id="house.door.front",
@@ -276,7 +276,7 @@ def _composition_evidence(
         ),
         AnchorConnection(
             connection_id="step-path",
-            kind=AnchorConnectionKind.STEP_PATH,
+            anchor_connection_kind=AnchorConnectionKind.STEP_PATH,
             source_anchor_id="step-path",
             target_anchor_id="path-step",
             source_owner_id="entry.steps",
@@ -284,7 +284,7 @@ def _composition_evidence(
         ),
         AnchorConnection(
             connection_id="gate-path",
-            kind=AnchorConnectionKind.GATE_PATH,
+            anchor_connection_kind=AnchorConnectionKind.GATE_PATH,
             source_anchor_id="gate",
             target_anchor_id="path-gate",
             source_owner_id="access.front-gate",
@@ -292,7 +292,7 @@ def _composition_evidence(
         ),
         AnchorConnection(
             connection_id="extension-house",
-            kind=AnchorConnectionKind.EXTENSION_HOUSE,
+            anchor_connection_kind=AnchorConnectionKind.EXTENSION_HOUSE,
             source_anchor_id="extension",
             target_anchor_id="house-extension",
             source_owner_id="rear.extension",

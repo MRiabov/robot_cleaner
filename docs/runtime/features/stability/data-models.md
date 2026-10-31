@@ -45,7 +45,7 @@ does not resolve the mass at each extension step.
 
 | Field | Type | Unit | Meaning |
 | --- | --- | --- | --- |
-| `kind` | `WindProfileKind` | — | mean, ramp, step, repeated, or direction reversal |
+| `wind_profile_kind` | `WindProfileKind` | — | mean, ramp, step, repeated, or direction reversal |
 | `observed_at_s`, `started_at_s` | float, `>= 0` | s | when the profile was measured and when it started |
 | `mean_force_n`, `gust_force_n` | float, `>= 0` | N | the steady and gust magnitudes |
 | `direction_rad` | float | rad | the direction the force pushes toward |

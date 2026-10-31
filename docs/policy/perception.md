@@ -64,11 +64,11 @@ role, the frame, the capture time, and the weights revision. A required class
 that cannot be assessed produces a negative or unknown result, never a silent
 omission.
 
-The prediction origin of a 2D responsibility is a `MODEL` origin answering the
-2D perception capability. The fixed baseline is a projection of the created
-geometry through the calibrated camera, and the oracle-backed reference is the
-semantic render of the same view. Neither baseline may fill in for a missing
-detector.
+The prediction origin of a 2D responsibility is a `MODEL_PROVIDER` origin
+answering the 2D perception capability. The fixed baseline is a projection of
+the created geometry through the calibrated camera, and the oracle-backed
+reference is the semantic render of the same view. Neither baseline may fill in
+for a missing detector.
 
 The responsibility a model-backed origin must own is the image-space decision
 itself: which region is a pane, whether a window is open, whether a person or
@@ -95,10 +95,10 @@ matching a new detection to an existing semantic id, proposing a creation,
 merge, split, or retirement, and recording an explicit ambiguity when it cannot
 decide.
 
-The prediction origin of a 3D responsibility is a `MODEL` origin answering the
-3D detection capability. The fixed baseline is calibrated projection of the 2D
-region onto the created geometry, and the oracle-backed reference is the exact
-scene geometry.
+The prediction origin of a 3D responsibility is a `MODEL_PROVIDER` origin
+answering the 3D detection capability. The fixed baseline is calibrated
+projection of the 2D region onto the created geometry, and the oracle-backed
+reference is the exact scene geometry.
 
 The responsibility a model-backed origin must own is the placement: job site or
 robot frame points, poses, extents, or a conservative occupied region, with a
@@ -124,7 +124,7 @@ and a capture time. Initialization, relocalization after a view is lost, drift,
 and map consistency are part of the same responsibility.
 
 The prediction origin of the estimated map and the localization update is a
-`MODEL` or `HYBRID` origin answering the estimated map and localization
+`MODEL_PROVIDER` or `HYBRID` origin answering the estimated map and localization
 capability, with the components of a hybrid recorded and each component's
 responsibility assigned. The fixed baseline is the simulator's own odometry and
 the created geometry; the oracle-backed reference is the exact simulated pose,
@@ -153,10 +153,10 @@ It separates geometry from material, chassis traversability from outrigger
 support suitability, what was observed from what was inferred or configured, and
 the safe, unsafe, uncertain, stale, and unsupported outcomes.
 
-The prediction origin is a `MODEL` or `HYBRID` origin answering the terrain and
-support capability, combined with the 2D terrain classes where those are read
-from an image. The fixed baseline is the created terrain height map and the
-configured material; the oracle-backed reference is the exact terrain.
+The prediction origin is a `MODEL_PROVIDER` or `HYBRID` origin answering the
+terrain and support capability, combined with the 2D terrain classes where those
+are read from an image. The fixed baseline is the created terrain height map and
+the configured material; the oracle-backed reference is the exact terrain.
 
 The responsibility a model-backed origin must own is the class, the slope, and
 the support suitability where the robot has to infer them from what it sees.
@@ -176,9 +176,9 @@ responsibility.
 **Pane completion.** The estimator judges whether one pane is done: the pass
 finished, the planned [pane coverage](../glossary.md#pane-coverage) reached, and
 the remaining dirt does not call for another pass. It may also report an
-abnormal-soiling region. The prediction origin is a `MODEL` or `HYBRID` origin
-answering the pane-completion capability; the fixed baseline is the geometric
-path plan and the clipped-swath pane-coverage figure it computes.
+abnormal-soiling region. The prediction origin is a `MODEL_PROVIDER` or `HYBRID`
+origin answering the pane-completion capability; the fixed baseline is the
+geometric path plan and the clipped-swath pane-coverage figure it computes.
 
 The responsibility a model-backed origin must own is the judgement and the
 region. Software owns everything about acting on it: the safe interruption
@@ -194,11 +194,11 @@ tiers validate the decision and the execution contract in simulation; they do
 not claim dirt removal or streak-free glass.
 
 **Wind.** The wind estimator supplies a mean and a gust vector with an
-uncertainty, a capture time, and an expiry. The prediction origin is a `MODEL`
-or `HYBRID` origin fusing the available sensors, with the scenario wind as the
-oracle-backed reference. The responsibility a model-backed origin must own is
-the disturbance estimate itself. Software owns the stability check, which
-refuses on a stale, missing, or over-uncertain input.
+uncertainty, a capture time, and an expiry. The prediction origin is a
+`MODEL_PROVIDER` or `HYBRID` origin fusing the available sensors, with the
+scenario wind as the oracle-backed reference. The responsibility a model-backed
+origin must own is the disturbance estimate itself. Software owns the stability
+check, which refuses on a stale, missing, or over-uncertain input.
 
 The job outcome it changes is whether mast operation continues, pauses, or
 retracts. An under-read or a late gust is reported as its own failure, not
@@ -206,18 +206,19 @@ averaged into a mean error.
 
 **Brush contact.** The contact estimator reports whether the brush is on the
 glass, the force it applies, and a contact loss. The prediction origin is a
-`MODEL` or `HYBRID` origin, with the measured force and the simulated contact as
-the reference. The responsibility a model-backed origin must own is the contact
-judgement; software owns the force envelope, the pass motion, and the stop.
+`MODEL_PROVIDER` or `HYBRID` origin, with the measured force and the simulated
+contact as the reference. The responsibility a model-backed origin must own is
+the contact judgement; software owns the force envelope, the pass motion, and
+the stop.
 
 The job outcome it changes is whether a pass continues, repeats, or faults.
 
 **Hose and water.** The hose estimator reports where the hose is anchored, its
 length and slack, whether it reaches the next base, and whether it is dragging
 or snagged. The water estimator reports the source, the level, and the flow. The
-prediction origin is a `MODEL` or `HYBRID` origin for the inferred fields; the
-configured supply mode and the measured level stay separate fields, and the
-evaluator's supply truth is never a policy input.
+prediction origin is a `MODEL_PROVIDER` or `HYBRID` origin for the inferred
+fields; the configured supply mode and the measured level stay separate fields,
+and the evaluator's supply truth is never a policy input.
 
 The responsibility a model-backed origin must own is the inferred hose and water
 field. Software owns the reachability consequence, the water budget, and the

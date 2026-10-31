@@ -16,7 +16,7 @@ from robot_cleaner.simulation.scene.models import (
 
 _COLORS = {
     SceneObjectKind.HOUSE: "#d9a679",
-    SceneObjectKind.FACADE: "#b9784a",
+    SceneObjectKind.ELEVATION_WALL: "#b9784a",
     SceneObjectKind.PANE: "#63c7ee",
     SceneObjectKind.DRIVEWAY: "#a7a7a7",
     SceneObjectKind.LAWN: "#7cbf63",
@@ -56,14 +56,14 @@ def render_scene_overview(scene: ResidentialSceneSpec, output_path: Path) -> Pat
         right = origin[0] + (geometry.center_x_m + geometry.size_x_m / 2.0) * scale
         top = origin[1] - (geometry.center_y_m + geometry.size_y_m / 2.0) * scale
         bottom = origin[1] - (geometry.center_y_m - geometry.size_y_m / 2.0) * scale
-        color = _COLORS.get(item.kind, "#9676b3")
+        color = _COLORS.get(item.scene_object_kind, "#9676b3")
         outline = (
             "#25324a"
             if item.interaction_role is not InteractionRole.KINEMATIC_VISUAL
             else "#7d95ad"
         )
         draw.rectangle((left, top, right, bottom), fill=color, outline=outline, width=2)
-        if item.kind in {
+        if item.scene_object_kind in {
             SceneObjectKind.HOUSE,
             SceneObjectKind.VEHICLE,
             SceneObjectKind.TREE_CANOPY,

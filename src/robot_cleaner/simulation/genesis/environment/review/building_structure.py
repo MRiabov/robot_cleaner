@@ -613,10 +613,10 @@ def _camera_poses(
         item.geometry.world_bounds
         for item in specification.objects
         if item.owner == "customer"
-        and item.kind.name
+        and item.scene_object_kind.name
         in {
             "HOUSE",
-            "FACADE",
+            "ELEVATION_WALL",
             "ROOF",
             "ROOF_RIDGE",
             "ROOF_FASCIA",

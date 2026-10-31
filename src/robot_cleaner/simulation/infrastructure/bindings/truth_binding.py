@@ -90,7 +90,7 @@ def residential_evaluator_truth(
     task_truth_reference = _artifact_fragment(
         artifacts.neutral_manifest.artifact_id,
         artifacts.neutral_manifest.sha256,
-        "/task_truth",
+        "/job_specification",
     )
     return EvaluatorTruth(
         join_key=join_key,
@@ -102,9 +102,9 @@ def residential_evaluator_truth(
         expected_outcome_reference=_artifact_fragment(
             artifacts.neutral_manifest.artifact_id,
             artifacts.neutral_manifest.sha256,
-            "/task_truth/target_pane_ids",
+            "/job_specification/target_pane_ids",
         ),
-        completion_denominator_id=canonical_model_digest(scene.task_truth),
+        completion_denominator_id=canonical_model_digest(scene.job_specification),
     )
 
 

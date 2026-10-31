@@ -71,7 +71,7 @@ def compile_window_soiling(
     cleanable_panes = tuple(
         item
         for item in objects
-        if item.kind is SceneObjectKind.PANE
+        if item.scene_object_kind is SceneObjectKind.PANE
         and item.semantic_id.startswith("house.window.")
         and "cleanable" in item.tags
         and "complex-glazing" not in item.tags
@@ -206,7 +206,7 @@ def _adhered_visual_object(
         )
     return SceneObject(
         semantic_id=f"{pane.semantic_id}.soiling.{region_index}",
-        kind=SceneObjectKind.PANE_SOILING,
+        scene_object_kind=SceneObjectKind.PANE_SOILING,
         interaction_role=InteractionRole.KINEMATIC_VISUAL,
         geometry=_adhered_spot_geometry(visual_geometry, facade),
         material=SurfaceMaterial.SOIL,
@@ -257,7 +257,7 @@ def _film_visual_objects(
     return (
         SceneObject(
             semantic_id=f"{pane.semantic_id}.soiling.film",
-            kind=SceneObjectKind.PANE_SOILING,
+            scene_object_kind=SceneObjectKind.PANE_SOILING,
             interaction_role=InteractionRole.KINEMATIC_VISUAL,
             geometry=visual_geometry,
             material=SurfaceMaterial.SOIL,

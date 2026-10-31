@@ -19,7 +19,7 @@ from robot_cleaner.simulation.scene.models import InteractionRole, SceneObjectKi
 def test_o7_tree_members_are_distinct_grounded_runtime_meshes() -> None:
     scene = ResidentialSceneGenerator().generate(3, "dublin-raised-basement-terrace")
     members = {
-        item.kind: item
+        item.scene_object_kind: item
         for item in scene.objects
         if item.semantic_id.startswith("tree.front.")
     }
@@ -53,7 +53,9 @@ def test_o7_tree_members_are_distinct_grounded_runtime_meshes() -> None:
 def test_o7_root_envelope_changes_fixed_front_approach_position() -> None:
     scene = ResidentialSceneGenerator().generate(3, "dublin-raised-basement-terrace")
     without_roots = tuple(
-        item for item in scene.objects if item.kind is not SceneObjectKind.TREE_ROOT
+        item
+        for item in scene.objects
+        if item.scene_object_kind is not SceneObjectKind.TREE_ROOT
     )
     first_surfaces = []
     window_ids: set[str] = set()
@@ -120,7 +122,7 @@ def test_o7_neighbour_boundaries_use_grounded_hedges_and_wall_caps() -> None:
     side_passage_protrusion = by_id["access.side-passage.protrusion"]
 
     assert all(
-        hedge.kind is SceneObjectKind.HEDGE
+        hedge.scene_object_kind is SceneObjectKind.HEDGE
         and hedge.interaction_role is InteractionRole.STATIC_COLLIDABLE
         and {"garden-fence", "neighbour-boundary"} <= set(hedge.tags)
         and hedge.parent_id == east_wall.semantic_id

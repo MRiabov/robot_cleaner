@@ -9,7 +9,7 @@ import and what stays private.
 | Data model | A consumer may |
 | --- | --- |
 | `JobEvaluation`, `JobOutcome` | read or write one attempt's outcome and whether it counts |
-| `RawTrace`, `RawTraceRecord`, `TraceIdentity` | build the episode trace and read it back |
+| `RawTrace`, `RawTraceEntry`, `TraceIdentity` | build the episode trace and read it back |
 | `PolicyObservationRecord`, `TrainingTruthRecord`, `EvaluatorTruthRecord`, and `ObservationJoinKey` | read or write stored data through the reader the evaluator authorized |
 
 The episode trace is why this contract exists. The simulation handoff writes it

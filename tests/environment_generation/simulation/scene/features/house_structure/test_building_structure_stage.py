@@ -740,7 +740,7 @@ def test_o2_extension_window_is_a_shallow_framed_wall_local_assembly() -> None:
         f"{root}.transom.1",
     } <= set(objects)
     assert all(
-        objects[semantic_id].kind is SceneObjectKind.WINDOW_FRAME
+        objects[semantic_id].scene_object_kind is SceneObjectKind.WINDOW_FRAME
         for semantic_id in objects
         if semantic_id.startswith(f"{root}.frame.")
         or semantic_id.startswith(f"{root}.transom.")
@@ -794,12 +794,13 @@ def test_o2_structural_relationships_keep_apertures_roofs_extensions_and_drainag
     front_facade = [
         item
         for item in specification.objects
-        if "front-facade" in item.tags and item.kind is SceneObjectKind.FACADE
+        if "front-facade" in item.tags
+        and item.scene_object_kind is SceneObjectKind.ELEVATION_WALL
     ]
     apertures = [
         item
         for item in specification.objects
-        if item.kind in {SceneObjectKind.PANE, SceneObjectKind.DOOR}
+        if item.scene_object_kind in {SceneObjectKind.PANE, SceneObjectKind.DOOR}
         and item.semantic_id.startswith(("house.window.front", "house.door.front"))
     ]
     assert apertures
@@ -814,7 +815,7 @@ def test_o2_structural_relationships_keep_apertures_roofs_extensions_and_drainag
         item.geometry.world_bounds
         for item in specification.objects
         if item.semantic_id.startswith("house.roof.")
-        and item.kind is SceneObjectKind.ROOF
+        and item.scene_object_kind is SceneObjectKind.ROOF
     ]
     assert min(bounds.minimum.x_m for bounds in roof_bounds) <= house.minimum.x_m
     assert max(bounds.maximum.x_m for bounds in roof_bounds) >= house.maximum.x_m

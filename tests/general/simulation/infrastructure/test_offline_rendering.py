@@ -179,7 +179,7 @@ def _package(root: Path) -> RenderScenePackage:
     )
     data = {
         "package_revision": "test",
-        "stage": artifact,
+        "openusd_stage": artifact,
         "sidecar": sidecar,
         "source_artifacts": (),
         "presentation_layers": (),

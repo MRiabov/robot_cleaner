@@ -42,7 +42,10 @@ def _shared_extension_boundary_walls(
         ("front-right", centre_x_m + width_m / 2.0),
     ):
         for item in objects:
-            if item.kind is not SceneObjectKind.WALL or "boundary" not in item.tags:
+            if (
+                item.scene_object_kind is not SceneObjectKind.WALL
+                or "boundary" not in item.tags
+            ):
                 continue
             bounds = item.geometry.world_bounds
             overlaps_y = (
@@ -282,7 +285,7 @@ def _append_extension_wall(
                     start_m - cursor_m,
                     high_m - low_m,
                     SurfaceMaterial.BRICK,
-                    SceneObjectKind.FACADE,
+                    SceneObjectKind.ELEVATION_WALL,
                     ("rear-extension", "structural-wall", spec.local_wall_id),
                 )
             cursor_m = end_m
@@ -294,7 +297,7 @@ def _append_extension_wall(
                 length_m - cursor_m,
                 high_m - low_m,
                 SurfaceMaterial.BRICK,
-                SceneObjectKind.FACADE,
+                SceneObjectKind.ELEVATION_WALL,
                 ("rear-extension", "structural-wall", spec.local_wall_id),
             )
     for index, window in enumerate(spec.windows, start=1):
@@ -434,7 +437,7 @@ def _append_extension_wall(
                 0.05,
                 window.height_m,
                 SurfaceMaterial.RENDER,
-                SceneObjectKind.FACADE,
+                SceneObjectKind.ELEVATION_WALL,
                 ("rear-extension", "window-reveal", "recessed-opening"),
                 depth_m=reveal_depth_m,
                 outward_offset_m=reveal_offset_m,

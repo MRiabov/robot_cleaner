@@ -145,19 +145,19 @@ class RobotSpawnCandidate(BaseModel):
         Annotated[float, Field(ge=0.0, le=0.01)],
         Annotated[float, Field(ge=0.0, le=0.01)],
     ]
-    evidence: tuple[SpawnQualificationEvidence, ...]
+    spawn_qualification_results: tuple[SpawnQualificationEvidence, ...]
     qualified: bool
     rejection_reason: SpawnRejectionReason | None = None
 
     @model_validator(mode="after")
     def validate_admission(self) -> RobotSpawnCandidate:
-        checks = tuple(item.check for item in self.evidence)
+        checks = tuple(item.check for item in self.spawn_qualification_results)
         if len(checks) != len(set(checks)):
             raise ValueError("O5_SPAWN_DUPLICATE_CHECK")
         required = set(SpawnAdmissionCheck)
         if set(checks) != required:
             raise ValueError("O5_SPAWN_INCOMPLETE_QUALIFICATION")
-        all_passed = all(item.passed for item in self.evidence)
+        all_passed = all(item.passed for item in self.spawn_qualification_results)
         if self.qualified != all_passed:
             raise ValueError("O5_SPAWN_QUALIFICATION_MISMATCH")
         if self.qualified != (self.rejection_reason is None):

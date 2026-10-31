@@ -37,17 +37,19 @@ defined term. The table is data, not a schema. It only grows; removing a row is
 a recorded decision. It binds documents and code — identifiers, docstrings,
 inline code, and paths.
 
-The table is read by
-`scripts/development/checks/docs/check_dont_say.py`. Its pass/fail examples
-are [the reference](../scripts/development/checks/docs/check_dont_say_ref.md).
-The scan covers document prose and runs in pre-commit and the CI `quality` job.
+The table is read by `scripts/development/checks/docs/check_dont_say.py`. Its
+pass/fail examples are
+[the reference](../scripts/development/checks/docs/check_dont_say_ref.md). The
+scan covers document prose and runs in pre-commit and the CI `quality` job.
 Identifiers, docstrings, inline code, and paths join it with the code move: the
 check runs with `--code` against
 `scripts/development/checks/docs/dont_say_code_baseline.json`, which allows each
-file the number of findings it carried when the code half landed. A new finding
-fails, and a file that improved must lower its allowed count, so the code half
-only shrinks. The serialized names that code restructure PR 12 renames are what
-the allowance still covers; PR 12 deletes the file.
+file the number of findings it carries. The scan splits identifiers into words,
+so it also reports permitted compounds and prose; the ratchet is what keeps the
+code half from growing without renaming names the whole-name rule allows. A new
+finding fails, and a file that improved must lower its allowed count, so the
+code half only shrinks. Code restructure PR 12 lowered every file after the
+serialized names landed.
 
 There is exactly one `glossary.md` in the repository. A second copy is a fork,
 not a glossary.

@@ -179,7 +179,7 @@ def build_neighbour_shell(
     gables = tuple(
         SceneObject(
             semantic_id=f"{semantic_id}.gable.{end}",
-            kind=SceneObjectKind.GABLE,
+            scene_object_kind=SceneObjectKind.GABLE,
             interaction_role=InteractionRole.KINEMATIC_VISUAL,
             geometry=GablePrismGeometry(
                 center_x_m=centre_x_m,
@@ -553,7 +553,7 @@ def _build(profile: HouseShellProfile, seed: int) -> tuple[SceneObject, ...]:
         add(
             _scene_object(
                 "house.wall.west",
-                SceneObjectKind.FACADE,
+                SceneObjectKind.ELEVATION_WALL,
                 left_x_m,
                 profile.front_y_m + profile.depth_m / 2.0,
                 wall_centre_z_m,
@@ -755,7 +755,7 @@ def _add_adjoining_settlement_shell(
         (
             _scene_object(
                 "house.party-wall.west",
-                SceneObjectKind.FACADE,
+                SceneObjectKind.ELEVATION_WALL,
                 subject_left_x_m,
                 centre_y_m,
                 adjoining_wall_centre_z_m,
@@ -859,7 +859,7 @@ def _add_adjoining_settlement_shell(
         objects.append(
             SceneObject(
                 semantic_id=f"house.adjoining.west.gable.{end}",
-                kind=SceneObjectKind.GABLE,
+                scene_object_kind=SceneObjectKind.GABLE,
                 interaction_role=InteractionRole.STATIC_COLLIDABLE,
                 geometry=GablePrismGeometry(
                     center_x_m=adjoining_centre_x_m,

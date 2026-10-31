@@ -132,20 +132,22 @@ def derive_synthesis_strata(scene: ResidentialSceneSpec) -> tuple[str, ...]:
         job_condition_quotas.add("positive-grade-over-15-through-30-degrees")
         if grade >= 27.0:
             job_condition_quotas.add("positive-grade-27-through-30-degrees")
-    if grade > 5.0 or any(item.kind is SceneObjectKind.STEP for item in scene.objects):
+    if grade > 5.0 or any(
+        item.scene_object_kind is SceneObjectKind.STEP for item in scene.objects
+    ):
         job_condition_quotas.add("raised-or-terraced-frontage")
     pane_centres = [
         item.geometry.center_z_m
         for item in scene.objects
-        if item.kind is SceneObjectKind.PANE
+        if item.scene_object_kind is SceneObjectKind.PANE
     ]
     if pane_centres and max(pane_centres) - min(pane_centres) >= 1.0:
         job_condition_quotas.add("target-height")
-    if scene.task_truth.water_supply_mode.value == "HOSE_CONNECTED":
+    if scene.job_specification.water_supply_mode.value == "HOSE_CONNECTED":
         job_condition_quotas.add("hose-connected")
     else:
         job_condition_quotas.add("tank-reserve")
-    if scene.task_truth.dynamic_site_changes:
+    if scene.job_specification.dynamic_site_changes:
         job_condition_quotas.add("solvable-dynamic-site-change")
     garden = scene.garden
     if garden is not None:
@@ -158,7 +160,9 @@ def derive_synthesis_strata(scene: ResidentialSceneSpec) -> tuple[str, ...]:
         if traversable_widths and min(traversable_widths) <= 1.0:
             job_condition_quotas.add("narrow-access")
         houses = tuple(
-            item for item in scene.objects if item.kind is SceneObjectKind.HOUSE
+            item
+            for item in scene.objects
+            if item.scene_object_kind is SceneObjectKind.HOUSE
         )
         if houses:
             house_bounds = tuple(item.geometry.world_bounds for item in houses)

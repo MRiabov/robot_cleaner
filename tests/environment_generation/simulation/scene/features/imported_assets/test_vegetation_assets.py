@@ -61,11 +61,11 @@ def test_o7_source_manifest_pins_dense_bush_hedge_and_vine_variants() -> None:
     bushes = by_family[O7VegetationAssetFamily.BUSH]
     hedges = by_family[O7VegetationAssetFamily.HEDGE]
     vines = by_family[O7VegetationAssetFamily.VINE]
-    assert bushes.provider == hedges.provider == "OPENGAMEART"
+    assert bushes.upstream_source == hedges.upstream_source == "OPENGAMEART"
     assert bushes.source_id == hedges.source_id == "free-hedges"
     assert len(bushes.archive_members) == len(hedges.archive_members) == 2
     assert bushes.archive_sha256 == hedges.archive_sha256
-    assert vines.provider == "POLYHAVEN"
+    assert vines.upstream_source == "POLYHAVEN"
     assert vines.source_id == "shrub_04"
     assert vines.target_triangles_per_variant == 1200
     assert all(asset.texture_max_px == 512 for asset in manifest.assets)
@@ -99,7 +99,7 @@ def test_o7_imported_foliage_keeps_visual_meshes_separate_from_box_proxies(
             O7VegetationCatalogAsset(
                 family=O7VegetationAssetFamily.BUSH,
                 variant_id="bush.1",
-                provider="POLYHAVEN",
+                upstream_source="POLYHAVEN",
                 source_id="test-foliage",
                 source_uri="https://polyhaven.com/a/test-foliage",
                 source_node_name="fixture",
@@ -108,7 +108,7 @@ def test_o7_imported_foliage_keeps_visual_meshes_separate_from_box_proxies(
             O7VegetationCatalogAsset(
                 family=O7VegetationAssetFamily.HEDGE,
                 variant_id="hedge.1",
-                provider="POLYHAVEN",
+                upstream_source="POLYHAVEN",
                 source_id="test-foliage",
                 source_uri="https://polyhaven.com/a/test-foliage",
                 source_node_name="fixture",
@@ -117,7 +117,7 @@ def test_o7_imported_foliage_keeps_visual_meshes_separate_from_box_proxies(
             O7VegetationCatalogAsset(
                 family=O7VegetationAssetFamily.VINE,
                 variant_id="vine.1",
-                provider="POLYHAVEN",
+                upstream_source="POLYHAVEN",
                 source_id="test-foliage",
                 source_uri="https://polyhaven.com/a/test-foliage",
                 source_node_name="fixture",

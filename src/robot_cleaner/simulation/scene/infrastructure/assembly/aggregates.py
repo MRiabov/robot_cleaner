@@ -81,7 +81,7 @@ class CompiledObjectProvenance(BaseModel):
 
     aggregate_id: str
     source_id: str
-    kind: ProvenanceKind
+    origin_kind: ProvenanceKind
 
 
 class CompiledSceneObject(BaseModel):
@@ -92,7 +92,7 @@ class CompiledSceneObject(BaseModel):
     semantic_id: str
     geometry: SceneGeometry
     interaction_role: InteractionRole
-    provenance: CompiledObjectProvenance
+    origin: CompiledObjectProvenance
 
 
 class CompiledAggregateScene(BaseModel):
@@ -244,10 +244,10 @@ def compile_aggregate_scene(
                 semantic_id=asset.semantic_id,
                 geometry=asset.geometry,
                 interaction_role=asset.interaction_role,
-                provenance=CompiledObjectProvenance(
+                origin=CompiledObjectProvenance(
                     aggregate_id=asset.garden_aggregate_id,
                     source_id=asset.region_id,
-                    kind=ProvenanceKind.IMPORTED_ASSET,
+                    origin_kind=ProvenanceKind.IMPORTED_ASSET,
                 ),
             )
         )
@@ -353,8 +353,8 @@ def _compiled_objects(
             semantic_id=node.semantic_id,
             geometry=node.geometry,
             interaction_role=node.interaction_role,
-            provenance=CompiledObjectProvenance(
-                aggregate_id=aggregate_id, source_id=node.semantic_id, kind=kind
+            origin=CompiledObjectProvenance(
+                aggregate_id=aggregate_id, source_id=node.semantic_id, origin_kind=kind
             ),
         )
         for node in nodes

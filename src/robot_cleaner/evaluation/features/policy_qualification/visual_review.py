@@ -370,7 +370,7 @@ class ReviewRegistry(BaseModel):
             ).encode()
         ).hexdigest()
 
-    def qualification_failures(self) -> tuple[str, ...]:
+    def policy_qualification_failures(self) -> tuple[str, ...]:
         """Identify every visible unit without a matching current complete review."""
         by_id = {record.review_unit_id: record for record in self.records}
         failures: list[str] = []
@@ -396,7 +396,7 @@ class ReviewRegistry(BaseModel):
             for unit in self.units
             if not any(
                 failure.endswith(unit.review_unit_id)
-                for failure in self.qualification_failures()
+                for failure in self.policy_qualification_failures()
             )
         }
         registered_ids = {

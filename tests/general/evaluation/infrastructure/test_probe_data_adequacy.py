@@ -61,7 +61,7 @@ def _accepted_source(source_id: str, unit_ids: frozenset[str]) -> DataSourceMani
         evidence_digest=_digest(source_id),
         maturity=DataSourceMaturity.ACCEPTED,
         acceptance_evidence_reference=f"evidence://accepted/{source_id}",
-        capabilities=frozenset({DataCapability.PROVENANCE}),
+        capabilities=frozenset({DataCapability.SOURCE_ORIGIN}),
         splits=frozenset({PopulationSplit.DEVELOPMENT}),
         views=frozenset({DataView.POLICY, DataView.TRAINING, DataView.EVALUATOR}),
         unit_ids=unit_ids,
@@ -123,7 +123,7 @@ def _artifact(
     return ProbeArtifact(
         artifact_id=artifact_id,
         role=role,
-        state=ChannelState.AVAILABLE,
+        probe_state=ChannelState.AVAILABLE,
         source_id=source_id,
         source_revision=f"{source_id}.accepted-v1",
         source_evidence_digest=_digest(source_id),
@@ -249,7 +249,7 @@ def test_complete_accepted_portfolio_passes_and_serializes_deterministically() -
 
     assert first.passes
     assert first.failures == ()
-    assert all(coverage.covered for coverage in first.coverage)
+    assert all(coverage.covered for coverage in first.probe_coverage)
     assert first.canonical_bytes == second.canonical_bytes
     assert first.digest == second.digest
     assert M10DataAdequacyReport.model_validate_json(first.canonical_bytes) == first
@@ -321,7 +321,7 @@ def test_unaccepted_source_prevents_complete_samples() -> None:
     )
 
     assert not report.passes
-    assert all(not coverage.complete_sample_ids for coverage in report.coverage)
+    assert all(not coverage.complete_sample_ids for coverage in report.probe_coverage)
     assert ProbeAuditFailureCode.SOURCE_UNACCEPTED in {
         failure.code for failure in report.failures
     }
@@ -347,7 +347,7 @@ def test_policy_visible_spatial_truth_is_rejected_as_view_leakage() -> None:
     assert ProbeAuditFailureCode.VIEW_BOUNDARY_INVALID in {
         failure.code for failure in report.failures
     }
-    assert not report.coverage[1].covered
+    assert not report.probe_coverage[1].covered
 
 
 def test_unsynchronized_rgb_and_depth_are_rejected() -> None:
@@ -472,7 +472,7 @@ def test_unavailable_artifact_carries_reason_without_fabricated_payload() -> Non
         artifact = payload["datasets"][0]["samples"][0]["artifacts"][0]
         artifact.update(
             {
-                "state": "OCCLUDED",
+                "probe_state": "OCCLUDED",
                 "artifact_digest": None,
                 "storage_reference": None,
                 "unavailable_reason_code": "PANE_OCCLUDED",

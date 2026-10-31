@@ -219,16 +219,16 @@ def test_generated_task_truth_supplies_both_water_modes_and_replayable_change() 
     dynamic = generator.generate(100_000, "dublin-raised-basement-terrace")
     alternate_water = generator.generate(100_001, "dublin-raised-basement-terrace")
 
-    assert dynamic.task_truth.water_supply_mode != (
-        alternate_water.task_truth.water_supply_mode
+    assert dynamic.job_specification.water_supply_mode != (
+        alternate_water.job_specification.water_supply_mode
     )
-    assert dynamic.task_truth.dynamic_site_changes
-    event = dynamic.task_truth.dynamic_site_changes[0]
+    assert dynamic.job_specification.dynamic_site_changes
+    event = dynamic.job_specification.dynamic_site_changes[0]
     assert event.affected_object_ids[0] in {
         item.semantic_id for item in dynamic.objects
     }
-    assert dynamic.task_truth.required_pane_count == len(
-        dynamic.task_truth.target_pane_ids
+    assert dynamic.job_specification.required_pane_count == len(
+        dynamic.job_specification.target_pane_ids
     )
 
 

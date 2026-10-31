@@ -38,7 +38,7 @@ def compile_between_glass_window_grids(
     panes = tuple(
         item
         for item in objects
-        if item.kind is SceneObjectKind.PANE
+        if item.scene_object_kind is SceneObjectKind.PANE
         and any(
             item.semantic_id.startswith(f"{assembly_id}.pane")
             for assembly_id in assembly_ids

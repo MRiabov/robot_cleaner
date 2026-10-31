@@ -55,9 +55,9 @@ describes a family of valid job sites, not one finished job site.
 
 `SettlementFamily` — `TERRACE`, `SEMI_DETACHED`, `DETACHED`, `BUNGALOW`.
 
-`SceneObjectKind` values owned here: `HOUSE`, `FACADE`, `ROOF`, `ROOF_RIDGE`,
-`ROOF_FASCIA`, `ROOF_SOFFIT`, `GABLE`, `CHIMNEY`, `GUTTER`, `DOWNPIPE`,
-`EXTENSION`, `NEIGHBOUR_HOUSE`.
+`SceneObjectKind` values owned here: `HOUSE`, `ELEVATION_WALL`, `ROOF`,
+`ROOF_RIDGE`, `ROOF_FASCIA`, `ROOF_SOFFIT`, `GABLE`, `CHIMNEY`, `GUTTER`,
+`DOWNPIPE`, `EXTENSION`, `NEIGHBOUR_HOUSE`.
 
 `AggregateCompilationReason` — the stable refusals: a duplicate id, a missing
 root, a missing parent, a cycle, several owners, an over-large assembly, and an

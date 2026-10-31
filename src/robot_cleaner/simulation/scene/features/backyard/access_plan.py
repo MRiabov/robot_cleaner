@@ -105,7 +105,10 @@ def compile_scene_access(
         ),
     )
     approach_limit_y_m = (
-        max(surface.boundary.transform.translation.y_m for surface in approach_surfaces)
+        max(
+            surface.pane_surface_boundary.transform.translation.y_m
+            for surface in approach_surfaces
+        )
         + _ROUTE_OBSTACLE_CLEARANCE_M
     )
     obstacle_regions = project_route_obstacles(
@@ -141,7 +144,7 @@ def compile_scene_access(
             sorted(
                 approach_surfaces,
                 key=lambda surface: (
-                    -surface.boundary.transform.translation.x_m,
+                    -surface.pane_surface_boundary.transform.translation.x_m,
                     surface.window_id,
                 ),
             )
@@ -338,7 +341,7 @@ def compile_residential_access_plan(
         sampler_revision=SPAWN_SAMPLER_REVISION,
         initial_state=state,
         wheel_support_gaps_m=wheel_gaps_m,
-        evidence=evidence,
+        spawn_qualification_results=evidence,
         qualified=True,
     )
     return ResidentialAccessPlan(
@@ -708,7 +711,7 @@ def _bounded_approach_position(
     maximum_x_m = max(point.x_m for point in stay_region.vertices) - clearance_m
     minimum_y_m = min(point.y_m for point in stay_region.vertices) + clearance_m
     maximum_y_m = max(point.y_m for point in stay_region.vertices) - clearance_m
-    origin = surface.boundary.transform.translation
+    origin = surface.pane_surface_boundary.transform.translation
     tangent_x_m = -surface.approach_vector.y_m
     tangent_y_m = surface.approach_vector.x_m
     candidate_parameters = (

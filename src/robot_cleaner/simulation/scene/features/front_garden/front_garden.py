@@ -539,7 +539,7 @@ def _front_boundary_details(
         boundary = by_id.get(semantic_id)
         if (
             boundary is None
-            or boundary.kind is not SceneObjectKind.WALL
+            or boundary.scene_object_kind is not SceneObjectKind.WALL
             or not isinstance(boundary.geometry, BoxGeometry)
         ):
             continue

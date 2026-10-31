@@ -85,7 +85,7 @@ def export_o7_vegetation_stage(
     selected_ids.update(
         item.semantic_id
         for item in specification.objects
-        if item.kind in _VEGETATION_KINDS
+        if item.scene_object_kind in _VEGETATION_KINDS
     )
     imported_catalog = (
         load_o7_vegetation_catalog(asset_root) if asset_root is not None else None
@@ -138,7 +138,7 @@ def o7_proxy_semantic_ids(specification: ResidentialSceneSpec) -> frozenset[str]
     return frozenset(
         item.semantic_id
         for item in specification.objects
-        if item.kind in {SceneObjectKind.HEDGE, SceneObjectKind.SHRUB}
+        if item.scene_object_kind in {SceneObjectKind.HEDGE, SceneObjectKind.SHRUB}
     )
 
 
@@ -165,7 +165,7 @@ def o7_occluded_foliage_visual_ids(sidecar: UsdStageSidecar) -> frozenset[str]:
 def _collision_geometry(
     item: SceneObject, imported_catalog: O7VegetationCatalog | None
 ) -> object:
-    if imported_catalog is None or item.kind not in {
+    if imported_catalog is None or item.scene_object_kind not in {
         SceneObjectKind.HEDGE,
         SceneObjectKind.SHRUB,
     }:
@@ -197,23 +197,23 @@ def _compose_imported_foliage(
     entries = list(base_sidecar.entries)
     variants = {asset.variant_id: asset for asset in catalog.assets}
     for item in specification.objects:
-        if item.kind not in {SceneObjectKind.HEDGE, SceneObjectKind.SHRUB}:
+        if item.scene_object_kind not in {SceneObjectKind.HEDGE, SceneObjectKind.SHRUB}:
             continue
         family = (
             O7VegetationAssetFamily.HEDGE
-            if item.kind is SceneObjectKind.HEDGE
+            if item.scene_object_kind is SceneObjectKind.HEDGE
             else O7VegetationAssetFamily.BUSH
         )
         placements = foliage_placements(
             item.geometry,
             catalog.variants(family),
-            hedge=item.kind is SceneObjectKind.HEDGE,
+            hedge=item.scene_object_kind is SceneObjectKind.HEDGE,
             variation_seed=item.geometry.variation_seed,
         )
         core_size = _foliage_core_size(
             item.geometry,
             placements,
-            hedge=item.kind is SceneObjectKind.HEDGE,
+            hedge=item.scene_object_kind is SceneObjectKind.HEDGE,
         )
         entries.append(
             _add_visual_core(

@@ -102,7 +102,7 @@ def test_o4_canted_bay_has_three_window_faces_and_exact_45_degree_walls() -> Non
         item
         for item in scene.objects
         if item.semantic_id.startswith("house.bay.")
-        and item.kind is SceneObjectKind.PANE
+        and item.scene_object_kind is SceneObjectKind.PANE
         and "lower" in item.tags
     ]
 
@@ -117,7 +117,7 @@ def test_o4_canted_bay_has_three_window_faces_and_exact_45_degree_walls() -> Non
         item
         for item in scene.objects
         if item.semantic_id.startswith("house.bay.side.")
-        and item.kind is SceneObjectKind.BAY
+        and item.scene_object_kind is SceneObjectKind.BAY
     ]
     assert side_walls
     assert all(abs(item.geometry.yaw_deg) == pytest.approx(45.0) for item in side_walls)
@@ -180,7 +180,7 @@ def test_o4_canted_bay_can_continue_through_both_storeys() -> None:
         item
         for item in scene.objects
         if item.semantic_id.startswith("house.bay.")
-        and item.kind is SceneObjectKind.PANE
+        and item.scene_object_kind is SceneObjectKind.PANE
     ]
 
     assert len(panes) == 6
@@ -236,7 +236,7 @@ def test_o4_canted_bay_supports_a_more_fully_glazed_window_style() -> None:
     lower_panes = [
         item
         for item in objects
-        if item.kind is SceneObjectKind.PANE and "lower" in item.tags
+        if item.scene_object_kind is SceneObjectKind.PANE and "lower" in item.tags
     ]
     assert len(lower_panes) == 3
     assert all(item.geometry.size_z_m == pytest.approx(2.0) for item in lower_panes)
@@ -251,7 +251,7 @@ def test_o4_canted_bay_supports_a_more_fully_glazed_window_style() -> None:
         item
         for item in generated.objects
         if item.semantic_id.startswith("house.bay.")
-        and item.kind is SceneObjectKind.PANE
+        and item.scene_object_kind is SceneObjectKind.PANE
         and "lower" in item.tags
     ]
     assert len(generated_lower_panes) == 3
@@ -303,10 +303,13 @@ def test_o4_conservatory_retains_non_target_panes_and_physical_mullions() -> Non
 
     assert len(panes) == 3
     assert all(
-        item.kind is SceneObjectKind.PANE and item.reachable is False for item in panes
+        item.scene_object_kind is SceneObjectKind.PANE and item.reachable is False
+        for item in panes
     )
     assert len(mullions) == 4
-    assert all(item.kind is SceneObjectKind.WINDOW_FRAME for item in mullions)
+    assert all(
+        item.scene_object_kind is SceneObjectKind.WINDOW_FRAME for item in mullions
+    )
     extension = next(
         item for item in scene.objects if item.semantic_id == "rear.extension"
     )
@@ -412,7 +415,8 @@ def test_o4_projected_and_high_glazing_classes_are_real_separate_panes() -> None
         "house.clerestory.pane",
     )
     assert all(
-        by_id[semantic_id].kind is SceneObjectKind.PANE for semantic_id in expected
+        by_id[semantic_id].scene_object_kind is SceneObjectKind.PANE
+        for semantic_id in expected
     )
     assert all(by_id[semantic_id].reachable is False for semantic_id in expected)
     bow_panes = [by_id[semantic_id] for semantic_id in expected[:3]]

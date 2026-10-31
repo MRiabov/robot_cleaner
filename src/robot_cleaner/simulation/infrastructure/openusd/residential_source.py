@@ -77,7 +77,7 @@ def write_development_residential_source(
         backend_revision=backend_revision,
         sensor_rig_revision=sensor_rig_revision,
         robot_revision=scene.access_plan.robot_revision,
-        task_revision=scene.task_truth.task_revision,
+        task_revision=scene.job_specification.task_revision,
     )
     registration_path = output_dir / RESIDENTIAL_REGISTRATION_NAME
     write_residential_registration_manifest(registration_path, artifacts, revisions)
