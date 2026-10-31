@@ -1,14 +1,15 @@
 # Cleaning testing
 
 The end-to-end and integration tests for cleaning. Unit tests live beside the
-code; the planner tests in `tests/general/policy/test_vertical_pass_planner.py`
-are not listed here.
+code; the planner tests in
+`tests/general/policy/features/cleaning/test_vertical_pass_planner.py` are not
+listed here.
 
 ## Integration
 
 These run `PaneCleaningWorkflow` against the real runtime controller, the real
 stability evaluator, and a fixed-seed scene, in
-`tests/general/orchestration/test_pane_cleaning_workflow.py`.
+`tests/general/policy/features/cleaning/test_pane_cleaning_workflow.py`.
 
 ### A rectangular pane completes with water only during cleaning
 

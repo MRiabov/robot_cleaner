@@ -72,7 +72,7 @@ invocation as `job-summary.json`.
 | `MANUAL_CLEANED` | Cleaned by the field technician |
 | `FAILED` | Attempted and not cleaned, with a reason |
 
-Owned by `src/robot_cleaner/contracts/jobs/job.py`.
+Owned by `src/robot_cleaner/policy/features/window_order/models.py`.
 
 ## Invariants
 

@@ -8,11 +8,13 @@ import json
 from math import hypot
 from pathlib import Path
 
-from robot_cleaner.contracts.control.commands import (
+from robot_cleaner.runtime.features.command_authorization.models.commands import (
     DriveVelocityCommand,
     MastPositionCommand,
 )
-from robot_cleaner.contracts.control.results import CommandResultStatus
+from robot_cleaner.runtime.features.command_authorization.models.results import (
+    CommandResultStatus,
+)
 from robot_cleaner.simulation.environment.residential.source import (
     load_residential_registration_manifest,
 )

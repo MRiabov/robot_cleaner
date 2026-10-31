@@ -32,8 +32,8 @@ production CAD parity, calibrated dynamics, or sim-to-real transfer.
   [the simulation backend contract](../architecture.md) — the measured values
   and the stable names this feature's mechanisms are read through.
 - `DriveVelocityCommand` and `MastPositionCommand` from
-  `src/robot_cleaner/contracts/control/` — the bounded actuator commands the
-  mechanisms execute.
+  `src/robot_cleaner/runtime/features/command_authorization/models/` — the
+  bounded actuator commands the mechanisms execute.
 - Chassis dimensions, mast mass cases, support geometry, and the wind and load
   envelope from [hardware](../../hardware/architecture.md).
 

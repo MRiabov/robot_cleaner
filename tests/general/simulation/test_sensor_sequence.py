@@ -4,8 +4,12 @@ from pathlib import Path
 
 import pytest
 
-from robot_cleaner.contracts.control.commands import DriveVelocityCommand
-from robot_cleaner.contracts.control.results import CommandResult
+from robot_cleaner.runtime.features.command_authorization.models.commands import (
+    DriveVelocityCommand,
+)
+from robot_cleaner.runtime.features.command_authorization.models.results import (
+    CommandResult,
+)
 from robot_cleaner.simulation.bindings.sensor_sequence import (
     ControllerCaptureAction,
     execute_capture_action,

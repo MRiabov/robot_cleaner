@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image
 from pydantic import BaseModel, ConfigDict, Field
 
-from robot_cleaner.contracts.control.manual import (
+from robot_cleaner.runtime.features.control_loop.models.manual import (
     MOBILITY_HOLD_ELEVATION_RAD,
     MOBILITY_HOLD_EXTENSION_M,
     MOBILITY_HOLD_YAW_RAD,

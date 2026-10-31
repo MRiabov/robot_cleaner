@@ -444,7 +444,8 @@ Where the job stands. One of two separate dimensions of run state; the other is
 - `FAULT`
 - `E_STOP`
 
-`In code:` `WorkflowState`, `contracts/control/state.py`.
+`In code:` `WorkflowState`,
+`runtime/features/command_authorization/models/workflow_state.py`.
 
 ### Physical mode
 
@@ -459,7 +460,8 @@ exclusion is expressed.
 - `CONTROLLED_RECOVERY`
 - `FAULT_LOCKOUT`
 
-`In code:` `PhysicalMode`, `contracts/control/state.py`.
+`In code:` `PhysicalMode`,
+`runtime/features/command_authorization/models/workflow_state.py`.
 
 ### Window status
 
@@ -473,7 +475,7 @@ The status of one window inside a job, as a person reads it on a checklist.
 - `MANUAL_CLEANED`
 - `FAILED`
 
-`In code:` `PaneJobStatus`, `contracts/jobs/job.py`.
+`In code:` `PaneJobStatus`, `policy/features/window_order/models.py`.
 
 ### Channel state
 
@@ -486,7 +488,8 @@ Whether one policy observation channel is present and usable at this step.
 - `STALE`
 - `FAILED`
 
-`In code:` `ChannelState`, `contracts/control/policy_observation.py`.
+`In code:` `ChannelState`,
+`runtime/features/control_loop/models/policy_observation.py`.
 
 ### Fault code
 
@@ -505,8 +508,8 @@ only meaningful with the set it came from.
 - `ElasticMastFaultCode` — `excessive_deflection`, `invalid_mechanics`,
   `non_recovery`. Owned by mast compliance.
 
-`In code:` `contracts/control/faults.py`, `simulation/environment/contracts.py`,
-`simulation/robot/elastic_mast.py`.
+`In code:` `runtime/features/command_authorization/models/faults.py`,
+`simulation/environment/contracts.py`, `simulation/robot/elastic_mast.py`.
 
 ### Command rejection reason
 
@@ -526,7 +529,7 @@ rejection carries one of these, and none of them is a log line.
 - `WATCHDOG_EXPIRED`
 
 `In code:` `CommandRejectionReason`, decided in
-`runtime/safety/authorization.py`.
+`runtime/features/command_authorization/authorization.py`.
 
 ### Stability reason
 
@@ -540,7 +543,7 @@ Why a stability check refused a motion or a pose.
 - `UNSAFE_SLOPE`
 - `NEGATIVE_MARGIN`
 
-`In code:` `StabilityReason`, `contracts/control/stability.py`.
+`In code:` `StabilityReason`, `runtime/features/stability/models.py`.
 
 ### Prediction origin
 
@@ -966,7 +969,7 @@ The order the windows in a job are cleaned in, and the reordering that follows a
 failure, a skip, or a new [policy observation](#policy-observation). It is a
 plan, not a queue: what is left can be reordered, and what is done cannot.
 
-`In code:` `JobWorkflow`, `orchestration/jobs/sequencing.py`.
+`In code:` `JobWorkflow`, `policy/features/window_order/sequencing.py`.
 
 ---
 
@@ -1087,8 +1090,9 @@ Distinct from: [runtime state snapshot](#runtime-state-snapshot), which is the
 runtime's own status and not what the policy sees; [agent state](#agent-state),
 which is both slices together.
 
-`In code:` `PolicyObservation`, `contracts/control/policy_observation.py`;
-persisted as `PolicyObservationRecord`.
+`In code:` `PolicyObservation`,
+`runtime/features/control_loop/models/policy_observation.py`; persisted as
+`PolicyObservationRecord`.
 
 ---
 
@@ -1179,7 +1183,7 @@ moving parts, not a learned capability. It is not an upper bound. No attainable
 planning bound knows the best job for a scene, so the job-level comparison is a
 recorded human expert.
 
-`In code:` `policy/reference/`.
+`In code:` `policy/features/cleaning/`.
 
 ---
 
@@ -1241,7 +1245,8 @@ the policy sees.
 
 Distinct from: [policy observation](#policy-observation).
 
-`In code:` `RuntimeObservation`, `contracts/control/observations.py`.
+`In code:` `RuntimeObservation`,
+`runtime/features/control_loop/models/runtime_snapshot.py`.
 
 ---
 
@@ -1255,7 +1260,8 @@ actuator command reaches an adapter, and its negative answer is a
 Distinct from: [stability](#stability), which asks whether the machine
 physically can rather than whether the actuator command is permitted.
 
-`In code:` `RuntimeSafetyGate`, `runtime/safety/authorization.py`.
+`In code:` `RuntimeSafetyGate`,
+`runtime/features/command_authorization/authorization.py`.
 
 ---
 
@@ -1265,7 +1271,7 @@ The part of runtime safety that answers *is the machine physically able*: mass,
 slope, support, wind load, and the margin between the current load and the
 limit. Stability does not authorize; it refuses.
 
-`In code:` `StabilityEvaluator`, `contracts/control/stability.py`.
+`In code:` `StabilityEvaluator`, `runtime/features/stability/evaluator.py`.
 
 ---
 
@@ -1288,7 +1294,7 @@ explain a refusal.
 Distinct from: [fault](#fault), the structured finding that a check failed, and
 from an application log line, which is not reproducible.
 
-`In code:` `RuntimeEvent`, `EventName`, `contracts/control/events.py`.
+`In code:` `RuntimeEvent`, `EventName`, `runtime/models.py`.
 
 ---
 

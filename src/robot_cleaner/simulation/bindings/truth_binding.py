@@ -4,7 +4,6 @@ from hashlib import sha256
 from math import sqrt
 from pathlib import Path
 
-from robot_cleaner.contracts.control.policy_observation import PolicyObservation
 from robot_cleaner.evaluation.data.robot_sensor_rig import (
     CameraRole,
     RobotMountedCameraCapture,
@@ -15,6 +14,9 @@ from robot_cleaner.evaluation.evidence.truth import (
     ObservationJoinKey,
     PolicyObservationRecord,
     TrainingTruthRecord,
+)
+from robot_cleaner.runtime.features.control_loop.models.policy_observation import (
+    PolicyObservation,
 )
 from robot_cleaner.simulation.environment.factory import (
     EnvironmentFactoryRequest,

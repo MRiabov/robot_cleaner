@@ -9,11 +9,14 @@ from pathlib import Path
 
 import pytest
 
-from robot_cleaner.contracts.control.commands import (
+from robot_cleaner.runtime.features.command_authorization.models.commands import (
     DriveVelocityCommand,
     WaterSetCommand,
 )
-from robot_cleaner.contracts.control.results import ActuatorCommandResult, CommandResult
+from robot_cleaner.runtime.features.command_authorization.models.results import (
+    ActuatorCommandResult,
+    CommandResult,
+)
 from robot_cleaner.simulation.environment.contracts import (
     ActuatorId,
     SensorId,

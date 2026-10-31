@@ -27,9 +27,12 @@ data models](data-models.md).
 - `SimulationObservation`, the simulator-neutral sample the adapter returns, and
   the `SimulationClock` view of simulation time, both from the
   [simulation epic](../../../simulation/README.md).
-- The four actuator command data models from [command
-  authorization](../command-authorization/data-models.md), which the loop
-  applies and never builds.
+- `WorkflowState` and `PhysicalMode` from [command
+  authorization](../command-authorization/data-models.md), which the snapshot
+  carries.
+- `LocalizationEstimate` from [policy
+  navigation](../../../policy/features/navigation/data-models.md), which the
+  policy observation carries in its estimated frame.
 
 ## Owns
 

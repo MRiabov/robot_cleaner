@@ -6,7 +6,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from robot_cleaner.contracts.control.commands import (
+from robot_cleaner.runtime.features.command_authorization.models.commands import (
     DriveVelocityCommand,
     MastPositionCommand,
 )

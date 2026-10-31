@@ -61,7 +61,7 @@ GRANDFATHERED: tuple[GrandfatheredDirectory, ...] = (
     ),
     GrandfatheredDirectory(
         path="tests/general/simulation",
-        entries=19,
+        entries=15,
         reason="one flat tier directory until the restructure gives tests the feature tree",
     ),
     GrandfatheredDirectory(

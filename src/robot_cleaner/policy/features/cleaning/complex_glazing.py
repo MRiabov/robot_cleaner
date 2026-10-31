@@ -7,7 +7,7 @@ from enum import StrEnum
 from math import cos, radians, sin
 from typing import Protocol
 
-from robot_cleaner.contracts.jobs.cleaning import (
+from robot_cleaner.policy.features.cleaning.models import (
     CleaningPathPlan,
     ExteriorMemberInterval,
     PaneGeometry,

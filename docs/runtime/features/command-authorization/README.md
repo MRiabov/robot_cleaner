@@ -28,6 +28,9 @@ architecture](../../architecture.md#flow).
 - `RuntimeObservation` and `SafetyInputs` from the [control
   loop](../control-loop/data-models.md): the snapshot and the measured safety
   input the check reads.
+- `RuntimeEnvironment` and `SimulationClock` from the [control-loop
+  contract](../control-loop/contract.md): the port the controller dispatches an
+  accepted actuator command to, and the clock it timestamps with.
 - `StabilityAssessment` from [stability](../stability/data-models.md), when the
   workflow asks whether a pose that passed this check is physically safe.
 
@@ -38,7 +41,7 @@ architecture](../../architecture.md#flow).
 - The ordered check, the sequence rule, the freshness bounds it enforces, and
   the drive and mast preconditions.
 - The two dimensions and their permitted transitions, in
-  `runtime/control/state_machine.py`.
+  `runtime/features/command_authorization/transitions.py`.
 - `RuntimeSafetyGate` and `RuntimeController`, the code that applies the check
   and dispatches an accepted actuator command.
 

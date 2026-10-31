@@ -7,7 +7,7 @@ the code.
 
 The integration tests drive the real `JobWorkflow`, its real event log, and the
 `JobSummary` data model, and read the result back from the events. They live in
-`tests/general/orchestration/test_job_workflow.py`.
+`tests/general/policy/features/window_order/test_job_workflow.py`.
 
 ### A reachable pane is sequenced in cost order and an unreachable pane is skipped
 

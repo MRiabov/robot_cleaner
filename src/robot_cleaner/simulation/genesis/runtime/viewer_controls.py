@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Protocol
 
 import structlog
 
-from robot_cleaner.contracts.control.manual import ManualInputEvent
+from robot_cleaner.runtime.features.control_loop.models.manual import ManualInputEvent
 from robot_cleaner.simulation.genesis.runtime.viewer_schedule import (
     MANUAL_VIEWER_REFRESH_RATE_HZ,
 )

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from math import cos, isclose, radians, sin
 
-from robot_cleaner.contracts.jobs.cleaning import PanePoint
+from robot_cleaner.policy.features.cleaning.models import PanePoint
 from robot_cleaner.shared.geometry.primitives.primitives import Transform3D, Vec3
 from robot_cleaner.simulation.environment.residential.generation.architecture.window_grid import (
     rectangular_window_grid,

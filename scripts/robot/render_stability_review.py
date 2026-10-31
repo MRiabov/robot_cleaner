@@ -4,11 +4,11 @@ from pathlib import Path
 
 import typer
 
-from robot_cleaner.runtime.safety.review import (
+from robot_cleaner.runtime.features.stability.evaluator import load_stability_parameters
+from robot_cleaner.runtime.features.stability.review import (
     load_review_manifest,
     write_stability_review_artifacts,
 )
-from robot_cleaner.runtime.safety.stability import load_stability_parameters
 
 
 def main(

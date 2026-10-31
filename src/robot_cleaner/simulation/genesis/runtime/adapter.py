@@ -7,19 +7,19 @@ from typing import TYPE_CHECKING, cast
 
 import structlog
 
-from robot_cleaner.contracts.control.commands import (
+from robot_cleaner.policy.features.cleaning.models import MastTargetPose
+from robot_cleaner.runtime.features.command_authorization.models.commands import (
     DriveVelocityCommand,
     MastPositionCommand,
     MastVelocityCommand,
     WaterSetCommand,
 )
-from robot_cleaner.contracts.control.manual import ManualInputEvent
-from robot_cleaner.contracts.control.results import (
+from robot_cleaner.runtime.features.command_authorization.models.results import (
     ActuatorCommandResult,
     CommandResult,
     CommandResultStatus,
 )
-from robot_cleaner.contracts.jobs.cleaning import MastTargetPose
+from robot_cleaner.runtime.features.control_loop.models.manual import ManualInputEvent
 from robot_cleaner.simulation.environment.contracts import (
     ActuatorId,
     ReplayResult,

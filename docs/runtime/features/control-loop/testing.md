@@ -7,7 +7,7 @@ beside the code.
 
 ### The policy observation carries no exact pose and no job specification
 
-`tests/general/contracts/test_policy_observation.py::test_policy_observation_rejects_truth_injection_and_invalid_channel_payload`
+`tests/general/runtime/features/control_loop/test_policy_observation.py::test_policy_observation_rejects_truth_injection_and_invalid_channel_payload`
 
 #### Setup
 
@@ -32,9 +32,9 @@ dependency is involved.
 
 ### A synchronised frame is the only frame the policy receives
 
-`tests/general/contracts/test_policy_observation.py::test_policy_observation_rejects_mixed_time_available_channels`
+`tests/general/runtime/features/control_loop/test_policy_observation.py::test_policy_observation_rejects_mixed_time_available_channels`
 
-`tests/general/contracts/test_policy_observation.py::test_policy_observation_rejects_cross_frame_or_future_localization`
+`tests/general/runtime/features/control_loop/test_policy_observation.py::test_policy_observation_rejects_cross_frame_or_future_localization`
 
 #### Setup
 
@@ -53,7 +53,7 @@ a frame that differs from the calibration's job site frame.
 
 ### A missing or failed channel is named and never filled
 
-`tests/general/simulation/test_observation_binding.py::test_capture_results_preserve_every_failure_state_and_derive_staleness`
+`tests/general/runtime/features/control_loop/test_observation_binding.py::test_capture_results_preserve_every_failure_state_and_derive_staleness`
 
 #### Setup
 
@@ -74,7 +74,7 @@ borrows another channel's frame.
 
 ### A frame without the exact pose is bound from one sample
 
-`tests/general/simulation/test_observation_binding.py::test_binding_carries_exact_source_mapping_and_measured_state_without_pose`
+`tests/general/runtime/features/control_loop/test_observation_binding.py::test_binding_carries_exact_source_mapping_and_measured_state_without_pose`
 
 #### Setup
 
@@ -117,7 +117,7 @@ simulator-neutral, so the test belongs in the general tier.
 
 ### Simulation time, not wall time, orders the episode trace
 
-`tests/general/orchestration/test_runtime_command_lifecycle.py::test_same_fixed_input_and_seed_produce_the_same_ordered_event_stream`
+`tests/general/runtime/features/command_authorization/test_runtime_command_lifecycle.py::test_same_fixed_input_and_seed_produce_the_same_ordered_event_stream`
 
 #### Setup
 

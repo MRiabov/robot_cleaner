@@ -7,7 +7,7 @@ code.
 
 These run `SiteNavigationWorkflow` and `DeterministicNavigationGate` against a
 fixed-seed job site, the real runtime controller, and the real event sink, in
-`tests/general/orchestration/test_site_navigation.py`.
+`tests/general/policy/features/navigation/test_site_navigation.py`.
 
 ### An in-region approach is authorized, driven, and recorded
 

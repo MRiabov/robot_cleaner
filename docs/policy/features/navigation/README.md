@@ -37,20 +37,22 @@ is outside this feature.
 ## Consumes
 
 - `DriveVelocityCommand`, `CommandAuthority`, and `CommandRejectionReason` from
-  `src/robot_cleaner/contracts/control/`, published by the runtime epic.
-- `WorkflowState` from `src/robot_cleaner/contracts/control/state.py`.
-- `EventName` from `src/robot_cleaner/contracts/control/events.py`.
+  `src/robot_cleaner/runtime/features/command_authorization/models/`, published
+  by the runtime epic.
+- `WorkflowState` from
+  `src/robot_cleaner/runtime/features/command_authorization/models/workflow_state.py`.
+- `EventName` from `src/robot_cleaner/runtime/models.py`.
 - `NavigationRuntimePort` as implemented by `RuntimeController` from
-  `src/robot_cleaner/runtime/control/controller.py`: the clock, the event sink,
-  the sequence counter, the workflow state, the active authority, and the drive
-  execution.
+  `src/robot_cleaner/runtime/features/command_authorization/controller.py`: the
+  clock, the event sink, the sequence counter, the workflow state, the active
+  authority, and the drive execution.
 - `SiteGeometry` from a geometry source: the oracle-backed source today, the
   estimated map when it exists.
 - The window approach poses that window order supplies for the panes it selects.
 
 ## Owns
 
-- `src/robot_cleaner/policy/navigation/authorization.py` —
+- `src/robot_cleaner/policy/features/navigation/authorization.py` —
   `DeterministicNavigationGate`, `SiteNavigationWorkflow`, the geometry-source
   ports, and the motion executor port.
 - The
@@ -63,4 +65,5 @@ is outside this feature.
 - `src/robot_cleaner/orchestration/scenarios/site_navigation.py` — the
   fixed-seed two-window scenario.
 - The `site-navigation-demo` CLI invocation.
-- The tests in `tests/general/orchestration/test_site_navigation.py`.
+- The tests in
+  `tests/general/policy/features/navigation/test_site_navigation.py`.

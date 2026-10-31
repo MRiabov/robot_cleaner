@@ -68,28 +68,31 @@ The adapter's acknowledgement, which is the only account of what happened.
 
 ### `WorkflowState`
 
-Owned by `contracts/control/state.py`. The nine values are `BOOTING`,
-`DISABLED`, `MANUAL`, `ASSISTED`, `READY_TO_CLEAN`, `CLEANING`, `PAUSED`,
-`FAULT`, and `E_STOP`, and the [glossary](../../../glossary.md#workflow-state)
-owns what each one means. The workflow states that admit motion are `MANUAL`,
-`ASSISTED`, `READY_TO_CLEAN`, and `CLEANING`.
+Owned by `runtime/features/command_authorization/models/workflow_state.py`. The
+nine values are `BOOTING`, `DISABLED`, `MANUAL`, `ASSISTED`, `READY_TO_CLEAN`,
+`CLEANING`, `PAUSED`, `FAULT`, and `E_STOP`, and the
+[glossary](../../../glossary.md#workflow-state) owns what each one means. The
+workflow states that admit motion are `MANUAL`, `ASSISTED`, `READY_TO_CLEAN`,
+and `CLEANING`.
 
 ### `PhysicalMode`
 
-Owned by `contracts/control/state.py`. `TRANSPORT` admits no powered movement,
-`MOBILITY` admits chassis drive, `STABILIZING` admits outrigger deployment,
-`MAST_OPERATION` admits mast and water, `CONTROLLED_RECOVERY` admits only the
-subset the active recovery procedure names, and `FAULT_LOCKOUT` admits nothing
-except a separately validated emergency response.
+Owned by `runtime/features/command_authorization/models/workflow_state.py`.
+`TRANSPORT` admits no powered movement, `MOBILITY` admits chassis drive,
+`STABILIZING` admits outrigger deployment, `MAST_OPERATION` admits mast and
+water, `CONTROLLED_RECOVERY` admits only the subset the active recovery
+procedure names, and `FAULT_LOCKOUT` admits nothing except a separately
+validated emergency response.
 
 ### `CommandAuthority`
 
-`LOCAL`, `REMOTE`, `AUTONOMY`. Owned by `contracts/control/commands.py`.
+`LOCAL`, `REMOTE`, `AUTONOMY`. Owned by
+`runtime/features/command_authorization/models/commands.py`.
 
 ### `CommandRejectionReason`
 
-Owned by `contracts/control/faults.py`. Each value names the one check that
-refused, in the order the check runs.
+Owned by `runtime/features/command_authorization/models/faults.py`. Each value
+names the one check that refused, in the order the check runs.
 
 | Value | The check that refused |
 | --- | --- |

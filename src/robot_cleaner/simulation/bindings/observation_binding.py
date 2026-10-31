@@ -4,7 +4,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from robot_cleaner.contracts.control.policy_observation import (
+from robot_cleaner.policy.features.navigation.models import LocalizationEstimate
+from robot_cleaner.runtime.features.control_loop.models.policy_observation import (
     CameraCalibration,
     ChannelState,
     MeasuredRobotState,
@@ -15,7 +16,6 @@ from robot_cleaner.contracts.control.policy_observation import (
     SensorCaptureStatus,
     SensorChannelCapture,
 )
-from robot_cleaner.policy.features.navigation.models import LocalizationEstimate
 from robot_cleaner.simulation.environment.contracts import SimulationObservation
 
 

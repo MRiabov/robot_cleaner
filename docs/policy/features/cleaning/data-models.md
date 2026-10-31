@@ -64,7 +64,7 @@ The result of a finished pane: `pane_id`, `coverage_ratio`, `completed_passes`,
 `IDLE`, `STABILIZING`, `ALIGNING`, `ENABLING_WATER`, `CLEANING`,
 `DISABLING_WATER`, `RETRACTING`, `PAUSED`, `ABORTED`, `FAULTED`, `E_STOPPED`,
 `COMPLETED`. Owned by
-`src/robot_cleaner/orchestration/jobs/pane_cleaning.py`.
+`src/robot_cleaner/policy/features/cleaning/pane_cleaning.py`.
 
 The phase is a task-level value and is deliberately separate from the runtime's
 `WorkflowState` and `PhysicalMode`.

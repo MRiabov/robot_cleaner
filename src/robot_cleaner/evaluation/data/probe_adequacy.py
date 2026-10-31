@@ -10,7 +10,6 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from robot_cleaner.contracts.control.policy_observation import ChannelState
 from robot_cleaner.evaluation.data.data_adequacy import (
     DataSourceCatalog,
     DataSourceManifest,
@@ -18,6 +17,9 @@ from robot_cleaner.evaluation.data.data_adequacy import (
     DataView,
 )
 from robot_cleaner.evaluation.data.population import PopulationSplit
+from robot_cleaner.runtime.features.control_loop.models.policy_observation import (
+    ChannelState,
+)
 
 M10_DATA_ADEQUACY_REVISION = "m10-dqa10-v1"
 SHA256_PATTERN = r"^[0-9a-f]{64}$"

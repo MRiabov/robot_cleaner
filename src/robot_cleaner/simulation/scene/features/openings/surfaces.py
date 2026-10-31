@@ -4,7 +4,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from robot_cleaner.contracts.jobs.cleaning import PanePoint
+from robot_cleaner.policy.features.cleaning.models import PanePoint
 from robot_cleaner.shared.geometry.primitives.primitives import Transform3D, Vec3
 
 

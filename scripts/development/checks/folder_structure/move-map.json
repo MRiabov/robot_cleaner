@@ -140,636 +140,6 @@
       "executed_by": "PR 10"
     },
     {
-      "source": "src/robot_cleaner/contracts/control/commands.py",
-      "module": "robot_cleaner.contracts.control.commands",
-      "line_count": 53,
-      "kind": "move",
-      "destination": "src/robot_cleaner/runtime/features/command_authorization/models/commands.py",
-      "candidates": null,
-      "symbols": null,
-      "leftovers": null,
-      "epic": "runtime",
-      "feature": "command-authorization",
-      "target_tests": null,
-      "target_docs": "docs/runtime/features/command-authorization/",
-      "renames": [
-        {
-          "old": "robot_cleaner.contracts.control.commands.CommandAuthority",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.contracts.control.commands.DriveVelocityCommand",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.contracts.control.commands.MastPositionCommand",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.contracts.control.commands.MastVelocityCommand",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.contracts.control.commands.SemanticCommand",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.contracts.control.commands.WaterSetCommand",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        }
-      ],
-      "status": "decided",
-      "blocked_by": null,
-      "reason": null,
-      "deleted_by": null,
-      "rationale": "command-authorization file-trees.md owns the four actuator command data models",
-      "executed_by": "PR 8"
-    },
-    {
-      "source": "src/robot_cleaner/contracts/control/events.py",
-      "module": "robot_cleaner.contracts.control.events",
-      "line_count": 46,
-      "kind": "move",
-      "destination": "src/robot_cleaner/runtime/models.py",
-      "candidates": null,
-      "symbols": null,
-      "leftovers": null,
-      "epic": "runtime",
-      "feature": null,
-      "target_tests": [
-        "tests/policy/features/cleaning/test_pane_cleaning_workflow.py",
-        "tests/policy/features/cleaning/test_single_pane_scenario.py",
-        "tests/policy/features/navigation/test_site_navigation.py",
-        "tests/runtime/infrastructure/test_telemetry_logging.py"
-      ],
-      "target_docs": "docs/runtime/architecture.md",
-      "renames": [
-        {
-          "old": "robot_cleaner.contracts.control.events.EventName.COMMAND_ACCEPTED",
-          "new": null,
-          "tag": "serialized",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.contracts.control.events.EventName.COMMAND_REJECTED",
-          "new": null,
-          "tag": "serialized",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.contracts.control.events.EventName.COMMAND_RESULT",
-          "new": null,
-          "tag": "serialized",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.contracts.control.events.EventName.OPERATOR_INTERVENTION",
-          "new": null,
-          "tag": "serialized",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.contracts.control.events.EventName.STATE_TRANSITION",
-          "new": null,
-          "tag": "serialized",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.contracts.control.events.EventName.STATE_TRANSITION_REJECTED",
-          "new": null,
-          "tag": "serialized",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.contracts.control.events.EventName.WATCHDOG_TIMEOUT",
-          "new": null,
-          "tag": "serialized",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        }
-      ],
-      "status": "proposed",
-      "blocked_by": null,
-      "reason": null,
-      "deleted_by": null,
-      "rationale": "window-order and cleaning file-trees say RuntimeEvent is published by the runtime epic, and no single feature claims it",
-      "executed_by": "PR 8"
-    },
-    {
-      "source": "src/robot_cleaner/contracts/control/faults.py",
-      "module": "robot_cleaner.contracts.control.faults",
-      "line_count": 60,
-      "kind": "move",
-      "destination": "src/robot_cleaner/runtime/features/command_authorization/models/faults.py",
-      "candidates": null,
-      "symbols": null,
-      "leftovers": null,
-      "epic": "runtime",
-      "feature": "command-authorization",
-      "target_tests": null,
-      "target_docs": "docs/runtime/features/command-authorization/",
-      "renames": [
-        {
-          "old": "robot_cleaner.contracts.control.faults.CommandRejectionReason",
-          "new": null,
-          "tag": "symbol",
-          "glossary": "command rejection reason",
-          "keep": "glossary term",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.contracts.control.faults.CommandRejectionReason.INVALID_WORKFLOW_STATE",
-          "new": null,
-          "tag": "serialized",
-          "glossary": "workflow state",
-          "keep": "glossary term",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.contracts.control.faults.CommandRejectionReason.MISSING_SAFETY_OBSERVATION",
-          "new": null,
-          "tag": "serialized",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.contracts.control.faults.CommandRejectionReason.STALE_COMMAND",
-          "new": null,
-          "tag": "serialized",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.contracts.control.faults.CommandRejectionReason.STALE_OBSERVATION",
-          "new": null,
-          "tag": "serialized",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.contracts.control.faults.CommandRejectionReason.WATCHDOG_EXPIRED",
-          "new": null,
-          "tag": "serialized",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        }
-      ],
-      "status": "decided",
-      "blocked_by": null,
-      "reason": null,
-      "deleted_by": null,
-      "rationale": "command-authorization file-trees.md owns CommandRejectionReason; PR 8 publishes the reason codes from runtime",
-      "executed_by": "PR 8"
-    },
-    {
-      "source": "src/robot_cleaner/contracts/control/manual.py",
-      "module": "robot_cleaner.contracts.control.manual",
-      "line_count": 219,
-      "kind": "move",
-      "destination": "src/robot_cleaner/runtime/features/control_loop/models/manual.py",
-      "candidates": null,
-      "symbols": null,
-      "leftovers": null,
-      "epic": "runtime",
-      "feature": "control_loop",
-      "target_tests": [
-        "tests/runtime/features/control-loop/test_drive_genesis_robot.py"
-      ],
-      "target_docs": "docs/runtime/features/control-loop/",
-      "renames": [],
-      "status": "proposed",
-      "blocked_by": null,
-      "reason": null,
-      "deleted_by": null,
-      "rationale": "manual drive input is runtime control input; the inventory places manual-control behaviour with the controller and no doc names a feature",
-      "executed_by": "PR 8"
-    },
-    {
-      "source": "src/robot_cleaner/contracts/control/observations.py",
-      "module": "robot_cleaner.contracts.control.observations",
-      "line_count": 35,
-      "kind": "move",
-      "destination": "src/robot_cleaner/runtime/features/control_loop/models/runtime_snapshot.py",
-      "candidates": null,
-      "symbols": null,
-      "leftovers": null,
-      "epic": "runtime",
-      "feature": "control_loop",
-      "target_tests": [
-        "tests/policy/features/cleaning/test_pane_cleaning_workflow.py",
-        "tests/policy/features/navigation/test_site_navigation.py"
-      ],
-      "target_docs": "docs/runtime/features/control-loop/",
-      "renames": [
-        {
-          "old": "robot_cleaner.contracts.control.observations.RuntimeObservation",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.contracts.control.observations.RuntimeObservation.workflow_state",
-          "new": null,
-          "tag": "serialized",
-          "glossary": "workflow state",
-          "keep": "glossary term",
-          "blocked_by": null,
-          "applied_by": null
-        }
-      ],
-      "status": "decided",
-      "blocked_by": null,
-      "reason": null,
-      "deleted_by": null,
-      "rationale": "control-loop file-trees.md lists it as owned",
-      "executed_by": "PR 8"
-    },
-    {
-      "source": "src/robot_cleaner/contracts/control/policy_observation.py",
-      "module": "robot_cleaner.contracts.control.policy_observation",
-      "line_count": 183,
-      "kind": "move",
-      "destination": "src/robot_cleaner/runtime/features/control_loop/models/policy_observation.py",
-      "candidates": null,
-      "symbols": null,
-      "leftovers": null,
-      "epic": "runtime",
-      "feature": "control_loop",
-      "target_tests": [
-        "tests/evaluation/infrastructure/test_probe_data_adequacy.py",
-        "tests/runtime/features/control-loop/test_observation_binding.py",
-        "tests/runtime/features/control-loop/test_policy_observation.py",
-        "tests/runtime/features/control-loop/test_residential_trace_binding.py",
-        "tests/runtime/features/control-loop/test_residential_truth_binding.py"
-      ],
-      "target_docs": "docs/runtime/features/control-loop/",
-      "renames": [
-        {
-          "old": "robot_cleaner.contracts.control.policy_observation",
-          "new": "robot_cleaner.runtime.features.control_loop.models.policy_observation",
-          "tag": "path",
-          "glossary": "observation",
-          "keep": null,
-          "blocked_by": null,
-          "applied_by": "PR 8"
-        },
-        {
-          "old": "robot_cleaner.contracts.control.policy_observation.CameraCalibration.site_frame_id",
-          "new": null,
-          "tag": "serialized",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.contracts.control.policy_observation.ChannelState",
-          "new": null,
-          "tag": "symbol",
-          "glossary": "channel state",
-          "keep": "glossary term",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.contracts.control.policy_observation.MeasuredRobotState",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.contracts.control.policy_observation.ObservationChannel",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.contracts.control.policy_observation.ObservationChannel.state",
-          "new": "channel_state",
-          "tag": "manual",
-          "glossary": "channel state",
-          "keep": null,
-          "blocked_by": null,
-          "applied_by": "PR 12"
-        },
-        {
-          "old": "robot_cleaner.contracts.control.policy_observation.ObservationChannelReason",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.contracts.control.policy_observation.ObservationChannelReason.INVALID_PAYLOAD",
-          "new": null,
-          "tag": "serialized",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.contracts.control.policy_observation.ObservationChannelReason.PAYLOAD_MISSING",
-          "new": null,
-          "tag": "serialized",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.contracts.control.policy_observation.ObservationIdentity",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.contracts.control.policy_observation.ObservationIdentity.environment_configuration_digest",
-          "new": null,
-          "tag": "serialized",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.contracts.control.policy_observation.ObservationIdentity.stage_inventory_digest",
-          "new": null,
-          "tag": "serialized",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.contracts.control.policy_observation.PolicyObservation",
-          "new": null,
-          "tag": "symbol",
-          "glossary": "policy observation",
-          "keep": "glossary term",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.contracts.control.policy_observation.PolicyObservation.measured_robot_state",
-          "new": null,
-          "tag": "serialized",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        }
-      ],
-      "status": "decided",
-      "blocked_by": null,
-      "reason": null,
-      "deleted_by": null,
-      "rationale": "control-loop file-trees.md lists it as owned",
-      "executed_by": "PR 8"
-    },
-    {
-      "source": "src/robot_cleaner/contracts/control/results.py",
-      "module": "robot_cleaner.contracts.control.results",
-      "line_count": 38,
-      "kind": "move",
-      "destination": "src/robot_cleaner/runtime/features/command_authorization/models/results.py",
-      "candidates": null,
-      "symbols": null,
-      "leftovers": null,
-      "epic": "runtime",
-      "feature": "command-authorization",
-      "target_tests": null,
-      "target_docs": "docs/runtime/features/command-authorization/",
-      "renames": [
-        {
-          "old": "robot_cleaner.contracts.control.results.ActuatorCommandResult",
-          "new": null,
-          "tag": "symbol",
-          "glossary": "actuator command",
-          "keep": "glossary term",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.contracts.control.results.ActuatorCommandResult.command_sequence_id",
-          "new": null,
-          "tag": "serialized",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.contracts.control.results.ActuatorCommandResult.command_type",
-          "new": null,
-          "tag": "serialized",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.contracts.control.results.CommandResult",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.contracts.control.results.CommandResult.command_sequence_id",
-          "new": null,
-          "tag": "serialized",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.contracts.control.results.CommandResultStatus",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        }
-      ],
-      "status": "decided",
-      "blocked_by": null,
-      "reason": null,
-      "deleted_by": null,
-      "rationale": "command-authorization file-trees.md owns CommandResult and ActuatorCommandResult",
-      "executed_by": "PR 8"
-    },
-    {
-      "source": "src/robot_cleaner/contracts/control/stability.py",
-      "module": "robot_cleaner.contracts.control.stability",
-      "line_count": 176,
-      "kind": "move",
-      "destination": "src/robot_cleaner/runtime/features/stability/models.py",
-      "candidates": null,
-      "symbols": null,
-      "leftovers": null,
-      "epic": "runtime",
-      "feature": "stability",
-      "target_tests": [
-        "tests/policy/features/cleaning/test_pane_cleaning_workflow.py",
-        "tests/runtime/features/stability/test_stability_policy.py"
-      ],
-      "target_docs": "docs/runtime/features/stability/",
-      "renames": [
-        {
-          "old": "robot_cleaner.contracts.control.stability.MastMassModel",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.contracts.control.stability.WindProfile.kind",
-          "new": "wind_profile_kind",
-          "tag": "manual",
-          "glossary": "name the kind of what",
-          "keep": null,
-          "blocked_by": null,
-          "applied_by": "PR 12"
-        },
-        {
-          "old": "robot_cleaner.contracts.control.stability.WindProfileKind",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        }
-      ],
-      "status": "decided",
-      "blocked_by": null,
-      "reason": null,
-      "deleted_by": null,
-      "rationale": "stability file-trees.md lists it as owned; PR 8 publishes the stability models from runtime",
-      "executed_by": "PR 8"
-    },
-    {
-      "source": "src/robot_cleaner/contracts/control/state.py",
-      "module": "robot_cleaner.contracts.control.state",
-      "line_count": 28,
-      "kind": "move",
-      "destination": "src/robot_cleaner/runtime/features/command_authorization/models/workflow_state.py",
-      "candidates": null,
-      "symbols": null,
-      "leftovers": null,
-      "epic": "runtime",
-      "feature": "command-authorization",
-      "target_tests": null,
-      "target_docs": "docs/runtime/features/command-authorization/",
-      "renames": [
-        {
-          "old": "robot_cleaner.contracts.control.state",
-          "new": null,
-          "tag": "path",
-          "glossary": null,
-          "keep": null,
-          "blocked_by": "runtime-feature-name",
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.contracts.control.state.WorkflowState",
-          "new": null,
-          "tag": "symbol",
-          "glossary": "workflow state",
-          "keep": "glossary term",
-          "blocked_by": null,
-          "applied_by": null
-        }
-      ],
-      "status": "decided",
-      "blocked_by": null,
-      "reason": null,
-      "deleted_by": null,
-      "rationale": "command-authorization file-trees.md owns WorkflowState and PhysicalMode; state is a banned segment",
-      "executed_by": "PR 8"
-    },
-    {
       "source": "src/robot_cleaner/contracts/jobs/__init__.py",
       "module": "robot_cleaner.contracts.jobs",
       "line_count": 1,
@@ -789,63 +159,6 @@
       "deleted_by": "PR 10",
       "rationale": "package dissolved into policy features",
       "executed_by": "PR 10"
-    },
-    {
-      "source": "src/robot_cleaner/contracts/jobs/cleaning.py",
-      "module": "robot_cleaner.contracts.jobs.cleaning",
-      "line_count": 83,
-      "kind": "move",
-      "destination": "src/robot_cleaner/policy/features/cleaning/models.py",
-      "candidates": null,
-      "symbols": null,
-      "leftovers": null,
-      "epic": "policy",
-      "feature": "cleaning",
-      "target_tests": [
-        "tests/policy/features/cleaning/test_complex_glazing_cleaning.py",
-        "tests/policy/features/cleaning/test_oracle_pane_provider.py",
-        "tests/policy/features/cleaning/test_pane_cleaning_workflow.py",
-        "tests/policy/features/cleaning/test_vertical_pass_planner.py"
-      ],
-      "target_docs": "docs/policy/features/cleaning/",
-      "renames": [
-        {
-          "old": "robot_cleaner.contracts.jobs.cleaning.CleaningPathPlan.coverage_ratio",
-          "new": null,
-          "tag": "serialized",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        }
-      ],
-      "status": "decided",
-      "blocked_by": null,
-      "reason": null,
-      "deleted_by": null,
-      "rationale": "cleaning file-trees.md lists it as owned; PR 8 publishes the target models from policy",
-      "executed_by": "PR 8"
-    },
-    {
-      "source": "src/robot_cleaner/contracts/jobs/job.py",
-      "module": "robot_cleaner.contracts.jobs.job",
-      "line_count": 96,
-      "kind": "move",
-      "destination": "src/robot_cleaner/policy/features/window_order/models.py",
-      "candidates": null,
-      "symbols": null,
-      "leftovers": null,
-      "epic": "policy",
-      "feature": "window-order",
-      "target_tests": null,
-      "target_docs": "docs/policy/features/window-order/",
-      "renames": [],
-      "status": "decided",
-      "blocked_by": null,
-      "reason": null,
-      "deleted_by": null,
-      "rationale": "window-order file-trees.md owns the job data models; PR 8 publishes them from policy",
-      "executed_by": "PR 8"
     },
     {
       "source": "src/robot_cleaner/contracts/rendering/__init__.py",
@@ -1537,7 +850,7 @@
     {
       "source": "src/robot_cleaner/evaluation/data/probe_adequacy.py",
       "module": "robot_cleaner.evaluation.data.probe_adequacy",
-      "line_count": 1102,
+      "line_count": 1104,
       "kind": "move",
       "destination": "src/robot_cleaner/evaluation/infrastructure/corpus/probe_adequacy.py",
       "candidates": null,
@@ -1784,7 +1097,7 @@
     {
       "source": "src/robot_cleaner/evaluation/data/robot_sensor_rig.py",
       "module": "robot_cleaner.evaluation.data.robot_sensor_rig",
-      "line_count": 147,
+      "line_count": 149,
       "kind": "move",
       "destination": "src/robot_cleaner/evaluation/infrastructure/corpus/robot_sensor_rig.py",
       "candidates": null,
@@ -1881,7 +1194,7 @@
     {
       "source": "src/robot_cleaner/evaluation/data/synthesis_corpus.py",
       "module": "robot_cleaner.evaluation.data.synthesis_corpus",
-      "line_count": 366,
+      "line_count": 363,
       "kind": "move",
       "destination": "src/robot_cleaner/evaluation/infrastructure/corpus/synthesis_corpus.py",
       "candidates": null,
@@ -2740,7 +2053,7 @@
     {
       "source": "src/robot_cleaner/evaluation/evidence/procedural_qualification.py",
       "module": "robot_cleaner.evaluation.evidence.procedural_qualification",
-      "line_count": 382,
+      "line_count": 379,
       "kind": "move",
       "destination": "src/robot_cleaner/evaluation/features/policy_qualification/procedural_qualification.py",
       "candidates": null,
@@ -3063,7 +2376,7 @@
     {
       "source": "src/robot_cleaner/evaluation/evidence/truth.py",
       "module": "robot_cleaner.evaluation.evidence.truth",
-      "line_count": 95,
+      "line_count": 97,
       "kind": "move",
       "destination": "src/robot_cleaner/evaluation/features/job_records/truth.py",
       "candidates": null,
@@ -3427,7 +2740,7 @@
     {
       "source": "src/robot_cleaner/orchestration/cli/main.py",
       "module": "robot_cleaner.orchestration.cli.main",
-      "line_count": 1063,
+      "line_count": 1062,
       "kind": "move",
       "destination": "src/robot_cleaner/cli/main.py",
       "candidates": null,
@@ -3495,182 +2808,6 @@
       "deleted_by": null,
       "rationale": "review MM-1/MM-2: demo surface, not a composition root; the destination is held for the owner's decision",
       "executed_by": "PR 10"
-    },
-    {
-      "source": "src/robot_cleaner/orchestration/jobs/__init__.py",
-      "module": "robot_cleaner.orchestration.jobs",
-      "line_count": 1,
-      "kind": "delete",
-      "destination": null,
-      "candidates": null,
-      "symbols": null,
-      "leftovers": null,
-      "epic": null,
-      "feature": null,
-      "target_tests": null,
-      "target_docs": null,
-      "renames": [
-        {
-          "old": "robot_cleaner.orchestration.jobs",
-          "new": null,
-          "tag": "path",
-          "glossary": null,
-          "keep": "deleted by PR 8",
-          "blocked_by": null,
-          "applied_by": null
-        }
-      ],
-      "status": "decided",
-      "blocked_by": null,
-      "reason": "package dissolved into policy features",
-      "deleted_by": "PR 8",
-      "rationale": "package dissolved into policy features",
-      "executed_by": "PR 8"
-    },
-    {
-      "source": "src/robot_cleaner/orchestration/jobs/pane_cleaning.py",
-      "module": "robot_cleaner.orchestration.jobs.pane_cleaning",
-      "line_count": 422,
-      "kind": "move",
-      "destination": "src/robot_cleaner/policy/features/cleaning/pane_cleaning.py",
-      "candidates": null,
-      "symbols": null,
-      "leftovers": null,
-      "epic": "policy",
-      "feature": "cleaning",
-      "target_tests": [
-        "tests/policy/features/cleaning/test_pane_cleaning_workflow.py"
-      ],
-      "target_docs": "docs/policy/features/cleaning/",
-      "renames": [
-        {
-          "old": "robot_cleaner.orchestration.jobs.pane_cleaning",
-          "new": "robot_cleaner.policy.features.cleaning.pane_cleaning",
-          "tag": "path",
-          "glossary": "orchestration",
-          "keep": null,
-          "blocked_by": null,
-          "applied_by": "PR 8"
-        },
-        {
-          "old": "robot_cleaner.orchestration.jobs.pane_cleaning.PaneCleaningResult.coverage_ratio",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.orchestration.jobs.pane_cleaning.PaneCleaningResult.water_state",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.orchestration.jobs.pane_cleaning.PaneCleaningWorkflow._command_succeeded",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.orchestration.jobs.pane_cleaning.PaneCleaningWorkflow._resume_runtime_state",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.orchestration.jobs.pane_cleaning.PaneCleaningWorkflow.pane_provider",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.orchestration.jobs.pane_cleaning.PaneCleaningWorkflow.water_state",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.orchestration.jobs.pane_cleaning.WaterState",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        }
-      ],
-      "status": "decided",
-      "blocked_by": null,
-      "reason": null,
-      "deleted_by": null,
-      "rationale": "cleaning file-trees.md lists it as owned",
-      "executed_by": "PR 8"
-    },
-    {
-      "source": "src/robot_cleaner/orchestration/jobs/sequencing.py",
-      "module": "robot_cleaner.orchestration.jobs.sequencing",
-      "line_count": 220,
-      "kind": "move",
-      "destination": "src/robot_cleaner/policy/features/window_order/sequencing.py",
-      "candidates": null,
-      "symbols": null,
-      "leftovers": null,
-      "epic": "policy",
-      "feature": "window-order",
-      "target_tests": null,
-      "target_docs": "docs/policy/features/window-order/",
-      "renames": [
-        {
-          "old": "robot_cleaner.orchestration.jobs.sequencing",
-          "new": null,
-          "tag": "path",
-          "glossary": null,
-          "keep": null,
-          "blocked_by": "policy-feature-name",
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.orchestration.jobs.sequencing.JobWorkflow.record_result",
-          "new": "robot_cleaner.orchestration.jobs.sequencing.persist_result",
-          "tag": "symbol",
-          "glossary": "record",
-          "keep": null,
-          "blocked_by": null,
-          "applied_by": "PR 11"
-        },
-        {
-          "old": "robot_cleaner.orchestration.jobs.sequencing.JobWorkflow.replay",
-          "new": "episode_replay",
-          "tag": "symbol",
-          "glossary": "episode replay",
-          "keep": null,
-          "blocked_by": null,
-          "applied_by": "PR 11"
-        }
-      ],
-      "status": "decided",
-      "blocked_by": null,
-      "reason": null,
-      "deleted_by": null,
-      "rationale": "window-order file-trees.md owns JobWorkflow; plan PR 10 sends orchestration/jobs to the same feature",
-      "executed_by": "PR 8"
     },
     {
       "source": "src/robot_cleaner/orchestration/qualification/__init__.py",
@@ -3915,7 +3052,7 @@
     {
       "source": "src/robot_cleaner/orchestration/scenarios/single_pane.py",
       "module": "robot_cleaner.orchestration.scenarios.single_pane",
-      "line_count": 416,
+      "line_count": 378,
       "kind": "move",
       "destination": "src/robot_cleaner/scenarios/single_pane.py",
       "candidates": null,
@@ -3975,7 +3112,7 @@
     {
       "source": "src/robot_cleaner/orchestration/scenarios/site_navigation.py",
       "module": "robot_cleaner.orchestration.scenarios.site_navigation",
-      "line_count": 513,
+      "line_count": 497,
       "kind": "move",
       "destination": "src/robot_cleaner/scenarios/job_site_navigation.py",
       "candidates": null,
@@ -4126,113 +3263,6 @@
       "executed_by": null
     },
     {
-      "source": "src/robot_cleaner/policy/cleaning/__init__.py",
-      "module": "robot_cleaner.policy.cleaning",
-      "line_count": 1,
-      "kind": "delete",
-      "destination": null,
-      "candidates": null,
-      "symbols": null,
-      "leftovers": null,
-      "epic": null,
-      "feature": null,
-      "target_tests": null,
-      "target_docs": null,
-      "renames": [],
-      "status": "decided",
-      "blocked_by": null,
-      "reason": "replaced by policy/features/cleaning/",
-      "deleted_by": "PR 8",
-      "rationale": "replaced by policy/features/cleaning/",
-      "executed_by": "PR 8"
-    },
-    {
-      "source": "src/robot_cleaner/policy/cleaning/planning.py",
-      "module": "robot_cleaner.policy.cleaning.planning",
-      "line_count": 179,
-      "kind": "move",
-      "destination": "src/robot_cleaner/policy/features/cleaning/planning.py",
-      "candidates": null,
-      "symbols": null,
-      "leftovers": null,
-      "epic": "policy",
-      "feature": "cleaning",
-      "target_tests": [
-        "tests/policy/features/cleaning/test_complex_glazing_cleaning.py",
-        "tests/policy/features/cleaning/test_pane_cleaning_workflow.py",
-        "tests/policy/features/cleaning/test_vertical_pass_planner.py"
-      ],
-      "target_docs": "docs/policy/features/cleaning/",
-      "renames": [
-        {
-          "old": "robot_cleaner.policy.cleaning.planning.VerticalPassPlanner.minimum_coverage_ratio",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.policy.cleaning.planning.calculate_coverage",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        }
-      ],
-      "status": "decided",
-      "blocked_by": null,
-      "reason": null,
-      "deleted_by": null,
-      "rationale": "cleaning file-trees.md lists it as owned",
-      "executed_by": "PR 8"
-    },
-    {
-      "source": "src/robot_cleaner/policy/cleaning/safety.py",
-      "module": "robot_cleaner.policy.cleaning.safety",
-      "line_count": 102,
-      "kind": "move",
-      "destination": "src/robot_cleaner/policy/features/cleaning/safety.py",
-      "candidates": null,
-      "symbols": null,
-      "leftovers": null,
-      "epic": "policy",
-      "feature": "cleaning",
-      "target_tests": [
-        "tests/policy/features/cleaning/test_pane_cleaning_workflow.py"
-      ],
-      "target_docs": "docs/policy/features/cleaning/",
-      "renames": [
-        {
-          "old": "robot_cleaner.policy.cleaning.safety.M4CleaningSafetyGate.input_provider",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.policy.cleaning.safety.StabilityInputProvider",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        }
-      ],
-      "status": "decided",
-      "blocked_by": null,
-      "reason": null,
-      "deleted_by": null,
-      "rationale": "cleaning file-trees.md lists it as owned",
-      "executed_by": "PR 8"
-    },
-    {
       "source": "src/robot_cleaner/policy/features/__init__.py",
       "module": "robot_cleaner.policy.features",
       "line_count": 1,
@@ -4277,7 +3307,7 @@
     {
       "source": "src/robot_cleaner/policy/features/cleaning/complex_glazing.py",
       "module": "robot_cleaner.policy.features.cleaning.complex_glazing",
-      "line_count": 0,
+      "line_count": 174,
       "kind": "keep",
       "destination": null,
       "candidates": null,
@@ -4315,6 +3345,276 @@
       "executed_by": "PR 7"
     },
     {
+      "source": "src/robot_cleaner/policy/features/cleaning/models.py",
+      "module": "robot_cleaner.policy.features.cleaning.models",
+      "line_count": 83,
+      "kind": "keep",
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": "policy",
+      "feature": "cleaning",
+      "target_tests": [
+        "tests/general/policy/features/cleaning/test_complex_glazing_cleaning.py",
+        "tests/general/policy/features/cleaning/test_oracle_pane_provider.py",
+        "tests/general/policy/features/cleaning/test_pane_cleaning_workflow.py",
+        "tests/general/policy/features/cleaning/test_vertical_pass_planner.py"
+      ],
+      "target_docs": "docs/policy/features/cleaning/",
+      "renames": [
+        {
+          "old": "robot_cleaner.policy.features.cleaning.models.CleaningPathPlan.coverage_ratio",
+          "new": null,
+          "tag": "serialized",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        }
+      ],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "PR 8 moved it from src/robot_cleaner/contracts/jobs/cleaning.py",
+      "deleted_by": null,
+      "rationale": "PR 8 moved it from src/robot_cleaner/contracts/jobs/cleaning.py",
+      "executed_by": "PR 8"
+    },
+    {
+      "source": "src/robot_cleaner/policy/features/cleaning/oracle_reference.py",
+      "module": "robot_cleaner.policy.features.cleaning.oracle_reference",
+      "line_count": 55,
+      "kind": "keep",
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": "policy",
+      "feature": "cleaning",
+      "target_tests": [
+        "tests/general/policy/features/cleaning/test_oracle_pane_provider.py",
+        "tests/general/policy/features/cleaning/test_pane_cleaning_workflow.py"
+      ],
+      "target_docs": "docs/policy/features/cleaning/",
+      "renames": [
+        {
+          "old": "robot_cleaner.policy.features.cleaning.oracle_reference",
+          "new": "robot_cleaner.policy.features.cleaning.oracle_reference",
+          "tag": "path",
+          "glossary": "oracle",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 8"
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.oracle_reference.DeterministicOraclePaneProvider",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.oracle_reference.PaneTargetProvider",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        }
+      ],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "PR 8 moved it from src/robot_cleaner/policy/reference/oracle.py",
+      "deleted_by": null,
+      "rationale": "PR 8 moved it from src/robot_cleaner/policy/reference/oracle.py",
+      "executed_by": "PR 8"
+    },
+    {
+      "source": "src/robot_cleaner/policy/features/cleaning/pane_cleaning.py",
+      "module": "robot_cleaner.policy.features.cleaning.pane_cleaning",
+      "line_count": 427,
+      "kind": "keep",
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": "policy",
+      "feature": "cleaning",
+      "target_tests": [
+        "tests/general/policy/features/cleaning/test_pane_cleaning_workflow.py"
+      ],
+      "target_docs": "docs/policy/features/cleaning/",
+      "renames": [
+        {
+          "old": "robot_cleaner.policy.features.cleaning.pane_cleaning",
+          "new": "robot_cleaner.policy.features.cleaning.pane_cleaning",
+          "tag": "path",
+          "glossary": "orchestration",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 8"
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.pane_cleaning.PaneCleaningResult.coverage_ratio",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.pane_cleaning.PaneCleaningResult.water_state",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.pane_cleaning.PaneCleaningWorkflow._command_succeeded",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.pane_cleaning.PaneCleaningWorkflow._resume_runtime_state",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.pane_cleaning.PaneCleaningWorkflow.pane_provider",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.pane_cleaning.PaneCleaningWorkflow.water_state",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.pane_cleaning.WaterState",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        }
+      ],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "PR 8 moved it from src/robot_cleaner/orchestration/jobs/pane_cleaning.py",
+      "deleted_by": null,
+      "rationale": "PR 8 moved it from src/robot_cleaner/orchestration/jobs/pane_cleaning.py",
+      "executed_by": "PR 8"
+    },
+    {
+      "source": "src/robot_cleaner/policy/features/cleaning/planning.py",
+      "module": "robot_cleaner.policy.features.cleaning.planning",
+      "line_count": 179,
+      "kind": "keep",
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": "policy",
+      "feature": "cleaning",
+      "target_tests": [
+        "tests/general/policy/features/cleaning/test_complex_glazing_cleaning.py",
+        "tests/general/policy/features/cleaning/test_pane_cleaning_workflow.py",
+        "tests/general/policy/features/cleaning/test_vertical_pass_planner.py"
+      ],
+      "target_docs": "docs/policy/features/cleaning/",
+      "renames": [
+        {
+          "old": "robot_cleaner.policy.features.cleaning.planning.VerticalPassPlanner.minimum_coverage_ratio",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.planning.calculate_coverage",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        }
+      ],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "PR 8 moved it from src/robot_cleaner/policy/cleaning/planning.py",
+      "deleted_by": null,
+      "rationale": "PR 8 moved it from src/robot_cleaner/policy/cleaning/planning.py",
+      "executed_by": "PR 8"
+    },
+    {
+      "source": "src/robot_cleaner/policy/features/cleaning/safety.py",
+      "module": "robot_cleaner.policy.features.cleaning.safety",
+      "line_count": 102,
+      "kind": "keep",
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": "policy",
+      "feature": "cleaning",
+      "target_tests": [
+        "tests/general/policy/features/cleaning/test_pane_cleaning_workflow.py"
+      ],
+      "target_docs": "docs/policy/features/cleaning/",
+      "renames": [
+        {
+          "old": "robot_cleaner.policy.features.cleaning.safety.M4CleaningSafetyGate.input_provider",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.safety.StabilityInputProvider",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        }
+      ],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "PR 8 moved it from src/robot_cleaner/policy/cleaning/safety.py",
+      "deleted_by": null,
+      "rationale": "PR 8 moved it from src/robot_cleaner/policy/cleaning/safety.py",
+      "executed_by": "PR 8"
+    },
+    {
       "source": "src/robot_cleaner/policy/features/navigation/__init__.py",
       "module": "robot_cleaner.policy.features.navigation",
       "line_count": 1,
@@ -4336,9 +3636,159 @@
       "executed_by": "PR 7"
     },
     {
+      "source": "src/robot_cleaner/policy/features/navigation/authorization.py",
+      "module": "robot_cleaner.policy.features.navigation.authorization",
+      "line_count": 500,
+      "kind": "keep",
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": "policy",
+      "feature": "navigation",
+      "target_tests": [
+        "tests/general/policy/features/navigation/test_site_navigation.py"
+      ],
+      "target_docs": "docs/policy/features/navigation/",
+      "renames": [
+        {
+          "old": "robot_cleaner.policy.features.navigation.authorization.DeterministicNavigationGate",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.policy.features.navigation.authorization.DeterministicNavigationGate.config",
+          "new": "policy_configuration",
+          "tag": "symbol",
+          "glossary": "configuration, and name the setting",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 11"
+        },
+        {
+          "old": "robot_cleaner.policy.features.navigation.authorization.DeterministicOracleSiteGeometryProvider",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.policy.features.navigation.authorization.DeterministicOracleSiteGeometryProvider.site_geometry",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.policy.features.navigation.authorization.NavigationRuntimePort.workflow_state",
+          "new": null,
+          "tag": "symbol",
+          "glossary": "workflow state",
+          "keep": "glossary term",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.policy.features.navigation.authorization.SiteGeometryProvider",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.policy.features.navigation.authorization.SiteGeometryProvider.site_geometry",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.policy.features.navigation.authorization.SiteNavigationWorkflow",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.policy.features.navigation.authorization.SiteNavigationWorkflow._stop_for_boundary",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.policy.features.navigation.authorization.SiteNavigationWorkflow.geometry_provider",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.policy.features.navigation.authorization.SiteNavigationWorkflow.navigate_to_safe_completion_pose",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.policy.features.navigation.authorization._point_to_polygon_boundary_distance",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.policy.features.navigation.authorization._segment_intersects_polygon_boundary",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.policy.features.navigation.authorization._segment_to_polygon_boundary_distance",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        }
+      ],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "PR 8 moved it from src/robot_cleaner/policy/navigation/authorization.py",
+      "deleted_by": null,
+      "rationale": "PR 8 moved it from src/robot_cleaner/policy/navigation/authorization.py",
+      "executed_by": "PR 8"
+    },
+    {
       "source": "src/robot_cleaner/policy/features/navigation/models.py",
       "module": "robot_cleaner.policy.features.navigation.models",
-      "line_count": 0,
+      "line_count": 113,
       "kind": "keep",
       "destination": null,
       "candidates": null,
@@ -4412,268 +3862,94 @@
       "executed_by": "PR 7"
     },
     {
-      "source": "src/robot_cleaner/policy/jobs/__init__.py",
-      "module": "robot_cleaner.policy.jobs",
+      "source": "src/robot_cleaner/policy/features/window_order/__init__.py",
+      "module": "robot_cleaner.policy.features.window_order",
       "line_count": 1,
-      "kind": "delete",
+      "kind": "keep",
       "destination": null,
-      "candidates": null,
-      "symbols": null,
-      "leftovers": null,
-      "epic": null,
-      "feature": null,
-      "target_tests": null,
-      "target_docs": null,
-      "renames": [],
-      "status": "decided",
-      "blocked_by": null,
-      "reason": "empty package",
-      "deleted_by": "PR 8",
-      "rationale": "empty package",
-      "executed_by": "PR 8"
-    },
-    {
-      "source": "src/robot_cleaner/policy/navigation/__init__.py",
-      "module": "robot_cleaner.policy.navigation",
-      "line_count": 1,
-      "kind": "delete",
-      "destination": null,
-      "candidates": null,
-      "symbols": null,
-      "leftovers": null,
-      "epic": null,
-      "feature": null,
-      "target_tests": null,
-      "target_docs": null,
-      "renames": [],
-      "status": "decided",
-      "blocked_by": null,
-      "reason": "replaced by policy/features/navigation/",
-      "deleted_by": "PR 8",
-      "rationale": "replaced by policy/features/navigation/",
-      "executed_by": "PR 8"
-    },
-    {
-      "source": "src/robot_cleaner/policy/navigation/authorization.py",
-      "module": "robot_cleaner.policy.navigation.authorization",
-      "line_count": 497,
-      "kind": "move",
-      "destination": "src/robot_cleaner/policy/features/navigation/authorization.py",
       "candidates": null,
       "symbols": null,
       "leftovers": null,
       "epic": "policy",
-      "feature": "navigation",
-      "target_tests": [
-        "tests/policy/features/navigation/test_site_navigation.py"
-      ],
-      "target_docs": "docs/policy/features/navigation/",
-      "renames": [
-        {
-          "old": "robot_cleaner.policy.navigation.authorization.DeterministicNavigationGate",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.policy.navigation.authorization.DeterministicNavigationGate.config",
-          "new": "policy_configuration",
-          "tag": "symbol",
-          "glossary": "configuration, and name the setting",
-          "keep": null,
-          "blocked_by": null,
-          "applied_by": "PR 11"
-        },
-        {
-          "old": "robot_cleaner.policy.navigation.authorization.DeterministicOracleSiteGeometryProvider",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.policy.navigation.authorization.DeterministicOracleSiteGeometryProvider.site_geometry",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.policy.navigation.authorization.NavigationRuntimePort.workflow_state",
-          "new": null,
-          "tag": "symbol",
-          "glossary": "workflow state",
-          "keep": "glossary term",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.policy.navigation.authorization.SiteGeometryProvider",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.policy.navigation.authorization.SiteGeometryProvider.site_geometry",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.policy.navigation.authorization.SiteNavigationWorkflow",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.policy.navigation.authorization.SiteNavigationWorkflow._stop_for_boundary",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.policy.navigation.authorization.SiteNavigationWorkflow.geometry_provider",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.policy.navigation.authorization.SiteNavigationWorkflow.navigate_to_safe_completion_pose",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.policy.navigation.authorization._point_to_polygon_boundary_distance",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.policy.navigation.authorization._segment_intersects_polygon_boundary",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.policy.navigation.authorization._segment_to_polygon_boundary_distance",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        }
-      ],
+      "feature": "window-order",
+      "target_tests": null,
+      "target_docs": "docs/policy/features/window-order/",
+      "renames": [],
       "status": "decided",
       "blocked_by": null,
-      "reason": null,
+      "reason": "Job order, pane status, and job summaries.",
       "deleted_by": null,
-      "rationale": "navigation file-trees.md lists it as owned",
+      "rationale": "Job order, pane status, and job summaries.",
       "executed_by": "PR 8"
     },
     {
-      "source": "src/robot_cleaner/policy/reference/__init__.py",
-      "module": "robot_cleaner.policy.reference",
-      "line_count": 1,
-      "kind": "delete",
+      "source": "src/robot_cleaner/policy/features/window_order/models.py",
+      "module": "robot_cleaner.policy.features.window_order.models",
+      "line_count": 96,
+      "kind": "keep",
       "destination": null,
       "candidates": null,
       "symbols": null,
       "leftovers": null,
-      "epic": null,
-      "feature": null,
+      "epic": "policy",
+      "feature": "window-order",
       "target_tests": null,
-      "target_docs": null,
+      "target_docs": "docs/policy/features/window-order/",
       "renames": [],
       "status": "decided",
       "blocked_by": null,
-      "reason": "one-module package dissolved",
-      "deleted_by": "PR 8",
-      "rationale": "one-module package dissolved",
+      "reason": "PR 8 moved it from src/robot_cleaner/contracts/jobs/job.py",
+      "deleted_by": null,
+      "rationale": "PR 8 moved it from src/robot_cleaner/contracts/jobs/job.py",
       "executed_by": "PR 8"
     },
     {
-      "source": "src/robot_cleaner/policy/reference/oracle.py",
-      "module": "robot_cleaner.policy.reference.oracle",
-      "line_count": 51,
-      "kind": "move",
-      "destination": "src/robot_cleaner/policy/features/cleaning/oracle_reference.py",
+      "source": "src/robot_cleaner/policy/features/window_order/sequencing.py",
+      "module": "robot_cleaner.policy.features.window_order.sequencing",
+      "line_count": 219,
+      "kind": "keep",
+      "destination": null,
       "candidates": null,
       "symbols": null,
       "leftovers": null,
       "epic": "policy",
-      "feature": "cleaning",
-      "target_tests": [
-        "tests/policy/features/cleaning/test_oracle_pane_provider.py",
-        "tests/policy/features/cleaning/test_pane_cleaning_workflow.py"
-      ],
-      "target_docs": "docs/policy/features/cleaning/",
+      "feature": "window-order",
+      "target_tests": null,
+      "target_docs": "docs/policy/features/window-order/",
       "renames": [
         {
-          "old": "robot_cleaner.policy.reference.oracle",
-          "new": "robot_cleaner.policy.features.cleaning.oracle_reference",
+          "old": "robot_cleaner.policy.features.window_order.sequencing",
+          "new": "robot_cleaner.policy.features.window_order.sequencing",
           "tag": "path",
-          "glossary": "oracle",
+          "glossary": "window order",
           "keep": null,
           "blocked_by": null,
           "applied_by": "PR 8"
         },
         {
-          "old": "robot_cleaner.policy.reference.oracle.DeterministicOraclePaneProvider",
-          "new": null,
+          "old": "robot_cleaner.policy.features.window_order.sequencing.JobWorkflow.record_result",
+          "new": "robot_cleaner.orchestration.jobs.sequencing.persist_result",
           "tag": "symbol",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "glossary": "record",
+          "keep": null,
           "blocked_by": null,
-          "applied_by": null
+          "applied_by": "PR 11"
         },
         {
-          "old": "robot_cleaner.policy.reference.oracle.PaneTargetProvider",
-          "new": null,
+          "old": "robot_cleaner.policy.features.window_order.sequencing.JobWorkflow.replay",
+          "new": "episode_replay",
           "tag": "symbol",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "glossary": "episode replay",
+          "keep": null,
           "blocked_by": null,
-          "applied_by": null
+          "applied_by": "PR 11"
         }
       ],
-      "status": "proposed",
+      "status": "decided",
       "blocked_by": null,
-      "reason": null,
+      "reason": "PR 8 moved it from src/robot_cleaner/orchestration/jobs/sequencing.py",
       "deleted_by": null,
-      "rationale": "cleaning file-trees.md shares it as the oracle-backed pane target source; only cleaning callers; oracle is a banned segment",
+      "rationale": "PR 8 moved it from src/robot_cleaner/orchestration/jobs/sequencing.py",
       "executed_by": "PR 8"
     },
     {
@@ -4698,32 +3974,53 @@
       "executed_by": null
     },
     {
-      "source": "src/robot_cleaner/runtime/control/__init__.py",
-      "module": "robot_cleaner.runtime.control",
+      "source": "src/robot_cleaner/runtime/features/__init__.py",
+      "module": "robot_cleaner.runtime.features",
       "line_count": 1,
-      "kind": "delete",
+      "kind": "keep",
       "destination": null,
       "candidates": null,
       "symbols": null,
       "leftovers": null,
-      "epic": null,
+      "epic": "runtime",
       "feature": null,
       "target_tests": null,
-      "target_docs": null,
+      "target_docs": "docs/runtime/features/",
       "renames": [],
       "status": "decided",
       "blocked_by": null,
-      "reason": "package dissolved into runtime features",
-      "deleted_by": "PR 8",
-      "rationale": "package dissolved into runtime features",
+      "reason": "The runtime epic's independently reviewable features.",
+      "deleted_by": null,
+      "rationale": "The runtime epic's independently reviewable features.",
       "executed_by": "PR 8"
     },
     {
-      "source": "src/robot_cleaner/runtime/control/controller.py",
-      "module": "robot_cleaner.runtime.control.controller",
-      "line_count": 509,
-      "kind": "move",
-      "destination": "src/robot_cleaner/runtime/features/command_authorization/controller.py",
+      "source": "src/robot_cleaner/runtime/features/command_authorization/__init__.py",
+      "module": "robot_cleaner.runtime.features.command_authorization",
+      "line_count": 1,
+      "kind": "keep",
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": "runtime",
+      "feature": "command-authorization",
+      "target_tests": null,
+      "target_docs": "docs/runtime/features/command-authorization/",
+      "renames": [],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "The actuator-command authority check and its transitions.",
+      "deleted_by": null,
+      "rationale": "The actuator-command authority check and its transitions.",
+      "executed_by": "PR 8"
+    },
+    {
+      "source": "src/robot_cleaner/runtime/features/command_authorization/authorization.py",
+      "module": "robot_cleaner.runtime.features.command_authorization.authorization",
+      "line_count": 150,
+      "kind": "keep",
+      "destination": null,
       "candidates": null,
       "symbols": null,
       "leftovers": null,
@@ -4733,7 +4030,7 @@
       "target_docs": "docs/runtime/features/command-authorization/",
       "renames": [
         {
-          "old": "robot_cleaner.runtime.control.controller.RuntimeController._mark_observation_changed",
+          "old": "robot_cleaner.runtime.features.command_authorization.authorization.RuntimeSafetyGate.maximum_command_age_s",
           "new": null,
           "tag": "symbol",
           "glossary": null,
@@ -4742,7 +4039,38 @@
           "applied_by": null
         },
         {
-          "old": "robot_cleaner.runtime.control.controller.RuntimeController.check_watchdog",
+          "old": "robot_cleaner.runtime.features.command_authorization.authorization.RuntimeSafetyGate.maximum_observation_age_s",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        }
+      ],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "PR 8 moved it from src/robot_cleaner/runtime/safety/authorization.py",
+      "deleted_by": null,
+      "rationale": "PR 8 moved it from src/robot_cleaner/runtime/safety/authorization.py",
+      "executed_by": "PR 8"
+    },
+    {
+      "source": "src/robot_cleaner/runtime/features/command_authorization/controller.py",
+      "module": "robot_cleaner.runtime.features.command_authorization.controller",
+      "line_count": 518,
+      "kind": "keep",
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": "runtime",
+      "feature": "command-authorization",
+      "target_tests": null,
+      "target_docs": "docs/runtime/features/command-authorization/",
+      "renames": [
+        {
+          "old": "robot_cleaner.runtime.features.command_authorization.controller.RuntimeController._mark_observation_changed",
           "new": null,
           "tag": "symbol",
           "glossary": null,
@@ -4751,7 +4079,16 @@
           "applied_by": null
         },
         {
-          "old": "robot_cleaner.runtime.control.controller.RuntimeController.environment",
+          "old": "robot_cleaner.runtime.features.command_authorization.controller.RuntimeController.check_watchdog",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.runtime.features.command_authorization.controller.RuntimeController.environment",
           "new": "simulator_backend",
           "tag": "symbol",
           "glossary": "simulator backend",
@@ -4760,7 +4097,7 @@
           "applied_by": "PR 11"
         },
         {
-          "old": "robot_cleaner.runtime.control.controller.RuntimeController.observation",
+          "old": "robot_cleaner.runtime.features.command_authorization.controller.RuntimeController.observation",
           "new": "runtime_state_snapshot",
           "tag": "symbol",
           "glossary": "runtime state snapshot",
@@ -4769,7 +4106,7 @@
           "applied_by": "PR 11"
         },
         {
-          "old": "robot_cleaner.runtime.control.controller.RuntimeController.observation_sequence_id",
+          "old": "robot_cleaner.runtime.features.command_authorization.controller.RuntimeController.observation_sequence_id",
           "new": null,
           "tag": "symbol",
           "glossary": null,
@@ -4778,7 +4115,7 @@
           "applied_by": null
         },
         {
-          "old": "robot_cleaner.runtime.control.controller.RuntimeController.record_run_seed",
+          "old": "robot_cleaner.runtime.features.command_authorization.controller.RuntimeController.record_run_seed",
           "new": "robot_cleaner.runtime.control.controller.persist_run_seed",
           "tag": "symbol",
           "glossary": "record",
@@ -4787,7 +4124,7 @@
           "applied_by": "PR 11"
         },
         {
-          "old": "robot_cleaner.runtime.control.controller.RuntimeController.workflow_state",
+          "old": "robot_cleaner.runtime.features.command_authorization.controller.RuntimeController.workflow_state",
           "new": null,
           "tag": "symbol",
           "glossary": "workflow state",
@@ -4798,17 +4135,38 @@
       ],
       "status": "decided",
       "blocked_by": null,
-      "reason": null,
+      "reason": "PR 8 moved it from src/robot_cleaner/runtime/control/controller.py",
       "deleted_by": null,
-      "rationale": "command-authorization file-trees.md owns RuntimeController",
+      "rationale": "PR 8 moved it from src/robot_cleaner/runtime/control/controller.py",
       "executed_by": "PR 8"
     },
     {
-      "source": "src/robot_cleaner/runtime/control/state_machine.py",
-      "module": "robot_cleaner.runtime.control.state_machine",
-      "line_count": 90,
-      "kind": "move",
-      "destination": "src/robot_cleaner/runtime/features/command_authorization/transitions.py",
+      "source": "src/robot_cleaner/runtime/features/command_authorization/models/__init__.py",
+      "module": "robot_cleaner.runtime.features.command_authorization.models",
+      "line_count": 1,
+      "kind": "keep",
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": "runtime",
+      "feature": "command-authorization",
+      "target_tests": null,
+      "target_docs": "docs/runtime/features/command-authorization/",
+      "renames": [],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "Published command-authorization data models.",
+      "deleted_by": null,
+      "rationale": "Published command-authorization data models.",
+      "executed_by": "PR 8"
+    },
+    {
+      "source": "src/robot_cleaner/runtime/features/command_authorization/models/commands.py",
+      "module": "robot_cleaner.runtime.features.command_authorization.models.commands",
+      "line_count": 53,
+      "kind": "keep",
+      "destination": null,
       "candidates": null,
       "symbols": null,
       "leftovers": null,
@@ -4818,49 +4176,296 @@
       "target_docs": "docs/runtime/features/command-authorization/",
       "renames": [
         {
-          "old": "robot_cleaner.runtime.control.state_machine",
+          "old": "robot_cleaner.runtime.features.command_authorization.models.commands.CommandAuthority",
           "new": null,
-          "tag": "path",
+          "tag": "symbol",
           "glossary": null,
-          "keep": null,
-          "blocked_by": "runtime-feature-name",
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.runtime.features.command_authorization.models.commands.DriveVelocityCommand",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.runtime.features.command_authorization.models.commands.MastPositionCommand",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.runtime.features.command_authorization.models.commands.MastVelocityCommand",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.runtime.features.command_authorization.models.commands.SemanticCommand",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.runtime.features.command_authorization.models.commands.WaterSetCommand",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
           "applied_by": null
         }
       ],
       "status": "decided",
       "blocked_by": null,
-      "reason": null,
+      "reason": "PR 8 moved it from src/robot_cleaner/contracts/control/commands.py",
       "deleted_by": null,
-      "rationale": "command-authorization file-trees.md owns the permitted transitions; state_machine is a banned segment",
+      "rationale": "PR 8 moved it from src/robot_cleaner/contracts/control/commands.py",
       "executed_by": "PR 8"
     },
     {
-      "source": "src/robot_cleaner/runtime/ports/__init__.py",
-      "module": "robot_cleaner.runtime.ports",
-      "line_count": 1,
-      "kind": "delete",
+      "source": "src/robot_cleaner/runtime/features/command_authorization/models/faults.py",
+      "module": "robot_cleaner.runtime.features.command_authorization.models.faults",
+      "line_count": 60,
+      "kind": "keep",
       "destination": null,
       "candidates": null,
       "symbols": null,
       "leftovers": null,
-      "epic": null,
-      "feature": null,
+      "epic": "runtime",
+      "feature": "command-authorization",
       "target_tests": null,
-      "target_docs": null,
-      "renames": [],
+      "target_docs": "docs/runtime/features/command-authorization/",
+      "renames": [
+        {
+          "old": "robot_cleaner.runtime.features.command_authorization.models.faults.CommandRejectionReason",
+          "new": null,
+          "tag": "symbol",
+          "glossary": "command rejection reason",
+          "keep": "glossary term",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.runtime.features.command_authorization.models.faults.CommandRejectionReason.INVALID_WORKFLOW_STATE",
+          "new": null,
+          "tag": "serialized",
+          "glossary": "workflow state",
+          "keep": "glossary term",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.runtime.features.command_authorization.models.faults.CommandRejectionReason.MISSING_SAFETY_OBSERVATION",
+          "new": null,
+          "tag": "serialized",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.runtime.features.command_authorization.models.faults.CommandRejectionReason.STALE_COMMAND",
+          "new": null,
+          "tag": "serialized",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.runtime.features.command_authorization.models.faults.CommandRejectionReason.STALE_OBSERVATION",
+          "new": null,
+          "tag": "serialized",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.runtime.features.command_authorization.models.faults.CommandRejectionReason.WATCHDOG_EXPIRED",
+          "new": null,
+          "tag": "serialized",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        }
+      ],
       "status": "decided",
       "blocked_by": null,
-      "reason": "package dissolved into control-loop contract",
-      "deleted_by": "PR 8",
-      "rationale": "package dissolved into control-loop contract",
+      "reason": "PR 8 moved it from src/robot_cleaner/contracts/control/faults.py",
+      "deleted_by": null,
+      "rationale": "PR 8 moved it from src/robot_cleaner/contracts/control/faults.py",
       "executed_by": "PR 8"
     },
     {
-      "source": "src/robot_cleaner/runtime/ports/clock.py",
-      "module": "robot_cleaner.runtime.ports.clock",
-      "line_count": 12,
-      "kind": "move",
-      "destination": "src/robot_cleaner/runtime/features/control_loop/contract/clock.py",
+      "source": "src/robot_cleaner/runtime/features/command_authorization/models/results.py",
+      "module": "robot_cleaner.runtime.features.command_authorization.models.results",
+      "line_count": 38,
+      "kind": "keep",
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": "runtime",
+      "feature": "command-authorization",
+      "target_tests": null,
+      "target_docs": "docs/runtime/features/command-authorization/",
+      "renames": [
+        {
+          "old": "robot_cleaner.runtime.features.command_authorization.models.results.ActuatorCommandResult",
+          "new": null,
+          "tag": "symbol",
+          "glossary": "actuator command",
+          "keep": "glossary term",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.runtime.features.command_authorization.models.results.ActuatorCommandResult.command_sequence_id",
+          "new": null,
+          "tag": "serialized",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.runtime.features.command_authorization.models.results.ActuatorCommandResult.command_type",
+          "new": null,
+          "tag": "serialized",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.runtime.features.command_authorization.models.results.CommandResult",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.runtime.features.command_authorization.models.results.CommandResult.command_sequence_id",
+          "new": null,
+          "tag": "serialized",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.runtime.features.command_authorization.models.results.CommandResultStatus",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        }
+      ],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "PR 8 moved it from src/robot_cleaner/contracts/control/results.py",
+      "deleted_by": null,
+      "rationale": "PR 8 moved it from src/robot_cleaner/contracts/control/results.py",
+      "executed_by": "PR 8"
+    },
+    {
+      "source": "src/robot_cleaner/runtime/features/command_authorization/models/workflow_state.py",
+      "module": "robot_cleaner.runtime.features.command_authorization.models.workflow_state",
+      "line_count": 28,
+      "kind": "keep",
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": "runtime",
+      "feature": "command-authorization",
+      "target_tests": null,
+      "target_docs": "docs/runtime/features/command-authorization/",
+      "renames": [
+        {
+          "old": "robot_cleaner.runtime.features.command_authorization.models.workflow_state",
+          "new": "robot_cleaner.runtime.features.command_authorization.models.workflow_state",
+          "tag": "path",
+          "glossary": "workflow state",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 8"
+        },
+        {
+          "old": "robot_cleaner.runtime.features.command_authorization.models.workflow_state.WorkflowState",
+          "new": null,
+          "tag": "symbol",
+          "glossary": "workflow state",
+          "keep": "glossary term",
+          "blocked_by": null,
+          "applied_by": null
+        }
+      ],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "PR 8 moved it from src/robot_cleaner/contracts/control/state.py",
+      "deleted_by": null,
+      "rationale": "PR 8 moved it from src/robot_cleaner/contracts/control/state.py",
+      "executed_by": "PR 8"
+    },
+    {
+      "source": "src/robot_cleaner/runtime/features/command_authorization/transitions.py",
+      "module": "robot_cleaner.runtime.features.command_authorization.transitions",
+      "line_count": 93,
+      "kind": "keep",
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": "runtime",
+      "feature": "command-authorization",
+      "target_tests": null,
+      "target_docs": "docs/runtime/features/command-authorization/",
+      "renames": [
+        {
+          "old": "robot_cleaner.runtime.features.command_authorization.transitions",
+          "new": "robot_cleaner.runtime.features.command_authorization.transitions",
+          "tag": "path",
+          "glossary": "workflow state",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 8"
+        }
+      ],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "PR 8 moved it from src/robot_cleaner/runtime/control/state_machine.py",
+      "deleted_by": null,
+      "rationale": "PR 8 moved it from src/robot_cleaner/runtime/control/state_machine.py",
+      "executed_by": "PR 8"
+    },
+    {
+      "source": "src/robot_cleaner/runtime/features/control_loop/__init__.py",
+      "module": "robot_cleaner.runtime.features.control_loop",
+      "line_count": 1,
+      "kind": "keep",
+      "destination": null,
       "candidates": null,
       "symbols": null,
       "leftovers": null,
@@ -4871,17 +4476,59 @@
       "renames": [],
       "status": "decided",
       "blocked_by": null,
-      "reason": null,
+      "reason": "The runtime loop and the ports its backend implements.",
       "deleted_by": null,
-      "rationale": "control-loop file-trees.md lists it as owned",
+      "rationale": "The runtime loop and the ports its backend implements.",
       "executed_by": "PR 8"
     },
     {
-      "source": "src/robot_cleaner/runtime/ports/environment.py",
-      "module": "robot_cleaner.runtime.ports.environment",
-      "line_count": 37,
-      "kind": "move",
-      "destination": "src/robot_cleaner/runtime/features/control_loop/contract/simulator_backend.py",
+      "source": "src/robot_cleaner/runtime/features/control_loop/contract/__init__.py",
+      "module": "robot_cleaner.runtime.features.control_loop.contract",
+      "line_count": 1,
+      "kind": "keep",
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": "runtime",
+      "feature": "control_loop",
+      "target_tests": null,
+      "target_docs": "docs/runtime/features/control-loop/",
+      "renames": [],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "The runtime epic's published requirement on its backend.",
+      "deleted_by": null,
+      "rationale": "The runtime epic's published requirement on its backend.",
+      "executed_by": "PR 8"
+    },
+    {
+      "source": "src/robot_cleaner/runtime/features/control_loop/contract/clock.py",
+      "module": "robot_cleaner.runtime.features.control_loop.contract.clock",
+      "line_count": 12,
+      "kind": "keep",
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": "runtime",
+      "feature": "control_loop",
+      "target_tests": null,
+      "target_docs": "docs/runtime/features/control-loop/",
+      "renames": [],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "PR 8 moved it from src/robot_cleaner/runtime/ports/clock.py",
+      "deleted_by": null,
+      "rationale": "PR 8 moved it from src/robot_cleaner/runtime/ports/clock.py",
+      "executed_by": "PR 8"
+    },
+    {
+      "source": "src/robot_cleaner/runtime/features/control_loop/contract/simulator_backend.py",
+      "module": "robot_cleaner.runtime.features.control_loop.contract.simulator_backend",
+      "line_count": 40,
+      "kind": "keep",
+      "destination": null,
       "candidates": null,
       "symbols": null,
       "leftovers": null,
@@ -4891,7 +4538,7 @@
       "target_docs": "docs/runtime/features/control-loop/",
       "renames": [
         {
-          "old": "robot_cleaner.runtime.ports.environment",
+          "old": "robot_cleaner.runtime.features.control_loop.contract.simulator_backend",
           "new": "robot_cleaner.runtime.features.control_loop.contract.simulator_backend",
           "tag": "path",
           "glossary": "environment",
@@ -4900,7 +4547,7 @@
           "applied_by": "PR 8"
         },
         {
-          "old": "robot_cleaner.runtime.ports.environment.RuntimeEnvironment",
+          "old": "robot_cleaner.runtime.features.control_loop.contract.simulator_backend.RuntimeEnvironment",
           "new": null,
           "tag": "symbol",
           "glossary": null,
@@ -4911,48 +4558,104 @@
       ],
       "status": "decided",
       "blocked_by": null,
-      "reason": null,
+      "reason": "PR 8 moved it from src/robot_cleaner/runtime/ports/environment.py",
       "deleted_by": null,
-      "rationale": "control-loop file-trees.md lists it as owned; plan PR 8 moves it to the public surface; environment is a banned segment",
+      "rationale": "PR 8 moved it from src/robot_cleaner/runtime/ports/environment.py",
       "executed_by": "PR 8"
     },
     {
-      "source": "src/robot_cleaner/runtime/safety/__init__.py",
-      "module": "robot_cleaner.runtime.safety",
+      "source": "src/robot_cleaner/runtime/features/control_loop/models/__init__.py",
+      "module": "robot_cleaner.runtime.features.control_loop.models",
       "line_count": 1,
-      "kind": "delete",
+      "kind": "keep",
       "destination": null,
       "candidates": null,
       "symbols": null,
       "leftovers": null,
-      "epic": null,
-      "feature": null,
+      "epic": "runtime",
+      "feature": "control_loop",
       "target_tests": null,
-      "target_docs": null,
+      "target_docs": "docs/runtime/features/control-loop/",
       "renames": [],
       "status": "decided",
       "blocked_by": null,
-      "reason": "package dissolved into runtime features",
-      "deleted_by": "PR 8",
-      "rationale": "package dissolved into runtime features",
+      "reason": "Published control-loop data models.",
+      "deleted_by": null,
+      "rationale": "Published control-loop data models.",
       "executed_by": "PR 8"
     },
     {
-      "source": "src/robot_cleaner/runtime/safety/authorization.py",
-      "module": "robot_cleaner.runtime.safety.authorization",
-      "line_count": 145,
-      "kind": "move",
-      "destination": "src/robot_cleaner/runtime/features/command_authorization/authorization.py",
+      "source": "src/robot_cleaner/runtime/features/control_loop/models/manual.py",
+      "module": "robot_cleaner.runtime.features.control_loop.models.manual",
+      "line_count": 219,
+      "kind": "keep",
+      "destination": null,
       "candidates": null,
       "symbols": null,
       "leftovers": null,
       "epic": "runtime",
-      "feature": "command-authorization",
-      "target_tests": null,
-      "target_docs": "docs/runtime/features/command-authorization/",
+      "feature": "control_loop",
+      "target_tests": [
+        "tests/general/runtime/features/control_loop/test_drive_genesis_robot.py"
+      ],
+      "target_docs": "docs/runtime/features/control-loop/",
+      "renames": [],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "PR 8 moved it from src/robot_cleaner/contracts/control/manual.py",
+      "deleted_by": null,
+      "rationale": "PR 8 moved it from src/robot_cleaner/contracts/control/manual.py",
+      "executed_by": "PR 8"
+    },
+    {
+      "source": "src/robot_cleaner/runtime/features/control_loop/models/policy_observation.py",
+      "module": "robot_cleaner.runtime.features.control_loop.models.policy_observation",
+      "line_count": 183,
+      "kind": "keep",
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": "runtime",
+      "feature": "control_loop",
+      "target_tests": [
+        "tests/general/evaluation/infrastructure/test_probe_data_adequacy.py",
+        "tests/general/runtime/features/control_loop/test_observation_binding.py",
+        "tests/general/runtime/features/control_loop/test_policy_observation.py",
+        "tests/general/runtime/features/control_loop/test_residential_trace_binding.py",
+        "tests/general/runtime/features/control_loop/test_residential_truth_binding.py"
+      ],
+      "target_docs": "docs/runtime/features/control-loop/",
       "renames": [
         {
-          "old": "robot_cleaner.runtime.safety.authorization.RuntimeSafetyGate.maximum_command_age_s",
+          "old": "robot_cleaner.runtime.features.control_loop.models.policy_observation",
+          "new": "robot_cleaner.runtime.features.control_loop.models.policy_observation",
+          "tag": "path",
+          "glossary": "observation",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 8"
+        },
+        {
+          "old": "robot_cleaner.runtime.features.control_loop.models.policy_observation.CameraCalibration.site_frame_id",
+          "new": null,
+          "tag": "serialized",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.runtime.features.control_loop.models.policy_observation.ChannelState",
+          "new": null,
+          "tag": "symbol",
+          "glossary": "channel state",
+          "keep": "glossary term",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.runtime.features.control_loop.models.policy_observation.MeasuredRobotState",
           "new": null,
           "tag": "symbol",
           "glossary": null,
@@ -4961,7 +4664,228 @@
           "applied_by": null
         },
         {
-          "old": "robot_cleaner.runtime.safety.authorization.RuntimeSafetyGate.maximum_observation_age_s",
+          "old": "robot_cleaner.runtime.features.control_loop.models.policy_observation.ObservationChannel",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.runtime.features.control_loop.models.policy_observation.ObservationChannel.state",
+          "new": "channel_state",
+          "tag": "manual",
+          "glossary": "channel state",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 12"
+        },
+        {
+          "old": "robot_cleaner.runtime.features.control_loop.models.policy_observation.ObservationChannelReason",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.runtime.features.control_loop.models.policy_observation.ObservationChannelReason.INVALID_PAYLOAD",
+          "new": null,
+          "tag": "serialized",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.runtime.features.control_loop.models.policy_observation.ObservationChannelReason.PAYLOAD_MISSING",
+          "new": null,
+          "tag": "serialized",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.runtime.features.control_loop.models.policy_observation.ObservationIdentity",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.runtime.features.control_loop.models.policy_observation.ObservationIdentity.environment_configuration_digest",
+          "new": null,
+          "tag": "serialized",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.runtime.features.control_loop.models.policy_observation.ObservationIdentity.stage_inventory_digest",
+          "new": null,
+          "tag": "serialized",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.runtime.features.control_loop.models.policy_observation.PolicyObservation",
+          "new": null,
+          "tag": "symbol",
+          "glossary": "policy observation",
+          "keep": "glossary term",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.runtime.features.control_loop.models.policy_observation.PolicyObservation.measured_robot_state",
+          "new": null,
+          "tag": "serialized",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        }
+      ],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "PR 8 moved it from src/robot_cleaner/contracts/control/policy_observation.py",
+      "deleted_by": null,
+      "rationale": "PR 8 moved it from src/robot_cleaner/contracts/control/policy_observation.py",
+      "executed_by": "PR 8"
+    },
+    {
+      "source": "src/robot_cleaner/runtime/features/control_loop/models/runtime_snapshot.py",
+      "module": "robot_cleaner.runtime.features.control_loop.models.runtime_snapshot",
+      "line_count": 38,
+      "kind": "keep",
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": "runtime",
+      "feature": "control_loop",
+      "target_tests": [
+        "tests/general/policy/features/cleaning/test_pane_cleaning_workflow.py",
+        "tests/general/policy/features/navigation/test_site_navigation.py"
+      ],
+      "target_docs": "docs/runtime/features/control-loop/",
+      "renames": [
+        {
+          "old": "robot_cleaner.runtime.features.control_loop.models.runtime_snapshot.RuntimeObservation",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.runtime.features.control_loop.models.runtime_snapshot.RuntimeObservation.workflow_state",
+          "new": null,
+          "tag": "serialized",
+          "glossary": "workflow state",
+          "keep": "glossary term",
+          "blocked_by": null,
+          "applied_by": null
+        }
+      ],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "PR 8 moved it from src/robot_cleaner/contracts/control/observations.py",
+      "deleted_by": null,
+      "rationale": "PR 8 moved it from src/robot_cleaner/contracts/control/observations.py",
+      "executed_by": "PR 8"
+    },
+    {
+      "source": "src/robot_cleaner/runtime/features/stability/__init__.py",
+      "module": "robot_cleaner.runtime.features.stability",
+      "line_count": 1,
+      "kind": "keep",
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": "runtime",
+      "feature": "stability",
+      "target_tests": null,
+      "target_docs": "docs/runtime/features/stability/",
+      "renames": [],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "The stability gate and its review artifacts.",
+      "deleted_by": null,
+      "rationale": "The stability gate and its review artifacts.",
+      "executed_by": "PR 8"
+    },
+    {
+      "source": "src/robot_cleaner/runtime/features/stability/evaluator.py",
+      "module": "robot_cleaner.runtime.features.stability.evaluator",
+      "line_count": 333,
+      "kind": "keep",
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": "runtime",
+      "feature": "stability",
+      "target_tests": [
+        "tests/general/runtime/features/stability/test_stability_policy.py",
+        "tests/general/runtime/features/stability/test_stability_review_artifacts.py"
+      ],
+      "target_docs": "docs/runtime/features/stability/",
+      "renames": [],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "PR 8 moved it from src/robot_cleaner/runtime/safety/stability.py",
+      "deleted_by": null,
+      "rationale": "PR 8 moved it from src/robot_cleaner/runtime/safety/stability.py",
+      "executed_by": "PR 8"
+    },
+    {
+      "source": "src/robot_cleaner/runtime/features/stability/models.py",
+      "module": "robot_cleaner.runtime.features.stability.models",
+      "line_count": 176,
+      "kind": "keep",
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": "runtime",
+      "feature": "stability",
+      "target_tests": [
+        "tests/general/policy/features/cleaning/test_pane_cleaning_workflow.py",
+        "tests/general/runtime/features/stability/test_stability_policy.py"
+      ],
+      "target_docs": "docs/runtime/features/stability/",
+      "renames": [
+        {
+          "old": "robot_cleaner.runtime.features.stability.models.MastMassModel",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.runtime.features.stability.models.WindProfile.kind",
+          "new": "wind_profile_kind",
+          "tag": "manual",
+          "glossary": "name the kind of what",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 12"
+        },
+        {
+          "old": "robot_cleaner.runtime.features.stability.models.WindProfileKind",
           "new": null,
           "tag": "symbol",
           "glossary": null,
@@ -4972,100 +4896,187 @@
       ],
       "status": "decided",
       "blocked_by": null,
-      "reason": null,
+      "reason": "PR 8 moved it from src/robot_cleaner/contracts/control/stability.py",
       "deleted_by": null,
-      "rationale": "command-authorization file-trees.md owns RuntimeSafetyGate",
+      "rationale": "PR 8 moved it from src/robot_cleaner/contracts/control/stability.py",
       "executed_by": "PR 8"
     },
     {
-      "source": "src/robot_cleaner/runtime/safety/review.py",
-      "module": "robot_cleaner.runtime.safety.review",
-      "line_count": 335,
-      "kind": "move",
-      "destination": "src/robot_cleaner/runtime/features/stability/review.py",
-      "candidates": null,
-      "symbols": null,
-      "leftovers": null,
-      "epic": "runtime",
-      "feature": "stability",
-      "target_tests": [
-        "tests/runtime/features/stability/test_stability_review_artifacts.py"
-      ],
-      "target_docs": "docs/runtime/features/stability/",
-      "renames": [],
-      "status": "decided",
-      "blocked_by": null,
-      "reason": null,
-      "deleted_by": null,
-      "rationale": "stability file-trees.md lists it as owned",
-      "executed_by": "PR 8"
-    },
-    {
-      "source": "src/robot_cleaner/runtime/safety/stability.py",
-      "module": "robot_cleaner.runtime.safety.stability",
-      "line_count": 333,
-      "kind": "move",
-      "destination": "src/robot_cleaner/runtime/features/stability/evaluator.py",
-      "candidates": null,
-      "symbols": null,
-      "leftovers": null,
-      "epic": "runtime",
-      "feature": "stability",
-      "target_tests": [
-        "tests/runtime/features/stability/test_stability_policy.py",
-        "tests/runtime/features/stability/test_stability_review_artifacts.py"
-      ],
-      "target_docs": "docs/runtime/features/stability/",
-      "renames": [],
-      "status": "decided",
-      "blocked_by": null,
-      "reason": null,
-      "deleted_by": null,
-      "rationale": "stability file-trees.md lists it as owned",
-      "executed_by": "PR 8"
-    },
-    {
-      "source": "src/robot_cleaner/runtime/telemetry/__init__.py",
-      "module": "robot_cleaner.runtime.telemetry",
-      "line_count": 1,
-      "kind": "delete",
+      "source": "src/robot_cleaner/runtime/features/stability/review.py",
+      "module": "robot_cleaner.runtime.features.stability.review",
+      "line_count": 338,
+      "kind": "keep",
       "destination": null,
       "candidates": null,
       "symbols": null,
       "leftovers": null,
-      "epic": null,
-      "feature": null,
-      "target_tests": null,
-      "target_docs": null,
+      "epic": "runtime",
+      "feature": "stability",
+      "target_tests": [
+        "tests/general/runtime/features/stability/test_stability_review_artifacts.py"
+      ],
+      "target_docs": "docs/runtime/features/stability/",
       "renames": [],
       "status": "decided",
       "blocked_by": null,
-      "reason": "package moves under runtime/infrastructure",
-      "deleted_by": "PR 8",
-      "rationale": "package moves under runtime/infrastructure",
+      "reason": "PR 8 moved it from src/robot_cleaner/runtime/safety/review.py",
+      "deleted_by": null,
+      "rationale": "PR 8 moved it from src/robot_cleaner/runtime/safety/review.py",
       "executed_by": "PR 8"
     },
     {
-      "source": "src/robot_cleaner/runtime/telemetry/events.py",
-      "module": "robot_cleaner.runtime.telemetry.events",
-      "line_count": 81,
-      "kind": "move",
-      "destination": "src/robot_cleaner/runtime/infrastructure/telemetry/events.py",
+      "source": "src/robot_cleaner/runtime/infrastructure/__init__.py",
+      "module": "robot_cleaner.runtime.infrastructure",
+      "line_count": 1,
+      "kind": "keep",
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": "runtime",
+      "feature": null,
+      "target_tests": null,
+      "target_docs": "docs/runtime/architecture.md",
+      "renames": [],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "Runtime machinery shared by the epic's features.",
+      "deleted_by": null,
+      "rationale": "Runtime machinery shared by the epic's features.",
+      "executed_by": "PR 8"
+    },
+    {
+      "source": "src/robot_cleaner/runtime/infrastructure/telemetry/__init__.py",
+      "module": "robot_cleaner.runtime.infrastructure.telemetry",
+      "line_count": 1,
+      "kind": "keep",
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": "runtime",
+      "feature": null,
+      "target_tests": null,
+      "target_docs": "docs/runtime/architecture.md",
+      "renames": [],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "Concrete structured runtime telemetry.",
+      "deleted_by": null,
+      "rationale": "Concrete structured runtime telemetry.",
+      "executed_by": "PR 8"
+    },
+    {
+      "source": "src/robot_cleaner/runtime/infrastructure/telemetry/events.py",
+      "module": "robot_cleaner.runtime.infrastructure.telemetry.events",
+      "line_count": 22,
+      "kind": "keep",
+      "destination": null,
       "candidates": null,
       "symbols": null,
       "leftovers": null,
       "epic": "runtime",
       "feature": null,
       "target_tests": [
-        "tests/runtime/infrastructure/test_telemetry_logging.py"
+        "tests/general/runtime/infrastructure/test_telemetry_logging.py"
       ],
       "target_docs": "docs/runtime/architecture.md",
       "renames": [],
-      "status": "proposed",
+      "status": "decided",
       "blocked_by": null,
-      "reason": null,
+      "reason": "PR 8 moved it from src/robot_cleaner/runtime/telemetry/events.py",
       "deleted_by": null,
-      "rationale": "file-trees say EventLog belongs to the epic, not a feature; policy import recorded in boundary_conflicts",
+      "rationale": "PR 8 moved it from src/robot_cleaner/runtime/telemetry/events.py",
+      "executed_by": "PR 8"
+    },
+    {
+      "source": "src/robot_cleaner/runtime/models.py",
+      "module": "robot_cleaner.runtime.models",
+      "line_count": 105,
+      "kind": "keep",
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": "runtime",
+      "feature": null,
+      "target_tests": [
+        "tests/general/policy/features/cleaning/test_pane_cleaning_workflow.py",
+        "tests/general/policy/features/cleaning/test_single_pane_scenario.py",
+        "tests/general/policy/features/navigation/test_site_navigation.py",
+        "tests/general/runtime/infrastructure/test_telemetry_logging.py"
+      ],
+      "target_docs": "docs/runtime/architecture.md",
+      "renames": [
+        {
+          "old": "robot_cleaner.runtime.models.EventName.COMMAND_ACCEPTED",
+          "new": null,
+          "tag": "serialized",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.runtime.models.EventName.COMMAND_REJECTED",
+          "new": null,
+          "tag": "serialized",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.runtime.models.EventName.COMMAND_RESULT",
+          "new": null,
+          "tag": "serialized",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.runtime.models.EventName.OPERATOR_INTERVENTION",
+          "new": null,
+          "tag": "serialized",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.runtime.models.EventName.STATE_TRANSITION",
+          "new": null,
+          "tag": "serialized",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.runtime.models.EventName.STATE_TRANSITION_REJECTED",
+          "new": null,
+          "tag": "serialized",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.runtime.models.EventName.WATCHDOG_TIMEOUT",
+          "new": null,
+          "tag": "serialized",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
+        }
+      ],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "PR 8 moved it from src/robot_cleaner/contracts/control/events.py",
+      "deleted_by": null,
+      "rationale": "PR 8 moved it from src/robot_cleaner/contracts/control/events.py",
       "executed_by": "PR 8"
     },
     {
@@ -5134,7 +5145,7 @@
     {
       "source": "src/robot_cleaner/shared/geometry/primitives/primitives.py",
       "module": "robot_cleaner.shared.geometry.primitives.primitives",
-      "line_count": 0,
+      "line_count": 257,
       "kind": "keep",
       "destination": null,
       "candidates": null,
@@ -5222,7 +5233,7 @@
     {
       "source": "src/robot_cleaner/simulation/adapters/fake.py",
       "module": "robot_cleaner.simulation.adapters.fake",
-      "line_count": 80,
+      "line_count": 83,
       "kind": "move",
       "destination": "src/robot_cleaner/simulation/infrastructure/fakes/actuators.py",
       "candidates": null,
@@ -5598,7 +5609,7 @@
     {
       "source": "src/robot_cleaner/simulation/bindings/sensor_sequence.py",
       "module": "robot_cleaner.simulation.bindings.sensor_sequence",
-      "line_count": 194,
+      "line_count": 197,
       "kind": "move",
       "destination": "src/robot_cleaner/simulation/infrastructure/bindings/sensor_sequence.py",
       "candidates": null,
@@ -5748,7 +5759,7 @@
     {
       "source": "src/robot_cleaner/simulation/bindings/trace_binding.py",
       "module": "robot_cleaner.simulation.bindings.trace_binding",
-      "line_count": 41,
+      "line_count": 43,
       "kind": "move",
       "destination": "src/robot_cleaner/simulation/infrastructure/bindings/trace_binding.py",
       "candidates": null,
@@ -5781,7 +5792,7 @@
     {
       "source": "src/robot_cleaner/simulation/bindings/truth_binding.py",
       "module": "robot_cleaner.simulation.bindings.truth_binding",
-      "line_count": 290,
+      "line_count": 292,
       "kind": "move",
       "destination": "src/robot_cleaner/simulation/infrastructure/bindings/truth_binding.py",
       "candidates": null,
@@ -5989,7 +6000,7 @@
     {
       "source": "src/robot_cleaner/simulation/environment/factory.py",
       "module": "robot_cleaner.simulation.environment.factory",
-      "line_count": 659,
+      "line_count": 662,
       "kind": "move",
       "destination": "src/robot_cleaner/simulation/scene/infrastructure/scene_factory.py",
       "candidates": null,
@@ -6683,7 +6694,7 @@
     {
       "source": "src/robot_cleaner/simulation/environment/residential/generation/architecture/features.py",
       "module": "robot_cleaner.simulation.environment.residential.generation.architecture.features",
-      "line_count": 1166,
+      "line_count": 1163,
       "kind": "split",
       "destination": null,
       "candidates": null,
@@ -6889,7 +6900,7 @@
     {
       "source": "src/robot_cleaner/simulation/environment/residential/generation/architecture/openings.py",
       "module": "robot_cleaner.simulation.environment.residential.generation.architecture.openings",
-      "line_count": 1058,
+      "line_count": 1055,
       "kind": "move",
       "destination": "src/robot_cleaner/simulation/scene/features/openings/openings.py",
       "candidates": null,
@@ -6950,7 +6961,7 @@
     {
       "source": "src/robot_cleaner/simulation/environment/residential/generation/architecture/operable_windows.py",
       "module": "robot_cleaner.simulation.environment.residential.generation.architecture.operable_windows",
-      "line_count": 467,
+      "line_count": 464,
       "kind": "move",
       "destination": "src/robot_cleaner/simulation/scene/features/glazing/operable_windows.py",
       "candidates": null,
@@ -7010,7 +7021,7 @@
     {
       "source": "src/robot_cleaner/simulation/environment/residential/generation/architecture/roofs.py",
       "module": "robot_cleaner.simulation.environment.residential.generation.architecture.roofs",
-      "line_count": 574,
+      "line_count": 576,
       "kind": "move",
       "destination": "src/robot_cleaner/simulation/scene/features/house_structure/roofs.py",
       "candidates": null,
@@ -7041,7 +7052,7 @@
     {
       "source": "src/robot_cleaner/simulation/environment/residential/generation/architecture/shell.py",
       "module": "robot_cleaner.simulation.environment.residential.generation.architecture.shell",
-      "line_count": 938,
+      "line_count": 940,
       "kind": "move",
       "destination": "src/robot_cleaner/simulation/scene/features/house_structure/shell.py",
       "candidates": null,
@@ -7143,7 +7154,7 @@
     {
       "source": "src/robot_cleaner/simulation/environment/residential/generation/frontage_topology.py",
       "module": "robot_cleaner.simulation.environment.residential.generation.frontage_topology",
-      "line_count": 76,
+      "line_count": 78,
       "kind": "move",
       "destination": "src/robot_cleaner/simulation/scene/infrastructure/construction/frontage_topology.py",
       "candidates": null,
@@ -7174,7 +7185,7 @@
     {
       "source": "src/robot_cleaner/simulation/environment/residential/generation/frontages.py",
       "module": "robot_cleaner.simulation.environment.residential.generation.frontages",
-      "line_count": 1065,
+      "line_count": 1069,
       "kind": "move",
       "destination": "src/robot_cleaner/simulation/scene/infrastructure/construction/frontages.py",
       "candidates": null,
@@ -7256,7 +7267,7 @@
     {
       "source": "src/robot_cleaner/simulation/environment/residential/generation/site/access.py",
       "module": "robot_cleaner.simulation.environment.residential.generation.site.access",
-      "line_count": 423,
+      "line_count": 425,
       "kind": "move",
       "destination": "src/robot_cleaner/simulation/scene/infrastructure/construction/frontage_access.py",
       "candidates": null,
@@ -7358,7 +7369,7 @@
     {
       "source": "src/robot_cleaner/simulation/environment/residential/generation/site/access_plan.py",
       "module": "robot_cleaner.simulation.environment.residential.generation.site.access_plan",
-      "line_count": 878,
+      "line_count": 877,
       "kind": "move",
       "destination": "src/robot_cleaner/simulation/scene/features/backyard/access_plan.py",
       "candidates": null,
@@ -7401,7 +7412,7 @@
     {
       "source": "src/robot_cleaner/simulation/environment/residential/generation/site/backyard.py",
       "module": "robot_cleaner.simulation.environment.residential.generation.site.backyard",
-      "line_count": 819,
+      "line_count": 821,
       "kind": "move",
       "destination": "src/robot_cleaner/simulation/scene/features/backyard/backyard.py",
       "candidates": null,
@@ -7441,7 +7452,7 @@
     {
       "source": "src/robot_cleaner/simulation/environment/residential/generation/site/composition.py",
       "module": "robot_cleaner.simulation.environment.residential.generation.site.composition",
-      "line_count": 339,
+      "line_count": 345,
       "kind": "move",
       "destination": "src/robot_cleaner/simulation/scene/infrastructure/assembly/composition.py",
       "candidates": null,
@@ -7581,7 +7592,7 @@
     {
       "source": "src/robot_cleaner/simulation/environment/residential/generation/site/front_garden.py",
       "module": "robot_cleaner.simulation.environment.residential.generation.site.front_garden",
-      "line_count": 715,
+      "line_count": 717,
       "kind": "move",
       "destination": "src/robot_cleaner/simulation/scene/features/front_garden/front_garden.py",
       "candidates": null,
@@ -7639,7 +7650,7 @@
     {
       "source": "src/robot_cleaner/simulation/environment/residential/generation/site/frontage_layout.py",
       "module": "robot_cleaner.simulation.environment.residential.generation.site.frontage_layout",
-      "line_count": 525,
+      "line_count": 527,
       "kind": "move",
       "destination": "src/robot_cleaner/simulation/scene/features/front_garden/frontage_layout.py",
       "candidates": null,
@@ -7733,7 +7744,7 @@
     {
       "source": "src/robot_cleaner/simulation/environment/residential/generation/site/garden.py",
       "module": "robot_cleaner.simulation.environment.residential.generation.site.garden",
-      "line_count": 482,
+      "line_count": 480,
       "kind": "move",
       "destination": "src/robot_cleaner/simulation/scene/features/front_garden/garden.py",
       "candidates": null,
@@ -7764,7 +7775,7 @@
     {
       "source": "src/robot_cleaner/simulation/environment/residential/generation/site/generation.py",
       "module": "robot_cleaner.simulation.environment.residential.generation.site.generation",
-      "line_count": 1188,
+      "line_count": 1195,
       "kind": "move",
       "destination": "src/robot_cleaner/simulation/scene/infrastructure/assembly/generation.py",
       "candidates": null,
@@ -7848,7 +7859,7 @@
     {
       "source": "src/robot_cleaner/simulation/environment/residential/generation/site/neighbourhood.py",
       "module": "robot_cleaner.simulation.environment.residential.generation.site.neighbourhood",
-      "line_count": 669,
+      "line_count": 671,
       "kind": "move",
       "destination": "src/robot_cleaner/simulation/scene/features/street_base/neighbourhood.py",
       "candidates": null,
@@ -7993,7 +8004,7 @@
     {
       "source": "src/robot_cleaner/simulation/environment/residential/generation/site/operable_gates.py",
       "module": "robot_cleaner.simulation.environment.residential.generation.site.operable_gates",
-      "line_count": 207,
+      "line_count": 208,
       "kind": "move",
       "destination": "src/robot_cleaner/simulation/scene/features/front_garden/operable_gates.py",
       "candidates": null,
@@ -8035,7 +8046,7 @@
     {
       "source": "src/robot_cleaner/simulation/environment/residential/generation/site/panes.py",
       "module": "robot_cleaner.simulation.environment.residential.generation.site.panes",
-      "line_count": 225,
+      "line_count": 224,
       "kind": "move",
       "destination": "src/robot_cleaner/simulation/scene/features/openings/panes.py",
       "candidates": null,
@@ -8140,7 +8151,7 @@
     {
       "source": "src/robot_cleaner/simulation/environment/residential/generation/site/route_obstacles.py",
       "module": "robot_cleaner.simulation.environment.residential.generation.site.route_obstacles",
-      "line_count": 136,
+      "line_count": 140,
       "kind": "move",
       "destination": "src/robot_cleaner/simulation/scene/features/backyard/route_obstacles.py",
       "candidates": null,
@@ -8342,7 +8353,7 @@
     {
       "source": "src/robot_cleaner/simulation/environment/residential/generation/site/spawn_sampling.py",
       "module": "robot_cleaner.simulation.environment.residential.generation.site.spawn_sampling",
-      "line_count": 395,
+      "line_count": 393,
       "kind": "move",
       "destination": "src/robot_cleaner/simulation/scene/features/backyard/spawn_sampling.py",
       "candidates": null,
@@ -8391,7 +8402,7 @@
     {
       "source": "src/robot_cleaner/simulation/environment/residential/generation/site/terrain.py",
       "module": "robot_cleaner.simulation.environment.residential.generation.site.terrain",
-      "line_count": 798,
+      "line_count": 799,
       "kind": "move",
       "destination": "src/robot_cleaner/simulation/scene/features/terrain/terrain.py",
       "candidates": null,
@@ -8433,7 +8444,7 @@
     {
       "source": "src/robot_cleaner/simulation/environment/residential/generation/site/terrain_kernel.py",
       "module": "robot_cleaner.simulation.environment.residential.generation.site.terrain_kernel",
-      "line_count": 120,
+      "line_count": 122,
       "kind": "move",
       "destination": "src/robot_cleaner/simulation/scene/features/terrain/terrain_kernel.py",
       "candidates": null,
@@ -8466,7 +8477,7 @@
     {
       "source": "src/robot_cleaner/simulation/environment/residential/generation/site/validation.py",
       "module": "robot_cleaner.simulation.environment.residential.generation.site.validation",
-      "line_count": 667,
+      "line_count": 681,
       "kind": "move",
       "destination": "src/robot_cleaner/simulation/scene/infrastructure/validation/scene_validator.py",
       "candidates": null,
@@ -8532,7 +8543,7 @@
     {
       "source": "src/robot_cleaner/simulation/environment/residential/generation/site/vegetation.py",
       "module": "robot_cleaner.simulation.environment.residential.generation.site.vegetation",
-      "line_count": 492,
+      "line_count": 496,
       "kind": "move",
       "destination": "src/robot_cleaner/simulation/scene/features/vegetation/vegetation.py",
       "candidates": null,
@@ -8660,7 +8671,7 @@
     {
       "source": "src/robot_cleaner/simulation/environment/residential/synthesis.py",
       "module": "robot_cleaner.simulation.environment.residential.synthesis",
-      "line_count": 262,
+      "line_count": 258,
       "kind": "move",
       "destination": "src/robot_cleaner/simulation/scene/infrastructure/corpus/synthesis.py",
       "candidates": null,
@@ -8854,7 +8865,7 @@
     {
       "source": "src/robot_cleaner/simulation/evaluation/corpus_analysis.py",
       "module": "robot_cleaner.simulation.evaluation.corpus_analysis",
-      "line_count": 588,
+      "line_count": 585,
       "kind": "move",
       "destination": "src/robot_cleaner/simulation/scene/infrastructure/corpus/corpus_analysis.py",
       "candidates": null,
@@ -9432,7 +9443,7 @@
     {
       "source": "src/robot_cleaner/simulation/genesis/environment/final_runtime.py",
       "module": "robot_cleaner.simulation.genesis.environment.final_runtime",
-      "line_count": 434,
+      "line_count": 433,
       "kind": "keep",
       "destination": null,
       "candidates": null,
@@ -9481,7 +9492,7 @@
     {
       "source": "src/robot_cleaner/simulation/genesis/environment/loading.py",
       "module": "robot_cleaner.simulation.genesis.environment.loading",
-      "line_count": 562,
+      "line_count": 561,
       "kind": "keep",
       "destination": null,
       "candidates": null,
@@ -9593,7 +9604,7 @@
     {
       "source": "src/robot_cleaner/simulation/genesis/environment/procedural.py",
       "module": "robot_cleaner.simulation.genesis.environment.procedural",
-      "line_count": 613,
+      "line_count": 615,
       "kind": "keep",
       "destination": null,
       "candidates": null,
@@ -9686,7 +9697,7 @@
     {
       "source": "src/robot_cleaner/simulation/genesis/environment/residential_preview.py",
       "module": "robot_cleaner.simulation.genesis.environment.residential_preview",
-      "line_count": 366,
+      "line_count": 368,
       "kind": "keep",
       "destination": null,
       "candidates": null,
@@ -10266,7 +10277,7 @@
     {
       "source": "src/robot_cleaner/simulation/genesis/environment/review/opening_assemblies.py",
       "module": "robot_cleaner.simulation.genesis.environment.review.opening_assemblies",
-      "line_count": 617,
+      "line_count": 614,
       "kind": "keep",
       "destination": null,
       "candidates": null,
@@ -10355,7 +10366,7 @@
     {
       "source": "src/robot_cleaner/simulation/genesis/environment/review/outdoor_portfolio.py",
       "module": "robot_cleaner.simulation.genesis.environment.review.outdoor_portfolio",
-      "line_count": 416,
+      "line_count": 414,
       "kind": "keep",
       "destination": null,
       "candidates": null,
@@ -10404,7 +10415,7 @@
     {
       "source": "src/robot_cleaner/simulation/genesis/environment/review/runtime.py",
       "module": "robot_cleaner.simulation.genesis.environment.review.runtime",
-      "line_count": 593,
+      "line_count": 597,
       "kind": "keep",
       "destination": null,
       "candidates": null,
@@ -10462,7 +10473,7 @@
     {
       "source": "src/robot_cleaner/simulation/genesis/environment/review/spawn_qualification.py",
       "module": "robot_cleaner.simulation.genesis.environment.review.spawn_qualification",
-      "line_count": 854,
+      "line_count": 853,
       "kind": "keep",
       "destination": null,
       "candidates": null,
@@ -10583,7 +10594,7 @@
     {
       "source": "src/robot_cleaner/simulation/genesis/environment/review/street_base.py",
       "module": "robot_cleaner.simulation.genesis.environment.review.street_base",
-      "line_count": 1171,
+      "line_count": 1173,
       "kind": "keep",
       "destination": null,
       "candidates": null,
@@ -10708,7 +10719,7 @@
     {
       "source": "src/robot_cleaner/simulation/genesis/environment/review/vegetation.py",
       "module": "robot_cleaner.simulation.genesis.environment.review.vegetation",
-      "line_count": 252,
+      "line_count": 249,
       "kind": "keep",
       "destination": null,
       "candidates": null,
@@ -10739,7 +10750,7 @@
     {
       "source": "src/robot_cleaner/simulation/genesis/environment/sensor_artifacts.py",
       "module": "robot_cleaner.simulation.genesis.environment.sensor_artifacts",
-      "line_count": 271,
+      "line_count": 273,
       "kind": "keep",
       "destination": null,
       "candidates": null,
@@ -10788,7 +10799,7 @@
     {
       "source": "src/robot_cleaner/simulation/genesis/environment/sensor_capture.py",
       "module": "robot_cleaner.simulation.genesis.environment.sensor_capture",
-      "line_count": 418,
+      "line_count": 420,
       "kind": "keep",
       "destination": null,
       "candidates": null,
@@ -10991,7 +11002,7 @@
     {
       "source": "src/robot_cleaner/simulation/genesis/geometry/fixture.py",
       "module": "robot_cleaner.simulation.genesis.geometry.fixture",
-      "line_count": 444,
+      "line_count": 446,
       "kind": "keep",
       "destination": null,
       "candidates": null,
@@ -11119,7 +11130,7 @@
     {
       "source": "src/robot_cleaner/simulation/genesis/geometry/parity.py",
       "module": "robot_cleaner.simulation.genesis.geometry.parity",
-      "line_count": 807,
+      "line_count": 806,
       "kind": "keep",
       "destination": null,
       "candidates": null,
@@ -12105,7 +12116,7 @@
     {
       "source": "src/robot_cleaner/simulation/genesis/robot/reset.py",
       "module": "robot_cleaner.simulation.genesis.robot.reset",
-      "line_count": 89,
+      "line_count": 91,
       "kind": "keep",
       "destination": null,
       "candidates": null,
@@ -13117,7 +13128,7 @@
     {
       "source": "src/robot_cleaner/simulation/openusd/presentation.py",
       "module": "robot_cleaner.simulation.openusd.presentation",
-      "line_count": 511,
+      "line_count": 509,
       "kind": "move",
       "destination": "src/robot_cleaner/simulation/infrastructure/openusd/presentation.py",
       "candidates": null,
@@ -13330,7 +13341,7 @@
     {
       "source": "src/robot_cleaner/simulation/openusd/street_base.py",
       "module": "robot_cleaner.simulation.openusd.street_base",
-      "line_count": 86,
+      "line_count": 87,
       "kind": "move",
       "destination": "src/robot_cleaner/simulation/infrastructure/openusd/street_base.py",
       "candidates": null,
@@ -13363,7 +13374,7 @@
     {
       "source": "src/robot_cleaner/simulation/openusd/terrain_evidence.py",
       "module": "robot_cleaner.simulation.openusd.terrain_evidence",
-      "line_count": 508,
+      "line_count": 511,
       "kind": "move",
       "destination": "src/robot_cleaner/simulation/infrastructure/openusd/terrain_evidence.py",
       "candidates": null,
@@ -13832,7 +13843,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/backyard/access_models.py",
       "module": "robot_cleaner.simulation.scene.features.backyard.access_models",
-      "line_count": 270,
+      "line_count": 269,
       "kind": "keep",
       "destination": null,
       "candidates": null,
@@ -14004,7 +14015,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/front_garden/aggregates.py",
       "module": "robot_cleaner.simulation.scene.features.front_garden.aggregates",
-      "line_count": 0,
+      "line_count": 31,
       "kind": "keep",
       "destination": null,
       "candidates": null,
@@ -14190,7 +14201,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/glazing/models.py",
       "module": "robot_cleaner.simulation.scene.features.glazing.models",
-      "line_count": 0,
+      "line_count": 119,
       "kind": "keep",
       "destination": null,
       "candidates": null,
@@ -14221,7 +14232,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/glazing/motion_geometry.py",
       "module": "robot_cleaner.simulation.scene.features.glazing.motion_geometry",
-      "line_count": 0,
+      "line_count": 255,
       "kind": "keep",
       "destination": null,
       "candidates": null,
@@ -14360,7 +14371,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/house_structure/aggregates.py",
       "module": "robot_cleaner.simulation.scene.features.house_structure.aggregates",
-      "line_count": 0,
+      "line_count": 31,
       "kind": "keep",
       "destination": null,
       "candidates": null,
@@ -14381,7 +14392,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/house_structure/models.py",
       "module": "robot_cleaner.simulation.scene.features.house_structure.models",
-      "line_count": 0,
+      "line_count": 202,
       "kind": "keep",
       "destination": null,
       "candidates": null,
@@ -14442,7 +14453,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/imported_assets/aggregates.py",
       "module": "robot_cleaner.simulation.scene.features.imported_assets.aggregates",
-      "line_count": 0,
+      "line_count": 23,
       "kind": "keep",
       "destination": null,
       "candidates": null,
@@ -14494,7 +14505,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/openings/aggregates.py",
       "module": "robot_cleaner.simulation.scene.features.openings.aggregates",
-      "line_count": 0,
+      "line_count": 43,
       "kind": "keep",
       "destination": null,
       "candidates": null,
@@ -14515,7 +14526,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/openings/models.py",
       "module": "robot_cleaner.simulation.scene.features.openings.models",
-      "line_count": 118,
+      "line_count": 120,
       "kind": "keep",
       "destination": null,
       "candidates": null,
@@ -14654,7 +14665,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/terrain/models.py",
       "module": "robot_cleaner.simulation.scene.features.terrain.models",
-      "line_count": 0,
+      "line_count": 101,
       "kind": "keep",
       "destination": null,
       "candidates": null,
@@ -14706,7 +14717,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/vegetation/models.py",
       "module": "robot_cleaner.simulation.scene.features.vegetation.models",
-      "line_count": 0,
+      "line_count": 57,
       "kind": "keep",
       "destination": null,
       "candidates": null,
@@ -14727,7 +14738,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/vegetation/vegetation_mesh.py",
       "module": "robot_cleaner.simulation.scene.features.vegetation.vegetation_mesh",
-      "line_count": 169,
+      "line_count": 170,
       "kind": "keep",
       "destination": null,
       "candidates": null,
@@ -14967,7 +14978,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/infrastructure/assembly/aggregates.py",
       "module": "robot_cleaner.simulation.scene.infrastructure.assembly.aggregates",
-      "line_count": 0,
+      "line_count": 397,
       "kind": "keep",
       "destination": null,
       "candidates": null,
@@ -15034,7 +15045,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/infrastructure/assembly/composition_models.py",
       "module": "robot_cleaner.simulation.scene.infrastructure.assembly.composition_models",
-      "line_count": 0,
+      "line_count": 59,
       "kind": "keep",
       "destination": null,
       "candidates": null,
@@ -15158,7 +15169,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/infrastructure/construction/generation_profile.py",
       "module": "robot_cleaner.simulation.scene.infrastructure.construction.generation_profile",
-      "line_count": 0,
+      "line_count": 57,
       "kind": "keep",
       "destination": null,
       "candidates": null,
@@ -15189,7 +15200,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/infrastructure/geometry.py",
       "module": "robot_cleaner.simulation.scene.infrastructure.geometry",
-      "line_count": 0,
+      "line_count": 291,
       "kind": "keep",
       "destination": null,
       "candidates": null,
@@ -15303,7 +15314,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/infrastructure/queries/spatial.py",
       "module": "robot_cleaner.simulation.scene.infrastructure.queries.spatial",
-      "line_count": 570,
+      "line_count": 572,
       "kind": "keep",
       "destination": null,
       "candidates": null,
@@ -15326,7 +15337,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/infrastructure/queries/surfaces.py",
       "module": "robot_cleaner.simulation.scene.infrastructure.queries.surfaces",
-      "line_count": 199,
+      "line_count": 196,
       "kind": "keep",
       "destination": null,
       "candidates": null,
@@ -15467,7 +15478,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/infrastructure/validation/models.py",
       "module": "robot_cleaner.simulation.scene.infrastructure.validation.models",
-      "line_count": 0,
+      "line_count": 58,
       "kind": "keep",
       "destination": null,
       "candidates": null,
@@ -15543,7 +15554,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/models.py",
       "module": "robot_cleaner.simulation.scene.models",
-      "line_count": 0,
+      "line_count": 316,
       "kind": "keep",
       "destination": null,
       "candidates": null,
@@ -15682,6 +15693,24 @@
   ],
   "tests": [
     {
+      "source": "tests/environment_generation/policy/features/cleaning/test_complex_pane_boundaries.py",
+      "kind": "move",
+      "destination": "tests/environment_generation/policy/features/cleaning/test_complex_pane_boundaries.py",
+      "candidates": null,
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "follows the modules it imports most"
+    },
+    {
+      "source": "tests/environment_generation/runtime/features/control_loop/test_residential_truth_binding.py",
+      "kind": "move",
+      "destination": "tests/environment_generation/runtime/features/control_loop/test_residential_truth_binding.py",
+      "candidates": null,
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "follows the modules it imports most"
+    },
+    {
       "source": "tests/environment_generation/test_backyard_access.py",
       "kind": "move",
       "destination": "tests/environment_generation/simulation/scene/features/backyard/test_backyard_access.py",
@@ -15721,15 +15750,6 @@
       "source": "tests/environment_generation/test_complex_glazing_stage.py",
       "kind": "move",
       "destination": "tests/environment_generation/simulation/infrastructure/test_complex_glazing_stage.py",
-      "candidates": null,
-      "status": "proposed",
-      "blocked_by": null,
-      "rationale": "follows the modules it imports most"
-    },
-    {
-      "source": "tests/environment_generation/test_complex_pane_boundaries.py",
-      "kind": "move",
-      "destination": "tests/environment_generation/policy/features/cleaning/test_complex_pane_boundaries.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -15889,15 +15909,6 @@
       "rationale": "follows the modules it imports most"
     },
     {
-      "source": "tests/environment_generation/test_residential_truth_binding.py",
-      "kind": "move",
-      "destination": "tests/environment_generation/runtime/features/control-loop/test_residential_truth_binding.py",
-      "candidates": null,
-      "status": "proposed",
-      "blocked_by": null,
-      "rationale": "follows the modules it imports most"
-    },
-    {
       "source": "tests/environment_generation/test_residential_vegetation.py",
       "kind": "move",
       "destination": "tests/environment_generation/simulation/scene/features/vegetation/test_residential_vegetation.py",
@@ -15998,15 +16009,6 @@
       "status": "proposed",
       "blocked_by": null,
       "rationale": "follows the modules it imports most"
-    },
-    {
-      "source": "tests/general/contracts/test_policy_observation.py",
-      "kind": "move",
-      "destination": "tests/general/runtime/features/control-loop/test_policy_observation.py",
-      "candidates": null,
-      "status": "proposed",
-      "blocked_by": null,
-      "rationale": "named by its feature file-trees.md"
     },
     {
       "source": "tests/general/contracts/test_robot_sensor_rig.py",
@@ -16132,107 +16134,155 @@
       "rationale": "follows the modules it imports most"
     },
     {
-      "source": "tests/general/orchestration/test_job_workflow.py",
-      "kind": "move",
-      "destination": null,
-      "candidates": [
-        "tests/general/policy/features/window_order/test_job_workflow.py",
-        "tests/general/policy/features/job_sequencing/test_job_workflow.py"
-      ],
-      "status": "blocked",
-      "blocked_by": "policy-feature-name",
-      "rationale": "follows a feature whose name is an open owner decision"
-    },
-    {
-      "source": "tests/general/orchestration/test_pane_cleaning_workflow.py",
-      "kind": "move",
-      "destination": "tests/general/policy/features/cleaning/test_pane_cleaning_workflow.py",
-      "candidates": null,
-      "status": "proposed",
-      "blocked_by": null,
-      "rationale": "named by its feature file-trees.md"
-    },
-    {
-      "source": "tests/general/orchestration/test_runtime_command_lifecycle.py",
-      "kind": "move",
-      "destination": null,
-      "candidates": [
-        "tests/general/runtime/features/command_authorization/test_runtime_command_lifecycle.py",
-        "tests/general/runtime/features/authority/test_runtime_command_lifecycle.py"
-      ],
-      "status": "blocked",
-      "blocked_by": "runtime-feature-name",
-      "rationale": "follows a feature whose name is an open owner decision"
-    },
-    {
-      "source": "tests/general/orchestration/test_single_pane_scenario.py",
-      "kind": "move",
-      "destination": "tests/general/policy/features/cleaning/test_single_pane_scenario.py",
-      "candidates": null,
-      "status": "proposed",
-      "blocked_by": null,
-      "rationale": "named by its feature file-trees.md"
-    },
-    {
-      "source": "tests/general/orchestration/test_site_navigation.py",
-      "kind": "move",
-      "destination": "tests/general/policy/features/navigation/test_site_navigation.py",
-      "candidates": null,
-      "status": "proposed",
-      "blocked_by": null,
-      "rationale": "named by its feature file-trees.md"
-    },
-    {
-      "source": "tests/general/policy/test_complex_glazing_cleaning.py",
+      "source": "tests/general/policy/features/cleaning/test_complex_glazing_cleaning.py",
       "kind": "move",
       "destination": "tests/general/policy/features/cleaning/test_complex_glazing_cleaning.py",
       "candidates": null,
-      "status": "proposed",
+      "status": "decided",
       "blocked_by": null,
       "rationale": "named by its feature file-trees.md"
     },
     {
-      "source": "tests/general/policy/test_oracle_pane_provider.py",
+      "source": "tests/general/policy/features/cleaning/test_oracle_pane_provider.py",
       "kind": "move",
       "destination": "tests/general/policy/features/cleaning/test_oracle_pane_provider.py",
       "candidates": null,
-      "status": "proposed",
+      "status": "decided",
       "blocked_by": null,
       "rationale": "follows the modules it imports most"
     },
     {
-      "source": "tests/general/policy/test_vertical_pass_planner.py",
+      "source": "tests/general/policy/features/cleaning/test_pane_cleaning_workflow.py",
+      "kind": "move",
+      "destination": "tests/general/policy/features/cleaning/test_pane_cleaning_workflow.py",
+      "candidates": null,
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "named by its feature file-trees.md"
+    },
+    {
+      "source": "tests/general/policy/features/cleaning/test_single_pane_scenario.py",
+      "kind": "move",
+      "destination": "tests/general/policy/features/cleaning/test_single_pane_scenario.py",
+      "candidates": null,
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "named by its feature file-trees.md"
+    },
+    {
+      "source": "tests/general/policy/features/cleaning/test_vertical_pass_planner.py",
       "kind": "move",
       "destination": "tests/general/policy/features/cleaning/test_vertical_pass_planner.py",
       "candidates": null,
-      "status": "proposed",
+      "status": "decided",
       "blocked_by": null,
       "rationale": "named by its feature file-trees.md"
     },
     {
-      "source": "tests/general/runtime/test_stability_policy.py",
+      "source": "tests/general/policy/features/navigation/test_site_navigation.py",
+      "kind": "move",
+      "destination": "tests/general/policy/features/navigation/test_site_navigation.py",
+      "candidates": null,
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "named by its feature file-trees.md"
+    },
+    {
+      "source": "tests/general/policy/features/window_order/test_job_workflow.py",
+      "kind": "move",
+      "destination": "tests/general/policy/features/window_order/test_job_workflow.py",
+      "candidates": null,
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "follows a feature whose name is an open owner decision"
+    },
+    {
+      "source": "tests/general/runtime/features/command_authorization/test_runtime_command_lifecycle.py",
+      "kind": "move",
+      "destination": "tests/general/runtime/features/command_authorization/test_runtime_command_lifecycle.py",
+      "candidates": null,
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "follows a feature whose name is an open owner decision"
+    },
+    {
+      "source": "tests/general/runtime/features/command_authorization/test_safety_authority.py",
+      "kind": "move",
+      "destination": "tests/general/runtime/features/command_authorization/test_safety_authority.py",
+      "candidates": null,
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "follows a feature whose name is an open owner decision"
+    },
+    {
+      "source": "tests/general/runtime/features/control_loop/test_drive_genesis_robot.py",
+      "kind": "move",
+      "destination": "tests/general/runtime/features/control_loop/test_drive_genesis_robot.py",
+      "candidates": null,
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "follows the modules it imports most"
+    },
+    {
+      "source": "tests/general/runtime/features/control_loop/test_observation_binding.py",
+      "kind": "move",
+      "destination": "tests/general/runtime/features/control_loop/test_observation_binding.py",
+      "candidates": null,
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "named by its feature file-trees.md"
+    },
+    {
+      "source": "tests/general/runtime/features/control_loop/test_policy_observation.py",
+      "kind": "move",
+      "destination": "tests/general/runtime/features/control_loop/test_policy_observation.py",
+      "candidates": null,
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "named by its feature file-trees.md"
+    },
+    {
+      "source": "tests/general/runtime/features/control_loop/test_residential_trace_binding.py",
+      "kind": "move",
+      "destination": "tests/general/runtime/features/control_loop/test_residential_trace_binding.py",
+      "candidates": null,
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "follows the modules it imports most"
+    },
+    {
+      "source": "tests/general/runtime/features/stability/test_stability_policy.py",
       "kind": "move",
       "destination": "tests/general/runtime/features/stability/test_stability_policy.py",
       "candidates": null,
-      "status": "proposed",
+      "status": "decided",
       "blocked_by": null,
       "rationale": "named by its feature file-trees.md"
     },
     {
-      "source": "tests/general/runtime/test_stability_review_artifacts.py",
+      "source": "tests/general/runtime/features/stability/test_stability_review_artifacts.py",
       "kind": "move",
       "destination": "tests/general/runtime/features/stability/test_stability_review_artifacts.py",
       "candidates": null,
-      "status": "proposed",
+      "status": "decided",
       "blocked_by": null,
       "rationale": "named by its feature file-trees.md"
     },
     {
-      "source": "tests/general/runtime/test_telemetry_logging.py",
+      "source": "tests/general/runtime/infrastructure/test_telemetry_logging.py",
       "kind": "move",
       "destination": "tests/general/runtime/infrastructure/test_telemetry_logging.py",
       "candidates": null,
-      "status": "proposed",
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "follows the modules it imports most"
+    },
+    {
+      "source": "tests/general/simulation/scene/features/front_garden/test_residential_region_tree.py",
+      "kind": "move",
+      "destination": "tests/general/simulation/scene/features/front_garden/test_residential_region_tree.py",
+      "candidates": null,
+      "status": "decided",
       "blocked_by": null,
       "rationale": "follows the modules it imports most"
     },
@@ -16246,15 +16296,6 @@
       "rationale": "named by its feature file-trees.md"
     },
     {
-      "source": "tests/general/simulation/scene/features/front_garden/test_residential_region_tree.py",
-      "kind": "move",
-      "destination": "tests/general/simulation/scene/features/front_garden/test_residential_region_tree.py",
-      "candidates": null,
-      "status": "decided",
-      "blocked_by": null,
-      "rationale": "follows the modules it imports most"
-    },
-    {
       "source": "tests/general/simulation/scene/features/house_structure/test_scene_aggregate_compiler.py",
       "kind": "move",
       "destination": "tests/general/simulation/scene/features/house_structure/test_scene_aggregate_compiler.py",
@@ -16262,6 +16303,42 @@
       "status": "decided",
       "blocked_by": null,
       "rationale": "named by its feature file-trees.md"
+    },
+    {
+      "source": "tests/general/simulation/scene/features/imported_assets/test_residential_texture_catalog.py",
+      "kind": "move",
+      "destination": "tests/general/simulation/scene/features/imported_assets/test_residential_texture_catalog.py",
+      "candidates": null,
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "named by its feature file-trees.md"
+    },
+    {
+      "source": "tests/general/simulation/scene/features/imported_assets/test_runtime_assets.py",
+      "kind": "move",
+      "destination": "tests/general/simulation/scene/features/imported_assets/test_runtime_assets.py",
+      "candidates": null,
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "named by its feature file-trees.md"
+    },
+    {
+      "source": "tests/general/simulation/scene/features/terrain/test_residential_terrain_kernel.py",
+      "kind": "move",
+      "destination": "tests/general/simulation/scene/features/terrain/test_residential_terrain_kernel.py",
+      "candidates": null,
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "named by its feature file-trees.md"
+    },
+    {
+      "source": "tests/general/simulation/scene/infrastructure/test_environment_factory.py",
+      "kind": "move",
+      "destination": "tests/general/simulation/scene/infrastructure/test_environment_factory.py",
+      "candidates": null,
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "follows the modules it imports most"
     },
     {
       "source": "tests/general/simulation/scene/infrastructure/test_scene_anchors.py",
@@ -16327,15 +16404,6 @@
       "rationale": "follows the modules it imports most"
     },
     {
-      "source": "tests/general/simulation/test_drive_genesis_robot.py",
-      "kind": "move",
-      "destination": "tests/general/runtime/features/control-loop/test_drive_genesis_robot.py",
-      "candidates": null,
-      "status": "proposed",
-      "blocked_by": null,
-      "rationale": "follows the modules it imports most"
-    },
-    {
       "source": "tests/general/simulation/test_elastic_mast_contract.py",
       "kind": "move",
       "destination": "tests/general/simulation/hardware-definition/test_elastic_mast_contract.py",
@@ -16350,15 +16418,6 @@
       "destination": "tests/general/evaluation/features/policy_qualification/test_environment_corpus_execution.py",
       "candidates": null,
       "status": "proposed",
-      "blocked_by": null,
-      "rationale": "follows the modules it imports most"
-    },
-    {
-      "source": "tests/general/simulation/scene/infrastructure/test_environment_factory.py",
-      "kind": "move",
-      "destination": "tests/general/simulation/scene/infrastructure/test_environment_factory.py",
-      "candidates": null,
-      "status": "decided",
       "blocked_by": null,
       "rationale": "follows the modules it imports most"
     },
@@ -16390,15 +16449,6 @@
       "rationale": "follows the modules it imports most"
     },
     {
-      "source": "tests/general/simulation/test_observation_binding.py",
-      "kind": "move",
-      "destination": "tests/general/runtime/features/control-loop/test_observation_binding.py",
-      "candidates": null,
-      "status": "proposed",
-      "blocked_by": null,
-      "rationale": "named by its feature file-trees.md"
-    },
-    {
       "source": "tests/general/simulation/test_polyhaven_catalog.py",
       "kind": "move",
       "destination": "tests/general/simulation/infrastructure/test_polyhaven_catalog.py",
@@ -16406,54 +16456,6 @@
       "status": "proposed",
       "blocked_by": null,
       "rationale": "follows the modules it imports most"
-    },
-    {
-      "source": "tests/general/simulation/scene/features/terrain/test_residential_terrain_kernel.py",
-      "kind": "move",
-      "destination": "tests/general/simulation/scene/features/terrain/test_residential_terrain_kernel.py",
-      "candidates": null,
-      "status": "decided",
-      "blocked_by": null,
-      "rationale": "named by its feature file-trees.md"
-    },
-    {
-      "source": "tests/general/simulation/scene/features/imported_assets/test_residential_texture_catalog.py",
-      "kind": "move",
-      "destination": "tests/general/simulation/scene/features/imported_assets/test_residential_texture_catalog.py",
-      "candidates": null,
-      "status": "decided",
-      "blocked_by": null,
-      "rationale": "named by its feature file-trees.md"
-    },
-    {
-      "source": "tests/general/simulation/test_residential_trace_binding.py",
-      "kind": "move",
-      "destination": "tests/general/runtime/features/control-loop/test_residential_trace_binding.py",
-      "candidates": null,
-      "status": "proposed",
-      "blocked_by": null,
-      "rationale": "follows the modules it imports most"
-    },
-    {
-      "source": "tests/general/simulation/scene/features/imported_assets/test_runtime_assets.py",
-      "kind": "move",
-      "destination": "tests/general/simulation/scene/features/imported_assets/test_runtime_assets.py",
-      "candidates": null,
-      "status": "decided",
-      "blocked_by": null,
-      "rationale": "named by its feature file-trees.md"
-    },
-    {
-      "source": "tests/general/simulation/test_safety_authority.py",
-      "kind": "move",
-      "destination": null,
-      "candidates": [
-        "tests/general/runtime/features/command_authorization/test_safety_authority.py",
-        "tests/general/runtime/features/authority/test_safety_authority.py"
-      ],
-      "status": "blocked",
-      "blocked_by": "runtime-feature-name",
-      "rationale": "follows a feature whose name is an open owner decision"
     },
     {
       "source": "tests/general/simulation/test_sensor_sequence.py",

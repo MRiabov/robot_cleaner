@@ -9,15 +9,18 @@ from typing import Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from robot_cleaner.contracts.control.commands import (
+from robot_cleaner.evaluation.data.robot_sensor_rig import (
+    CameraRole,
+    RobotMountedCameraCapture,
+)
+from robot_cleaner.runtime.features.command_authorization.models.commands import (
     DriveVelocityCommand,
     MastPositionCommand,
     WaterSetCommand,
 )
-from robot_cleaner.contracts.control.results import ActuatorCommandResult, CommandResult
-from robot_cleaner.evaluation.data.robot_sensor_rig import (
-    CameraRole,
-    RobotMountedCameraCapture,
+from robot_cleaner.runtime.features.command_authorization.models.results import (
+    ActuatorCommandResult,
+    CommandResult,
 )
 from robot_cleaner.simulation.environment.contracts import (
     SimulationFault,
