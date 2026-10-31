@@ -293,6 +293,9 @@ An epic or feature with a staged flow of stored data gets a `steps/`
 directory. The directory is the contract between the steps; the code is
 elsewhere.
 
+The name `steps/` is inherited from the docs cutover; whether to rename it is
+[open](#open-questions).
+
 | File | Purpose |
 | --- | --- |
 | `00-end-to-end.md` | why the sequence exists, the steps table, the flow as a diagram, supporting documents, and **What is not here** |
@@ -690,3 +693,7 @@ is gone; remove it", and an entry for something that does not exist fails too.
   The rule says so, and most READMEs name one or two absences and stay silent on
   the rest, so either they list them all or the rule names only the absences a
   reader would question.
+- Is `steps/` the right name for a staged flow? The owner's other repositories
+  use `pipeline/`; this name arrived with the docs cutover and has not been
+  confirmed. A rename would touch this file and every owner's `steps/`
+  directory.

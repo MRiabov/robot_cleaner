@@ -97,7 +97,7 @@ Each epic's documents:
 
 | Epic | Documents |
 | --- | --- |
-| `simulation/` | `README.md`, `ADR.md`, `architecture.md`, `timing.md`, `backend-mujoco.md`, `steps/`, `experiments/` |
+| `simulation/` | `README.md`, `ADR.md`, `architecture.md`, `timing.md`, `backend-mujoco.md`, `simulation-loop.md`, `steps/`, `experiments/` |
 | `policy/` | `README.md`, `ADR.md`, `architecture.md`, `data.md`, `perception.md`, `experiments/` |
 | `runtime/` | `README.md`, `ADR.md`, `architecture.md`, `safety-review.md`, `experiments/` |
 | `evaluation/` | `README.md`, `ADR.md`, `architecture.md`, `experiments/` |

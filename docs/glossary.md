@@ -645,6 +645,25 @@ actuator, sensor, and fault identifiers instead of its own indexes.
 
 ---
 
+#### Simulation loop
+
+The cycle that runs one [episode](#episode): it advances simulation time, turns
+the measured [runtime state snapshot](#runtime-state-snapshot) into a
+[policy observation](#policy-observation), runs the
+[policy decision cycle](policy/architecture.md#flow), has the
+[runtime](runtime/architecture.md) authorize or refuse the policy proposal,
+executes the authorized part, and records each step. It repeats until the
+episode ends, then writes the [episode trace](#episode-trace) and the
+[job record](#job-record). It consumes a loaded `EnvironmentSession`; it is not
+a step in the scene build.
+
+Distinct from: [the scene build](simulation/steps/00-end-to-end.md), which is a
+sequence of stored-data steps, and the
+[evaluation harness](#evaluation-harness), which calls the loop once per
+manifest.
+
+---
+
 #### Terrain height map
 
 The single scene-wide height field the whole job site rests on. Road, footpath,
@@ -1349,6 +1368,19 @@ rejected actuator command rather than a warning.
 
 ### Evaluation
 
+#### Evaluation harness
+
+The setup that runs a policy qualification suite: it reserves the manifests,
+freezes the candidate, calls the [simulation loop](#simulation-loop) once per
+manifest, and aggregates the returned [job records](#job-record). It owns the
+setup, not the loop or the attempt.
+
+Distinct from: the [simulation loop](#simulation-loop), which executes one
+episode, and the [record reader](#record-reader), which reads the stored
+results.
+
+---
+
 #### Job attempt
 
 One execution of one job by one policy candidate, from start to a single
@@ -1420,9 +1452,14 @@ site edge. It admits or refuses one pose; it never measures the policy.
 
 #### Episode
 
-One recorded run of one scene from reset to termination: the policy
+One recorded run of the system under test from reset to termination: the policy
 observations, the actuator commands and their results, the faults, the events,
-and the outcome, aligned on simulation time.
+and the outcome, aligned on simulation time. A full job run is one episode; a
+feature-level run such as one pane pass or one route is also an episode. A
+[counted job attempt](#counted-job-attempts) is one episode of a job.
+
+Distinct from: the [job attempt](#job-attempt), which is the counting unit; an
+episode can be recorded without being counted.
 
 ---
 

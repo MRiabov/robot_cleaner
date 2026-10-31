@@ -126,6 +126,10 @@ belongs to [hardware-definition](hardware-definition/README.md).
 8. The policy observation binding turns a measured runtime state snapshot into a
    `PolicyObservation` with the source identity attached, and the episode trace
    keeps raw step-scoped entries for episode replay.
+9. The [simulation loop](simulation-loop.md) drives steps 7 and 8 for one
+   episode: it repeats the policy observation binding, the policy cycle,
+   authorization, execution, and recording until the episode ends, then writes
+   the episode trace and job record.
 
 ## Failure behaviour
 

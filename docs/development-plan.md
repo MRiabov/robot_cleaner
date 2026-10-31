@@ -86,7 +86,7 @@ policy at step 14.
 | --- | --- | --- | --- | --- |
 | 1 | [Contracts and stored results](policy/architecture.md): the actuator command, policy observation, job specification, episode trace, and job record | Tests | P0 | policy |
 | 2 | [The basic scene set](simulation/scene/README.md): flat ground and a simple house front with basic windows | The scene validator and one load | P0 | simulation |
-| 3 | [The data handoff](simulation/steps/io-contracts.md): scene to policy observation, episode trace, and job record | One recorded episode end to end | P0 | simulation |
+| 3 | [The simulation loop](simulation/simulation-loop.md): scene to policy observation, episode trace, and job record | One recorded episode end to end | P0 | simulation |
 | 4 | [Robot runtime and actuator command lifecycle](runtime/features/command-authorization/README.md) | The drive script and the owner watching | P0 | runtime |
 | 5 | [Safety enforcement and supervision](runtime/features/command-authorization/README.md) | Scripted edge cases and the owner watching | P0 | runtime |
 | 6 | [The articulated robot and its motion](simulation/hardware-definition/README.md) | The drive script and the owner watching | P0 | simulation |
