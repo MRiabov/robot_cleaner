@@ -470,26 +470,173 @@
       "kind": "split",
       "destination": null,
       "candidates": null,
-      "symbols": [],
-      "leftovers": [
-        "Point2D",
-        "Polygon2D",
-        "LocalizationEstimate",
-        "WindowApproachPose",
-        "Trajectory2D",
-        "SiteGeometry",
-        "NavigationPolicyConfig",
-        "NavigationRejectionReason",
-        "NavigationAuthorization",
-        "_signed_area",
-        "_edges",
-        "_edges_are_adjacent",
-        "_segments_intersect"
+      "symbols": [
+        {
+          "name": "Point2D",
+          "destination": null,
+          "candidates": [
+            "src/robot_cleaner/shared/geometry/primitives/primitives.py",
+            "src/robot_cleaner/kernel/geometry.py"
+          ],
+          "status": "blocked",
+          "blocked_by": "shared-names-root",
+          "epic": null,
+          "feature": null,
+          "target_docs": null,
+          "rationale": "plan PR 7 and docs/shared name these primitives; the private helpers implement Polygon2D validation"
+        },
+        {
+          "name": "Polygon2D",
+          "destination": null,
+          "candidates": [
+            "src/robot_cleaner/shared/geometry/primitives/primitives.py",
+            "src/robot_cleaner/kernel/geometry.py"
+          ],
+          "status": "blocked",
+          "blocked_by": "shared-names-root",
+          "epic": null,
+          "feature": null,
+          "target_docs": null,
+          "rationale": "plan PR 7 and docs/shared name these primitives; the private helpers implement Polygon2D validation"
+        },
+        {
+          "name": "_signed_area",
+          "destination": null,
+          "candidates": [
+            "src/robot_cleaner/shared/geometry/primitives/primitives.py",
+            "src/robot_cleaner/kernel/geometry.py"
+          ],
+          "status": "blocked",
+          "blocked_by": "shared-names-root",
+          "epic": null,
+          "feature": null,
+          "target_docs": null,
+          "rationale": "plan PR 7 and docs/shared name these primitives; the private helpers implement Polygon2D validation"
+        },
+        {
+          "name": "_edges",
+          "destination": null,
+          "candidates": [
+            "src/robot_cleaner/shared/geometry/primitives/primitives.py",
+            "src/robot_cleaner/kernel/geometry.py"
+          ],
+          "status": "blocked",
+          "blocked_by": "shared-names-root",
+          "epic": null,
+          "feature": null,
+          "target_docs": null,
+          "rationale": "plan PR 7 and docs/shared name these primitives; the private helpers implement Polygon2D validation"
+        },
+        {
+          "name": "_edges_are_adjacent",
+          "destination": null,
+          "candidates": [
+            "src/robot_cleaner/shared/geometry/primitives/primitives.py",
+            "src/robot_cleaner/kernel/geometry.py"
+          ],
+          "status": "blocked",
+          "blocked_by": "shared-names-root",
+          "epic": null,
+          "feature": null,
+          "target_docs": null,
+          "rationale": "plan PR 7 and docs/shared name these primitives; the private helpers implement Polygon2D validation"
+        },
+        {
+          "name": "_segments_intersect",
+          "destination": null,
+          "candidates": [
+            "src/robot_cleaner/shared/geometry/primitives/primitives.py",
+            "src/robot_cleaner/kernel/geometry.py"
+          ],
+          "status": "blocked",
+          "blocked_by": "shared-names-root",
+          "epic": null,
+          "feature": null,
+          "target_docs": null,
+          "rationale": "plan PR 7 and docs/shared name these primitives; the private helpers implement Polygon2D validation"
+        },
+        {
+          "name": "LocalizationEstimate",
+          "destination": "src/robot_cleaner/policy/features/navigation/models.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "policy",
+          "feature": "navigation",
+          "target_docs": "docs/policy/features/navigation/",
+          "rationale": "navigation file-trees.md lists it as owned"
+        },
+        {
+          "name": "WindowApproachPose",
+          "destination": "src/robot_cleaner/policy/features/navigation/models.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "policy",
+          "feature": "navigation",
+          "target_docs": "docs/policy/features/navigation/",
+          "rationale": "navigation file-trees.md lists it as owned"
+        },
+        {
+          "name": "Trajectory2D",
+          "destination": "src/robot_cleaner/policy/features/navigation/models.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "policy",
+          "feature": "navigation",
+          "target_docs": "docs/policy/features/navigation/",
+          "rationale": "navigation file-trees.md lists it as owned"
+        },
+        {
+          "name": "SiteGeometry",
+          "destination": "src/robot_cleaner/policy/features/navigation/models.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "policy",
+          "feature": "navigation",
+          "target_docs": "docs/policy/features/navigation/",
+          "rationale": "navigation file-trees.md lists it as owned"
+        },
+        {
+          "name": "NavigationPolicyConfig",
+          "destination": "src/robot_cleaner/policy/features/navigation/models.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "policy",
+          "feature": "navigation",
+          "target_docs": "docs/policy/features/navigation/",
+          "rationale": "navigation file-trees.md lists it as owned"
+        },
+        {
+          "name": "NavigationRejectionReason",
+          "destination": "src/robot_cleaner/policy/features/navigation/models.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "policy",
+          "feature": "navigation",
+          "target_docs": "docs/policy/features/navigation/",
+          "rationale": "navigation file-trees.md lists it as owned"
+        },
+        {
+          "name": "NavigationAuthorization",
+          "destination": "src/robot_cleaner/policy/features/navigation/models.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "policy",
+          "feature": "navigation",
+          "target_docs": "docs/policy/features/navigation/",
+          "rationale": "navigation file-trees.md lists it as owned"
+        }
       ],
-      "epic": null,
+      "leftovers": [],
+      "epic": "policy",
       "feature": null,
       "target_tests": [
-        "tests/None/infrastructure/test_residential_site_topology.py",
         "tests/policy/features/navigation/test_site_navigation.py",
         "tests/runtime/features/control-loop/test_observation_binding.py",
         "tests/runtime/features/control-loop/test_policy_observation.py",
@@ -498,16 +645,17 @@
         "tests/simulation/scene/features/backyard/test_backyard_access.py",
         "tests/simulation/scene/features/backyard/test_residential_access_plan.py",
         "tests/simulation/scene/features/front-garden/test_residential_region_tree.py",
-        "tests/simulation/scene/features/terrain/test_residential_terrain_kernel.py"
+        "tests/simulation/scene/features/terrain/test_residential_terrain_kernel.py",
+        "tests/simulation/scene/infrastructure/test_residential_site_topology.py"
       ],
       "target_docs": null,
       "renames": [],
-      "status": "proposed",
-      "blocked_by": null,
+      "status": "blocked",
+      "blocked_by": "shared-names-root",
       "reason": null,
       "deleted_by": null,
-      "rationale": "symbols assigned in the split batch",
-      "executed_by": null
+      "rationale": "top-level symbols belong to different content families",
+      "executed_by": "PR 7"
     },
     {
       "source": "src/robot_cleaner/contracts/rendering/__init__.py",
@@ -1812,31 +1960,201 @@
       "kind": "split",
       "destination": null,
       "candidates": null,
-      "symbols": [],
-      "leftovers": [
-        "CleaningPathPlanner",
-        "PanePartitionOutcome",
-        "ComplexPaneDisposition",
-        "PartitionedPanePlan",
-        "CasementMotionGeometry",
-        "TopHungMotionGeometry",
-        "VerticalSashMotionGeometry",
-        "derive_casement_motion_geometry",
-        "derive_top_hung_motion_geometry",
-        "derive_vertical_sash_motion_geometry",
-        "_bounds_envelope",
-        "_bar_between_points",
-        "plan_exterior_member_safe_paths",
-        "exact_complex_pane_boundary",
-        "complex_pane_disposition",
-        "_front_normal",
-        "_merge"
+      "symbols": [
+        {
+          "name": "CasementMotionGeometry",
+          "destination": "src/robot_cleaner/simulation/scene/features/glazing/motion_geometry.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": "glazing",
+          "target_docs": "docs/simulation/scene/features/glazing/",
+          "rationale": "glazing file-trees.md lists it as owned as motion frame geometry"
+        },
+        {
+          "name": "TopHungMotionGeometry",
+          "destination": "src/robot_cleaner/simulation/scene/features/glazing/motion_geometry.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": "glazing",
+          "target_docs": "docs/simulation/scene/features/glazing/",
+          "rationale": "glazing file-trees.md lists it as owned as motion frame geometry"
+        },
+        {
+          "name": "VerticalSashMotionGeometry",
+          "destination": "src/robot_cleaner/simulation/scene/features/glazing/motion_geometry.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": "glazing",
+          "target_docs": "docs/simulation/scene/features/glazing/",
+          "rationale": "glazing file-trees.md lists it as owned as motion frame geometry"
+        },
+        {
+          "name": "derive_casement_motion_geometry",
+          "destination": "src/robot_cleaner/simulation/scene/features/glazing/motion_geometry.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": "glazing",
+          "target_docs": "docs/simulation/scene/features/glazing/",
+          "rationale": "glazing file-trees.md lists it as owned as motion frame geometry"
+        },
+        {
+          "name": "derive_top_hung_motion_geometry",
+          "destination": "src/robot_cleaner/simulation/scene/features/glazing/motion_geometry.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": "glazing",
+          "target_docs": "docs/simulation/scene/features/glazing/",
+          "rationale": "glazing file-trees.md lists it as owned as motion frame geometry"
+        },
+        {
+          "name": "derive_vertical_sash_motion_geometry",
+          "destination": "src/robot_cleaner/simulation/scene/features/glazing/motion_geometry.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": "glazing",
+          "target_docs": "docs/simulation/scene/features/glazing/",
+          "rationale": "glazing file-trees.md lists it as owned as motion frame geometry"
+        },
+        {
+          "name": "_bounds_envelope",
+          "destination": "src/robot_cleaner/simulation/scene/features/glazing/motion_geometry.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": "glazing",
+          "target_docs": "docs/simulation/scene/features/glazing/",
+          "rationale": "glazing file-trees.md lists it as owned as motion frame geometry"
+        },
+        {
+          "name": "_bar_between_points",
+          "destination": "src/robot_cleaner/simulation/scene/features/glazing/motion_geometry.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": "glazing",
+          "target_docs": "docs/simulation/scene/features/glazing/",
+          "rationale": "glazing file-trees.md lists it as owned as motion frame geometry"
+        },
+        {
+          "name": "CleaningPathPlanner",
+          "destination": "src/robot_cleaner/policy/features/cleaning/complex_glazing.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "policy",
+          "feature": "cleaning",
+          "target_docs": "docs/policy/features/cleaning/",
+          "rationale": "module docstring calls this a local cleaning policy; the inventory gives complex-glazing planning to cleaning, and cleaning file-trees.md owns its test"
+        },
+        {
+          "name": "PanePartitionOutcome",
+          "destination": "src/robot_cleaner/policy/features/cleaning/complex_glazing.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "policy",
+          "feature": "cleaning",
+          "target_docs": "docs/policy/features/cleaning/",
+          "rationale": "module docstring calls this a local cleaning policy; the inventory gives complex-glazing planning to cleaning, and cleaning file-trees.md owns its test"
+        },
+        {
+          "name": "ComplexPaneDisposition",
+          "destination": "src/robot_cleaner/policy/features/cleaning/complex_glazing.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "policy",
+          "feature": "cleaning",
+          "target_docs": "docs/policy/features/cleaning/",
+          "rationale": "module docstring calls this a local cleaning policy; the inventory gives complex-glazing planning to cleaning, and cleaning file-trees.md owns its test"
+        },
+        {
+          "name": "PartitionedPanePlan",
+          "destination": "src/robot_cleaner/policy/features/cleaning/complex_glazing.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "policy",
+          "feature": "cleaning",
+          "target_docs": "docs/policy/features/cleaning/",
+          "rationale": "module docstring calls this a local cleaning policy; the inventory gives complex-glazing planning to cleaning, and cleaning file-trees.md owns its test"
+        },
+        {
+          "name": "plan_exterior_member_safe_paths",
+          "destination": "src/robot_cleaner/policy/features/cleaning/complex_glazing.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "policy",
+          "feature": "cleaning",
+          "target_docs": "docs/policy/features/cleaning/",
+          "rationale": "module docstring calls this a local cleaning policy; the inventory gives complex-glazing planning to cleaning, and cleaning file-trees.md owns its test"
+        },
+        {
+          "name": "exact_complex_pane_boundary",
+          "destination": "src/robot_cleaner/policy/features/cleaning/complex_glazing.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "policy",
+          "feature": "cleaning",
+          "target_docs": "docs/policy/features/cleaning/",
+          "rationale": "module docstring calls this a local cleaning policy; the inventory gives complex-glazing planning to cleaning, and cleaning file-trees.md owns its test"
+        },
+        {
+          "name": "complex_pane_disposition",
+          "destination": "src/robot_cleaner/policy/features/cleaning/complex_glazing.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "policy",
+          "feature": "cleaning",
+          "target_docs": "docs/policy/features/cleaning/",
+          "rationale": "module docstring calls this a local cleaning policy; the inventory gives complex-glazing planning to cleaning, and cleaning file-trees.md owns its test"
+        },
+        {
+          "name": "_front_normal",
+          "destination": "src/robot_cleaner/policy/features/cleaning/complex_glazing.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "policy",
+          "feature": "cleaning",
+          "target_docs": "docs/policy/features/cleaning/",
+          "rationale": "module docstring calls this a local cleaning policy; the inventory gives complex-glazing planning to cleaning, and cleaning file-trees.md owns its test"
+        },
+        {
+          "name": "_merge",
+          "destination": "src/robot_cleaner/policy/features/cleaning/complex_glazing.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "policy",
+          "feature": "cleaning",
+          "target_docs": "docs/policy/features/cleaning/",
+          "rationale": "module docstring calls this a local cleaning policy; the inventory gives complex-glazing planning to cleaning, and cleaning file-trees.md owns its test"
+        }
       ],
-      "epic": null,
+      "leftovers": [],
+      "epic": "policy",
       "feature": null,
       "target_tests": [
-        "tests/None/infrastructure/test_complex_pane_boundaries.py",
         "tests/policy/features/cleaning/test_complex_glazing_cleaning.py",
+        "tests/policy/features/cleaning/test_complex_pane_boundaries.py",
         "tests/simulation/scene/features/glazing/test_casement_motion.py"
       ],
       "target_docs": null,
@@ -1845,8 +2163,8 @@
       "blocked_by": null,
       "reason": null,
       "deleted_by": null,
-      "rationale": "symbols assigned in the split batch",
-      "executed_by": null
+      "rationale": "top-level symbols belong to different content families",
+      "executed_by": "PR 7"
     },
     {
       "source": "src/robot_cleaner/scene/geometry/vegetation.py",
@@ -1897,57 +2215,369 @@
       "kind": "split",
       "destination": null,
       "candidates": null,
-      "symbols": [],
-      "leftovers": [
-        "GEOMETRY_KERNEL_REVISION",
-        "GeometryValidationReason",
-        "GeometryValidationError",
-        "Vec3",
-        "Transform3D",
-        "RotationMatrix",
-        "_rotation_matrix",
-        "_apply_rotation",
-        "_multiply_rotation",
-        "_transpose_rotation",
-        "_euler_xyz_from_rotation",
-        "_normalised",
-        "Bounds3D",
-        "ElevationBand",
-        "OrientedBox",
-        "ExtrudedPolygon",
-        "HeightFieldReference",
-        "TriangleMeshReference",
-        "TriangleMeshGeometry",
-        "SceneGeometry",
-        "_signed_area_twice",
-        "_has_self_intersection",
-        "_segments_intersect",
-        "world_vertices",
-        "world_bounds",
-        "_bounds_from_array",
-        "world_bounds_array",
-        "_oriented_box_bounds_array"
+      "symbols": [
+        {
+          "name": "Vec3",
+          "destination": null,
+          "candidates": [
+            "src/robot_cleaner/shared/geometry/primitives/primitives.py",
+            "src/robot_cleaner/kernel/geometry.py"
+          ],
+          "status": "blocked",
+          "blocked_by": "shared-names-root",
+          "epic": null,
+          "feature": null,
+          "target_docs": null,
+          "rationale": "plan PR 7 and docs/shared name these primitives; the private helpers implement Transform3D"
+        },
+        {
+          "name": "Transform3D",
+          "destination": null,
+          "candidates": [
+            "src/robot_cleaner/shared/geometry/primitives/primitives.py",
+            "src/robot_cleaner/kernel/geometry.py"
+          ],
+          "status": "blocked",
+          "blocked_by": "shared-names-root",
+          "epic": null,
+          "feature": null,
+          "target_docs": null,
+          "rationale": "plan PR 7 and docs/shared name these primitives; the private helpers implement Transform3D"
+        },
+        {
+          "name": "Bounds3D",
+          "destination": null,
+          "candidates": [
+            "src/robot_cleaner/shared/geometry/primitives/primitives.py",
+            "src/robot_cleaner/kernel/geometry.py"
+          ],
+          "status": "blocked",
+          "blocked_by": "shared-names-root",
+          "epic": null,
+          "feature": null,
+          "target_docs": null,
+          "rationale": "plan PR 7 and docs/shared name these primitives; the private helpers implement Transform3D"
+        },
+        {
+          "name": "OrientedBox",
+          "destination": null,
+          "candidates": [
+            "src/robot_cleaner/shared/geometry/primitives/primitives.py",
+            "src/robot_cleaner/kernel/geometry.py"
+          ],
+          "status": "blocked",
+          "blocked_by": "shared-names-root",
+          "epic": null,
+          "feature": null,
+          "target_docs": null,
+          "rationale": "plan PR 7 and docs/shared name these primitives; the private helpers implement Transform3D"
+        },
+        {
+          "name": "RotationMatrix",
+          "destination": null,
+          "candidates": [
+            "src/robot_cleaner/shared/geometry/primitives/primitives.py",
+            "src/robot_cleaner/kernel/geometry.py"
+          ],
+          "status": "blocked",
+          "blocked_by": "shared-names-root",
+          "epic": null,
+          "feature": null,
+          "target_docs": null,
+          "rationale": "plan PR 7 and docs/shared name these primitives; the private helpers implement Transform3D"
+        },
+        {
+          "name": "_rotation_matrix",
+          "destination": null,
+          "candidates": [
+            "src/robot_cleaner/shared/geometry/primitives/primitives.py",
+            "src/robot_cleaner/kernel/geometry.py"
+          ],
+          "status": "blocked",
+          "blocked_by": "shared-names-root",
+          "epic": null,
+          "feature": null,
+          "target_docs": null,
+          "rationale": "plan PR 7 and docs/shared name these primitives; the private helpers implement Transform3D"
+        },
+        {
+          "name": "_apply_rotation",
+          "destination": null,
+          "candidates": [
+            "src/robot_cleaner/shared/geometry/primitives/primitives.py",
+            "src/robot_cleaner/kernel/geometry.py"
+          ],
+          "status": "blocked",
+          "blocked_by": "shared-names-root",
+          "epic": null,
+          "feature": null,
+          "target_docs": null,
+          "rationale": "plan PR 7 and docs/shared name these primitives; the private helpers implement Transform3D"
+        },
+        {
+          "name": "_multiply_rotation",
+          "destination": null,
+          "candidates": [
+            "src/robot_cleaner/shared/geometry/primitives/primitives.py",
+            "src/robot_cleaner/kernel/geometry.py"
+          ],
+          "status": "blocked",
+          "blocked_by": "shared-names-root",
+          "epic": null,
+          "feature": null,
+          "target_docs": null,
+          "rationale": "plan PR 7 and docs/shared name these primitives; the private helpers implement Transform3D"
+        },
+        {
+          "name": "_transpose_rotation",
+          "destination": null,
+          "candidates": [
+            "src/robot_cleaner/shared/geometry/primitives/primitives.py",
+            "src/robot_cleaner/kernel/geometry.py"
+          ],
+          "status": "blocked",
+          "blocked_by": "shared-names-root",
+          "epic": null,
+          "feature": null,
+          "target_docs": null,
+          "rationale": "plan PR 7 and docs/shared name these primitives; the private helpers implement Transform3D"
+        },
+        {
+          "name": "_euler_xyz_from_rotation",
+          "destination": null,
+          "candidates": [
+            "src/robot_cleaner/shared/geometry/primitives/primitives.py",
+            "src/robot_cleaner/kernel/geometry.py"
+          ],
+          "status": "blocked",
+          "blocked_by": "shared-names-root",
+          "epic": null,
+          "feature": null,
+          "target_docs": null,
+          "rationale": "plan PR 7 and docs/shared name these primitives; the private helpers implement Transform3D"
+        },
+        {
+          "name": "_normalised",
+          "destination": null,
+          "candidates": [
+            "src/robot_cleaner/shared/geometry/primitives/primitives.py",
+            "src/robot_cleaner/kernel/geometry.py"
+          ],
+          "status": "blocked",
+          "blocked_by": "shared-names-root",
+          "epic": null,
+          "feature": null,
+          "target_docs": null,
+          "rationale": "plan PR 7 and docs/shared name these primitives; the private helpers implement Transform3D"
+        },
+        {
+          "name": "ElevationBand",
+          "destination": "src/robot_cleaner/simulation/scene/features/terrain/models.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": "terrain",
+          "target_docs": "docs/simulation/scene/features/terrain/",
+          "rationale": "terrain file-trees.md lists it as owned"
+        },
+        {
+          "name": "GEOMETRY_KERNEL_REVISION",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/geometry.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "plan PR 7: the geometry kernel is scene infrastructure"
+        },
+        {
+          "name": "GeometryValidationReason",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/geometry.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "plan PR 7: the geometry kernel is scene infrastructure"
+        },
+        {
+          "name": "GeometryValidationError",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/geometry.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "plan PR 7: the geometry kernel is scene infrastructure"
+        },
+        {
+          "name": "ExtrudedPolygon",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/geometry.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "plan PR 7: the geometry kernel is scene infrastructure"
+        },
+        {
+          "name": "HeightFieldReference",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/geometry.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "plan PR 7: the geometry kernel is scene infrastructure"
+        },
+        {
+          "name": "TriangleMeshReference",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/geometry.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "plan PR 7: the geometry kernel is scene infrastructure"
+        },
+        {
+          "name": "TriangleMeshGeometry",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/geometry.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "plan PR 7: the geometry kernel is scene infrastructure"
+        },
+        {
+          "name": "SceneGeometry",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/geometry.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "plan PR 7: the geometry kernel is scene infrastructure"
+        },
+        {
+          "name": "_signed_area_twice",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/geometry.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "plan PR 7: the geometry kernel is scene infrastructure"
+        },
+        {
+          "name": "_has_self_intersection",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/geometry.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "plan PR 7: the geometry kernel is scene infrastructure"
+        },
+        {
+          "name": "_segments_intersect",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/geometry.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "plan PR 7: the geometry kernel is scene infrastructure"
+        },
+        {
+          "name": "world_vertices",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/geometry.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "plan PR 7: the geometry kernel is scene infrastructure"
+        },
+        {
+          "name": "world_bounds",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/geometry.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "plan PR 7: the geometry kernel is scene infrastructure"
+        },
+        {
+          "name": "_bounds_from_array",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/geometry.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "plan PR 7: the geometry kernel is scene infrastructure"
+        },
+        {
+          "name": "world_bounds_array",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/geometry.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "plan PR 7: the geometry kernel is scene infrastructure"
+        },
+        {
+          "name": "_oriented_box_bounds_array",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/geometry.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "plan PR 7: the geometry kernel is scene infrastructure"
+        }
       ],
-      "epic": null,
+      "leftovers": [],
+      "epic": "simulation",
       "feature": null,
       "target_tests": [
-        "tests/None/infrastructure/test_scene_geometry_kernel.py",
-        "tests/None/infrastructure/test_scene_spatial_queries.py",
-        "tests/None/infrastructure/test_scene_surface_queries.py",
         "tests/simulation/scene/features/glazing/test_casement_motion.py",
         "tests/simulation/scene/features/house-structure/test_building_structure_stage.py",
         "tests/simulation/scene/features/house-structure/test_scene_aggregate_compiler.py",
         "tests/simulation/scene/features/openings/test_window_assemblies.py",
-        "tests/simulation/scene/infrastructure/test_scene_anchors.py"
+        "tests/simulation/scene/infrastructure/test_scene_anchors.py",
+        "tests/simulation/scene/infrastructure/test_scene_geometry_kernel.py",
+        "tests/simulation/scene/infrastructure/test_scene_spatial_queries.py"
       ],
       "target_docs": null,
       "renames": [],
-      "status": "proposed",
-      "blocked_by": null,
+      "status": "blocked",
+      "blocked_by": "shared-names-root",
       "reason": null,
       "deleted_by": null,
-      "rationale": "symbols assigned in the split batch",
-      "executed_by": null
+      "rationale": "top-level symbols belong to different content families",
+      "executed_by": "PR 7"
     },
     {
       "source": "src/robot_cleaner/scene/model/materials.py",
@@ -2026,38 +2656,318 @@
       "kind": "split",
       "destination": null,
       "candidates": null,
-      "symbols": [],
-      "leftovers": [
-        "AggregateCompilationReason",
-        "AggregateCompilationError",
-        "HouseStructuralMember",
-        "HouseAggregateInput",
-        "WindowMember",
-        "WindowMemberLink",
-        "WindowAssemblyInput",
-        "GardenRegion",
-        "GardenAggregateInput",
-        "ImportedAssetLeaf",
-        "ResidentialAggregateInput",
-        "ProvenanceKind",
-        "CompiledObjectProvenance",
-        "CompiledSceneObject",
-        "CompiledAggregateScene",
-        "compile_scene_objects",
-        "compile_aggregate_scene",
-        "_IdentifiedNode",
-        "_TreeNode",
-        "TreeNodeT",
-        "_validate_tree",
-        "_require_acyclic",
-        "_compiled_objects",
-        "ItemT",
-        "_require_sorted",
-        "_require_unique",
-        "IdentifiedNodeT",
-        "_unique_by_id"
+      "symbols": [
+        {
+          "name": "HouseStructuralMember",
+          "destination": "src/robot_cleaner/simulation/scene/features/house_structure/aggregates.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": "house_structure",
+          "target_docs": "docs/simulation/scene/features/house-structure/",
+          "rationale": "house structural tree; composition.py calls it"
+        },
+        {
+          "name": "HouseAggregateInput",
+          "destination": "src/robot_cleaner/simulation/scene/features/house_structure/aggregates.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": "house_structure",
+          "target_docs": "docs/simulation/scene/features/house-structure/",
+          "rationale": "house structural tree; composition.py calls it"
+        },
+        {
+          "name": "WindowMember",
+          "destination": "src/robot_cleaner/simulation/scene/features/openings/aggregates.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": "openings",
+          "target_docs": "docs/simulation/scene/features/openings/",
+          "rationale": "window assembly graph"
+        },
+        {
+          "name": "WindowMemberLink",
+          "destination": "src/robot_cleaner/simulation/scene/features/openings/aggregates.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": "openings",
+          "target_docs": "docs/simulation/scene/features/openings/",
+          "rationale": "window assembly graph"
+        },
+        {
+          "name": "WindowAssemblyInput",
+          "destination": "src/robot_cleaner/simulation/scene/features/openings/aggregates.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": "openings",
+          "target_docs": "docs/simulation/scene/features/openings/",
+          "rationale": "window assembly graph"
+        },
+        {
+          "name": "GardenRegion",
+          "destination": "src/robot_cleaner/simulation/scene/features/front_garden/aggregates.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": "front_garden",
+          "target_docs": "docs/simulation/scene/features/front-garden/",
+          "rationale": "garden containment tree"
+        },
+        {
+          "name": "GardenAggregateInput",
+          "destination": "src/robot_cleaner/simulation/scene/features/front_garden/aggregates.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": "front_garden",
+          "target_docs": "docs/simulation/scene/features/front-garden/",
+          "rationale": "garden containment tree"
+        },
+        {
+          "name": "ImportedAssetLeaf",
+          "destination": "src/robot_cleaner/simulation/scene/features/imported_assets/aggregates.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": "imported_assets",
+          "target_docs": "docs/simulation/scene/features/imported-assets/",
+          "rationale": "opaque catalog leaf"
+        },
+        {
+          "name": "AggregateCompilationReason",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/assembly/aggregates.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "compiler and shared tree checks; they read every family, and house-structure file-trees.md claims the compiler but a feature may not import its siblings"
+        },
+        {
+          "name": "AggregateCompilationError",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/assembly/aggregates.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "compiler and shared tree checks; they read every family, and house-structure file-trees.md claims the compiler but a feature may not import its siblings"
+        },
+        {
+          "name": "ResidentialAggregateInput",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/assembly/aggregates.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "compiler and shared tree checks; they read every family, and house-structure file-trees.md claims the compiler but a feature may not import its siblings"
+        },
+        {
+          "name": "ProvenanceKind",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/assembly/aggregates.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "compiler and shared tree checks; they read every family, and house-structure file-trees.md claims the compiler but a feature may not import its siblings"
+        },
+        {
+          "name": "CompiledObjectProvenance",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/assembly/aggregates.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "compiler and shared tree checks; they read every family, and house-structure file-trees.md claims the compiler but a feature may not import its siblings"
+        },
+        {
+          "name": "CompiledSceneObject",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/assembly/aggregates.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "compiler and shared tree checks; they read every family, and house-structure file-trees.md claims the compiler but a feature may not import its siblings"
+        },
+        {
+          "name": "CompiledAggregateScene",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/assembly/aggregates.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "compiler and shared tree checks; they read every family, and house-structure file-trees.md claims the compiler but a feature may not import its siblings"
+        },
+        {
+          "name": "compile_scene_objects",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/assembly/aggregates.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "compiler and shared tree checks; they read every family, and house-structure file-trees.md claims the compiler but a feature may not import its siblings"
+        },
+        {
+          "name": "compile_aggregate_scene",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/assembly/aggregates.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "compiler and shared tree checks; they read every family, and house-structure file-trees.md claims the compiler but a feature may not import its siblings"
+        },
+        {
+          "name": "_IdentifiedNode",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/assembly/aggregates.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "compiler and shared tree checks; they read every family, and house-structure file-trees.md claims the compiler but a feature may not import its siblings"
+        },
+        {
+          "name": "_TreeNode",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/assembly/aggregates.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "compiler and shared tree checks; they read every family, and house-structure file-trees.md claims the compiler but a feature may not import its siblings"
+        },
+        {
+          "name": "TreeNodeT",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/assembly/aggregates.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "compiler and shared tree checks; they read every family, and house-structure file-trees.md claims the compiler but a feature may not import its siblings"
+        },
+        {
+          "name": "_validate_tree",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/assembly/aggregates.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "compiler and shared tree checks; they read every family, and house-structure file-trees.md claims the compiler but a feature may not import its siblings"
+        },
+        {
+          "name": "_require_acyclic",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/assembly/aggregates.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "compiler and shared tree checks; they read every family, and house-structure file-trees.md claims the compiler but a feature may not import its siblings"
+        },
+        {
+          "name": "_compiled_objects",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/assembly/aggregates.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "compiler and shared tree checks; they read every family, and house-structure file-trees.md claims the compiler but a feature may not import its siblings"
+        },
+        {
+          "name": "ItemT",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/assembly/aggregates.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "compiler and shared tree checks; they read every family, and house-structure file-trees.md claims the compiler but a feature may not import its siblings"
+        },
+        {
+          "name": "_require_sorted",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/assembly/aggregates.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "compiler and shared tree checks; they read every family, and house-structure file-trees.md claims the compiler but a feature may not import its siblings"
+        },
+        {
+          "name": "_require_unique",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/assembly/aggregates.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "compiler and shared tree checks; they read every family, and house-structure file-trees.md claims the compiler but a feature may not import its siblings"
+        },
+        {
+          "name": "IdentifiedNodeT",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/assembly/aggregates.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "compiler and shared tree checks; they read every family, and house-structure file-trees.md claims the compiler but a feature may not import its siblings"
+        },
+        {
+          "name": "_unique_by_id",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/assembly/aggregates.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "compiler and shared tree checks; they read every family, and house-structure file-trees.md claims the compiler but a feature may not import its siblings"
+        }
       ],
-      "epic": null,
+      "leftovers": [],
+      "epic": "simulation",
       "feature": null,
       "target_tests": [
         "tests/simulation/scene/features/house-structure/test_scene_aggregate_compiler.py"
@@ -2068,8 +2978,8 @@
       "blocked_by": null,
       "reason": null,
       "deleted_by": null,
-      "rationale": "symbols assigned in the split batch",
-      "executed_by": null
+      "rationale": "top-level symbols belong to different content families",
+      "executed_by": "PR 7"
     },
     {
       "source": "src/robot_cleaner/scene/model/residential/anchors.py",
@@ -2101,46 +3011,292 @@
       "kind": "split",
       "destination": null,
       "candidates": null,
-      "symbols": [],
-      "leftovers": [
-        "InteractionRole",
-        "SceneObjectKind",
-        "VegetationForm",
-        "HeightFieldTerrain",
-        "ResidentialTerrainProfile",
-        "BoxGeometry",
-        "VegetationGeometry",
-        "GablePrismGeometry",
-        "PolygonPaneGeometry",
-        "HipRoofGeometry",
-        "SceneObject",
-        "EnvironmentDifficulty",
-        "WaterSupplyMode",
-        "DynamicSiteResponse",
-        "DynamicSiteChange",
-        "ResidentialTaskTruth",
-        "ResidentialGenerationProfile",
-        "ResidentialSceneSpec",
-        "SceneValidationReason",
-        "SupportExpectation",
-        "ClearanceExpectation",
-        "AdjacencyExpectation",
-        "SceneCompositionEvidence",
-        "SceneValidationEvidence",
-        "SceneValidationReport"
+      "symbols": [
+        {
+          "name": "SceneObject",
+          "destination": "src/robot_cleaner/simulation/scene/models.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "conventions: SceneObject and ResidentialSceneSpec are published by their producer, the scene"
+        },
+        {
+          "name": "ResidentialSceneSpec",
+          "destination": "src/robot_cleaner/simulation/scene/models.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "conventions: SceneObject and ResidentialSceneSpec are published by their producer, the scene"
+        },
+        {
+          "name": "WaterSupplyMode",
+          "destination": "src/robot_cleaner/simulation/scene/models.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "the job specification; docs place it with the scene, and ResidentialSceneSpec is its only holder"
+        },
+        {
+          "name": "DynamicSiteResponse",
+          "destination": "src/robot_cleaner/simulation/scene/models.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "the job specification; docs place it with the scene, and ResidentialSceneSpec is its only holder"
+        },
+        {
+          "name": "DynamicSiteChange",
+          "destination": "src/robot_cleaner/simulation/scene/models.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "the job specification; docs place it with the scene, and ResidentialSceneSpec is its only holder"
+        },
+        {
+          "name": "ResidentialTaskTruth",
+          "destination": "src/robot_cleaner/simulation/scene/models.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "the job specification; docs place it with the scene, and ResidentialSceneSpec is its only holder"
+        },
+        {
+          "name": "SceneObjectKind",
+          "destination": "src/robot_cleaner/simulation/scene/models.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "50 callers across every family, so no feature owns them; SceneObject needs both"
+        },
+        {
+          "name": "InteractionRole",
+          "destination": "src/robot_cleaner/simulation/scene/models.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "50 callers across every family, so no feature owns them; SceneObject needs both"
+        },
+        {
+          "name": "VegetationForm",
+          "destination": "src/robot_cleaner/simulation/scene/features/vegetation/models.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": "vegetation",
+          "target_docs": "docs/simulation/scene/features/vegetation/",
+          "rationale": "vegetation file-trees.md lists it as owned"
+        },
+        {
+          "name": "VegetationGeometry",
+          "destination": "src/robot_cleaner/simulation/scene/features/vegetation/models.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": "vegetation",
+          "target_docs": "docs/simulation/scene/features/vegetation/",
+          "rationale": "vegetation file-trees.md lists it as owned"
+        },
+        {
+          "name": "HeightFieldTerrain",
+          "destination": "src/robot_cleaner/simulation/scene/features/terrain/models.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": "terrain",
+          "target_docs": "docs/simulation/scene/features/terrain/",
+          "rationale": "terrain file-trees.md lists it as owned"
+        },
+        {
+          "name": "ResidentialTerrainProfile",
+          "destination": "src/robot_cleaner/simulation/scene/features/terrain/models.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": "terrain",
+          "target_docs": "docs/simulation/scene/features/terrain/",
+          "rationale": "terrain file-trees.md lists it as owned"
+        },
+        {
+          "name": "BoxGeometry",
+          "destination": "src/robot_cleaner/simulation/scene/features/house_structure/models.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": "house_structure",
+          "target_docs": "docs/simulation/scene/features/house-structure/",
+          "rationale": "house-structure file-trees.md lists it as owned; BoxGeometry has 37 callers across features"
+        },
+        {
+          "name": "GablePrismGeometry",
+          "destination": "src/robot_cleaner/simulation/scene/features/house_structure/models.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": "house_structure",
+          "target_docs": "docs/simulation/scene/features/house-structure/",
+          "rationale": "house-structure file-trees.md lists it as owned; BoxGeometry has 37 callers across features"
+        },
+        {
+          "name": "HipRoofGeometry",
+          "destination": "src/robot_cleaner/simulation/scene/features/house_structure/models.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": "house_structure",
+          "target_docs": "docs/simulation/scene/features/house-structure/",
+          "rationale": "house-structure file-trees.md lists it as owned; BoxGeometry has 37 callers across features"
+        },
+        {
+          "name": "PolygonPaneGeometry",
+          "destination": "src/robot_cleaner/simulation/scene/features/glazing/models.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": "glazing",
+          "target_docs": "docs/simulation/scene/features/glazing/",
+          "rationale": "glazing file-trees.md lists it as owned"
+        },
+        {
+          "name": "EnvironmentDifficulty",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/construction/generation_profile.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "called by frontages, profiles, terrain, and the generator"
+        },
+        {
+          "name": "ResidentialGenerationProfile",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/construction/generation_profile.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "called by frontages, profiles, terrain, and the generator"
+        },
+        {
+          "name": "SceneValidationReason",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/validation/models.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "called only by the validator and its tests"
+        },
+        {
+          "name": "SceneValidationEvidence",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/validation/models.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "called only by the validator and its tests"
+        },
+        {
+          "name": "SceneValidationReport",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/validation/models.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "called only by the validator and its tests"
+        },
+        {
+          "name": "SupportExpectation",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/assembly/composition_models.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "called only by assembly composition"
+        },
+        {
+          "name": "ClearanceExpectation",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/assembly/composition_models.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "called only by assembly composition"
+        },
+        {
+          "name": "AdjacencyExpectation",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/assembly/composition_models.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "called only by assembly composition"
+        },
+        {
+          "name": "SceneCompositionEvidence",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/assembly/composition_models.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "called only by assembly composition"
+        }
       ],
-      "epic": null,
+      "leftovers": [],
+      "epic": "simulation",
       "feature": null,
       "target_tests": [
-        "tests/None/infrastructure/test_complex_pane_boundaries.py",
-        "tests/None/infrastructure/test_residential_neighbourhood_context.py",
-        "tests/None/infrastructure/test_residential_site_topology.py",
-        "tests/None/infrastructure/test_scene_geometry_kernel.py",
-        "tests/None/infrastructure/test_scene_surface_queries.py",
         "tests/evaluation/features/qualification/test_environment_capability_manifest.py",
         "tests/evaluation/features/qualification/test_environment_checked_in_evidence.py",
         "tests/evaluation/features/qualification/test_environment_corpus_execution.py",
         "tests/evaluation/infrastructure/test_synthesis_corpus.py",
+        "tests/policy/features/cleaning/test_complex_pane_boundaries.py",
         "tests/runtime/features/control-loop/test_residential_truth_binding.py",
         "tests/simulation/scene/features/backyard/test_backyard_access.py",
         "tests/simulation/scene/features/backyard/test_residential_access_plan.py",
@@ -2163,7 +3319,10 @@
         "tests/simulation/scene/features/vegetation/test_vegetation_stage.py",
         "tests/simulation/scene/infrastructure/test_environment_factory.py",
         "tests/simulation/scene/infrastructure/test_procedural_environment.py",
-        "tests/simulation/scene/infrastructure/test_residential_environment_source.py"
+        "tests/simulation/scene/infrastructure/test_residential_environment_source.py",
+        "tests/simulation/scene/infrastructure/test_residential_neighbourhood_context.py",
+        "tests/simulation/scene/infrastructure/test_residential_site_topology.py",
+        "tests/simulation/scene/infrastructure/test_scene_geometry_kernel.py"
       ],
       "target_docs": null,
       "renames": [],
@@ -2171,8 +3330,8 @@
       "blocked_by": null,
       "reason": null,
       "deleted_by": null,
-      "rationale": "symbols assigned in the split batch",
-      "executed_by": null
+      "rationale": "top-level symbols belong to different content families",
+      "executed_by": "PR 7"
     },
     {
       "source": "src/robot_cleaner/scene/model/residential/garden.py",
@@ -2186,8 +3345,8 @@
       "epic": "simulation",
       "feature": "front_garden",
       "target_tests": [
-        "tests/None/infrastructure/test_residential_site_topology.py",
-        "tests/simulation/scene/features/front-garden/test_residential_garden_composition.py"
+        "tests/simulation/scene/features/front-garden/test_residential_garden_composition.py",
+        "tests/simulation/scene/infrastructure/test_residential_site_topology.py"
       ],
       "target_docs": "docs/simulation/scene/features/front-garden/",
       "renames": [],
@@ -2301,9 +3460,9 @@
       "epic": "simulation",
       "feature": null,
       "target_tests": [
-        "tests/None/infrastructure/test_residential_neighbourhood_context.py",
-        "tests/None/infrastructure/test_residential_site_topology.py",
-        "tests/simulation/scene/infrastructure/test_procedural_environment.py"
+        "tests/simulation/scene/infrastructure/test_procedural_environment.py",
+        "tests/simulation/scene/infrastructure/test_residential_neighbourhood_context.py",
+        "tests/simulation/scene/infrastructure/test_residential_site_topology.py"
       ],
       "target_docs": "docs/simulation/scene/architecture.md",
       "renames": [],
@@ -2368,7 +3527,7 @@
       "epic": "simulation",
       "feature": null,
       "target_tests": [
-        "tests/None/infrastructure/test_scene_spatial_queries.py"
+        "tests/simulation/scene/infrastructure/test_scene_spatial_queries.py"
       ],
       "target_docs": "docs/simulation/scene/architecture.md",
       "renames": [],
@@ -2390,9 +3549,7 @@
       "leftovers": null,
       "epic": "simulation",
       "feature": null,
-      "target_tests": [
-        "tests/None/infrastructure/test_scene_surface_queries.py"
-      ],
+      "target_tests": null,
       "target_docs": "docs/simulation/scene/architecture.md",
       "renames": [],
       "status": "decided",
@@ -2886,21 +4043,131 @@
       "kind": "split",
       "destination": null,
       "candidates": null,
-      "symbols": [],
-      "leftovers": [
-        "_CANTED_BAY_CONTAINMENT_MARGIN_M",
-        "_canted_bay_dimensions_m",
-        "_contained_canted_bay_centre_x_m",
-        "_add_raised_entry_extension",
-        "_add_porch",
-        "_add_canted_bay_plane",
-        "_add_canted_bay",
-        "_add_rear_conservatory",
-        "_add_bow_bay",
-        "_add_corner_oriel",
-        "_add_dormer_and_clerestory_glazing"
+      "symbols": [
+        {
+          "name": "_add_raised_entry_extension",
+          "destination": "src/robot_cleaner/simulation/scene/features/house_structure/projected_entries.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": "house_structure",
+          "target_docs": "docs/simulation/scene/features/house-structure/",
+          "rationale": "projected entries; both file-trees claim this module, only house-structure names entries"
+        },
+        {
+          "name": "_add_porch",
+          "destination": "src/robot_cleaner/simulation/scene/features/house_structure/projected_entries.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": "house_structure",
+          "target_docs": "docs/simulation/scene/features/house-structure/",
+          "rationale": "projected entries; both file-trees claim this module, only house-structure names entries"
+        },
+        {
+          "name": "_CANTED_BAY_CONTAINMENT_MARGIN_M",
+          "destination": "src/robot_cleaner/simulation/scene/features/glazing/projected_glazing.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": "glazing",
+          "target_docs": "docs/simulation/scene/features/glazing/",
+          "rationale": "bays, oriel, conservatory, dormer, and clerestory; glazing and house-structure file-trees both claim them, and each adder exists to place panes"
+        },
+        {
+          "name": "_canted_bay_dimensions_m",
+          "destination": "src/robot_cleaner/simulation/scene/features/glazing/projected_glazing.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": "glazing",
+          "target_docs": "docs/simulation/scene/features/glazing/",
+          "rationale": "bays, oriel, conservatory, dormer, and clerestory; glazing and house-structure file-trees both claim them, and each adder exists to place panes"
+        },
+        {
+          "name": "_contained_canted_bay_centre_x_m",
+          "destination": "src/robot_cleaner/simulation/scene/features/glazing/projected_glazing.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": "glazing",
+          "target_docs": "docs/simulation/scene/features/glazing/",
+          "rationale": "bays, oriel, conservatory, dormer, and clerestory; glazing and house-structure file-trees both claim them, and each adder exists to place panes"
+        },
+        {
+          "name": "_add_canted_bay_plane",
+          "destination": "src/robot_cleaner/simulation/scene/features/glazing/projected_glazing.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": "glazing",
+          "target_docs": "docs/simulation/scene/features/glazing/",
+          "rationale": "bays, oriel, conservatory, dormer, and clerestory; glazing and house-structure file-trees both claim them, and each adder exists to place panes"
+        },
+        {
+          "name": "_add_canted_bay",
+          "destination": "src/robot_cleaner/simulation/scene/features/glazing/projected_glazing.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": "glazing",
+          "target_docs": "docs/simulation/scene/features/glazing/",
+          "rationale": "bays, oriel, conservatory, dormer, and clerestory; glazing and house-structure file-trees both claim them, and each adder exists to place panes"
+        },
+        {
+          "name": "_add_rear_conservatory",
+          "destination": "src/robot_cleaner/simulation/scene/features/glazing/projected_glazing.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": "glazing",
+          "target_docs": "docs/simulation/scene/features/glazing/",
+          "rationale": "bays, oriel, conservatory, dormer, and clerestory; glazing and house-structure file-trees both claim them, and each adder exists to place panes"
+        },
+        {
+          "name": "_add_bow_bay",
+          "destination": "src/robot_cleaner/simulation/scene/features/glazing/projected_glazing.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": "glazing",
+          "target_docs": "docs/simulation/scene/features/glazing/",
+          "rationale": "bays, oriel, conservatory, dormer, and clerestory; glazing and house-structure file-trees both claim them, and each adder exists to place panes"
+        },
+        {
+          "name": "_add_corner_oriel",
+          "destination": "src/robot_cleaner/simulation/scene/features/glazing/projected_glazing.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": "glazing",
+          "target_docs": "docs/simulation/scene/features/glazing/",
+          "rationale": "bays, oriel, conservatory, dormer, and clerestory; glazing and house-structure file-trees both claim them, and each adder exists to place panes"
+        },
+        {
+          "name": "_add_dormer_and_clerestory_glazing",
+          "destination": "src/robot_cleaner/simulation/scene/features/glazing/projected_glazing.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": "glazing",
+          "target_docs": "docs/simulation/scene/features/glazing/",
+          "rationale": "bays, oriel, conservatory, dormer, and clerestory; glazing and house-structure file-trees both claim them, and each adder exists to place panes"
+        }
       ],
-      "epic": null,
+      "leftovers": [],
+      "epic": "simulation",
       "feature": null,
       "target_tests": [
         "tests/simulation/scene/features/glazing/test_complex_glazing.py"
@@ -2911,8 +4178,8 @@
       "blocked_by": null,
       "reason": null,
       "deleted_by": null,
-      "rationale": "symbols assigned in the split batch",
-      "executed_by": null
+      "rationale": "top-level symbols belong to different content families",
+      "executed_by": "PR 9"
     },
     {
       "source": "src/robot_cleaner/simulation/environment/residential/generation/architecture/interior_background.py",
@@ -3347,16 +4614,12 @@
       "epic": "simulation",
       "feature": null,
       "target_tests": [
-        "tests/None/infrastructure/test_complex_pane_boundaries.py",
-        "tests/None/infrastructure/test_residential_neighbourhood_context.py",
-        "tests/None/infrastructure/test_residential_site_topology.py",
-        "tests/None/infrastructure/test_scene_geometry_kernel.py",
-        "tests/None/infrastructure/test_scene_spatial_queries.py",
         "tests/evaluation/features/qualification/test_environment_capability_manifest.py",
         "tests/evaluation/features/qualification/test_environment_checked_in_evidence.py",
         "tests/evaluation/features/qualification/test_final_scene_analysis.py",
         "tests/evaluation/infrastructure/test_environment_data_supply.py",
         "tests/evaluation/infrastructure/test_synthesis_corpus.py",
+        "tests/policy/features/cleaning/test_complex_pane_boundaries.py",
         "tests/runtime/features/control-loop/test_residential_truth_binding.py",
         "tests/simulation/infrastructure/test_complex_glazing_stage.py",
         "tests/simulation/infrastructure/test_opening_assembly_stage.py",
@@ -3380,7 +4643,11 @@
         "tests/simulation/scene/features/vegetation/test_residential_vegetation.py",
         "tests/simulation/scene/features/vegetation/test_vegetation_stage.py",
         "tests/simulation/scene/infrastructure/test_procedural_environment.py",
-        "tests/simulation/scene/infrastructure/test_residential_environment_source.py"
+        "tests/simulation/scene/infrastructure/test_residential_environment_source.py",
+        "tests/simulation/scene/infrastructure/test_residential_neighbourhood_context.py",
+        "tests/simulation/scene/infrastructure/test_residential_site_topology.py",
+        "tests/simulation/scene/infrastructure/test_scene_geometry_kernel.py",
+        "tests/simulation/scene/infrastructure/test_scene_spatial_queries.py"
       ],
       "target_docs": "docs/simulation/scene/architecture.md",
       "renames": [],
@@ -3419,15 +4686,65 @@
       "kind": "split",
       "destination": null,
       "candidates": null,
-      "symbols": [],
-      "leftovers": [
-        "_object",
-        "_O8_CLUTTER",
-        "_O8_CLUTTER_COUNTS",
-        "build_o8_ordinary_objects",
-        "build_o8_frontage_objects"
+      "symbols": [
+        {
+          "name": "_object",
+          "destination": "src/robot_cleaner/simulation/scene/infrastructure/construction/objects.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": null,
+          "target_docs": "docs/simulation/scene/architecture.md",
+          "rationale": "called by access, backyard, context, extensions, front garden, frontage layout, generator, neighbourhood, and side gates"
+        },
+        {
+          "name": "_O8_CLUTTER",
+          "destination": "src/robot_cleaner/simulation/scene/features/imported_assets/ordinary_objects.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": "imported_assets",
+          "target_docs": "docs/simulation/scene/features/imported-assets/",
+          "rationale": "ordinary-object clutter selection from the imported catalog; called only by the generator"
+        },
+        {
+          "name": "_O8_CLUTTER_COUNTS",
+          "destination": "src/robot_cleaner/simulation/scene/features/imported_assets/ordinary_objects.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": "imported_assets",
+          "target_docs": "docs/simulation/scene/features/imported-assets/",
+          "rationale": "ordinary-object clutter selection from the imported catalog; called only by the generator"
+        },
+        {
+          "name": "build_o8_ordinary_objects",
+          "destination": "src/robot_cleaner/simulation/scene/features/imported_assets/ordinary_objects.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": "imported_assets",
+          "target_docs": "docs/simulation/scene/features/imported-assets/",
+          "rationale": "ordinary-object clutter selection from the imported catalog; called only by the generator"
+        },
+        {
+          "name": "build_o8_frontage_objects",
+          "destination": "src/robot_cleaner/simulation/scene/features/imported_assets/ordinary_objects.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": "imported_assets",
+          "target_docs": "docs/simulation/scene/features/imported-assets/",
+          "rationale": "ordinary-object clutter selection from the imported catalog; called only by the generator"
+        }
       ],
-      "epic": null,
+      "leftovers": [],
+      "epic": "simulation",
       "feature": null,
       "target_tests": null,
       "target_docs": null,
@@ -3436,8 +4753,8 @@
       "blocked_by": null,
       "reason": null,
       "deleted_by": null,
-      "rationale": "symbols assigned in the split batch",
-      "executed_by": null
+      "rationale": "top-level symbols belong to different content families",
+      "executed_by": "PR 9"
     },
     {
       "source": "src/robot_cleaner/simulation/environment/residential/generation/site/operable_gates.py",
@@ -3498,9 +4815,9 @@
       "epic": "simulation",
       "feature": null,
       "target_tests": [
-        "tests/None/infrastructure/test_residential_neighbourhood_context.py",
         "tests/simulation/scene/features/house-structure/test_building_structure_stage.py",
-        "tests/simulation/scene/infrastructure/test_procedural_environment.py"
+        "tests/simulation/scene/infrastructure/test_procedural_environment.py",
+        "tests/simulation/scene/infrastructure/test_residential_neighbourhood_context.py"
       ],
       "target_docs": "docs/simulation/scene/architecture.md",
       "renames": [],
@@ -3562,12 +4879,32 @@
       "kind": "split",
       "destination": null,
       "candidates": null,
-      "symbols": [],
-      "leftovers": [
-        "backyard_accesses_are_gated",
-        "build_side_gate_objects"
+      "symbols": [
+        {
+          "name": "backyard_accesses_are_gated",
+          "destination": "src/robot_cleaner/simulation/scene/features/backyard/side_gate_access.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": "backyard",
+          "target_docs": "docs/simulation/scene/features/backyard/",
+          "rationale": "backyard file-trees.md: whether an access is gated"
+        },
+        {
+          "name": "build_side_gate_objects",
+          "destination": "src/robot_cleaner/simulation/scene/features/front_garden/side_gates.py",
+          "candidates": null,
+          "status": "proposed",
+          "blocked_by": null,
+          "epic": "simulation",
+          "feature": "front_garden",
+          "target_docs": "docs/simulation/scene/features/front-garden/",
+          "rationale": "front-garden file-trees.md: side-passage panel selection"
+        }
       ],
-      "epic": null,
+      "leftovers": [],
+      "epic": "simulation",
       "feature": null,
       "target_tests": null,
       "target_docs": null,
@@ -3576,8 +4913,8 @@
       "blocked_by": null,
       "reason": null,
       "deleted_by": null,
-      "rationale": "symbols assigned in the split batch",
-      "executed_by": null
+      "rationale": "top-level symbols belong to different content families",
+      "executed_by": "PR 9"
     },
     {
       "source": "src/robot_cleaner/simulation/environment/residential/generation/site/soiling.py",
@@ -3704,13 +5041,13 @@
       "epic": "simulation",
       "feature": null,
       "target_tests": [
-        "tests/None/infrastructure/test_residential_neighbourhood_context.py",
         "tests/simulation/scene/features/front-garden/test_front_garden_access.py",
         "tests/simulation/scene/features/imported-assets/test_distributed_asset_catalog.py",
         "tests/simulation/scene/features/interior-dressing/test_interior_background.py",
         "tests/simulation/scene/features/openings/test_window_assemblies.py",
         "tests/simulation/scene/features/vegetation/test_residential_vegetation.py",
-        "tests/simulation/scene/infrastructure/test_procedural_environment.py"
+        "tests/simulation/scene/infrastructure/test_procedural_environment.py",
+        "tests/simulation/scene/infrastructure/test_residential_neighbourhood_context.py"
       ],
       "target_docs": "docs/simulation/scene/architecture.md",
       "renames": [],
@@ -6316,7 +7653,7 @@
     {
       "source": "tests/environment_generation/test_complex_pane_boundaries.py",
       "kind": "move",
-      "destination": "tests/None/infrastructure/test_complex_pane_boundaries.py",
+      "destination": "tests/policy/features/cleaning/test_complex_pane_boundaries.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -6460,7 +7797,7 @@
     {
       "source": "tests/environment_generation/test_residential_neighbourhood_context.py",
       "kind": "move",
-      "destination": "tests/None/infrastructure/test_residential_neighbourhood_context.py",
+      "destination": "tests/simulation/scene/infrastructure/test_residential_neighbourhood_context.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -6469,7 +7806,7 @@
     {
       "source": "tests/environment_generation/test_residential_site_topology.py",
       "kind": "move",
-      "destination": "tests/None/infrastructure/test_residential_site_topology.py",
+      "destination": "tests/simulation/scene/infrastructure/test_residential_site_topology.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -6496,7 +7833,7 @@
     {
       "source": "tests/environment_generation/test_scene_geometry_kernel.py",
       "kind": "move",
-      "destination": "tests/None/infrastructure/test_scene_geometry_kernel.py",
+      "destination": "tests/simulation/scene/infrastructure/test_scene_geometry_kernel.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -6505,7 +7842,7 @@
     {
       "source": "tests/environment_generation/test_scene_spatial_queries.py",
       "kind": "move",
-      "destination": "tests/None/infrastructure/test_scene_spatial_queries.py",
+      "destination": "tests/simulation/scene/infrastructure/test_scene_spatial_queries.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -6862,11 +8199,14 @@
     {
       "source": "tests/general/scene/test_scene_surface_queries.py",
       "kind": "move",
-      "destination": "tests/None/infrastructure/test_scene_surface_queries.py",
-      "candidates": null,
-      "status": "proposed",
-      "blocked_by": null,
-      "rationale": "follows the modules it imports most"
+      "destination": null,
+      "candidates": [
+        "tests/shared/geometry/primitives/test_scene_surface_queries.py",
+        "tests/kernel/test_scene_surface_queries.py"
+      ],
+      "status": "blocked",
+      "blocked_by": "shared-names-root",
+      "rationale": "follows a feature whose name is an open owner decision"
     },
     {
       "source": "tests/general/simulation/test_asset_store.py",
