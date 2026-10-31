@@ -75,8 +75,10 @@ The scene is a tree of generated families plus imported assets that are opaque
 leaves
 ([scene ADR 01](ADR.md#01-scenes-are-built-from-generated-families-and-imported-assets)).
 Every part compiles into one of four shapes: the one height field, an oriented
-primitive, an extruded polygon or prism, or a mesh instance. Geometry code
-branches on the shape it has, never on what the scene object means.
+primitive, an extruded polygon or prism, or a mesh instance
+([scene ADR 02](ADR.md#02-composition-derives-bounds-centrally-and-refuses-public-csg)).
+Geometry code branches on the shape it has, never on what the scene object
+means.
 
 A scene object declares whether it is a region of the one height field, and
 every consumer reads that declaration instead of an id list in an exporter. A
