@@ -74,6 +74,14 @@ yet written into the build order and this plan must not hide it:
 - **M3, M5, and M7 close on manual acceptance, not on a test tier.** The owner
   runs the feature's `verification.md` case, sees the recording, and records a
   verdict. A green MuJoCo test is evidence for that review, not the acceptance.
+- **The manual surface for the machine is a keyboard drive loop.** Steps 4 and 6
+  are accepted by the owner driving the MuJoCo robot through the runtime with
+  the existing key contract, not by watching a scripted trace. The Genesis
+  `drive_genesis_robot.py` is the reference; its backend-neutral replacement
+  lands in MJ-1a and is extended in MJ-1b. Cleaning and navigation are
+  autonomous, so their acceptance is the recorded pass or route; the keyboard
+  loop is how the owner positions or takes over, not how an autonomous pass is
+  proved.
 - **The slide is a documentation change, not a renumbering.** A note on step 6
   and on the M3/M5/M7 acceptance sentences is enough; renumbering the build
   order would invalidate every reference and would not change the order of
@@ -116,7 +124,9 @@ Out of scope:
   that MJ-0 consumes and the bounds check MJ-3a adds.
 - Policy and runtime decisions, the policy qualification suite, and the
   simulation loop's entry point. The migration re-binds existing contracts; it
-  does not design a second policy or a second loop.
+  does not design a second policy or a second loop. The interactive drive entry
+  point is in scope as a verification surface; it does not change the runtime's
+  authorization rules.
 - A mechanism redesign. The 26-segment reduced beam is the accepted
   representation; MJ-1b implements it, it does not reopen it.
 - A rendering rewrite. MuJoCo's OpenGL renderer, Filament, the offline renderer,
@@ -251,26 +261,36 @@ and named revisions. A number without its configuration is not a measurement.
 ### Manual acceptance is the closing gate
 
 A green test closes the measurable envelope; it does not accept the behaviour.
-The mechanism, cleaning, and navigation steps close only when the owner has run
-the feature's `verification.md` cases, seen the recording, and recorded a
-verdict: accepted, or a correction that names the case
+The runtime, mechanism, cleaning, and navigation steps close only when the owner
+has run the feature's `verification.md` cases, seen the recording, and recorded
+a verdict: accepted, or a correction that names the case
 ([visual acceptance](../../docs/general-architecture/verification.md#visual-acceptance)).
+
+The runtime and mechanism cases are **interactive**: the owner holds the keys
+and the robot moves through the runtime and actuator command path. A scripted
+trace that replays the same targets is supporting evidence, not the manual
+acceptance. The cleaning and navigation cases are **recorded autonomous runs**:
+the owner starts the episode and reviews the recording, and uses the keyboard
+only to position or take over. A scripted case that bypasses the runtime would
+not reach the approval or refusal path the cases are about.
 
 Each of those PRs therefore updates the owning `verification.md`:
 
 | Feature | File | What the PR updates |
 | --- | --- | --- |
+| command authorization | `docs/runtime/features/command-authorization/verification.md` | the interactive drive entry point; the approval and refusal cases reached by driving; the output directory and verdict location |
 | hardware definition | `docs/simulation/hardware-definition/verification.md` | the wheel, stopping, articulation, brush, and passive-mast cases; the entry point and its seed/parameters; the output directory; the verdict location |
 | cleaning | `docs/policy/features/cleaning/verification.md` | the rectangular-pane case; the `Verdict` section stops saying "no entry point"; the output and verdict location |
 | navigation | `docs/policy/features/navigation/verification.md` | the two-window route case; the `Verdict` section stops saying "no entry point"; the output and verdict location |
 
-The cases are the ones already in those files. The hardware set is
-"Wheel-driven travel", "Stopping", "Articulation", "Brush contact", "Passive
-mast bending", and "The failure that matters: motion that is not caused by the
-mechanism". Cleaning starts with "A rectangular pane completes inside its
-bounds" and keeps its refusal and interruption cases. Navigation starts with
-"Two reachable windows are visited and the job ends inside" and keeps its no-go,
-stale, stop-buffer, frame, and fault cases.
+The cases are the ones already in those files. The interactive runtime set is
+the command-authorization cases, reached by driving rather than by a fixture.
+The hardware set is "Wheel-driven travel", "Stopping", "Articulation", "Brush
+contact", "Passive mast bending", and "The failure that matters: motion that is
+not caused by the mechanism". Cleaning starts with "A rectangular pane completes
+inside its bounds" and keeps its refusal and interruption cases. Navigation
+starts with "Two reachable windows are visited and the job ends inside" and
+keeps its no-go, stale, stop-buffer, frame, and fault cases.
 
 The entry point is a script under `scripts/verification/<epic>/.../<feature>/`
 (the path conflict with hardware ADR 09 is Open question 1), and it writes to
@@ -370,9 +390,23 @@ In scope:
 - `execute_drive` through wheel velocity actuators; no direct base velocity
   writes and no pose setters. The versioned wheel parameter set supplies the
   radius, gearing, limits, and contact properties.
+- Add the backend-neutral interactive drive entry point
+  `scripts/verification/runtime/features/command-authorization/drive_robot.py`
+  (path per Open question 1) with the existing `DriveTarget` keys: `w`, `a`,
+  `s`, `d`, stop, and quit. It drives the MuJoCo session through
+  `RuntimeController` and the actuator command path, exactly as the Genesis
+  `drive_genesis_robot.py` does. This is the owner's manual acceptance surface
+  for wheel travel and stopping, not a test harness. It writes the
+  `capture_keyboard_evidence.py` output shape: a frame set or recording and a
+  one-screen summary of the held keys, the targets, and the measured response.
+- Port
+  `tests/general/runtime/features/control_loop/test_drive_genesis_robot.py` to
+  `test_drive_robot.py`; the key-to-target mapping, held-key behaviour, opposed
+  keys, release-to-hold, and mode switch stay simulator-neutral.
 - The backend-neutral wheel-motion entry point (path per Open question 1) runs
   forward, reverse, left curve, right curve, and stop at the seed and parameters
-  of the case table.
+  of the case table. It is the scripted measurement that supports the
+  interactive case; it does not replace it.
 - `tests/mujoco/simulation/hardware_definition/test_wheel_motion.py` asserts the
   [requirements](../../docs/simulation/hardware-definition/requirements.md)
   bounds: `0.20 m/s` for `2.0 s` travels `0.25` to `0.55 m`, lateral drift below
@@ -394,10 +428,16 @@ Out of scope:
 Acceptance:
 
 - The test passes at the recorded seed and parameters.
+- The owner drives the robot with the keyboard through the runtime: forward,
+  reverse, both curves, and stop. The key release installs a hold, opposed keys
+  produce zero, and a mode switch parks the chassis. This is the manual
+  acceptance; the scripted wheel-motion run is the supporting measurement.
 - [Hardware-definition verification](../../docs/simulation/hardware-definition/verification.md)
-  names the entry point, its seed and parameters, and the output directory for
-  the wheel-driven travel and stopping cases. The owner runs the case, watches
-  the recording, and records a verdict; a green test only closes the envelope.
+  and
+  [command-authorization verification](../../docs/runtime/features/command-authorization/verification.md)
+  name the interactive entry point, its seed and parameters, and the output
+  directory for the wheel-driven travel and stopping cases. The owner records a
+  verdict; a green test only closes the envelope.
 - The PR records the travel per case and the step time at `2 ms`.
 
 ## MJ-1b - Mast, outriggers, and passive compliance
@@ -424,8 +464,14 @@ In scope:
   within 20 % of `0.1127 m`, stays inside the recorded curvature and deflection
   bounds, and recovers within `0.010 m` and `0.010 m/s` of its gravity
   equilibrium in the recorded recovery time.
+- Extend the interactive drive entry point with the `MastTarget` keys: `i`/`k`
+  elevation, `j`/`l` yaw, and `u`/`o` extension. The owner articulates the mast
+  from the keyboard, through the same runtime and actuator command path. The
+  outriggers deploy through the case setup the runtime already owns; if the
+  runtime gains a manual outrigger binding, it uses the same path.
 - The backend-neutral articulation, elastic-mast, and runtime-elastic-mast entry
-  points (paths per Open question 1).
+  points (paths per Open question 1). They are the scripted measurements that
+  support the interactive articulation case.
 
 Out of scope:
 
@@ -437,10 +483,17 @@ Out of scope:
 Acceptance:
 
 - Both tests pass at the recorded revision and seed.
+- The owner drives the chassis, then articulates yaw, elevation, and extension
+  from the keyboard, and watches both outriggers deploy in the same run. The
+  axes move monotonically to their targets, stay inside their limits, and
+  settle. This is the manual acceptance; the scripted articulation and mast runs
+  are the supporting measurement.
 - [Hardware-definition verification](../../docs/simulation/hardware-definition/verification.md)
-  names the entry points, seeds, and output directories for the articulation and
-  passive-mast-bending cases. The owner runs them and records a verdict; a green
-  test only closes the envelope.
+  and
+  [command-authorization verification](../../docs/runtime/features/command-authorization/verification.md)
+  name the entry points, seeds, and output directories for the articulation and
+  passive-mast-bending cases. The owner records a verdict; a green test only
+  closes the envelope.
 - The PR records the degree-of-freedom count (`53` for the URDF mast, `91` for
   the 26-segment beam in the benchmark), the step time at `2 ms`, and the
   stability result. If the beam is unstable at `2 ms` on the production scene,
@@ -472,7 +525,9 @@ In scope:
   stage through the bounds check; a review image that shows geometry the solver
   did not use is a defect in the review image.
 - The backend-neutral brush and robot-render entry points (paths per Open
-  question 1).
+  question 1). If the brush or water case needs an interactive trigger, extend
+  the same drive entry point with the existing `WaterSetCommand`; do not add a
+  second input path.
 
 Out of scope:
 
@@ -748,6 +803,8 @@ decisions survive it.
 | [MuJoCo backend](../../docs/simulation/backend-mujoco.md) | The package exists; the 26-segment beam is named; the "reruns measured on Genesis" sentence becomes "first motion-backed acceptance"; the migration order closes | MJ-0, MJ-1b, before MJ-2, MJ-5 |
 | [simulation architecture](../../docs/simulation/architecture.md) | The loading flow uses `RegisteredEnvironmentFactory.create` and builds from the specification | MJ-3a |
 | [hardware-definition testing](../../docs/simulation/hardware-definition/testing.md) | The mechanism entry points become runnable on MuJoCo, with their seeds and bounds | MJ-1a, MJ-1b, MJ-1c |
+| [command-authorization verification](../../docs/runtime/features/command-authorization/verification.md) | The interactive drive entry point replaces the Genesis `drive_genesis_robot.py` reference; the approval and refusal cases are reached by keyboard driving | MJ-1a, MJ-1b |
+| [control-loop testing](../../docs/runtime/features/control-loop/testing.md) | The key-to-target mapping and held-key test is named against the backend-neutral drive entry point | MJ-1a |
 | [hardware-definition verification](../../docs/simulation/hardware-definition/verification.md) | The wheel, stopping, articulation, brush, and passive-mast cases name the entry points, seeds, output directories, and verdict location | MJ-1a, MJ-1b, MJ-1c |
 | [testing](../../docs/general-architecture/testing.md) | The MuJoCo tier, its owning document, and its measured budget | MJ-0, MJ-4 |
 | [CI and CD](../../docs/general-architecture/ci-cd.md) | The MuJoCo job and its install | MJ-4 |
@@ -771,6 +828,7 @@ decisions survive it.
 | The 26-segment beam is unstable at `2 ms` on a production scene | The benchmark says it is stable at `2 ms`; if the production scene disagrees, record the experiment and stop for an owner decision. Do not change the substep silently. |
 | The plan treats cleaning and navigation as reruns of accepted results | They are first acceptance. The July 2026 cleaning pass was closed unmerged on the placeholder robot, and the in-repo checks use a fake environment. Port only the named simulator-neutral lines and record the first motion-backed result. |
 | A green test is read as acceptance | The step closes only on the owner's verdict in the feature's `verification.md`. A PR may merge with the verdict pending, but it must name the waiting case and the capability stays open. |
+| The keyboard drive loop is treated as a developer convenience | It is the manual acceptance surface for steps 4 and 6. Port it in MJ-1a, extend it in MJ-1b, and keep it on the runtime and actuator command path; a scripted trace is supporting evidence, not the acceptance. |
 | The migration becomes a second scene builder | Extract the benchmark builder into the package and delete the old mapping; one semantic id to one entity, one builder. |
 | Contact tuning becomes per-scene | One versioned parameter set; a second tuning of the same mechanism is refused. |
 | The tier becomes slow or memory-heavy | Set the budget from the CI runner measurement, not the laptop; keep rendering out of the gate; measure setup separately. |
@@ -863,6 +921,9 @@ Definition of done:
 - MuJoCo is the only simulator in `src/`, `scripts/`, `tests/`, and the lock.
 - A registered scene builds from the specification through the one factory
   entry point, resets settled, steps, and returns measured observations.
+- The owner can drive the MuJoCo robot interactively from the keyboard through
+  the runtime, for the chassis and mast, and observes the outriggers deploy; the
+  entry point is not only a scripted harness.
 - The robot moves through wheel contact, articulates, bends passively, and
   carries the accepted brush, each with a recorded result.
 - Pane cleaning and job site navigation have their first motion-backed
