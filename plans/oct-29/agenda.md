@@ -17,13 +17,14 @@ robot, the accepted scene corpus, the dataset, and the policy do not exist.
 | 1 | Docs cutover PR 5 | the structure and link tests, the three banned-pattern tests, and an `AGENTS.md` that links instead of restating the documents it names | S, one PR | — |
 | 2 | MuJoCo step 1 | locked dependency, backend package, import rule, one reset/step/read end to end | S–M, one PR | — |
 | 3 | M3-R1, the articulated robot | chassis, four driven wheels, mast yaw and elevation and extension, outriggers, cleaning head with the compliant brush, four camera frames, each measured in motion | L, weeks | 2 |
-| 4 | MuJoCo steps 3–4 | cleaning and navigation rerun on the new backend, then loading and observation binding | M | 3 |
-| 5 | M8 scene corpus | the content families accepted on one integrated scene, each with its review of created geometry | L, open ended | 4, for the motion-backed checks |
-| 6 | M9 handoff | scene to policy observation, episode trace, and job record; the first real episode | M | 4, 5 |
-| 7 | Dataset build and audit | generate the corpus, run the per-consumer audit, repair the earliest owner | L, iterative | 6 |
-| 8 | Probes and baseline | real-model probes, the deterministic baseline, the paired comparison | M | 7 |
-| 9 | Policy implementation | slow target decision, fast execution, deterministic envelope and sweep; route step 20 | L | 8 |
-| 10 | Reliability loop and seal | route steps 21 and 22 | L | 9 |
+| 4 | Cleaning and navigation, first motion-backed run | the pane sweep and the site route are partly coded, but no motion-backed test has ever passed; the closed M5 and M7 work is reference, not a result | L, and it has already failed once | 3 |
+| 5 | MuJoCo step 4 | loading and observation binding: one generated scene produces measured observations end to end | M | 3 |
+| 6 | M8 scene corpus | the content families accepted on one integrated scene, each with its review of created geometry | L, open ended | 4, 5 |
+| 7 | M9 handoff | scene to policy observation, episode trace, and job record; the first real episode | M | 4, 5, 6 |
+| 8 | Dataset build and audit | generate the corpus, run the per-consumer audit, repair the earliest owner | L, iterative | 7 |
+| 9 | Probes and baseline | real-model probes, the deterministic baseline, the paired comparison | M | 8 |
+| 10 | Policy implementation | slow target decision, fast execution, deterministic envelope and sweep; route step 20 | L | 9 |
+| 11 | Reliability loop and seal | route steps 21 and 22 | L | 10 |
 
 ## Off the critical path
 
