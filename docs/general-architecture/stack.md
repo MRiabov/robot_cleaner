@@ -45,8 +45,9 @@ interface type, never the hot-loop representation.
 ([simulation ADR 03](../simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend)).
 It runs serially on CPU, one physics description per process; up to four scenes
 run as separate processes. The robot loads from the canonical URDF through
-`MjSpec`, and the scene loads from its OpenUSD stage, which carries the physics
-([simulation ADR 07](../simulation/ADR.md#07-the-stage-is-the-physics-input)).
+`MjSpec`, and the scene is built from its specification, with the OpenUSD stage
+as its render
+([simulation ADR 07](../simulation/ADR.md#07-the-specification-is-the-physics-input-and-the-stage-is-its-render)).
 The [benchmark](../simulation/experiments/2026-10-29-mujoco-cpu-benchmark.md)
 measured `4` to `7 ms` scene compile and `4.5` to `15` times real time with the
 brush in contact.

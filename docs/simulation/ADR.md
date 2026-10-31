@@ -69,10 +69,6 @@ stepped at 4.5-15x real time with the brush in contact, in about 129 MB
 **Rejected:** optimizing Genesis further; Isaac Sim, which needs an NVIDIA GPU;
 Drake, slower for the fidelity claimed; PyBullet, weaker contact.
 
-Superseded in part 2026-10-31 by
-[07](#07-the-stage-is-the-physics-input): the physics input is the
-stage, not the specification.
-
 2026-10-29
 
 ### 04. OpenUSD stays as the scene interchange format
@@ -116,34 +112,33 @@ backend; aliases, which keep two names for one field.
 
 2026-10-29
 
-### 07. The stage is the physics input
+### 07. The specification is the physics input and the stage is its render
 
-**Decided:** a scene enters a simulator backend as its OpenUSD stage. The
-backend imports that stage, and the stage carries the physics: `UsdPhysics` for
-mass, inertia, joints, collision, and drives, and `mjcPhysics` for the settings
-MuJoCo needs beyond it. `ResidentialSceneSpec` is the source the stage is
-generated from, not a second physics input. The terrain height field is the one
-native input, because no USD schema carries a height field; the backend builds
-it from the height map the manifest records. Every other object physics uses is
-a prim in the stage.
+**Decided:** a simulator backend builds physics from `ResidentialSceneSpec`: the
+height map becomes an `hfield`, boxes stay boxes, prisms and roofs become convex
+meshes, and one object per semantic id becomes one body or geom. The OpenUSD
+stage is generated from the same specification for review, offline rendering,
+and interchange. The stage is not a physics input, and no backend reads it to
+build dynamics.
 
-If a measured MuJoCo limitation blocks a faithful import — a height field, a
-contact, an actuator, or an articulation that the importer cannot express — the
-specification-built path is the fallback, and the switch is recorded here with
-the measurement that forced it. Until that measurement exists, the second
-derivation is not built.
+The two derivations are compared by a bounds check per semantic id, and a review
+image that shows geometry the solver did not use is a defect in the evidence. An
+object physics uses that the stage does not carry is a review defect, not a
+parity result.
 
-**Why:** one artifact is both the review image and the simulated scene, so a
-review cannot bless geometry that physics never used, and there is no
-specification-versus-stage parity check to maintain. Genesis already loads the
-stage, so this is the existing pipeline rather than a new one; MuJoCo `3.17.0`
-imports USD through `UsdPhysics` and `mjcPhysics`, with the importer marked
-experimental.
+**Why:** the MuJoCo benchmark already builds generated scenes this way — the
+height field, boxes, gable and hip meshes, free bodies, visual-only geoms, and
+the URDF robot — and compiles them in `7.4 ms` while stepping `4.5` to `15`
+times real time with the brush in contact
+([the benchmark](experiments/2026-10-29-mujoco-cpu-benchmark.md)). Building from
+the stage would need `UsdPhysics` and `mjcPhysics` authored across the exporter,
+and it depends on an importer MuJoCo marks experimental, for no capability the
+specification does not already provide.
 
-**Rejected as the default:** building physics from the specification with a
-parity gate. It needs a second derivation and a check that cannot cover assets
-held outside the stage, which is the current state of the O7 and O8 runtime
-assets.
+**Rejected:** authoring physics into the stage and importing it. If the bounds
+check proves insufficient for review honesty, that route is the recorded
+fallback: the exporter gains the physics schemas and the backend imports the
+stage.
 
 2026-10-31
 
@@ -167,6 +162,8 @@ assets.
   built from the scene specification? If the two builders drift, a review shows
   geometry the solver never created; does the sidecar parity check prove they
   agree, or should the review render the physics scene?
-  *Answered (owner, 2026-10-31):* physics is built from the stage, so there is
-  one derivation and no parity check to prove;
-  [07](#07-the-stage-is-the-physics-input) owns the answer.
+  *Answered (owner, 2026-10-31):* a review render may come from the stage; the
+  bounds check per semantic id proves it shows the simulated geometry, and the
+  review may also render the physics scene directly.
+  [07](#07-the-specification-is-the-physics-input-and-the-stage-is-its-render)
+  owns the answer.

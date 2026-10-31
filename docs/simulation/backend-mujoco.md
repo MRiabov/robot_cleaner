@@ -28,34 +28,30 @@ freedom, and 91 with the 26-segment reduced beam in place of the mast. The robot
 collided with the scene and not with itself, because the overlapping telescope
 sections otherwise generate contact inside the mechanism.
 
-**The scene comes from the OpenUSD stage.** The backend imports the registered
-stage, which carries the physics its objects need: `UsdPhysics` for mass,
-inertia, joints, collision, and drives, and `mjcPhysics` for the settings MuJoCo
-needs beyond it. `ResidentialSceneSpec` is the source the stage is generated
-from, not a second physics input
-([simulation ADR 07](ADR.md#07-the-stage-is-the-physics-input)). One
-input means a review image and a simulation cannot disagree about geometry.
+**The scene comes from `ResidentialSceneSpec`.** The backend compiles the same
+neutral data the generator produces; the OpenUSD stage is its render, not its
+physics input
+([simulation ADR 07](ADR.md#07-the-specification-is-the-physics-input-and-the-stage-is-its-render)).
 
-The terrain height field is the one native input: no USD schema carries a height
-field, so the backend builds an `hfield` from the height map the manifest
-records. Everything else physics uses is a prim in the stage.
+One scene object per semantic id becomes one MuJoCo entity:
 
-One prim per semantic id becomes one MuJoCo entity:
-
-| Stage content | MuJoCo representation |
+| Neutral geometry | MuJoCo representation |
 | --- | --- |
-| the terrain height map the stage references | a native `hfield` |
-| box prims and vegetation bounds | native boxes |
-| gable and hip roof prims | convex meshes, where the convex hull is exact |
-| `DYNAMIC_RIGID` prims | free bodies |
-| `KINEMATIC_VISUAL` prims | geoms with collision disabled |
+| the scene's one terrain height map | a native `hfield` |
+| `BoxGeometry` and vegetation bounds | native boxes |
+| gable and hip prisms | convex meshes, where the convex hull is exact |
+| `DYNAMIC_RIGID` clutter | free bodies |
+| `KINEMATIC_VISUAL` scene objects | geoms with collision disabled |
 
-The importer is experimental in `3.17.0`. A limitation that blocks a faithful
-import — a height field, a contact, an actuator, or an articulation — switches
-the backend to the specification-built path recorded as the fallback in
-[simulation ADR 07](ADR.md#07-the-stage-is-the-physics-input). Nothing
-writes back into the stage: it is generated once from the specification and then
-read.
+Imported O7 and O8 assets join the same path: they are loaded from the prepared
+asset store and attached to the entity their semantic id names, so the runtime
+scene and the review render do not diverge by asset set. The two derivations are
+compared by a bounds check per semantic id; a review image that shows geometry
+the solver did not use is a defect in the evidence, not a simulation result.
+
+Building from the stage instead is the recorded fallback in
+[simulation ADR 07](ADR.md#07-the-specification-is-the-physics-input-and-the-stage-is-its-render);
+it would require the exporter to author `UsdPhysics` and `mjcPhysics`.
 
 **The physics step is at most 2 ms.** The benchmark measured 4.5 to 15 times
 real time with the brush in contact at 2, 3.3, and 5 ms steps, and the

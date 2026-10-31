@@ -11,14 +11,15 @@ mechanism, the file and line of the mechanism (or of its absence) is named.
 
 ## Status
 
-- **SIM-1** — decided (owner, 2026-10-31): the OpenUSD stage is the physics
-  input, and the specification-built path is the recorded fallback if MuJoCo's
-  experimental importer blocks a faithful scene. [simulation ADR 07](../../../docs/simulation/ADR.md#07-the-stage-is-the-physics-input)
-  owns it.
+- **SIM-1** — decided (owner, 2026-10-31): physics is built from
+  `ResidentialSceneSpec`, and the OpenUSD stage is its render; the stage-input
+  route is the recorded fallback if the bounds check proves insufficient.
+  [simulation ADR 07](../../../docs/simulation/ADR.md#07-the-specification-is-the-physics-input-and-the-stage-is-its-render)
+  owns it. The MuJoCo benchmark already builds generated scenes this way.
 - **SIM-2** — open: admission still gates no load.
-- **SIM-4** — now a prerequisite for SIM-1, not an isolated defect: the stage
-  must hold every object physics uses, and today the O7 and O8 runtime assets
-  live outside it.
+- **SIM-4** — now a review-honesty prerequisite for SIM-1: an object physics
+  uses that the stage does not carry is a review defect, and the O7 and O8
+  runtime assets do not live in it today.
 - **SIM-3, SIM-5, SIM-6** — open.
 
 ## Findings
