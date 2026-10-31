@@ -73,19 +73,38 @@ class Occurrence:
 
 
 @dataclass(frozen=True)
-class Rule:
-    """A compiled phrase."""
+class Phrase:
+    """One compiled phrase and the word it starts with.
 
-    phrase: str
+    `first_word` is the paragraph word a scan needs before the phrase can
+    match at all; `None` means the phrase does not start with a plain word, so
+    it always runs. `ban` is set for a phrase from the Don't say table.
+    """
+
+    text: str
     pattern: re.Pattern[str]
+    first_word: str | None
+    ban: Ban | None = None
 
 
 @dataclass(frozen=True)
-class BanRule:
-    """A compiled ban and the row it came from."""
+class PhraseIndex:
+    """The compiled phrases, grouped by the word each one starts with.
 
-    ban: Ban
-    pattern: re.Pattern[str]
+    A paragraph runs only the phrases whose first word it contains. That is the
+    whole speed of the scan: the table holds 85 bans and 169 covering phrases,
+    and running every one of them over every paragraph is 1.8M `finditer` calls
+    for a scan that finds 2068 uses.
+    """
+
+    by_first_word: dict[str, tuple[Phrase, ...]]
+    always: tuple[Phrase, ...]
+
+    def candidates(self, words: set[str]) -> tuple[Phrase, ...]:
+        """Return the phrases a paragraph made of *words* could contain."""
+        return self.always + tuple(
+            phrase for word in words for phrase in self.by_first_word.get(word, ())
+        )
 
 
 @dataclass(frozen=True)
@@ -94,8 +113,8 @@ class Rules:
 
     bans: tuple[Ban, ...]
     permitted: tuple[str, ...]
-    ban_rules: tuple[BanRule, ...]
-    permitted_rules: tuple[Rule, ...]
+    ban_index: PhraseIndex
+    cover_index: PhraseIndex
     table_lines: frozenset[int] = frozenset()
 
 
@@ -174,6 +193,43 @@ def _prose_pattern(phrase: str) -> re.Pattern[str]:
     return re.compile(rf"(?<![\w-]){body}(?![\w-])", re.IGNORECASE)
 
 
+_FIRST_WORD = re.compile(r"[a-z0-9]+")
+
+
+def _first_word(phrase: str) -> str | None:
+    """Return the paragraph word *phrase* must start with, or `None`.
+
+    The pattern starts with the phrase's escaped first word, so a paragraph
+    without that word cannot contain the phrase. A phrase that starts with
+    something `_words` does not report keeps its always-run slot.
+    """
+    match = _FIRST_WORD.search(phrase.lower())
+    if match is None or match.start() != 0:
+        return None
+    return match.group()
+
+
+def _words(text: str) -> set[str]:
+    """Return the lowercase words of *text*, as `_first_word` reports them."""
+    return set(_FIRST_WORD.findall(text.lower()))
+
+
+def _index(phrases: Sequence[tuple[str, Ban | None]]) -> PhraseIndex:
+    """Compile every phrase once and group it by the word it starts with."""
+    always: list[Phrase] = []
+    by_first_word: dict[str, list[Phrase]] = {}
+    for phrase, ban in phrases:
+        compiled = Phrase(phrase, _prose_pattern(phrase), _first_word(phrase), ban)
+        if compiled.first_word is None:
+            always.append(compiled)
+        else:
+            by_first_word.setdefault(compiled.first_word, []).append(compiled)
+    return PhraseIndex(
+        by_first_word={word: tuple(items) for word, items in by_first_word.items()},
+        always=tuple(always),
+    )
+
+
 def _permitted_phrases(bans: Sequence[Ban], glossary: str) -> tuple[str, ...]:
     banned = {ban.phrase for ban in bans}
     permitted: set[str] = set(DENIED_CONCEPTS)
@@ -250,16 +306,10 @@ def parse_rules(glossary: str) -> Rules:
     return Rules(
         bans=tuple(bans),
         permitted=permitted,
-        ban_rules=tuple(BanRule(ban, _prose_pattern(ban.phrase)) for ban in bans),
-        permitted_rules=tuple(
-            Rule(phrase, _prose_pattern(phrase)) for phrase in permitted
-        ),
+        ban_index=_index([(ban.phrase, ban) for ban in bans]),
+        cover_index=_index([(phrase, None) for phrase in permitted]),
         table_lines=frozenset(range(heading + 1, end + 1)),
     )
-
-
-def _spans(rules: Sequence[Rule], text: str) -> list[tuple[int, int]]:
-    return [match.span() for rule in rules for match in rule.pattern.finditer(text)]
 
 
 def _covered(offset: int, spans: Sequence[tuple[int, int]]) -> bool:
@@ -278,15 +328,26 @@ def scan_text(
     if inline_code:
         return _scan_code_spans(text, rules)
     text = _mask_block_quotes(text)
-    covered = _spans(rules.permitted_rules, text)
-    covered.extend(match.span() for match in _CODE_SPAN.finditer(text))
-    found = [
-        Occurrence(match.start(), match.end(), rule.ban)
-        for rule in rules.ban_rules
-        for match in rule.pattern.finditer(text)
-        if not _covered(match.start(), covered)
+    words = _words(text)
+    found: list[Occurrence] = []
+    for phrase in rules.ban_index.candidates(words):
+        ban = phrase.ban
+        assert ban is not None  # the ban index is built from the bans
+        found.extend(
+            Occurrence(match.start(), match.end(), ban)
+            for match in phrase.pattern.finditer(text)
+        )
+    if not found:
+        return ()
+    # Only a paragraph that names a banned term pays for the covering scan.
+    covered = [
+        match.span()
+        for phrase in rules.cover_index.candidates(words)
+        for match in phrase.pattern.finditer(text)
     ]
-    return tuple(sorted(found, key=lambda item: item.start))
+    covered.extend(match.span() for match in _CODE_SPAN.finditer(text))
+    ordered = sorted(found, key=lambda item: item.start)
+    return tuple(item for item in ordered if not _covered(item.start, covered))
 
 
 def _segments(text: str) -> list[tuple[str, int, int]]:
@@ -322,8 +383,8 @@ def _scan_code_spans(text: str, rules: Rules) -> tuple[Occurrence, ...]:
         segments = _segments(span.group(1))
         covered = [
             item
-            for rule in rules.permitted_rules
-            for item in _segment_spans(segments, rule.phrase)
+            for phrase in rules.permitted
+            for item in _segment_spans(segments, phrase)
         ]
         offset = span.start(1)
         for ban in rules.bans:
@@ -416,8 +477,8 @@ def scan_python(path: Path, rules: Rules) -> tuple[Hit, ...]:
         segments = _segments(token.string)
         covered = [
             item
-            for rule in rules.permitted_rules
-            for item in _segment_spans(segments, rule.phrase)
+            for phrase in rules.permitted
+            for item in _segment_spans(segments, phrase)
         ]
         for ban in rules.bans:
             for start, end in _segment_spans(segments, ban.phrase):
