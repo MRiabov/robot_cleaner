@@ -236,16 +236,18 @@ def residual_hits(document: dict[str, object]) -> list[str]:
     """Return every identifier still carrying a name this pull request renames.
 
     The scan follows what rope changed, not every use of the bare word. A
-    function's local name is checked in its own module; a class member is
-    checked in the files that import the class and in its module; a public
-    top-level name is checked everywhere. A name that another row keeps stays
-    legal, so a serialized field called `environment` does not make the renamed
+    function's local name is checked in its own body; a class member is checked
+    in the files that import the class and in its module; a public top-level
+    name is checked everywhere. A name that another row keeps stays legal, so a
+    serialized field called `environment` does not make the renamed
     `RuntimeController.environment` invisible.
     """
     kept = _kept_qualified_names(document)
     applied = applied_name_map(document)
-    sources = read_python_sources()
-    parsed = {relative: ast.parse(text) for relative, text in sources.items()}
+    parsed = {
+        relative: ast.parse(text) for relative, text in read_python_sources().items()
+    }
+    occurrences = _occurrences(parsed)
     imports = _import_index(parsed)
     hits: list[str] = []
     seen: set[tuple[str, str]] = set()
@@ -256,19 +258,42 @@ def residual_hits(document: dict[str, object]) -> list[str]:
         if current in kept:
             continue
         kind, owner, definition = _current_kind_and_owner(target, applied)
-        for relative in _reference_files(target, parsed, imports, kind, owner):
-            tree = _scanned_tree(parsed[relative], definition, kind, relative, target)
-            for node in ast.walk(tree):
-                if not _references(node, target, kind):
-                    continue
-                key = (relative, target.old_name)
-                if key in seen:
-                    continue
-                seen.add(key)
-                hits.append(
-                    f"{relative}:{node.lineno}: {target.old_name} still appears"
-                )
+        files = set(_reference_files(target, parsed, imports, kind, owner))
+        if kind == DefinitionKind.FUNCTION and target.scope:
+            candidates = ((target.source, node) for node in ast.walk(definition))
+        else:
+            candidates = (
+                (relative, node)
+                for relative, node in occurrences.get(target.old_name, ())
+                if relative in files
+            )
+        for relative, node in candidates:
+            if not _references(node, target, kind):
+                continue
+            key = (relative, target.old_name)
+            if key in seen:
+                continue
+            seen.add(key)
+            hits.append(f"{relative}:{node.lineno}: {target.old_name} still appears")
     return hits
+
+
+def _occurrences(
+    parsed: dict[str, ast.Module],
+) -> dict[str, list[tuple[str, ast.AST]]]:
+    """Index every reference the scan can report, once, by the name it carries."""
+    occurrences: dict[str, list[tuple[str, ast.AST]]] = {}
+    for relative, tree in parsed.items():
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Name):
+                occurrences.setdefault(node.id, []).append((relative, node))
+            elif isinstance(node, ast.Attribute):
+                occurrences.setdefault(node.attr, []).append((relative, node))
+            elif isinstance(node, ast.Call):
+                for keyword in node.keywords:
+                    if keyword.arg is not None:
+                        occurrences.setdefault(keyword.arg, []).append((relative, node))
+    return occurrences
 
 
 class DefinitionKind(StrEnum):
@@ -318,19 +343,6 @@ def _kept_qualified_names(document: dict[str, object]) -> frozenset[str]:
             continue
         kept.add(current_qualified_name(module, scope, name, applied))
     return frozenset(kept)
-
-
-def _scanned_tree(
-    tree: ast.Module,
-    definition: ast.AST,
-    kind: DefinitionKind,
-    relative: str,
-    target: Target,
-) -> ast.AST:
-    """Return the tree whose references *target* can reach."""
-    if kind == DefinitionKind.FUNCTION and target.scope and relative == target.source:
-        return definition
-    return tree
 
 
 def _references(node: ast.AST, target: Target, kind: DefinitionKind) -> bool:

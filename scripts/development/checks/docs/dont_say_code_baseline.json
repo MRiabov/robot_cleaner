@@ -19,7 +19,7 @@
     "scripts/development/checks/folder_structure/check_package_layout.py": 3,
     "scripts/development/checks/folder_structure/move_map.py": 88,
     "scripts/development/checks/run_checks.py": 5,
-    "scripts/development/codemods/rename_symbols.py": 35,
+    "scripts/development/codemods/rename_symbols.py": 32,
     "scripts/environment/ablate_residential_reset.py": 37,
     "scripts/environment/capture_controller_sensor_sequence.py": 20,
     "scripts/environment/capture_genesis_corpus.py": 5,
