@@ -15959,6 +15959,15 @@
       "rationale": "repository tooling has no epic; tests/general/tooling stays"
     },
     {
+      "source": "tests/general/tooling/test_pyrefly_gate.py",
+      "kind": "keep",
+      "destination": null,
+      "candidates": null,
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "the type gate's own test; tests/general/tooling stays"
+    },
+    {
       "source": "tests/general/tooling/test_pytest_duration_reporting.py",
       "kind": "keep",
       "destination": null,
