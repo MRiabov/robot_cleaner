@@ -9,14 +9,18 @@ from hashlib import sha256
 from json import loads
 from pathlib import Path
 
-from robot_cleaner.evaluation.data.dqa_render_batch import (
+from robot_cleaner.evaluation.features.policy_qualification.visual_review import (
+    M8_FINAL_VIEW_IDS,
+)
+from robot_cleaner.evaluation.infrastructure.corpus.dqa_render_batch import (
     DqaRenderBatchReport,
     DqaRenderCapture,
     DqaRenderFailure,
     DqaRenderSample,
 )
-from robot_cleaner.evaluation.data.synthesis_corpus import scene_manifest_digest
-from robot_cleaner.evaluation.evidence.visual_review import M8_FINAL_VIEW_IDS
+from robot_cleaner.evaluation.infrastructure.corpus.synthesis_corpus import (
+    scene_manifest_digest,
+)
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
     materialize_o1_visual_specification,
 )

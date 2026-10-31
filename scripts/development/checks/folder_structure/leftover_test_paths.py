@@ -8,10 +8,4 @@ entry no longer names an existing directory, so the list only shrinks.
 
 from __future__ import annotations
 
-LEFT_OVER_TEST_DIRECTORIES = frozenset(
-    {
-        # Qualification evidence, not a package under src/; the move map sends
-        # this file to tests/qualification/evaluation/features/qualification/.
-        "tests/qualification/environment",
-    }
-)
+LEFT_OVER_TEST_DIRECTORIES: frozenset[str] = frozenset()

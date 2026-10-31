@@ -6,7 +6,7 @@ from pathlib import Path
 
 import typer
 
-from robot_cleaner.orchestration.qualification.procedural_environment import (
+from robot_cleaner.evaluation.features.policy_qualification.procedural_scene_evaluator import (
     M8SuiteName,
     evaluate_procedural_environments,
 )

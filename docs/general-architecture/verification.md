@@ -36,7 +36,7 @@ CI, which owns the complete general and environment-generation tiers.
 | `uv run --locked rumdl check .` | Markdown format outside `plans/` |
 | `uv run --locked python scripts/development/checks/docs/check_dont_say.py --all-tracked` | no governed Markdown file uses an uncovered term from the Don't say table |
 | `uv run --locked python -m scripts.development.checks.docs.check_glossary` | the Don't say table binds the glossary's own descriptions, its links resolve, and every `In code:` pointer exists |
-| `uv run --locked python scripts/development/checks/folder_structure/check_import_boundaries.py` | a feature imports only the layers beneath it, internal imports name the module that owns the name, and a simulator API is imported only by its backend, lazily |
+| `uv run --locked python scripts/development/checks/folder_structure/check_import_boundaries.py` | a feature imports only `shared/`, its own epic, and another epic's modules or features its `README.md` declares; another epic's `infrastructure/` never crosses; internal imports name the module that owns the name; a simulator API is imported only by its backend, lazily |
 | `uv run --locked python -m scripts.development.checks.folder_structure.check_package_layout` | architecture roots, filenames, simulator modules, and the test tree follow their ownership rules |
 | `uv run --locked python scripts/development/checks/folder_structure/check_directory_fanout.py` | no directory exceeds its fan-out limit, and a grandfathered directory never grows |
 | `uv run --locked python scripts/development/checks/folder_structure/check_dependency_extras.py` | the base install pulls no simulator, render, or machine-learning stack, and each heavy dependency lives in its extra |

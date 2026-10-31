@@ -8,12 +8,12 @@ from hashlib import sha256
 from json import loads
 from pathlib import Path
 
-from robot_cleaner.evaluation.data.render_corpus import (
+from robot_cleaner.evaluation.infrastructure.corpus.render_corpus import (
     FinalSceneCorpusCapture,
     FinalSceneCorpusCaptureReport,
     GenesisCaptureFailure,
 )
-from robot_cleaner.evaluation.data.synthesis_corpus import (
+from robot_cleaner.evaluation.infrastructure.corpus.synthesis_corpus import (
     SynthesisCorpusReport,
     SynthesisSceneStatus,
     scene_manifest_digest,

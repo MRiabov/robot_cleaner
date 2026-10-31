@@ -33,10 +33,10 @@ that defines its own stored results can shape what they show. The
 [data-model conventions](../../../general-architecture/data-models.md#the-rules)
 give the shape to the producer; the experiment result record is the exception,
 because the consumer is the one that has to be able to measure the producer. The
-simulation handoff already imports `robot_cleaner.evaluation.evidence.trace`, so
-the dependency exists in fact; this entry makes that dependency part of the
-published contract, and [the file trees](file-trees.md) move the data model to
-it.
+simulation handoff already imports
+`robot_cleaner.evaluation.features.job_records.trace`, so the dependency exists
+in fact; this entry makes that dependency part of the published contract, and
+[the file trees](file-trees.md) move the data model to it.
 
 **Rejected:** moving the trace to the runtime and simulation and letting the
 evaluator read a versioned stored result. That follows the producer rule, but
@@ -55,8 +55,8 @@ the evaluator to whatever each producer chooses to write.
 ## Resolved questions
 
 - The episode trace is built by the simulation handoff from
-  `robot_cleaner.evaluation.evidence.trace`, so the producer imports the
-  consumer's experiment result record, and the data model was absent from
+  `robot_cleaner.evaluation.features.job_records.trace`, so the producer imports
+  the consumer's experiment result record, and the data model was absent from
   [the data-model index](../../../general-architecture/data-models.md). Does the
   trace belong to the runtime and simulation that write it, with evaluation
   reading a versioned stored result, or does it stay here as a published
@@ -64,6 +64,6 @@ the evaluator to whatever each producer chooses to write.
   the data model, the store, and the index. *Answered (owner, 2026-10-31):* it
   stays here as a published contract. The evaluator owns the stored-result
   format because the measured side must not shape its own stored results
-  ([02](#02-the-evaluator-owns-the-stored-result-format)); the data
-  model moves to this feature's published contract, the store moves with it, and
-  the index lists it.
+  ([02](#02-the-evaluator-owns-the-stored-result-format)); the data model moves
+  to this feature's published contract, the store moves with it, and the index
+  lists it.

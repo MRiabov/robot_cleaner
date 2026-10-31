@@ -27,7 +27,11 @@ primitives and `simulation/scene` exist, its rows are applied. PR 8 has landed:
 the runtime and policy epics are split into their features, `orchestration/jobs/`
 is dissolved. PR 9 has landed: `simulation/` is split into `infrastructure/`,
 `hardware-definition/`, and the scene nested epic, the render sidecar drops its
-Genesis field names, and the remaining moves are PR 10.
+Genesis field names. PR 10 has landed: `evaluation/` holds its two features and
+its infrastructure, `contracts/` is gone, the qualification evaluator moved out
+of `orchestration/`, and the dependency check enforces the feature boundaries.
+`orchestration/cli/` and `orchestration/scenarios/` remain where they are because
+MM-1 and MM-2 are still open.
 
 PR 12 is decided as a clean break, and PR 13 is added by the same owner
 decision: Pyrefly checks type compatibility at its `strict` preset as the last
@@ -251,12 +255,13 @@ Acceptance:
 
 ## PR 10 - `evaluation/`, and dissolve the leftovers
 
-Goal: `contracts/` and `orchestration/` no longer exist, and every model has a
-producer.
+Goal: `contracts/` no longer exists, `orchestration/` holds only the demo code
+the owner decisions hold, and every model has a producer.
 
 In scope:
-- `evaluation/features/{qualification,evidence}/` with the denominator living
-  once, in qualification.
+- `evaluation/features/{policy_qualification,job_records}/` with the denominator
+  living once, in policy qualification. The docs names win over the map's
+  `qualification` and `evidence` candidates.
 - `orchestration/qualification/` (594 lines) goes to evaluation.
   `orchestration/jobs/` (643) goes to `policy/features/window-order/`.
   `cli/` (1,064) and `scenarios/` (930) are demo code, not a composition root:
@@ -269,8 +274,10 @@ In scope:
   rather than parked.
 - `contracts/` emptied and removed, its models distributed to their producers.
 - The dependency test rewritten: it stops enforcing a layer ladder and starts
-  enforcing that a feature imports only `shared/`, its own epic's
-  `infrastructure/`, and the features its `README.md` declares.
+  enforcing that a feature imports only `shared/`, its own epic, and another
+  epic's modules or features its `README.md` declares, while another epic's
+  `infrastructure/` never crosses. Moving `corpus_analysis.py` into
+  `evaluation/infrastructure/corpus/` is the import repair the rule forced.
 
 Out of scope:
 - Deleting Genesis, which is the MuJoCo plan's final step.

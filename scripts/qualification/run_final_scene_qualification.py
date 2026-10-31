@@ -8,7 +8,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict
 
-from robot_cleaner.orchestration.qualification.procedural_environment import (
+from robot_cleaner.evaluation.features.policy_qualification.procedural_scene_evaluator import (
     M8EvaluationExitCode,
     evaluate_procedural_environments,
 )

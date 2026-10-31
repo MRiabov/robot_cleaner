@@ -4,13 +4,15 @@ from argparse import ArgumentParser
 from json import dumps
 from pathlib import Path
 
-from robot_cleaner.evaluation.data.data_adequacy import DataSourceCatalog
-from robot_cleaner.evaluation.data.render_corpus import (
+from robot_cleaner.evaluation.infrastructure.corpus.data_adequacy import (
+    DataSourceCatalog,
+)
+from robot_cleaner.evaluation.infrastructure.corpus.render_corpus import (
     GenesisCaptureFailure,
     GenesisCaptureReport,
     GenesisFrameCapture,
 )
-from robot_cleaner.evaluation.data.synthesis_corpus import (
+from robot_cleaner.evaluation.infrastructure.corpus.synthesis_corpus import (
     SynthesisCorpusReport,
     SynthesisSceneResult,
     SynthesisSceneStatus,

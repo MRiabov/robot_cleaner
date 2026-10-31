@@ -9,7 +9,7 @@ from typing import Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from robot_cleaner.evaluation.data.robot_sensor_rig import (
+from robot_cleaner.evaluation.infrastructure.corpus.robot_sensor_rig import (
     CameraRole,
     RobotMountedCameraCapture,
 )

@@ -14,11 +14,11 @@ from typing import Any, cast
 import numpy as np
 from PIL import Image
 
-from robot_cleaner.evaluation.data.render_corpus import (
+from robot_cleaner.evaluation.infrastructure.corpus.render_corpus import (
     CaptureArtifact,
     GenesisFrameCapture,
 )
-from robot_cleaner.evaluation.data.synthesis_corpus import (
+from robot_cleaner.evaluation.infrastructure.corpus.synthesis_corpus import (
     SynthesisSceneResult,
     scene_manifest_digest,
 )

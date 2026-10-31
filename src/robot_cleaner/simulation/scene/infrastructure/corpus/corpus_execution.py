@@ -5,12 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
-from robot_cleaner.evaluation.data.synthesis_corpus import (
-    SynthesisCorpusReport,
-    SynthesisSceneStatus,
-    scene_manifest_digest,
-)
-from robot_cleaner.evaluation.evidence.environment_qualification import (
+from robot_cleaner.evaluation.features.policy_qualification.scene_qualification import (
     M8AggregatePerformance,
     M8CorpusExecutionReport,
     M8ExecutionStage,
@@ -18,8 +13,13 @@ from robot_cleaner.evaluation.evidence.environment_qualification import (
     M8PerformanceBudget,
     M8SceneExecutionResult,
 )
-from robot_cleaner.simulation.scene.infrastructure.corpus.corpus_analysis import (
+from robot_cleaner.evaluation.infrastructure.corpus.corpus_analysis import (
     audit_task_oracle,
+)
+from robot_cleaner.evaluation.infrastructure.corpus.synthesis_corpus import (
+    SynthesisCorpusReport,
+    SynthesisSceneStatus,
+    scene_manifest_digest,
 )
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 

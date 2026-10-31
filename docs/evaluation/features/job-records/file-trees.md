@@ -4,20 +4,20 @@
 
 | Path | Holds |
 | --- | --- |
-| `src/robot_cleaner/evaluation/evidence/policy_evidence.py` | the job record, the experiment result record, and the five question results |
-| `src/robot_cleaner/evaluation/evidence/trace.py` | the episode trace entries and their episode replay |
-| `src/robot_cleaner/evaluation/evidence/truth.py` | the three reader data models and the authorized join key |
-| `tests/general/evaluation/test_policy_evidence.py` | the experiment result record's success, refusal, and round-trip tests |
-| `tests/general/evaluation/test_raw_trace.py` | the episode replay and refusal tests |
-| `tests/environment_generation/test_truth_separation.py` | the reader separation tests |
-| `tests/general/simulation/test_separated_episode_storage.py` | the four-root storage tests |
+| `src/robot_cleaner/evaluation/features/job_records/records.py` | the job record, the experiment result record, and the five question results |
+| `src/robot_cleaner/evaluation/features/job_records/trace.py` | the episode trace entries and their episode replay |
+| `src/robot_cleaner/evaluation/features/job_records/truth.py` | the three reader data models and the authorized join key |
+| `src/robot_cleaner/evaluation/features/job_records/episode_storage.py` | the four-root store and its authorized readers |
+| `tests/general/evaluation/features/job_records/test_policy_evidence.py` | the experiment result record's success, refusal, and round-trip tests |
+| `tests/general/evaluation/features/job_records/test_raw_trace.py` | the episode replay and refusal tests |
+| `tests/environment_generation/evaluation/features/job_records/test_truth_separation.py` | the reader separation tests |
+| `tests/general/evaluation/features/job_records/test_separated_episode_storage.py` | the four-root storage tests |
 
-Planned, when the code moves to this feature's path suffix:
+Planned inside the feature, when the counted job attempt is built:
 
 | Path | Holds |
 | --- | --- |
-| `src/robot_cleaner/evaluation/job_records/` | the stored results above, from `evaluation/evidence/` |
-| `tests/evaluation/job_records/` | the tests above, plus `test_job_record_counted.py` for the required `counted` field that the current job record does not yet carry |
+| `tests/qualification/evaluation/features/job_records/test_job_record_counted.py` | the required `counted` field that the current job record does not yet carry |
 
 ## Documents
 
@@ -41,10 +41,9 @@ Planned, when the code moves to this feature's path suffix:
 | `CommandResult`, `RuntimeEvent`, `RuntimeFault` | [runtime](../../../runtime/architecture.md) |
 | the job specification | the scene, with the job |
 
-The four stored-data roots and their writers are implemented today in
-`src/robot_cleaner/simulation/evaluation/episode_storage.py`, inside the
-simulation handoff, because that handoff creates the stored results. Moving that
-module to this feature's path is a code change, not a documentation change; the
+The four stored-data roots and their writers are implemented in
+`src/robot_cleaner/evaluation/features/job_records/episode_storage.py`. The
+simulation handoff creates the stored results and imports this module; the
 reader rule it implements is owned by
 [the reader conventions](../../../general-architecture/record-readers.md).
 

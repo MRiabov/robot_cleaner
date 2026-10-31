@@ -3,7 +3,7 @@
 import pytest
 from pydantic import ValidationError
 
-from robot_cleaner.evaluation.evidence.trace import RawTrace
+from robot_cleaner.evaluation.features.job_records.trace import RawTrace
 from robot_cleaner.policy.features.navigation.models import LocalizationEstimate
 from robot_cleaner.runtime.features.control_loop.models.policy_observation import (
     CameraCalibration,

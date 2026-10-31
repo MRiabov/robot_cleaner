@@ -4,20 +4,22 @@
 
 | Path | Holds |
 | --- | --- |
-| `src/robot_cleaner/evaluation/data/population.py` | the manifest plan, reservation, and catalog, with their split and near-duplicate refusals |
-| `src/robot_cleaner/evaluation/evidence/procedural_qualification.py` | the per-scene policy qualification predicate, result, and summary |
-| `src/robot_cleaner/orchestration/qualification/procedural_environment.py` | the corpus evaluator behind the `robot-cleaner evaluate-procedural-environments` CLI invocation |
+| `src/robot_cleaner/evaluation/features/policy_qualification/manifest_reservation.py` | the manifest plan, reservation, and catalog, with their split and near-duplicate refusals |
+| `src/robot_cleaner/evaluation/features/policy_qualification/procedural_qualification.py` | the per-scene policy qualification predicate, result, and summary |
+| `src/robot_cleaner/evaluation/features/policy_qualification/procedural_scene_evaluator.py` | the corpus evaluator behind the `robot-cleaner evaluate-procedural-environments` CLI invocation |
+| `src/robot_cleaner/evaluation/features/policy_qualification/scene_qualification.py` | the corpus, pane coverage, review, and manifest audit records |
+| `src/robot_cleaner/evaluation/features/policy_qualification/visual_review.py` | the camera manifest, review unit, and review registry |
 | `scripts/qualification/reserve_populations.py` | reserves the splits and writes the catalog |
 | `scripts/qualification/run_final_scene_qualification.py`, `scripts/qualification/execute_final_scene_corpus.py` | run the corpus, renderer, and runtime path, then the evaluator |
-| `tests/general/evaluation/test_population_catalog.py` | the reservation and split tests |
-| `tests/qualification/environment/test_environment_checked_in_evidence.py` | the checked-in per-scene result test |
+| `tests/general/evaluation/features/policy_qualification/test_population_catalog.py` | the reservation and split tests |
+| `tests/qualification/evaluation/features/policy_qualification/test_environment_checked_in_evidence.py` | the checked-in per-scene result test |
 
-Planned, when the job-attempt policy qualification is built:
+Planned inside the feature, when the job-attempt policy qualification is built:
 
 | Path | Holds |
 | --- | --- |
 | `src/robot_cleaner/evaluation/features/policy_qualification/` | the counted job attempt, the job condition quota, the policy qualification suite and its one-run rule, and the report |
-| `tests/qualification/qualification/test_qualification_run.py` | the policy qualification run named in [testing](testing.md#e2e) |
+| `tests/qualification/evaluation/features/policy_qualification/test_qualification_run.py` | the policy qualification run named in [testing](testing.md#e2e) |
 
 ## Documents
 

@@ -6,7 +6,7 @@ import argparse
 from hashlib import sha256
 from pathlib import Path
 
-from robot_cleaner.evaluation.evidence.policy_evidence import (
+from robot_cleaner.evaluation.features.job_records.records import (
     ArtifactIdentity,
     ArtifactKind,
     AuthorizationEvaluation,

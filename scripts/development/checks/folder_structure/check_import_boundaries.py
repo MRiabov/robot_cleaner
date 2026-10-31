@@ -1,10 +1,10 @@
-"""Static import rules for the layered robot-cleaner package.
+"""Static import rules for the robot-cleaner package.
 
-Three rules, all read from the source tree:
+Four rules, all read from the source tree:
 
-- a feature imports only the layers beneath it, and a consumer reaches another
-  epic through that epic's published models and contracts, never its
-  `infrastructure/`;
+- a feature imports only `shared/`, its own epic, and another epic's published
+  modules or features its `README.md` `## Consumes` section declares;
+- another epic's `infrastructure/` is never importable by a feature;
 - an internal import names a leaf module, never a package that re-exports;
 - a third-party simulator API is imported only inside its backend, and only
   lazily, so a base install that has no simulator extra still imports every
@@ -16,105 +16,179 @@ Standard library only, like the other checks under `scripts/development/`.
 from __future__ import annotations
 
 import ast
+import re
+from dataclasses import dataclass
 from pathlib import Path
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[4]
 SOURCE_ROOT = REPOSITORY_ROOT / "src" / "robot_cleaner"
+DOCS_ROOT = REPOSITORY_ROOT / "docs"
 SIMULATOR_BACKENDS = {
     "genesis": SOURCE_ROOT / "simulation" / "genesis",
     "mujoco": SOURCE_ROOT / "simulation" / "mujoco",
 }
-LAYERS = frozenset(
-    {
-        "shared",
-        "contracts",
-        "scene",
-        "evaluation",
-        "policy",
-        "runtime",
-        "simulation",
-        "orchestration",
-    }
+EPICS = frozenset(
+    {"shared", "evaluation", "policy", "runtime", "simulation", "orchestration"}
 )
-ALLOWED_LAYERS = {
-    "shared": frozenset({"shared"}),
-    "contracts": frozenset({"shared", "contracts", "policy"}),
-    "scene": frozenset({"shared", "contracts", "scene"}),
-    "evaluation": frozenset(
-        {"shared", "contracts", "scene", "evaluation", "runtime", "simulation"}
-    ),
-    "policy": frozenset(
-        {
-            "shared",
-            "contracts",
-            "scene",
-            "evaluation",
-            "policy",
-            "runtime",
-            "simulation",
-        }
-    ),
-    "runtime": frozenset({"shared", "contracts", "scene", "policy", "runtime"}),
-    "simulation": frozenset(
-        {
-            "shared",
-            "contracts",
-            "scene",
-            "evaluation",
-            "policy",
-            "simulation",
-            "runtime",
-        }
-    ),
-    "orchestration": LAYERS,
-}
+NESTED_EPICS = frozenset({"simulation/scene"})
+FEATURE_MARKER = "features"
+CONSUMES_HEADING = "## Consumes"
 
 
-def _robot_cleaner_imports(path: Path) -> tuple[str, ...]:
+@dataclass(frozen=True)
+class Layout:
+    """The paths one check reads, so tests can point it at a small repository."""
+
+    root: Path
+
+    @property
+    def source_root(self) -> Path:
+        return self.root / "src" / "robot_cleaner"
+
+    @property
+    def docs_root(self) -> Path:
+        return self.root / "docs"
+
+
+@dataclass(frozen=True)
+class Location:
+    """Where one module sits in the epic and feature tree."""
+
+    epic: str
+    feature: str | None
+    remainder: tuple[str, ...]
+
+
+def _location(parts: tuple[str, ...]) -> Location | None:
+    """Classify package parts after ``robot_cleaner`` as epic, feature, and rest."""
+    if not parts or parts[0] not in EPICS:
+        return None
+    if FEATURE_MARKER in parts:
+        index = parts.index(FEATURE_MARKER)
+        if index + 1 >= len(parts):
+            return None
+        return Location(
+            epic="/".join(parts[:index]),
+            feature=parts[index + 1],
+            remainder=parts[index + 2 :],
+        )
+    if len(parts) >= 2 and "/".join(parts[:2]) in NESTED_EPICS:
+        return Location(epic="/".join(parts[:2]), feature=None, remainder=parts[2:])
+    return Location(epic=parts[0], feature=None, remainder=parts[1:])
+
+
+def _classify(path: Path, layout: Layout) -> Location | None:
+    relative = path.relative_to(layout.source_root)
+    return _location(relative.parts[:-1])
+
+
+def _consumes_text(layout: Layout, feature: str) -> str:
+    """Return one feature's ``## Consumes`` section, or an empty string."""
+    for readme in sorted(layout.docs_root.rglob("README.md")):
+        if FEATURE_MARKER not in readme.parts:
+            continue
+        if readme.parent.name.replace("-", "_") != feature:
+            continue
+        lines = readme.read_text(encoding="utf-8").splitlines()
+        if CONSUMES_HEADING not in lines:
+            return ""
+        start = lines.index(CONSUMES_HEADING) + 1
+        body: list[str] = []
+        for line in lines[start:]:
+            if line.startswith("## "):
+                break
+            body.append(line)
+        return "\n".join(body)
+    return ""
+
+
+def _mentions(text: str, name: str) -> bool:
+    """Match a feature or epic name as a whole word, in either spelling."""
+    spellings = {name, name.replace("_", "-")}
+    return any(
+        re.search(rf"(?<![\w-]){re.escape(spelling)}(?![\w-])", text)
+        for spelling in spellings
+    )
+
+
+def _epic_declared(text: str, epic: str) -> bool:
+    """Whether a Consumes section names an epic or links into its package."""
+    if _mentions(text, epic.split("/")[-1]):
+        return True
+    return f"/{epic}/" in text or f"robot_cleaner/{epic}/" in text
+
+
+def _feature_declared(text: str, feature: str) -> bool:
+    """Whether a Consumes section names a feature or its source directory."""
+    return _mentions(text, feature) or f"/{FEATURE_MARKER}/{feature}/" in text
+
+
+def _same_epic(first: str, second: str) -> bool:
+    """The scene is nested in simulation, so the top-level package is the epic."""
+    return first.split("/")[0] == second.split("/")[0]
+
+
+def _declared(text: str, target: Location) -> bool:
+    if target.feature is not None:
+        return _feature_declared(text, target.feature)
+    return _epic_declared(text, target.epic)
+
+
+def _robot_cleaner_imports(path: Path, layout: Layout) -> tuple[str, ...]:
     tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
     imports: list[str] = []
     for node in ast.walk(tree):
         if isinstance(node, ast.ImportFrom) and node.module:
-            imports.append(node.module)
+            imports.append(_absolute(node.module, node.level, path, layout))
         elif isinstance(node, ast.Import):
             imports.extend(alias.name for alias in node.names)
     return tuple(name for name in imports if name.startswith("robot_cleaner."))
 
 
-def _layer_problems() -> list[str]:
-    """Report every importer and imported layer that crosses its boundary."""
+def _absolute(module: str, level: int, path: Path, layout: Layout) -> str:
+    if level == 0:
+        return module
+    package = list(path.relative_to(layout.source_root).parts[:-1])
+    anchor = package[: len(package) - level + 1]
+    return ".".join(["robot_cleaner", *anchor, module])
+
+
+def _feature_problems(layout: Layout) -> list[str]:
+    """Report every undeclared cross-epic import and foreign infrastructure use."""
     problems: list[str] = []
-    for path in SOURCE_ROOT.rglob("*.py"):
-        importer = path.relative_to(SOURCE_ROOT).parts[0]
-        if importer not in LAYERS:
+    for path in sorted(layout.source_root.rglob("*.py")):
+        importer = _classify(path, layout)
+        if importer is None or importer.feature is None:
             continue
-        for imported in _robot_cleaner_imports(path):
-            parts = imported.split(".")
-            if len(parts) < 2 or parts[1] not in LAYERS:
+        consumes = _consumes_text(layout, importer.feature)
+        for imported in _robot_cleaner_imports(path, layout):
+            parts = tuple(imported.split(".")[1:])
+            target = _location(parts)
+            if target is None or _same_epic(importer.epic, target.epic):
                 continue
-            imported_layer = parts[1]
-            relative_path = path.relative_to(REPOSITORY_ROOT)
-            if imported_layer not in ALLOWED_LAYERS[importer]:
-                problems.append(f"{relative_path} imports {imported}")
-            elif importer in {"policy", "simulation"} and imported.startswith(
-                "robot_cleaner.runtime.infrastructure"
-            ):
+            relative_path = path.relative_to(layout.root)
+            if target.remainder[:1] == ("infrastructure",):
                 problems.append(
-                    f"{relative_path} imports runtime infrastructure {imported}"
+                    f"{relative_path} imports {target.epic} infrastructure {imported}"
+                )
+            elif target.epic != "shared" and not _declared(consumes, target):
+                problems.append(
+                    f"{relative_path} imports undeclared {target.epic} "
+                    f"feature {imported}"
                 )
     return problems
 
 
-def _leaf_import_problems() -> list[str]:
+def _leaf_import_problems(layout: Layout) -> list[str]:
     """Disallow package-root symbol imports and implicit re-export contracts."""
     package_modules = {
-        ".".join(path.parent.relative_to(REPOSITORY_ROOT / "src").parts)
-        for path in SOURCE_ROOT.rglob("__init__.py")
+        ".".join(path.parent.relative_to(layout.root / "src").parts)
+        for path in layout.source_root.rglob("__init__.py")
     }
     return [
-        f"{path.relative_to(REPOSITORY_ROOT)} imports package {imported}"
-        for path in SOURCE_ROOT.rglob("*.py")
-        for imported in _robot_cleaner_imports(path)
+        f"{path.relative_to(layout.root)} imports package {imported}"
+        for path in layout.source_root.rglob("*.py")
+        for imported in _robot_cleaner_imports(path, layout)
         if imported in package_modules
     ]
 
@@ -157,41 +231,49 @@ def _imports_api(tree: ast.AST, backend: str) -> bool:
     return False
 
 
-def _simulator_boundary_problems() -> list[str]:
+def _simulator_boundary_problems(layout: Layout) -> list[str]:
     """Each backend is the only place its own third-party API may be imported."""
     problems: list[str] = []
-    for path in sorted(SOURCE_ROOT.rglob("*.py")):
+    for path in sorted(layout.source_root.rglob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"))
-        for backend, boundary in SIMULATOR_BACKENDS.items():
+        for backend, boundary in _simulator_boundaries(layout).items():
             if path.is_relative_to(boundary) or not _imports_api(tree, backend):
                 continue
             problems.append(
-                f"{path.relative_to(SOURCE_ROOT)} imports the {backend} API "
-                f"outside {boundary.relative_to(REPOSITORY_ROOT).as_posix()}"
+                f"{path.relative_to(layout.source_root)} imports the {backend} API "
+                f"outside {boundary.relative_to(layout.root).as_posix()}"
             )
     return problems
 
 
-def _simulator_laziness_problems() -> list[str]:
+def _simulator_laziness_problems(layout: Layout) -> list[str]:
     """A base install without a simulator extra still imports every module."""
     problems: list[str] = []
-    for path in sorted(SOURCE_ROOT.rglob("*.py")):
+    for path in sorted(layout.source_root.rglob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"))
-        for backend in SIMULATOR_BACKENDS:
+        for backend in _simulator_boundaries(layout):
             if _imports_api_at_module_scope(tree, backend):
                 problems.append(
-                    f"{path.relative_to(SOURCE_ROOT)} imports {backend} at "
+                    f"{path.relative_to(layout.source_root)} imports {backend} at "
                     "module scope; a base install has no sim extra"
                 )
     return problems
 
 
+def _simulator_boundaries(layout: Layout) -> dict[str, Path]:
+    return {
+        backend: layout.source_root / "simulation" / backend
+        for backend in SIMULATOR_BACKENDS
+    }
+
+
 def main() -> int:
+    layout = Layout(REPOSITORY_ROOT)
     problems = (
-        _layer_problems()
-        + _leaf_import_problems()
-        + _simulator_boundary_problems()
-        + _simulator_laziness_problems()
+        _feature_problems(layout)
+        + _leaf_import_problems(layout)
+        + _simulator_boundary_problems(layout)
+        + _simulator_laziness_problems(layout)
     )
     for problem in problems:
         print(f"ERROR: {problem}")

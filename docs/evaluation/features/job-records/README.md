@@ -58,6 +58,7 @@ policy effect unevaluated, and still records how the job ended.
 | Data model | Producer |
 | --- | --- |
 | [Job specification](../../../glossary.md#job-specification) | the scene, with the job |
+| `openings` models | `src/robot_cleaner/simulation/scene/features/openings/models.py`, the scene epic |
 | [`PolicyObservation`](../../../runtime/features/control-loop/data-models.md) | the runtime control loop |
 | `CommandResult` and its [command rejection reason](../../../glossary.md#command-rejection-reason) | the runtime |
 | `RuntimeEvent`, `RuntimeFault`, and the cleaning faults | the runtime |

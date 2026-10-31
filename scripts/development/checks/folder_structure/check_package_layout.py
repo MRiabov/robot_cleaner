@@ -26,7 +26,6 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[4]
 SOURCE_ROOT = REPOSITORY_ROOT / "src" / "robot_cleaner"
 ARCHITECTURE_ROOTS = frozenset(
     {
-        "contracts",
         "scene",
         "evaluation",
         "policy",
@@ -38,10 +37,8 @@ ARCHITECTURE_ROOTS = frozenset(
 MILESTONE_NAME = re.compile(r"(?:^|_)(?:m|o|p)\d+_", re.IGNORECASE)
 MILESTONE_CODED_MODULE = re.compile(r"(?:m|o|p|q)\d+(?:_.*)?\.py")
 TEST_TIERS = ("general", "environment_generation", "qualification")
-# The tiers whose tests are already nested. `environment_generation` is flat
-# until the move map's test rows land, so nesting it now would fail on thirty-
-# four files the restructure is about to move.
-NESTED_TEST_TIERS = ("general", "qualification")
+# Every tier is nested now that the move map's test rows have landed.
+NESTED_TEST_TIERS = TEST_TIERS
 
 
 def _loose_module_problems() -> list[str]:

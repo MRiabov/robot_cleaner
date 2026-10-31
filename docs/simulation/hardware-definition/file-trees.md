@@ -49,7 +49,7 @@ today; planned `test_robot_description.py`, `test_robot_motion.py`,
 | `src/robot_cleaner/simulation/models.py` — `ActuatorId`, `SensorId`, `SimulationFaultCode`, `SimulationObservation`, `SimulationFault` | the [simulation epic](../architecture.md) |
 | `src/robot_cleaner/runtime/features/command_authorization/models/` — `DriveVelocityCommand`, `MastPositionCommand`, `ActuatorCommandResult` | the runtime epic |
 | `src/robot_cleaner/simulation/scene/features/backyard/access_models.py` — `RobotSpawnCandidate`, the initial robot values | the [scene nested epic](../scene/README.md) |
-| `src/robot_cleaner/evaluation/data/robot_sensor_rig.py` — `CameraRole`, `RobotMountedCameraSpec`, `RobotMountedSensorRig` | the evaluation epic |
+| `src/robot_cleaner/evaluation/infrastructure/corpus/robot_sensor_rig.py` — `CameraRole`, `RobotMountedCameraSpec`, `RobotMountedSensorRig` | the evaluation epic |
 
 ## Generated
 

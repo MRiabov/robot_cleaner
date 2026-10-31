@@ -9,7 +9,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from robot_cleaner.evaluation.evidence.visual_review import (
+from robot_cleaner.evaluation.features.policy_qualification.visual_review import (
     ReviewCriterion,
     ReviewVerdict,
 )

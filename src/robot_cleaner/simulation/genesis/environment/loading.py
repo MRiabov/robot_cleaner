@@ -8,7 +8,7 @@ from typing import Protocol, cast
 
 import numpy as np
 
-from robot_cleaner.evaluation.data.robot_sensor_rig import (
+from robot_cleaner.evaluation.infrastructure.corpus.robot_sensor_rig import (
     CameraRole,
     RobotMountedSensorRig,
 )

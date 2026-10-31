@@ -6,12 +6,12 @@ from __future__ import annotations
 from argparse import ArgumentParser
 from pathlib import Path
 
-from robot_cleaner.evaluation.evidence.environment_qualification import (
+from robot_cleaner.evaluation.features.policy_qualification.scene_qualification import (
     M8CorpusExecutionReport,
     M8ReviewSelection,
     M8VisualReviewSubmission,
 )
-from robot_cleaner.simulation.scene.infrastructure.corpus.corpus_analysis import (
+from robot_cleaner.evaluation.infrastructure.corpus.corpus_analysis import (
     close_visual_review,
 )
 

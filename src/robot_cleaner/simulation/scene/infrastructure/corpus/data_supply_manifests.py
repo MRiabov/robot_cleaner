@@ -3,15 +3,19 @@
 from hashlib import sha256
 from json import dumps
 
-from robot_cleaner.evaluation.data.data_adequacy import (
+from robot_cleaner.evaluation.features.policy_qualification.manifest_reservation import (
+    PopulationSplit,
+)
+from robot_cleaner.evaluation.infrastructure.corpus.data_adequacy import (
     DataCapability,
     DataSourceManifest,
     DataSourceMaturity,
     DataView,
 )
-from robot_cleaner.evaluation.data.population import PopulationSplit
-from robot_cleaner.evaluation.data.render_corpus import GenesisCaptureReport
-from robot_cleaner.evaluation.data.synthesis_corpus import (
+from robot_cleaner.evaluation.infrastructure.corpus.render_corpus import (
+    GenesisCaptureReport,
+)
+from robot_cleaner.evaluation.infrastructure.corpus.synthesis_corpus import (
     SynthesisCorpusReport,
     SynthesisSceneStatus,
 )

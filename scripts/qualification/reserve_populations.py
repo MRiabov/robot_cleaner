@@ -8,24 +8,24 @@ from hashlib import sha256
 from json import dumps
 from pathlib import Path
 
-from robot_cleaner.evaluation.data.population import (
+from robot_cleaner.evaluation.features.policy_qualification.manifest_reservation import (
     PopulationCatalog,
     PopulationEntry,
     PopulationPlan,
     PopulationReservation,
 )
-from robot_cleaner.evaluation.data.synthesis_corpus import (
+from robot_cleaner.evaluation.infrastructure.corpus.corpus_analysis import (
+    analyze_scene,
+    audit_population_catalog,
+    audit_task_oracle,
+)
+from robot_cleaner.evaluation.infrastructure.corpus.synthesis_corpus import (
     ENV_012_STRATUM_MINIMA,
     scene_manifest_digest,
     structural_diversity_signature,
 )
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
-)
-from robot_cleaner.simulation.scene.infrastructure.corpus.corpus_analysis import (
-    analyze_scene,
-    audit_population_catalog,
-    audit_task_oracle,
 )
 from robot_cleaner.simulation.scene.infrastructure.validation.scene_validator import (
     SceneValidator,
