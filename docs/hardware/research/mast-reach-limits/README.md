@@ -1,64 +1,77 @@
 # Mast reach limits
 
-The elevation band the mast works in, the extension allowed at each angle, and
-the glass height reachable at each stand-off — and why those numbers and not
-others.
+The elevation band the mast works in, the stroke allowed at each angle, and the
+glass reachable at each stand-off — and why those numbers and not others.
 
 This is a derivation, not a measurement. Every input is a checked-in dimension,
-a packaging-study result, or a stated product requirement. The input values that
-are still open are named at the end. The study does not select the extension
+a packaging-study result, or a stated product requirement. The values that are
+still open are named at the end. The study does not select the extension
 architecture, the mast mass case, or the elevation actuator; those are in
 [mechanism](../../mechanism.md) and [the hardware decisions](../../ADR.md).
 
-## What Decides The Envelope
+## What Decides The Limits
 
-The mast is a lever of length `L` pivoting at height `h0`. With elevation
-`θ` measured above the ground and the brush on the glass at horizontal distance
-`d` from the pivot:
+The mast is a lever of length `L` pivoting at height `h0`. With elevation `θ`
+measured above the ground and the brush on the glass at horizontal distance `d`
+from the pivot:
 
 - brush height `H = h0 + L·sin θ`
-- stand-off `d = L·cos θ`
+- pivot stand-off `d = L·cos θ`
 - stroke beyond the contracted mast `L − 1.5 m`
+
+The product's stand-off is the **clearance from the chassis front to the wall**.
+The pivot sits `0.525 m` behind that front in the stability parameter set, so
+`d = clearance + 0.525 m`. (The articulated description puts the trunnion a
+further `0.12 m` back; the band moves by about a degree either way.)
 
 Two consequences carry the argument.
 
-First, **height is nearly `L` itself.** At the top of a two-storey house the
-mast is close to vertical, so the stand-off costs almost nothing and the
-reachable height is set by the mast length. A mast that is `0.2 m` short cannot
-be rescued by standing closer.
+First, **the brush reaches an annulus, not a disc.** The mast contracts to
+`1.5 m`, so the brush cannot come closer to the pivot than that. A point at
+height `H` and pivot stand-off `d` is reachable only when
+`1.5 m ≤ √(d² + (H − h0)²) ≤ 6.5 m`. A low pane therefore needs the base
+*further* from the wall, not closer.
 
-Second, **the wall-normal effect of an extension is `cos θ` per metre.** At
-`75°` a `10 mm` extension moves the brush `2.6 mm` toward the glass; at `85°` it
-moves `0.9 mm`; at `90°` it moves nothing, so the machine cannot press the brush
-into the glass at all.
+Second, **the band's ends are the corners of the operating domain**, not
+preferences. The steepest angle comes from the closest clearance with the full
+mast, and the shallowest from the lowest glass at the farthest clearance:
+
+- `θ_max = acos((0.6 + 0.525) / 6.5) = 80.0°`
+- `θ_min = atan((0.75 − 0.24) / (2.5 + 0.525)) = 9.6°`
+
+The rest of this study supplies those four inputs and checks that the machine is
+stable at both ends.
 
 ## The Glass That Has To Be Reached
 
-The requirement is the **top of the glass**, because the brush has to cover the
-pane, not just find its sill. The heights below come from standard construction
-arithmetic — ceiling height, floor zone, window head above the upper floor, and
-external ground about `0.15 m` below finished floor. They are not a survey; the
-PRD's open question on measured Irish and UK sites still owns that.
+The requirement is the **top of the glass** at the top and the **sill** at the
+bottom, because the brush has to cover the pane, not just find its middle. The
+heights below come from standard construction arithmetic — ceiling height,
+floor zone, window head above the upper floor, and external ground about
+`0.15 m` below finished floor. They are not a survey; the PRD's open question on
+measured Irish and UK sites still owns that.
 
-| House | Top of the upper glass above ground |
-| --- | --- |
-| Ordinary modern two-storey | `4.6` to `5.0 m` |
-| Above-average or period two-storey, `2.9` to `3.0 m` ceilings | `5.2` to `5.5 m` |
-| Raised basement, Dublin Victorian and Georgian | `6.0` to `7.1 m` |
+| House | Upper glass head | Ground-floor sill |
+| --- | --- | --- |
+| Ordinary modern two-storey | `4.6` to `5.0 m` | `0.9` to `1.0 m` |
+| Above-average or period two-storey, `2.9` to `3.0 m` ceilings | `5.2` to `5.5 m` | `0.75` to `0.9 m` |
+| Raised basement, Dublin Victorian and Georgian | `6.0` to `7.1 m` | `0.45` to `0.75 m` |
 
-The scene generator matches the first row: `shell.py` stacks levels at `0.1` and
-`2.9 m`, and the upper pane runs from `3.15 m` to `4.50 m`. A raised-basement
-house reaches higher still: in the `dublin-raised-basement-terrace` profile,
-seed `100891` produces an upper front pane from `5.95 m` to `7.08 m`, and the
-generated job specification counts it among its `18` required panes even though
-the scene object carries `reachable=False`.
+The scene generator matches the first column: `shell.py` stacks levels at `0.1`
+and `2.9 m`, and the upper pane runs from `3.15 m` to `4.50 m`. Its ground-floor
+sill is `0.75 m` where the entrance is raised and `1.0 m` otherwise, and the
+garden-level window of a raised basement is already marked unreachable. A
+raised-basement generated house reaches higher still: in the
+`dublin-raised-basement-terrace` profile, seed `100891` produces an upper front
+pane from `5.95 m` to `7.08 m`, and the generated job specification counts it
+among its `18` required panes even though the scene object carries
+`reachable=false`.
 
-The design target is **`5.5 m`**: it covers the ordinary and above-average
-two-storey, which is most of the target segment. The `1 m` between that and the
-`6.5 m` full reach is the margin for a house that sits above its street and for
-uneven ground; the sideways sweep is separate and nearly free, as shown below.
-Raised-basement upper floors are the open case, and they are named in the
-questions at the end.
+The design targets are therefore a **`5.5 m` head** and a **`0.75 m` sill**. The
+head covers the ordinary and above-average two-storey; the sill is the lowest
+counted glass in the generator. The `1 m` between the head target and the
+`6.5 m` mast is the margin for a house that sits above its street and for uneven
+ground.
 
 ## Which Machine This Describes
 
@@ -72,6 +85,7 @@ only mass budget with a component breakdown:
 | Mast, pessimistic case | `8.0 kg` | `PHY-010` |
 | Cleaning head | `0.75 kg` | brush `0.5 kg` plus camera and compliance |
 | Mast pivot height | `0.24 m` | `config/stability/p0-feasibility-v1.json` |
+| Pivot behind the chassis front | `0.525 m` | `0.75 m` chassis, pivot `0.15 m` behind centre |
 | Support feet | front `(0.492, ±0.322) m`, rear `(-0.30, ±0.275) m` | `p0_robot.urdf` |
 | Required centre-of-mass clearance | `0.15 m` inside the front support line | proposed here |
 
@@ -79,52 +93,65 @@ The shipped stability parameter set uses a `10 kg` chassis and no water, so it
 reports smaller reach than this table for the same pose. Which mass the gate
 describes is not settled; it is in the open questions.
 
-## Why The Mast Cannot Stand Vertical
+## The Two Ends Of The Band
 
-Three costs rise as the mast approaches vertical:
+**The bottom is `10°`.** It is the lowest angle at which the brush can touch a
+`0.75 m` sill from the farthest clearance:
 
-- **Contact control disappears.** The wall-normal gain is `cos θ`. At `75°` a
-  `10 mm` extension moves the brush `2.6 mm`; at `85°` it moves `0.9 mm`; at
-  `90°` the extension cannot change the contact force at all.
-- **The tip is highest and the wind lever longest.** The mast tip sits `0.22 m`
-  higher at `90°` than at `75°`, so a `10 m/s` lateral wind on the mast's
-  `0.31 m²` projected area — about `21 N` — applies its largest moment to the
-  base when the mast is upright. At full extension that is about `68 N·m` at
-  the elevation joint, against the `100 N·m` the P0 joint allows.
-- **The actuator carries everything.** A vertical mast has no gravity bias in
-  either lateral direction, so every disturbance is held by the actuator rather
-  than by geometry.
+| Sill | Clearance | Angle | Stroke needed |
+| --- | --- | --- | --- |
+| `0.75 m` | `2.5 m` | `9.6°` | `1.05 m` |
+| `0.90 m` | `2.5 m` | `12.3°` | `1.18 m` |
+| `1.00 m` | `2.5 m` | `14.1°` | `1.21 m` |
 
-Against that, the last `15°` before vertical buys `0.22 m` of height and about
-`2 %` of lateral wind capability, and gives up the contact gain entirely. The
-band therefore stops at `75°`. A lower top is also defensible: `70°` costs
-`0.17 m` of reach and returns about `32 %` more contact gain.
+All three poses are stable with more than `0.25 m` of centre-of-mass clearance,
+and the stroke each needs is below the `1.98 m` allowed at `10°`. Going below
+`10°` gains nothing the domain asks for; the brush would simply be below the
+lowest glass.
 
-## Why The Mast Cannot Lie Low
+The same table shows why the stand-off is not free: a `0.75 m` sill is reachable
+from about `0.9` to `2.4 m` of clearance and from no closer, because the mast
+cannot contract below `1.5 m`. Close clearances only reach high panes.
 
-At elevation `θ` the brush sits `L·cos θ` forward of the pivot, and that forward
-offset is what tips the machine. The base must keep its centre of mass inside
-the front support line by the required clearance; as the mast comes down, the
-permitted stroke falls with it.
+**The top is `80°`.** It is what the closest permitted clearance requires with
+the full mast: the brush has to be `1.125 m` from the pivot while `6.5 m` of
+mast is extended, which is `acos(1.125 / 6.5)`. At `90°` the brush would be
+directly above the pivot and could touch no wall the chassis does not touch
+first.
 
-At `40°` with the full `5 m` stroke the centre of mass is `3 cm` *beyond* the
-front support line and the machine falls. The stroke allowed at each angle is in
-the next section.
+Ten degrees short of vertical is also the right side of the contact and wind
+trade:
 
-The useful low case sets the bottom of the band. A ground-floor head at `2.4 m`
-seen from the maximum `2.5 m` stand-off needs about `41°` and `1.8 m` of stroke.
-At `30°` the same stand-off reaches `2.2 m` only from `3.4 m` back, outside the
-operating domain, so `30°` buys nothing. **`40°` is the bottom of the band**,
-which leaves about one degree to spare on that case, and the stiffness of the
-machine limits the stroke there rather than the angle.
+- **Contact control.** The wall-normal effect of an extension is `cos θ`. At
+  `80°` a `10 mm` extension moves the brush `1.7 mm` toward the glass; at `75°`
+  it moves `2.6 mm`; at `90°` it moves nothing, so the mast cannot press the
+  brush in at all.
+- **Wind and the actuator.** A vertical mast has no gravity bias in either
+  lateral direction and puts its tip at the highest point, so every disturbance
+  is held by the actuator. At full extension a `10 m/s` lateral wind on the
+  mast's `0.31 m²` projected area — about `21 N` — is roughly `68 N·m` at the
+  elevation joint, against the `100 N·m` the P0 joint allows.
 
-## The Working Band
+The travel pose is `75°`, inside the band. A contracted mast at that angle is
+short enough for transport and low enough for the chassis envelope, and it is
+the pose the mobility interlock validates.
 
-The band is `40°` to `75°` above the ground, with the travel pose at `75°` and
-full stroke available only from about `60°`.
+## The Stroke At Each Angle
+
+The permitted stroke falls as the mast comes down, because the forward offset of
+the mast grows as `cos θ` while the support line does not. The criterion is a
+required centre-of-mass clearance inside the front support line, not an absolute
+moment: `20 N·m` at about `40 kg` is `5 cm` of travel, which allows full stroke
+at `50°` where the centre of mass is `6 cm` inside the line.
 
 | Elevation | Allowed stroke | Mast length | Brush height | Horizontal reach |
 | --- | --- | --- | --- | --- |
+| `10°` | `1.98 m` | `3.48 m` | `0.84 m` | `3.43 m` |
+| `15°` | `2.05 m` | `3.55 m` | `1.16 m` | `3.43 m` |
+| `20°` | `2.15 m` | `3.65 m` | `1.49 m` | `3.43 m` |
+| `25°` | `2.28 m` | `3.78 m` | `1.84 m` | `3.43 m` |
+| `30°` | `2.46 m` | `3.96 m` | `2.22 m` | `3.43 m` |
+| `35°` | `2.68 m` | `4.18 m` | `2.64 m` | `3.42 m` |
 | `40°` | `2.97 m` | `4.47 m` | `3.11 m` | `3.42 m` |
 | `45°` | `3.35 m` | `4.85 m` | `3.67 m` | `3.43 m` |
 | `50°` | `3.83 m` | `5.33 m` | `4.32 m` | `3.43 m` |
@@ -133,51 +160,64 @@ full stroke available only from about `60°`.
 | `65°` | `5.00 m` | `6.50 m` | `6.13 m` | `2.75 m` |
 | `70°` | `5.00 m` | `6.50 m` | `6.35 m` | `2.22 m` |
 | `75°` | `5.00 m` | `6.50 m` | `6.52 m` | `1.68 m` |
+| `80°` | `5.00 m` | `6.50 m` | `6.64 m` | `1.13 m` |
 
 The machine is `1.5 m` contracted, so the stroke column is the `5 m` semantic
-extension and the mast length is `1.5 m` plus it.
+extension and the mast length is `1.5 m` plus it. Full stroke is available from
+about `60°`; below that the stroke must shrink, to `2 m` at the bottom of the
+band.
 
-## Reach At Each Stand-off
+## Reach At Each Clearance
 
-At `75°` with `6.5 m` of mast, the highest glass a pose can touch is
-`H = 0.24 + min(d·tan 75°, √(6.5² − d²))`:
+The reachable band at each chassis clearance, from the annulus and the two angle
+limits:
 
-| Stand-off | Highest brushable glass |
-| --- | --- |
-| `0.6 m` | `2.48 m` |
-| `1.0 m` | `3.97 m` |
-| `1.4 m` | `5.46 m` |
-| `1.7 m` | `6.51 m` |
-| `2.0 m` | `6.42 m` |
-| `2.5 m` | `6.24 m` |
+| Clearance | Highest glass | Lowest glass |
+| --- | --- | --- |
+| `0.6 m` | `6.62 m` | `1.23 m` |
+| `1.0 m` | `6.56 m` | `0.51 m` |
+| `1.4 m` | `6.45 m` | `0.58 m` |
+| `1.7 m` | `6.35 m` | `0.63 m` |
+| `2.0 m` | `6.23 m` | `0.69 m` |
+| `2.5 m` | `5.99 m` | `0.77 m` |
 
 Three consequences belong in the operating domain:
 
-- **A tall pane needs a stand-off.** The `5.5 m` target is reachable only from
-  about `1.4 m` back or more, because a near-vertical mast cannot press a brush
-  `0.5 m` from its own pivot.
-- **The closest stand-off is the chassis, not the brush.** The pivot is
-  `0.525 m` behind the front of the chassis, so `0.6 m` is the practical floor
-  and `0.5 m` was never a pose.
+- **Height is set by the mast, not the clearance.** Between `0.6` and `2.5 m` of
+  clearance the top of the reach varies by about `0.6 m`, because the mast leans
+  to keep the brush on the wall.
+- **Low glass needs distance.** The brush cannot come closer than the `1.5 m`
+  contracted mast, so a `0.75 m` sill needs about `0.9` to `2.4 m` of clearance.
+  The closest clearances are for high panes, where the mast is nearly vertical.
 - **Sideways motion is nearly free.** Sweeping the far edge of a `1.5 m` pane at
   `75°` needs `±28°` of yaw and about `1 %` more mast length; height does not
-  change with yaw. The sideways allowance is a yaw range, not a reach margin.
+  change with yaw.
+
+## The Head Has To Stay Flat
+
+The brush face is perpendicular to the mast, so its angle to the glass is
+`90° − θ`. Across the band that is `80°` at the bottom and `10°` at the top. A
+brush `0.12 m` tall with `20 mm` of compliance stays flat only within about
+`10°`, and a fixed mounting angle covers about `20°` of the band.
+
+So the band and a rigidly mounted head cannot both hold. Either the head
+articulates — a passive swivel that the contact force aligns to the glass is the
+cheapest candidate — or the product serves a much narrower band. The current
+description mounts the head rigidly with passive compliance, which works near
+the top of the band and not at the bottom.
 
 ## What Changes Each Number
 
 | Change | Effect |
 | --- | --- |
+| Lowest counted sill `0.9 m` instead of `0.75 m` | bottom of the band rises to `12°` |
+| Lowest counted sill `1.0 m` | bottom rises to `14°` |
+| Farthest clearance `1.8 m` instead of `2.5 m` | bottom rises to `12°` for a `0.75 m` sill |
+| Closest clearance `1.0 m` instead of `0.6 m` | top of the band falls to `76°` |
 | Required clearance `0.10 m` | full stroke from `54°` instead of `59°` |
-| Required clearance `0.15 m` | full stroke from `59°` |
 | Required clearance `0.20 m` | full stroke from `63°` |
 | Heavier base | more stroke at every angle, because the restoring moment grows |
-| Reach `7.2 m` instead of `6.5 m` | covers a `6.5 m` head; adds mast mass, wind area, and stiffness cost |
-| Head target `5.0 m` instead of `5.5 m` | needs `4.95 m` of mast at `75°`; `6.5 m` would carry `1.5 m` of unused margin |
-
-The clearance criterion is doing real work, and the shipped parameter set's
-`20 N·m` minimum is a poor substitute: at about `40 kg` it is `5 cm` of
-centre-of-mass travel, which allows full stroke at `50°` where the centre of
-mass is `6 cm` inside the front line.
+| Reach `7.2 m` instead of `6.5 m` | covers a `7.1 m` raised-basement head; adds mast mass, wind area, and stiffness cost |
 
 ## Reproduce
 
@@ -209,15 +249,14 @@ extension in `1 cm` steps and keep the largest one whose
 
 ## Open questions
 
-- Is `5.5 m` the right head target, or does the first product have to cover
-  raised-basement upper floors at `6.0` to `7.1 m`? Covering them needs about
-  `7.2 m` of reach, a heavier mast, and a lower wind limit.
-- Is `0.15 m` the required centre-of-mass clearance? `0.10 m` allows full stroke
-  from `54°`, `0.20 m` from `63°`, and the choice moves every row of the table.
-- Should the joint travel cover the band? The P0 description travels `55°` to
-  `90°` above the ground, so it permits `15°` the product forbids and denies
-  `15°` the band needs at the low end.
+- Does the head articulate? The band needs `70°` of face travel and a fixed
+  mount covers about `20°`. If it does not, the low half of the band is
+  unreachable and the band must be narrowed to what the head does.
 - Which mass does the stability gate use? This table uses the packaging study;
   `p0-feasibility-v1` uses a `10 kg` chassis and no water.
+- Is `0.15 m` the required centre-of-mass clearance? `0.10 m` allows full stroke
+  from `54°`, `0.20 m` from `63°`.
+- Are garden-level windows at `0.45 m` in scope? They are excluded today, and
+  including them pushes the bottom of the band to about `8°`.
 - What lateral wind is the band expected to work in? At full stroke the lateral
   limit is about `10 m/s`, so the top of the band is a calm-weather pose.
