@@ -26,5 +26,6 @@ is a data model, not a function this feature publishes.
 - The store: content-addressed roots, file arrangement, locking, and the
   four-root separation. [Storage](storage.md) owns it.
 - The serializers, which only the evaluator uses.
-- The qualification suite, the counted attempts, and the report arithmetic:
-  [qualification](../qualification/README.md) owns them.
+- The policy qualification suite, the counted attempts, and the report
+  arithmetic: [policy qualification](../policy-qualification/README.md) owns
+  them.

@@ -3,7 +3,7 @@
 A four-wheeled robot cleans house windows with a mast-mounted brush. This
 repository is the software: the model-backed policy that decides and executes a
 job, the runtime and safety that bound it, the simulated house, and the
-qualification that measures the result.
+policy qualification that measures the result.
 
 The work is P0, software only. No physical robot, firmware, or production
 deployment is part of it, and a simulated rate is not a claim about physical

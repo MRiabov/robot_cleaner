@@ -30,7 +30,7 @@ The policy works from three inputs, and it reads each of them by revision:
   active.
 
 It is never handed the exact simulated pose,
-[oracle truth](../glossary.md#oracle-truth), an expected outcome, a
+[oracle truth](../glossary.md#oracle-truth), an expected outcome, a policy
 qualification answer, or hidden reasoning text from another prediction. A policy
 observation that carries one of those is a defect in that policy observation,
 not an extra input.
@@ -172,7 +172,7 @@ lifts or turns the mast past an obstruction. It does not decide whether a window
 is cleaned, and it does not own the cleaning sweep.
 
 Its cadence is the measured rate at which one bounded policy proposal can be
-produced and accepted inside the validity window of its inputs, and the
+produced and accepted inside the validity window of its inputs, and the policy
 qualification result reports that rate with the p95 latency of the origin behind
 it. The rate is measured, not assumed: a policy proposal that outlives its
 inputs is refused rather than shortened silently.

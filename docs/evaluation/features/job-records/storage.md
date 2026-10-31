@@ -4,7 +4,7 @@
 
 | Stored result | Writer | Reader |
 | --- | --- | --- |
-| [Job record](data-models.md#job-record) | the attempt's evaluator | the evaluator, and the qualification report |
+| [Job record](data-models.md#job-record) | the attempt's evaluator | the evaluator, and the policy qualification report |
 | [Episode trace](data-models.md#episode-trace) | the runtime path that records the episode, through the trace store | the evaluator, and episode replay |
 | [Experiment result record](data-models.md#experiment-result-record) | the experiment runner | the evaluator, and the reader of the measurements it supports |
 | policy observation record | the runtime path, into the policy root | the policy, and an authorized join |
@@ -38,8 +38,8 @@ change recorded in
 - A failed, timed-out, incomplete, or unevaluated attempt keeps its stored
   results. A stored result is deleted only when nothing reads it, and a result
   nothing can read is not a result.
-- The stored results of a qualification run are kept as regression data after
-  the run. They are the input to the reliability loop, not a draft to be
+- The stored results of a policy qualification run are kept as regression data
+  after the run. They are the input to the reliability loop, not a draft to be
   replaced.
 - A refused append changes nothing: the stream keeps the bytes it had.
 - Production retention periods, encryption, filesystem principals, and remote

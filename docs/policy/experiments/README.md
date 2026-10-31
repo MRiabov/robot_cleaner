@@ -26,8 +26,9 @@ The first question has to be answered yes before the other two mean anything: a
 probe run on data that cannot support the claim produces an interface opinion,
 not a capability result. The larger measurement, whether the combined
 model-backed policy reaches the 90% bar, is a
-[qualification](../../glossary.md#qualification) result and belongs to
-[evaluation](../../evaluation/README.md); this directory does not hold it.
+[policy qualification](../../glossary.md#policy-qualification) result and
+belongs to [evaluation](../../evaluation/README.md); this directory does not
+hold it.
 
 Every stochastic run records its seed and the revisions it ran under: software,
 scene generator, assets, simulator backend, parameters, prediction origin, base

@@ -15,14 +15,14 @@ budget, so a change routes to the smallest tier that can fail because of it.
 | --- | --- | --- |
 | general | unit and integration tests that never start a simulator | 30 s per phase |
 | environment-generation | tests that build a complete generated scene or corpus | 30 s per phase, four workers |
-| qualification | evaluation runs that produce a counted result, run on demand | set by the run |
+| policy qualification | evaluation runs that produce a counted result, run on demand | set by the run |
 
 A test is in the general tier because it imports no simulator API. A test that
 constructs, builds, or steps a scene belongs to the environment-generation or
-the qualification tier even when its assertion is about a simulator-neutral
-output. What a test imports decides its tier, and the tier is the first segment
-of its path: `tests/<tier>/...`. Below that tier the path mirrors
-`src/robot_cleaner/`, which
+the policy qualification tier even when its assertion is about a
+simulator-neutral output. What a test imports decides its tier, and the tier is
+the first segment of its path: `tests/<tier>/...`. Below that tier the path
+mirrors `src/robot_cleaner/`, which
 [the conventions](../docs-conventions.md#epics-and-features) require. A
 directory move never changes a test's tier.
 
@@ -33,7 +33,7 @@ directory move never changes a test's tier.
 | unit | beside the code it exercises | one rule, in isolation |
 | integration | a feature's `testing.md` | the feature against its real stored data |
 | end-to-end | a feature's `testing.md` | the whole path with only an external paid endpoint replaced by a fake |
-| evaluation | an epic's `experiments/`, or a qualification run | a measured capability, never a unit's correctness |
+| evaluation | an epic's `experiments/`, or a policy qualification run | a measured capability, never a unit's correctness |
 
 A test proves only what it asserts. A passing unit test is not a job result, a
 schema-valid stub is not delivered behaviour, and a render is not a motion
@@ -67,8 +67,8 @@ measurement.
 ## Timeouts
 
 A general pytest phase has 30 seconds. The environment-generation tier has the
-same per-phase limit with four workers. A qualification run sets its own limit
-and reports it with the result. A timeout is failure containment, not an
+same per-phase limit with four workers. A policy qualification run sets its own
+limit and reports it with the result. A timeout is failure containment, not an
 accepted duration: ordinary unit tests finish in milliseconds and integration
 tests in seconds.
 

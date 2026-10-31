@@ -21,7 +21,7 @@ detail.
 ## Verdict
 
 No entry point exists. The job-level runs are the corpus executor under
-`scripts/qualification/`, which is qualification rather than a case-level
+`scripts/qualification/`, which is policy qualification rather than a case-level
 check, so these are run by hand until a case script exists.
 
 It belongs at `scripts/verification/policy/features/window-order/` when it does.

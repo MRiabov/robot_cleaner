@@ -91,7 +91,7 @@ ambient variable.
 | Profile | Physics and controller preparation | Simulator-only elastic diagnostic | Used by |
 | --- | --- | --- | --- |
 | `development` | every tick at `100 Hz` | `10 Hz`, bounding a new diagnostic condition to `0.1` simulated seconds | ordinary development runs and the integrated viewer |
-| `production` | every tick at `100 Hz` | every tick | runtime, qualification, and elastic-measurement runs |
+| `production` | every tick at `100 Hz` | every tick | runtime, policy qualification, and elastic-measurement runs |
 
 Reset settlement stays at full rate in both profiles. Neither profile lets
 application safety depend on the simulator-only diagnostic: the diagnostic

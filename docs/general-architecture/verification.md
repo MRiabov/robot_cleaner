@@ -113,12 +113,12 @@ and that entry point lives at the feature path under `scripts/verification/`.
   and nothing else.
 - It does not replace CI. Canonical CI is the merge authority, and it runs the
   complete tiers.
-- It does not approve a result. A qualification result is produced by a
-  qualification run and read against
+- It does not approve a result. A policy qualification result is produced by a
+  policy qualification run and read against
   [the product requirements](../prd.md#acceptance), never by CI. Verification
   accepts one change and produces a verdict; evaluation measures one candidate
-  over a frozen qualification suite and publishes a rate, so the instrument
-  and the results it stores belong to the
+  over a frozen policy qualification suite and publishes a rate, so the
+  instrument and the results it stores belong to the
   [evaluation epic](../evaluation/README.md).
 
 ## Reporting a measurement

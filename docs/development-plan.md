@@ -22,8 +22,8 @@ tier reached is the result:
 - **P1**: at least `60 %` of `STANDARD` jobs.
 - **P2**, the product goal: at least `90 %` successful autonomous
   [job completion](glossary.md#job-completion) by the combined model-backed
-  policy on the whole mixed, frozen, never-tuned qualification suite, under
-  passive human supervision, with no routine driving, target selection,
+  policy on the whole mixed, frozen, never-tuned policy qualification suite,
+  under passive human supervision, with no routine driving, target selection,
   alignment confirmation, exception approval, or per-pane confirmation.
 
 P0 and P1 are software only, and P2 is the same policy measured on the mixed
@@ -68,7 +68,7 @@ physical readiness and no real cleaning quality.
 12. **Reliability work continues to closure.** Every failed attempt is
     attributed to its earliest owner — scene, data, perception, estimated map,
     estimator, reasoning, action, policy, runtime, safety, or evaluation — and
-    repaired there. The qualification run is the only step that cannot be
+    repaired there. The policy qualification run is the only step that cannot be
     retried.
 
 ## The build order
@@ -96,12 +96,12 @@ policy at step 14.
 | 10 | [Navigation inside the job site edge](policy/features/navigation/README.md) | A recording the owner reviews | P0 | policy |
 | 11 | [The baseline comparison](policy/experiments/README.md): the rule-based reference on one side, a recorded human expert on the other | The recordings | P0 | evaluation |
 | 12 | [Real-model probes](policy/experiments/README.md): latency, input, and output limits against the contracts | Measurement | P0 | policy |
-| 13 | [The frozen EASY qualification suite](evaluation/features/qualification/README.md): front elevation, three or four panes, level ground, approach | Frozen manifests and a determinism test | P0 | simulation, evaluation |
-| 14 | [The two policy roles](policy/architecture.md): the target decision and the execution, measured at the P0 gate | The rate on the frozen qualification suite | P0 | policy |
+| 13 | [The frozen EASY policy qualification suite](evaluation/features/policy-qualification/README.md): front elevation, three or four panes, level ground, approach | Frozen manifests and a determinism test | P0 | simulation, evaluation |
+| 14 | [The two policy roles](policy/architecture.md): the target decision and the execution, measured at the P0 gate | The rate on the frozen policy qualification suite | P0 | policy |
 | 15 | [P1 scene breadth](simulation/scene/README.md): rear elevation, backyard, up to three complications | Review and the rate | P1 | simulation |
 | 16 | [P1 perception and estimation](policy/perception.md): the levers from 2D to terrain | The data audit and the rate | P1 | policy |
-| 17 | [The P1 gate](evaluation/features/qualification/README.md): 60% of `STANDARD` | The rate on the frozen qualification suite | P1 | evaluation |
-| 18 | [Reliability loop and the qualification run](evaluation/features/qualification/README.md): 90% of the mixed qualification suite | The rate on the frozen qualification suite | P2 | evaluation |
+| 17 | [The P1 gate](evaluation/features/policy-qualification/README.md): 60% of `STANDARD` | The rate on the frozen policy qualification suite | P1 | evaluation |
+| 18 | [Reliability loop and the policy qualification run](evaluation/features/policy-qualification/README.md): 90% of the mixed policy qualification suite | The rate on the frozen policy qualification suite | P2 | evaluation |
 | 19 | Narrow-passage mobility, uncertain ground, contact anomalies, and job-completion estimation | The owner driving, and the rate | P1 | policy, runtime |
 | 20 | A bench prototype and transfer calibration | A bench measurement | P2 | hardware |
 | 21 | A supervised mobile prototype on a real job site | A supervisor | P2 | hardware |
@@ -127,10 +127,10 @@ policy at step 14.
   side and the rule-based reference on the other. An oracle-truth bound is still
   used per capability, where a capability can be isolated and its inputs
   supplied.
-- Steps 12 to 14 are the measurement: the probes, the frozen `EASY`
-  qualification suite, and the two required roles. Step 13 freezes the
-  qualification suite before step 14 runs, and the same qualification suite
-  reports every tier: P0 on `EASY`, P1 on `STANDARD`, P2 on the mixed set.
+- Steps 12 to 14 are the measurement: the probes, the frozen `EASY` policy
+  qualification suite, and the two required roles. Step 13 freezes the policy
+  qualification suite before step 14 runs, and the same policy qualification
+  suite reports every tier: P0 on `EASY`, P1 on `STANDARD`, P2 on the mixed set.
 - Steps 15 to 17 are the P1 breadth and levers, and step 18 is the P2 gate. A
   lever that does not raise the rate is a rejected candidate, not a failed gate;
   the required capabilities stay the target decision and the execution.
@@ -169,7 +169,7 @@ Two tracks run before step 1, and neither is a step.
   baseline, the human-expert comparison, an oracle-truth bound where a
   capability can be isolated, the ablations, and the effect on the job.
 - **A result below the bar is kept.** It becomes regression data, repair returns
-  to the earliest owner, and the next attempt uses a fresh, preregistered
+  to the earliest owner, and the next attempt uses a fresh, preregistered policy
   qualification suite. Nothing is rerun, dropped, relabelled, or replaced to
   improve a rate.
 - **No step narrows its own operating slice after a failure.** Moving a

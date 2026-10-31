@@ -10,10 +10,10 @@ A four-wheeled robot cleans house windows with a mast-mounted brush. We are
 building the model-backed policy that decides which window to clean and then
 drives, reaches, and cleans it, with a person watching rather than driving.
 
-The job completion rate on a frozen qualification suite is the measure: 30% of
-`EASY` jobs, then 60% of `STANDARD`, then 90% of the mixed set. The highest
-tier reached is the result. Nothing here is a physical robot, and a simulated
-rate is not a claim about physical operation.
+The job completion rate on a frozen policy qualification suite is the measure:
+30% of `EASY` jobs, then 60% of `STANDARD`, then 90% of the mixed set. The
+highest tier reached is the result. Nothing here is a physical robot, and a
+simulated rate is not a claim about physical operation.
 
 ## Start here
 

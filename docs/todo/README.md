@@ -36,5 +36,5 @@ ledgers. The decisions behind this convention are in [ADR.md](ADR.md).
 | Command authorization | [runtime/features/command-authorization/todo.md](../runtime/features/command-authorization/todo.md) |
 | Stability | [runtime/features/stability/todo.md](../runtime/features/stability/todo.md) |
 | Job records | [evaluation/features/job-records/todo.md](../evaluation/features/job-records/todo.md) |
-| Qualification | [evaluation/features/qualification/todo.md](../evaluation/features/qualification/todo.md) |
+| Policy qualification | [evaluation/features/policy-qualification/todo.md](../evaluation/features/policy-qualification/todo.md) |
 | Implementation naming | [implementation-naming.md](implementation-naming.md) |

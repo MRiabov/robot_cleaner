@@ -279,10 +279,10 @@ In scope:
   question - did this attempt count, and did it succeed - so they stay together.
   Policy evaluation and evidence production become
   `evaluation/features/evidence/`; environment and policy qualification become
-  `evaluation/features/qualification/`; data adequacy is a qualification input,
+  `evaluation/features/policy-qualification/`; data adequacy is a qualification input,
   not a separate owner. The denominator - what counts as a completion-eligible
   attempt - has exactly one definition and lives in
-  `evaluation/features/qualification/data-models.md`; every area links to it.
+  `evaluation/features/policy-qualification/data-models.md`; every area links to it.
   `general-architecture/evidence.md` holds only the conventions that bind every
   area, never the number.
 

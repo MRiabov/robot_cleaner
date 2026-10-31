@@ -31,7 +31,7 @@ only when it has requirements and a named acceptance test.
 The P2 tier of
 [the acceptance ladder](../prd.md#the-software-only-policy-acceptance-ladder)
 holds, with the target decision and the execution model-backed on every counted
-attempt. The qualification result reports the P0 and P1 tiers beside it.
+attempt. The policy qualification result reports the P0 and P1 tiers beside it.
 
 A supporting estimator may be a fixed rule, but it is never oracle-backed on a
 counted attempt. The capability detail is in [architecture](architecture.md)
@@ -64,7 +64,7 @@ can reach it. Nothing below is built because it appears in the table.
 | --- | --- | --- | --- | --- |
 | P0 | `30 %` of `EASY` front-only jobs | target decision, execution | safety envelope, sweep, pane coverage | one slow call per target, one fast call per `1 s` chunk |
 | P1 | `60 %` of `STANDARD` jobs | the same two; a task-specific safety predictor only if a measured case fails | the same | the same |
-| P2 | `90 %` of the mixed qualification suite | the same, plus measured additions | the same | the same |
+| P2 | `90 %` of the mixed policy qualification suite | the same, plus measured additions | the same | the same |
 
 The call counts are a planning estimate, and the probes replace them with
 measured counts and latencies. The two roles are the only fixed cost in

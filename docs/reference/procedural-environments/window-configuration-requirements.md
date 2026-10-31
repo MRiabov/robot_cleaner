@@ -209,8 +209,9 @@ separate open work.
 
 ## Required Window Families
 
-The qualification suite is not capped at ten. It must collectively cover at
-least the following families, with multiple dimensional and condition variants:
+The policy qualification suite is not capped at ten. It must collectively cover
+at least the following families, with multiple dimensional and condition
+variants:
 
 - [ ] Single fixed rectangular/picture window.
 - [ ] Paired and tripled fixed/casement arrangements.

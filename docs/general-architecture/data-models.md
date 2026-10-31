@@ -92,8 +92,8 @@ The index answers "who owns this name". The owning document holds the fields.
 | `RawTrace`, `RawTraceRecord`, `TraceIdentity` | the episode trace the simulation handoff writes | [job records](../evaluation/features/job-records/data-models.md) |
 | `ExperimentResultRecord`, `ExperimentProvenance` | one experiment and where it came from | [job records](../evaluation/features/job-records/data-models.md) |
 | `CapabilityAssessment`, `PolicyDecisionEffect`, `AuthorizationEvaluation`, `JobOutcome` | the separate answers one experiment gives | [job records](../evaluation/features/job-records/data-models.md) |
-| `QualificationResult`, `QualificationSummary` | one qualification run | [qualification](../evaluation/features/qualification/data-models.md) |
-| `PopulationCatalog`, `PopulationReservation`, `PopulationSplit` | which job manifests belong to which split | [qualification](../evaluation/features/qualification/data-models.md) |
+| `QualificationResult`, `QualificationSummary` | one policy qualification run | [policy qualification](../evaluation/features/policy-qualification/data-models.md) |
+| `PopulationCatalog`, `PopulationReservation`, `PopulationSplit` | which job manifests belong to which split | [policy qualification](../evaluation/features/policy-qualification/data-models.md) |
 
 ### Shared
 

@@ -100,5 +100,5 @@ The prediction origin values belong to
   metrics, and reason codes.
 - **No stored result decides eligibility.** The counted job attempts come from
   the job specification through
-  [qualification](../qualification/data-models.md#counted-job-attempt); a job
-  stored result cannot add, remove, or relabel one.
+  [policy qualification](../policy-qualification/data-models.md#counted-job-attempt);
+  a job stored result cannot add, remove, or relabel one.

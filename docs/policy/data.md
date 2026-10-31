@@ -56,7 +56,7 @@ capture times, makes the sequence unusable rather than merely noisy.
 
 A fine-tuning run reads the policy observations and the actions they led to from
 the development reservation, together with the training truth for the panes it
-trained on. It never reads the validation, qualification, or challenge
+trained on. It never reads the validation, policy qualification, or challenge
 reservations, and a checkpoint selected on any of them is leakage, not a result.
 
 ## The three readers
@@ -70,8 +70,8 @@ nothing.
 | Reader | May read | Must never read |
 | --- | --- | --- |
 | Policy | Policy observation, job specification, runtime state snapshot, its own history | Training pair, evaluator record, expected outcomes, exact simulated pose |
-| Training | Policy observation record, training pair, scene geometry and labels, the job specification | Evaluator outcomes, qualification results, a held-out split |
-| Evaluator | Episode trace, job record, evaluator record, the job specification, the qualification protocol | Nothing is withheld; it is the only reader that may compute an outcome |
+| Training | Policy observation record, training pair, scene geometry and labels, the job specification | Evaluator outcomes, policy qualification results, a held-out split |
+| Evaluator | Episode trace, job record, evaluator record, the job specification, the policy qualification protocol | Nothing is withheld; it is the only reader that may compute an outcome |
 
 A join between readers needs a stable scene, frame, and simulation-time key, and
 the key is recorded on both sides. A stored result that only joins because two
@@ -80,16 +80,16 @@ files happen to have the same row order is not joined.
 ## Splits and leakage
 
 Four reservations are made before any result is seen: development, validation,
-future qualification, and challenge. They are disjoint at the manifest level,
-and a manifest is never moved between them after a result exists.
+future policy qualification, and challenge. They are disjoint at the manifest
+level, and a manifest is never moved between them after a result exists.
 
-Each validation set and each fresh qualification suite holds at least 100 unique
-completion-eligible job manifests and at least 20 eligible attempts in every
-mandatory [job condition quota](../glossary.md#job-condition-quota). The quotas
-cover property form and settlement, front, side, and rear access, target height,
-ground material, the house-to-road grade bands, raised and terraced frontage
-access, narrow access, hose-fed and tank operation, and a solvable change at the
-job site. A job may belong to several quotas.
+Each validation set and each fresh policy qualification suite holds at least 100
+unique completion-eligible job manifests and at least 20 eligible attempts in
+every mandatory [job condition quota](../glossary.md#job-condition-quota). The
+quotas cover property form and settlement, front, side, and rear access, target
+height, ground material, the house-to-road grade bands, raised and terraced
+frontage access, narrow access, hose-fed and tank operation, and a solvable
+change at the job site. A job may belong to several quotas.
 
 Leakage is checked at the scene, seed, and view level, from the scene artifacts
 themselves and not from a flag a producer sets. The audit walks the policy,
@@ -159,9 +159,10 @@ It checks, where each applies:
 - label correctness, ambiguity, missingness, visibility, and negative examples;
 - separation of the development, validation, and held-out splits, including
   duplicates and near duplicates;
-- the isolation of the qualification splits, computed from the scene artifacts
-  rather than read from a declaration: no result exists for a split before its
-  run, and nothing was selected against a model-backed or policy outcome;
+- the isolation of the policy qualification splits, computed from the scene
+  artifacts rather than read from a declaration: no result exists for a split
+  before its run, and nothing was selected against a model-backed or policy
+  outcome;
 - how much of the declared operating domain and its failure conditions is
   represented, and how evenly;
 - temporal continuity and observation-to-action alignment for embodied
@@ -212,7 +213,8 @@ support:
 - narrowing the operating slice after failures are seen, without changing
   [the product requirements](../prd.md) and
   [the development plan](../development-plan.md) first;
-- training on held-out seeds or selecting a checkpoint on qualification data;
+- training on held-out seeds or selecting a checkpoint on policy qualification
+  data;
 - counting repeated views or parameter variations of one scene as scene
   diversity; and
 - recording a label, calibration, or missing-condition defect as ordinary

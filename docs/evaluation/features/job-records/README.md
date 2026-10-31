@@ -16,9 +16,9 @@ decision honest about what it did and did not prove.
 The feature owns the shape of those stored results, the rule that a missing
 answer stays missing, and the physical separation that keeps the evaluator's
 answer out of the policy's hands. It does not own running the attempt, the
-scene's job specification, the qualification suite, or the one-run rule; those
-belong to the runtime, the scene, and
-[qualification](../qualification/README.md).
+scene's job specification, the policy qualification suite, or the one-run rule;
+those belong to the runtime, the scene, and
+[policy qualification](../policy-qualification/README.md).
 
 `architecture.md` is not separate because
 [the epic architecture](../../architecture.md) holds the flow from attempt to

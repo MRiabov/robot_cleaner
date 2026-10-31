@@ -4,9 +4,9 @@ This directory preserves the supplied IEEE conference-paper source for the
 WindowCleaner project. It owns the research framing and claims, while the PRD
 owns acceptance requirements and the implementation plan owns delivery. The
 paper's 90% autonomous-completion target is mirrored by `AUT-009`/`AUT-010`; it
-is a required qualification target, not a claim that the current implementation
-has already achieved that result. Canonical implementation commitments remain
-in the documents linked from [`../README.md`](../README.md).
+is a required policy qualification target, not a claim that the current
+implementation has already achieved that result. Canonical implementation
+commitments remain in the documents linked from [`../README.md`](../README.md).
 
 ## Contents
 

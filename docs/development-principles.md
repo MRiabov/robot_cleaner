@@ -69,8 +69,8 @@ a check or a reviewer can reject.
 - A screenshot, render, video, or plot counts only when a document names
   the claim it proves and a check reproduces it. A picture without that is
   decoration.
-- A test proves only what it asserts. A passing unit test is not a qualification
-  result.
+- A test proves only what it asserts. A passing unit test is not a policy
+  qualification result.
 - Name a test after the observable requirement or safety invariant it proves.
   `test_policy_rejects_stale_actuator_command` says what failed;
   `test_validation` does not.
@@ -155,8 +155,8 @@ Stop and ask before a change that would:
 - require secrets, external approval, physical hardware, or production data.
 
 Do not describe an oracle-reference demo, a prototype output, a passing unit
-test, or a schema-valid stub as qualification of a policy backed by a learned
-model provider.
+test, or a schema-valid stub as a demonstration that a policy backed by a
+learned model provider meets its bar.
 
 ## The architecture holds
 
@@ -267,14 +267,14 @@ model provider.
 
 ## Evaluation integrity
 
-- A qualification suite is chosen and frozen before any result is seen.
+- A policy qualification suite is chosen and frozen before any result is seen.
   Once it has produced a result it is regression data and cannot be used as a
-  qualification suite again; the next attempt uses a new preregistered held-out
-  qualification suite.
+  policy qualification suite again; the next attempt uses a new preregistered
+  held-out policy qualification suite.
 - Count every completion-eligible job attempt: successes, timeouts, model
   provider failures, safe autonomous-incomplete outcomes, and missing results.
   Never rerun, drop, relabel, or replace a failed attempt to improve the rate.
-- Do not tune on the qualification suite. A result below the 90% bar
+- Do not tune on the policy qualification suite. A result below the 90% bar
   routes to a named reliability-remediation batch and the earliest owning
   source.
 - A data-adequacy audit runs against the exact revisions consumed. A failed

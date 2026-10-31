@@ -1,4 +1,4 @@
-# Qualification
+# Policy qualification
 
 ## What this is
 
@@ -7,12 +7,12 @@ product is judged by.
 
 | Part | What it is |
 | --- | --- |
-| [Qualification suite](data-models.md#qualification-suite) | a named, frozen set of manifests with its revisions and job condition quotas, chosen before any result is seen |
+| [Policy qualification suite](data-models.md#policy-qualification-suite) | a named, frozen set of manifests with its revisions and job condition quotas, chosen before any result is seen |
 | [Job condition quota](data-models.md#job-condition-quota) | the least number of eligible attempts for one way a job can be harder or easier, so the easy jobs cannot carry the result |
-| [Challenge set](data-models.md#qualification-suite) | a separate set of physically impossible or fault-only manifests, held to the safety requirement rather than the job completion rate |
+| [Challenge set](data-models.md#policy-qualification-suite) | a separate set of physically impossible or fault-only manifests, held to the safety requirement rather than the job completion rate |
 | [Counted job attempt](data-models.md#counted-job-attempt) | the attempts the rate is computed over, fixed from the job specification before the run |
-| [Qualification report](data-models.md#qualification-report) | the observed rate, its interval, every quota, the failure categories, and the intervention rate |
-| The one-run rule | a qualification suite is used for one run and becomes regression data after it |
+| [Policy qualification report](data-models.md#policy qualification-report) | the observed rate, its interval, every quota, the failure categories, and the intervention rate |
+| The one-run rule | a policy qualification suite is used for one run and becomes regression data after it |
 
 The feature owns the reservation, the quotas, the counted set, the report shape,
 and the one-run rule. It does not own the job records and episode traces
@@ -49,7 +49,7 @@ applicable: nothing here is visible to a person or moves the machine.
 - `PopulationPlan`, `PopulationCatalog`, `PopulationReservation`, and
   `PopulationSplit`: which manifests belong to which split.
 - `CountedJobAttempt` and `JobConditionQuota`: what the rate is computed over.
-- `QualificationResult` and `QualificationSummary`: one per-scene qualification
-  result and its outcome counts.
-- `QualificationReport`: the published result of one qualification run.
+- `QualificationResult` and `QualificationSummary`: one per-scene policy
+  qualification result and its outcome counts.
+- `QualificationReport`: the published result of one policy qualification run.
 - the one-run rule.

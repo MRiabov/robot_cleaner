@@ -24,7 +24,7 @@ sealed-run state, beside the two rows it already carried.
 - RT-2 — runtime/features/command-authorization/data-models.md `## Invariants`
 - RT-3 — runtime/architecture.md `## Failure behaviour` ("An expired input is never stretched")
 - RT-4 — evaluation/architecture.md `## Failure behaviour`
-- RT-5 — evaluation/features/qualification/requirements.md "The seal holds in both directions"
+- RT-5 — evaluation/features/policy-qualification/requirements.md "The seal holds in both directions"
 - RT-6 — runtime/features/control-loop/requirements.md 5
 - RT-7 — runtime/README.md `## Closes when`
 - RT-8 — runtime/features/command-authorization/data-models.md `## Enums`
@@ -254,7 +254,7 @@ missing attempt.
 
 ---
 
-## RT-5 · evaluation/features/qualification/requirements.md "The seal holds in both directions": a partially executed sealed run has no defined outcome
+## RT-5 · evaluation/features/policy-qualification/requirements.md "The seal holds in both directions": a partially executed sealed run has no defined outcome
 
 **The claim.** "Before the run, outcomes are not available to whoever selects the
 manifests. After it, the result is kept and that qualification suite is never

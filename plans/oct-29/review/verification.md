@@ -52,7 +52,7 @@ disagree; otherwise they stand as decided.
 - VER-1 — `simulation/steps/02-loading.md` registration read path
 - VER-2 — `evaluation/architecture.md` freeze-and-revision language
 - VER-3 — `simulation/steps/02-loading.md` stage and sidecar verification
-- VER-4 — `evaluation/features/qualification/testing.md` reproducibility
+- VER-4 — `evaluation/features/policy-qualification/testing.md` reproducibility
 - VER-5 — `qualification/requirements.md` "A result is reproducible"
 - VER-6 — `qualification/requirements.md` evidence integrity
 - VER-7 — `policy/data.md` "The data-adequacy audit"
@@ -241,13 +241,13 @@ comparison of copied fields into a check that can fail.
 
 ---
 
-## VER-4 · `evaluation/features/qualification/testing.md`: report models recompute the arithmetic their producer just computed
+## VER-4 · `evaluation/features/policy-qualification/testing.md`: report models recompute the arithmetic their producer just computed
 
 **The claim.** "A result is reproducible: recorded revisions, fixed seeds, and
 stable semantic ids let another reader rebuild the report from the per-attempt
-records" (`docs/evaluation/features/qualification/requirements.md`). The test
+records" (`docs/evaluation/features/policy-qualification/requirements.md`). The test
 document turns that into "recompute the result ... the recomputed result digest
-and outcome counts match" (`docs/evaluation/features/qualification/testing.md`,
+and outcome counts match" (`docs/evaluation/features/policy-qualification/testing.md`,
 "A per-scene qualification result reproduces its exact inputs").
 
 **The objection.** Three report models recompute their own producer's summary in
@@ -343,7 +343,7 @@ test, because both compare a report to a function of the report's own fields.
 replayed to its recorded digests, or a trace entry was modified, reordered, or
 truncated" (`docs/evaluation/architecture.md`, "Failure behaviour"), and a
 per-scene result is kept "with the input digest it was computed from"
-(`docs/evaluation/features/qualification/storage.md`).
+(`docs/evaluation/features/policy-qualification/storage.md`).
 
 **The objection.** The evaluator performs a second full pass over the generation
 output:

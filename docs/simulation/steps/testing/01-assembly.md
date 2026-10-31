@@ -110,4 +110,4 @@ replacement.
 A corpus that retries a failed seed, replaces a scene, or counts two scenes
 whose signatures differ only in identifiers, colour, or sub-threshold coordinate
 jitter fails. Generating, loading, and reviewing all 1,000 scenes is a scheduled
-qualification run; it is not part of the ordinary test tier.
+policy qualification run; it is not part of the ordinary test tier.

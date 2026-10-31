@@ -2,12 +2,13 @@
 
 Evaluation produces the number the product is judged by, and it is built so that
 the number cannot be improved after the fact. This document describes how one
-job attempt becomes a job record, how job records become a qualification result,
-and what happens when something is missing.
+job attempt becomes a job record, how job records become a policy qualification
+result, and what happens when something is missing.
 
-The job record, the experiment result record, and the episode trace are owned
-by [job records](features/job-records/README.md), and the qualification suite
-and the one-run rule by [qualification](features/qualification/README.md).
+The job record, the experiment result record, and the episode trace are owned by
+[job records](features/job-records/README.md), and the policy qualification
+suite and the one-run rule by
+[policy qualification](features/policy-qualification/README.md).
 
 ## Context
 
@@ -41,34 +42,35 @@ The evaluator's inputs are the frozen set of manifests and their job
 specifications, the candidate revisions under test, the policy observations, the
 actuator commands and their results, the faults and events, and the prediction
 origin of every model-backed answer. Its output is a job record per attempt and,
-at the end, one qualification report.
+at the end, one policy qualification report.
 
 The epic exists because the claim is a rate over attempts, not the behaviour of
 one attempt. A rate needs a fixed set, a fixed counting rule, and a way to show
 that nothing was removed.
 
 It is a top-level epic rather than a policy feature for two reasons. What the
-evaluation measures is the whole candidate (scene, runtime, safety, and
-policy), so a failure is attributed to whichever of them produced it, not to
-the policy by default. And the instrument must not be owned by the thing it
-measures: the three readers are that separation, and a qualification suite and
-its one-run rule under `policy/` would sit inside the ownership line they exist
-to keep.
+evaluation measures is the whole candidate (scene, runtime, safety, and policy),
+so a failure is attributed to whichever of them produced it, not to the policy
+by default. And the instrument must not be owned by the thing it measures: the
+three readers are that separation, and a policy qualification suite and its
+one-run rule under `policy/` would sit inside the ownership line they exist to
+keep.
 
 Keeping the instrument here does not move any epic's acceptance out of it.
 Scene, runtime, and policy still prove their own behaviour with their own tests
 and manual cases; evaluation records the attempt, attributes the failure from
 the stored results the owner wrote, and routes the repair. What it adds is the
-shared basis for the count, the counting rule, and the single use of the
+shared basis for the count, the counting rule, and the single use of the policy
 qualification suite: the three things a measured epic cannot decide for itself.
 
 ## Flow
 
 1. **Reserve the manifests.** Manifests are drawn from fixed seeds and split
-   into development, validation, future qualification, and challenge before any
-   result exists. A reservation records its manifests, their structural
-   signatures, and their job condition quotas, and the splits are disjoint. See
-   [the manifest reservation](features/qualification/data-models.md#manifest-reservation).
+   into development, validation, future policy qualification, and challenge
+   before any result exists. A reservation records its manifests, their
+   structural signatures, and their job condition quotas, and the splits are
+   disjoint. See
+   [the manifest reservation](features/policy-qualification/data-models.md#manifest-reservation).
 2. **Freeze the candidate.** Software, policy, prediction origin, checkpoint
    revision, prompt, threshold, simulator backend, generator, assets, job
    specification, and aggregation are recorded before execution, and the
@@ -101,10 +103,10 @@ qualification suite: the three things a measured epic cannot decide for itself.
    owner: scene or job specification, data, perception, estimated map,
    localization, estimator, reasoning, action, policy, runtime, safety, or
    evaluation. A repeatable cluster becomes a named repair at that owner.
-8. **Repeat, then run the qualification suite once.** Development and validation
-   runs are tuned against. When the combined model-backed candidate is ready,
-   one qualification run is executed on the chosen qualification suite, and
-   the result is final.
+8. **Repeat, then run the policy qualification suite once.** Development and
+   validation runs are tuned against. When the combined model-backed candidate
+   is ready, one policy qualification run is executed on the chosen policy
+   qualification suite, and the result is final.
 
 The loop is the point. Step 7 is not a report; it is the instruction that sends
 work back to the epic that can fix it, and the loop repeats until the candidate
@@ -137,14 +139,13 @@ The report refuses to publish when it cannot stand behind the number:
 - a counted job attempt was produced with oracle truth or another held-back
   input available to the policy.
 
-Before the run, the manifests, quotas, and revisions are frozen and the
-outcomes are not available to whoever selects them. After the run, the result
-is kept exactly as produced
-and that qualification suite is never used as a qualification suite again: it
-becomes regression data for the reliability loop, repair returns to the earliest
-owner, and the next candidate is measured on a fresh, preregistered,
-never-inspected qualification suite.
+Before the run, the manifests, quotas, and revisions are frozen and the outcomes
+are not available to whoever selects them. After the run, the result is kept
+exactly as produced and that policy qualification suite is never used as a
+policy qualification suite again: it becomes regression data for the reliability
+loop, repair returns to the earliest owner, and the next candidate is measured
+on a fresh, preregistered, never-inspected policy qualification suite.
 
-A failed qualification run does not get a second attempt on the same
-qualification suite, an adjusted counting rule, or a relabelled outcome. It gets
-a repair and a new qualification suite.
+A failed policy qualification run does not get a second attempt on the same
+policy qualification suite, an adjusted counting rule, or a relabelled outcome.
+It gets a repair and a new policy qualification suite.

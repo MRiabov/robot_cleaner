@@ -76,9 +76,9 @@ review by a fresh reader or a person.
 - **perception** renders what a camera in the scene would see, with the channels
   a policy observation needs.
 
-A render is a development or qualification output under `artifacts/`, never a
-tracked file. A figure that a document publishes is a small re-encode placed in
-that document's `images/` directory, under the size rules in
+A render is a development or policy qualification output under `artifacts/`,
+never a tracked file. A figure that a document publishes is a small re-encode
+placed in that document's `images/` directory, under the size rules in
 [the docs conventions](../docs-conventions.md#images).
 
 Measure scene build, render, and encoding separately. A render whose cost is

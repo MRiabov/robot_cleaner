@@ -13,10 +13,10 @@ keeps CI selection obvious without markers or test-name routing.
   specifications and validates generated corpora. It is slower than `general`
   because it creates whole scenes, but it is still simulator-neutral: it needs
   no physics simulator and no GPU. CI runs it as one four-worker job.
-- `qualification/` holds checked-in derived qualification results whose input
-  digest must match the current generators and configuration. It is not part of
-  the always-on pull-request gate; run it explicitly when changing the inputs to
-  the results it verifies.
+- `qualification/` holds checked-in derived policy qualification results whose
+  input digest must match the current generators and configuration. It is not
+  part of the always-on pull-request gate; run it explicitly when changing the
+  inputs to the results it verifies.
 
 ## Simulator-neutral means no simulator
 

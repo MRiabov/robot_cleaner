@@ -18,8 +18,8 @@ Five code areas carry it:
 | validation and loading | `src/robot_cleaner/simulation/environment/factory.py` and the backend package | verifies the three scene artifacts, then builds the scene and returns the semantic-to-runtime mapping |
 | review | `src/robot_cleaner/simulation/genesis/environment/review/` | cameras, diagnostic passes, and verdicts bound to a digest; the verdict contracts are renderer-neutral |
 
-`src/robot_cleaner/scene/` is published rather than internal: evaluation,
-the qualification runner, and the generator all read `ResidentialSceneSpec`,
+`src/robot_cleaner/scene/` is published rather than internal: evaluation, the
+policy qualification runner, and the generator all read `ResidentialSceneSpec`,
 so the scene description has one owner and one shape.
 
 The simulator backend builds physics from the scene manifest, not from the

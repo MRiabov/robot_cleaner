@@ -113,9 +113,9 @@ a class name as much as it harms a sentence.
   rows, ending at the next `##` heading. The table is data: adding a row is a
   content change, and the table only grows. Removing a row is a recorded
   decision, not an edit.
-- **Every row bans the bare term. Qualification is the escape.** There are no
-  home markers and no path scoping: a term banned in one document is banned in
-  every document.
+- **Every row bans the bare term. Policy qualification is the escape.** There
+  are no home markers and no path scoping: a term banned in one document is
+  banned in every document.
 - The qualified forms are the Domain and Internal terms of this file, so the
   file already contains the escape. The table only says which bare word is not
   one of them.
@@ -1370,40 +1370,51 @@ be improved by dropping a result.
 
 #### Job condition quota
 
-A named group of [job attempts](#job-attempt) that share one condition which
-can make a job harder or easier — property form, access side, target height,
-ground material, terrain, frontage grade, access width, water supply, or
-dynamic change — together with the least number of attempts a
-[qualification suite](#qualification-suite) must hold in that group, so a
-result cannot be carried by the easy jobs. The group is named by its condition
-(`narrow-access`), never by a number, and its minimum is declared with the
-qualification suite before any result is seen. "The quota" without a named
-condition is ambiguous.
+A named group of [job attempts](#job-attempt) that share one condition which can
+make a job harder or easier — property form, access side, target height, ground
+material, terrain, frontage grade, access width, water supply, or dynamic change
+— together with the least number of attempts a
+[policy qualification suite](#policy-qualification-suite) must hold in that
+group, so a result cannot be carried by the easy jobs. The group is named by its
+condition (`narrow-access`), never by a number, and its minimum is declared with
+the policy qualification suite before any result is seen. "The quota" without a
+named condition is ambiguous.
 
 `In code:` `ENV_012_STRATUM_MINIMA`, `mandatory_stratum_counts`,
 `derive_synthesis_strata()`.
 
 ---
 
-#### Qualification suite
+#### Policy qualification suite
 
 A named, frozen set of manifests with its revisions and its job condition
-quotas, chosen before any result is seen. Once a qualification suite has
-produced a result it is regression data and cannot be used as a qualification
-suite again.
+quotas, chosen before any result is seen. Once a policy qualification suite has
+produced a result it is regression data and cannot be used as a policy
+qualification suite again.
 
 ---
 
-#### Qualification
+#### Policy qualification
 
-The one run that decides whether the policy meets the 90% bar: a frozen
-[qualification suite](#qualification-suite) of jobs the policy was never tuned
-against, run once, with every eligible [job attempt](#job-attempt) counted. It
-is run once because a qualification suite you may tune against stops measuring
-anything: after a result it is regression data, and the next attempt needs a new
-one.
+The one run that measures the policy's [job completion](#job-completion) rate
+against the bar its job tier requires: `EASY` for P0, `STANDARD` for P1, and the
+mixed policy qualification suite for P2, as
+[the product requirements](prd.md#acceptance) set them. It runs on a frozen
+[policy qualification suite](#policy-qualification-suite) of jobs the policy was
+never tuned against, once, with every eligible [job attempt](#job-attempt)
+counted. It is run once because a policy qualification suite you may tune
+against stops measuring anything: after one it is regression data, and the next
+attempt needs a new one.
 
 Distinct from: a development run, which may be tuned against.
+
+---
+
+#### Spawn admission
+
+The check that one candidate robot spawn pose can be used: it stands on ground
+the scene provides, it is clear of the scene objects, and it lies inside the job
+site edge. It admits or refuses one pose; it never measures the policy.
 
 ---
 
@@ -1431,7 +1442,7 @@ an authorized key.
 One dated document under an epic's or feature's `experiments/` that reports one
 measurement: the question, hypothesis, data and splits, configuration,
 invocations, machine, outcome, failures, and the job records, episode traces,
-qualification result, reports, and renders it produced. It reports the
+policy qualification result, reports, and renders it produced. It reports the
 measurement; it is not an [experiment result record](#experiment-result-record).
 
 Distinct from: [experiment result record](#experiment-result-record), the stored
@@ -1534,9 +1545,9 @@ six, so the easy case is a front-only job rather than a small house.
   windows, more than three complications, or a route that the access plan can
   only satisfy with a recovery.
 
-The qualification suite is mixed: it holds every tier, and the P2 rate is the
-rate over the whole of it. A window with several panes counts once for the tier
-and once per pane in [job completion](#job-completion).
+The policy qualification suite is mixed: it holds every tier, and the P2 rate is
+the rate over the whole of it. A window with several panes counts once for the
+tier and once per pane in [job completion](#job-completion).
 
 ---
 
@@ -1710,7 +1721,7 @@ label of the same shape is a delivery code under the same rule.
 | `M19` | fast embodied action and cleaning supervision | retired |
 | `M20` | integrated model-backed robotic policy | retired |
 | `M21` | integrated reliability evaluation and improvement | retired |
-| `M22` | 90% autonomous job completion qualification and paper result | retired |
+| `M22` | 90% autonomous job completion policy qualification and paper result | retired |
 | `O1` | terrain and street base | named |
 | `O2` | house structure | named |
 | `O3` | openings | named |
@@ -1738,7 +1749,7 @@ label of the same shape is a delivery code under the same rule.
 | `DQA-19` | embodied sequence data-adequacy audit | named |
 | `DQA-20` | integrated scene data-adequacy audit | named |
 | `DQA-21` | evaluation data-adequacy audit | named |
-| `DQA-22` | pre-run qualification data-adequacy audit | named |
+| `DQA-22` | pre-run policy qualification data-adequacy audit | named |
 | `R3E` | mast compliance | named |
 | `TRACE-001` | review-portfolio defect finding, first | deleted |
 | `TRACE-002` | review-portfolio defect finding, second | deleted |
@@ -1755,6 +1766,7 @@ for how a row is matched.
 
 | Don't say | Say |
 | --- | --- |
+| qualification | policy qualification |
 | site | job site |
 | boundary | job site edge, or name the wall, fence, or hedge |
 | observation | policy observation, or runtime state snapshot — say which |
@@ -1766,12 +1778,12 @@ for how a row is matched.
 | run record | job record |
 | record | name the kind: job record, experiment record, experiment result record, episode trace, policy observation record, training pair, evaluator record, runtime event |
 | command | actuator command |
-| evidence | name what it is: job record, episode trace, qualification result, data-adequacy audit |
+| evidence | name what it is: job record, episode trace, policy qualification result, data-adequacy audit |
 | object | scene object, or name the thing: pane, door, obstacle |
 | agent | robot agent |
 | grounding | 3D detection, or instruction grounding — say which |
 | reconstruction | estimated map |
-| suite | qualification suite |
+| suite | policy qualification suite |
 | coverage | pane coverage |
 | completion | job completion, or pane completion — say which |
 | denominator | counted job attempts |
@@ -1814,7 +1826,7 @@ for how a row is matched.
 | orchestration | window order |
 | oracle | oracle truth, or oracle reference policy — say which |
 | model | data model, model provider, model-backed prediction, mechanism description — say which |
-| pipeline | scene assembly stage, or qualification |
+| pipeline | scene assembly stage, or policy qualification |
 | stage | OpenUSD stage, or the named scene stage — say which |
 | handler / service / manager / engine / util | name what it does |
 | config | configuration, and name the setting |
