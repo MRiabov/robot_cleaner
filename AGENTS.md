@@ -1,8 +1,8 @@
 # Repository Agent Instructions
 
-The objective, the delivery position, and the architecture are canonical
-documents. This file is only the entry rules: what to read, how to start, how to
-verify, and what an agent must not decide alone.
+Branch, worktree, commit, and pull-request rules come from the
+`pr-driven-workflow` skill. This file adds only what is specific to this
+repository.
 
 ## Start here
 
@@ -17,37 +17,19 @@ verify, and what an agent must not decide alone.
    next and what closes each step.
 5. [The product requirements](docs/prd.md): what the product must do.
 
-## Work in a worktree
-
-- Keep the primary checkout on `main`. Fetch `origin` and create a feature
-  worktree with `scripts/create_worktree.sh <branch> [base]`.
-- Work, test, commit, push, and open the PR from that worktree. Never implement
-  production-bound changes in the primary checkout or an integration branch.
-- One feature branch and worktree per coherent changeset.
-
 ## Verify before committing
 
 - `just check` must pass.
 - Run at most a hundred focused simulator-neutral tests locally. CI owns the
-  complete tiers; do not run them on a developer laptop.
+  complete tiers.
 - A change to scene build, entity creation, solver participation, or a step-time
   budget reports its measurement with the change.
 
-## Do not decide these alone
+## Ask before deciding
 
-Stop and ask the owner when the work would:
+Stop and ask the owner when the work would change:
 
-- change a product requirement or an acceptance criterion;
-- cross the P0/P2 boundary;
-- weaken a deterministic safety invariant;
-- add a major framework, service, model provider, or deployment boundary;
-- choose between alternatives the architecture leaves to a decision gate;
-- need secrets, external authority, physical hardware, or production data.
-
-## Commit and report
-
-- One commit per completed batch, with a concise message that says why.
-- Never commit `.env` files, credentials, virtual environments, caches,
-  generated output, model weights, or runtime state.
-- Use the pull request template: requirements, validation run, artifacts, and
-  deferred work.
+- a product requirement or an acceptance criterion;
+- the P0/P2 boundary;
+- a deterministic safety invariant;
+- an alternative the architecture leaves to a decision gate.
