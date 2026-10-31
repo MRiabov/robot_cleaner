@@ -10,7 +10,12 @@ are stated in [the requirements](requirements.md) and
 [the architecture](../../architecture.md) rather than recorded here a second
 time.
 
-A choice this feature makes between alternatives is recorded here when it is
-made: the arithmetic of the confidence interval, the report's table shape, the
-reservation rule for the challenge set, or how a quota predicate is derived from
-compiled geometry. None of those is settled yet.
+## Open questions
+
+- How is the 95% confidence interval computed from the counted attempts?
+- What table shape does the report publish?
+- What does the report hold for a quota with too few attempts to report a rate?
+- What reservation rule does the challenge set use, given that its manifests are
+  physically impossible or fault-only?
+- How is a quota predicate derived from compiled geometry?
+- Where is that derivation recorded?

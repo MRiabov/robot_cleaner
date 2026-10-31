@@ -22,7 +22,8 @@ detail.
 
 ## Evidence
 
-The scripts exist today under `scripts/robot/`; they move to
+The scripts exist today under `scripts/robot/` as the frozen Genesis
+reference; their backend-neutral replacements live at
 `scripts/verification/runtime/features/command-authorization/` when that tree
 exists.
 

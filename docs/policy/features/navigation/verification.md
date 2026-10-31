@@ -25,5 +25,6 @@ detail.
 which reaches the boundary and the stop. There is no entry point for an
 autonomous route, because the route was never delivered.
 
-The scripts move to `scripts/verification/policy/features/navigation/` when that
-tree exists.
+The entry point lives at `scripts/verification/policy/features/navigation/`
+when that tree exists, and it is backend-neutral; the Genesis script named above
+is the frozen reference.

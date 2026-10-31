@@ -30,7 +30,6 @@ owns the behaviour.
 | Cleaning | [policy/features/cleaning/todo.md](../policy/features/cleaning/todo.md) |
 | Runtime | [runtime/todo.md](../runtime/todo.md) |
 | Command authorization | [runtime/features/command-authorization/todo.md](../runtime/features/command-authorization/todo.md) |
-| Control loop | [runtime/features/control-loop/todo.md](../runtime/features/control-loop/todo.md) |
 | Stability | [runtime/features/stability/todo.md](../runtime/features/stability/todo.md) |
 | Job records | [evaluation/features/job-records/todo.md](../evaluation/features/job-records/todo.md) |
 | Qualification | [evaluation/features/qualification/todo.md](../evaluation/features/qualification/todo.md) |

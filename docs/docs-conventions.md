@@ -302,6 +302,7 @@ These files are added only when the feature has that content:
 | `architecture.md` | the logic: entities, flows, and what changes when; add it when the requirements and data models do not make the machinery obvious |
 | `contract.md` | the feature publishes data models or functions to another feature |
 | `storage.md` | the feature writes stored records |
+| `verification.md` | a person accepts the feature by running cases, not only by reading a measured result |
 | `behaviour.md` | a person can see the feature, or it moves the machine |
 | `steps/` | the feature has a staged flow of stored records |
 | `experiments/` | the feature measures something |
@@ -770,5 +771,13 @@ is gone; remove it", and an entry for something that does not exist fails too.
 - What is true now: `development-context.md`.
 - How a reviewed task is defined: `development-principles.md`.
 
-These root documents are created by the content move. Until they exist,
-`docs/README.md` is the map of what exists today.
+## Open questions
+
+- Is `behaviour.md` part of the feature document set? No feature carries one,
+  and the requirements and architecture already describe the motion, so either a
+  feature that moves the machine gets one or the optional file is deleted from
+  [the per-feature structure](#per-feature-structure).
+- Does every feature README have to name each optional file that does not apply?
+  The rule says so, and most READMEs name one or two absences and stay silent on
+  the rest, so either they list them all or the rule names only the absences a
+  reader would question.

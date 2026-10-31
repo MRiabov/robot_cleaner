@@ -106,6 +106,7 @@ An actuator command runs through the same steps every time.
 | The adapter rejects an accepted actuator command | halt, then `PAUSED` when the workflow state permits motion | `runtime.command_result` with the failure reason |
 | A fault is raised | halt, `FAULT` workflow state, `FAULT_LOCKOUT` physical mode | `runtime.fault` with the fault code |
 | The emergency stop is asserted | halt from every workflow state, then `E_STOP` | `runtime.e_stop` |
+| The emergency stop is released | the workflow returns to `DISABLED`, and `FAULT_LOCKOUT` also returns the physical mode to `TRANSPORT` | `runtime.e_stop` with the state it returned to |
 | A pause, resume, or abort is requested | halt; resume names the workflow state to resume into and needs the active authority | `runtime.operator_intervention`, `runtime.abort` |
 | A policy observation channel is missing, stale, or failed | the channel keeps its stated reason and no value is invented | `ChannelState` and `ObservationChannelReason` |
 
@@ -130,9 +131,10 @@ technician recovers from.
 
 **An expired input is never stretched.** An actuator command, a safety input,
 and a support-load or wind measurement each carry the simulation time they were
-taken at, and each expires after 0.5 s. Expiry is a refusal with a reason code,
-and the keepalive expiry names `WATCHDOG_EXPIRED`; the machine stops and waits
-for an explicit resume rather than holding a stale reading.
+taken at, and each expires on the bound its producer sets. The safety input
+expires on the first missed mechanism step. Expiry is a refusal with a reason
+code, and the keepalive expiry names `WATCHDOG_EXPIRED`; the machine stops and
+waits for an explicit resume rather than holding a stale reading.
 
 **The adapter is the last check, not the authority.** When the measured
 values disagree with an accepted actuator command — a mast that is not in its

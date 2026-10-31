@@ -21,13 +21,12 @@ detail.
 
 ## Evidence
 
-The scripts exist today under `scripts/robot/`; they move to
-`scripts/verification/simulation/hardware-definition/` when that tree exists.
+No entry point exists. The mechanism cases run on the P0 backend through the
+backend-neutral entry points that [file trees](file-trees.md) names, and they
+live at `scripts/verification/simulation/hardware-definition/` when that tree
+exists. The Genesis scripts under `scripts/robot/` are a frozen reference and
+never accept a mechanism case
+([hardware ADR 09](../../hardware/ADR.md#09-the-robots-mechanism-evidence-comes-from-the-p0-backend)).
 
-- `render_genesis_robot.py` renders the URDF geometry review.
-- `evaluate_genesis_wheel_motion.py` runs and renders the fixed-seed
-  wheel-motion review, covering travel and stopping.
-- `evaluate_genesis_articulation_motion.py` runs the articulation review.
-- `evaluate_genesis_elastic_mast.py` writes the passive-bending review bundle.
-- `demonstrate_genesis_robot_brush.py` runs the focused brush-contact case.
-- Verdict: kept with the artifact, accepted or a correction that names the case.
+The verdict is kept with the artifact: accepted, or a correction that names the
+case.

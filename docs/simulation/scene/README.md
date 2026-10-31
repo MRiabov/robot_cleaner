@@ -35,6 +35,23 @@ passes on that same revision. The check is
 A manifest that is missing, stale, or invalid stays in the result as a failure;
 the epic does not close on a corrected subset.
 
+The check runs four suites, and it passes only when every check in every suite
+passes:
+
+| Suite | What it proves |
+| --- | --- |
+| Neutral property | the `1,000` preregistered manifests are distinct, meet every mandatory job condition minimum, and their digests are current |
+| Reference closure | categorical, pair, bin, terrain, and soiling condition coverage is closed and reproduces; at least `100` units are selected deterministically and each is reviewed against its exact render |
+| Backend qualification | every unit builds, resets, steps, renders, and meets its budget, in the neutral order and bound to the same scene digest |
+| Business job | every scene carries complete evaluator truth, the manifest reservation is sealed and qualified, and the `1,000` scenes are disjoint from the reserved sets |
+
+The review selection is deterministic: two units per condition bucket, the named
+fixed profiles, the metric extrema, and the detected outliers, filled to at
+least `100`. Selection records no verdict; a fresh reader reviews each selected
+unit, and a failed unit stays in the result rather than being replaced. The run
+peaks at `8,790,368 KiB`, so the qualification runner is sized for `10 GiB`,
+which is separate from the ordinary CI budget.
+
 ## Read next
 
 - [Architecture](architecture.md): the generator, the composition rules, the

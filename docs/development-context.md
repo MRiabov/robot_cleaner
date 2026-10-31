@@ -2,7 +2,7 @@
 
 What is true now: what is built and proven, what is assumed or unverified, and
 which gaps block the next step. This is the only document allowed to go stale,
-and it is rewritten every batch. The route itself is
+and it is rewritten every batch. The build order is
 [the development plan](development-plan.md), and open work is in the owning
 `todo.md`, indexed by [the todo ledger](todo/README.md).
 
@@ -23,7 +23,7 @@ policy is not started.
 | MuJoCo backend | **Not started.** The decision is recorded, the benchmark is done, and the package does not exist yet |
 | Scene content | **Not accepted.** No batch of 3D scene objects has passed its review, and earlier schematic reviews are not scene measurements |
 | Policy-ready data handoff | **In progress, nothing accepted.** Scene validation, policy observation binding, record separation, and raw episode recording exist as contracts behind the runtime contract |
-| Prediction-origin contracts | **Not started.** No ledger item of the policy execution route is accepted |
+| Prediction-origin contracts | **Not started.** No prediction-origin contract has been accepted |
 | Model-backed policy | **Not started.** No weight, dataset, or capability has been measured |
 
 The documentation cutover is at its last PR: the structure and link tests, the
