@@ -11,9 +11,15 @@ discovery costs a migration.
 
 At least one of the four paths will not fit the first interface: a detector that
 needs history rather than one frame, a 3D path whose uncertainty cannot become a
-collision margin, a slow policy whose latency rules it out of any control loop,
-or an action representation that cannot be bounded without changing its meaning.
-A probe that fails this way has done its job; it is not a capability result.
+collision margin, a slow policy whose latency rules it out of the decision
+envelope, or an action representation that cannot be bounded without changing
+its meaning. A probe that fails this way has done its job; it is not a
+capability result.
+
+The working decision envelope is `400` to `700 ms` per call (owner estimate,
+2026-10-31), which is `1.4` to `2.5` decisions per second. A path whose measured
+`p95` sits above it cannot supply a counted decision; a path below it is not
+required to spend the whole budget.
 
 ## Method
 
