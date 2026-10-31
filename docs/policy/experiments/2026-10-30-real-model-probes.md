@@ -17,7 +17,11 @@ A probe that fails this way has done its job; it is not a capability result.
 
 ## Method
 
-Not run. Four probes are preregistered, one per path:
+Not run. One candidate robotics model is probed along four paths. The probe asks
+what the same weights require of each path, not which model to choose: the
+policy has one model-backed origin unless a measured failure forces a second one
+([policy ADR 03](../ADR.md#03-one-fine-tuned-model-answers-every-capability)).
+Four probes are preregistered, one per path:
 
 | Probe | Reads | Returns | What it must establish |
 | --- | --- | --- | --- |
@@ -59,11 +63,10 @@ about the policy. That is the failure this sequencing exists to prevent.
 
 ## What the probes decide
 
-Together the four results freeze which navigation and alignment or cleaning
-responsibilities a model-backed origin must actually produce, as opposed to
-approving an answer software computed first. That commitment is fixed before
-later capability results are inspected, and it cannot be narrowed after a
-failure.
+Together the four results say which capabilities the one model actually carries,
+as opposed to approving an answer software computed first, and which path needs
+a different input or output form. That commitment is fixed before later
+capability results are inspected, and it cannot be narrowed after a failure.
 
 ## Failures and limits
 

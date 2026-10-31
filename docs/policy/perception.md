@@ -10,7 +10,12 @@ it does. The loop that consumes these fields is in
 No model-backed origin answers any of these responsibilities today. Pane
 geometry and job site geometry come from oracle-backed sources, the cleaning
 path is a fixed rule, and the belief state is not built at runtime. The rows
-below record what has to exist, not what exists.
+below record what has to exist, not what exists. One policy model is expected to
+answer all of them
+([policy ADR 03](ADR.md#03-one-fine-tuned-model-answers-every-capability)),
+and one row is required for the P0 claim: the cleaning decision. Every other row
+is a supporting capability that may raise the completion rate, and none has an
+acceptance gate of its own.
 
 ## The rule every estimator follows
 
@@ -59,9 +64,10 @@ that cannot be assessed produces a negative or unknown result, never a silent
 omission.
 
 The prediction origin of a 2D responsibility is a `MODEL` origin answering the
-`perception_2d` task. The fixed baseline is a projection of the created geometry
-through the calibrated camera, and the oracle-backed reference is the semantic
-render of the same view. Neither baseline may fill in for a missing detector.
+2D perception capability. The fixed baseline is a projection of the created
+geometry through the calibrated camera, and the oracle-backed reference is the
+semantic render of the same view. Neither baseline may fill in for a missing
+detector.
 
 The responsibility a model-backed origin must own is the image-space decision
 itself: which region is a pane, whether a window is open, whether a person or
@@ -89,9 +95,9 @@ merge, split, or retirement, and recording an explicit ambiguity when it cannot
 decide.
 
 The prediction origin of a 3D responsibility is a `MODEL` origin answering the
-`spatial_3d` task. The fixed baseline is calibrated projection of the 2D region
-onto the created geometry, and the oracle-backed reference is the exact scene
-geometry.
+3D detection capability. The fixed baseline is calibrated projection of the 2D
+region onto the created geometry, and the oracle-backed reference is the exact
+scene geometry.
 
 The responsibility a model-backed origin must own is the placement: job site or
 robot frame points, poses, extents, or a conservative occupied region, with a
@@ -117,11 +123,11 @@ and a capture time. Initialization, relocalization after a view is lost, drift,
 and map consistency are part of the same responsibility.
 
 The prediction origin of the estimated map and the localization update is a
-`MODEL` or `HYBRID` origin answering the `spatial_3d` task, with the components
-of a hybrid recorded and each component's responsibility assigned. The fixed
-baseline is the simulator's own odometry and the created geometry; the
-oracle-backed reference is the exact simulated pose, which the policy never
-sees.
+`MODEL` or `HYBRID` origin answering the estimated map and localization
+capability, with the components of a hybrid recorded and each component's
+responsibility assigned. The fixed baseline is the simulator's own odometry and
+the created geometry; the oracle-backed reference is the exact simulated pose,
+which the policy never sees.
 
 The responsibility a model-backed origin must own is the map and the
 localization update: which region is occupied, where the robot is, and how
@@ -146,10 +152,10 @@ It separates geometry from material, chassis traversability from outrigger
 support suitability, what was observed from what was inferred or configured, and
 the safe, unsafe, uncertain, stale, and unsupported outcomes.
 
-The prediction origin is a `MODEL` or `HYBRID` origin answering the `spatial_3d`
-task, combined with the 2D terrain classes where those are read from an image.
-The fixed baseline is the created terrain height map and the configured
-material; the oracle-backed reference is the exact terrain.
+The prediction origin is a `MODEL` or `HYBRID` origin answering the terrain and
+support capability, combined with the 2D terrain classes where those are read
+from an image. The fixed baseline is the created terrain height map and the
+configured material; the oracle-backed reference is the exact terrain.
 
 The responsibility a model-backed origin must own is the class, the slope, and
 the support suitability where the robot has to infer them from what it sees.
@@ -170,8 +176,8 @@ responsibility.
 finished, the planned [pane coverage](../glossary.md#pane-coverage) reached, and
 the remaining dirt does not call for another pass. It may also report an
 abnormal-soiling region. The prediction origin is a `MODEL` or `HYBRID` origin
-answering `perception_2d` or `fast_alignment_cleaning`; the fixed baseline is
-the geometric path plan and the clipped-swath pane-coverage figure it computes.
+answering the pane-completion capability; the fixed baseline is the geometric
+path plan and the clipped-swath pane-coverage figure it computes.
 
 The responsibility a model-backed origin must own is the judgement and the
 region. Software owns everything about acting on it: the safe interruption
@@ -222,19 +228,27 @@ autonomous-incomplete job.
 
 ## What each responsibility must report
 
-| Responsibility | Prediction origin today | Required model-backed responsibility | Job outcome that must change |
-| --- | --- | --- | --- |
-| 2D perception | None; oracle-backed pane geometry | The image-space class, region, and degradation judgement | Which pane is attempted; whether a protected scene object stops the approach |
-| 3D detection | Oracle-backed pane surface | The site-frame placement and its uncertainty | Whether the target passes the reach and collision check |
-| Identity | Oracle-backed stable ids | Multi-view association and ambiguity | Which panes are counted, duplicated, or lost |
-| Estimated map and localization | Not built at runtime | The map update and the localization estimate | Every route decision, the job site edge stop, the terminal pose |
-| Terrain and support | Configured scene terrain | Class, slope, and support suitability | Whether the robot reaches the window and whether it may deploy an outrigger |
-| Pane completion and abnormal soiling | Rule-based path and clipped swath | The pane-completion judgement and the bounded region | Extra pass, pane completion, or review |
-| Wind | Scenario wind only | The disturbance estimate and its uncertainty | Whether mast operation continues, pauses, or retracts |
-| Brush contact | Measured force only | The contact judgement | Whether a pass continues, repeats, or faults |
-| Hose and water | Configured supply mode | The inferred anchor, reach, drag, snag, level, and flow | Whether a pane is attempted, rerouted, or skipped |
+| Responsibility | Prediction origin today | Model-backed responsibility | P0 gate | Job outcome that must change |
+| --- | --- | --- | --- | --- |
+| 2D perception | None; oracle-backed pane geometry | The image-space class, region, and degradation judgement | Supporting | Which pane is attempted; whether a protected scene object stops the approach |
+| 3D detection | Oracle-backed pane surface | The site-frame placement and its uncertainty | Supporting | Whether the target passes the reach and collision check |
+| Identity | Oracle-backed stable ids | Multi-view association and ambiguity | Supporting | Which panes are counted, duplicated, or lost |
+| Estimated map and localization | Not built at runtime | The map update and the localization estimate | Supporting | Every route decision, the job site edge stop, the terminal pose |
+| Terrain and support | Configured scene terrain | Class, slope, and support suitability | Supporting | Whether the robot reaches the window and whether it may deploy an outrigger |
+| Pane completion and abnormal soiling | Rule-based path and clipped swath | The pane-completion judgement and the bounded region | Required | Extra pass, pane completion, or review |
+| Wind | Scenario wind only | The disturbance estimate and its uncertainty | Supporting | Whether mast operation continues, pauses, or retracts |
+| Brush contact | Measured force only | The contact judgement | Supporting | Whether a pass continues, repeats, or faults |
+| Hose and water | Configured supply mode | The inferred anchor, reach, drag, snag, level, and flow | Supporting | Whether a pane is attempted, rerouted, or skipped |
 
-Each row needs a measured answer on held-out data before it counts: the
-capability result, the downstream decision it changed, and the authorization
-result that followed. A row whose prediction never changed a decision has not
-delivered a capability, whatever its accuracy on an isolated metric.
+The cleaning decision is the only row that has to be model-backed before the 90%
+bar counts. Its capability result, the downstream decision it changed, and the
+authorization result that followed are recorded on every counted attempt.
+
+A supporting row is optional. When a model-backed origin answers it, the same
+three results are required and it is reported as a capability result; when it
+does not, the attempt record names the origin that answered instead, and a
+deterministic or oracle-backed answer there does not invalidate the run. A
+supporting row is promoted to required only by a change to
+[the PRD](../prd.md). A model-backed answer on any row is still worth nothing
+unless it changed a decision: accuracy on an isolated metric is not a
+capability.

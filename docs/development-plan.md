@@ -63,8 +63,11 @@ simulation. It claims no physical readiness and no real cleaning quality.
 
 ## The route
 
-Each row is one step in delivery order. The owner column is the feature whose
-`testing.md` holds the check.
+Each row is one step in delivery order. The link names the document that owns
+the step, and the owner column names the epic that delivers it. Where the linked
+document holds an acceptance test, the step is checked by it; where it does not,
+the step is development work on the integrated policy, and its only acceptance
+is that policy at step 20.
 
 | # | What it delivers | Priority | Owner |
 | --- | --- | --- | --- |
@@ -87,7 +90,7 @@ Each row is one step in delivery order. The owner column is the feature whose
 | 17 | [Job completion, wind, brush contact, hose, and water estimation](policy/features/cleaning/testing.md) | P0 | policy |
 | 18 | [Slow reasoning over the job site](policy/architecture.md) | P0 | policy |
 | 19 | [Fast embodied action and cleaning supervision](policy/features/navigation/testing.md) | P0 | policy |
-| 20 | [The integrated model-backed policy](policy/architecture.md) | P0 | policy |
+| 20 | [The integrated model-backed policy](evaluation/features/qualification/testing.md) | P0 | policy |
 | 21 | [Reliability evaluation and repair](evaluation/features/qualification/testing.md) | P0 | evaluation |
 | 22 | [The sealed 90% qualification and the paper result](evaluation/features/qualification/testing.md) | P0 | evaluation |
 | 23 | Narrow-passage mobility, uncertain ground, contact anomalies, and job-completion estimation | P1 | policy, runtime |
@@ -109,12 +112,17 @@ Each row is one step in delivery order. The owner column is the feature whose
 - Steps 10 to 12 establish the policy contract, the oracle-backed reference
   loop, and the first paired comparisons. A comparison-only output cannot
   control the robot.
-- Steps 13 to 17 replace individual belief-state fields and estimators with
-  model-backed output. Each one is checked by a data-adequacy audit of the exact
-  data it consumes, and a failure there routes back to the earliest owner.
-- Steps 18 and 19 may begin after steps 11 and 12, in parallel with the
-  estimator work. Step 20 needs every capability its declared operating slice
-  calls mandatory.
+- Steps 13 to 19 are research increments on one integrated policy, not seven
+  deliverables. Each is checked by a data-adequacy audit of the samples it
+  consumes ([policy data](policy/data.md#the-data-adequacy-audit)), and none has
+  a job-outcome acceptance of its own: the outcome gate is step 20. The
+  required model-backed capability is the cleaning decision; the other steps are
+  levers that may raise the completion rate, and a step that does not raise it
+  is a rejected candidate rather than a failed gate. Steps 18 and 19 may begin
+  after steps 11 and 12, in parallel with the estimator work.
+- Step 20 needs the cleaning decision and the declared operating slice, not
+  every row of
+  [the capability list](policy/perception.md#what-each-responsibility-must-report).
 - Step 21 is a repeated convergence loop, not one change: freeze a candidate,
   measure it on development and validation sets, attribute every failure, repair
   at the owning epic, and repeat until readiness. Step 22 is the single sealed

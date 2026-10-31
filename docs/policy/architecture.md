@@ -55,10 +55,13 @@ operation. Navigation validates a route against the job site edge and stops
 inside it. Perception is not a feature directory yet; it is described in
 [perception](perception.md) until its code exists.
 
-No model-backed origin has been measured. The responsibility each one must
-carry, and the job outcome that must change when it does, is in
-[perception](perception.md); the measurements that would establish it are in
-[experiments](experiments/README.md).
+No model-backed origin has been measured. One fine-tuned policy model is the
+model-backed origin; only the cleaning decision is required for the P0 claim,
+and the other responsibilities in [perception](perception.md) are supporting
+levers that may raise the completion rate. The job outcome each must change, and
+the measurements that would establish it, are in
+[experiments](experiments/README.md). The single-model rule is
+[policy ADR 03](ADR.md#03-one-fine-tuned-model-answers-every-capability).
 
 ## Flow
 
@@ -87,8 +90,13 @@ One decision cycle runs per simulation step or per policy update opportunity:
     supervisor, or stops.
 
 Every validity, timeout, and episode-replay comparison uses simulation time.
-Wall-clock inference duration is recorded as a performance figure and changes
-nothing about the scene.
+Policy inference is asynchronous: the simulation keeps stepping while an origin
+works, and a returned prediction carries the simulation time it was computed
+for. A slow origin therefore produces fewer accepted decisions in the same
+simulated interval, which is a job outcome the simulation records, and the
+runtime refuses a prediction whose simulation-time window has passed. Wall-clock
+inference duration is recorded as a performance figure and is never charged into
+the scene.
 
 ### The policy observation
 
@@ -156,8 +164,10 @@ obstacle response, target tracking, pane-pose and cleaning-start refinement, the
 record of obstruction, visibility, contact, and pane completion, and the
 short-horizon response to a change in visibility or load.
 
-Its horizon and cadence are measured against capture, inference, authorization,
-and actuator latency, and a policy proposal that outlives its inputs is refused
+Its cadence is the measured rate at which one bounded proposal can be produced
+and accepted inside the validity window of its inputs, and the qualification
+record reports that rate with the p95 latency of the origin behind it. The rate
+is measured, not assumed: a policy proposal that outlives its inputs is refused
 rather than shortened silently.
 
 During mounted cleaning the fast responsibility stops at records and
@@ -180,11 +190,15 @@ configuration, and the timeout. The request digest stays
 the same when several origins answer it, and each invocation carries its own
 digest. That is what makes a paired comparison of origins meaningful.
 
-Five task types are defined: `perception_2d`, `spatial_3d`, `slow_reasoning`,
-`fast_navigation`, and `fast_alignment_cleaning`. A task names exactly one of
-them; an input slot is either available with a digest, frame, calibration, and
-capture time, or explicitly missing, occluded, unsupported, or stale. Large
-inputs travel as detached attachments and never enter the stored record.
+A request names one capability from
+[the capability list](perception.md#what-each-responsibility-must-report). The
+capability says what is being asked, not which model answers: one fine-tuned
+model answers several of them. Exactly one capability is required for the P0
+claim, the cleaning decision, and the rest are supporting capabilities. The
+output form is the per-request choice, and a capability does not fix one. An
+input slot is either available with a digest, frame, calibration, and capture
+time, or explicitly missing, occluded, unsupported, or stale. Large inputs
+travel as detached attachments and never enter the stored record.
 
 The request is where the record of a prediction begins.
 [Policy ADR 01](ADR.md#01-prediction-requests-share-one-envelope-and-one-typed-task)
