@@ -1,1 +1,1 @@
-"""Simulator-neutral clock and environment interfaces."""
+"""The simulation epic: simulator-neutral contracts and the running backend."""

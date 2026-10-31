@@ -19,8 +19,10 @@ from robot_cleaner.simulation.genesis import GenesisEnvironment
 from robot_cleaner.simulation.genesis.runtime.safety_schedule import (
     GenesisExecutionProfile,
 )
-from robot_cleaner.simulation.robot.brush import BrushCapabilityMode
-from robot_cleaner.simulation.robot.elastic_mast import ElasticMastLoadCase
+from robot_cleaner.simulation.hardware_definition.brush import BrushCapabilityMode
+from robot_cleaner.simulation.hardware_definition.elastic_mast import (
+    ElasticMastLoadCase,
+)
 
 
 class R5EReviewManifest(BaseModel):

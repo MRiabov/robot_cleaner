@@ -14,9 +14,9 @@ Six code areas carry it:
 | --- | --- | --- |
 | neutral scene description | `src/robot_cleaner/simulation/scene/` | the published description: materials, the scene manifest, pane surfaces, queries |
 | shared geometry | `src/robot_cleaner/shared/geometry/primitives/` | the primitives every epic composes from |
-| generator | `src/robot_cleaner/simulation/environment/residential/` | profile selection, job site topology, terrain, structure, gardens, vegetation, assets, job specification |
-| exporter | `src/robot_cleaner/simulation/openusd/` | scene manifest to OpenUSD stage and sidecar |
-| validation and loading | `src/robot_cleaner/simulation/environment/factory.py` and the backend package | verifies the three scene artifacts, then builds the scene and returns the semantic-to-runtime mapping |
+| generator | `src/robot_cleaner/simulation/scene/infrastructure/` and `.../scene/features/` | profile selection, job site topology, terrain, structure, gardens, vegetation, assets, job specification |
+| exporter | `src/robot_cleaner/simulation/infrastructure/openusd/` | scene manifest to OpenUSD stage and sidecar |
+| validation and loading | `src/robot_cleaner/simulation/scene/infrastructure/scene_factory.py` and the backend package | verifies the three scene artifacts, then builds the scene and returns the semantic-to-runtime mapping |
 | review | `src/robot_cleaner/simulation/genesis/environment/review/` | cameras, diagnostic passes, and verdicts bound to a digest; the verdict contracts are renderer-neutral |
 
 `src/robot_cleaner/simulation/scene/` is published rather than internal:

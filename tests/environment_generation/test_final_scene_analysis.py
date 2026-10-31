@@ -22,10 +22,10 @@ from robot_cleaner.evaluation.evidence.environment_qualification import (
     M8VisualReviewDecision,
     M8VisualReviewSubmission,
 )
-from robot_cleaner.simulation.environment.residential.generation.site import (
+from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
 )
-from robot_cleaner.simulation.evaluation.corpus_analysis import (
+from robot_cleaner.simulation.scene.infrastructure.corpus.corpus_analysis import (
     analyze_scene,
     audit_population_catalog,
     build_coverage_report,

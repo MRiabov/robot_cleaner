@@ -14,9 +14,9 @@ serial CPU simulator
 ([simulation ADR 03](ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend)).
 
 **The contracts are simulator-neutral.** `EnvironmentAdapter` in
-`src/robot_cleaner/simulation/environment/factory.py` is the interface a backend
-implements: `reset`, `observe`, `step`, `execute_drive`, `execute_mast`,
-`execute_water`, `halt_motion`, and `close`. It exchanges
+`src/robot_cleaner/simulation/scene/infrastructure/scene_factory.py` is the
+interface a backend implements: `reset`, `observe`, `step`, `execute_drive`,
+`execute_mast`, `execute_water`, `halt_motion`, and `close`. It exchanges
 `SimulationObservation`, `SimulationFault`, and the actuator command and result
 contracts from
 `src/robot_cleaner/runtime/features/command_authorization/models/`, and nothing
@@ -30,11 +30,11 @@ measured values; it never reads a solver index, a tensor, or a backend class.
 Each backend lives in its own package — `src/robot_cleaner/simulation/genesis/`
 today, `src/robot_cleaner/simulation/mujoco/` when it exists — and that package
 is the only place a simulator API may be imported.
-`scripts/development/checks/folder_structure/check_import_boundaries.py`
-refuses a simulator import anywhere outside its backend package, and by name,
-for Genesis and MuJoCo. OpenUSD follows the same rule in the other direction:
-`pxr` belongs to `src/robot_cleaner/simulation/openusd/`, which exports and
-validates the OpenUSD stage and imports no simulator API.
+`scripts/development/checks/folder_structure/check_import_boundaries.py` refuses
+a simulator import anywhere outside its backend package, and by name, for
+Genesis and MuJoCo. OpenUSD follows the same rule in the other direction: `pxr`
+belongs to `src/robot_cleaner/simulation/infrastructure/openusd/`, which exports
+and validates the OpenUSD stage and imports no simulator API.
 
 **A scene crosses into the backend as checked scene artifacts, never as code.**
 One scene is a scene manifest, an OpenUSD stage, and an OpenUSD stage sidecar,
@@ -64,12 +64,13 @@ hundreds, provided the sidecar keeps one unambiguous locator per semantic id.
 
 **A renderer never changes simulated behaviour.** A run may render through the
 backend's own renderer, an offline renderer behind the prepare, render, and
-release contract in `src/robot_cleaner/contracts/rendering/offline.py`, or not
-at all. The renderer consumes the OpenUSD stage and its sidecar one way; it
-never writes back, and no physics, safety, or policy decision reads it. Every
-review image that claims something about created geometry must be a camera
-render of that geometry; a diagram, a projected bound, or a separately drawn
-illustration is a debug aid and approves nothing.
+release contract in
+`src/robot_cleaner/simulation/infrastructure/rendering/offline.py`, or not at
+all. The renderer consumes the OpenUSD stage and its sidecar one way; it never
+writes back, and no physics, safety, or policy decision reads it. Every review
+image that claims something about created geometry must be a camera render of
+that geometry; a diagram, a projected bound, or a separately drawn illustration
+is a debug aid and approves nothing.
 
 **A scene passes through two scene stages.** They are separate because each one
 can refuse on its own, and because a failure at one of them must not be repaired
@@ -95,7 +96,7 @@ belongs to [hardware-definition](hardware-definition/README.md).
 
 1. A caller supplies a seed, a generation profile, and a frontage grade.
    `ResidentialSceneGenerator.generate` in
-   `src/robot_cleaner/simulation/environment/residential/generation/site/generation.py`
+   `src/robot_cleaner/simulation/scene/infrastructure/assembly/generation.py`
    returns one `ResidentialSceneSpec`: terrain, topology, house, openings,
    garden, access, spawn candidates, job specification, and the scene objects
    with their semantic ids.
@@ -103,9 +104,9 @@ belongs to [hardware-definition](hardware-definition/README.md).
    unreachable required route, a failed scene join, an unintended intersection,
    or a scene object outside its lot, each with a reason code.
 3. `write_development_residential_source` in
-   `src/robot_cleaner/simulation/openusd/residential_source.py` exports the
-   self-contained OpenUSD stage and its sidecar, and writes the registration
-   that carries the hash of every file in the scene artifacts.
+   `src/robot_cleaner/simulation/infrastructure/openusd/residential_source.py`
+   exports the self-contained OpenUSD stage and its sidecar, and writes the
+   registration that carries the hash of every file in the scene artifacts.
 4. `RegisteredEnvironmentFactory.validate` checks the request: the registered
    manifest, the hash of every file in the scene artifacts, the resolved-stage
    inventory, the sidecar, the supported revisions, and one qualified spawn.

@@ -4,9 +4,9 @@
 
 | Path | What it is |
 | --- | --- |
-| `src/robot_cleaner/simulation/genesis/assets/p0_robot.urdf` | the robot description: links, joints, collision geometry, inertias |
-| `src/robot_cleaner/simulation/robot/brush.py` | the brush capability mode and the versioned brush parameter set |
-| `src/robot_cleaner/simulation/robot/elastic_mast.py` | the passive mast representation, section parameters, load cases, and the stepped-beam reference |
+| `src/robot_cleaner/simulation/hardware_definition/p0_robot.urdf` | the robot description: links, joints, collision geometry, inertias |
+| `src/robot_cleaner/simulation/hardware_definition/brush.py` | the brush capability mode and the versioned brush parameter set |
+| `src/robot_cleaner/simulation/hardware_definition/elastic_mast.py` | the passive mast representation, section parameters, load cases, and the stepped-beam reference |
 | `src/robot_cleaner/simulation/genesis/robot/locomotion/motion.py` | the versioned wheel drive parameter set and the drive conversion |
 | `src/robot_cleaner/simulation/genesis/robot/manipulation/motion.py` | the versioned articulation parameter set for yaw, elevation, extension, and the outrigger pair |
 | `scripts/robot/render_genesis_robot.py` | the robot review entry point (Genesis reference) |
@@ -16,16 +16,19 @@
 | `scripts/robot/evaluate_genesis_elastic_mast.py` | the passive mast check (Genesis reference) |
 | `scripts/robot/demonstrate_genesis_runtime_elastic_mast.py` | the integrated mast check through the runtime (Genesis reference) |
 
-Planned, when the P0 backend package lands: the description and both parameter
-sets move to `src/robot_cleaner/simulation/hardware_definition/`, so the robot
-is owned by the feature rather than by one backend, and the Genesis entry points
-are replaced by the backend-neutral `scripts/robot/render_robot.py`,
+The description, the brush parameter set, and the elastic mast moved to
+`src/robot_cleaner/simulation/hardware_definition/`, so they are owned by the
+feature rather than by one backend. Planned, when the P0 backend package lands:
+the two Genesis parameter sets (`locomotion/motion.py` and
+`manipulation/motion.py`) move there too, and the Genesis entry points are
+replaced by the backend-neutral `scripts/robot/render_robot.py`,
 `evaluate_wheel_motion.py`, `evaluate_articulation_motion.py`,
 `demonstrate_robot_brush.py`, `evaluate_elastic_mast.py`, and
 `demonstrate_runtime_elastic_mast.py` that [testing](testing.md) names.
 
-Planned tests: `tests/general/simulation/test_robot_description.py`,
-`tests/environment_generation/test_robot_motion.py`,
+Tests:
+`tests/general/simulation/hardware_definition/test_elastic_mast_contract.py`
+today; planned `test_robot_description.py`, `test_robot_motion.py`,
 `test_robot_brush.py`, `test_robot_elastic_mast.py`, and `test_robot_review.py`.
 
 ## Documents
@@ -43,7 +46,7 @@ Planned tests: `tests/general/simulation/test_robot_description.py`,
 
 | Path | Owner |
 | --- | --- |
-| `src/robot_cleaner/simulation/environment/contracts.py` — `ActuatorId`, `SensorId`, `SimulationFaultCode`, `SimulationObservation`, `SimulationFault` | the [simulation epic](../architecture.md) |
+| `src/robot_cleaner/simulation/models.py` — `ActuatorId`, `SensorId`, `SimulationFaultCode`, `SimulationObservation`, `SimulationFault` | the [simulation epic](../architecture.md) |
 | `src/robot_cleaner/runtime/features/command_authorization/models/` — `DriveVelocityCommand`, `MastPositionCommand`, `ActuatorCommandResult` | the runtime epic |
 | `src/robot_cleaner/simulation/scene/features/backyard/access_models.py` — `RobotSpawnCandidate`, the initial robot values | the [scene nested epic](../scene/README.md) |
 | `src/robot_cleaner/evaluation/data/robot_sensor_rig.py` — `CameraRole`, `RobotMountedCameraSpec`, `RobotMountedSensorRig` | the evaluation epic |

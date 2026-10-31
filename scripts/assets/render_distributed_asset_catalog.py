@@ -7,17 +7,21 @@ from argparse import ArgumentParser
 from pathlib import Path
 
 from robot_cleaner.runtime.infrastructure.telemetry.events import configure_logging
-from robot_cleaner.simulation.assets.distributed_catalog import materialize_o8_catalog
-from robot_cleaner.simulation.assets.store import (
+from robot_cleaner.simulation.genesis.environment.review.ordinary_assets import (
+    render_o8_imported_development_assets,
+)
+from robot_cleaner.simulation.infrastructure.assets.distributed_catalog import (
+    materialize_o8_catalog,
+)
+from robot_cleaner.simulation.infrastructure.assets.store import (
     R2Credentials,
     load_manifest,
     load_store_config,
     make_r2_client,
 )
-from robot_cleaner.simulation.genesis.environment.review.ordinary_assets import (
-    render_o8_imported_development_assets,
+from robot_cleaner.simulation.infrastructure.openusd.ordinary_asset_catalog import (
+    O8CatalogProfile,
 )
-from robot_cleaner.simulation.openusd.ordinary_asset_catalog import O8CatalogProfile
 from scripts.assets.asset_store import (
     credential_files,
     primary_checkout,

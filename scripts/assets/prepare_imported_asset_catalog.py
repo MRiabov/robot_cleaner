@@ -9,15 +9,15 @@ from pathlib import Path
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from robot_cleaner.simulation.openusd.blenderkit_catalog import (
+from robot_cleaner.simulation.infrastructure.openusd.blenderkit_catalog import (
     prepare_blenderkit_development_overlay,
     prepare_blenderkit_retained_overlay,
 )
-from robot_cleaner.simulation.openusd.ordinary_asset_catalog import (
+from robot_cleaner.simulation.infrastructure.openusd.ordinary_asset_catalog import (
     O8AssetOrigin,
     O8CatalogAsset,
 )
-from robot_cleaner.simulation.openusd.polyhaven_catalog import (
+from robot_cleaner.simulation.infrastructure.openusd.polyhaven_catalog import (
     PolyHavenCatalogManifest,
     prepare_polyhaven_development_catalog,
     prepare_polyhaven_retained_catalog,

@@ -9,7 +9,7 @@ from robot_cleaner.simulation.genesis.environment.review.outdoor_portfolio impor
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
     materialize_o1_runtime_specification,
 )
-from robot_cleaner.simulation.openusd.vegetation import (
+from robot_cleaner.simulation.infrastructure.openusd.vegetation import (
     export_o7_tree_model_stage,
     export_o7_vegetation_stage,
     load_o7_runtime_meshes,

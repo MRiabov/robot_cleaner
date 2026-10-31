@@ -22,22 +22,26 @@ from robot_cleaner.runtime.features.control_loop.models.policy_observation impor
     PolicyObservation,
 )
 from robot_cleaner.shared.geometry.primitives.primitives import Point2D
-from robot_cleaner.simulation.bindings.truth_binding import (
+from robot_cleaner.simulation.infrastructure.bindings.truth_binding import (
     observation_join_key,
     policy_observation_record,
     residential_evaluator_truth_record,
     residential_training_truth_record,
 )
-from robot_cleaner.simulation.environment.factory import EnvironmentFactoryRequest
-from robot_cleaner.simulation.environment.residential.generation.site import (
+from robot_cleaner.simulation.infrastructure.openusd.residential_source import (
+    write_development_residential_source,
+)
+from robot_cleaner.simulation.scene.infrastructure.artifact_contracts import (
+    UsdStageSidecar,
+)
+from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
 )
-from robot_cleaner.simulation.environment.residential.source import (
+from robot_cleaner.simulation.scene.infrastructure.registration_source import (
     load_residential_registration_manifest,
 )
-from robot_cleaner.simulation.evaluation.artifact_contracts import UsdStageSidecar
-from robot_cleaner.simulation.openusd.residential_source import (
-    write_development_residential_source,
+from robot_cleaner.simulation.scene.infrastructure.scene_factory import (
+    EnvironmentFactoryRequest,
 )
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 

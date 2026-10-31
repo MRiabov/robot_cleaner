@@ -18,7 +18,7 @@ from robot_cleaner.simulation.genesis.runtime.lifecycle import (
     create_genesis_scene,
 )
 from robot_cleaner.simulation.genesis.runtime.protocols import GenesisSceneProtocol
-from robot_cleaner.simulation.openusd.assets import (
+from robot_cleaner.simulation.infrastructure.openusd.assets import (
     PreparedRuntimeAsset,
     compose_asset_reference,
     validate_composed_runtime_asset_reference,

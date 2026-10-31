@@ -11,14 +11,6 @@ from typing import Any, Protocol, cast
 import numpy as np
 from PIL import Image, ImageDraw
 
-from robot_cleaner.simulation.environment.factory import canonical_model_digest
-from robot_cleaner.simulation.environment.residential.source import (
-    load_residential_registration_manifest,
-)
-from robot_cleaner.simulation.evaluation.artifact_contracts import (
-    UsdStageSidecar,
-    canonical_json_sha256,
-)
 from robot_cleaner.simulation.genesis.environment.review.terrain_material import (
     o1_terrain_material_texture,
 )
@@ -36,11 +28,21 @@ from robot_cleaner.simulation.genesis.runtime.adapter import (
     robot_description_path,
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
-from robot_cleaner.simulation.openusd.backyard_access import (
+from robot_cleaner.simulation.infrastructure.openusd.backyard_access import (
     O6_TERRAIN_BOUND_SURFACE_IDS,
 )
 from robot_cleaner.simulation.scene.features.backyard.access_models import (
     RobotSpawnCandidate,
+)
+from robot_cleaner.simulation.scene.infrastructure.artifact_contracts import (
+    UsdStageSidecar,
+    canonical_json_sha256,
+)
+from robot_cleaner.simulation.scene.infrastructure.registration_source import (
+    load_residential_registration_manifest,
+)
+from robot_cleaner.simulation.scene.infrastructure.scene_factory import (
+    canonical_model_digest,
 )
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 

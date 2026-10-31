@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from math import cos, hypot, isfinite, sin
 from typing import Protocol
 
-from robot_cleaner.simulation.robot.elastic_mast import (
+from robot_cleaner.simulation.hardware_definition.elastic_mast import (
     ElasticMastFaultCode,
     ElasticMastLoadCase,
     RuntimeElasticMastObservation,

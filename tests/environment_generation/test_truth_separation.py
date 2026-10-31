@@ -9,7 +9,7 @@ from robot_cleaner.evaluation.evidence.truth import (
     PolicyObservationRecord,
     TrainingTruthRecord,
 )
-from robot_cleaner.simulation.environment.residential.generation.site import (
+from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
 )
 

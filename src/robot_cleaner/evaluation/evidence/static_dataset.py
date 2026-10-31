@@ -27,12 +27,12 @@ import numpy as np
 import OpenImageIO as oiio
 from PIL import Image
 
-from robot_cleaner.contracts.rendering.offline import (
+from robot_cleaner.evaluation.evidence.visual_review import CameraPose
+from robot_cleaner.simulation.infrastructure.rendering.offline import (
     RenderArtifact,
     RenderPass,
     RenderSampleSuccess,
 )
-from robot_cleaner.evaluation.evidence.visual_review import CameraPose
 
 DATASET_ROOT = "dataset"
 

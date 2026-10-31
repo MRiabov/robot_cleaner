@@ -12,7 +12,7 @@ from robot_cleaner.simulation.genesis.environment.review.street_base import (
 from robot_cleaner.simulation.genesis.environment.terrain.residential import (
     O1_TERRAIN_ADAPTER_REVISION,
 )
-from robot_cleaner.simulation.openusd.residential_source import (
+from robot_cleaner.simulation.infrastructure.openusd.residential_source import (
     write_development_residential_source,
 )
 

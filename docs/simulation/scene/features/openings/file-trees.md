@@ -2,23 +2,23 @@
 
 ## Owned
 
-- `src/robot_cleaner/simulation/environment/residential/generation/architecture/openings.py`
+- `src/robot_cleaner/simulation/scene/features/openings/openings.py`
   — aperture assemblies, frames, reveals, sills, and pane members.
-- `src/robot_cleaner/simulation/environment/residential/generation/architecture/window_grid.py`
+- `src/robot_cleaner/simulation/scene/features/openings/window_grid.py`
   — the weighted rectangular partition.
-- `src/robot_cleaner/simulation/environment/residential/generation/architecture/door_profiles.py`
+- `src/robot_cleaner/simulation/scene/features/openings/door_profiles.py`
   — panel profiles and door arrangements.
-- `src/robot_cleaner/simulation/environment/residential/generation/site/panes.py`
+- `src/robot_cleaner/simulation/scene/features/openings/panes.py`
   — pane surfaces, partition checks, and front-elevation ownership.
-- `src/robot_cleaner/simulation/environment/residential/generation/site/soiling.py`
+- `src/robot_cleaner/simulation/scene/features/openings/soiling.py`
   — seeded pane soiling.
 - `src/robot_cleaner/simulation/scene/features/openings/models.py` —
   `ResidentialPaneSurface`, `ResidentialPaneSoiling`, `PaneCleanability`,
   `PaneSoilingClass`, `PaneSoilingRegion`.
 - `src/robot_cleaner/simulation/scene/features/openings/surfaces.py` —
   `PaneSurfaceBoundary`.
-- `src/robot_cleaner/simulation/openusd/opening_assemblies.py` — the opening
-  OpenUSD layer.
+- `src/robot_cleaner/simulation/infrastructure/openusd/opening_assemblies.py` —
+  the opening OpenUSD layer.
 
 ## Documents
 
@@ -27,7 +27,7 @@
 
 ## Shared
 
-- `src/robot_cleaner/simulation/environment/residential/generation/architecture/common.py`
+- `src/robot_cleaner/simulation/scene/infrastructure/construction/shell_common.py`
   for the front elevation planes and apertures.
 - The
   [shared geometry primitives](../../../../shared/geometry/primitives/README.md)
@@ -38,8 +38,5 @@
 
 - Door and window review renders and manifests under `artifacts/`, written per
   run.
-- `tests/simulation/scene/features/openings/` — planned home for the
-  feature-local tests; today they live in
-  `tests/environment_generation/test_window_assemblies.py`,
-  `tests/environment_generation/test_door_profiles.py`, and
-  `tests/environment_generation/test_window_soiling.py`.
+- `tests/environment_generation/simulation/scene/features/openings/`: the
+  feature-local tests.

@@ -30,7 +30,7 @@ run; a run that needs a different scene changes the seed, not the generator.
 ## Reads
 
 - The checked-in profiles in
-  `src/robot_cleaner/simulation/environment/residential/generation/site/profiles.py`,
+  `src/robot_cleaner/simulation/scene/infrastructure/construction/profiles.py`,
   and any external profile such as
   `config/procedural-environments/suburban-mixed-v1.json`.
 - The scene content grammar and its capability manifest.
@@ -50,27 +50,27 @@ run; a run that needs a different scene changes the seed, not the generator.
 ## Do
 
 `ResidentialSceneGenerator.generate` in
-`src/robot_cleaner/simulation/environment/residential/generation/site/generation.py`
+`src/robot_cleaner/simulation/scene/infrastructure/assembly/generation.py`
 returns one `ResidentialSceneSpec`. It samples the settlement family, lot,
 topology, frontage grade, terrain case, house form, openings, garden, access,
 vegetation, clutter, and neighbourhood context from the seed, records every
 decision in `generation_decisions`, and qualifies the default spawn against the
 support field it has just compiled.
 
-`SceneValidator.validate`, in the same package, then returns a
+`SceneValidator.validate`, in `scene/infrastructure/validation/`, then returns a
 `SceneValidationReport`: an empty reason set, or a `SceneValidationReason` per
 failure with the semantic ids and numeric values involved.
 
 `write_development_residential_source` in
-`src/robot_cleaner/simulation/openusd/residential_source.py` writes the neutral
-manifest, exports the self-contained OpenUSD stage and its sidecar through
-`export_o6_backyard_access_stage`, and assembles the `EnvironmentArtifactBundle`
-and `EnvironmentRevisionBundle` that name every file by exact hash.
-`write_residential_registration_manifest` in
-`src/robot_cleaner/simulation/environment/residential/source.py` writes the
-scene registration that loading reads: which files, their exact hashes, and the
-revision set. It does not copy the spawn list, which lives in the manifest's
-access plan.
+`src/robot_cleaner/simulation/infrastructure/openusd/residential_source.py`
+writes the neutral manifest, exports the self-contained OpenUSD stage and its
+sidecar through `export_o6_backyard_access_stage`, and assembles the
+`EnvironmentArtifactBundle` and `EnvironmentRevisionBundle` that name every file
+by exact hash. `write_residential_registration_manifest` in
+`src/robot_cleaner/simulation/scene/infrastructure/registration_source.py`
+writes the scene registration that loading reads: which files, their exact
+hashes, and the revision set. It does not copy the spawn list, which lives in
+the manifest's access plan.
 
 ## Persist
 

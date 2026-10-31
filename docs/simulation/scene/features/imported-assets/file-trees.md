@@ -2,23 +2,24 @@
 
 ## Owned
 
-- `src/robot_cleaner/simulation/openusd/assets.py` — GLB preparation, the
-  derived OpenUSD layer, textures, the material catalogue, and the profile
-  manifests.
-- `src/robot_cleaner/simulation/openusd/ordinary_asset_catalog.py` — the
-  ordinary-object families, origins, profiles, and catalog entries.
-- `src/robot_cleaner/simulation/openusd/polyhaven_catalog.py` and
-  `src/robot_cleaner/simulation/openusd/blenderkit_catalog.py` — the curated
-  upstream sources and their pins.
-- `src/robot_cleaner/simulation/openusd/imported_assets.py` — OpenUSD
-  composition of the selected catalog.
-- `src/robot_cleaner/simulation/environment/residential/textures.py` — the
-  material texture catalogue and its prepared derivatives.
-- `src/robot_cleaner/simulation/assets/store.py` — the asset store client.
-- `src/robot_cleaner/simulation/assets/distributed_catalog.py` — the portable
-  catalog publication and rebasing.
-- `src/robot_cleaner/simulation/evaluation/artifact_contracts.py` — the typed
-  data models for scene artifacts.
+- `src/robot_cleaner/simulation/infrastructure/openusd/assets.py` — GLB
+  preparation, the derived OpenUSD layer, textures, the material catalogue, and
+  the profile manifests.
+- `src/robot_cleaner/simulation/infrastructure/openusd/ordinary_asset_catalog.py`
+  — the ordinary-object families, origins, profiles, and catalog entries.
+- `src/robot_cleaner/simulation/infrastructure/openusd/polyhaven_catalog.py` and
+  `src/robot_cleaner/simulation/infrastructure/openusd/blenderkit_catalog.py` —
+  the curated upstream sources and their pins.
+- `src/robot_cleaner/simulation/infrastructure/openusd/imported_assets.py` —
+  OpenUSD composition of the selected catalog.
+- `src/robot_cleaner/simulation/scene/features/imported_assets/textures.py` —
+  the material texture catalogue and its prepared derivatives.
+- `src/robot_cleaner/simulation/infrastructure/assets/store.py` — the asset
+  store client.
+- `src/robot_cleaner/simulation/infrastructure/assets/distributed_catalog.py` —
+  the portable catalog publication and rebasing.
+- `src/robot_cleaner/simulation/scene/infrastructure/artifact_contracts.py` —
+  the typed data models for scene artifacts.
 - `scripts/assets/prepare_imported_asset_catalog.py`,
   `scripts/assets/prepare_polyhaven_catalog.py`,
   `scripts/assets/prepare_residential_textures.py`,
@@ -39,7 +40,7 @@
   `InteractionRole`.
 - `src/robot_cleaner/simulation/scene/infrastructure/materials.py` for
   `SurfaceMaterial`.
-- `src/robot_cleaner/evaluation/evidence/visual_rendering.py` for
+- `src/robot_cleaner/simulation/infrastructure/rendering/runtime_profile.py` for
   `RuntimeRenderProfile`.
 
 ## Generated
@@ -47,10 +48,6 @@
 - `data/` prepared catalogs, prepared GLBs, derived OpenUSD layers, and texture
   derivatives, all ignored by Git.
 - `config/assets/locks/` lock manifests, which are tracked.
-- `tests/simulation/scene/features/imported-assets/` — planned home for the
-  feature-local tests; today they live in
-  `tests/general/simulation/test_runtime_assets.py`,
-  `tests/general/simulation/test_residential_texture_catalog.py`,
-  `tests/general/simulation/test_asset_store.py`,
-  `tests/environment_generation/test_distributed_asset_catalog.py`, and
-  `tests/environment_generation/test_vegetation_assets.py`.
+- `tests/general/simulation/scene/features/imported_assets/` and
+  `tests/environment_generation/simulation/scene/features/imported_assets/`:
+  the feature-local tests.

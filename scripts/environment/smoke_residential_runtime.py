@@ -15,14 +15,14 @@ from robot_cleaner.runtime.features.command_authorization.models.commands import
 from robot_cleaner.runtime.features.command_authorization.models.results import (
     CommandResultStatus,
 )
-from robot_cleaner.simulation.environment.residential.source import (
-    load_residential_registration_manifest,
-)
 from robot_cleaner.simulation.genesis.environment.loading import (
     bind_loaded_residential_runtime,
     load_registered_residential_bundle,
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import release_genesis_runtime
+from robot_cleaner.simulation.scene.infrastructure.registration_source import (
+    load_residential_registration_manifest,
+)
 
 _DRIVE_LINEAR_VELOCITY_MPS = 0.08
 _DRIVE_STEPS = 50

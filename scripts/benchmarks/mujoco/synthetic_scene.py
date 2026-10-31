@@ -17,7 +17,7 @@ import mujoco
 import numpy as np
 
 REPO = Path(__file__).resolve().parents[3]
-URDF = REPO / "src/robot_cleaner/simulation/genesis/assets/p0_robot.urdf"
+URDF = REPO / "src/robot_cleaner/simulation/hardware_definition/p0_robot.urdf"
 ROBOT_CONTYPE, ROBOT_CONAFF = 1, 0  # robot collides with world only, never itself
 WORLD_CONTYPE, WORLD_CONAFF = 0, 1
 EI = 125e9 * np.pi / 64 * (0.050**4 - 0.048**4)  # outer-tube bending stiffness, N m^2

@@ -15,11 +15,11 @@ from robot_cleaner.evaluation.data.synthesis_corpus import (
     SynthesisSceneResult,
     SynthesisSceneStatus,
 )
-from robot_cleaner.simulation.evaluation.data_supply import (
-    genesis_render_source_manifest,
-)
 from robot_cleaner.simulation.genesis.environment.corpus_capture import (
     capture_genesis_scene_batch,
+)
+from robot_cleaner.simulation.scene.infrastructure.corpus.data_supply_manifests import (
+    genesis_render_source_manifest,
 )
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 

@@ -29,10 +29,10 @@ policy is not started.
 The documentation cutover has landed: the tree, its links, its size limits, and
 its feature document sets are gated in pre-commit and in CI. The code
 restructure that moves the modules into the epic and feature tree has its map
-landed, and PRs 7 and 8 have applied the first moves: the shared geometry
-primitives, `simulation/scene`, and the runtime and policy epics exist, and PRs
-9-13 remain. Both run before step 1 of
-[the build order](development-plan.md#the-build-order).
+landed, and PRs 7, 8, and 9 have applied the moves: the shared geometry
+primitives, `simulation/scene`, the runtime and policy epics, and the simulation
+backend, renderer, and hardware definition exist, and PRs 10-13 remain. Both
+run before step 1 of [the build order](development-plan.md#the-build-order).
 
 The consequence is one rule: until the articulated robot moves through contact
 on the P0 simulator backend, no policy result counts as robot execution.

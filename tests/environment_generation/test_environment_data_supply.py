@@ -3,10 +3,10 @@
 from robot_cleaner.evaluation.data.data_adequacy import DataSourceMaturity
 from robot_cleaner.evaluation.data.data_supply import audit_downstream_data_supply
 from robot_cleaner.evaluation.data.population import PopulationSplit
-from robot_cleaner.simulation.environment.residential.generation.site import (
+from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
 )
-from robot_cleaner.simulation.evaluation.data_supply import (
+from robot_cleaner.simulation.scene.infrastructure.corpus.data_supply_manifests import (
     residential_scene_source_manifest,
 )
 

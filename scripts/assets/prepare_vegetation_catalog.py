@@ -3,7 +3,7 @@
 from argparse import ArgumentParser
 from pathlib import Path
 
-from robot_cleaner.simulation.openusd.vegetation_assets import (
+from robot_cleaner.simulation.infrastructure.openusd.vegetation_assets import (
     prepare_o7_vegetation_catalog,
 )
 

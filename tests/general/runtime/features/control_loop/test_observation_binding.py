@@ -13,19 +13,19 @@ from robot_cleaner.runtime.features.control_loop.models.policy_observation impor
     SensorChannelCapture,
 )
 from robot_cleaner.shared.geometry.primitives.primitives import Point2D
-from robot_cleaner.simulation.bindings.observation_binding import (
+from robot_cleaner.simulation.hardware_definition.brush import BrushCapabilityMode
+from robot_cleaner.simulation.infrastructure.bindings.observation_binding import (
     ObservationBindingContext,
     ObservationChannels,
     PolicySensorFrame,
     bind_policy_observation,
     bind_synchronized_policy_observation,
 )
-from robot_cleaner.simulation.environment.contracts import (
+from robot_cleaner.simulation.models import (
     ActuatorId,
     SensorId,
     SimulationObservation,
 )
-from robot_cleaner.simulation.robot.brush import BrushCapabilityMode
 
 
 def _context() -> ObservationBindingContext:

@@ -25,7 +25,9 @@ owner's review, eight of them added by the demo-code review in
 [the move map review](review/move-map.md). PR 7 has landed: the shared geometry
 primitives and `simulation/scene` exist, its rows are applied. PR 8 has landed:
 the runtime and policy epics are split into their features, `orchestration/jobs/`
-is dissolved, and the remaining moves are PRs 9-10.
+is dissolved. PR 9 has landed: `simulation/` is split into `infrastructure/`,
+`hardware-definition/`, and the scene nested epic, the render sidecar drops its
+Genesis field names, and the remaining moves are PR 10.
 
 PR 12 is decided as a clean break, and PR 13 is added by the same owner
 decision: Pyrefly checks type compatibility at its `strict` preset as the last

@@ -9,7 +9,7 @@ from robot_cleaner.simulation.genesis.robot.cleaning.geometry import (
     head_origin,
     pane_front_x,
 )
-from robot_cleaner.simulation.robot.brush import BrushParameters
+from robot_cleaner.simulation.hardware_definition.brush import BrushParameters
 
 
 class _TensorLike(Protocol):

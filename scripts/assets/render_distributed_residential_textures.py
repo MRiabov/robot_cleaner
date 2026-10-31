@@ -7,7 +7,10 @@ from argparse import ArgumentParser
 from pathlib import Path
 
 from robot_cleaner.runtime.infrastructure.telemetry.events import configure_logging
-from robot_cleaner.simulation.assets.store import (
+from robot_cleaner.simulation.genesis.environment.review.building_structure import (
+    render_o2_house_structural,
+)
+from robot_cleaner.simulation.infrastructure.assets.store import (
     R2Credentials,
     fetch_manifest,
     load_manifest,
@@ -15,11 +18,8 @@ from robot_cleaner.simulation.assets.store import (
     make_r2_client,
     materialized_pack_root,
 )
-from robot_cleaner.simulation.environment.residential.textures import (
+from robot_cleaner.simulation.scene.features.imported_assets.textures import (
     load_prepared_texture_catalog,
-)
-from robot_cleaner.simulation.genesis.environment.review.building_structure import (
-    render_o2_house_structural,
 )
 from scripts.assets.asset_store import (
     credential_files,

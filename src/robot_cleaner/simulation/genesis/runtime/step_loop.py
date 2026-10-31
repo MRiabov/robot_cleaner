@@ -23,7 +23,9 @@ from robot_cleaner.simulation.genesis.runtime.types import GenesisSimulationCloc
 from robot_cleaner.simulation.genesis.runtime.viewer_schedule import (
     ManualViewerUpdateScheduler,
 )
-from robot_cleaner.simulation.robot.elastic_mast import RuntimeElasticMastObservation
+from robot_cleaner.simulation.hardware_definition.elastic_mast import (
+    RuntimeElasticMastObservation,
+)
 
 if TYPE_CHECKING:
     from robot_cleaner.simulation.genesis.robot.actuation.mechanisms import (

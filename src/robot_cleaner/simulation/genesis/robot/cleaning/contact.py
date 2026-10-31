@@ -37,7 +37,10 @@ from robot_cleaner.simulation.genesis.runtime.lifecycle import (
     create_genesis_scene,
 )
 from robot_cleaner.simulation.genesis.runtime.protocols import _TensorLike
-from robot_cleaner.simulation.robot.brush import BrushCapabilityMode, BrushParameters
+from robot_cleaner.simulation.hardware_definition.brush import (
+    BrushCapabilityMode,
+    BrushParameters,
+)
 
 
 @dataclass(frozen=True)

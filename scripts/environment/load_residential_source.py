@@ -10,14 +10,14 @@ from hashlib import sha256
 from pathlib import Path
 from time import perf_counter
 
-from robot_cleaner.simulation.environment.residential.source import (
-    load_residential_registration_manifest,
-)
 from robot_cleaner.simulation.genesis.environment.loading import (
     load_registered_residential_bundle,
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import (
     release_genesis_runtime,
+)
+from robot_cleaner.simulation.scene.infrastructure.registration_source import (
+    load_residential_registration_manifest,
 )
 
 

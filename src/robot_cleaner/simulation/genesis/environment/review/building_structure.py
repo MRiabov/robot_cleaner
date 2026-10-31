@@ -12,14 +12,6 @@ from typing import Protocol, cast
 import numpy as np
 from PIL import Image, ImageDraw
 
-from robot_cleaner.simulation.environment.residential.generation.architecture.interior_background import (
-    INTERIOR_BACKGROUND_TAG,
-    interior_background_summary,
-)
-from robot_cleaner.simulation.environment.residential.textures import (
-    PreparedResidentialTextureCatalog,
-    prepared_catalog_digest,
-)
 from robot_cleaner.simulation.genesis.environment.residential_textures import (
     genesis_review_surface_resolver,
     genesis_review_uv_resolver,
@@ -40,10 +32,20 @@ from robot_cleaner.simulation.genesis.runtime.lifecycle import (
     build_genesis_scene,
     genesis_ci_terrain_grid_size,
 )
-from robot_cleaner.simulation.openusd.building_structure import (
+from robot_cleaner.simulation.infrastructure.openusd.building_structure import (
     export_o2_house_structural_stage,
 )
-from robot_cleaner.simulation.openusd.street_base import O1_TERRAIN_BOUND_SURFACE_IDS
+from robot_cleaner.simulation.infrastructure.openusd.street_base import (
+    O1_TERRAIN_BOUND_SURFACE_IDS,
+)
+from robot_cleaner.simulation.scene.features.imported_assets.textures import (
+    PreparedResidentialTextureCatalog,
+    prepared_catalog_digest,
+)
+from robot_cleaner.simulation.scene.features.interior_dressing.interior_background import (
+    INTERIOR_BACKGROUND_TAG,
+    interior_background_summary,
+)
 from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
 from robot_cleaner.simulation.scene.models import (
     InteractionRole,

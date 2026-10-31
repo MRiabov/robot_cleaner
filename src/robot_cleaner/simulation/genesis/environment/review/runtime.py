@@ -17,19 +17,21 @@ from robot_cleaner.simulation.genesis.environment.review.contracts import (
     RuntimeReviewEvidenceKind,
     neutral_fixture_checks,
 )
-from robot_cleaner.simulation.genesis.geometry.fixture import (
+from robot_cleaner.simulation.genesis.geometry.openusd import (
+    RuntimeEntityProtocol,
+    build_usd_fixture_scene,
+)
+from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
+from robot_cleaner.simulation.infrastructure.openusd.openusd_stage import (
+    export_fixture_stage,
+)
+from robot_cleaner.simulation.scene.infrastructure.fixture_geometry import (
     P1_NATIVE_TERRAIN_SEMANTIC_ID,
     p1_fixture_geometry,
     p1_fixture_geometry_digest,
     p1_native_terrain_digest,
     p1_native_terrain_spec,
 )
-from robot_cleaner.simulation.genesis.geometry.openusd import (
-    RuntimeEntityProtocol,
-    build_usd_fixture_scene,
-)
-from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
-from robot_cleaner.simulation.openusd.stage import export_fixture_stage
 from robot_cleaner.simulation.scene.infrastructure.geometry import (
     SceneGeometry,
     world_bounds,
@@ -555,7 +557,7 @@ def _runtime_mapping(
         mapping[semantic_id] = {
             "delivery": "openusd-stage",
             "usd_geometry_prim_path": usd_mapping[semantic_id],
-            "genesis_entity_name": entity.name,
+            "entity_name": entity.name,
             "runtime_bounds": runtime_bounds,
             "runtime_aabb_max_error_m": maximum_error_m,
         }
@@ -565,7 +567,7 @@ def _runtime_mapping(
     mapping[P1_NATIVE_TERRAIN_SEMANTIC_ID] = {
         "delivery": "native-genesis-terrain",
         "native_terrain_digest": p1_native_terrain_digest(),
-        "genesis_entity_name": terrain.name,
+        "entity_name": terrain.name,
         "runtime_bounds": _entity_bounds(terrain, terrain.name),
     }
     return mapping

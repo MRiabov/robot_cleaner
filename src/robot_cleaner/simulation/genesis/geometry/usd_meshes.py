@@ -9,7 +9,9 @@ from typing import Mapping
 
 from pxr import Usd, UsdGeom
 
-from robot_cleaner.simulation.openusd.stage import UsdSidecarEntry
+from robot_cleaner.simulation.infrastructure.openusd.openusd_stage import (
+    UsdSidecarEntry,
+)
 
 
 def resolved_usd_mesh_path(mesh: UsdGeom.Mesh) -> Path:

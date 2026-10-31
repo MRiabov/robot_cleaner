@@ -11,7 +11,7 @@ from PIL import Image
 from pxr import Usd, UsdGeom, UsdShade
 from pygltflib import GLTF2
 
-from robot_cleaner.simulation.openusd.assets import (
+from robot_cleaner.simulation.infrastructure.openusd.assets import (
     BoundedCollisionProxy,
     CollisionRepresentation,
     MaterialCatalogEntry,
@@ -238,7 +238,7 @@ def test_asset_preparation_rejects_invalid_license_hash_and_missing_asset_facts(
         return no_material
 
     monkeypatch.setattr(
-        "robot_cleaner.simulation.openusd.assets.trimesh.load",
+        "robot_cleaner.simulation.infrastructure.openusd.assets.trimesh.load",
         load_without_material,
     )
     with pytest.raises(ValueError, match="ASSET_MISSING_MATERIAL"):

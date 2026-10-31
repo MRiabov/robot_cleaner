@@ -18,14 +18,6 @@ from robot_cleaner.evaluation.data.robot_sensor_rig import (
 from robot_cleaner.runtime.features.control_loop.models.policy_observation import (
     CameraCalibration,
 )
-from robot_cleaner.simulation.environment.factory import EnvironmentFactoryRequest
-from robot_cleaner.simulation.environment.residential.source import (
-    load_residential_registration_manifest,
-)
-from robot_cleaner.simulation.evaluation.artifact_contracts import (
-    UsdStageSidecar,
-    canonical_json_sha256,
-)
 from robot_cleaner.simulation.genesis.environment.residential_preview import (
     _add_robot,
     _default_candidate,
@@ -44,8 +36,18 @@ from robot_cleaner.simulation.genesis.runtime.adapter import (
     release_genesis_review_runtime,
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
-from robot_cleaner.simulation.openusd.street_base import (
+from robot_cleaner.simulation.infrastructure.openusd.street_base import (
     O1_TERRAIN_BOUND_SURFACE_IDS,
+)
+from robot_cleaner.simulation.scene.infrastructure.artifact_contracts import (
+    UsdStageSidecar,
+    canonical_json_sha256,
+)
+from robot_cleaner.simulation.scene.infrastructure.registration_source import (
+    load_residential_registration_manifest,
+)
+from robot_cleaner.simulation.scene.infrastructure.scene_factory import (
+    EnvironmentFactoryRequest,
 )
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 

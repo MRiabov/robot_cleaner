@@ -13,7 +13,6 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 from robot_cleaner.shared.geometry.primitives.primitives import Bounds3D
-from robot_cleaner.simulation.evaluation.artifact_contracts import UsdStageSidecar
 from robot_cleaner.simulation.genesis.environment.review.front_garden_access import (
     _collision_colour,
     _semantic_colours,
@@ -37,6 +36,9 @@ from robot_cleaner.simulation.genesis.runtime.adapter import (
     release_genesis_review_runtime,
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
+from robot_cleaner.simulation.scene.infrastructure.artifact_contracts import (
+    UsdStageSidecar,
+)
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
 CameraPose = tuple[

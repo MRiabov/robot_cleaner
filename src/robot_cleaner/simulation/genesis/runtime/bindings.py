@@ -2,13 +2,13 @@
 
 from typing import cast
 
-from robot_cleaner.simulation.environment.contracts import ActuatorId, SensorId
 from robot_cleaner.simulation.genesis.runtime.conversions import float_matrix
 from robot_cleaner.simulation.genesis.runtime.protocols import (
     GenesisEntityProtocol,
     _GenesisJoint,
 )
 from robot_cleaner.simulation.genesis.runtime.types import JointBinding
+from robot_cleaner.simulation.models import ActuatorId, SensorId
 
 MAST_EXTENSION_JOINTS: tuple[str, ...] = (
     "mast_extension",

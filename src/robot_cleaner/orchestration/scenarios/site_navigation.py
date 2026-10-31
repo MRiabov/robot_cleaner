@@ -46,13 +46,13 @@ from robot_cleaner.runtime.features.control_loop.models.runtime_snapshot import 
     SafetyInputs,
 )
 from robot_cleaner.shared.geometry.primitives.primitives import Point2D, Polygon2D
-from robot_cleaner.simulation.adapters.clock import FakeSimulationClock
-from robot_cleaner.simulation.adapters.fake import FakeEnvironment
-from robot_cleaner.simulation.environment.contracts import SensorId
 from robot_cleaner.simulation.genesis.runtime.adapter import GenesisEnvironment
 from robot_cleaner.simulation.genesis.runtime.safety_schedule import (
     GenesisExecutionProfile,
 )
+from robot_cleaner.simulation.infrastructure.fakes.actuators import FakeEnvironment
+from robot_cleaner.simulation.infrastructure.fakes.clock import FakeSimulationClock
+from robot_cleaner.simulation.models import SensorId
 
 _M7_PHYSICS_SEED = 41
 _WHEEL_CONTACT_SENSORS = (

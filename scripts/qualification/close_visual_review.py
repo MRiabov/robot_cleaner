@@ -11,7 +11,9 @@ from robot_cleaner.evaluation.evidence.environment_qualification import (
     M8ReviewSelection,
     M8VisualReviewSubmission,
 )
-from robot_cleaner.simulation.evaluation.corpus_analysis import close_visual_review
+from robot_cleaner.simulation.scene.infrastructure.corpus.corpus_analysis import (
+    close_visual_review,
+)
 
 
 def main(arguments: list[str] | None = None) -> int:

@@ -30,7 +30,7 @@ from robot_cleaner.evaluation.evidence.procedural_qualification import (
     ArtifactIndex,
     QualificationStatus,
 )
-from robot_cleaner.simulation.evaluation.corpus_analysis import (
+from robot_cleaner.simulation.scene.infrastructure.corpus.corpus_analysis import (
     audit_population_catalog,
     build_coverage_report,
     select_visual_review_sample,
