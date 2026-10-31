@@ -1721,3 +1721,50 @@ moves to its section, with or without code.
 - **job site topology** — the lot polygon, the terrain footprint, the stay
   region, the no-go regions, and the job site frame. Internal; today it is
   `ResidentialSiteTopology` and `site.local`.
+- **stored record** — a durable artifact written once for a named reader and
+  read back from storage. It is an umbrella, never a name: a rule that holds
+  for every kind says *stored record*, and a sentence that names one says which
+  kind — [job record](#job-record), [episode trace](#episode-trace),
+  **experiment record**, **experiment result record**,
+  **policy observation record**, **training pair**, **evaluator record**, or
+  **runtime event**. A value that exists only in memory is a data model, not a
+  stored record.
+- **experiment record** — one dated document under an epic's or feature's
+  `experiments/` that reports one measurement: the question, hypothesis, data
+  and splits, configuration, recipes, machine, outcome, failures, and the job
+  records, episode traces, qualification result, reports, and renders it
+  produced. It reports the measurement; it is not the stored result of one
+  model-backed decision.
+  Distinct from: **experiment result record**, which is the stored result the
+  experiment record cites.
+- **experiment result record** — the stored typed record of one model-backed
+  decision, keeping separate answers for the prediction invocation, the
+  capability it claimed, the policy decision it changed, the runtime's
+  authorization of the resulting proposal, and the job's outcome. Today it is
+  `ExperimentResultRecord`.
+  Distinct from: **experiment record**, the dated document that reports a
+  measurement.
+- **policy observation record** — the stored form of a
+  [policy observation](#policy-observation): the channels, frames, estimates,
+  and missing-channel notes the policy was handed at one step, persisted for
+  the policy and for an authorized join. Today it is
+  `PolicyObservationRecord`.
+  Distinct from: [policy observation](#policy-observation), the value the
+  policy reads at the step.
+- **training pair** — the stored policy observation together with the answer
+  training fits against, written into the training root and read by training
+  and by an authorized join. It is the training reader's stored record.
+  Distinct from: **policy observation record**, which carries no training
+  answer.
+- **evaluator record** — the stored job specification and expected outcome in
+  the evaluator root, read only by the evaluator. It is the record that keeps
+  [oracle truth](#oracle-truth) away from the policy.
+  Distinct from: [job record](#job-record), the accounting row for one
+  attempt.
+- **runtime event** — one structured, timestamped fact the runtime emits: a
+  state transition, a refusal, a fault, or a command result, named by
+  `EventName`. It is persisted in the runtime event stream and referenced by
+  the [episode trace](#episode-trace); a [safety review](#safety-review) reads
+  it to explain a refusal. Today it is `RuntimeEvent`.
+  Distinct from: [fault](#fault), the structured finding that a check failed,
+  and from an application log line, which is not reproducible.
