@@ -14,7 +14,7 @@ mechanism, the file and line of the mechanism (or of its absence) is named.
 - **SIM-1** — decided (owner, 2026-10-31): physics is built from
   `ResidentialSceneSpec`, and the OpenUSD stage is its render; the stage-input
   route is the recorded fallback if the bounds check proves insufficient.
-  [simulation ADR 07](../../../docs/simulation/ADR.md#07-the-specification-is-the-physics-input-and-the-stage-is-its-render)
+  [simulation ADR 07](../../../docs/simulation/ADR.md#07-the-specification-is-the-physics-input-the-openusd-stage-is-the-render)
   owns it. The MuJoCo benchmark already builds generated scenes this way.
 - **SIM-2** — decided (owner, 2026-10-31): one entry point validates and builds;
   the admission stage and the factory protocol are removed, and the checks stay
@@ -27,7 +27,7 @@ mechanism, the file and line of the mechanism (or of its absence) is named.
   owns it.
 - **SIM-4** — decided (owner, 2026-10-31): a scene is three artifacts, the
   stage is self-contained, and the asset-store lock manifest is the asset
-  authority. [simulation ADR 10](../../../docs/simulation/ADR.md#10-a-scene-is-three-artifacts-and-the-stage-is-self-contained)
+  authority. [simulation ADR 10](../../../docs/simulation/ADR.md#10-a-scene-is-three-files-and-the-openusd-stage-is-self-contained)
   owns it. Attaching the O7 and O8 assets to the specification is a code action
   in [the ledger](../../../docs/todo/README.md).
 - **SIM-5** — decided (owner, 2026-10-31): the scene object declares its
@@ -36,7 +36,7 @@ mechanism, the file and line of the mechanism (or of its absence) is named.
   owns it.
 - **SIM-6** — decided (owner, 2026-10-31): M3's mechanism evidence comes from
   the P0 backend, and Genesis is never a mechanism acceptance backend.
-  [hardware ADR 09](../../../docs/hardware/ADR.md#09-the-robots-mechanism-evidence-comes-from-the-p0-backend)
+  [hardware ADR 09](../../../docs/hardware/ADR.md#09-the-robots-mechanism-proof-comes-from-the-p0-backend)
   owns it.
 
 ## Findings
@@ -136,7 +136,7 @@ render-only delivery format whose parity claim is withdrawn (C)?
 `ResidentialSceneSpec`, the stage is its render, and the two derivations are
 compared by a bounds check per semantic id; the stage-input route is the
 recorded fallback.
-[simulation ADR 07](../../../docs/simulation/ADR.md#07-the-specification-is-the-physics-input-and-the-stage-is-its-render)
+[simulation ADR 07](../../../docs/simulation/ADR.md#07-the-specification-is-the-physics-input-the-openusd-stage-is-the-render)
 owns it.
 
 **If answered A.** `backend-mujoco.md` "What it builds from" and the `ADR 03`
@@ -345,7 +345,7 @@ placeholder with the claim withdrawn?
 
 **Answered (owner, 2026-10-31):** B. The closure is deleted, the stage is
 self-contained, and the asset-store lock manifest is the asset authority.
-[simulation ADR 10](../../../docs/simulation/ADR.md#10-a-scene-is-three-artifacts-and-the-stage-is-self-contained)
+[simulation ADR 10](../../../docs/simulation/ADR.md#10-a-scene-is-three-files-and-the-openusd-stage-is-self-contained)
 owns it.
 
 **If answered B.** `EnvironmentArtifactBundle`, `FilesystemArtifactVerifier`,
@@ -468,7 +468,7 @@ with non-acceptance evidence (B), or on MuJoCo with Genesis removed earlier (C)?
 **Answered (owner, 2026-10-31):** A. M3's mechanism evidence comes from the P0
 backend, Genesis is never a mechanism acceptance backend, and the motion-backed
 reruns are re-proven on MuJoCo.
-[hardware ADR 09](../../../docs/hardware/ADR.md#09-the-robots-mechanism-evidence-comes-from-the-p0-backend)
+[hardware ADR 09](../../../docs/hardware/ADR.md#09-the-robots-mechanism-proof-comes-from-the-p0-backend)
 owns it.
 
 **If answered A.** `backend-mujoco.md` "What Genesis still is" and its migration

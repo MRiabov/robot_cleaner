@@ -14,7 +14,7 @@ for effect.
 | POL-3 | Decided, agent default | [policy README](../../../docs/policy/README.md#closes-when) |
 | POL-4 | Decided, agent default | [architecture flow](../../../docs/policy/architecture.md#flow) |
 | POL-5 | Decided (owner, 2026-10-31) | [the paired record](../../../docs/policy/experiments/2026-10-30-paired-prediction-origin-comparison.md) |
-| POL-6 | Decided, agent default | [policy ADR 02](../../../docs/policy/ADR.md#02-a-request-names-a-capability-not-a-task), [03](../../../docs/policy/ADR.md#03-the-policy-is-a-composition-of-task-models) |
+| POL-6 | Decided, agent default | [policy ADR 02](../../../docs/policy/ADR.md#02-a-request-names-a-capability-not-a-task), [03](../../../docs/policy/ADR.md#03-the-policy-composes-task-specific-model-backed-predictors) |
 | POL-7 | Open | the bound is restated in [cleaning ADR](../../../docs/policy/features/cleaning/ADR.md#open-questions) |
 | POL-8 | Open | no re-entry cap in the job workflow yet |
 
@@ -415,7 +415,7 @@ a capability from [perception](../../../docs/policy/perception.md), not one of
 five task types. The policy is a composition of task models, and within a role
 one model answers until a measured failure forces a second.
 [policy ADR 02](../../../docs/policy/ADR.md#02-a-request-names-a-capability-not-a-task)
-and [03](../../../docs/policy/ADR.md#03-the-policy-is-a-composition-of-task-models)
+and [03](../../../docs/policy/ADR.md#03-the-policy-composes-task-specific-model-backed-predictors)
 own it; owner confirmation is still outstanding.
 
 **If answered A.** Policy ADR 01 is narrowed to the envelope and the digest
