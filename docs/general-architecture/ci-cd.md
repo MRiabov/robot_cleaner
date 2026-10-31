@@ -13,7 +13,9 @@ documents, and P0 has no deployed target.
 
 1. Plan the tiers from the changed paths.
 2. `rumdl check .` for Markdown.
-3. The glossary check.
+3. Five repository checks: the glossary's own terms, links, and code pointers;
+   package import boundaries; the package, test, and script structure; the
+   dependency extras; and the owner-action ledgers.
 4. The Don't say scan over governed Markdown.
 5. `ruff format --check .` and `ruff check .`.
 6. The Python file-size check.
@@ -50,9 +52,12 @@ guarantee. A new repository check starts as a script.
 A unit test of a tooling script is the exception. It may live under
 `tests/general/tooling/` when it pins the script's logic, and the script
 remains the gate. A check that reads the repository is not such a unit test.
-Existing repository checks under `tests/general/tooling/` move to
-`scripts/development/` when they are next touched; they are not precedents for
-a new check.
+
+The repository checks that used to live under `tests/general/tooling/` now live
+under `scripts/development/`: the glossary, import boundaries, package
+structure, dependency extras, and owner-action ledgers. A test left in
+`tests/general/tooling/` pins a script or a product behaviour; a check that
+reads the repository does not belong there.
 
 ## Planning the run
 

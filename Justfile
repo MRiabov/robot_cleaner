@@ -89,6 +89,26 @@ lint:
 dont-say:
     uv run --locked python scripts/development/check_dont_say.py --all-tracked
 
+# Check the glossary's own descriptions, links, and `In code:` pointers.
+glossary:
+    uv run --locked python -m scripts.development.check_glossary
+
+# Enforce the package's layer, leaf-module, and simulator import boundaries.
+import-boundaries:
+    uv run --locked python scripts/development/check_import_boundaries.py
+
+# Enforce the Python, test, and script ownership hierarchy.
+package-layout:
+    uv run --locked python scripts/development/check_package_layout.py
+
+# Keep the base install free of simulator, render, and model dependencies.
+dependency-extras:
+    uv run --locked python scripts/development/check_dependency_extras.py
+
+# Keep the owner-action ledgers beside their features and indexed.
+todo-ledgers:
+    uv run --locked python scripts/development/check_todo_ledgers.py
+
 # Enforce Python source-file size limits.
 file-size:
     uv run --locked python scripts/development/check_python_file_size.py --all-tracked
@@ -108,14 +128,14 @@ test-environment-generation:
 # Run every currently implemented test tier locally.
 test: test-general test-environment-generation
 
-# Run the fast local formatting, lint, vocabulary, and size checks.
-check: lint dont-say file-size image-size
+# Run the fast local formatting, lint, and repository checks.
+check: lint dont-say file-size image-size glossary import-boundaries package-layout dependency-extras todo-ledgers
 
 # Synchronize dependencies and run the complete required gate used by CI.
-ci: setup lint dont-say file-size image-size test
+ci: setup check test
 
 # Run fast, always-on repository quality checks without tests.
-ci-quality: setup lint dont-say file-size image-size
+ci-quality: setup check
 
 # Run dependency-affected general tests and tests that failed in this cache.
 ci-general-affected: setup

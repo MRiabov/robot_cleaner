@@ -6,8 +6,9 @@ keeps CI selection obvious without markers or test-name routing.
 
 - `general/` is the always-on gate. It holds simulator-neutral unit and
   integration tests: runtime and safety contracts, telemetry, scene data models,
-  geometry kernels, validators, and repository tooling. It runs on every pull
-  request and at pre-commit and must finish in minutes, not tens of minutes.
+  geometry kernels, validators, and the unit tests that pin repository tooling.
+  It runs on every pull request and at pre-commit and must finish in minutes,
+  not tens of minutes.
 - `environment_generation/` constructs or compiles complete residential scene
   specifications and validates generated corpora. It is slower than `general`
   because it creates whole scenes, but it is still simulator-neutral: it needs
@@ -21,10 +22,10 @@ keeps CI selection obvious without markers or test-name routing.
 
 `general/` and `environment_generation/` must not import or initialise a
 simulator, generate or mesh simulator terrain, construct or build a scene, step
-physics, render, or perform simulator teardown. Static gates under
-`general/scene/` and `general/simulation/` enforce the import rules between
-modules. A test that needs a physics simulator belongs in a simulator tier, not
-in these two.
+physics, render, or perform simulator teardown.
+`scripts/development/check_import_boundaries.py` enforces the import rules
+between modules. A test that needs a physics simulator belongs in a simulator
+tier, not in these two.
 
 The Genesis and rendering test tiers, their markers, fixtures, and
 process-scoped scene catalog were deleted when
@@ -43,8 +44,9 @@ not show that anything is currently verified.
   markers or test names.
 - Put reusable helpers in support modules without collected test nodes.
 - Place a test in the narrowest tier that owns its expensive runtime
-  dependencies. Shared simulator-neutral logic and static enforcement of the
-  import rules belong in `general/`.
+  dependencies. Shared simulator-neutral logic belongs in `general/`; static
+  enforcement of the import rules is a repository check under
+  `scripts/development/`.
 - Name tests after the observable requirement or safety invariant they pin.
 - Every stochastic test uses a fixed seed and stores its parameters.
 

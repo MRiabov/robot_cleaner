@@ -45,7 +45,15 @@ jobs:
       - name: Check Markdown
         run: uv run --locked rumdl check .
       - name: Check the glossary
-        run: uv run --locked pytest tests/general/tooling/test_glossary.py -q
+        run: uv run --locked python -m scripts.development.check_glossary
+      - name: Check package import boundaries
+        run: uv run --locked python scripts/development/check_import_boundaries.py
+      - name: Check the package layout
+        run: uv run --locked python scripts/development/check_package_layout.py
+      - name: Check the dependency extras
+        run: uv run --locked python scripts/development/check_dependency_extras.py
+      - name: Check the owner-action ledgers
+        run: uv run --locked python scripts/development/check_todo_ledgers.py
       - name: Check the Don't say table
         run: uv run --locked python scripts/development/check_dont_say.py --all-tracked
       - name: Check formatting

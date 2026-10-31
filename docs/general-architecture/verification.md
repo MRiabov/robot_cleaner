@@ -10,9 +10,11 @@ them. The tiers themselves are in [testing](testing.md), and the CI jobs are in
 just check
 ```
 
-It runs the formatting check, the linter, and the Markdown check. It takes
-seconds, and it is the check to run before every commit. The pre-commit hook
-runs the same tools on staged files.
+It runs the formatting and lint checks, the Markdown check, and the repository
+checks: vocabulary, sizes, glossary, import boundaries, package structure,
+dependency extras, and owner-action ledgers. It takes seconds, and it is the
+check to run before every commit. The pre-commit hook runs the format, lint,
+vocabulary, size, and general-test gates.
 
 Focused tests run as:
 
@@ -29,13 +31,17 @@ CI, which owns the complete general and environment-generation tiers.
 | --- | --- |
 | `just lint` | formatting, lint rules, import order, annotation presence, and Markdown format |
 | `just dont-say` | no governed Markdown file uses an uncovered term from the Don't say table |
+| `just glossary` | the Don't say table binds the glossary's own descriptions, its links resolve, and every `In code:` pointer exists |
+| `just import-boundaries` | a feature imports only the layers beneath it, internal imports name the module that owns the name, and a simulator API is imported only by its backend, lazily |
+| `just package-layout` | architecture roots, filenames, simulator modules, and the test tree follow their ownership rules |
+| `just dependency-extras` | the base install pulls no simulator, render, or machine-learning stack, and each heavy dependency lives in its extra |
+| `just todo-ledgers` | the central todo README is an index with no actions; every feature ledger is indexed, and every action has three cells |
 | `just file-size` | no Python file over its size limit |
 | `just image-size` | no documentation image over 500 KB, and all of them under 10 MB |
-| `just check` | the four checks above that take seconds |
+| `just check` | every cheap check above that takes seconds |
 | `just test-general` | the simulator-neutral tier |
 | `just test-environment-generation` | complete generated scenes build and validate |
 | `just ci` | every tier the repository has implemented |
-| `pytest tests/general/tooling/test_glossary.py` | the Don't say table binds the glossary's own descriptions, its links resolve, and every `In code:` pointer exists |
 | `pyrefly check` | every annotated call fits its annotation, at the `strict` preset |
 
 `pyrefly` runs last in the quality job, so a text or size failure is reported
