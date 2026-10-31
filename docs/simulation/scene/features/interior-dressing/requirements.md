@@ -3,7 +3,7 @@
 ## Outcome
 
 Every review-visible transparent pane either reveals a plausible, correctly
-scaled room, or records a deliberate view to something other than an interior.
+scaled room, or shows a deliberate view to something other than an interior.
 No ordinary house window shows sky, a neighbouring building, or the opposite
 elevation through an empty shell.
 

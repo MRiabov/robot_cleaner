@@ -24,11 +24,11 @@ spend the whole budget.
 
 ## Method
 
-Not run. One candidate robotics model is probed along four paths. The probe asks
-what the same weights require of each path, not which model to choose: the
-policy is a composition of task models, and within a role one model answers
-unless a measured failure forces a second one
-([policy ADR 03](../ADR.md#03-the-policy-is-a-composition-of-task-models)).
+Not run. One candidate robotics predictor is probed along four paths. The probe
+asks what the same weights require of each path, not which predictor to choose:
+the policy is a composition of task-specific model-backed predictors, and within
+a role one predictor answers unless a measured failure forces a second one
+([policy ADR 03](../ADR.md#03-the-policy-composes-task-specific-model-backed-predictors)).
 Four probes are preregistered, one per path:
 
 | Probe | Reads | Returns | What it must establish |
@@ -71,10 +71,11 @@ about the policy. That is the failure this sequencing exists to prevent.
 
 ## What the probes decide
 
-Together the four results say which capabilities the one model actually carries,
-as opposed to approving an answer software computed first, and which path needs
-a different input or output form. That commitment is fixed before later
-capability results are inspected, and it cannot be narrowed after a failure.
+Together the four results say which capabilities the one predictor actually
+carries, as opposed to approving an answer software computed first, and which
+path needs a different input or output form. That commitment is fixed before
+later capability results are inspected, and it cannot be narrowed after a
+failure.
 
 ## Failures and limits
 
@@ -85,4 +86,4 @@ preregistration.
 ## Records
 
 None yet. Each probe will write its own experiment record with its weights
-revision, its commands, and its result paths when it runs.
+revision, its CLI invocations, and its result paths when it runs.

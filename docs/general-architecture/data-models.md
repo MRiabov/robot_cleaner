@@ -12,9 +12,9 @@ the rules and the index.
   feature documents what it produces. A consumer links to that document and
   never copies the fields. A data model with two explanations has none. The
   evaluator's stored results are the one exception: the evaluator publishes
-  them, because the producer that is measured must not decide what its own
-  evidence looks like
-  ([evaluation ADR 02](../evaluation/features/job-records/ADR.md#02-the-evaluator-owns-the-evidence-format)).
+  them, because the producer that is measured must not decide the format of its
+  own stored results
+  ([evaluation ADR 02](../evaluation/features/job-records/ADR.md#02-the-evaluator-owns-the-stored-result-format)).
 - **One producer.** If two features build the same data model, one of them is
   wrong.
 - **The narrowest published interface.** Import another epic's `__init__.py`,
@@ -41,7 +41,7 @@ the rules and the index.
   functions is a named data model. A dictionary survives only where the data is
   genuinely dictionary-shaped, such as a parsed document.
 
-## Published models
+## Published data models
 
 The index answers "who owns this name". The owning document holds the fields.
 

@@ -97,6 +97,18 @@ def test_fenced_blocks_are_not_prose(tmp_path: Path, fixture_rules: Rules) -> No
     assert scan_file(document, fixture_rules) == ()
 
 
+def test_block_quotations_are_not_prose(tmp_path: Path, fixture_rules: Rules) -> None:
+    document = tmp_path / "doc.md"
+    document.write_text(
+        '> "The site is fixed." — a quoted source\n\nThe site is fixed.\n',
+        encoding="utf-8",
+    )
+
+    hits = scan_file(document, fixture_rules)
+
+    assert [(hit.line, hit.ban.phrase) for hit in hits] == [(3, "site")]
+
+
 def test_skipped_lines_are_left_alone(tmp_path: Path, fixture_rules: Rules) -> None:
     document = tmp_path / "doc.md"
     document.write_text("| site | job site |\n", encoding="utf-8")

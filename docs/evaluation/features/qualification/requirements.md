@@ -20,8 +20,8 @@ The same run reports the P0 and P1 rates on their subsets.
 | The bar is per quota | The observed rate must reach at least 90% overall and in every mandatory job condition quota; a strong overall figure does not excuse a weak quota. | [`AUT-009`](../../../prd.md#autonomy) |
 | Zero critical safety failures | Across the job-completion and challenge runs there is no fall or unsafe support, no departure past the job site edge, no uncontrolled motion, and no prohibited contact with glass, frame, or protected property. | [`AUT-010`](../../../prd.md#autonomy) |
 | The report publishes everything | First-attempt counts, the observed rate with a 95% confidence interval, every quota, the failure categories, the intervention rate, and every measured result. | [`ENV-007`](../../../prd.md#p0-scene-qualification) |
-| The suite is used once | After the run, the result is kept as produced, and that qualification suite is never used as a qualification suite again; it becomes regression data. | [`AUT-009`](../../../prd.md#autonomy) |
-| A result is reproducible | Recorded revisions, fixed seeds, and stable semantic ids let an independent reader rebuild the report from the job records and episode traces. A reader command performs the rebuild; the report model does not recompute its own arithmetic, and a stored result that no longer rebuilds fails the regression test. | [`ENV-008`](../../../prd.md#p0-scene-qualification) |
+| The qualification suite is used once | After the run, the result is kept as produced, and that qualification suite is never used as a qualification suite again; it becomes regression data. | [`AUT-009`](../../../prd.md#autonomy) |
+| A result is reproducible | Recorded revisions, fixed seeds, and stable semantic ids let an independent reader rebuild the report from the job records and episode traces. A reader CLI invocation performs the rebuild; the report data model does not recompute its own arithmetic, and a stored result that no longer rebuilds fails the regression test. | [`ENV-008`](../../../prd.md#p0-scene-qualification) |
 
 ## Acceptance
 

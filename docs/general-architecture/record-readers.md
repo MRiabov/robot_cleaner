@@ -1,4 +1,4 @@
-# Record readers
+# Record reader separation
 
 Every stored result has one reader: the policy, training, or the evaluator. The
 stored results are the job record, the episode trace, the experiment result
@@ -47,5 +47,5 @@ fact cannot support a result.
 - The qualification report is produced from the evaluator's job records and
   episode traces and cannot be recomputed from a policy observation record.
 
-The models themselves are owned by the feature that produces them; see
+The data models themselves are owned by the feature that produces them; see
 [the data-model index](data-models.md).

@@ -255,7 +255,7 @@ clearance the machine allows full stroke only from about `60°`, falling to abou
 `2.5 m` of the `5 m` at the bottom of the band.
 [The reach study](research/mast-reach-limits/README.md) holds the table, and
 [the hardware decisions](ADR.md#08-full-stroke-is-available-only-at-the-top-of-the-band)
-record the rule.
+set out the rule.
 
 The base packaging study seeds the mass and centre-of-mass side of this
 calculation. Its recommended arrangement reaches `26.8 kg` at half tank with the

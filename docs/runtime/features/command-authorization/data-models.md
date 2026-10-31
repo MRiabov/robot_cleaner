@@ -4,7 +4,8 @@
 
 ### `SemanticCommand`
 
-The metadata every actuator command carries. The four commands below extend it.
+The metadata every actuator command carries. The four actuator commands below
+extend it.
 
 | Field | Type | Unit | Meaning |
 | --- | --- | --- | --- |
@@ -70,8 +71,8 @@ The adapter's acknowledgement, which is the only account of what happened.
 Owned by `contracts/control/state.py`. The nine values are `BOOTING`,
 `DISABLED`, `MANUAL`, `ASSISTED`, `READY_TO_CLEAN`, `CLEANING`, `PAUSED`,
 `FAULT`, and `E_STOP`, and the [glossary](../../../glossary.md#workflow-state)
-owns what each one means. The states that admit motion are `MANUAL`, `ASSISTED`,
-`READY_TO_CLEAN`, and `CLEANING`.
+owns what each one means. The workflow states that admit motion are `MANUAL`,
+`ASSISTED`, `READY_TO_CLEAN`, and `CLEANING`.
 
 ### `PhysicalMode`
 

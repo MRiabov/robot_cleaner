@@ -32,8 +32,8 @@ The policy works from three inputs, and it reads each of them by revision:
 It is never handed the exact simulated pose,
 [oracle truth](../glossary.md#oracle-truth), an expected outcome, a
 qualification answer, or hidden reasoning text from another prediction. A policy
-observation that carries one of those is a defect in that observation, not an
-extra input.
+observation that carries one of those is a defect in that policy observation,
+not an extra input.
 
 Between steps the policy carries an
 [internal representation](../glossary.md#internal-representation): the
@@ -57,15 +57,16 @@ inside it. Perception is not a feature directory yet; it is described in
 [perception](perception.md) until its code exists.
 
 No model-backed origin has been measured. The policy is a composition
-([policy ADR 03](ADR.md#03-the-policy-is-a-composition-of-task-models)): a slow
-decision model decides whether and which window to clean, a fast execution model
-drives, approaches, and places the mast to clear an obstruction. Wind, support,
-and slip are answered by the deterministic envelope at P0; a task-specific
-safety model is added only after a measured case shows the envelope cannot hold
-a tier. The safety envelope, the cleaning sweep, and coverage accounting are
-deterministic. The two model roles are required for the claim; the other
-responsibilities in [perception](perception.md) are supporting levers that may
-raise the completion rate, and the job outcome each must change is in
+([policy ADR 03](ADR.md#03-the-policy-composes-task-specific-model-backed-predictors)):
+a slow decision predictor decides whether and which window to clean, a fast
+execution predictor drives, approaches, and places the mast to clear an
+obstruction. Wind, support, and slip are answered by the fixed-rule envelope at
+P0; a task-specific safety predictor is added only after a measured case shows
+the envelope cannot hold a tier. The safety envelope, the cleaning sweep, and
+pane coverage accounting are fixed rules. The two predictor roles are required
+for the claim; the other responsibilities in [perception](perception.md) are
+supporting levers that may raise the job completion rate, and the job outcome
+each must change is in
 [perception](perception.md#what-each-responsibility-must-report).
 
 ## Flow
@@ -164,17 +165,17 @@ to the experiment that selected it.
 ### Fast responsibility
 
 The fast responsibility turns the current policy observation, belief state,
-measured robot values, history, and slow context into one bounded motion or
-mast proposal inside the validity window of its inputs. It owns driving, local
+measured robot values, history, and slow context into one bounded motion or mast
+policy proposal inside the validity window of its inputs. It owns driving, local
 navigation and obstacle response, the approach, and the mast clearance that
 lifts or turns the mast past an obstruction. It does not decide whether a window
 is cleaned, and it does not own the cleaning sweep.
 
-Its cadence is the measured rate at which one bounded proposal can be produced
-and accepted inside the validity window of its inputs, and the qualification
-result reports that rate with the p95 latency of the origin behind it. The rate
-is measured, not assumed: a policy proposal that outlives its inputs is refused
-rather than shortened silently.
+Its cadence is the measured rate at which one bounded policy proposal can be
+produced and accepted inside the validity window of its inputs, and the
+qualification result reports that rate with the p95 latency of the origin behind
+it. The rate is measured, not assumed: a policy proposal that outlives its
+inputs is refused rather than shortened silently.
 
 The reference shape is a commercial VLA that answers with an action chunk
 rather than a single action: π0.5 emits `50` steps, about `1 s`
@@ -186,13 +187,13 @@ therefore a latency inside a one-second chunk, not a `1.4` to `2.5 Hz` decision
 rate.
 
 In simulation the run paces to the chunk: it steps one chunk of simulated time
-and waits at the boundary for the next proposal if the call has not returned.
-The simulated trajectory is unchanged, and only the wall time grows. A chunk per
-`0.4` to `0.7 s` of inference is therefore a wall-clock ceiling of about `1.4`
-to `2.5` times real time, however fast the physics runs. On a robot the same
-chunk streams, the next proposal is aligned to the state at its start, and a
-call that outlives its chunk produces a bounded hold or stop inside the
-validated envelope, not a stretched decision.
+and waits at the end of each chunk for the next policy proposal if the call has
+not returned. The simulated trajectory is unchanged, and only the wall time
+grows. A chunk per `0.4` to `0.7 s` of inference is therefore a wall-clock
+ceiling of about `1.4` to `2.5` times real time, however fast the physics runs.
+On a robot the same chunk streams, the next policy proposal is aligned to the
+run state at its start, and a call that outlives its chunk produces a bounded
+hold or stop inside the validated envelope, not a stretched decision.
 
 The prediction invocation carries the wall-clock latency, the simulated
 time it spanned, the chunk length, the overlap, and the measured continuity.
@@ -200,23 +201,23 @@ Wall-clock latency is never injected into simulation time. The envelope is an
 owner estimate, 2026-10-31, and the probes replace it with a measured
 distribution.
 
-During mounted cleaning the fast responsibility stops at records and
+During mounted cleaning the fast responsibility stops at status reports and
 bounded-goal policy proposals. It may report an obstruction, a contact loss, a
 visibility change, a pane-completion judgement, or an abnormal-soiling region,
 and it may ask to stop, re-observe, skip, review, or clean one more bounded box.
 It never emits mast, contact, water, or brush-coverage actuator commands; the
 mounted executor in [cleaning](features/cleaning/README.md) owns that motion.
 
-### Deterministic layers
+### Fixed-rule layers
 
-The safety envelope, the cleaning sweep, and the coverage and completion
-accounting are deterministic. The envelope turns a model proposal into a bounded
-command or a refusal; the sweep owns contact, motion across the pane, water, and
-retraction; coverage and completion are measured from the executed sweep, not
-judged by a model. A task that has a deterministic answer does not get a model,
-and a refusal to clean a window can come from the slow decision model, the
-safety envelope, or the job specification, at whatever layer first sees the
-reason.
+The safety envelope, the cleaning sweep, and the pane coverage and job
+completion accounting are fixed rules. The envelope turns a model-backed policy
+proposal into a bounded actuator command or a refusal; the sweep owns contact,
+motion across the pane, water, and retraction; pane coverage and job completion
+are measured from the executed sweep, not judged by a model-backed predictor. A
+task that has a fixed-rule answer does not get a model-backed predictor, and a
+refusal to clean a window can come from the slow decision predictor, the safety
+envelope, or the job specification, at whatever layer first sees the reason.
 
 ### The prediction request
 
@@ -233,10 +234,10 @@ digest. That is what makes a paired comparison of origins meaningful.
 
 A request names one capability from
 [the capability list](perception.md#what-each-responsibility-must-report). The
-capability says what is being asked, not which model answers: the role's model
-answers several of them. Two capabilities are required for the claim, the target
-decision and the execution, and the rest are supporting capabilities. The
-output form is the per-request choice, and a capability does not fix one. An
+capability says what is being asked, not which predictor answers: the role's
+predictor answers several of them. Two capabilities are required for the claim,
+the target decision and the execution, and the rest are supporting capabilities.
+The output form is the per-request choice, and a capability does not fix one. An
 input slot is either available with a digest, frame, calibration, and capture
 time, or explicitly missing, occluded, unsupported, or stale. Large inputs
 travel as detached attachments and never enter the stored prediction request.

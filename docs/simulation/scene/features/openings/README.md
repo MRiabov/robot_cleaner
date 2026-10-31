@@ -36,6 +36,6 @@ physical divider creates two panes.
 
 - doors, thresholds, rectangular windows, frames, reveals, sills, lintels,
   rectangular bays, porches, and canopies;
-- the door-leaf profiles and the arrangements they form;
+- the door opening panel profiles and the arrangements they form;
 - one pane surface per pane, and the pane soiling truth attached to it;
 - the front-elevation and window ownership every pane names.

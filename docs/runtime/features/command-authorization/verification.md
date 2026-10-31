@@ -20,7 +20,7 @@ detail.
 | A remote actor without the source is refused |
 | Given an active emergency stop, any actuator command is refused |
 
-## Evidence
+## Verdict
 
 The scripts exist today under `scripts/robot/` as the frozen Genesis
 reference; their backend-neutral replacements live at
@@ -30,7 +30,7 @@ exists.
 - `drive_genesis_robot.py` drives the articulated robot interactively through
   the runtime, so the approval and refusal cases are reached by driving, not by
   a fixture.
-- `capture_keyboard_evidence.py` records the teleoperation under Xvfb with
-  frames and a summary, which is the artifact shape these cases need.
+- `capture_keyboard_evidence.py` captures the teleoperation under Xvfb with
+  frames and a summary, which is the output shape these cases need.
 - `control_final_scene.py` drives the robot by hand in the integrated scene.
-- Verdict: kept with the artifact, accepted or a correction that names the case.
+- Verdict: kept with the output, accepted or a correction that names the case.

@@ -85,7 +85,7 @@ lint:
     uv run --locked rumdl check .
 
 # Report the glossary's Don't say terms in document prose. Not part of `check`
-# until the vocabulary alignment rewrites the uses it finds.
+# until inline code and code join the scan with the code move.
 dont-say:
     uv run --locked python scripts/development/check_dont_say.py --all-tracked
 

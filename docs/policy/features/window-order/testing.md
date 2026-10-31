@@ -52,7 +52,7 @@ stable reason.
 
 #### Exercise
 
-Record the pane as `SKIPPED`, then select the next pane.
+Write the pane's status as `SKIPPED`, then select the next pane.
 
 #### Verify
 

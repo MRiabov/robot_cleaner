@@ -6,8 +6,8 @@ job, the runtime and safety that bound it, the simulated house, and the
 qualification that measures the result.
 
 The work is P0, software only. No physical robot, firmware, or production
-deployment is part of it, and a simulated rate is not a claim about the real
-world.
+deployment is part of it, and a simulated rate is not a claim about physical
+operation.
 
 ## Start here
 
@@ -19,14 +19,14 @@ world.
 - [The build order](docs/development-plan.md#the-build-order): what is built
   next and what closes each step.
 - [Product requirements](docs/prd.md): what the product must do.
-- [AGENTS.md](AGENTS.md): the rules for coding agents.
+- [AGENTS.md](AGENTS.md): the rules for implementing assistants.
 
 ## Status
 
 The runtime, the safety layer, the reference planner, and the scene generator
 exist. The robot's simulated motion is the open blocker: the articulated robot
 is a placeholder, the MuJoCo backend is not started, and no scene batch is
-accepted. The model-backed policy is not started. Evidence for each is in
+accepted. The model-backed policy is not started. The detail behind each is in
 [development context](docs/development-context.md#where-the-work-stands).
 
 ## Setup
@@ -40,12 +40,13 @@ just check   # formatting, lint, and file size
 ```
 
 A base-only `uv sync --locked` omits the simulator, renderer, and ml extras; add
-`--extra sim`, `--extra render`, or `--extra ml` when a command needs one.
+`--extra sim`, `--extra render`, or `--extra ml` when a CLI invocation needs
+one.
 
 ## Demos
 
-Deterministic demos, not acceptance for the build order. Each records its seed,
-and writes its events and a summary under `logs/` unless told otherwise.
+Fixed-seed demos, not acceptance for the build order. Each keeps its seed, and
+writes its runtime events and a summary under `logs/` unless told otherwise.
 
 ```bash
 robot-cleaner demo --seed 0                  # bounded drive through the runtime
@@ -57,9 +58,9 @@ robot-cleaner residential-environment-demo --seed 202 \
   --profile rear-family-clutter --output-dir /tmp/p0-residential-scene
 ```
 
-The scene demo writes a prototype manifest and overview, not accepted scene
-evidence; [the scene tracker](docs/simulation/scene/README.md) says what is
-accepted. `evaluate-procedural-environments` reports the scene evidence as
+The scene demo writes a prototype manifest and overview, and neither is an
+accepted scene; [the scene tracker](docs/simulation/scene/README.md) says what
+is accepted. `evaluate-procedural-environments` reports the scene result as
 incomplete and exits `20` rather than manufacturing a pass.
 
 ## Tests
@@ -77,7 +78,7 @@ CI runs the same gate on hosted `ubuntu-latest` runners
 
 Large prepared assets live in the private, hash-locked R2 store
 ([guide](docs/infrastructure/assets.md)). Fetching is explicit; setup, tests,
-and runtime commands never download.
+and the runtime never download.
 
 ## Worktrees
 

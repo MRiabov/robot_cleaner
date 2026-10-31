@@ -12,7 +12,7 @@ not use.
 | # | Requirement | Product requirement |
 | --- | --- | --- |
 | 1 | Physics and controller target preparation run on every step at the mechanism rate, and the safety reconciliation that reads the measured mechanism values runs on every step except the elastic-mast diagnostic. | — |
-| 2 | One `RuntimeObservation` is built per step and reused by the safety check, the event record, and the policy observation identity. | — |
+| 2 | One `RuntimeObservation` is built per step and reused by the safety check, the runtime event, and the policy observation identity. | — |
 | 3 | A safety input is current for 0.5 s of simulation time; an older or future-dated one halts and pauses before a new target is applied. | AUT-002 |
 | 4 | The simulator-only elastic-mast diagnostic follows the run's execution profile, and the profile is selected explicitly rather than from an ambient variable. | — |
 | 5 | Only changed actuator targets are applied; an unchanged persistent target is not resent. | — |
@@ -20,7 +20,7 @@ not use.
 | 7 | Every policy observation channel is `AVAILABLE` with a reference and a timestamp, or unavailable with its channel state and, when failed, a reason code. | AUT-006 |
 | 8 | Channels available in one policy observation share its simulation timestamp, and the localization estimate is expressed in the calibration's job site frame. | — |
 | 9 | Wall-clock time never decides a simulation result, a policy decision, or a refusal. | — |
-| 10 | Every event record carries the simulation time of the step it describes. | LOG-001 |
+| 10 | Every runtime event carries the simulation time of the step it describes. | LOG-001 |
 
 ## Acceptance
 

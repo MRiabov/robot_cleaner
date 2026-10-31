@@ -18,11 +18,11 @@ detail.
 | A path outside the pane is refused |
 | An abnormal-soiling region is bounded |
 
-## Evidence
+## Verdict
 
 The brush-contact case is a mechanism case: it is accepted on the P0 backend,
 not from the frozen Genesis script
-([hardware ADR 09](../../../hardware/ADR.md#09-the-robots-mechanism-evidence-comes-from-the-p0-backend)).
+([hardware ADR 09](../../../hardware/ADR.md#09-the-robots-mechanism-proof-comes-from-the-p0-backend)).
 The pane sweep itself has no entry point: the cleaning pass was never delivered,
 so "a rectangular pane completes inside its bounds" and the cases after it are
 run by hand until one exists.

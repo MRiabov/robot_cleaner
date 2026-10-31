@@ -22,10 +22,10 @@ P2.
 
 ## Dependencies
 
-`uv` owns installation, dependency resolution, environments, the lockfile, and
-running the project's recipes. `pyproject.toml` holds project and tool
-configuration, and `uv.lock` is committed. Do not add a parallel `pip`, Poetry,
-Pipenv, or Conda workflow.
+`uv` owns installation, dependency resolution, virtual environments, the
+lockfile, and running the project's recipes. `pyproject.toml` holds project and
+tool configuration, and `uv.lock` is committed. Do not add a parallel `pip`,
+Poetry, Pipenv, or Conda workflow.
 
 The base install is the simulator-neutral runtime and command-line interface.
 Heavy capabilities are extras, and a checkout installs only what it imports:
@@ -47,7 +47,7 @@ It runs serially on CPU, one physics description per process; up to four scenes
 run as separate processes. The robot loads from the canonical URDF through
 `MjSpec`, and the scene is built from its specification, with the OpenUSD stage
 as its render
-([simulation ADR 07](../simulation/ADR.md#07-the-specification-is-the-physics-input-and-the-stage-is-its-render)).
+([simulation ADR 07](../simulation/ADR.md#07-the-specification-is-the-physics-input-the-openusd-stage-is-the-render)).
 The [benchmark](../simulation/experiments/2026-10-29-mujoco-cpu-benchmark.md)
 measured `4` to `7 ms` scene compile and `4.5` to `15` times real time with the
 brush in contact.
@@ -88,18 +88,18 @@ documentation test.
 Do not add Black, Flake8, isort, mypy, Pyright, Pylint, or a second linter for a
 responsibility already covered here.
 
-## Typed boundaries
+## Typed interfaces
 
-- Pydantic at network, model-provider, file, configuration, simulator, and
-  hardware boundaries.
+- Pydantic at every network, model-provider, file, configuration, simulator,
+  and hardware interface.
 - `pydantic-settings` for typed configuration loading.
-- Lightweight typed records inside the hot path, where validation would be a
-  cost with no interface to guard.
+- Lightweight typed structures inside the hot path, where validation would be
+  a cost with no interface to guard.
 
 Do not route images, tensors, or simulation samples through Pydantic only to
 hold a shape.
 
-## Logging and records
+## Logging and runtime events
 
 `structlog` is the application logging interface; standard-library `logging` is
 not called directly by project code. Application logs are append-only JSONL
@@ -109,15 +109,15 @@ context-bound identifiers for the run, the scenario, the robot, the job, and the
 weight revision.
 
 The application log and the runtime event are different things: the log
-records what the program did, and the runtime event is the reproducible entry
+captures what the program did, and the runtime event is the reproducible entry
 for an episode. A large image, a tensor, or a video is referenced by path and
 hash; it is not embedded in a log line.
 
 ## Terminal interface
 
 `typer` for a multi-verb interface, `rich` for readable terminal output.
-Commands stay scriptable: non-interactive execution, meaningful exit codes, and
-machine-readable output where automation reads them.
+Subcommands stay scriptable: non-interactive execution, meaningful exit
+codes, and machine-readable output where automation reads them.
 
 ## Testing
 

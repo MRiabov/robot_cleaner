@@ -63,7 +63,7 @@ root is refused by
 
 #### Setup
 
-Record a trace, reopen it, and then produce each of the mutations: a partial
+Write a trace, reopen it, and then produce each of the mutations: a partial
 line, valid JSON with one modified entry, a duplicate sequence, a time
 regression, and an actuator command reference without its result.
 

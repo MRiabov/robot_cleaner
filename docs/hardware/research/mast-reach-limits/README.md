@@ -54,7 +54,7 @@ bottom, because the brush has to cover the pane, not just find its middle. The
 heights below come from standard construction arithmetic — ceiling height,
 floor zone, window head above the upper floor, and external ground about
 `0.15 m` below finished floor. They are not a survey; the PRD's open question on
-measured Irish and UK sites still owns that.
+measured Irish and UK job sites still owns that.
 
 | House | Upper glass head | Ground-floor sill |
 | --- | --- | --- |

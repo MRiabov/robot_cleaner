@@ -20,7 +20,7 @@ where the mesh is smaller.
 ### Tree assembly identity
 
 A tree is an aggregate: one semantic root named by `tree_assembly_id`, and
-members named by suffix. `tree_assembly_lifts` records the declared root and
+members named by suffix. `tree_assembly_lifts` carries the declared root and
 branch envelopes that raised the assembly, so a route change can name the
 reason.
 

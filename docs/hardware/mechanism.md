@@ -191,10 +191,10 @@ The simulated mast is a separate description and does not decide this question.
 `simulation/hardware-definition/` owns the section dimensions, the load
 envelope, and the passive bending description it uses for P0, and
 [hardware-definition ADR 03](../simulation/hardware-definition/ADR.md#03-the-mast-bends-as-a-passive-reduced-rigid-beam)
-records that choice. Those parameters bound a reproducible simulation; they are
-not a laminate, supplier, safe-working-load, buckling, fatigue, or production
-decision, and measured sections, collars, hardware, hose, and damping replace
-them when they exist.
+captures that choice. Those parameters bound a reproducible simulation; they
+are not a laminate, supplier, safe-working-load, buckling, fatigue, or
+production decision, and measured sections, collars, hardware, hose, and damping
+replace them when they exist.
 
 ## Cleaning head
 

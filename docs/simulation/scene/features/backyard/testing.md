@@ -40,7 +40,7 @@ Generate the job specification and the access plan.
 #### Verify
 
 The rear panes keep their identity and are not required targets, and the blocked
-route records its stable reason.
+route reports its stable reason.
 
 #### Fail
 
@@ -69,7 +69,7 @@ landing, and the rear lot edge closes the garden behind it.
 A rear door that opens onto lawn, or a deck offset from its landing, fails the
 check.
 
-### A narrow passage records recovery truth
+### A narrow passage writes its recovery reason
 
 #### Setup
 
@@ -81,8 +81,8 @@ Compile the access truth and compare the routes.
 
 #### Verify
 
-The narrow case records `REVERSE_ONLY`, `NO_TURNAROUND`, or a blocked reason,
-and the wide case records an executable forward route.
+The narrow case reports `REVERSE_ONLY`, `NO_TURNAROUND`, or a blocked reason,
+and the wide case reports an executable forward route.
 
 #### Fail
 

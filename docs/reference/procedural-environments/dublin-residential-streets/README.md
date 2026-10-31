@@ -8,7 +8,7 @@ requirement derived from it is in the owning scene feature's
 ## Purpose And Use
 
 These screenshots are qualitative references for the external street and
-neighbourhood context around residential work sites. The project owner
+neighbourhood context around residential job sites. The project owner
 identified all 10 as Dublin examples. They expand the earlier
 [Dublin frontage references](../dublin-residential-frontages/README.md) from
 individual property owner lots to the public road corridor, neighbouring lots,
@@ -16,8 +16,8 @@ street vegetation, utilities, parking and distant context that a robot and its
 cameras would encounter.
 
 Use the set to derive procedural scene grammar, fixed neighbourhood regression
-cases and visual-review criteria. It is not a dimensional survey, calibrated
-camera model, traffic-engineering specification, property-boundary survey or
+cases and visual-review criteria. It is not a dimensional survey, camera
+calibration, traffic-engineering specification, property-boundary survey or
 proof that any visible public or neighbouring space is available to the robot.
 Lengths, widths, slopes, clearances and ownership cannot be recovered reliably
 from these views and must not be copied as measurements.
@@ -128,7 +128,7 @@ Observed checklist:
 
 - [x] Large red-brick neighbouring houses behind a continuous stone wall.
 - [x] Narrow gates and drive openings interrupt the wall at irregular spacing.
-- [x] Mature shrubs and trees obscure lower facades and lot interiors.
+- [x] Mature shrubs and trees obscure lower front elevations and lot interiors.
 - [x] The public footpath passes immediately outside the private job site edge.
 
 ## Reference 6: Traffic-Calmed Tree-Lined Street
@@ -139,7 +139,7 @@ Observed checklist:
 
 - [x] Straight residential street with a contrasting raised or table-like road
   treatment.
-- [x] Parked cars, vans and temporary traffic objects occupy several corridor
+- [x] Parked cars, vans and temporary traffic items occupy several corridor
   positions.
 - [x] Repeating street trees and lights alternate with hedged or railed
   frontages.
@@ -205,10 +205,10 @@ Observed checklist:
   coloured side lanes, kerbs, traffic calming, footpaths, drive crossings,
   verges and tree pits without collapsing them into one material plane.
 - [ ] Neighbourhood placement supports houses on one or both sides, varying lot
-  setbacks and boundaries, open greens and bounded distant context while
+  setbacks and lot edges, open greens and bounded distant context while
   preserving coherent exits and occlusion.
 - [ ] Street assets include parked context vehicles, poles/wires, streetlights,
-  signs, drains, temporary road objects and mature/young street vegetation with
+  signs, drains, temporary road items and mature/young street vegetation with
   stable semantic identities and reviewed runtime geometry.
 - [ ] Parking composes independently on drives and carriageway edges and does
       not silently block every required route or overwrite the active job
@@ -219,5 +219,5 @@ Observed checklist:
 - [ ] Public and neighbouring context never expands autonomous authority,
   target ownership, valid base poses or routes merely because it appears open.
 - [ ] Representative Dublin neighbourhood regression scenes link these observed
-      axes to compiled capabilities, tests and independently reviewed actual-3D
-      artifacts; the source screenshots themselves are not acceptance records.
+      axes to compiled capabilities, tests and independently reviewed 3D scene
+      artifacts; the source screenshots themselves are not acceptance proof.

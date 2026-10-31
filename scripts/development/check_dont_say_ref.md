@@ -22,6 +22,8 @@ which happened.
   `--inline-code` checks them as identifiers; `--code` applies the same
   segmentation to Python names, strings, and comments.
 - Headings and table rows are prose. Fenced blocks are not.
+- A block quotation is quoted material, so the scan leaves the quoted author's
+  words alone.
 - The glossary's own table is the list, so the scan skips that section.
 
 ## Whole names
@@ -107,6 +109,12 @@ The origin is `MODEL`.
 The origin is `model_provider`.
 ```
 
+## Quoted material is not the document's vocabulary
+
+```text pass
+> "The site is fixed." — a quoted source.
+```
+
 ## Headings and table rows are prose
 
 ```text fail
@@ -139,6 +147,6 @@ uv run --locked python scripts/development/check_dont_say.py --all-tracked
 uv run --locked python scripts/development/check_dont_say.py --all-tracked --inline-code
 ```
 
-The check is not wired into `just check`, pre-commit, or CI yet. The documents
-still carry uses the vocabulary alignment has not rewritten; that pass turns
-the gate on.
+The check is not wired into `just check`, pre-commit, or CI yet. The prose scan
+is clean; inline code and code join it with the code move, and the gate is wired
+then.

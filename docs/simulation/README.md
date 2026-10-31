@@ -3,8 +3,8 @@
 The epic that builds and runs a scene. It generates a residential job site,
 turns it into checked scene artifacts, admits them, loads them into the P0
 simulator backend beside the articulated robot, and runs the step loop that
-produces the motion, policy observations, and records the rest of the
-application consumes.
+produces the motion, policy observations, and the episode traces the rest of
+the application consumes.
 
 The epic exists because P0 is software only: the simulated job is the only place
 where a policy proposal can be shown to move a real articulated mechanism

@@ -13,7 +13,8 @@ raised or lowered ground has to be crossed to get to a door. It also owns the
 reviewed frontage families, so a raised Dublin terrace does not re-roll a
 suburban driveway and a wide Tralee frontage does not lose its rendered wall and
 piers. `behaviour.md` does not apply: an opening panel is scene content whose
-hinge and angle are recorded as data, and the runtime never commands it.
+hinge and angle are kept as data, and the runtime never sends it an actuator
+command.
 
 ## Read next
 

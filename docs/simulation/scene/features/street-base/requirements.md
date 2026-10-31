@@ -14,7 +14,7 @@ in elevation.
 | The road, footpath, verge, kerb, and driveway crossing are regions and members of the one terrain height map. None of them is a raised slab, a separate terrain body, or a ground plane. | `ENV-013` |
 | The road is the base datum. The house pad sits at `base_height + signed_house_offset`, and the frontage geometry joins the two without a crack, a false ramp, or an unexplained overlap. | `ENV-013` |
 | The road, footpath, verge, kerb, and drain carry their own material, and the material is a rendering and naming choice rather than a support authority. | `ENV-013` |
-| Every topology records road width, footpath width, verge width, kerb width, and the drive variant, and those values change the compiled geometry. | `ENV-006` |
+| Every topology declares road width, footpath width, verge width, kerb width, and the drive variant, and those values change the compiled geometry. | `ENV-006` |
 | A topology without a driveway still reaches the entrance over a public footpath; the entrance path is never cut off from the street. | `ENV-002` |
 | A driveway crossing interrupts the kerb and the footpath rather than replacing them, and the kerb is split around it. | `ENV-013` |
 | Drains and gratings appear where selected, are collidable members, and never sit below the terrain as an invisible void. | `ENV-005` |

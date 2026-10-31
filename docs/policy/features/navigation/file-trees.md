@@ -43,8 +43,8 @@
 - `navigation-events.jsonl` — the JSONL navigation event stream written by the
   `site-navigation-demo` recipe, by default under the configured output
   directory.
-- `job-events.jsonl` and `job-summary.json` — the job records the same scenario
-  drives, written beside it.
+- `job-events.jsonl` and `job-summary.json` — the job record files the same
+  scenario writes beside it.
 - `scenario-manifest.json` — the seed, the geometry revision, the policy
   configuration, and the scenario revision.
 

@@ -54,8 +54,8 @@ action it led to, in order, with the history the policy actually receives. An
 actuator-command time that follows its result, or a channel set that mixes
 capture times, makes the sequence unusable rather than merely noisy.
 
-A fine-tuning run reads the observations and the actions they led to from the
-development reservation, together with the training truth for the panes it
+A fine-tuning run reads the policy observations and the actions they led to from
+the development reservation, together with the training truth for the panes it
 trained on. It never reads the validation, qualification, or challenge
 reservations, and a checkpoint selected on any of them is leakage, not a result.
 
@@ -91,13 +91,13 @@ ground material, the house-to-road grade bands, raised and terraced frontage
 access, narrow access, hose-fed and tank operation, and a solvable change at the
 job site. A job may belong to several quotas.
 
-Leakage is checked at the scene, seed, and view level, from the artifact set and
-not from a flag a producer sets. The audit walks the policy, training, and
-evaluator roots and fails when the same unit appears in two views, when a
-reservation holds a result written before its run, or when an entry is counted
-eligible without its job specification saying so. Duplicate and near-duplicate
-manifests, the same seed reserved twice, and many views of one scene counted as
-several scenes are all leakage. The challenge set stays
+Leakage is checked at the scene, seed, and view level, from the scene artifacts
+themselves and not from a flag a producer sets. The audit walks the policy,
+training, and evaluator roots and fails when the same unit appears in two views,
+when a reservation holds a result written before its run, or when an entry is
+counted eligible without its job specification saying so. Duplicate and
+near-duplicate manifests, the same seed reserved twice, and many views of one
+scene counted as several scenes are all leakage. The challenge set stays
 separate from every other reservation and is never used to select a checkpoint,
 a prompt, a threshold, or a manifest.
 
@@ -116,11 +116,11 @@ default, and the resolved value is recorded. One seed maps to one scene.
 
 Every experiment record carries the revisions it was produced under: software,
 generator, assets, simulator backend, parameters, prediction origin, weights,
-prompt, and policy. A fine-tuned model records its base weights, the fine-tuning
-dataset revision, the training configuration, and the checkpoint digest; a
-checkpoint without those is not a revision. A stochastic test or scenario
-records its seed and its parameters beside its result. A number without those
-revisions is an anecdote.
+prompt, and policy. A fine-tuned model-backed predictor records its base
+weights, the fine-tuning dataset revision, the training configuration, and the
+checkpoint digest; a checkpoint without those is not a revision. A stochastic
+test or scenario records its seed and its parameters beside its result. A number
+without those revisions is an anecdote.
 
 ## The data-adequacy audit
 
@@ -148,7 +148,7 @@ against the check it failed; it is never silently dropped, and the audit never
 passes because a list was written to say so.
 
 A field a producer can set to the passing value is not a measurement: the audit
-computes the condition from the artifacts and does not read a boolean that
+computes the condition from the stored files and does not read a boolean that
 defaults to `true`.
 
 It checks, where each applies:
@@ -159,7 +159,7 @@ It checks, where each applies:
 - label correctness, ambiguity, missingness, visibility, and negative examples;
 - separation of the development, validation, and held-out splits, including
   duplicates and near duplicates;
-- the isolation of the qualification splits, computed from the artifact set
+- the isolation of the qualification splits, computed from the scene artifacts
   rather than read from a declaration: no result exists for a split before its
   run, and nothing was selected against a model-backed or policy outcome;
 - how much of the declared operating domain and its failure conditions is

@@ -7,7 +7,7 @@ in [the docs conventions](../../../../docs-conventions.md#decisions).
 
 **Decided:** curtains, lamps, furniture, and room closures are real 3D members
 with stable ids, placed behind the inner pane plane, enclosed by the exterior
-shell, and materialised as `KINEMATIC_VISUAL`. If separation cannot be proven,
+shell, and created as `KINEMATIC_VISUAL`. If separation cannot be proven,
 the scene is refused rather than the member silently losing collision.
 
 **Why:** a cleaning-head camera looks through the glass at close range, so a

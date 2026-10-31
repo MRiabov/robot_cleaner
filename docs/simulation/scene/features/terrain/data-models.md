@@ -21,11 +21,11 @@ grid rather than extrapolating; no second ground body may exist.
 ### The terrain-region declaration on a scene object
 
 A `SceneObject` carries `terrain_region: bool`, false by default. True means the
-object is a region of the one height map: the exporter aliases it to the terrain
-prim, the physics builder treats it as part of the one `hfield`, and the loader
-binds it to the one terrain entity. A ground-material object that is neither a
-declared region nor an explicit structure is refused, so a new ground family
-cannot silently become a second body.
+scene object is a region of the one height map: the exporter aliases it to the
+terrain prim, the physics builder treats it as part of the one `hfield`, and the
+loader binds it to the one terrain entity. A scene object with a ground material
+that is neither a declared region nor an explicit structure is refused, so a new
+ground family cannot silently become a second body.
 
 Invariants: the declaration is the only authority for terrain membership; the
 three id constants in the exporter modules are deleted; a consumer that needs
@@ -54,7 +54,7 @@ The semantic request and the recorded frontage relationship.
 | `frontage_grid_resolution_m` | metres | `0.25` |
 | `frontage_grid_adjustment_m` | metres | placement snapped onto the terrain grid |
 
-Invariants: the request is a request, so the backend records the height map it
+Invariants: the request is a request, so the backend keeps the height map it
 actually built; the grid adjustment never exceeds half a cell; the requested
 grade and the realised macro grade are separate fields and neither is derived
 from the other.
@@ -69,7 +69,7 @@ terrain and region placement. A reversed band is refused.
 A geometry-only support candidate: a `geometry_id` and the compiled geometry.
 It deliberately carries no semantic type, so support is answered from geometry
 rather than from what the scene object is called. The answer is a
-`SurfaceEvidence` that records the coordinate, the height, the normal, the
+`SurfaceEvidence` that carries the coordinate, the height, the normal, the
 grade, the clearance, the tolerance, the selected geometry id, and the reason.
 
 ## Enums
@@ -88,7 +88,7 @@ grade, the clearance, the tolerance, the selected geometry id, and the reason.
 - The height sample grid is rectangular and never resampled by a consumer.
 - Only one part of the scene description owns the ground; every other member
   is placed on top of
-  it and records the support it expects.
+  it and states the support it expects.
 - A support answer names the geometry it read, so a refusal can point at the
   scene object that failed.
 - The map is regenerated from the seed and the generator revision, never edited

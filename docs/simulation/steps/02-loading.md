@@ -2,8 +2,8 @@
 
 Deciding whether the scene artifacts a caller holds are the scene it named, and
 then building that scene inside the simulator backend. It is the only entry
-point from artifacts to physics: nothing else validates a scene, and nothing
-else builds one.
+point from scene artifacts to physics: nothing else validates a scene, and
+nothing else builds one.
 
 ## Purpose
 
@@ -16,12 +16,13 @@ aggregate, the scene objects, and one articulated robot at the resolved spawn,
 and proves that every semantic id in the sidecar resolved to the entity it was
 supposed to resolve to.
 
-The checks run once, against the artifact set, and the parsed records are handed
-on instead of re-read. The stage is hashed and never traversed again: its bytes
-are its identity, and the inventory was validated where the sidecar was parsed
+The checks run once, against the set of scene artifacts, and the parsed manifest
+and sidecar are handed on instead of re-read. The OpenUSD stage is hashed and
+never traversed again: its bytes are its identity, and the inventory was
+validated where the sidecar was parsed
 ([general ADR 04](../../general-architecture/ADR.md#04-a-check-has-to-be-able-to-fail)).
 
-One call does both. A separate validation stage was removed because it was a
+One call does both. A separate validation step was removed because it was a
 gate that no job passed through, and the loader re-derived most of its checks
 anyway ([simulation ADR 08](../ADR.md#08-one-entry-point-validates-and-builds)).
 
@@ -36,16 +37,16 @@ optional requested spawn candidate id.
 
 ## Pre
 
-- The scene artifacts exist at the locations the artifact bundle names.
-- The artifact bundle names at least one scene and the revision set it supports.
+- The scene artifacts exist at the locations the registration names.
+- The registration names at least one scene and the revision set it supports.
 - The caller has not started a backend, created a scene, or written into the
   scene artifacts directory.
 
 ## Reads
 
 - `environment-registration.json`, written by the scene assembly stage: the
-  artifacts, their exact content hashes, and the revision set. It names the
-  files, not the scene, and it does not copy the spawn list.
+  scene artifacts, their exact content hashes, and the revision set. It names
+  the files, not the scene, and it does not copy the spawn list.
 - The neutral manifest, the OpenUSD stage, and the OpenUSD stage sidecar, each
   by location and exact content hash.
 - The spawn candidate ids and the default from the manifest's access plan.
@@ -57,7 +58,7 @@ optional requested spawn candidate id.
 - The scene from the specification, built once: the terrain, the collidable
   aggregate, the scene objects, and the robot. The legacy Genesis loader builds
   the same scene from the OpenUSD stage
-  ([simulation ADR 07](../ADR.md#07-the-specification-is-the-physics-input-and-the-stage-is-its-render)).
+  ([simulation ADR 07](../ADR.md#07-the-specification-is-the-physics-input-the-openusd-stage-is-the-render)).
 - One native terrain entity from the scene's single terrain height map, with
   every scene object the specification declares a terrain region aliased to it.
 - One collision aggregate for the static collidable scene objects, with one
@@ -77,8 +78,8 @@ optional requested spawn candidate id.
   the default when the requested id is wrong.
 - Trust a path over a hash: a file that hashes differently is a different file,
   whatever its name.
-- Traverse the stage to confirm what its own hash and its parsed sidecar already
-  bind, or parse the same file twice in one run.
+- Traverse the OpenUSD stage to confirm what its own hash and its parsed sidecar
+  already bind, or parse the same file twice in one run.
 - Re-check a field the builder copied from the sidecar. The binding check
   compares built transforms, bounds, and roles, not the values it just wrote.
 - Create a second terrain, a ground plane, or a per-region ground body.
@@ -97,10 +98,10 @@ one that receives it to build. `RegisteredEnvironmentFactory` in
 `src/robot_cleaner/simulation/environment/factory.py` returns one
 `EnvironmentFactoryValidation`:
 
-1. `validate` finds the artifact bundle that names the request's neutral
-   manifest, compares each artifact reference in the request against the bundled
-   one, and calls `FilesystemArtifactVerifier.verify`, which hashes each of the
-   three files, checks the sidecar against its own recorded inventory and
+1. `validate` finds the registration that names the request's neutral
+   manifest, compares each artifact reference in the request against the
+   bundled one, and calls `FilesystemArtifactVerifier.verify`, which hashes each
+   of the three files, checks the sidecar against its own recorded inventory and
    resolver context, and returns a rejection for every disagreement rather than
    stopping at the first. It parses the manifest and the sidecar once and
    returns them with the validation, so no consumer parses them again.
@@ -139,13 +140,13 @@ mapping digest, the build duration, and the claims the run does not make.
 
 ## Fail
 
-- A missing or mismatched artifact raises `STAGE_ARTIFACT_MISMATCH` or
+- A missing or mismatched file raises `STAGE_ARTIFACT_MISMATCH` or
   `STAGE_INVENTORY_MISMATCH`, one per disagreeing file, before a backend starts.
 - A sidecar claim that disagrees with the resolved-stage inventory raises
   `STAGE_INVENTORY_MISMATCH`; a loader revision the scene was not registered for
   raises `LOADER_REVISION_MISMATCH`; an unknown revision set raises
   `UNSUPPORTED_REVISIONS`.
-- An unreadable artifact bundle, or one that does not name the requested
+- An unreadable registration, or one that does not name the requested
   manifest, raises `NEUTRAL_MANIFEST_MISMATCH`.
 - A spawn id that the manifest's access plan does not list raises
   `LOAD_SPAWN_NOT_ADMITTED`; a listed spawn whose recorded frame the builder
@@ -186,12 +187,12 @@ scene the step is `0.01 s` with three solver substeps and the reset settles for
 - Exactly one native terrain entity exists, and exactly one entity carries the
   static collidable aggregate.
 - Every semantic id in the sidecar has exactly one binding, and every binding
-  names the prim path the sidecar records.
+  names the prim path the sidecar carries.
 - Interaction roles survive loading unchanged: visual-only content is not in the
   rigid solver, and reachable content is.
 - The initial runtime state snapshot is the declared one, with zero velocities,
   and the first step is the first advance of simulation time.
 - The runtime mapping digest is computed once and reused by every report about
   this scene.
-- One load hashes each artifact once, parses the manifest and the sidecar once,
-  and never traverses the stage.
+- One load hashes each scene file once, parses the manifest and the sidecar
+  once, and never traverses the OpenUSD stage.

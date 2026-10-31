@@ -36,11 +36,11 @@ composition, not another hard-coded whole-window type.
   separate arched fanlight/toplight region.
 - [ ] Support circular/oculus, semicircular, elliptical, triangular/gable,
   trapezoidal, and other bounded polygonal openings where configured.
-- [ ] Support compound boundaries assembled from rectangular and curved
+- [ ] Support compound opening outlines assembled from rectangular and curved
   sections without self-intersection or zero-area cells.
 - [ ] Support paired or grouped openings separated by front-elevation structure
       rather than forcing them into one frame.
-- [ ] Record unsupported curves/polygons explicitly in the generator capability
+- [ ] List unsupported curves/polygons explicitly in the generator capability
   manifest instead of approximating them silently as rectangles.
 
 ## Pane And Frame Topology Checklist
@@ -73,8 +73,8 @@ separate open work.
   panes.
 - [ ] Support paired, tripled, ribbon, clerestory, and stacked window groups.
 - [ ] Support true divided lights, Georgian/astragal bars, leaded grids, and
-  other decorative strip layouts with configurable bar count, width, depth,
-  profile, orientation, spacing, intersections, and irregularity.
+  other decorative strip arrangements with configurable bar count, width,
+  depth, profile, orientation, spacing, intersections, and irregularity.
 - [ ] Distinguish structural glazing bars, exterior surface-applied or bonded
   strips, removable/snap-on strips, between-glass strips, and purely printed or
   visual grids. Do not infer physical cleaning geometry from appearance alone.
@@ -102,7 +102,7 @@ separate open work.
 - [ ] Support louvred/jalousie windows as repeated slat assemblies where they
   materially affect perception or cleaning access.
 - [ ] Support mixed fixed/operable cells inside one opening.
-- [ ] Record hinge/slide/pivot axis, travel limits, opening direction, current
+- [ ] Capture hinge/slide/pivot axis, travel limits, opening direction, current
   position, and swept volume for every operable member.
 
 ## Front-Elevation Depth And Projection Checklist
@@ -142,7 +142,7 @@ separate open work.
 
 ## Condition And Exception Checklist
 
-- [ ] Support closed, slightly open, partly open, and fully open states with
+- [ ] Support closed, slightly open, partly open, and fully open positions with
   explicit movable geometry and swept volume.
 - [ ] Support inward- and outward-opening members; outward members become
   collision/protected-object geometry.
@@ -247,8 +247,8 @@ least the following families, with multiple dimensional and condition variants:
   fixed seeds plus semantic IDs.
 - [ ] Measure pairwise or stronger cross-dimensional pane coverage so a long
       list of isolated templates cannot satisfy diversity by itself.
-- [ ] Produce overview, facade-normal, oblique, and cleaning-head camera renders
-  for representative assemblies.
+- [ ] Produce overview, front-elevation normal, oblique, and cleaning-head
+  camera renders for representative assemblies.
 - [ ] Produce geometry overlays showing the opening outline, frames, pane IDs,
   outward normals, approach vectors, decorative-strip physical class,
   head-clearance dilation, resulting cleanable islands, and excluded regions.

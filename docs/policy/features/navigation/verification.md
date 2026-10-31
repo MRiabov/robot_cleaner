@@ -19,10 +19,10 @@ detail.
 | A frame mismatch transforms nothing |
 | A fault or lost connection stops in place |
 
-## Evidence
+## Verdict
 
 `scripts/robot/control_final_scene.py` drives by hand in the integrated scene,
-which reaches the boundary and the stop. There is no entry point for an
+which reaches the job site edge and the stop. There is no entry point for an
 autonomous route, because the route was never delivered.
 
 The entry point lives at `scripts/verification/policy/features/navigation/`

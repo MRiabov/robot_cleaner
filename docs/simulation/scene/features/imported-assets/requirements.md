@@ -44,7 +44,7 @@ when measured cost or unreliable contact requires it, is at most:
 
 | Requirement | Anchored in |
 | --- | --- |
-| Every imported family is acquired from a reviewed CC0 source, and the entry records its author, page, revision, licence, and source hash. A stylized low-poly pack is not accepted anywhere. | `ENV-010` |
+| Every imported family is acquired from a reviewed CC0 source, and the entry names its author, page, revision, licence, and source hash. A stylized low-poly pack is not accepted anywhere. | `ENV-010` |
 | The simulator loads the prepared runtime GLB and never a source mesh. The prepared GLB, its derived OpenUSD layer, and its textures agree on bounds, transforms, topology counts, UVs, and material slots. | `ENV-010` |
 | The prepared files live in the project asset store under content-addressed keys and are fetched by a Git-tracked lock manifest; no ordinary run and no test fetches them implicitly. | `ENV-009` |
 | A family declares one of a small set of origins and one of a small set of consumer profiles. Only the accepted review profile may select an imported family; a development fixture is mechanically unselectable by an accepted consumer. | `ENV-006` |

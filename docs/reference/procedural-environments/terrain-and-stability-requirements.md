@@ -54,8 +54,9 @@ or other built-in relief algorithms.
       and simulator backend- adapter capability revision.
 - [ ] Represent public/property-owner/neighbour ownership,
       concrete/grass/gravel/dirt and other ground classes, relief profiles,
-      confidence and support intent as regions or overlays on the one map. Do
-      not create a terrain, plane, box, slab, or hidden support body per region.
+      confidence and support intent as regions or shaded layers on the one
+      map. Do not create a terrain, plane, box, slab, or hidden support body
+      per region.
 - [ ] Compose the house, garden/front-yard/backyard region trees, structures,
       vegetation, vehicles, clutter and every other placed scene object on top
       of the scene-base map. Each scene object has a terrain support sample or
@@ -65,7 +66,7 @@ or other built-in relief algorithms.
       subterrain types and parameters inside the adapter; policy, runtime, and
       the residential scene grammar must not import or reproduce simulator
       backend terrain-generator code.
-- [ ] Record the simulator backend seed, terrain options, source-region
+- [ ] Keep the simulator backend seed, terrain options, source-region
       arrangement and relief parameters, blend rules, cache identity,
       material/solver profile, the single final height-map content hash, exact
       final height samples, and the single native simulator backend terrain
@@ -76,7 +77,7 @@ or other built-in relief algorithms.
 - [ ] Keep geometric height/normal separate from appearance, friction/traction,
   soft-ground risk, traversability, water/mud risk, and operator-policy labels.
 - [ ] Define explicit behavior for out-of-bounds queries, semantic-region blend
-  boundaries, discontinuities, and overlap with steps, kerbs, retaining
+  transitions, discontinuities, and overlap with steps, kerbs, retaining
   structures, drains, or other separately modelled geometry.
 - [ ] Reject multiple native terrain entities, incomplete height-map extent,
   ground-support boxes or planes, and coincident alternative ground support at
@@ -91,14 +92,14 @@ or other built-in relief algorithms.
 - [ ] Define a frontage fall axis from the stable primary-frontage house-pad
   datum—the support-surface height at the primary entrance approach anchor—to
   the road-surface datum where the site-access centreline meets the connected
-  frontage road. Record horizontal run, signed elevation difference, and signed
-  macro-grade angle; positive means the house is above the road. Do not infer
-  this relationship from a profile label.
+  frontage road. Note the horizontal run, signed elevation difference, and
+  signed macro-grade angle; positive means the house is above the road. Do not
+  infer this relationship from a profile label.
 - [ ] Define the ordinary default elevation law as
   `road_height = base_height` and
   `house_pad_height = base_height + signed_house_offset`. Sample the offset
   deterministically from a versioned zero-centred truncated normal distribution
-  with default `sigma = 0.5 m` and bounds `[-1.5 m, +1.5 m]`; record its
+  with default `sigma = 0.5 m` and bounds `[-1.5 m, +1.5 m]`; keep its
   parameters and sampling revision. For clamped progress `t` in `[0, 1]` along
   the road-to-house run, use quintic smoothstep
   `s(t) = 6t^5 - 15t^4 + 10t^3` and
@@ -151,7 +152,7 @@ or other built-in relief algorithms.
   region profiles into the one final height map while validating plausible
   drainage direction, access connectivity, elevation transitions, and
   building/door/step relationships.
-- [ ] Support mixed hard/soft boundaries, narrow firm strips, soft verges,
+- [ ] Support mixed hard/soft transitions, narrow firm strips, soft verges,
   planted no-go ground, tree-root regions, and local stabilizer exclusions.
 - [ ] Use explicit geometry for vertical or multi-valued features that a height
       field cannot faithfully represent, including retaining-wall faces,
@@ -197,7 +198,7 @@ or other built-in relief algorithms.
 
 - [ ] Select horizontal scale from wheel, tyre/contact proxy, stabilizer-foot,
       chassis-clearance, and smallest required hazard dimensions rather than the
-      simulator backend default alone; record aliasing limits and deliberately
+      simulator backend default alone; note aliasing limits and deliberately
       unresolved features.
 - [ ] Select vertical scale to preserve relevant relief without excessive
   quantization or SDF/build cost; include quantization error in stability and
@@ -205,7 +206,7 @@ or other built-in relief algorithms.
 - [ ] Validate finite bounded heights, maximum gradient, curvature/roughness,
   height discontinuities, region-blend continuity, sample dimensions, scale
   divisibility, origin/orientation, and absence of unintended needle-like height
-  artifacts or pits.
+  spikes or pits.
 - [ ] Validate that terrain simplification and simulator backend construction
       preserve sampled support heights/normals within documented tolerances at
       all wheel, stabilizer, route, approach, recovery, and collision-test
@@ -213,7 +214,7 @@ or other built-in relief algorithms.
 - [ ] Detect terrain features narrower than the selected grid can resolve and
   reject, conservatively inflate, or create them as explicit geometry.
 - [ ] Prevent visual terrain meshes, textures, or cached simulator backend
-      artifacts from being queried directly by policy; the adapter exports the
+      outputs from being queried directly by policy; the adapter exports the
       canonical built height and query measurements through simulator-neutral
       contracts.
 
@@ -236,7 +237,7 @@ or other built-in relief algorithms.
 - [ ] Keep driving and mast-operation authorization separate: terrain that is
   traversable at reduced speed may still be invalid for stabilizer deployment or
   elevated cleaning.
-- [ ] Record structured reason codes and measurements for terrain-driven route,
+- [ ] Keep structured reason codes and measurements for terrain-driven route,
   approach, parking, stabilizer, mast, skip, recovery, and operator-review
   outcomes.
 
@@ -279,13 +280,13 @@ or other built-in relief algorithms.
   confidence, traversability, stabilizer suitability, support-point, contact,
   and stability-margin overlays for representative scenes.
 - [ ] Produce actual simulator backend road-facing and side-elevation review
-      views for the `3`, `12`, and `30-degree` fixed cases, with overlays
+      views for the `3`, `12`, and `30-degree` fixed cases, with annotations
       identifying the road, footpath, gate/drive entry, house/foundation,
       threshold and landing datums; frontage fall axis; signed macro grade;
       local grades; structural transitions; route; spawn; and accepted/rejected
       support poses.
 - [ ] Compare neutral terrain queries with the simulator backend-built heights,
-  collision/contact observations, chassis attitude, wheel support, and
+  collision/contact readings, chassis attitude, wheel support, and
   stabilizer contact under recorded fixed seeds and tolerances.
 - [ ] Benchmark height-field resolution and scene complexity against build,
   reset, step, collision-query, render, SDF, and memory cost before selecting
@@ -309,6 +310,6 @@ height map, explicit non-heightfield structures, surface-specific residential
 variation, conservative grass/soft-ground semantics, resolution and
 approximation measurements, stability-aware route and base-pose decisions,
 simulator backend contact and construction comparisons, fixed failure profiles,
-diagnostic overlays, and measured performance limits. Any soft-material profile
+diagnostic layers, and measured performance limits. Any soft-material profile
 is simulator backend-backed and separately benchmarked. It does not claim
 deformable soil fidelity or physical stability readiness.

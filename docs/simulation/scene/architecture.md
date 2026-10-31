@@ -24,12 +24,12 @@ so the scene description has one owner and one shape.
 
 The simulator backend builds physics from the scene manifest, not from the
 OpenUSD stage
-([simulation ADR 07](../ADR.md#07-the-specification-is-the-physics-input-and-the-stage-is-its-render)).
+([simulation ADR 07](../ADR.md#07-the-specification-is-the-physics-input-the-openusd-stage-is-the-render)).
 The OpenUSD stage is the interchange format a renderer, a review run, or another
 tool loads
 ([simulation ADR 04](../ADR.md#04-openusd-stays-as-the-scene-interchange-format)).
 The two derivations are compared by a bounds check per semantic id, so a review
-image that differs from the simulated geometry is a defect in the evidence.
+image that differs from the simulated geometry is a defect in the review image.
 
 The bounded neighbourhood context is a section of this document, not a feature:
 it composes the same exterior grammar at a reduced level of detail and adds no
@@ -62,17 +62,17 @@ content family of its own.
     bases, the protected set, the water mode, and any scheduled change at the
     job site.
 11. **Export.** One self-contained OpenUSD stage and one sidecar mapping each
-    materialised semantic id to its root prim, written in semantic id order.
+    created semantic id to its root prim, written in semantic id order.
 12. **Loading.** The scene artifacts are verified against the manifest and the
     recorded revisions, then the backend builds the scene from the specification
     and returns a semantic-to-entity mapping.
-13. **Review.** Real cameras render the created geometry; a fresh reader records
+13. **Review.** Real cameras render the created geometry; a fresh reader writes
     the verdicts.
 
 ### Composition
 
-The scene is a tree of generated families plus imported assets that are opaque
-leaves
+The scene is a tree of generated families plus imported assets, which the tree
+holds as opaque single nodes
 ([scene ADR 01](ADR.md#01-scenes-are-built-from-generated-families-and-imported-assets)).
 Every part compiles into one of four shapes: the one height field, an oriented
 primitive, an extruded polygon or prism, or a mesh instance
@@ -99,8 +99,8 @@ the compiled geometry.
 The manifest is the typed request: seed, profile, revisions, terrain, camera and
 render budgets. The three scene artifacts are the manifest, the OpenUSD stage,
 and the OpenUSD stage sidecar, each referenced by location and exact content
-hash. The stage is self-contained, so a scene is one stage rather than a stage
-plus an asset list.
+hash. The OpenUSD stage is self-contained, so a scene is one OpenUSD stage
+rather than an OpenUSD stage plus an asset list.
 
 ### Validation and loading
 

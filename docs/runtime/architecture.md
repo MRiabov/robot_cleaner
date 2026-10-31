@@ -84,10 +84,10 @@ An actuator command runs through the same steps every time.
    rejection all call `halt_motion` on the port. The adapter zeroes the wheel
    targets, holds each articulation at its measured position, and stops water.
    The runtime never writes a pose or a velocity into the scene directly.
-8. **The runtime records what it decided, at simulation time.** Acceptance,
+8. **The runtime logs what it decided, at simulation time.** Acceptance,
    refusal, result, transition, fault, keepalive expiry, and field-technician or
    remote-supervisor intervention each become a `RuntimeEvent`; [safety
-   review](safety-review.md) owns what a refusal records.
+   review](safety-review.md) owns what a refusal logs.
 9. **The loop runs at two rates.** Physics and controller preparation are fixed
    at 100 Hz. Policy, telemetry, diagnostics, and the episode trace run slower
    and on events, and every value that crosses from the slow path to the fast
@@ -98,7 +98,7 @@ An actuator command runs through the same steps every time.
 
 ## Failure behaviour
 
-| Situation | What the runtime does | What it records |
+| Situation | What the runtime does | What it logs |
 | --- | --- | --- |
 | The safety check refuses an actuator command | nothing reaches the adapter, and the current motion is unchanged | `runtime.command_rejected` with the reason code |
 | The keepalive expires while motion is active | halt, then `PAUSED` when the workflow state permits motion | `runtime.watchdog_timeout` |
@@ -106,7 +106,7 @@ An actuator command runs through the same steps every time.
 | The adapter rejects an accepted actuator command | halt, then `PAUSED` when the workflow state permits motion | `runtime.command_result` with the failure reason |
 | A fault is raised | halt, `FAULT` workflow state, `FAULT_LOCKOUT` physical mode | `runtime.fault` with the fault code |
 | The emergency stop is asserted | halt from every workflow state, then `E_STOP` | `runtime.e_stop` |
-| The emergency stop is released | the workflow returns to `DISABLED`, and `FAULT_LOCKOUT` also returns the physical mode to `TRANSPORT` | `runtime.e_stop` with the state it returned to |
+| The emergency stop is released | the workflow returns to `DISABLED`, and `FAULT_LOCKOUT` also returns the physical mode to `TRANSPORT` | `runtime.e_stop` with the workflow state it returned to |
 | A pause, resume, or abort is requested | halt; resume names the workflow state to resume into and needs the active authority | `runtime.operator_intervention`, `runtime.abort` |
 | A policy observation channel is missing, stale, or failed | the channel keeps its stated reason and no value is invented | `ChannelState` and `ObservationChannelReason` |
 

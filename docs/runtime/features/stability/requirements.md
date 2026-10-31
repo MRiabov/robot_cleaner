@@ -69,7 +69,7 @@ its share.
 - The wind, terrain, and support-load estimates themselves. Those are perception
   and simulation responsibilities; this feature decides what the estimates mean
   for stability.
-- The mast's elastic deflection, which the simulator backend models under its
-  own mechanics decision.
+- The mast's elastic deflection, which the simulator backend represents under
+  its own mechanics decision.
 - Stopping the motion a refusal reports. The runtime halt is the actuator
   command path's job.

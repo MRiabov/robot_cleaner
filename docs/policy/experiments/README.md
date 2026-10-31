@@ -2,9 +2,9 @@
 
 One experiment record per measurement, named `YYYY-MM-DD-<label>.md`. An
 experiment record states the question, the hypothesis, the data and splits, the
-configuration, the exact commands, the machine, the outcome, the failures, and
-the paths of the job records, episode traces, and other outputs it produced. A
-decision links to an experiment record; it never copies its numbers.
+configuration, the exact CLI invocations, the machine, the outcome, the
+failures, and the paths of the job records, episode traces, and other outputs it
+produced. A decision links to an experiment record; it never copies its numbers.
 
 An experiment record is written when a measurement has actually run. A question
 that has been preregistered but not run gets an experiment record too, and that
@@ -16,7 +16,7 @@ The policy has three questions it needs answered, in this order.
 
 ## What this is
 
-| Question | Record | Status |
+| Question | Experiment record | Status |
 | --- | --- | --- |
 | Can the data the four real-weights probes need carry that claim at all? | [2026-10-30-model-input-audit](2026-10-30-model-input-audit.md) | Run; the audit fails on 24 findings |
 | Does a model-backed answer change a policy decision beside an oracle-backed one? | [2026-10-30-paired-prediction-origin-comparison](2026-10-30-paired-prediction-origin-comparison.md) | Not run |

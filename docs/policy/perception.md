@@ -10,12 +10,12 @@ it does. The loop that consumes these fields is in
 No model-backed origin answers any of these responsibilities today. Pane
 geometry and job site geometry come from oracle-backed sources, the cleaning
 path is a fixed rule, and the belief state is not built at runtime. The rows
-below record what has to exist, not what exists. The policy is a composition
-([policy ADR 03](ADR.md#03-the-policy-is-a-composition-of-task-models)): the
-target decision and the execution are the required model roles, and the rows
-below feed them. The cleaning sweep is deterministic. Every other row is a
-supporting capability that may raise the completion rate; none has an acceptance
-gate of its own, and none is a precondition for a tier.
+below name what has to exist, not what exists. The policy is a composition
+([policy ADR 03](ADR.md#03-the-policy-composes-task-specific-model-backed-predictors)):
+the target decision and the execution are the required predictor roles, and the
+rows below feed them. The cleaning sweep is a fixed rule. Every other row is a
+supporting capability that may raise the job completion rate; none has an
+acceptance gate of its own, and none is a precondition for a tier.
 
 ## The rule every estimator follows
 
@@ -238,7 +238,7 @@ autonomous-incomplete job.
 | Identity | Oracle-backed stable ids | Multi-view association and ambiguity | Supporting | Which panes are counted, duplicated, or lost |
 | Estimated map and localization | Not built at runtime | The map update and the localization estimate | Supporting | Every route decision, the job site edge stop, the terminal pose |
 | Terrain and support | Configured scene terrain | Class, slope, and support suitability | Supporting | Whether the robot reaches the window and whether it may deploy an outrigger |
-| Pane completion and abnormal soiling | Rule-based path and clipped swath | The remaining-dirt and streak judgement for a bounded extra pass; coverage and completion are deterministic | Supporting | Extra pass, pane completion, or review |
+| Pane completion and abnormal soiling | Rule-based path and clipped swath | The remaining-dirt and streak judgement for a bounded extra pass; pane coverage and pane completion are fixed rules | Supporting | Extra pass, pane completion, or review |
 | Wind | Scenario wind only | The disturbance estimate and its uncertainty | Supporting | Whether mast operation continues, pauses, or retracts |
 | Brush contact | Measured force only | The contact judgement | Supporting | Whether a pass continues, repeats, or faults |
 | Hose and water | Configured supply mode | The inferred anchor, reach, drag, snag, level, and flow | Supporting | Whether a pane is attempted, rerouted, or skipped |
@@ -251,8 +251,7 @@ every counted attempt.
 A supporting row is optional. When a model-backed origin answers it, the same
 three results are required and it is reported as a capability result; when it
 does not, the job record names the origin that answered instead, and a
-deterministic or oracle-backed answer there does not invalidate the run. A
-supporting row is promoted to required only by a change to
-[the PRD](../prd.md). A model-backed answer on any row is still worth nothing
-unless it changed a decision: accuracy on an isolated metric is not a
-capability.
+fixed-rule or oracle-backed answer there does not invalidate the run. A
+supporting row is promoted to required only by a change to [the PRD](../prd.md).
+A model-backed answer on any row is still worth nothing unless it changed a
+decision: accuracy on an isolated metric is not a capability.

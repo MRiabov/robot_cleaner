@@ -17,7 +17,7 @@ section is visibly open without leaving a second pane underneath it.
 | A canted bay is aligned to an existing aperture, is contained by the front elevation with a `0.5` to `0.7 m` corner reveal, has exact `45`-degree return walls, and is closed by a flat cap on a grounded base. The ordinary window at its backing aperture is replaced, not hidden. | `ENV-010` |
 | A one-storey bay has three window faces; a two-storey bay repeats the three faces at the upper level for six panes. A zero, over-height, or above-house storey count is refused. | `ENV-005` |
 | A fixed section and an open casement, awning, or vertical sash keep one stable pane id: the open section replaces the closed pane and is never drawn as a second panel over intact glass. | `ENV-010` |
-| Hinged sections stay within their declared mechanism limit and a hard `90`-degree ceiling; a vertical sash records upward travel in metres and no rotation. | `ENV-004` |
+| Hinged sections stay within their declared mechanism limit and a hard `90`-degree ceiling; a vertical sash keeps upward travel in metres and no rotation. | `ENV-004` |
 | Hinged sections sit on an outward track wholly ahead of the fixed frame, with a four-sided rebate showing where the section seats when closed. | `ENV-010` |
 | Every open section carries at least two attached hardware members, and a missing hardware reference is refused. | `ENV-010` |
 | A window assembly containing an open section leaves the cleaning target set and is labelled `do-not-clean`. | `ENV-004` |

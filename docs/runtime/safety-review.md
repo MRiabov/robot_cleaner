@@ -11,7 +11,7 @@ requires is owned by
 [command authorization](features/command-authorization/requirements.md) and
 [stability](features/stability/requirements.md).
 
-## What one refusal records
+## What one refusal logs
 
 Every refusal is one `RuntimeEvent` in the runtime event stream. The event
 carries the event name, the simulation time it happened at, and a position in
@@ -52,10 +52,10 @@ needs a reset from `FAULT`.
 
 Each event is written twice, from one typed event, so the two cannot disagree:
 
-- `<logs-dir>/application.jsonl`, one JSON object per line, through the
+- `<logs-dir>/application.jsonl`, one JSON entry per line, through the
   structured logger the runtime configures at start-up. `--logs-dir` sets the
   directory and defaults to `logs/`.
-- The runtime event stream, one JSON object per line, written by
+- The runtime event stream, one JSON entry per line, written by
   `EventLog.write_jsonl`. The `demo` subcommand defaults to
   `logs/runtime-events.jsonl`, each other subcommand names its own file in the
   same directory, and `--events-path` names another location.

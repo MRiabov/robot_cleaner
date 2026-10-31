@@ -112,33 +112,33 @@ backend; aliases, which keep two names for one field.
 
 2026-10-29
 
-### 07. The specification is the physics input and the stage is its render
+### 07. The specification is the physics input; the OpenUSD stage is the render
 
 **Decided:** a simulator backend builds physics from `ResidentialSceneSpec`: the
 height map becomes an `hfield`, boxes stay boxes, prisms and roofs become convex
-meshes, and one object per semantic id becomes one body or geom. The OpenUSD
-stage is generated from the same specification for review, offline rendering,
-and interchange. The stage is not a physics input, and no backend reads it to
-build dynamics.
+meshes, and one scene object per semantic id becomes one body or geom. The
+OpenUSD stage is generated from the same specification for review, offline
+rendering, and interchange. The OpenUSD stage is not a physics input, and no
+backend reads it to build dynamics.
 
 The two derivations are compared by a bounds check per semantic id, and a review
-image that shows geometry the solver did not use is a defect in the evidence. An
-object physics uses that the stage does not carry is a review defect, not a
-parity result.
+image that shows geometry the solver did not use is a defect in the review
+image. A scene object physics uses that the OpenUSD stage does not carry is a
+review defect, not a parity result.
 
 **Why:** the MuJoCo benchmark already builds generated scenes this way — the
 height field, boxes, gable and hip meshes, free bodies, visual-only geoms, and
 the URDF robot — and compiles them in `7.4 ms` while stepping `4.5` to `15`
 times real time with the brush in contact
 ([the benchmark](experiments/2026-10-29-mujoco-cpu-benchmark.md)). Building from
-the stage would need `UsdPhysics` and `mjcPhysics` authored across the exporter,
-and it depends on an importer MuJoCo marks experimental, for no capability the
-specification does not already provide.
+the OpenUSD stage would need `UsdPhysics` and `mjcPhysics` authored across the
+exporter, and it depends on an importer MuJoCo marks experimental, for no
+capability the specification does not already provide.
 
-**Rejected:** authoring physics into the stage and importing it. If the bounds
-check proves insufficient for review honesty, that route is the recorded
+**Rejected:** authoring physics into the OpenUSD stage and importing it. If the
+bounds check proves insufficient for review honesty, that route is the recorded
 fallback: the exporter gains the physics schemas and the backend imports the
-stage.
+OpenUSD stage.
 
 2026-10-31
 
@@ -147,19 +147,19 @@ stage.
 **Decided:** one call takes an `EnvironmentFactoryRequest`, verifies the scene
 artifacts, the revisions, and the spawn, and then builds the scene. Validation
 returns `EnvironmentFactoryValidation`, and only an accepted validation reaches
-the builder. There is no separate admission stage and no factory protocol that a
+the builder. There is no separate admission step and no factory protocol that a
 job does not pass through.
 
-**Why:** the separate stage ran on no production path. Every entry point called
-the loader directly, and the loader re-derived most of the same checks, so the
-documented gate never fired and two checks — `LOADER_REVISION_MISMATCH` and
-`UNSUPPORTED_REVISIONS` — existed only in the copy that never ran. One call
-keeps the refusal before the backend starts, removes the duplicate hash pass,
-and leaves one place to change.
+**Why:** the separate admission step ran on no production path. Every entry
+point called the loader directly, and the loader re-derived most of the same
+checks, so the documented gate never fired and two checks —
+`LOADER_REVISION_MISMATCH` and `UNSUPPORTED_REVISIONS` — existed only in the
+copy that never ran. One call keeps the refusal before the backend starts,
+removes the duplicate hash pass, and leaves one place to change.
 
-**Rejected:** keeping the second stage and passing a validation token between
-two functions in the same process; deleting validation with the stage, which
-would let a changed file or an unknown builder load silently.
+**Rejected:** keeping the second admission step and passing a validation token
+between two functions in the same process; deleting validation with the step,
+which would let a changed file or an unknown builder load silently.
 
 2026-10-31
 
@@ -182,19 +182,19 @@ bound for a saving well under `5 %` of wall time, because the substeps dominate
 the cost.
 
 **Rejected:** one rate at the physics step, with every cadence re-derived; a
-per-backend measured control rate recorded in the revision bundle, which adds a
+per-backend measured control rate recorded in the revision set, which adds a
 constant per backend before the first one exists.
 
 2026-10-31
 
-### 10. A scene is three artifacts and the stage is self-contained
+### 10. A scene is three files and the OpenUSD stage is self-contained
 
 **Decided:** a scene is a manifest, an OpenUSD stage, and an OpenUSD stage
-sidecar. There is no asset closure. The exported stage authors its geometry and
-materials inline and references no file outside itself, so its own bytes are the
-whole render input. Imported O7 and O8 assets are attached through the
-specification's prepared entries, which the asset-store lock manifest pins by
-content hash.
+sidecar. There is no asset closure. The exported OpenUSD stage authors its
+geometry and materials inline and references no file outside itself, so its own
+bytes are the whole render input. Imported O7 and O8 assets are attached
+through the specification's prepared entries, which the asset-store lock
+manifest pins by content hash.
 
 **Why:** the closure was empty in every registered scene, because the exporter
 references no external file. Its schema, digest, verifier branch, and
@@ -205,7 +205,7 @@ of the first made a scene look more checked than it was.
 
 **Rejected:** making the closure real for the O7 and O8 assets, which rebuilds
 the lock manifest inside every scene and needs a resolver on every machine;
-keeping the closure as an empty placeholder, which leaves a dead artifact and a
+keeping the closure as an empty placeholder, which leaves a dead file and a
 claim that is false.
 
 2026-10-31
@@ -228,16 +228,17 @@ None.
   built from the scene specification? If the two builders drift, a review shows
   geometry the solver never created; does the sidecar parity check prove they
   agree, or should the review render the physics scene?
-  *Answered (owner, 2026-10-31):* a review render may come from the stage; the
-  bounds check per semantic id proves it shows the simulated geometry, and the
-  review may also render the physics scene directly.
-  [07](#07-the-specification-is-the-physics-input-and-the-stage-is-its-render)
+  *Answered (owner, 2026-10-31):* a review render may come from the OpenUSD
+  stage; the bounds check per semantic id proves it shows the simulated
+  geometry, and the review may also render the physics scene directly.
+  [07](#07-the-specification-is-the-physics-input-the-openusd-stage-is-the-render)
   owns the answer.
 - Genesis is frozen until the cleaning and navigation reruns pass, but those
   reruns need the articulated robot that does not exist. Do they happen on
   Genesis at all?
   *Answered (owner, 2026-10-31):* no. The robot is proven on MuJoCo, and the
   cleaning and navigation reruns are re-proven there; Genesis is deleted once
-  the loading stage, the policy observation binding, and those reruns pass.
-  [hardware ADR 09](../hardware/ADR.md#09-the-robots-mechanism-evidence-comes-from-the-p0-backend)
+  the scene loading stage, the policy observation binding, and those reruns
+  pass.
+  [hardware ADR 09](../hardware/ADR.md#09-the-robots-mechanism-proof-comes-from-the-p0-backend)
   owns the mechanism answer.

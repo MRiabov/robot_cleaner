@@ -302,7 +302,7 @@ A sustained run rendered a 5 simulated-second drive, with the robot reversing
 - **The brush representation differs.** The tuft array is not the Genesis brush,
   so the brush contact checks have to be re-expressed and re-proven on the brush
   that ships.
-- **Compliance is not tuned.** On the five-stage URDF mast a commanded 25 mm
+- **Compliance is not tuned.** On the five-section URDF mast a commanded 25 mm
   press at the head produced only 0.5 to 1.0 mm of tuft compression, because the
   elastic mast absorbed the rest; the 26-segment beam produced 6.4 mm.
 - **The base creeps under brush load.** It slid 25 to 50 mm in 20 s, held only

@@ -14,13 +14,13 @@ limits, are in
 ## What it builds from
 
 **The robot comes from the canonical URDF.** `p0_robot.urdf` is loaded through
-`mujoco.MjSpec` and everything MuJoCo needs beyond it is added at model-build
-time: a free base on the chassis, velocity actuators on the four wheels,
-position actuators on mast yaw, mast elevation, the four extension joints, and
-both outriggers, and the passive stiffness and damping of the elastic mast. URDF
-is an import format for MuJoCo, not its native one: the parser accepts a subset
-and does not schema-check it, so the URDF stays the single description of the
-robot and no second, hand-maintained MJCF is written
+`mujoco.MjSpec` and everything MuJoCo needs beyond it is added at MuJoCo
+model-build time: a free base on the chassis, velocity actuators on the four
+wheels, position actuators on mast yaw, mast elevation, the four extension
+joints, and both outriggers, and the passive stiffness and damping of the
+elastic mast. URDF is an import format for MuJoCo, not its native one: the
+parser accepts a subset and does not schema-check it, so the URDF stays the
+single description of the robot and no second, hand-maintained MJCF is written
 ([hardware-definition ADR 01](hardware-definition/ADR.md#01-the-robot-is-described-in-urdf)).
 
 The benchmark's robot description built this way had 53 velocity degrees of
@@ -31,7 +31,7 @@ sections otherwise generate contact inside the mechanism.
 **The scene comes from `ResidentialSceneSpec`.** The backend compiles the same
 neutral data the generator produces; the OpenUSD stage is its render, not its
 physics input
-([simulation ADR 07](ADR.md#07-the-specification-is-the-physics-input-and-the-stage-is-its-render)).
+([simulation ADR 07](ADR.md#07-the-specification-is-the-physics-input-the-openusd-stage-is-the-render)).
 
 One scene object per semantic id becomes one MuJoCo entity:
 
@@ -47,10 +47,10 @@ Imported O7 and O8 assets join the same path: they are loaded from the prepared
 asset store and attached to the entity their semantic id names, so the runtime
 scene and the review render do not diverge by asset set. The two derivations are
 compared by a bounds check per semantic id; a review image that shows geometry
-the solver did not use is a defect in the evidence, not a simulation result.
+the solver did not use is a defect in the review image, not a simulation result.
 
-Building from the stage instead is the recorded fallback in
-[simulation ADR 07](ADR.md#07-the-specification-is-the-physics-input-and-the-stage-is-its-render);
+Building from the OpenUSD stage instead is the recorded fallback in
+[simulation ADR 07](ADR.md#07-the-specification-is-the-physics-input-the-openusd-stage-is-the-render);
 it would require the exporter to author `UsdPhysics` and `mjcPhysics`.
 
 **The physics substep is at most 2 ms, under a `0.01 s` control tick.** The
@@ -95,12 +95,12 @@ scenes in 4.4 to 7.4 ms and stepped at 4.5 to 15 times real time with the brush
 in contact, in about 129 MB.
 
 No mechanism or motion check is carried on Genesis: the robot is proven on
-MuJoCo, because the placeholder is not evidence and there is nothing to
+MuJoCo, because the placeholder proves nothing and there is nothing to
 re-prove. A Genesis result is a regression reference, never acceptance. The
 motion-backed cleaning and navigation reruns were measured on Genesis and are
 re-proven on MuJoCo. Genesis is deleted once the scene loading stage, the policy
 observation binding, and those reruns pass on MuJoCo
-([hardware ADR 09](../hardware/ADR.md#09-the-robots-mechanism-evidence-comes-from-the-p0-backend)).
+([hardware ADR 09](../hardware/ADR.md#09-the-robots-mechanism-proof-comes-from-the-p0-backend)).
 The steps that remain are in [the simulation todo](todo.md).
 
 ## Migration order
@@ -113,7 +113,7 @@ than scaffolding for the next.
    an import-boundary check that refuses a MuJoCo import outside the package,
    and one end-to-end test that starts the backend, resets, steps, and reads a
    measured value. Nothing else moves until this exists.
-2. **The robot mechanism.** The mechanism evidence, which Genesis never
+2. **The robot mechanism.** The mechanism results, which Genesis never
    produced: the created geometry and motion review (`ROB-005`), wheel-driven
    travel (`ROB-003`, `MOB-017`), mast and outrigger articulation (`ROB-004`,
    `ARM-012`), passive mast compliance against the `0.1127 m` analytic reference
@@ -123,7 +123,8 @@ than scaffolding for the next.
    site navigation (`MOB-008`) rerun on MuJoCo, with earlier results kept as
    history.
 4. **The scene loading stage and the policy observation binding** rerun on
-   MuJoCo, so a generated scene again produces measured observations end to end.
+   MuJoCo, so a generated scene again produces measured policy observations end
+   to end.
 5. **The CI tier rules.** The test tiers, lifecycle budget, SDF resolution
    budgets, terrain proxy, and culling rules of the Genesis tier are replaced by
    MuJoCo-tier rules. None of that machinery is ported without a measured need,

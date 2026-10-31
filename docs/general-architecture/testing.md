@@ -2,8 +2,9 @@
 
 How the repository is tested, which tier owns which test, and what a passing
 test proves. These tests run in CI; what a person has to see before a
-behaviour is accepted is the feature's own `verification.md` and the commands
-in [verification](verification.md), and the tools are in [the stack](stack.md).
+behaviour is accepted is the feature's own `verification.md` and the CLI
+invocations in [verification](verification.md), and the tools are in
+[the stack](stack.md).
 
 ## Tiers
 
@@ -38,7 +39,7 @@ measurement.
 
 - **Name a test after the requirement or the safety invariant it proves.** A
   test named after a function tests a function.
-- **Fixed seeds.** A stochastic test or scenario records its seed and its
+- **Fixed seeds.** A stochastic test or scenario keeps its seed and its
   parameters, and rerunning it reproduces the same result.
 - **Simulator time, not the wall clock.** A scenario that reads the wall clock
   cannot be reproduced.

@@ -18,7 +18,7 @@ detail.
 | A pane claimed by two windows is refused |
 | A second-pass pane follows the pending panes |
 
-## Evidence
+## Verdict
 
 No entry point exists. The job-level runs are the corpus executor under
 `scripts/qualification/`, which is qualification rather than a case-level

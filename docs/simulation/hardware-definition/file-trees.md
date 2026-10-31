@@ -51,6 +51,6 @@ Planned tests: `tests/general/simulation/test_robot_description.py`,
 ## Generated
 
 Nothing is committed. The review renders, the motion frames, and the check
-manifests are written to a directory the caller chooses, and each one records
+manifests are written to a directory the caller chooses, and each one carries
 the description revision and the parameter revisions it was produced from. A
 committed file would go stale against the description it claims to show.

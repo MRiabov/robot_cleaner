@@ -12,12 +12,12 @@ These 12 screenshots complement the
 residential configurations gathered in Tralee. They expand the scene grammar
 toward detached houses, suburban pairs, bungalows, deeper garden setbacks, wide
 driveways, conservatory/glazed extensions, mature vegetation, decorative
-boundaries, and overhead utilities.
+garden walls, and overhead utilities.
 
 Use them as qualitative engineering references, not dimensional surveys or
-calibrated models of the job site. Hidden rear/side conditions, ownership, exact
-grades, clearances, ground bearing strength, and access rights cannot be
-established from these views.
+calibrated representations of the job site. Hidden rear/side conditions,
+ownership, exact grades, clearances, ground bearing strength, and access rights
+cannot be established from these views.
 
 The source screenshots may be subject to Google imagery terms and third-party
 rights. Keep them as internal research references. Do not use them as a
@@ -37,7 +37,7 @@ Checklist semantics used below:
   does not mean its dimensions or hidden geometry are known.
 - `[ ]` under either implementation or policy/evaluation is a scene obligation.
   Check it only when the neutral scene grammar/materializer supports the scene
-  and repeatable tests plus review records prove the required behavior.
+  and repeatable tests plus review notes prove the required behavior.
 
 ## Cross-Scene Findings
 
@@ -46,8 +46,8 @@ but that area is not automatically usable:
 
 - Detached and semi-detached houses create wider lots, side drives, side
   passages, and multiple plausible approach directions.
-- Bungalows and extended houses produce wide, low facades with many panes and
-  conservatory/porch glazing close to the base workspace.
+- Bungalows and extended houses produce wide, low front elevations with many
+  panes and conservatory/porch glazing close to the base workspace.
 - Driveways are frequently the main traversable region and may be occupied by
   one or more vehicles.
 - Mature trees, deep hedges, topiary, and subdivided planted areas create
@@ -108,7 +108,7 @@ Policy/evaluation checklist:
 Observed checklist:
 
 - [x] Two adjoining detached or closely spaced large houses with different
-      front-elevation and entrance layouts.
+      front-elevation and entrance arrangements.
 - [x] Left lot has a wide dark driveway, parked car, porch/bay projections, and
       a dense hedge-front garden section.
 - [x] Right lot has a lawn, central/narrow entrance path, property wall, and a
@@ -187,8 +187,8 @@ Policy/evaluation checklist:
 
 - [ ] Validate policy/evaluation behavior: Cars and public-road proximity can
       eliminate the apparent frontage workspace.
-- [ ] Validate policy/evaluation behavior: Similar paired facades require
-      reliable property and pane ownership.
+- [ ] Validate policy/evaluation behavior: Similar paired front elevations
+      require reliable property and pane ownership.
 - [ ] Validate policy/evaluation behavior: Distant/side terrain grade should
       influence neighbourhood geometry without being mistaken for an in-lot
       traversable slope.
@@ -233,7 +233,7 @@ Observed checklist:
 - [x] Projecting brick porch/entrance and large ground-floor window.
 - [x] Vehicle parked very close to the front elevation, occluding the lower
       workspace.
-- [x] Downpipes/utility lines and small objects at the front-elevation base.
+- [x] Downpipes/utility lines and small items at the front-elevation base.
 - [x] Little or no planted front garden in the visible region.
 
 Implementation checklist:
@@ -352,7 +352,7 @@ Observed checklist:
   extensions.
 - [x] Low rendered wall and central timber gate.
 - [x] Narrow hedge and garden strip between wall and front elevation.
-- [x] Bins/storage/containers and small utility objects near the right front
+- [x] Bins/storage/containers and small utility items near the right front
       elevation.
 - [x] Side garden/path and a road bend or corner-lot context to the right.
 - [x] Numerous narrow panes, doors, and roof/extension transitions.
@@ -382,7 +382,8 @@ Observed checklist:
 
 - [x] Attached/semi-detached bungalow with a shallow but densely partitioned
       garden.
-- [x] Tall trimmed hedges form side and internal boundaries around planted beds.
+- [x] Tall trimmed hedges form the side and internal divisions around planted
+      beds.
 - [x] Low rendered wall and narrow timber pedestrian gate at the footpath.
 - [x] Timber railings/fences, pots, flowers, and garden furniture or ornaments.
 - [x] Utility/streetlight column at the left frontage edge.

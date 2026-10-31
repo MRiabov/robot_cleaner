@@ -12,7 +12,7 @@ real scene and therefore belongs to the environment-generation tier.
 
 ## Integration
 
-### A changed file in the scene artifacts is refused before the backend starts
+### A changed file among the scene artifacts is refused before the backend starts
 
 #### Setup
 
@@ -66,13 +66,13 @@ The O5/O6 development source written by the preparation recipe.
 
 #### Exercise
 
-Validate the exact artifacts, then request a spawn id the manifest's access
-plan does not list, change the revision set, and change a file's bytes.
+Validate the exact scene artifacts, then request a spawn id the manifest's
+access plan does not list, change the revision set, and change a file's bytes.
 
 #### Verify
 
 `tests/environment_generation/test_residential_environment_source.py` — the
-exact artifacts are accepted, and the unlisted spawn, the revision
+exact scene artifacts are accepted, and the unlisted spawn, the revision
 disagreement, and the changed bytes each fail with `LOAD_SPAWN_NOT_ADMITTED`,
 `UNSUPPORTED_REVISIONS`, or `NEUTRAL_MANIFEST_MISMATCH` before any loader runs.
 

@@ -28,7 +28,7 @@ One iteration, at the fixed mechanism rate:
 3. The loop builds one `RuntimeObservation` for the step. It carries the
    monotonic revision, the simulation time, the workflow state, the physical
    mode, and whether the emergency stop is active. The same runtime state
-   snapshot answers the safety check, the event record, and the policy
+   snapshot answers the safety check, the runtime event, and the policy
    observation identity, so those three cannot disagree about which step they
    describe.
 4. The loop reconciles safety from that snapshot and the current `SafetyInputs`.

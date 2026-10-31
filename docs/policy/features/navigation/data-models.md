@@ -66,7 +66,7 @@ refusal carries exactly one.
 | `SEMANTIC_GEOMETRY_STALE` | Geometry older than the maximum age |
 | `LOCALIZATION_CONFIDENCE_LOW` | Estimate below the minimum confidence |
 | `LOCALIZATION_STALE` | Estimate older than the maximum age |
-| `FRAME_MISMATCH` | Two records in different job site frames |
+| `FRAME_MISMATCH` | Two inputs in different job site frames |
 | `TRAJECTORY_START_MISMATCH` | The route does not start where the robot is |
 | `TARGET_MISMATCH` | The route does not end at the approach pose |
 | `START_OUTSIDE_STAY_REGION` | The start point is outside the stay region |

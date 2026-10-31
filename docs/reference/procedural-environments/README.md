@@ -31,7 +31,7 @@ configurations, and review criteria, never a requirement.
 
 ## Media and licence
 
-Each set states where its images came from and under what terms. Check that note
+Each set notes where its images came from and under what terms. Check that note
 before copying, publishing, or reusing an image outside this repository. Never
 publish a catalogue mirror, a signed URL, or a credential.
 

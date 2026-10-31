@@ -16,13 +16,13 @@ policy is not started.
 | --- | --- |
 | Runtime and actuator command path | Built: workflow state and physical mode are separate, an actuator command is checked for actor, workflow state, physical mode, freshness, and sequence, and a refusal carries a reason code |
 | Safety and stability | Built: drive and mast exclusion, outrigger and support-load preconditions, freshness bounds, parameterised stability with support polygon and overturning moment |
-| Reference policy | Built as a deterministic planner: window order, cleaning path, and navigation against the job specification, in `policy/`. No motion-backed acceptance has passed for any of them |
+| Reference policy | Built as a fixed-rule planner: window order, cleaning path, and navigation against the job specification, in `policy/`. No motion-backed acceptance has passed for any of them |
 | Scene generation | Built: the residential scene specification, one terrain height map, OpenUSD export with a sidecar, imported-asset preparation, and a review harness |
-| Evaluation | Built as contracts: job record, episode trace, record readers, qualification and challenge sets, counted job attempts |
+| Evaluation | Built as contracts: job record, episode trace, the three readers, qualification and challenge sets, counted job attempts |
 | The articulated robot | **Not proven.** The simulator robot is still a partial placeholder: wheels are visual only, the support bodies are invisible, the base is moved by direct velocity writes, and the mast is set by assigning its end joints |
 | MuJoCo backend | **Not started.** The decision is recorded, the benchmark is done, and the package does not exist yet |
 | Scene content | **Not accepted.** No batch of 3D scene objects has passed its review, and earlier schematic reviews are not scene measurements |
-| Policy-ready data handoff | **In progress, nothing accepted.** Scene validation, policy observation binding, record-reader separation, and raw episode recording exist as contracts behind the runtime contract |
+| Policy-ready data handoff | **In progress, nothing accepted.** Scene validation, policy observation binding, reader separation, and raw episode recording exist as contracts behind the runtime contract |
 | Prediction-origin contracts | **Not started.** No prediction-origin contract has been accepted |
 | Model-backed policy | **Not started.** No weight, dataset, or capability has been measured |
 

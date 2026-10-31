@@ -25,8 +25,8 @@ Everything that has to expire, settle, or complete is expressed in those units:
 - a reset must settle inside a bounded number of simulated steps;
 - a mast deflection fault is confirmed over `0.25` simulated seconds before it
   latches, so bounded deployment overshoot can damp;
-- an episode replay compares records by step index and simulation time, not by
-  when the run happened.
+- an episode replay compares episode-trace entries by step index and simulation
+  time, not by when the run happened.
 
 Two runs of one scene, seed, revision set, and actuator command sequence produce
 the same step-scoped values within the recorded tolerances; anything that would

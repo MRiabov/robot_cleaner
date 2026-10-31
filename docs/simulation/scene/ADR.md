@@ -6,9 +6,9 @@ Numbered decisions owned by the scene nested epic. The entry format is in
 ### 01. Scenes are built from generated families and imported assets
 
 **Decided:** a scene is a tree of generated families (house, window assembly,
-garden) that own their parts, plus imported assets that are opaque leaves. A
-scene object collides only when the robot, the task, or a fault or recovery
-envelope can reach it; that is the scene object's
+garden) that own their parts, plus imported assets that the tree holds as
+opaque single nodes. A scene object collides only when the robot, the task, or a
+fault or recovery envelope can reach it; that is the scene object's
 [interaction role](../../glossary.md#interaction-role), and anything wholly
 outside that reach is `KINEMATIC_VISUAL`, not merely something policy should
 avoid. A validated scene exports once, in semantic id order, to a generated

@@ -11,7 +11,7 @@ vectorised lattice against the scalar contract for every cell.
 #### Setup
 
 A fixed seed and a profile with a non-zero frontage grade. The manifest is
-written by `scripts/environment/generate_neutral_corpus.py` and records the
+written by `scripts/environment/generate_neutral_corpus.py` and carries the
 digest of its `HeightFieldTerrain`.
 
 #### Exercise
@@ -48,7 +48,7 @@ Run `scripts/environment/generate_neutral_corpus.py` over the plan prefix.
 
 #### Verify
 
-`tests/environment_generation/test_synthesis_corpus.py` records the failure at
+`tests/environment_generation/test_synthesis_corpus.py` stores the failure at
 that ordinal with the reason and leaves the rest of the prefix untouched.
 
 #### Fail

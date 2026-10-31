@@ -10,9 +10,10 @@ and for alignment and cleaning supervision.
 ## Hypothesis
 
 Before this audit, the assumption was that the scene and policy-observation work
-already merged could supply a usable probe sample: an validated scene, a policy
-observation, separate training and evaluator records, and a replayable episode.
-The audit was expected to accept some probes and refuse the rest.
+already merged could supply a usable probe sample: a validated scene, a policy
+observation, a training pair and an evaluator record held apart, and a
+replayable episode. The audit was expected to accept some probes and refuse the
+rest.
 
 ## Method
 
@@ -76,9 +77,8 @@ source catalogue digest is
 The older pane-selection work from the unmerged integration branch was audited
 and excluded, with six reasons recorded: fixture image bytes only, no
 policy-observation or calibration identity, no real-model result, no multi-probe
-sample set, record readers whose physical separation is unproven, and
-fixture-only truth. Its interface ideas may be migrated; its fixtures cannot
-make this audit pass.
+sample set, record-reader separation that is unproven, and fixture-only truth.
+Its interface ideas may be migrated; its fixtures cannot make this audit pass.
 
 ## Failures and limits
 

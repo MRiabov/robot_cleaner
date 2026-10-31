@@ -1,7 +1,7 @@
 # Hardware research
 
 Design studies that inform the machine without becoming requirements. A study
-records its revision, every assumption, the arithmetic, and the files that
+keeps its revision, every assumption, the arithmetic, and the files that
 reproduce it, so a later reader can see which numbers came from measurement and
 which came from a guess.
 

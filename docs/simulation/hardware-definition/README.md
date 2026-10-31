@@ -9,7 +9,7 @@ the robot actually moved.
 
 This is the simulation's description of the hardware, not the hardware document.
 The physical machine, its mass budget, its stability envelope, and its drawings
-belong to [hardware](../../hardware/README.md); this feature records the
+belong to [hardware](../../hardware/README.md); this feature describes the
 geometry, joints, limits, and parameters the simulator needs, and it claims no
 production CAD parity, calibrated dynamics, or sim-to-real transfer.
 

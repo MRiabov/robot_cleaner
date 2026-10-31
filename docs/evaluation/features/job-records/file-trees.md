@@ -5,8 +5,8 @@
 | Path | Holds |
 | --- | --- |
 | `src/robot_cleaner/evaluation/evidence/policy_evidence.py` | the job record, the experiment result record, and the five question results |
-| `src/robot_cleaner/evaluation/evidence/trace.py` | the episode trace records and their episode replay |
-| `src/robot_cleaner/evaluation/evidence/truth.py` | the three reader records and the authorized join key |
+| `src/robot_cleaner/evaluation/evidence/trace.py` | the episode trace entries and their episode replay |
+| `src/robot_cleaner/evaluation/evidence/truth.py` | the three reader data models and the authorized join key |
 | `tests/general/evaluation/test_policy_evidence.py` | the experiment result record's success, refusal, and round-trip tests |
 | `tests/general/evaluation/test_raw_trace.py` | the episode replay and refusal tests |
 | `tests/environment_generation/test_truth_separation.py` | the reader separation tests |
@@ -26,7 +26,7 @@ Planned, when the code moves to this feature's path suffix:
 | [README](README.md) | what the feature is and what one model-backed decision must answer |
 | [Requirements](requirements.md) | the outcome, rules, and acceptance |
 | [Data models](data-models.md) | the fields, enum values, and invariants |
-| [Contract](contract.md) | which models another epic may import |
+| [Contract](contract.md) | which data models another epic may import |
 | [Storage](storage.md) | where each stored result is written and how long it is kept |
 | [Testing](testing.md) | the integration tests |
 | [ADR](ADR.md) | the decisions this feature owns |
@@ -46,7 +46,7 @@ The four stored-data roots and their writers are implemented today in
 simulation handoff, because that handoff creates the stored results. Moving that
 module to this feature's path is a code change, not a documentation change; the
 reader rule it implements is owned by
-[record readers](../../../general-architecture/record-readers.md).
+[the reader conventions](../../../general-architecture/record-readers.md).
 
 ## Generated
 

@@ -15,9 +15,9 @@ allowed values; the up axis is kept in the runtime GLB rather than baked away
 
 ### `PreparedRuntimeAsset` and its components
 
-The prepared output records the source facts, the runtime GLB and derived
+The prepared output keeps the source facts, the runtime GLB and derived
 OpenUSD layer paths and hashes, the triangle and vertex counts, and one
-component per source material slot. A component records its id, its prepared
+component per source material slot. A component carries its id, its prepared
 base-colour texture, its source and prepared triangle counts, and its vertex
 count.
 
@@ -42,9 +42,9 @@ catalog root rebases prepared paths before the hash is verified.
 
 ### `MaterialCatalogEntry` and `RuntimeProfileManifest`
 
-A material entry records its id, its family (front elevation, roof, glass, hard
+A material entry carries its id, its family (front elevation, roof, glass, hard
 ground, soft ground, or neutral), its base colour, and its texture ceiling. A
-profile manifest records the render profile, resolution, texture ceiling,
+profile manifest carries the render profile, resolution, texture ceiling,
 diagnostic passes, and the materials it selects. Every profile selects the same
 accepted families, and a diagnostic pass may override materials but never
 geometry.
@@ -91,5 +91,5 @@ planter-pot, garden-gloves.
 - A family is selected by profile, never by an ambient setting.
 - A collision declaration follows the interaction role, never the family name.
 - A scene carries no asset list: every prepared file a scene consumes is pinned
-  by the lock manifest, and a stage that would reference an external file is an
-  exporter defect.
+  by the lock manifest, and an OpenUSD stage that would reference an external
+  file is an exporter defect.

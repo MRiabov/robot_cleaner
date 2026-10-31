@@ -1,8 +1,8 @@
 # Simulation architecture
 
 How a scene becomes a running job: the contracts a backend implements, the
-split that keeps the simulator out of policy and runtime code, the two stages
-a scene passes through, and what happens when one of them refuses.
+split that keeps the simulator out of policy and runtime code, the two scene
+stages a scene passes through, and what happens when one of them refuses.
 
 ## Context
 
@@ -38,7 +38,7 @@ the OpenUSD stage and imports no simulator API.
 **A scene crosses into the backend as checked scene artifacts, never as code.**
 One scene is a scene manifest, an OpenUSD stage, and an OpenUSD stage sidecar,
 each referenced by location and exact content hash. The three travel together,
-so a reader cannot fetch one without the others, and the stage is
+so a reader cannot fetch one without the others, and the OpenUSD stage is
 self-contained, so it resolves no file on another machine. The data models are
 in
 [io-contracts](steps/io-contracts.md).
@@ -70,20 +70,20 @@ review image that claims something about created geometry must be a camera
 render of that geometry; a diagram, a projected bound, or a separately drawn
 illustration is a debug aid and approves nothing.
 
-**A scene passes through two stages.** They are separate because each one can
-refuse on its own, and because a failure at one of them must not be repaired by
-the next:
+**A scene passes through two scene stages.** They are separate because each one
+can refuse on its own, and because a failure at one of them must not be repaired
+by the next:
 
 1. the [scene assembly stage](steps/01-assembly.md) turns a manifest and a seed
    into a validated `ResidentialSceneSpec` and exports its self-contained
    OpenUSD stage, its sidecar, and the registration;
-2. the [scene loading stage](steps/02-loading.md) verifies that the artifacts
-   are the scene that was registered, then builds the scene, the terrain, and
-   the robot in the backend, and returns the semantic-to-runtime mapping the
-   policy observation binding and the episode trace both use.
+2. the [scene loading stage](steps/02-loading.md) verifies that the scene
+   artifacts are the scene that was registered, then builds the scene, the
+   terrain, and the robot in the backend, and returns the semantic-to-runtime
+   mapping the policy observation binding and the episode trace both use.
 
-Verification lives inside loading rather than in a stage of its own: a separate
-validation stage ran on no job, and the loader re-derived its checks anyway
+Verification lives inside loading rather than in a step of its own: a separate
+validation step ran on no job, and the loader re-derived its checks anyway
 ([simulation ADR 08](ADR.md#08-one-entry-point-validates-and-builds)).
 
 The content of a scene — terrain, house, openings, garden, neighbourhood, and
@@ -116,7 +116,7 @@ belongs to [hardware-definition](hardware-definition/README.md).
    actuator positions and zero velocities. The P0 backend builds that scene from
    the specification; the legacy Genesis path builds it from the OpenUSD stage
    and is replaced
-   ([simulation ADR 07](ADR.md#07-the-specification-is-the-physics-input-and-the-stage-is-its-render)).
+   ([simulation ADR 07](ADR.md#07-the-specification-is-the-physics-input-the-openusd-stage-is-the-render)).
 6. The load result carries one `ResidentialRuntimeBinding` per semantic id, plus
    the digests of the terrain, the initial runtime state snapshot, the runtime
    mapping, and the sensor rig.
@@ -124,13 +124,13 @@ belongs to [hardware-definition](hardware-definition/README.md).
    against that scene, and returns `SimulationObservation` values that carry the
    step index and simulation time.
 8. The policy observation binding turns a measured runtime state snapshot into a
-   `PolicyObservation` with the source identity attached, and the trace records
-   raw step-scoped records for episode replay.
+   `PolicyObservation` with the source identity attached, and the episode trace
+   keeps raw step-scoped entries for episode replay.
 
 ## Failure behaviour
 
 - A scene that fails validation is refused with a reason code and is never
-  written as artifacts; an invalid scene is not repaired on the way out.
+  written as scene artifacts; an invalid scene is not repaired on the way out.
 - Loading refuses an unregistered manifest, a hash mismatch, a stale
   resolved-stage inventory, a sidecar disagreement, an unsupported revision, and
   an unqualified spawn. A backend is not started for any of them.

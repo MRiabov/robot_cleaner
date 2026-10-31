@@ -17,7 +17,7 @@ The rooted containment tree of the garden and the job site.
 | `use` | — | `FRONT`, `SIDE`, `REAR`, `LAWN`, `BED`, `DRIVE`, `PATH`, `PATIO`, `DECK`, `GRAVEL`, `RETAINING`, `WATER_EXCLUSION`, `STRUCTURE` |
 | `traversable` | — | whether the robot may cross it |
 | `contents`, `anchor_ids` | — | the members and joins the region owns |
-| `connections` | — | deliberate access or blockage records |
+| `connections` | — | deliberate access or blockage entries |
 | `capability_manifest` | — | which pairs of uses may not overlap |
 
 Invariants: one root; every region has one parent except the root; a child stays

@@ -150,7 +150,7 @@ degrees where the machine is `6 cm` from tipping.
 
 2026-10-30
 
-### 09. The robot's mechanism evidence comes from the P0 backend
+### 09. The robot's mechanism proof comes from the P0 backend
 
 **Decided:** the articulated robot, its wheel-driven travel, mast and outrigger
 articulation, mast compliance, and compliant brush are proven on the P0 backend,
@@ -165,8 +165,8 @@ be backend-neutral: `scripts/robot/evaluate_wheel_motion.py`,
 joints, mast yaw and elevation, four extensions, both outriggers, and four
 camera frames, so what is missing is the binding that drives it instead of
 writing the free base. Writing that binding in Genesis is new feature work on a
-package that already cannot produce acceptance evidence, and there is no
-mechanism result to re-prove, because the placeholder never produced one.
+package that already cannot produce an accepted mechanism result, and there is
+no mechanism result to re-prove, because the placeholder never produced one.
 
 **Rejected:** doing the robot remediation on Genesis and labelling its output a
 regression reference, which leaves the robot open until MuJoCo anyway and adds
@@ -192,8 +192,8 @@ that by `30` to `50 %`. The mast force is about `0.209·v²`, so `6 m/s` mean is
 `9.8 m/s`.
 
 **Rejected:** raising the limit to the machine's `11 m/s` lateral bound, which
-leaves no margin for gust, slope, or tank state; keeping the `340 N` case, which
-cannot fail.
+leaves no margin for gust, slope, or tank fill level; keeping the `340 N` case,
+which cannot fail.
 
 2026-10-31
 

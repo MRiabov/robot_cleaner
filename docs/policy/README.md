@@ -33,7 +33,7 @@ The P2 tier of
 holds, with the target decision and the execution model-backed on every counted
 attempt. The qualification result reports the P0 and P1 tiers beside it.
 
-A supporting estimator may be deterministic, but never oracle-backed on a
+A supporting estimator may be a fixed rule, but it is never oracle-backed on a
 counted attempt. The capability detail is in [architecture](architecture.md)
 and [perception](perception.md).
 
@@ -44,32 +44,33 @@ elevation, no rear targets, no route-blocking complication, and level or gently
 sloped ground.
 
 That is a simpler problem, not a policy that is handed answers. A counted
-model-backed attempt receives no declared or oracle answer to a question the
-policy must answer: it perceives and decides from its observation, and the task
-models answer whatever that smaller problem needs. The simplification is in the
-problem and the scene: a P0 scene needs the front elevation and its windows, the
-approach, and the front ground, while the backyard, vehicles, loose debris, and
-steep terrain are not built for P0 because no P0 job can reach them.
-Non-complex terrain is a P0 capability, answered from measured support. A
-separate terrain model is an optional research lever, not a precondition for any
-tier: the same model may answer it, and a second model is added only if it
-measures better.
+model-backed attempt receives no declared or oracle-backed answer to a question
+the policy must answer: it perceives and decides from its policy observation,
+and the task-specific predictors answer whatever that smaller problem needs. The
+simplification is in the problem and the scene: a P0 scene needs the front
+elevation and its windows, the approach, and the front ground, while the
+backyard, vehicles, loose debris, and steep terrain are not built for P0 because
+no P0 job can reach them. Non-complex terrain is a P0 capability, answered from
+measured support. A separate terrain predictor is an optional research lever,
+not a precondition for any tier: the same predictor may answer it, and a second
+one is added only if it measures better.
 
 ## What a tier costs
 
 The tier rate is the acceptance; the composition is the cheapest hypothesis that
 can reach it. Nothing below is built because it appears in the table.
 
-| Tier | Product outcome | Models | Deterministic work | Cloud calls |
+| Tier | Product outcome | Model-backed predictors | Fixed-rule work | Cloud calls |
 | --- | --- | --- | --- | --- |
-| P0 | `30 %` of `EASY` front-only jobs | target decision, execution | safety envelope, sweep, coverage | one slow call per target, one fast call per `1 s` chunk |
-| P1 | `60 %` of `STANDARD` jobs | the same two; a task safety model only if a measured case fails | the same | the same |
-| P2 | `90 %` of the mixed suite | the same, plus measured additions | the same | the same |
+| P0 | `30 %` of `EASY` front-only jobs | target decision, execution | safety envelope, sweep, pane coverage | one slow call per target, one fast call per `1 s` chunk |
+| P1 | `60 %` of `STANDARD` jobs | the same two; a task-specific safety predictor only if a measured case fails | the same | the same |
+| P2 | `90 %` of the mixed qualification suite | the same, plus measured additions | the same | the same |
 
 The call counts are a planning estimate, and the probes replace them with
-measured counts and latencies. The two roles are the only fixed model cost. A
-safety model, a second perception model, or another task model is a measured
-addition; if the two-model composition clears the tier, nothing else is built.
+measured counts and latencies. The two roles are the only fixed cost in
+model-backed predictors. A safety predictor, a second perception predictor, or
+another task predictor is a measured addition; if the two-predictor composition
+clears the tier, nothing else is built.
 
 ## Read next
 

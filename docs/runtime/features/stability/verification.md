@@ -17,10 +17,10 @@ detail.
 | Given more adverse wind, when the pose is held, then the margin cannot improve |
 | Given a reported yaw limit, when the wind reverses, then the limit stays symmetric |
 
-## Evidence
+## Verdict
 
 `scripts/robot/render_stability_review.py` writes the fixed-seed stability
-review artifacts, with the pose set at each wind and slope case. It is the
+review outputs, with the pose set at each wind and slope case. It is the
 frozen Genesis reference; the backend-neutral entry point lives at
 `scripts/verification/runtime/features/stability/` when that tree exists.
 

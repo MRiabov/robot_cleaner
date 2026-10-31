@@ -14,7 +14,7 @@ Entry points: `scripts/environment/generate_neutral_corpus.py` and
 #### Setup
 
 A checked-in profile id and one seed, with the generator revision and asset
-catalogue revision the run will record.
+catalogue revision the run will keep.
 
 #### Exercise
 
@@ -30,8 +30,8 @@ no reason.
 #### Fail
 
 A scene whose scene object order or semantic ids change between two runs of one
-seed fails, because every later scene artifact names objects by that order and
-those ids.
+seed fails, because every later file in the scene artifacts names scene objects
+by that order and those ids.
 
 ### A claimed scene condition is accepted only when the compiled scene proves it
 
@@ -90,7 +90,7 @@ ambiguous.
 #### Setup
 
 The checked-in plan `config/procedural-environments/m8-synthesis-plan-v1.json`
-and the structural signature revision it records.
+and the structural signature revision it keeps.
 
 #### Exercise
 

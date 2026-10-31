@@ -23,7 +23,7 @@ coining until a caller needs to store one.
 | 01a generate | seed, `ResidentialGenerationProfile`, frontage grade | `ResidentialSceneSpec` | `residential-scene.json` |
 | 01b validate | `ResidentialSceneSpec` | `SceneValidationReport` | none; a failure is returned, not written |
 | 01c export | `ResidentialSceneSpec` | `UsdStageSidecar` | `o6-backyard-access.usda`, `o6-backyard-access.sidecar.json` |
-| 01d record the artifacts | scene artifacts and revisions | `EnvironmentArtifactBundle`, `EnvironmentRevisionBundle` | `environment-registration.json` |
+| 01d write the scene artifacts | scene artifacts and revisions | `EnvironmentArtifactBundle`, `EnvironmentRevisionBundle` | `environment-registration.json` |
 | 02a hash the files | `EnvironmentArtifactBundle` | `EnvironmentFactoryRejection` for every missing or mismatched file | none |
 | 02b check the sidecar | resolved-stage inventory, sidecar | `EnvironmentFactoryRejection` for every disagreement | none |
 | 02c resolve the spawn | requested spawn candidate id or the recorded default | resolved spawn candidate id | none |
@@ -43,16 +43,17 @@ coining until a caller needs to store one.
   ground body. The scene object declares its terrain-region membership, and the
   exporter, the physics builder, the loader, and the validator read that
   declaration, so no two builders can alias a different set.
-- **Hashes bind the scene.** Every file in the scene artifacts is referenced by
-  location and exact content hash, and the resolved-stage inventory digest is
-  independent of incidental serialisation metadata. The hash is checked where
-  the artifact crosses a boundary, once: inside one process the parsed data is
-  the identity
+- **Hashes bind the scene.** Every file among the scene artifacts is referenced
+  by location and exact content hash, and the resolved-stage inventory digest is
+  independent of incidental serialisation metadata. The hash is checked at
+  each handover — to another process, another machine, another run, or another
+  time — once: inside one process the parsed data is the identity
   ([general ADR 04](../../general-architecture/ADR.md#04-a-check-has-to-be-able-to-fail)).
-- **The stage is self-contained.** The exported stage authors its geometry and
-  materials inline and references no file outside itself, so its own bytes are
-  the whole render input. Imported assets are attached through the
-  specification's prepared entries, which the asset-store lock manifest pins.
+- **The OpenUSD stage is self-contained.** The exported OpenUSD stage authors
+  its geometry and materials inline and references no file outside itself, so
+  its own bytes are the whole render input. Imported assets are attached
+  through the specification's prepared entries, which the asset-store lock
+  manifest pins.
 - **Validation precedes the backend.** No backend may start, and no scene file
   may be rewritten, before `EnvironmentFactoryValidation.accepted` is true.
 - **Roles survive the edge.** An interaction role is never changed by export or

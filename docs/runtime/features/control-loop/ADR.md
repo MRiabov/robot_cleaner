@@ -33,9 +33,9 @@ qualification.
   new step cost and the wheel control loop?
 - An unchanged persistent target is not resent
   ([requirements](requirements.md)), and the keepalive is refreshed only by an
-  accepted command
+  accepted actuator command
   ([command authorization](../command-authorization/requirements.md)), so the
   target expires after `0.5 s` unless the policy resends it. Does the mechanism
   loop refresh the keepalive while the target is non-zero, or does freshness
-  become the age of the command that set the target? The answer changes both
-  requirements.
+  become the age of the actuator command that set the target? The answer changes
+  both requirements.

@@ -58,7 +58,7 @@ minimum scene set.
 
 ## Rear Building And Glazing Checklist
 
-- [ ] Implement rear facades with ground-floor, upper-floor,
+- [ ] Implement rear elevations with ground-floor, upper-floor,
   lower-ground/basement, side-return, and extension windows.
 - [ ] Implement back doors, French doors, sliding/patio doors, door glazing,
   bay projections, utility-room windows, and small utility windows as distinct
@@ -99,10 +99,10 @@ minimum scene set.
   materials, and maintenance clutter as optional transient scene populations.
 - [ ] Represent people, pets, fragile furniture, glass structures, fuel/utility
   equipment, ponds/water features, neighbouring property, and electrical
-  equipment as protected objects or exclusion zones.
+  equipment as protected items or exclusion zones.
 - [ ] Validate clutter density and placement against access and retreat; nominal
   profiles keep at least one declared task executable while blocked profiles
-  record why they are not.
+  log why they are not.
 - [ ] Validate stale or occluded protected-object condition conservatively
   rather than authorizing motion through an apparently empty rear garden.
 
@@ -147,7 +147,7 @@ minimum scene set.
 The backyard scene set is not complete merely because the generator can place a
 lawn behind a house. A finished scene set requires compositional topology,
 access, terrain/material, rear-building/glazing, vegetation/overhead,
-clutter/utility, protected-object, mission, and recovery records across fixed
+clutter/utility, protected-object, mission, and recovery checks across fixed
 and generated profiles. Missing photographs remain an evaluation limitation and
 should be revisited before claims that the scene set represents real-world
 cases.

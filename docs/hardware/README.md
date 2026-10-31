@@ -10,7 +10,7 @@ sells: the chassis, the water system, the mast, the cleaning head, the camera
 set, the electronics, the power, the support legs, the transport envelope, and
 the physical limits those add up to.
 
-It states physical facts and constraints that other areas consume:
+It sets out physical facts and constraints that other areas consume:
 
 | Consumer | What it takes from here |
 | --- | --- |

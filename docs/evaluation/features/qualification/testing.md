@@ -22,7 +22,7 @@ Reserve the splits through
 
 #### Verify
 
-The separator is computed from the artifact set: no result exists for a
+The separator is computed from the reservation set: no result exists for a
 reservation before its run, no unit appears in two views, and no unit is counted
 eligible except by the job specification. The catalog digest covers every
 reservation.
@@ -48,9 +48,9 @@ Recompute the result through
 
 #### Verify
 
-The rebuild command reconstructs the result from the checked-in input records,
-and its digest and outcome counts match the stored result. The result model does
-not recompute its own arithmetic
+The rebuild CLI invocation reconstructs the result from the checked-in inputs,
+and its digest and outcome counts match the stored result. The result data model
+does not recompute its own arithmetic
 ([general ADR 04](../../../general-architecture/ADR.md#04-a-check-has-to-be-able-to-fail)).
 
 #### Fail

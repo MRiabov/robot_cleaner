@@ -3,7 +3,7 @@
 ## What this is
 
 The accounting side of a job attempt: the job record, the episode trace, the
-experiment result record, and the three record readers. They keep a model-backed
+experiment result record, and the three readers. They keep a model-backed
 decision honest about what it did and did not prove.
 
 | Term | What it is |

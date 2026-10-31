@@ -136,8 +136,8 @@ geometry, and the robot's mechanism names live under Internal.
 ### Job site
 
 The property a job happens at: the house, its garden, the driveway and paths,
-and the ground the robot drives on. Always qualified, because "site" alone also
-means a documentation site or a marketing site.
+and the ground the robot drives on. Always qualified, because the bare `site`
+also means a documentation website or a marketing website.
 
 Distinct from: [scene](#scene) (the generated, simulated version of it,
 Internal).
@@ -431,8 +431,8 @@ own, and no value is listed here that the code does not carry.
 
 ### Workflow state
 
-Where the job stands. One of two separate dimensions of runtime state; the
-other is [physical mode](#physical-mode).
+Where the job stands. One of two separate dimensions of run state; the other is
+[physical mode](#physical-mode).
 
 - `BOOTING`
 - `DISABLED`
@@ -477,7 +477,7 @@ The status of one window inside a job, as a person reads it on a checklist.
 
 ### Channel state
 
-Whether one observation channel is present and usable at this step.
+Whether one policy observation channel is present and usable at this step.
 
 - `AVAILABLE`
 - `MISSING`
@@ -683,7 +683,7 @@ The exported Universal Scene Description for one scene, plus its
 [OpenUSD stage sidecar](#openusd-stage-sidecar). A renderer or a review run
 loads this rather than rebuilding the scene. Physics is built from the scene
 specification, not from the OpenUSD stage
-([simulation ADR 07](simulation/ADR.md#07-the-specification-is-the-physics-input-and-the-stage-is-its-render)).
+([simulation ADR 07](simulation/ADR.md#07-the-specification-is-the-physics-input-the-openusd-stage-is-the-render)).
 
 `In code:` `simulation/openusd/stage.py`.
 
@@ -898,7 +898,7 @@ topiary, and plant.
 
 The ordinary objects a real job site has: bins, planters, garden furniture,
 bicycles, parked cars, and stored equipment. Clutter is a scene category, not a
-word for "anything we did not model".
+word for "anything we did not represent".
 
 ---
 
@@ -951,6 +951,36 @@ plan, not a queue: what is left can be reordered, and what is done cannot.
 
 ---
 
+#### Model-backed predictor
+
+The component in the policy that answers one or more
+[prediction requests](#prediction-request) with a [prediction](#prediction),
+identified by its role: slow decision, fast execution, or task-specific safety.
+One predictor may answer several capabilities, and one
+[prediction origin](#prediction-origin) may serve several predictors. A task
+with a fixed-rule answer gets no model-backed predictor.
+
+`In code:` no single type; `ProviderKind` records the prediction origin of each
+answer.
+
+Distinct from: [model provider](#model-provider), the external adapter that
+serves an origin; a [fixed rule](#fixed-rule), which answers without a
+model-backed prediction.
+
+---
+
+#### Fixed rule
+
+A step the software decides by code and configuration, not by a trained
+prediction: the same answer for the same inputs. The safety envelope, the
+cleaning sweep, and the pane coverage and job completion accounting are fixed
+rules.
+
+Distinct from: a [model-backed predictor](#model-backed-predictor), which
+answers from trained weights.
+
+---
+
 #### Prediction request
 
 The question the policy asks one [prediction origin](#prediction-origin),
@@ -990,7 +1020,7 @@ complete. A policy proposal is an input to a decision and never the decision;
 command authorization decides whether it is current, authorized, stable, and
 collision-free.
 
-`In code:` no single type; `Trajectory2D` is a navigation proposal, and
+`In code:` no single type; `Trajectory2D` is a navigation policy proposal, and
 `ProviderKind` records the prediction origin of each one.
 
 Distinct from: [actuator command](#actuator-command), what is sent to an
@@ -1659,7 +1689,7 @@ label of the same shape is a delivery code under the same rule.
 
 | Code | Capability | Outcome |
 | --- | --- | --- |
-| `M1` | robot runtime and command lifecycle | retired |
+| `M1` | robot runtime and actuator command lifecycle | retired |
 | `M2` | safety enforcement and remote supervision | retired |
 | `M3` | articulated robot and motion | retired |
 | `M4` | stability and wind safety | retired |
@@ -1668,7 +1698,7 @@ label of the same shape is a delivery code under the same rule.
 | `M7` | autonomous navigation inside the job site | retired |
 | `M8` | procedural residential scene generation | retired |
 | `M9` | policy-ready simulation and data handoff | retired |
-| `M10` | policy contracts and record types | retired |
+| `M10` | policy contracts and stored result types | retired |
 | `M11` | closed-loop reference policy scored against oracle truth | retired |
 | `M12` | first realistic evaluations | retired |
 | `M13` | model-backed 2D perception | retired |
@@ -1690,7 +1720,7 @@ label of the same shape is a delivery code under the same rule.
 | `O7` | vegetation | named |
 | `O8` | imported assets | named |
 | `O9` | neighbourhood context | named |
-| `ENVF-1` | scene admission stage | retired |
+| `ENVF-1` | scene admission step | retired |
 | `LOAD-1` | scene loading stage | named |
 | `OBS-1` | policy observation | named |
 | `TRUTH-1` | record reader | named |
@@ -1710,9 +1740,9 @@ label of the same shape is a delivery code under the same rule.
 | `DQA-21` | evaluation data-adequacy audit | named |
 | `DQA-22` | pre-run qualification data-adequacy audit | named |
 | `R3E` | mast compliance | named |
-| `TRACE-001` | review-portfolio defect record, first | deleted |
-| `TRACE-002` | review-portfolio defect record, second | deleted |
-| `TRACE-003` | review-portfolio defect record, third | deleted |
+| `TRACE-001` | review-portfolio defect finding, first | deleted |
+| `TRACE-002` | review-portfolio defect finding, second | deleted |
+| `TRACE-003` | review-portfolio defect finding, third | deleted |
 
 ## Don't say
 

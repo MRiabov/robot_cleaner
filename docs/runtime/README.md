@@ -26,7 +26,7 @@ no actuator command accepted that should have been rejected.
 
 - [Architecture](architecture.md): the two dimensions, the actuator command
   lifecycle, the authority order, the two rates, and the adapter port.
-- [Safety review](safety-review.md): what a refusal records and how a person
+- [Safety review](safety-review.md): what a refusal logs and how a person
   reads one.
 - [Features](features/README.md): command authorization, control loop, and
   stability.

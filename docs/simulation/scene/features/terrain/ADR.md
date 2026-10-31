@@ -38,14 +38,14 @@ shows it changes a support decision.
 ### 03. The scene declares which objects are regions of the height map
 
 **Decided:** a scene object declares its terrain-region membership, and the
-exporter, the physics builder, the loader, and the validator read it. A
-ground-material object that is neither a declared region nor an explicit
+exporter, the physics builder, the loader, and the validator read it. A scene
+object with a ground material that is neither a declared region nor an explicit
 structure is refused. The three exporter-local terrain id sets are deleted.
 
 **Why:** the exporter modules decided this with frozensets, and two builders
 already disagreed: `garden.rear-ground` was a region of the one terrain on the
 load path and a separate collidable slab on the interactive path. Under
-[simulation ADR 07](../../../ADR.md#07-the-specification-is-the-physics-input-and-the-stage-is-its-render)
+[simulation ADR 07](../../../ADR.md#07-the-specification-is-the-physics-input-the-openusd-stage-is-the-render)
 the specification is the physics input, so a fact the physics builder needs
 cannot live in an exporter, or MuJoCo becomes the third copy.
 

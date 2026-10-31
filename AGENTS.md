@@ -1,4 +1,4 @@
-# Repository Agent Instructions
+# Repository Assistant Instructions
 
 Branch, worktree, commit, and pull-request rules come from the
 `pr-driven-workflow` skill. This file says what this repository builds, what to
@@ -10,10 +10,10 @@ A four-wheeled robot cleans house windows with a mast-mounted brush. We are
 building the model-backed policy that decides which window to clean and then
 drives, reaches, and cleans it, with a person watching rather than driving.
 
-Completion rate on a frozen simulated suite is the measure: 30% of `EASY` jobs,
-then 60% of `STANDARD`, then 90% of the mixed set. The highest tier reached is
-the result. Nothing here is a physical robot, and a simulated rate is not a
-claim about the real world.
+The job completion rate on a frozen qualification suite is the measure: 30% of
+`EASY` jobs, then 60% of `STANDARD`, then 90% of the mixed set. The highest
+tier reached is the result. Nothing here is a physical robot, and a simulated
+rate is not a claim about physical operation.
 
 ## Start here
 
@@ -41,6 +41,6 @@ claim about the real world.
 Stop and ask the owner when the work would change:
 
 - a product requirement or an acceptance criterion;
-- the P0/P2 boundary;
-- a deterministic safety invariant;
+- the P0/P2 split;
+- a fixed-rule safety invariant;
 - an alternative the architecture leaves to a decision gate.

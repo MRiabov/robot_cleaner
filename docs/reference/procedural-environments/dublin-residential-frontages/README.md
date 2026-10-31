@@ -13,8 +13,9 @@ Dublin frontage scenarios are not clean, flat, empty concrete workspaces.
 
 Use them to derive scene grammar, the dimensions the scene set must cover, fixed
 regression cases, and review criteria. They are not dimensional surveys,
-calibrated geometry, complete property records, proof of access rights, or a
-review showing that the robot can safely clean the shown sites. Dimensions,
+calibrated geometry, complete property documentation, proof of access rights,
+or a review showing that the robot can safely clean the shown job sites.
+Dimensions,
 slopes, clearances, ownership, and hidden rear/side conditions cannot be
 recovered reliably from these views.
 
@@ -62,9 +63,9 @@ material:
 - Public footpaths and roads can lie immediately outside the job site edge, so
   surrounding space cannot be assumed available for mast positioning.
 - Adjacent houses are close and often share party walls, drives, paths,
-  frontage rhythm, or ambiguous visual boundaries.
+  frontage rhythm, or ambiguous visual edges.
 
-These observations support a region-and-relationship grammar. They do not
+These field observations support a region-and-relationship grammar. They do not
 justify a finite list of complete frontage templates.
 
 ## Reference 1: Shallow Mixed Frontage With Redacted Context
@@ -88,7 +89,7 @@ Implementation checklist:
 
 - [ ] Implement or validate: `terraced_or_linked_house`,
       `shallow_front_setback`, `driveway`, `narrow_garden_strip`, `low_wall`,
-      `brick_pier`, `metal_gate`, `hedge`, and `parked_vehicle` regions/objects.
+      `brick_pier`, `metal_gate`, `hedge`, and `parked_vehicle` regions/items.
 - [ ] Implement or validate: Mixed hardstanding and soft ground with a narrow
       transition.
 - [ ] Implement or validate: Explicit `unknown_or_occluded_region`; the
@@ -114,7 +115,7 @@ Observed checklist:
       treatment.
 - [x] Projecting single-storey porch or front extension.
 - [x] Car parked diagonally on patterned paving within the front drive.
-- [x] High/medium masonry boundaries with brick piers and narrow openings.
+- [x] High/medium masonry lot-edge walls with brick piers and narrow openings.
 - [x] Mature street tree rooted in or beside a grass verge, with trunk and
       canopy crossing the frontage view.
 - [x] Public footpath, verge, kerb/road context, and an adjacent parked car.
@@ -397,7 +398,7 @@ Implementation checklist:
 - [ ] Implement or validate: `terrace_pair`, `paired_doors`,
       `driveway_conversion`, `occupied_drive`, `retained_lawn`, `central_path`,
       `divider`, `gate`, `bin`, and `edge_tree`.
-- [ ] Implement or validate: Lot boundaries and target ownership must remain
+- [ ] Implement or validate: Lot edges and target ownership must remain
       explicit despite shared architecture and partially shared access
       appearance.
 

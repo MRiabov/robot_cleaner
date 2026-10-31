@@ -52,8 +52,8 @@ and submit the next mast sequence.
 
 The drive request returns `DRIVE_PRECONDITION_FAILED` and the mast request
 `MAST_PRECONDITION_FAILED`, and neither reaches the adapter. The retried mast
-request with a sufficient load is accepted, and the adapter records exactly one
-mast-velocity request.
+request with a sufficient load is accepted, and the adapter receives exactly
+one mast-velocity request.
 
 ### AUT-002: the emergency stop preempts every actuator path and workflow state
 
@@ -173,7 +173,7 @@ Read the event stream and the application log back from disk.
 
 #### Verify
 
-`runtime-events.jsonl` holds eight ordered parseable records, the first carries
+`runtime-events.jsonl` holds eight ordered parseable events, the first carries
 the seed and the last is `runtime.command_result`. `application.jsonl` holds the
 same events and ends with `telemetry.event_log_written` naming the count and the
 path.

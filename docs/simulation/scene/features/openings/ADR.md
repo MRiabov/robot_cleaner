@@ -36,7 +36,7 @@ glazed door.
 
 ### 03. Pane soiling is evaluator truth, never policy input
 
-**Decided:** generated soiling records its seed, class, severity, pane-local
+**Decided:** generated soiling keeps its seed, class, severity, pane-local
 regions, expected extra passes, and scrub intent. Those fields are kept out of
 any policy observation, and a region is capped at `25 %` of the pane.
 

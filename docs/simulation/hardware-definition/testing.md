@@ -9,7 +9,7 @@ checks need a backend, so they are planned and will live under `tests/` as named
 below. Their entry points are backend-neutral and run on the P0 backend; the
 Genesis scripts they replace are the frozen reference and are deleted with
 Genesis, and none of them is an acceptance entry point
-([hardware ADR 09](../../hardware/ADR.md#09-the-robots-mechanism-evidence-comes-from-the-p0-backend)).
+([hardware ADR 09](../../hardware/ADR.md#09-the-robots-mechanism-proof-comes-from-the-p0-backend)).
 
 ## Integration
 

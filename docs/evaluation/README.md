@@ -2,7 +2,7 @@
 
 The epic that answers two questions about a job attempt: did it count, and did
 it succeed. It owns the job record, the experiment result record, the episode
-trace, the three record readers, the qualification suite with its job condition
+trace, the three readers, the qualification suite with its job condition
 quotas, and the qualification result.
 
 It does not decide what to do next. A failed attempt routes to the epic that
@@ -32,5 +32,5 @@ and is followed by a fresh, preregistered qualification suite.
 - [Decisions](ADR.md).
 - [Counted job attempts](features/qualification/data-models.md#counted-job-attempt):
   the one definition, which every other document links to.
-- [Record readers](../general-architecture/record-readers.md): the conventions
-  that keep the three views apart.
+- [The three readers](../general-architecture/record-readers.md): the
+  conventions that keep the three views apart.

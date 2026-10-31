@@ -57,10 +57,10 @@ positive; cells and members exactly fill the clear opening.
 
 ### Door opening panel profile and arrangement
 
-A door opening panel is a normalised rectangle of parts. Each part records its
-suffix, its role (`solid` or `glazing`), its centre and size as fractions of the
-panel, and its material. An arrangement places one or two panels in an aperture
-and records the outward offset of each.
+A door opening panel is a rectangle of parts whose coordinates are fractions of
+the panel. Each part carries its suffix, its role (`solid` or `glazing`), its
+centre and size as fractions of the panel, and its material. An arrangement
+places one or two panels in an aperture and keeps the outward offset of each.
 
 Invariants: the first part is the solid primary part at the bottom of the panel;
 parts stay inside the panel; there is at least one glazed part; no solid part

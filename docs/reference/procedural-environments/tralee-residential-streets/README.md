@@ -8,15 +8,15 @@ requirement derived from it is in the owning scene feature's
 ## Purpose And Use
 
 These screenshots are qualitative references for the external street and
-neighbourhood context around residential work sites. The project owner
+neighbourhood context around residential job sites. The project owner
 identified all 10 as Tralee examples. They expand the earlier
 [Tralee frontage references](../tralee-residential-frontages/README.md) from
 individual property owner lots to estate-road topology, neighbouring lots,
 public greens, vegetation, utilities and distant landscape context.
 
 Use the set to derive procedural scene grammar, fixed neighbourhood regression
-cases and visual-review criteria. It is not a dimensional survey, calibrated
-camera model, traffic-engineering specification, property-boundary survey or
+cases and visual-review criteria. It is not a dimensional survey, camera
+calibration, traffic-engineering specification, property-boundary survey or
 proof that any visible public or neighbouring space is available to the robot.
 Lengths, widths, slopes, clearances and ownership cannot be recovered reliably
 from these views and must not be copied as measurements.

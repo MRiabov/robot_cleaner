@@ -35,7 +35,7 @@ upper closure.
 
 ### Curtain arrangement
 
-A curtain records its opening, its storey, its elevation, its seeded
+A curtain carries its opening, its storey, its elevation, its seeded
 arrangement, its attachment height, and its clearance behind the pane. The
 arrangements are `open`, `partly-drawn`, `closed`, `tied`, and `bare`.
 

@@ -85,7 +85,7 @@ The versioned brush geometry, compliance, capability, and acceptance set.
 | `rest_elevation_rad`, `contact_elevation_rad` | `0.08`, `0.099` | mast tilt before and during contact |
 | `maximum_base_drift_m`, `maximum_tilt_rad` | `0.02`, `0.0873` | chassis bounds during contact |
 
-`revision` names the set that a run records, and `BrushCapabilityMode` records
+`revision` names the set that a run keeps, and `BrushCapabilityMode` states
 whether the run carried compliant contact at all.
 
 ### `ElasticMastParameters`

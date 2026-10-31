@@ -1,6 +1,6 @@
 # Job records data models
 
-The records this feature produces. The published index is
+The stored results this feature produces. The published index is
 [general-architecture/data-models.md](../../../general-architecture/data-models.md);
 the fields, units, values, and invariants are here.
 
@@ -34,7 +34,7 @@ to the same digests.
 The trace is `RawTrace`, one entry is `RawTraceRecord`, and its scene binding
 is `TraceIdentity`. The feature publishes all three through
 [the contract](contract.md), because the producer imports them rather than
-defining them ([ADR 02](ADR.md#02-the-evaluator-owns-the-evidence-format)).
+defining them ([ADR 02](ADR.md#02-the-evaluator-owns-the-stored-result-format)).
 
 ### Experiment result record
 
@@ -43,7 +43,7 @@ decision.
 
 | Field | Holds |
 | --- | --- |
-| `schema_revision`, `record_id`, `experiment_id` | the schema, the record id, and the experiment id |
+| `schema_revision`, `record_id`, `experiment_id` | the schema, the identifier of this experiment result record, and the experiment id |
 | `provenance` | the revisions and inputs needed to repeat it |
 | `invocation` | the transport and execution of the prediction |
 | `capability` | whether the output was correct for the declared responsibility |
@@ -61,7 +61,7 @@ decision.
 Which of the three may read a stored result: the policy, training, or the
 evaluator. Each has its own type, root, and serializer, and the join key is
 issued only to the authorized pair. The rule is in
-[record readers](../../../general-architecture/record-readers.md).
+[the reader conventions](../../../general-architecture/record-readers.md).
 
 ## Enums
 

@@ -8,11 +8,11 @@ The scan reads prose one paragraph at a time, so a phrase that Markdown
 wrapping splits across two lines still covers its words. Backticked spans name
 code as it exists today and are skipped by default; `--inline-code` and
 `--code` check identifiers and paths once the code carries the glossary's
-names.
+names. A block quotation is another author's words, so it is not scanned.
 
-The check is not wired into `just check`, pre-commit, or CI yet: the documents
-still carry uses the vocabulary alignment has not rewritten, so enabling it now
-would fail every commit. The alignment pass turns it on.
+The check is not wired into `just check`, pre-commit, or CI yet. The prose scan
+is clean; inline code and code still carry uses that the code move rewrites, and
+the gate is wired when that move lands.
 
 Standard library only, like the other checks under `scripts/development/`.
 """
@@ -51,6 +51,7 @@ MAX_PERMITTED_WORDS = 6
 _SEPARATORS = (" / ", ",", ";", ":", "—", " or ")
 _INSTRUCTION_PREFIX = re.compile(r"^(?:or|say which|name the)\s+")
 _CODE_SPAN = re.compile(r"`([^`\n]+)`")
+_BLOCK_QUOTE_LINE = re.compile(r"^[ \t]*>.*$", re.MULTILINE)
 _CAMEL_BOUNDARY = re.compile(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")
 
 
@@ -265,12 +266,18 @@ def _covered(offset: int, spans: Sequence[tuple[int, int]]) -> bool:
     return any(start <= offset < end for start, end in spans)
 
 
+def _mask_block_quotes(text: str) -> str:
+    """Blank quoted lines, keeping offsets so line numbers still resolve."""
+    return _BLOCK_QUOTE_LINE.sub(lambda match: " " * len(match.group()), text)
+
+
 def scan_text(
     text: str, rules: Rules, *, inline_code: bool = False
 ) -> tuple[Occurrence, ...]:
     """Return every uncovered use of a ban in one joined text."""
     if inline_code:
         return _scan_code_spans(text, rules)
+    text = _mask_block_quotes(text)
     covered = _spans(rules.permitted_rules, text)
     covered.extend(match.span() for match in _CODE_SPAN.finditer(text))
     found = [
@@ -339,8 +346,9 @@ def _join(parts: Sequence[str]) -> tuple[str, tuple[int, ...]]:
 def _paragraphs(lines: Sequence[str], skipped: frozenset[int]) -> tuple[Paragraph, ...]:
     """Group lines into paragraphs, table rows, and headings.
 
-    Each unit carries its source line numbers, joined text, and the offset of
-    each line inside that text.
+    Block quotations are skipped: they are another author's words. Each unit
+    carries its source line numbers, joined text, and the offset of each line
+    inside that text.
     """
     units: list[Paragraph] = []
     index = 0
@@ -352,6 +360,9 @@ def _paragraphs(lines: Sequence[str], skipped: frozenset[int]) -> tuple[Paragrap
             index += 1
             continue
         if in_fence or not line.strip() or index + 1 in skipped:
+            index += 1
+            continue
+        if line.lstrip().startswith(">"):
             index += 1
             continue
         if line.startswith("#") or line.lstrip().startswith("|"):

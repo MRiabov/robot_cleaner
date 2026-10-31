@@ -67,8 +67,8 @@ footprint, clearance, and mass targets in
 
 Awkward side access is expected on roughly half of target residential jobs, so a
 constrained mobility profile is a baseline case and not an exception. Until
-representative Irish and UK sites are measured, `0.8 m` clear width is the
-provisional test case.
+representative Irish and UK job sites are measured, `0.8 m` clear width is
+the provisional test case.
 
 At `400 mm` chassis width a straight `800 mm` corridor leaves about `200 mm`
 nominal per side. The real margin is smaller: gate hinges and latches,
@@ -166,9 +166,9 @@ must not remove basic safety behaviour.
 Communications cover a local connection for the field technician, remote
 supervision where connectivity allows, telemetry, video, and maintenance
 access. Wi-Fi
-serves local setup and job site use, a cellular modem covers sites without
-usable Wi-Fi, and an external antenna sits as high as the transport envelope
-allows.
+serves local setup and job site use, a cellular modem covers job sites
+without usable Wi-Fi, and an external antenna sits as high as the transport
+envelope allows.
 
 ## Power
 

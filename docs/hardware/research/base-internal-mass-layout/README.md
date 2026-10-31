@@ -62,7 +62,7 @@ These are static arithmetic results from provisional point masses. They do not
 include suspension, acceleration, slope, hose drag, wind, slosh transient,
 brush contact, structural deformation, or measured support reactions.
 The asymmetric rear-starboard plumbing shifts lateral CoM only `1.9-2.8 mm`
-across the modeled fill states, inside the study's `5 mm` lateral limit.
+across the modeled fill levels, inside the study's `5 mm` lateral limit.
 
 ![Fill sensitivity and power budget](generated/mass-power-balance.png)
 
@@ -245,7 +245,7 @@ uv run --locked python scripts/hardware/render_base_internal_layout.py
 4. Vehicle-hose pressure/flow envelope, coupling and bend radius; pump
    pressure/flow/current at brush flow, tank draw and external-supply bypass.
 5. Complete battery supplier drawing, discharge curve, BMS limits, ingress and
-   certification records.
+   certification documents.
 6. Tank wall/baffle/headspace volume and measured slosh response.
 7. Frame, guards, mounts, harness, hoses, connectors and service-margin mass.
 8. Corner scales at empty, half and full tank with mast detached, in travel

@@ -26,17 +26,16 @@ Evaluation sits at the end of the attempt and asks two questions.
    in-region terminal pose.
 
 Three readers keep the answer away from the policy
-([record readers](../general-architecture/record-readers.md)). The policy reads
-what it is given at one step. Training reads paired inputs and answers. The
-evaluator reads the job specification, the expected outcome, the counted job
-attempts, and the job record and episode trace of every attempt. The separation
-is physical: three stores, three roots, three serializers, joined only by an
-authorized key. The episode trace and the experiment result record are imported
-by the producers that write them, not defined by those producers. The job record
-is written by the evaluator. The simulation handoff already writes the episode
-trace this way, and
-[job records ADR 02](features/job-records/ADR.md#02-the-evaluator-owns-the-evidence-format)
-owns the decision.
+([the three readers](../general-architecture/record-readers.md)). The policy
+reads what it is given at one step. Training reads paired inputs and answers.
+The evaluator reads the job specification, the expected outcome, the counted
+job attempts, and the job record and episode trace of every attempt. The
+separation is physical: three stores, three roots, three serializers, joined
+only by an authorized key. The episode trace and the experiment result record
+are imported by the producers that write them, not defined by those producers.
+The job record is written by the evaluator. The simulation handoff already
+writes the episode trace this way, and
+[job records ADR 02](features/job-records/ADR.md) owns the decision.
 
 The evaluator's inputs are the frozen set of manifests and their job
 specifications, the candidate revisions under test, the policy observations, the
@@ -48,19 +47,20 @@ The epic exists because the claim is a rate over attempts, not the behaviour of
 one attempt. A rate needs a fixed set, a fixed counting rule, and a way to show
 that nothing was removed.
 
-It is a top-level epic rather than a policy feature for two reasons. The
-measured object is the whole candidate (scene, runtime, safety, and policy), so
-a failure is attributed to whichever of them produced it, not to the policy by
-default. And the instrument must not be owned by the thing it measures: the
-three readers are that separation, and a qualification suite and its one-run
-rule under `policy/` would sit inside the boundary they exist to keep.
+It is a top-level epic rather than a policy feature for two reasons. What the
+evaluation measures is the whole candidate (scene, runtime, safety, and
+policy), so a failure is attributed to whichever of them produced it, not to
+the policy by default. And the instrument must not be owned by the thing it
+measures: the three readers are that separation, and a qualification suite and
+its one-run rule under `policy/` would sit inside the ownership line they exist
+to keep.
 
 Keeping the instrument here does not move any epic's acceptance out of it.
 Scene, runtime, and policy still prove their own behaviour with their own tests
 and manual cases; evaluation records the attempt, attributes the failure from
-the evidence the owner recorded, and routes the repair. What it adds is the
-common denominator, the counting rule, and the single use of a suite: the three
-things a measured epic cannot decide for itself.
+the stored results the owner wrote, and routes the repair. What it adds is the
+shared basis for the count, the counting rule, and the single use of the
+qualification suite: the three things a measured epic cannot decide for itself.
 
 ## Flow
 
@@ -73,24 +73,24 @@ things a measured epic cannot decide for itself.
    revision, prompt, threshold, simulator backend, generator, assets, job
    specification, and aggregation are recorded before execution, and the
    candidate is identified by the digest of everything it names: the checkpoint,
-   the prompt, the scene set, and one environment digest over the backend,
+   the prompt, the scene set, and one backend-and-scene digest over the backend,
    generator, assets, and job specification. A run whose recorded digests differ
    from the frozen candidate does not count, and the digest decides, not the
    revision string
    ([general ADR 04](../general-architecture/ADR.md#04-a-check-has-to-be-able-to-fail)).
-   A revision string is the readable provenance attached to that digest.
+   A revision string is a human-readable note of where that digest came from.
 3. **Run one attempt per manifest.** Every completion-eligible manifest and
    candidate revision pair gets exactly one externally initiated attempt.
    Bounded internal recovery is part of that attempt. The runtime owns actuator
    authorization throughout; a model-backed policy proposal is an input to it.
-4. **Record the attempt.** The episode trace is append-only and hash-chained,
+4. **Write the job record.** The episode trace is append-only and hash-chained,
    aligned on simulation time, and it replays to the same digests. The
    job record is one accounting row for the attempt: the outcome, the reason
    codes, and whether it counts.
-5. **Record the experiment.** Where a model-backed decision is involved, one
-   experiment result record keeps its answers separate: the invocation, the
-   capability, the policy effect, the authorization, and the job outcome,
-   including the ones the attempt never reached. See
+5. **Write the experiment result record.** Where a model-backed decision is
+   involved, one experiment result record keeps its answers separate: the
+   invocation, the capability, the policy effect, the authorization, and the
+   job outcome, including the ones the attempt never reached. See
    [what one model-backed decision must answer](features/job-records/README.md#what-one-model-backed-decision-must-answer).
 6. **Count and aggregate.** The counted job attempts are the attempts the job
    specification made eligible, fixed before the run. Aggregation produces the
@@ -130,10 +130,10 @@ The report refuses to publish when it cannot stand behind the number:
   modified, reordered, or truncated;
 - a mandatory job condition quota holds fewer eligible attempts than its
   declared minimum, so one easy condition could carry the result;
-- the recorded environment digest does not match the frozen candidate, or the
-  aggregation would omit a failing quota from the overall figure;
-- the evidence root does not replay to the root written when the evidence was
-  generated;
+- the recorded backend-and-scene digest does not match the frozen candidate, or
+  the aggregation would omit a failing quota from the overall figure;
+- the stored-result root does not reproduce the root written when those stored
+  results were generated;
 - a counted job attempt was produced with oracle truth or another held-back
   input available to the policy.
 

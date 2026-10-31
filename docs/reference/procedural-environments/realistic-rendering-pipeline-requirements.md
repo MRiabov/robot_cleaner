@@ -22,10 +22,10 @@ physically validated weather remain outside P0.
 simulator backend separates geometry (`morph`), physical behavior (`material`),
 and rendered appearance (`surface`). Its official
 [surfaces and textures guide](https://genesis-world.readthedocs.io/en/latest/user_guide/getting_started/surfaces_textures.html)
-describes rough, smooth, reflective, glass, metal, water, and emissive surfaces
-plus colour and image textures. The scene preserves that separation in a
-simulator-neutral scene specification; only the simulator backend adapter
-constructs simulator backend surfaces and texture objects.
+describes rough, smooth, reflective, glass, metal, water, and emissive material
+appearances plus colour and image textures. The scene preserves that separation
+in a simulator-neutral scene specification; only the simulator backend adapter
+constructs the simulator backend's rendered appearances and texture resources.
 
 The scene uses the generated OpenUSD delivery interface from
 [scene ADR 01](../../simulation/scene/ADR.md#01-scenes-are-built-from-generated-families-and-imported-assets).
@@ -46,13 +46,13 @@ large asset count: `15-30` mesh families, `16-24` residential material families,
 and three scene-lighting families in the first pack, with a `1 GiB` compressed
 derived-pack ceiling.
 
-- Poly Haven is the primary CC0 source for high-quality models, vegetation,
+- Poly Haven is the primary CC0 source for high-quality 3D assets, vegetation,
   materials, and HDRIs. Current non-commercial PoC tooling may use its public
   API reasonably to fetch only manifest-selected assets; it must not bulk-mirror
   the catalog.
 - ambientCG supplies CC0 residential PBR material gaps. Individually verified
-  CC0 Blendkit/Sketchfab assets or project-authored generic unbranded models may
-  fill missing vehicle, bicycle, or prop categories.
+  CC0 Blendkit/Sketchfab assets or project-authored generic unbranded 3D assets
+  may fill missing vehicle, bicycle, or prop categories.
 - Kenney, Quaternius and comparable deliberately stylized/toy-like low-poly
   packs are not accepted scene assets, regardless of permissive licensing. They
   may appear only in isolated `debug_fixture_only` loader/unit tests and cannot
@@ -81,9 +81,9 @@ derived-pack ceiling.
       representation.
 - [ ] Version the visual-asset catalog, texture catalog, appearance profiles,
   renderer profiles, environment-lighting profiles, and compatibility rules.
-- [ ] Record all seeded visual choices in the ordered scene manifest, including
-  mesh variant, LOD, texture set, tint, weathering, wetness, UV transform, and
-  material parameter variation.
+- [ ] Write every seeded visual choice into the ordered scene manifest,
+  including mesh variant, LOD, texture set, tint, weathering, wetness, UV
+  transform, and material parameter variation.
 - [ ] Keep the semantic material class, traversability/traction, interaction
   role, collision geometry, and rendered appearance as separate fields.
 - [ ] Reject missing assets, unsupported texture channels, invalid UVs,
@@ -120,9 +120,9 @@ derived-pack ceiling.
   low-poly source as an LOD optimization.
 - [ ] Scale, recentre, and decimate imported cars, shovels, tyres, benches,
   bins, furniture, tools, toys, and similar clutter through one versioned
-  offline process; record source/derived hashes, processing revision,
+  offline process; write source/derived hashes, processing revision,
   source/output triangle counts, scale/origin corrections, and visual review
-  records.
+  notes.
 - [ ] Enforce the
       [imported-assets ADR 01](../../simulation/scene/features/imported-assets/ADR.md#01-imported-assets-are-curated-cc0-prepared-once-stored-in-r2)
       initial runtime triangle ceilings: rendered-and- collidable
@@ -154,8 +154,8 @@ derived-pack ceiling.
       supposed to avoid.
 - [ ] Permit a separate still-coarser primitive/convex proxy only when measured
   collision cost or unreliable runtime-mesh behavior justifies it. The visible
-  decimated GLB remains, the proxy is reviewable in overlays, and both preserve
-  the owning semantic ID.
+  decimated GLB remains, the proxy is reviewable in the diagnostic views, and
+  both preserve the owning semantic ID.
 - [ ] Provably unreachable `KINEMATIC_VISUAL` context has no collision geometry
   or physics entity. Do not infer visual-only status merely from the policy's
   intention to avoid contact; fault and recovery envelopes still count.
@@ -178,13 +178,13 @@ derived-pack ceiling.
   cables, utilities, street furniture, and other catalog clutter with coherent
   material assignments rather than random colours.
 - [ ] Supply low-resolution, tileable texture sets where appropriate, with
-  consistent physical scale and UV orientation across joined surfaces.
+  consistent physical scale and UV orientation across joined mesh surfaces.
 - [ ] Treat colour/albedo textures as sRGB data and non-colour maps such as
       roughness, metallic, normal, opacity masks, and similar scalar/vector data
       as linear according to the simulator backend texture contract and renderer
       support.
-- [ ] Use only renderer-supported channels for the selected profile; record and
-  test intentional fallbacks instead of assuming ray-traced appearance in a
+- [ ] Use only renderer-supported channels for the selected profile; document
+  and test intentional fallbacks instead of assuming ray-traced appearance in a
   fast raster profile.
 - [ ] Vary bounded colour, roughness, reflectivity, wear, staining, moss,
   dampness/wet appearance, repairs, patching, fading, dirt-like appearance, and
@@ -204,7 +204,7 @@ derived-pack ceiling.
 ## Lighting, Cameras, And Renderer Profiles Checklist
 
 - [ ] Define a fixed `ci_fast` profile optimized for headless regression and
-      geometry/semantic overlays, using bounded image resolution, inexpensive
+      geometry/semantic layers, using bounded image resolution, inexpensive
       lighting, low asset LODs, and only the appearance features its renderer
       supports.
 - [ ] Make `ci_fast` select cheaper LODs and renderer settings from the same
@@ -220,9 +220,10 @@ derived-pack ceiling.
 - [ ] Cover overcast, bright, low winter light, shadowed, wet-looking,
   dusk-like, glare/reflection-heavy, and mixed front-elevation/interior-light
   conditions within bounded P0 rendering—not physical weather simulation.
-- [ ] Produce RGB plus required depth, segmentation, normal, semantic-overlay,
-      and collision/cleanability-overlay artifacts where the chosen simulator
-      backend backend supports them; record unsupported outputs explicitly.
+- [ ] Produce RGB plus the required depth, segmentation, normal,
+      semantic-overlay, and collision/cleanability-overlay images where the
+      chosen simulator backend supports them; list unsupported outputs
+      explicitly.
 - [ ] Keep renderer choice and visual quality independent of
   `DYNAMIC_RIGID`/`STATIC_COLLIDABLE`/`KINEMATIC_VISUAL` interaction roles.
   `surface.vis_mode` or a visual texture never authorizes collision omission.
@@ -248,7 +249,7 @@ derived-pack ceiling.
   for fixed seeds, allowing only documented renderer-level numerical tolerance.
 - [ ] Maintain a review checklist for texture seams, stretching, scale errors,
   z-fighting, floating meshes, broken normals, transparency sorting, glass
-  artifacts, repeated tiling, LOD popping, missing surfaces, and light leaks.
+  defects, repeated tiling, LOD popping, missing mesh faces, and light leaks.
 
 ## Definition Of Done
 
@@ -256,7 +257,7 @@ Scene rendering is not finished when one hero scene looks attractive. A finished
 renderer has a versioned neutral visual contract, a licensed and traceable asset
 catalog, low-cost realistic meshes and appearances across the required scene
 families, fixed fast/review/perception profiles, performance measurements,
-diagnostic overlays, and fixed-seed review records. Quality thresholds and
+diagnostic layers, and fixed-seed review notes. Quality thresholds and
 asset budgets must follow the fixed representative-scene
 build/render/memory benchmarks and remain explicit in the renderer capability
 manifest.

@@ -26,8 +26,8 @@ A P2 requirement is still mandatory before a physical field trial.
 
 The [job tier](glossary.md#job-tier) and the
 [job complications](glossary.md#job-complication) it counts are derived from the
-job specification before any result is seen, never chosen by a model or a
-policy.
+job specification before any result is seen, never chosen by a model-backed
+prediction or a policy.
 
 ## The problem
 
@@ -39,15 +39,15 @@ A skilled cleaner does this well, and the work still costs fatigue, route
 throughput, and training time.
 
 Most of it follows the same pattern: reach the pane, set the brush on the glass,
-scrub, rinse, move on, and record what was done.
+scrub, rinse, move on, and log what was done.
 
 ## The product
 
 An on-ground window-cleaning robot, sold to a cleaning company, that works
 inside a validated operating domain under human supervision. It drives around
 the job site, finds and orders the reachable windows, positions itself, extends
-a mast, and cleans panes with a water-fed brush and rinse. It records what it
-did.
+a mast, and cleans panes with a water-fed brush and rinse. It keeps a job
+record of what it did.
 
 Supervision means the field technician and the remote supervisor can see, pause,
 intervene, approve a classified exception, and recover. It does not mean routine
@@ -127,7 +127,7 @@ iteration is software-only and proves the same job in simulation:
 - Complete a representative autonomous job, from arrival to recorded job
   completion.
 - Clean selected exterior windows with a repeatable brush and rinse pass.
-- Record what happened: completed windows, skipped windows, faults, runtime, and
+- Log what happened: completed windows, skipped windows, faults, runtime, and
   estimated water and battery use.
 
 ## Requirements
@@ -151,7 +151,7 @@ iteration is software-only and proves the same job in simulation:
 | MOB-013 | P2 | The robot shall support detaching the mast and carrying it separately when the attached travel pose cannot pass a gate, a corner, or a passage. |
 | MOB-014 | P0 | Autonomous and remote-assisted chassis motion shall stay inside the inferred job site edge and shall not enter a public road, a footpath, or a neighbouring property. |
 | MOB-015 | P0 | The robot shall stop before the job site edge when the localization estimate is too uncertain for the configured buffer, and shall not leave the job site when a job ends, on a fault, during recovery, or when connectivity is lost. |
-| MOB-016 | P1 | Movement outside the current work region shall require local manual transit or a physical move, a runtime event that records the manual transit, and an automatically rebuilt and validated work region before autonomy resumes. |
+| MOB-016 | P1 | Movement outside the current work region shall require local manual transit or a physical move, a runtime event that captures the manual transit, and an automatically rebuilt and validated work region before autonomy resumes. |
 | MOB-017 | P0 | Accepted navigation motion shall be measured from the motion of the created, collision-aware chassis: forward and reverse displacement, left and right heading change, stop behaviour, and bounded attitude and support. An accepted actuator command, a direct fake localization update, or an injected free-base pose shall not satisfy MOB-008. |
 
 ### Mast and reach
@@ -250,8 +250,8 @@ iteration is software-only and proves the same job in simulation:
 
 | ID | Priority | Requirement |
 | --- | --- | --- |
-| LOG-001 | P2 | The robot shall record its job events locally. |
-| LOG-002 | P2 | The robot shall record completed windows, skipped windows, faults, runtime, battery use, and estimated water use. |
+| LOG-001 | P2 | The robot shall log its job events locally. |
+| LOG-002 | P2 | The robot shall log completed windows, skipped windows, faults, runtime, battery use, and estimated water use. |
 | LOG-003 | P2 | The robot shall export a job summary for company review. |
 | LOG-004 | P2 | The robot shall capture before, after, or end-of-job images where privacy policy allows. |
 | LOG-005 | P2 | Fleet software shall show robot availability, current job status, and fault status. |
@@ -270,9 +270,9 @@ Irish housing, and simulated success does not prove physical readiness.
 
 | ID | Priority | Requirement |
 | --- | --- | --- |
-| ENV-001 | P0 | Every accepted scene shall carry a [job specification](glossary.md#job-specification) that defines the start pose, the safe end pose, the target windows and panes, the work region, the routes and cleaning-base candidates, the protected objects, the water supply mode, the expected reachable, manual, and skip outcomes, and the geometry that supports each outcome. |
+| ENV-001 | P0 | Every accepted scene shall carry a [job specification](glossary.md#job-specification) that defines the start pose, the safe end pose, the target windows and panes, the work region, the routes and cleaning-base candidates, the protected scene objects, the water supply mode, the expected reachable, manual, and skip outcomes, and the geometry that supports each outcome. |
 | ENV-002 | P0 | A nominal business job shall contain at least two target windows and four cleanable panes, an in-region route to at least two cleaning-base poses, and a safe in-region route to that pose. A multi-storey property shall exercise more than one height band unless its profile is declared single-storey. |
-| ENV-003 | P0 | An exception scene shall keep a safe retreat or declare a no-turnaround recovery contract, and shall explain every unreachable, blocked, unsupported, or manual-review target with a stable reason code grounded in access, collision, terrain and support, outrigger, mast workspace, pane, water, or job site edge. |
+| ENV-003 | P0 | An exception scene shall keep a safe retreat or declare a no-turnaround recovery contract, and shall explain every unreachable, blocked, unsupported, or manual-review target with a stable reason code based on access, collision, terrain and support, outrigger, mast workspace, pane, water, or job site edge. |
 | ENV-004 | P0 | The job specification shall define the counted job attempts for eligible panes, required panes, expected manual panes, geometric pane coverage, and job completion, so an impossible or out-of-scope pane cannot distort a result silently. |
 | ENV-005 | P0 | Scene qualification shall collectively exercise front, side, and rear work; the settlement and building forms; window configurations; occupied gardens and neighbourhoods; mixed and uneven ground; near-level through `30`-degree house-to-road grades with raised house pads and coherent slope, step, terrace, and retaining transitions; narrow and obstructed access; hose-fed and tank work; and occupied-site changes that require replanning, skipping, stopping, or intervention. |
 | ENV-006 | P0 | Every claimed scene condition shall be derived from the compiled geometry, the relationships, the materials, the task status, and reviewed assets. A requested profile name or a self-declared tag without matching geometry shall not count. |
@@ -282,7 +282,7 @@ Irish housing, and simulated success does not prove physical readiness.
 | ENV-010 | P0 | Every distinct visible assembly family and every imported render detail level or collision proxy shall pass a recorded review of the actual created 3D geometry and camera render through the simulator backend. Canonical orthographic, perspective, scale, edge, normal, semantic, bounds, collision, and task views shall come from that same geometry. A diagram, a projected bound, or a separately drawn illustration shall not satisfy review. A change to a relevant content or renderer revision invalidates the earlier review, and every batch of scene objects and the final portfolio need a second review by a fresh reader or a person. |
 | ENV-011 | P0 | The scene work shall reserve disjoint development, validation, future-qualification, and challenge sets. Each validation set and each fresh qualification suite shall hold at least 100 unique completion-eligible job manifests and at least 20 eligible attempts in every mandatory job condition quota; the challenge set stays separate. The quotas cover settlement and property form, front, side, and rear access, target height, concrete and asphalt, grass, rock and irregular or obstructed ground, positive house-to-road grade in three bands (`1` to `5`, over `5` to `15`, and over `15` to `30` degrees), raised or terraced frontage access, narrow access, hose-fed and tank operation, and solvable changes at the job site. A model-backed result or a policy result shall not choose, remove, or relabel a manifest. |
 | ENV-012 | P0 | The scene generator shall create a preregistered set of exactly 1,000 valid and materially distinct residential scenes from 1,000 fixed seeds, without replacement, retry, or post-result filtering. All 1,000 shall compile, load, reset, step, and produce a low-resolution 3D overview render. Material distinctness shall be shown by a versioned structural signature covering building and lot topology, window assembly, front, side, and rear garden topology, terrain and elevation, access, vegetation, assets, clutter, neighbourhood composition, and the job specification, while excluding seed or identifier changes, colour or lighting variation, and coordinate jitter below the threshold. The set shall meet its declared per-quota minima and compatible pairwise combinations, publish machine-readable manifests, signatures, condition counts, and performance results, and pass a stratified visual review. It shall stay disjoint from the validation, future-qualification, and challenge sets. |
-| ENV-013 | P0 | Every accepted scene shall have exactly one scene-wide terrain height map and exactly one ground entity spanning the declared footprint. Every ordinary single-valued ground elevation of the street, the property owner's lot, the neighbouring lot, and the hard and soft ground shall be a sample or a semantic region of that map; separate per-region ground entities, ground planes, and supporting boxes are refused. House, garden, and yard regions and every placed thing shall be composed on top of it. The default frontage shall record `road_height = base_height` and `house_pad_height = base_height + signed_house_offset`, with the offset sampled from a versioned zero-centred truncated normal distribution of `sigma = 0.5 m` and bounds `[-1.5 m, +1.5 m]`, quintic smoothstep interpolation between them, and seeded relief per ground material. No profile may exceed an absolute road-to-house-pad difference of `1.5 m`; a steeper grade to `30` degrees uses a shorter run or a structural transition. An explicit non-heightfield structure shall join or replace the map without a gap, a false ramp, or duplicate support. Entity count, height-map digest, single support authority, joins, parity between the created scene and the render, and the effect of a change shall enforce this contract. |
+| ENV-013 | P0 | Every accepted scene shall have exactly one scene-wide terrain height map and exactly one ground entity spanning the declared footprint. Every ordinary single-valued ground elevation of the street, the property owner's lot, the neighbouring lot, and the hard and soft ground shall be a sample or a semantic region of that map; separate per-region ground entities, ground planes, and supporting boxes are refused. House, garden, and yard regions and every placed thing shall be composed on top of it. The default frontage shall set `road_height = base_height` and `house_pad_height = base_height + signed_house_offset`, with the offset sampled from a versioned zero-centred truncated normal distribution of `sigma = 0.5 m` and bounds `[-1.5 m, +1.5 m]`, quintic smoothstep interpolation between them, and seeded relief per ground material. No profile may exceed an absolute road-to-house-pad difference of `1.5 m`; a steeper grade to `30` degrees uses a shorter run or a structural transition. An explicit non-heightfield structure shall join or replace the map without a gap, a false ramp, or duplicate support. Entity count, height-map digest, single support authority, joins, parity between the created scene and the render, and the effect of a change shall enforce this contract. |
 
 ### P0 robot qualification
 
@@ -306,7 +306,7 @@ calibrated dynamics, or physical readiness.
 The policy is accepted at the highest tier it reaches. A tier is a target, not a
 certificate: a run below P2 is a PoC result, reported with its confidence
 interval. A job counts as solved only when every required, reachable, in-scope
-pane is completed and the attempt records no critical safety or property event;
+pane is completed and the attempt reports no critical safety or property event;
 the P0 partial-credit measure counts pane coverage and is reported beside that
 rate.
 
@@ -315,9 +315,9 @@ rate.
   in-scope panes complete in `70 %` of them.
 - **P1**: at least `60 %` of the `STANDARD` jobs complete.
 - **P2**: at least `90 %` of the mixed dataset completes overall and in
-  every mandatory job condition quota, on a frozen, never-tuned suite of at
-  least `100` completion-eligible jobs with at least `20` eligible attempts per
-  quota.
+  every mandatory job condition quota, on a frozen, never-tuned qualification
+  suite of at least `100` completion-eligible jobs with at least `20` eligible
+  attempts per quota.
 
 The remaining rules apply at every tier:
 
@@ -325,7 +325,7 @@ The remaining rules apply at every tier:
   backend under human supervision, with no routine driving, target selection, or
   per-pane confirmation.
 - A successful attempt completes every required, reachable, in-scope pane for
-  that job; records no false pane completion and no critical safety or property
+  that job; reports no false pane completion and no critical safety or property
   event; stays inside the preregistered simulation-time, water, and battery
   budget; and reaches the required safe in-region terminal pose.
 - Passive monitoring does not break autonomy. Any human target choice, drive or
@@ -340,7 +340,7 @@ The remaining rules apply at every tier:
   as failures.
 - Oracle-backed and fixed reference variants stay baselines. They cannot satisfy
   the 90% model-backed bar, and a counted model-backed attempt receives no
-  declared or oracle answer to a question the policy must answer.
+  declared answer and no oracle truth for a question the policy must answer.
 - A physically impossible or fault-only manifest may leave the counted job
   attempts only when the job specification says so before any policy result is
   seen. It stays in a separate challenge set and must satisfy AUT-010.
@@ -353,7 +353,7 @@ The remaining rules apply at every tier:
   owning epic, and the next candidate is evaluated on a fresh, preregistered,
   never-inspected qualification suite.
 - The policy navigates, chooses and orders reachable windows, aligns, cleans,
-  records job completion, and handles a low-confidence policy proposal safely
+  reports job completion, and handles a low-confidence policy proposal safely
   inside the validated simulated operating domain.
 - The policy infers the job site edge with no per-job mapping by the field
   technician, refuses a trajectory that leaves it, and stops safely when the
@@ -378,9 +378,9 @@ The product is acceptable for a controlled physical field trial when:
 
 - One trained person can deploy it on a representative job site.
 - It works from the ground and needs no attachment to the building.
-- It demonstrates 4 hours of runtime under documented normal use, or records the
+- It demonstrates 4 hours of runtime under documented normal use, or reports the
   measured gap as a prototype limitation.
-- It demonstrates the target weight class, or records the engineering gap and
+- It demonstrates the target weight class, or reports the engineering gap and
   the stability trade.
 - It uses purified water from the company vehicle and can clean a limited area
   from the onboard tank.
@@ -391,7 +391,7 @@ The product is acceptable for a controlled physical field trial when:
   override, and a skipped window.
 - It supports remote visibility or intervention for at least one field-trial
   workflow where connectivity allows.
-- It navigates, chooses and orders reachable windows, aligns, cleans, records
+- It navigates, chooses and orders reachable windows, aligns, cleans, reports
   job completion, and handles a low-confidence policy proposal safely inside the
   validated operating domain.
 - It documents its limits: maximum reach, maximum wind, maximum slope, supported
@@ -475,7 +475,7 @@ The product is acceptable for a controlled physical field trial when:
   compelling?
 - Does the prototype reuse the existing CAD dimensions and quotes, or are
   those revalidated against this document?
-- What should a field trial record to support later autonomy and iteration?
+- What should a field trial capture to support later autonomy and iteration?
 - What minimum gate width, continuous path width, path length, corner
   geometry, vertical clearance, cross-slope, and obstacle protrusion cover the
   target Irish and UK segment? The `0.8 m` figure is a hypothesis.

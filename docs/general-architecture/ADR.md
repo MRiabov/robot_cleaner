@@ -68,15 +68,16 @@ a Node runtime; leaving type compatibility to the tests, the gap
 ### 04. A check has to be able to fail
 
 **Decided:** a verification step is admitted only when it can fail on a defect
-the pipeline can produce, and only when it checks a fact the step does not
-already hold. A generated artifact's identity is one digest, computed once when
-the artifact is written, and checked where the artifact crosses a boundary: a
-process, a machine, a run, or a time. Inside one process the typed data model is
-the identity, and re-deriving the same value from the same inputs is a copy of
-the producer, not a check. Reproducibility — another reader rebuilding a result
-from the stored data — is an independent command over that data, not a validator
-inside the producer. A validator that remains to catch a hand-edited file is
-named serialization consistency and is not cited as evidence.
+the step it guards can produce, and only when it checks a fact the step does not
+already hold. A generated file's identity is one digest, computed once when the
+file is written, and checked at each handover: to another process, another
+machine, another run, or another time. Inside one process the typed data model
+is the identity, and re-deriving the same value from the same inputs is a copy
+of the producer, not a check. Reproducibility — another reader rebuilding a
+result from the stored data — is an independent CLI invocation over that data,
+not a validator inside the producer. A validator that remains to catch a
+hand-edited file is named serialization consistency and is not counted as
+proof.
 
 **Why:** a duplicate derivation reads the same bytes again and returns the same
 answer, so it can only fire on a partial hand edit while reading as assurance
@@ -86,8 +87,9 @@ that chain.
 
 **Rejected:** keeping the duplicate passes "for safety", which is how a check
 that cannot fail displaces the one that can; recomputing a summary inside a
-constructor as a proof of reproducibility; re-verifying every artifact of a
-corpus on every evaluation instead of once over an evidence root.
+constructor as a proof of reproducibility; re-verifying every file in a corpus
+on every evaluation instead of once over the directory that holds the stored
+results.
 
 2026-10-31
 

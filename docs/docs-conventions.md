@@ -40,10 +40,9 @@ inline code, and paths.
 The table is read by `scripts/development/check_dont_say.py`; its pass/fail
 examples are
 [check_dont_say_ref.md](../scripts/development/check_dont_say_ref.md). The scan
-covers document prose now; identifiers, docstrings, inline code, and paths join
-it with the code move. The check is not wired into `just check`, pre-commit, or
-CI yet: it reports the uses the vocabulary alignment has still to rewrite, and
-that pass turns the gate on.
+covers document prose now and reports none; identifiers, docstrings, inline
+code, and paths join it with the code move. The check is not wired into
+`just check`, pre-commit, or CI yet: it joins the gate when that move lands.
 
 There is exactly one `glossary.md` in the repository. A second copy is a fork,
 not a glossary.
@@ -58,9 +57,9 @@ slice of the application that closes when its
 [exit condition](glossary.md#exit-condition) holds. A
 [feature](glossary.md#feature) is a vertical slice of an epic: its code, tests,
 and documents share one path suffix. The shared suffix is the point. A change
-starts from one feature path and stops at its boundary, so a reader — a person
-or an agent — does not reconstruct the package layout before editing one
-thing. A [nested epic](glossary.md#nested-epic)
+starts from one feature path and stops at that path's edge, so a reader — a
+person or an implementing assistant — does not reconstruct the package tree
+before editing one thing. A [nested epic](glossary.md#nested-epic)
 is an epic inside another epic, and follows the same rules. `shared/` is the
 exception: it is the names every epic uses, with no exit condition and no
 owner. It groups its declarations by name family; a group is a directory with a
@@ -209,8 +208,8 @@ scripts/verification/simulation/scene/features/openings/
 
 Run output is not in the tree. An entry point writes to
 `artifacts/verification/<epic>/.../<feature>/<name>/`, the same suffix with the
-artifact named for the script, and Git ignores it. A curated artifact that a
-document cites is copied into `docs/` with its provenance and stops being run
+output directory named for the script, and Git ignores it. A curated file that
+a document cites is copied into `docs/` with its source and stops being run
 output.
 
 A feature's name comes from the domain, not from the work that delivered it.
@@ -433,8 +432,8 @@ the function that does the work in the first sentence of `## Do`.
 `testing/` and `verification/` mirror the steps one for one, software tests and
 manual acceptance respectively. Each mirror names the
 `scripts/verification/<epic>/.../<feature>/` entry points that pre-prove it in
-isolation, and is their index; a stage that is a document uses the document's
-own directory, so its scripts sit beside their peers rather than in a flat
+isolation, and is their index; when the step is a document, its scripts sit in
+the document's own directory, beside their peers rather than in a flat
 `scripts/verification/`. A script with no document, or a document naming a
 script that does not exist, fails the docs check.
 
@@ -481,8 +480,8 @@ after Verify, in that relative order, at most one each.
 
 **`verification.md`** — the manual acceptance, run by a person. `## Cases` is
 the table of scenarios from the feature's acceptance criteria, one row each;
-`## Evidence` names the entry point, the artifact directory, and where the
-owner's verdict is kept. Software tests belong in `testing.md`, not here.
+`## Verdict` names the entry point, the output directory, and where the owner's
+verdict is kept. Software tests belong in `testing.md`, not here.
 
 **`file-trees.md`** — `## Owned`, `## Documents`, `## Shared`, `## Generated`.
 
@@ -603,9 +602,10 @@ sections are read as one history.
   date it was answered.
 - A line names what settled it: `(owner, <date>)` when the owner decided,
   `(study, <date>)` when a recorded derivation or measurement did, and
-  `(agent default, <date>, not owner-verified)` when an agent proposed it. Only
-  an owner or study answer moves a question to this section; an agent default
-  stays in `## Open questions` with that marker until the owner confirms it.
+  `(assistant default, <date>, not owner-verified)` when an assistant proposed
+  it. Only an owner or study answer moves a question to this section; an
+  assistant default stays in `## Open questions` with that marker until the
+  owner confirms it.
 - The answer is not new material. The entry or requirement is the source; the
   line restates it only far enough to be read where the question was asked.
 - An open-question list is not numbered. A question is named by its words, so
@@ -706,7 +706,7 @@ real distinction, not by an alphabet.
   not been separated.
 - **Define a term at first use, or link it.** Never both. The glossary owns the
   definition; the document owns the use.
-- **A disagreement is a finding.** If a document and the code disagree, record
+- **A disagreement is a finding.** If a document and the code disagree, write
   it in the owning `todo.md` and fix the earlier owner. If the document states a
   requirement, the code moves. If the document states a measurement, the
   measurement is re-run and the document is corrected. A document is never
@@ -766,9 +766,9 @@ added with the rule rather than after it.
 | `just image-size` | a tracked image under `docs/` stays under 500 KB, and all of them together under 10 MB |
 
 A check is a test, a linter, or a script under `scripts/development/` that
-pre-commit, `just check`, or CI runs. It is not a product command: the CLI is a
-feature of the product, and a documentation rule is not. Each check must be
-able to fail on a real defect; a check that cannot fail is decoration.
+pre-commit, `just check`, or CI runs. It is not part of the product CLI: the
+CLI is a feature of the product, and a documentation rule is not. Each check
+must be able to fail on a real defect; a check that cannot fail is decoration.
 
 An allowlist (`leftover_*.py`) keeps the check green on the older tree and may
 only shrink. A new gap fails immediately. A stale entry fails with "leftover X

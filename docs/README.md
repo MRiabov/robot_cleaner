@@ -51,7 +51,7 @@ document by document is how a review of this tree is meant to run.
 | The commands that check a change | [Verification](general-architecture/verification.md) |
 | The integration jobs and how a run is planned | [CI and CD](general-architecture/ci-cd.md) |
 | Data-model rules and the index of published data models | [Data models](general-architecture/data-models.md) |
-| Record-reader separation | [Record readers](general-architecture/record-readers.md) |
+| Keeping the reader views apart | [Record reader separation](general-architecture/record-readers.md) |
 | The laptop, the integration runner, and where a heavy run goes | [Compute](infrastructure/compute.md) |
 | The private asset store, its locks, and its licence rules | [Assets](infrastructure/assets.md) |
 | The prepare, render, and release contract | [Rendering](infrastructure/rendering.md) |

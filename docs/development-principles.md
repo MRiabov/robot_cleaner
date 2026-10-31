@@ -28,7 +28,7 @@ a check or a reviewer can reject.
   not carry, the fix is a document change first.
 - A bug fix that restores documented behaviour is still a document change when
   the document was wrong; fix the document in the same commit.
-- A measurement may correct a document. Re-run the measurement, record the
+- A measurement may correct a document. Re-run the measurement, capture the
   invocation, and update the document; never edit the document to match a
   guess.
 
@@ -59,7 +59,7 @@ a check or a reviewer can reject.
    decision the architecture reserves.
 3. Implement the smallest complete slice: one feature, its code, its tests.
 4. Run the local check and the focused tests. Add the failure case.
-5. Record the validation in the pull request; commit the documents and the code
+5. Capture the validation in the pull request; commit the documents and the code
    together.
 6. Merge only after canonical CI is green.
 
@@ -74,7 +74,7 @@ a check or a reviewer can reject.
 - Name a test after the observable requirement or safety invariant it proves.
   `test_policy_rejects_stale_actuator_command` says what failed;
   `test_validation` does not.
-- Use fixed seeds and record the parameters for every stochastic test or
+- Use fixed seeds and store the parameters for every stochastic test or
   scenario.
 - The local check is the one named in `AGENTS.md` — `just check` today. Run it
   before committing, plus at most 100 focused simulator-neutral tests:
@@ -134,9 +134,9 @@ A script that does none is deleted. Git keeps it.
 
 P0 implements Python contracts, simulated behaviour, command authorization,
 fakes, simulator adapters, model-worker interfaces, policy behaviour, and
-evaluation records. It does not pull in P2 concerns: physical firmware or motor
-controllers, Raspberry Pi packaging, UART, USB, or CAN transport, native
-remote-supervisor applications, fleet, accounts, billing, or database
+evaluation stored results. It does not pull in P2 concerns: physical firmware
+or motor controllers, Raspberry Pi packaging, UART, USB, or CAN transport,
+native remote-supervisor applications, fleet, accounts, billing, or database
 systems, hardware-in-the-loop, physical calibration, production
 CAD-to-dynamics, or detailed fluid, dirt, streak, or cleaning-quality
 simulation. P0 still models the contracts and failure semantics needed to
@@ -175,7 +175,7 @@ model provider.
 - Runtime contracts use stable semantic identifiers, not simulator indexes.
 - Structured events, faults, and command-rejection reasons are preferred over
   formatted messages.
-- A stochastic test or scenario uses a fixed seed and records its parameters.
+- A stochastic test or scenario uses a fixed seed and stores its parameters.
 
 ## Hot loops are computing code
 
@@ -196,13 +196,13 @@ model provider.
   time, synchronization and transfer count, and allocation. Add a regression
   test that counts expensive simulator reads and writes or bounds step time.
 - Prefer two rates: a fixed-rate mechanism and safety loop, and slower
-  event-driven policy, telemetry, diagnostics, and records. Cross-rate data
-  carries simulation sequence and time, validity, freshness, and rejection
+  event-driven policy, telemetry, diagnostics, and stored results. Cross-rate
+  data carries simulation sequence and time, validity, freshness, and rejection
   semantics.
 - Wall-clock timing never determines simulation or policy behaviour.
 - Scene-scale numeric code follows the quality standards: cross once into
   contiguous arrays, use structure-of-arrays or NumPy broadcasting, and do not
-  allocate Pydantic models or run scalar pair loops at scene scale.
+  allocate Pydantic data models or run scalar pair loops at scene scale.
 
 ## Python and data models
 
@@ -224,8 +224,8 @@ model provider.
 - Do not use a freeform dict for developer convenience. A dict is for genuinely
   dict-like data, such as a third-party request; type a JSON or request value at
   the edge before it moves inward.
-- Prefer Pydantic models over dataclasses. Prefer `StrEnum` over `Literal` for a
-  fixed set of strings.
+- Prefer Pydantic data models over dataclasses. Prefer `StrEnum` over `Literal`
+  for a fixed set of strings.
 - Every Pydantic field has `Field()`. Strings need `min_length` and
   `max_length`; numerics need the applicable `gt`, `ge`, `lt`, or `le`; defaults
   belong in the field, not in a caller.
@@ -274,7 +274,7 @@ model provider.
   source.
 - A data-adequacy audit runs against the exact revisions consumed. A failed
   audit suspends downstream acceptance until the earliest source is fixed and
-  the dependent records are regenerated.
+  the dependent stored results are regenerated.
 - When work with a learned policy reveals inadequate scenes, labels,
   calibration, temporal alignment, trajectories, job specification, or data
   plumbing, stop the downstream work and repair the earliest owning source. Do
@@ -297,7 +297,7 @@ Every task that trains, adapts, or evaluates a learned policy names:
 - the ablations;
 - the downstream policy effect.
 
-Record every call to a model provider: internal reasoning, the visible output,
+Capture every call to a model provider: internal reasoning, the visible output,
 and the tool calls. Store them so a later reader can reconstruct the call
 without the original process.
 
@@ -305,7 +305,7 @@ A prediction origin that reads oracle truth or performs an episode replay is a
 development tool. Its result does not prove that a model-backed prediction
 works.
 
-## Logging and records
+## Logging and stored results
 
 - Use `structlog`. Application code does not call `logging.getLogger(...)`
   directly.
@@ -350,7 +350,7 @@ works.
 - A pull request states the requirement, the validation steps, the stored
   results it produces, the work it defers, and what the reviewer should focus
   on.
-- Link dependent pull requests and record their merge order.
+- Link dependent pull requests and name their merge order.
 - Never commit `.env` files, credentials, virtual environments, dependency
   trees, caches, generated simulation output, learned-policy weights, or runtime
   status.
@@ -367,9 +367,10 @@ A change is done when all of these hold:
 - an end-to-end test covers the epic, with only an external paid endpoint
   mocked;
 - tests cover the successful path and at least one meaningful failure;
-- stochastic tests and scenarios use fixed seeds and record their parameters;
+- stochastic tests and scenarios use fixed seeds and store their parameters;
 - simulation workflows use simulation time, not wall-clock time;
-- data models, records, paths, and functions are named in the owning documents;
+- data models, stored results, paths, and functions are named in the owning
+  documents;
 - the canonical documents are updated when a contract, behaviour,
   configuration, operating assumption, or the architecture changes;
 - structured faults and command-rejection reasons are emitted where behaviour

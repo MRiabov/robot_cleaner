@@ -26,11 +26,11 @@
 | --- | --- |
 | `README.md` | what the feature is, and what it consumes and owns |
 | `requirements.md` | the ordered checks and the acceptance scenarios |
-| `data-models.md` | the commands, the results, and the reason codes |
+| `data-models.md` | the actuator commands, the results, and the reason codes |
 | `contract.md` | what other features may import, and what they may not |
 | `ADR.md` | the control-authority decision |
 | `testing.md` | the end-to-end and integration tests |
-| `verification.md` | the manual acceptance cases and their evidence |
+| `verification.md` | the manual acceptance cases and their verdicts |
 | `file-trees.md` | this file |
 
 ## Shared

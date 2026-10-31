@@ -20,7 +20,7 @@ either supports the robot or says why it does not.
 | The side-passage panel spans the usable passage: a framed panel of about `1.0 m` by `1.95 m` plus fixed infill across the remaining width, derived from the house-to-lot-edge distance rather than from a narrower path box. | `ENV-003` |
 | A topology that names a driveway admits exactly two independently hinged vehicle panels spanning the complete drive opening, with at least `0.20 m` clearance each side of the selected vehicle. A missing panel or a narrow opening is refused. | `ENV-003` |
 | An opening panel is built from stiles, rails, and bounded bars or boards. An opaque slab hidden behind a decorative frame is refused. | `ENV-010` |
-| Every usable panel records its hinge edge, current and maximum opening angle, its complete moving assembly, and a conservative motion envelope. A blocked party-wall strip is never presented as an operable panel. | `ENV-010` |
+| Every usable panel keeps its hinge edge, current and maximum opening angle, its complete moving assembly, and a conservative motion envelope. A blocked party-wall strip is never presented as an operable panel. | `ENV-010` |
 | Ironwork above a low plinth terminates `0.20 m` above the pedestrian panel envelope, so the visible edge matches the complete panel rather than an internal height tag. | `ENV-010` |
 | Joined edge segments share one sampled height and one terrain-aware top datum, and extend down to the scene datum below their visible height, so a graded job site cannot expose a floating lower edge. | `ENV-013` |
 | Steps, stairs, and landings join real elevation bands. A path joins an opening panel to a door threshold. A required access keeps the robot's clearance. | `ENV-002` |

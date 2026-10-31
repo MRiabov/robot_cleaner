@@ -14,7 +14,7 @@ way why it cannot, and the job is adjusted rather than faked.
 | Rear access is compiled from the actual rear-door anchor, not from a fixed garden coordinate. A landing bridges the threshold to the seeded deck or patio, and the deck is centred on that landing. | `ENV-013` |
 | Rear patios, decks, mixed ground, split levels, extensions, conservatories, sheds, greenhouses, pergolas, raised beds, retaining structures, clotheslines, storage, compost, utility cabinets, taps, hose-source anchors, and water exclusions are generated where the profile calls for them. | `ENV-005` |
 | Every rear scene object has an owning or supporting region or an attachment, and floating or unsupported geometry is refused. | `ENV-013` |
-| A narrow or obstructed route records `REVERSE_ONLY`, `NO_TURNAROUND`, or a stable blocked reason. It is never advertised as nominal executable access. | `ENV-003` |
+| A narrow or obstructed route reports `REVERSE_ONLY`, `NO_TURNAROUND`, or a stable blocked reason. It is never advertised as nominal executable access. | `ENV-003` |
 | A rear route includes a retreat or an explicit no-turnaround recovery contract. | `ENV-003` |
 | When no structural access exists, or no recorded access route is executable, rear windows stay as physical scene objects but leave the assigned job. | `ENV-004` |
 | A party-wall strip is recorded as blocked access and is never built as a false door. | `ENV-003` |
@@ -22,7 +22,7 @@ way why it cannot, and the job is adjusted rather than faked.
 | A tap or hose-source anchor is part of the job specification, and it never implies a connected or flowing hose. | `ENV-001` |
 | Every property owner's garden closes at the rear lot edge with grounded, seeded-height timber panels and posts that stay clear of rear structures. | `ENV-005` |
 | Side utilities that protrude into the passage are mounted on the house and have a seeded, real clearance, so the recorded passage width matches what is there. | `ENV-006` |
-| Opening panels that guard a rear access record their hinge, angle, moving assembly, and motion envelope in the same contract the front panels use. | `ENV-010` |
+| Opening panels that guard a rear access keep their hinge, angle, moving assembly, and motion envelope in the same contract the front panels use. | `ENV-010` |
 
 ## Acceptance
 
@@ -38,7 +38,7 @@ way why it cannot, and the job is adjusted rather than faked.
 
 - Given a seeded side passage with insufficient turn or traversal clearance,
 - when the access truth is compiled,
-- then the route records `REVERSE_ONLY`, `NO_TURNAROUND`, or a blocked reason,
+- then the route reports `REVERSE_ONLY`, `NO_TURNAROUND`, or a blocked reason,
   and no nominal route claims it.
 
 ### A party wall is not a door

@@ -28,8 +28,8 @@ controlling the robot, so no job outcome under the candidate exists. At the
 first run the choice would have been between reporting it unmeasurable and
 letting the candidate drive, and neither is a measurement.
 
-Here the candidate is the model-backed origin under evaluation, and the
-baseline is the rule-based or oracle origin it is compared with. It is not the
+Here the candidate is the model-backed origin under evaluation, and the baseline
+is the rule-based or oracle-backed origin it is compared with. It is not the
 software revision that the qualification documents call a candidate.
 
 One prediction request is built from one revision of the belief state and sent

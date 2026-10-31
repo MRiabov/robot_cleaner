@@ -24,7 +24,7 @@
 
 ## Generated
 
-- Interior-background render portfolios and cost records under `artifacts/`,
+- Interior-background render portfolios and cost reports under `artifacts/`,
   written per run.
 - `tests/simulation/scene/features/interior-dressing/` — planned home for the
   feature-local tests; today they live in
