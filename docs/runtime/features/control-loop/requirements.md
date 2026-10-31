@@ -61,8 +61,8 @@ not use.
 
 ## Out of scope
 
-- The rates themselves, the profile table, and what may run inside a step.
-  Those are [simulation timing](../../../simulation/timing.md)'s.
+- The rates themselves, the profile table, and what may run inside a step. Those
+  are [simulation timing](../../../simulation/simulation-loop/timing.md)'s.
 - The policy invocation rate. The policy epic owns when the policy runs; this
   feature guarantees the policy observation for the step it is handed.
 - Rendering and presentation cadence, which the simulation epic owns. A viewer

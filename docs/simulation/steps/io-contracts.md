@@ -11,6 +11,10 @@ that disagrees with it is wrong.
 | 01 scene assembly stage | turn a seed and a generation profile into a validated scene and its checked scene artifacts | `ResidentialGenerationProfile`, a seed, an optional frontage grade | `ResidentialSceneSpec`, `UsdStageSidecar`, `EnvironmentArtifactBundle`, `EnvironmentRevisionBundle` |
 | 02 scene loading stage | verify the scene artifacts, the revisions, and the spawn, then build the scene and the robot, and return the semantic-to-runtime mapping | `EnvironmentFactoryRequest` | `EnvironmentFactoryValidation`, `ResidentialLoadResult`, `EnvironmentSession` |
 
+The sequence ends at `EnvironmentSession`. The simulation loop is not a step and
+has no contract row here; [the simulation loop](../simulation-loop/README.md)
+consumes the session and writes the episode trace and job record.
+
 The scene assembly stage has no single request data model: its input is the
 seed, the `ResidentialGenerationProfile`, and the optional frontage grade that
 `ResidentialSceneGenerator.generate` accepts. A request data model is not worth

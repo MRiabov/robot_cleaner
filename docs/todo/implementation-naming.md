@@ -6,10 +6,10 @@ Part of [the todo index](README.md).
 
 This is not a documentation rule. The glossary's `## Don't say` table already
 binds identifiers and paths through the rename track, and
-`scripts/development/package_structure/check_package_layout.py` already refuses
-a Python filename that encodes a milestone. What remains is the rest of the
-vocabulary, and it cannot be renamed in one pass because part of it is a stored
-contract.
+`scripts/development/checks/folder_structure/check_package_layout.py` already
+refuses a Python filename that encodes a milestone. What remains is the rest
+of the vocabulary, and it cannot be renamed in one pass because part of it is a
+stored contract.
 
 | Item | Owner action | Blocks |
 | --- | --- | --- |

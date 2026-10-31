@@ -325,9 +325,8 @@ def single_pane_demo(
     run = run_single_pane_scenario(seed)
     _write_single_pane_artifacts(run, output_path)
     typer.echo(
-        f"completed {run.manifest.scenario_id} with {run.result.coverage_ratio:.3f} "
-        f"coverage; wrote {len(run.events)} events to {output_path} and manifest to "
-        f"{output_path.with_suffix('.manifest.json')}"
+        f"completed the single-pane demo with {run.result.coverage_ratio:.3f} "
+        f"coverage; wrote {len(run.events)} events to {output_path}"
     )
 
 
@@ -349,9 +348,8 @@ def genesis_single_pane_demo(
     run = run_single_pane_genesis_scenario(seed)
     _write_single_pane_artifacts(run, output_path)
     typer.echo(
-        f"completed {run.manifest.scenario_id} with {run.result.coverage_ratio:.3f} "
-        f"coverage; wrote {len(run.events)} events to {output_path} and manifest to "
-        f"{output_path.with_suffix('.manifest.json')}"
+        f"completed the single-pane demo with {run.result.coverage_ratio:.3f} "
+        f"coverage; wrote {len(run.events)} events to {output_path}"
     )
 
 
@@ -406,7 +404,7 @@ def site_navigation_demo(
     output_dir: Path | None = typer.Option(
         None,
         "--output-dir",
-        help="Directory for M7 event, summary, and manifest artifacts; defaults to logs/.",
+        help="Directory for the navigation event streams and the job summary; defaults to logs/.",
     ),
     environment: str = typer.Option(
         "fake", "--environment", help="Execution environment: fake or genesis."
@@ -425,7 +423,7 @@ def site_navigation_demo(
         raise typer.BadParameter("environment must be 'fake' or 'genesis'")
     _write_site_navigation_artifacts(run, artifact_dir)
     typer.echo(
-        f"completed {run.manifest.scenario_id}: visited {len(run.visited_windows) - 1} "
+        f"completed site navigation: visited {len(run.visited_windows) - 1} "
         f"window approaches, completed {run.summary.completed_panes} panes, and "
         f"parked at ({run.final_position.x_m:.1f}, {run.final_position.y_m:.1f}); "
         f"wrote artifacts to {artifact_dir}"
@@ -1014,15 +1012,11 @@ def _demo_job() -> CleaningJob:
 
 
 def _write_single_pane_artifacts(run: SinglePaneScenarioRun, output_path: Path) -> None:
-    """Write the deterministic event stream alongside the scenario manifest."""
+    """Write the deterministic event stream and the measured motion record."""
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(
         "".join(event.model_dump_json() + "\n" for event in run.events),
         encoding="utf-8",
-    )
-    manifest_path = output_path.with_suffix(".manifest.json")
-    manifest_path.write_text(
-        run.manifest.model_dump_json(indent=2) + "\n", encoding="utf-8"
     )
     if run.motion_evidence is not None:
         evidence_path = output_path.with_suffix(".motion.json")
@@ -1044,9 +1038,6 @@ def _write_site_navigation_artifacts(
     )
     (output_dir / "site-navigation-summary.json").write_text(
         run.summary.model_dump_json(indent=2) + "\n", encoding="utf-8"
-    )
-    (output_dir / "site-navigation-manifest.json").write_text(
-        run.manifest.model_dump_json(indent=2) + "\n", encoding="utf-8"
     )
     if run.motion_evidence is not None:
         (output_dir / "site-navigation-motion.json").write_text(

@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from scripts.development.docs.check_docs_images import (
+from scripts.development.checks.docs.check_docs_images import (
     PER_FILE_BYTES,
     TOTAL_BYTES,
     check_files,

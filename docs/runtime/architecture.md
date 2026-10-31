@@ -93,8 +93,9 @@ An actuator command runs through the same steps every time.
    and on events, and every value that crosses from the slow path to the fast
    path carries its simulation time and validity. The
    [control loop](features/control-loop/architecture.md) owns what the runtime
-   does at each rate, and [simulation timing](../simulation/timing.md) owns the
-   rates themselves.
+   does at each rate, and
+   [simulation timing](../simulation/simulation-loop/timing.md) owns the rates
+   themselves.
 
 ## Failure behaviour
 

@@ -21,7 +21,7 @@ implements: `reset`, `observe`, `step`, `execute_drive`, `execute_mast`,
 contracts from `src/robot_cleaner/contracts/control/`, and nothing else. The
 backend owns reset, stepping, and simulation time; policy and runtime code must
 not assume that wall-clock time has advanced, and the split between the two
-rates is in [timing](timing.md).
+rates is in [timing](simulation-loop/timing.md).
 
 **Policy and runtime never import a simulator.** A module that decides what to
 clean, or whether an actuator command may run, reads semantic identifiers and
@@ -29,11 +29,11 @@ measured values; it never reads a solver index, a tensor, or a backend class.
 Each backend lives in its own package — `src/robot_cleaner/simulation/genesis/`
 today, `src/robot_cleaner/simulation/mujoco/` when it exists — and that package
 is the only place a simulator API may be imported.
-`scripts/development/package_structure/check_import_boundaries.py` refuses a
-simulator import anywhere outside its backend package, and by name, for Genesis
-and MuJoCo. OpenUSD follows the same rule in the other direction: `pxr` belongs
-to `src/robot_cleaner/simulation/openusd/`, which exports and validates the
-OpenUSD stage and imports no simulator API.
+`scripts/development/checks/folder_structure/check_import_boundaries.py`
+refuses a simulator import anywhere outside its backend package, and by name,
+for Genesis and MuJoCo. OpenUSD follows the same rule in the other direction:
+`pxr` belongs to `src/robot_cleaner/simulation/openusd/`, which exports and
+validates the OpenUSD stage and imports no simulator API.
 
 **A scene crosses into the backend as checked scene artifacts, never as code.**
 One scene is a scene manifest, an OpenUSD stage, and an OpenUSD stage sidecar,
@@ -126,6 +126,10 @@ belongs to [hardware-definition](hardware-definition/README.md).
 8. The policy observation binding turns a measured runtime state snapshot into a
    `PolicyObservation` with the source identity attached, and the episode trace
    keeps raw step-scoped entries for episode replay.
+9. The [simulation loop](simulation-loop/README.md) drives steps 7 and 8 for one
+   episode: it repeats the policy observation binding, the policy cycle,
+   authorization, execution, and recording until the episode ends, then writes
+   the episode trace and job record.
 
 ## Failure behaviour
 

@@ -10,7 +10,7 @@
   `PaneCleaningWorkflow`, `PaneCleaningPhase`, `WaterState`,
   `PaneCleaningResult`.
 - `src/robot_cleaner/orchestration/scenarios/single_pane.py` — the fixed-seed
-  single-pane scenario and its manifest.
+  single-pane scenario.
 - `src/robot_cleaner/contracts/jobs/cleaning.py` — `PanePoint`, `PaneGeometry`,
   `ExteriorMemberInterval`, `MastTargetPose`, `PaneTarget`, `VerticalPass`,
   `CleaningPathPlan`.
@@ -50,8 +50,6 @@
 - `<scenario>.events.jsonl` — the JSONL event stream written by the
   `single-pane-demo` and `genesis-single-pane-demo` invocations, by default
   under the configured log directory.
-- `<scenario>.manifest.json` — the scenario manifest written beside it: seed,
-  pane geometry revision, planner configuration, and the stability parameter
-  revision.
 
-Neither is committed. The manifest is what makes the event stream reproducible.
+The event stream is not committed. The fixed seed and the invocation's arguments
+reproduce it.

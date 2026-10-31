@@ -18,10 +18,11 @@ the restructure lands ahead of them rather than behind.
 
 Status (2026-10-31): docs-cutover PRs 1-5 have landed, so the target structure
 exists as documents, and PR 6 landed as #251: the map is at
-`scripts/development/package_structure/move-map.json` behind `move_map.py check`
+`scripts/development/checks/folder_structure/move-map.json` behind `move_map.py check`
 and its unit test. The owner resolved the four naming decisions in favour of the
-docs, so no row is blocked; 217 rows are decided and 49 are proposed for the
-owner's review. The moves have not started.
+docs, so no row is blocked; 209 rows are decided and 57 are proposed for the
+owner's review, eight of them added by the demo-code review in
+[the move map review](review/move-map.md). The moves have not started.
 
 PR 12 is decided as a clean break, and PR 13 is added by the same owner
 decision: Pyrefly checks type compatibility at its `strict` preset as the last
@@ -199,8 +200,12 @@ name.
 
 In scope:
 - `simulation/infrastructure/` takes the backend adapter, bindings, assets,
-  `rendering/`, `openusd/`, and the `adapters/`, `bindings/`, `assets/`,
-  `robot/` packages as they stand. The USD/Blender decision keeps both:
+  `rendering/`, `openusd/`, and the `fakes/`, `bindings/`, `assets/`, `robot/`
+  packages as they stand. The fakes folder holds `FakeSimulationClock` and
+  `FakeEnvironment`, implementations of runtime's ports, not the simulator
+  backend adapter the glossary names
+  ([review](review/move-map.md#mm-3-simulationadapters-names-the-wrong-thing)).
+  The USD/Blender decision keeps both:
   `openusd/` authors from `scene.model` and calls no Genesis API, and
   `rendering/blender.py` implements the neutral `contracts/rendering/offline.py`
   lifecycle.
@@ -247,12 +252,16 @@ producer.
 In scope:
 - `evaluation/features/{qualification,evidence}/` with the denominator living
   once, in qualification.
-- `orchestration/qualification/` (594 lines) goes to evaluation. `cli/` (1,064)
-  and `scenarios/` (930) become the composition root at
-  `src/robot_cleaner/cli/` and `src/robot_cleaner/scenarios/`: they are not a
-  epic, import epics only through published surfaces, and are imported by
-  nothing. `orchestration/jobs/` (643) goes to `policy/features/window-order/`.
-  Anything else that cannot be placed is deleted rather than parked.
+- `orchestration/qualification/` (594 lines) goes to evaluation.
+  `orchestration/jobs/` (643) goes to `policy/features/window-order/`.
+  `cli/` (1,064) and `scenarios/` (930) are demo code, not a composition root:
+  the root README documents the commands as demos, the documented operator
+  entry point is `scripts/`, and `cli/main.py` imports both scenario modules,
+  so "imported by nothing" is false. Their destination is held for the owner's
+  decision
+  ([review](review/move-map.md#mm-1-the-cli-is-a-demo-app-not-a-product-entry-point));
+  this PR does not place them. Anything else that cannot be placed is deleted
+  rather than parked.
 - `contracts/` emptied and removed, its models distributed to their producers.
 - The dependency test rewritten: it stops enforcing a layer ladder and starts
   enforcing that a feature imports only `shared/`, its own epic's
@@ -435,9 +444,9 @@ path; if a test needs any other change, the move is wrong and the file stays
 where it is until PR 6's map is corrected. Use `git mv` so history follows.
 
 A move that shrinks or deletes a directory recorded in
-`tests/general/tooling/test_directory_fanout.py` updates that record in the same
-PR, because the test fails once the directory is gone or down to its limit. That
-test-data edit is the one other permitted test edit.
+`scripts/development/checks/folder_structure/check_directory_fanout.py` updates
+that record in the same PR, because the check fails once the directory is gone
+or down to its limit. That record edit is the one other permitted test edit.
 
 Run the test suite after each move or rename PR, not at the end. A pure move that leaves
 the suite green is the only evidence that the restructure is a move.

@@ -37,154 +37,25 @@ defined term. The table is data, not a schema. It only grows; removing a row is
 a recorded decision. It binds documents and code — identifiers, docstrings,
 inline code, and paths.
 
-The table is read by `scripts/development/docs/check_dont_say.py`; its pass/fail
-examples are
-[check_dont_say_ref.md](../scripts/development/docs/check_dont_say_ref.md). The
-scan covers document prose and runs in pre-commit and the CI `quality` job.
+The table is read by
+`scripts/development/checks/docs/check_dont_say.py`. Its pass/fail examples
+are [the reference](../scripts/development/checks/docs/check_dont_say_ref.md).
+The scan covers document prose and runs in pre-commit and the CI `quality` job.
 Identifiers, docstrings, inline code, and paths join it with the code move.
 
 There is exactly one `glossary.md` in the repository. A second copy is a fork,
 not a glossary.
 
 A definition taken from an external source keeps its source. The typology
-research in `reference/` is one such source: background, not a requirement.
+research in `simulation/scene/reference/` is one such source: background, not a
+requirement.
 
 ## The tree
 
-The tree mirrors the application. An [epic](glossary.md#epic) is a lasting
-slice of the application that closes when its
-[exit condition](glossary.md#exit-condition) holds. A
-[feature](glossary.md#feature) is a vertical slice of an epic: its code, tests,
-and documents share one path suffix. The shared suffix is the point. A change
-starts from one feature path and stops at that path's edge, so a reader — a
-person or an implementing assistant — does not reconstruct the package tree
-before editing one thing. A [nested epic](glossary.md#nested-epic)
-is an epic inside another epic, and follows the same rules. `shared/` is the
-exception: it is the names every epic uses, with no exit condition and no
-owner. It groups its declarations by name family; a group is a directory with a
-`README.md`, not a feature.
-
-```text
-docs/
-  README.md                  the router: reading order and canonical references
-  docs-conventions.md        this file
-  development-principles.md  how a reviewed development task is defined
-  development-plan.md        the build order, milestones, and their checks
-  development-context.md     what is true now: proven, assumed, gaps
-  glossary.md                the ubiquitous language
-  prd.md                     the product requirements
-  general-architecture/      rules that bind every epic
-  infrastructure/            shared machinery: compute, assets, rendering
-  hardware/                  the physical machine
-  reference/                 Dublin and Tralee typology research
-  paper/                     the LaTeX paper and its figures
-  todo/                      the ledger convention and its index
-  simulation/                epic
-  policy/                    epic
-  runtime/                   epic
-  evaluation/                epic
-  shared/                    names every epic uses; no behaviour, no owner
-    geometry/primitives/     the shapes every epic composes from
-```
-
-This is the tree. The structure check fails a top-level entry that is not in it,
-and a nested directory has to pass the nesting test above to be a feature.
-
-### Epics
-
-| Epic | What it owns | Its `infrastructure/` | Its features |
-| --- | --- | --- | --- |
-| `simulation/` | building and running a scene | MuJoCo backend, bindings, assets, rendering, OpenUSD export | `scene/` (nested epic), `hardware-definition/` |
-| `policy/` | what to clean and where next | window-order plumbing, plan structures, policy proposal plumbing | `window-order`, `cleaning`, `navigation`; perception and policy proposal when their code exists |
-| `runtime/` | whether and how an actuator command runs | controller plumbing, safety evaluation | `control-loop`, `command-authorization`, `stability` |
-| `evaluation/` | whether a job attempt counted and succeeded | job record store, corpus tooling | `policy-qualification`, `job-records` |
-| `shared/` | geometry primitives, units, seeds, step index | none | none |
-
-`evaluation/` is an epic, not a verb. Policy qualification and job records are
-its features. The [counted job attempts](glossary.md#counted-job-attempts) have
-exactly one definition, in
-`evaluation/features/policy-qualification/data-models.md`, and every other epic
-links to it. `general-architecture/record-readers.md` holds only the conventions
-that bind every epic; it never holds the number.
-
-An epic's shared machinery lives in its own `infrastructure/`, created when it
-has content. The backend adapter, the scene
-geometry, and the window-order plumbing have nothing to do with each other, and
-none of them may be imported by another epic. `shared/` is not an epic and has
-no `infrastructure/`.
-
-The list of epics is closed. Adding, removing, or nesting an epic is an entry in
-`general-architecture/ADR.md`.
-
-Each epic's `README.md` states its exit condition under `## Closes when`. The
-exit condition is a requirement, so it lives there; whether the epic has closed
-is progress, so it lives in `development-context.md`. Closing an epic ends its
-delivery, not its code: the directories stay, and later work in it is a change
-to one of its features.
-
-Each epic's documents:
-
-| Epic | Documents |
-| --- | --- |
-| `simulation/` | `README.md`, `ADR.md`, `architecture.md`, `timing.md`, `backend-mujoco.md`, `steps/`, `experiments/` |
-| `policy/` | `README.md`, `ADR.md`, `architecture.md`, `data.md`, `perception.md`, `experiments/` |
-| `runtime/` | `README.md`, `ADR.md`, `architecture.md`, `safety-review.md`, `experiments/` |
-| `evaluation/` | `README.md`, `ADR.md`, `architecture.md`, `experiments/` |
-| `shared/` | `README.md`, `geometry/primitives/README.md` |
-
-An epic's document set names only the documents that hold something no feature
-holds. The capability detail of `policy/` lives in its features (`window-order`,
-`cleaning`, `navigation`), and of `runtime/` in `command-authorization`,
-`control-loop`, and `stability`; the epic document describes how they fit
-together and links to them.
-
-`simulation/scene/` is the only nested epic: it owns the assembled scene, its
-own `infrastructure/` (assembly, queries, validation, scene joins), and its
-content features. `simulation/scene/features/` holds `terrain`, `street-base`,
-`house-structure`, `openings`, `glazing`, `vegetation`, `front-garden`,
-`backyard`, `interior-dressing`, and `imported-assets`. A family that fails the
-nesting test is a section in `simulation/scene/architecture.md`, not a
-directory.
-
-`simulation/hardware-definition/` owns the URDF, the mechanism descriptions, and
-the mechanism checks; the URDF is the simulation's description of the hardware,
-not the hardware document.
-
-`simulation/steps/` is not an epic. It holds the step documents for the scene
-build: assembly and loading. Its code lives in
-`simulation/scene/infrastructure/` and `simulation/infrastructure/`.
-
-### Cross-cutting directories
-
-Six directories have no package and must not have one:
-
-| Directory | What it holds |
-| --- | --- |
-| `general-architecture/` | rules that are true for every feature and name no single feature |
-| `infrastructure/` | shared machinery: compute, assets, rendering |
-| `hardware/` | the physical machine: chassis, water system, power, stability |
-| `reference/` | the Dublin and Tralee typology research; source material, not requirements |
-| `paper/` | the manuscript, its LaTeX source, and its figures |
-| `todo/` | the ledger convention and the index of feature ledgers |
-
-The list is short on purpose. Adding a directory needs a reason, not a heading.
-
-`general-architecture/` holds `README.md`, `ADR.md`, `data-models.md`,
-`record-readers.md`, `stack.md`, `testing.md`, `verification.md`, and
-`ci-cd.md`. `infrastructure/` holds `README.md`, `ADR.md`, `compute.md`,
-`assets.md`, and `rendering.md`. `hardware/` holds `README.md`, `ADR.md`,
-`architecture.md`, `mechanism.md`, `stability.md`, `images/`, and
-`research/base-internal-mass-layout/`. `reference/` holds `README.md`, `ADR.md`,
-and `procedural-environments/`. `todo/` holds `README.md` and `ADR.md`; the
-feature actions live beside their features. `paper/`
-holds `README.md`, the LaTeX source, and `figures/`, the directory its LaTeX
-source names.
-
-### The product
-
-`prd.md` is the one product requirements document. It states the problem, the
-roles, and the observable outcome in domain language. It does not name modules,
-data models, or file paths.
+Every directory, the epic or cross-cutting area that owns it, and the documents
+each one holds are mapped in one place:
+[the file trees](general-architecture/file-trees.md). This document names the
+rules that create that tree; the map is not repeated here.
 
 ## The router
 
@@ -220,10 +91,8 @@ is [Testing](general-architecture/testing.md#tiers)'s rule; this rule fixes
 only where inside that tier the file sits.
 
 Run output is not in the tree. An entry point writes to
-`artifacts/verification/<epic>/.../<feature>/<name>/`, the same suffix with the
-output directory named for the script, and Git ignores it. A curated file that
-a document cites is copied into `docs/` with its source and stops being run
-output.
+`artifacts/verification/<epic>/.../<feature>/<name>/`, and
+[the file trees](general-architecture/file-trees.md#generated) own the rule.
 
 A feature's name comes from the domain, not from the work that delivered it.
 `openings` is a feature; `o3-window-assembly` is a milestone code and is not a
@@ -294,11 +163,11 @@ code that has to keep the data model true; the consumer states what it needs.
   every epic and the index of every published data model with its owner. It
   owns no data model itself.
 
-**The document decides, not the current tree.** This document states
-the intended structure once. A disagreement between it and the package tree is
-fixed by moving the code, or by amending this document and then moving the code.
-It is never fixed by editing a document to describe whatever the tree happens to
-be.
+**The document decides, not the current tree.** [The file
+trees](general-architecture/file-trees.md) name the intended structure once. A
+disagreement between them and the package tree is fixed by moving the code, or
+by amending them and then moving the code. It is never fixed by editing a
+document to describe whatever the tree happens to be.
 
 ## Per-feature structure
 
@@ -425,6 +294,9 @@ An epic or feature with a staged flow of stored data gets a `steps/`
 directory. The directory is the contract between the steps; the code is
 elsewhere.
 
+The name `steps/` is inherited from the docs cutover; whether to rename it is
+[open](#open-questions).
+
 | File | Purpose |
 | --- | --- |
 | `00-end-to-end.md` | why the sequence exists, the steps table, the flow as a diagram, supporting documents, and **What is not here** |
@@ -460,9 +332,10 @@ not a section in a step document.
 
 ## Closed headings
 
-`##` lists are closed. An extra `##` is how an unstructured essay returns. The
-structure check (`scripts/development/docs/check_docs_structure.py`) parses the
-headings and fails a file whose `##` set is not the one below. `###` and `####`
+`##` lists are closed. An extra `##` is how an unstructured essay returns.
+The structure check
+(`scripts/development/checks/docs/check_docs_structure.py`) parses the headings
+and fails a file whose `##` set is not the one below. `###` and `####`
 are open unless a file says otherwise. Every document may also end with
 `## Open questions` and `## Resolved questions`, in that order, described under
 [open and resolved questions](#open-questions).
@@ -471,8 +344,8 @@ are open unless a file says otherwise. Every document may also end with
 `## Owns`. A feature is the only directory whose README is closed: an epic's
 README carries `## Closes when` and `## Read next`, a container's README carries
 `## Read next`, and a cross-cutting area's README is an index of the area, so
-its section list follows the area's content, including the research and
-reference subtrees under it.
+its section list follows the area's content, including the research
+subtree under it.
 
 **`requirements.md`** — `## Outcome`, `## Requirements`, `## Acceptance`,
 `## Out of scope`.
@@ -706,9 +579,9 @@ a document; name the data model and its fields in a table. Do not say "uses" or
 | warning | 800 lines | every Markdown document |
 | hard failure | 1,200 lines | every Markdown document |
 | exception | no split | `glossary.md`; one ubiquitous-language file, always |
-| folder fan-out | 10 entries | one directory, counting its files and its immediate child directories, excluding a child named `images/`, the workspace root, and the `docs/` root, which the tree below already enumerates |
+| folder fan-out | 10 entries | one directory, counting its files and its immediate child directories, excluding a child named `images/`, the workspace root, and the `docs/` root, which [the file trees](general-architecture/file-trees.md) already enumerate |
 | feature container | 15 entries | `simulation/scene/features/`: its README and one directory per scene content feature are the scene's own map |
-| grandfather | never rises | a folder that is already larger, recorded in `tests/general/tooling/test_directory_fanout.py` with the plan that dissolves it |
+| grandfather | never rises | a folder that is already larger, recorded in `scripts/development/checks/folder_structure/check_directory_fanout.py` with the plan that dissolves it |
 
 A document that exceeds the warning is split by subject, not by section number,
 except the two that are exempt. A folder that exceeds its limit is grouped by a
@@ -775,17 +648,17 @@ added with the rule rather than after it.
 
 | Check | What it proves |
 | --- | --- |
-| `uv run --locked python -m scripts.development.docs.check_glossary` | the Don't say table binds the glossary's own descriptions; every in-document link resolves; every `In code:` reference exists |
-| `uv run --locked python scripts/development/docs/check_dont_say.py --all-tracked` | no governed Markdown file uses an uncovered term from the Don't say table |
-| `uv run --locked python scripts/development/docs/check_todo_ledgers.py` | the central todo README is an index with no actions; every feature ledger is indexed, and every action has three cells |
-| `scripts/development/docs/check_docs_structure.py` | the documented area set, each area's `README.md` and `ADR.md`, a feature's six documents and their closed `##` sets, router reachability, and the line caps |
-| `tests/general/tooling/test_directory_fanout.py` | no directory exceeds its fan-out limit, and a grandfathered directory never grows |
+| `uv run --locked python -m scripts.development.checks.docs.check_glossary` | the Don't say table binds the glossary's own descriptions; every in-document link resolves; every `In code:` reference exists |
+| `uv run --locked python scripts/development/checks/docs/check_dont_say.py --all-tracked` | no governed Markdown file uses an uncovered term from the Don't say table |
+| `uv run --locked python scripts/development/checks/docs/check_todo_ledgers.py` | the central todo README is an index with no actions; every feature ledger is indexed, and every action has three cells |
+| `scripts/development/checks/docs/check_docs_structure.py` | the documented area set, each area's `README.md` and `ADR.md`, a feature's six documents and their closed `##` sets, router reachability, and the line caps |
+| `uv run --locked python scripts/development/checks/folder_structure/check_directory_fanout.py` | no directory exceeds its fan-out limit, and a grandfathered directory never grows |
 | `rumdl check .`, in the CI `quality` job | Markdown outside `plans/` passes `rumdl check` at 80 columns, and every relative link and heading anchor resolves |
 | `pyrefly check`, last in the CI `quality` job | every annotated call fits its annotation; the legacy Genesis adapter and the OpenUSD exporter are exempt by name |
-| `uv run --locked python scripts/development/package_structure/check_import_boundaries.py` | a feature imports only the layers beneath it, internal imports name the module that owns the name, and a simulator API is imported only by its backend, lazily |
-| `uv run --locked python -m scripts.development.package_structure.check_package_layout` | architecture roots hold no loose module; no filename encodes a milestone; tests are nested by owner; simulator modules use domain names |
-| `uv run --locked python scripts/development/package_structure/check_dependency_extras.py` | the base install pulls no simulator, render, or machine-learning stack, and each heavy dependency lives in its extra |
-| `uv run --locked python scripts/development/docs/check_docs_images.py --all-tracked` | a tracked image under `docs/` stays under 500 KB, and all of them together under 10 MB |
+| `uv run --locked python scripts/development/checks/folder_structure/check_import_boundaries.py` | a feature imports only the layers beneath it, internal imports name the module that owns the name, and a simulator API is imported only by its backend, lazily |
+| `uv run --locked python -m scripts.development.checks.folder_structure.check_package_layout` | architecture roots hold no loose module; no filename encodes a milestone; tests are nested by owner; simulator modules use domain names |
+| `uv run --locked python scripts/development/checks/folder_structure/check_dependency_extras.py` | the base install pulls no simulator, render, or machine-learning stack, and each heavy dependency lives in its extra |
+| `uv run --locked python scripts/development/checks/docs/check_docs_images.py --all-tracked` | a tracked image under `docs/` stays under 500 KB, and all of them together under 10 MB |
 
 A check is a test, a linter, or a script under `scripts/development/` that
 pre-commit, CI, or a documented local invocation runs. It is not part of the
@@ -794,9 +667,10 @@ not. Each check must be able to fail on a real defect; a check that cannot fail
 is decoration.
 
 The checks are grouped by subject, and the fan-out limit keeps the grouping
-real: `docs/` holds the ones that read `docs/`, and `package_structure/` the
-ones that hold the package's module tree, imports, dependencies, file sizes, and
-the code move map. A check that reads only its own input stays at the root.
+real: `checks/docs/` holds the ones that read `docs/`, and
+`checks/folder_structure/` the ones that hold the tracked tree's grouping,
+imports, dependencies, file sizes, the code move map, and the fan-out limit
+itself. A check that reads only its own input stays at the root.
 
 An allowlist (`leftover_*.py`) keeps the check green on the older tree and may
 only shrink. A new gap fails immediately. A stale entry fails with "leftover X
@@ -805,6 +679,8 @@ is gone; remove it", and an entry for something that does not exist fails too.
 ## What this document does not own
 
 - The product behaviour and its acceptance: `prd.md`.
+- Where each directory, document, and generated output lives:
+  [the file trees](general-architecture/file-trees.md).
 - The words: [glossary.md](glossary.md).
 - The build order: `development-plan.md`.
 - What is true now: `development-context.md`.
@@ -820,3 +696,7 @@ is gone; remove it", and an entry for something that does not exist fails too.
   The rule says so, and most READMEs name one or two absences and stay silent on
   the rest, so either they list them all or the rule names only the absences a
   reader would question.
+- Is `steps/` the right name for a staged flow? The owner's other repositories
+  use `pipeline/`; this name arrived with the docs cutover and has not been
+  confirmed. A rename would touch this file and every owner's `steps/`
+  directory.

@@ -60,7 +60,7 @@ benchmark measured 4.5 to 15 times real time with the brush in contact at 2,
 [hardware-definition ADR 03](hardware-definition/ADR.md#03-the-mast-bends-as-a-passive-reduced-rigid-beam).
 It bounds the substep, not the mechanism and safety rate: the backend takes five
 substeps inside each `0.01 s` tick, so control, safety, and presentation keep
-the rates [timing](timing.md) defines
+the rates [timing](simulation-loop/timing.md) defines
 ([simulation ADR 09](ADR.md#09-the-control-tick-is-fixed-and-physics-substeps-under-it)).
 
 ## What it owns
@@ -75,7 +75,7 @@ the rates [timing](timing.md) defines
   delay advances a job.
 - **Simulation time.** Every `SimulationObservation` carries the step index and
   the simulation timestamp, and every fault carries the simulation time at which
-  it was raised. The two-rate split is in [timing](timing.md).
+  it was raised. The two-rate split is in [timing](simulation-loop/timing.md).
 - **Measurement.** Contact on each wheel and each outrigger foot, chassis pose
   and velocity, joint positions and limits, brush compression, and mast
   deflection are read from the solver and returned as measured values. The

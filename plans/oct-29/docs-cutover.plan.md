@@ -759,7 +759,7 @@ Acceptance:
 Goal: the tree cannot silently drift again.
 
 In scope:
-- The structure gate, `scripts/development/docs/check_docs_structure.py`: the
+- The structure gate, `scripts/development/checks/docs/check_docs_structure.py`: the
   documented area set, each area's `README.md` and `ADR.md`, a feature's six
   documents and their closed `##` sets, router reachability, and the line caps.
   It is a script, not a pytest module, wired through a pre-commit hook and a
@@ -787,7 +787,8 @@ Out of scope:
   Naming debt at that scale is a rename, and the rename track lands its checker
   after the rename, not before it. The debt is recorded in
   [the implementation-naming ledger](../../docs/todo/implementation-naming.md).
-- The folder fan-out limit: `tests/general/tooling/test_directory_fanout.py`
+- The folder fan-out limit:
+  `scripts/development/checks/folder_structure/check_directory_fanout.py`
   already gates it, and this check does not repeat a rule that has its own
   gate.
 - The step-to-script bijection: the verification tree does not exist yet, so the

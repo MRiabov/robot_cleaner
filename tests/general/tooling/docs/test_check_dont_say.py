@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from scripts.development.docs.check_dont_say import (
+from scripts.development.checks.docs.check_dont_say import (
     Rules,
     main,
     parse_rules,
@@ -19,7 +19,12 @@ from scripts.development.docs.check_dont_say import (
 REPOSITORY_ROOT = Path(__file__).parents[4]
 GLOSSARY = REPOSITORY_ROOT / "docs" / "glossary.md"
 REFERENCE = (
-    REPOSITORY_ROOT / "scripts" / "development" / "docs" / "check_dont_say_ref.md"
+    REPOSITORY_ROOT
+    / "scripts"
+    / "development"
+    / "checks"
+    / "docs"
+    / "check_dont_say_ref.md"
 )
 EXAMPLE = re.compile(r"```text (fail|pass)([a-z -]*)\n(.*?)\n```", re.DOTALL)
 

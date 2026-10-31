@@ -16,8 +16,8 @@ product is judged by.
 
 The feature owns the reservation, the quotas, the counted set, the report shape,
 and the one-run rule. It does not own the job records and episode traces
-([job records](../job-records/README.md)), the attempt itself (the runtime and
-the policy), or the 90% bar
+([job records](../job-records/README.md)), the attempt itself (the simulation
+loop, the runtime, and the policy), or the 90% bar
 ([the product requirements](../../../prd.md#autonomy)).
 
 `architecture.md` is not separate because
