@@ -423,10 +423,10 @@ not a section in a step document.
 ## Closed headings
 
 `##` lists are closed. An extra `##` is how an unstructured essay returns. The
-docs check parses the headings and fails a file whose `##` set is not the one
-below. `###` and `####` are open unless a file says otherwise. Every document
-may also end with `## Open questions` and `## Resolved questions`, in that
-order, described under [open and resolved questions](#open-questions).
+structure test parses the headings and fails a file whose `##` set is not the
+one below. `###` and `####` are open unless a file says otherwise. Every
+document may also end with `## Open questions` and `## Resolved questions`, in
+that order, described under [open and resolved questions](#open-questions).
 
 **`README.md`** — `## What this is`, `## Read next`, `## Consumes`, `## Owns`.
 An epic's README has `## Closes when` and `## Read next`. A container README
@@ -723,7 +723,8 @@ added with the rule rather than after it.
 | --- | --- |
 | `tests/general/tooling/test_glossary.py` | the Don't say table binds the glossary's own descriptions; every in-document link resolves; every `In code:` reference exists |
 | `tests/general/tooling/test_todo_ledgers.py` | the central todo README is an index with no actions; every feature ledger is indexed, and every action has three cells |
-| `docs-check`, a test under `tests/general/tooling/` | the per-feature file set, the closed headings, `README.md` and `ADR.md` presence, link resolution, the line caps, and the step-to-script bijection |
+| `tests/general/tooling/test_docs_structure.py` | the documented area set, each area's `README.md` and `ADR.md`, the closed `##` set, router reachability, and the size limits |
+| `tests/general/tooling/test_docs_links.py` | every relative link and every heading anchor in `docs/` resolves |
 | `rumdl check .`, in the CI `quality` job | Markdown outside `plans/` passes `rumdl check` at 80 columns |
 | `pyrefly check`, last in the CI `quality` job | every annotated call fits its annotation; the legacy Genesis adapter and the OpenUSD exporter are exempt by name |
 | `tests/general/tooling/test_dependency_boundaries.py` | a feature imports only `shared/` and the features it declares |

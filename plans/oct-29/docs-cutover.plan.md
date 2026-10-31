@@ -759,20 +759,26 @@ Acceptance:
 Goal: the tree cannot silently drift again.
 
 In scope:
-- `docs-check` as a test under `tests/general/tooling/`, not a script: this
-  repository already enforces structure with `ast` and assertions there
-  (`test_dependency_boundaries.py`, `test_genesis_import_boundary.py`,
-  `test_package_layout.py`), and a gate is not an entry point. It enforces the
-  per-area file set, the closed headings, the presence of `README.md` and
-  `ADR.md`, link resolution, the line caps, and that every script in
-  `scripts/verification/<stage>/` matches its stage document.
+- The missing structure assertions, added to `tests/general/tooling/` where
+  `test_glossary.py`, `test_todo_ledgers.py`, `test_dependency_boundaries.py`,
+  and `test_package_layout.py` already are: the documented area set, each
+  area's `README.md` and `ADR.md`, the closed `##` set, router reachability, and
+  the size limits in `test_docs_structure.py`; relative links and heading
+  anchors in `test_docs_links.py`. Two modules, not a `docs-check` command: the
+  pre-commit hook already runs `tests/general`, so a test needs no second
+  wiring, and a script would. The step-to-script bijection waits until
+  `scripts/verification/<stage>/` exists; it has no subject today.
 - Three banned-pattern tests in the same directory and the same shape:
   `import mujoco` outside the adapter package (the Genesis test retargeted);
   wall-clock reads (`datetime.now`, `time.time`, `monotonic`, `perf_counter`)
   outside telemetry, which are zero today in `policy/`, `runtime/`, and `scene/`
   and must stay zero; and milestone codes used as identifiers, completing the
   partial `MILESTONE_NAME` rule already in `test_package_layout.py`.
-- Markdown lint and format, with `plans/` excluded.
+- Markdown lint and format, with `plans/` excluded. It already runs as
+  `rumdl check .`; it stays as it is and is not folded into the tests, because
+  it checks style and wrapping, not structure. Note that it disables `MD051` and
+  `MD057`, so anchors and relative links are exactly what the new link test
+  covers.
 - `AGENTS.md` reduced to the entry rules, the doc router, the verification
   command, and the worktree rule. There is no line target — the requirement is
   that it carries nothing a canonical document owns, because a length is a proxy
@@ -781,9 +787,11 @@ In scope:
   canonical-document list becomes the doc router, not a second copy of it; the
   CI and Genesis performance rules move to the document that owns them or die
   with the backend.
-- `docs-check` runs with the general test tier. It is not an entry point and
-  there is no wrapper command: the CLI is itself a feature, and the gate is a
-  test. `robot-cleaner check` does not exist today and is not created.
+- The two modules run with the general test tier, which is what the pre-commit
+  hook already invokes. They are not an entry point and there is no wrapper
+  command: the CLI is itself a feature, and the gate is a test.
+  `robot-cleaner check` does not exist today and is not created. Older lines in
+  this plan say `docs-check`; that is shorthand for these two modules.
   Because developer-loop PR 1 points the pre-commit `pytest` hook at the general
   tier, the same test runs at pre-commit and in CI; there is no second hook and
   no duplicated rule.
