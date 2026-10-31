@@ -238,7 +238,7 @@ In scope:
   `salad-manual.yml`. Hosted runners replace all of it with
   `actions/upload-artifact` and `actions/cache`, which need no bucket and no
   credentials. The development *asset* store is separate and is kept by
-  [infrastructure ADR 03](../../docs/infrastructure/ADR.md#03-the-r2-asset-store-stays-ci-uses-github-caches).
+  [infrastructure ADR 03](../../docs/infrastructure/ADR.md#03-the-r2-asset-store-stays-as-the-development-asset-store).
 - Delete the empty sharded-test machinery: `ci_shard.py`, `test_planner.py`,
   and `config/developer-compute/test-durations-v1.json`, whose
   `durations_seconds` is `{}`.
@@ -251,7 +251,7 @@ In scope:
 
 Out of scope:
 - The R2 development asset store. It is kept by
-  [infrastructure ADR 03](../../docs/infrastructure/ADR.md#03-the-r2-asset-store-stays-ci-uses-github-caches); only its CI
+  [infrastructure ADR 03](../../docs/infrastructure/ADR.md#03-the-r2-asset-store-stays-as-the-development-asset-store); only its CI
   transport is deleted here. CI state lives in GitHub cache and artifacts.
 
 Acceptance:

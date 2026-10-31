@@ -194,7 +194,7 @@ In scope:
   the renderer's subprocess entry point, invoked by library code, not a
   developer script.
 - Move `simulation/assets/` to `simulation/infrastructure/assets/`, per
-  [infrastructure ADR 03](../../docs/infrastructure/ADR.md#03-the-r2-asset-store-stays-ci-uses-github-caches). The lock
+  [infrastructure ADR 03](../../docs/infrastructure/ADR.md#03-the-r2-asset-store-stays-as-the-development-asset-store). The lock
   manifests stay in `config/assets/locks/`; the publish/fetch command stays a
   documented script.
 - `simulation/hardware-definition/` takes `p0_robot.urdf` out of
@@ -260,7 +260,7 @@ In scope:
   such as `libcst` cannot tell those apart and would push every shared attribute
   name (`state`, `kind`, `surface`, `command`) into hand edits. `rope` is a
   pure-Python library, not a type checker, so it is a temporary dev dependency
-  recorded in the [stack](../../docs/software/stack.md) and removed by PR 12. A
+  recorded in the [stack](../../docs/general-architecture/stack.md) and removed by PR 12. A
   language-server rename (pyright or basedpyright) infers better, but it means
   adding a second type checker beside the Pyrefly check PR 13 adds.
 - A residual scan after the codemod: every old name from the map that still

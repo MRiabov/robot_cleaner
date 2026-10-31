@@ -39,7 +39,7 @@ These numbers fixed the order and are not re-litigated:
 | `tests/genesis/` | 9,883 | re-expressed, then deleted (developer-loop PR 1) |
 | Genesis scripts (42) | 9,986 | deleted (developer-loop PR 2) |
 | scene generation | 20,276 | moves unchanged into the scene epic |
-| OpenUSD (one-way to Blender) | 6,107 | kept by [simulation ADR 04](../../docs/simulation/ADR.md#04-openusd-stays-and-the-renderer-is-replaceable); one fixture move and two field renames |
+| OpenUSD (one-way to Blender) | 6,107 | kept by [simulation ADR 04](../../docs/simulation/ADR.md#04-openusd-stays-as-the-scene-interchange-format); one fixture move and two field renames |
 
 `genesis` appears 4,004 times in 341 files, but only **212 are API calls**:
 1,366 are docs, 772 are tests, 253 are scripts, and the rest of `src` is naming.
@@ -48,7 +48,7 @@ The rename is a script, not a rewrite.
 ## Open questions
 
 None. The last one, the R2 asset store, is decided in
-[infrastructure ADR 03](../../docs/infrastructure/ADR.md#03-the-r2-asset-store-stays-ci-uses-github-caches): keep the
+[infrastructure ADR 03](../../docs/infrastructure/ADR.md#03-the-r2-asset-store-stays-as-the-development-asset-store): keep the
 development asset store, and move CI caches to GitHub.
 
 The epics are settled: `simulation`, with `simulation/scene` (the assembled
@@ -632,7 +632,7 @@ In scope:
   | `mujoco-cpu-benchmark.md` | 300 | keep - it is the evidence
   [simulation ADR 03](../../docs/simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend)
   rests on, it calls itself an experiment, and `scripts/benchmarks/mujoco/` reproduces it. Move to `simulation/experiments/2026-10-29-mujoco-cpu-benchmark.md`.
-  | `r2-asset-store.md` | 191 | keep - rewrite as `infrastructure/assets.md`; [infrastructure ADR 03](../../docs/infrastructure/ADR.md#03-the-r2-asset-store-stays-ci-uses-github-caches)
+  | `r2-asset-store.md` | 191 | keep - rewrite as `infrastructure/assets.md`; [infrastructure ADR 03](../../docs/infrastructure/ADR.md#03-the-r2-asset-store-stays-as-the-development-asset-store)
   keeps the store and deletes only its CI transport. |
   | `developer-compute-runbook.md` | 184 | mostly delete. The R2 overlay and transfer rules fold into `infrastructure/assets.md`; the pool, dispatch, and Studio sections die with the CI apparatus. |
   | `genesis-scene-content-cull.md` | 253 | delete - a Genesis build optimisation for a backend being removed. |
@@ -656,7 +656,7 @@ In scope:
   figures - not background reading for another area. It is doc-only and exempt
   from the package bijection.
 
-- **R2 is decided in [infrastructure ADR 03](../../docs/infrastructure/ADR.md#03-the-r2-asset-store-stays-ci-uses-github-caches).**
+- **R2 is decided in [infrastructure ADR 03](../../docs/infrastructure/ADR.md#03-the-r2-asset-store-stays-as-the-development-asset-store).**
   Keep the development asset store; delete only its CI transport. The CI half -
   `compute/object_store.py`, the digest-addressed source overlay, and the
   presigned overlay/artifact URLs - goes with the compute platform in the
@@ -667,7 +667,7 @@ In scope:
   `render_distributed_*` are re-judged by the script rule: they stay only if
   `infrastructure/assets.md` documents them as the way a family is prepared.
   Runtime, ordinary tests, and CI never fetch from R2 implicitly, which
-  [infrastructure ADR 03](../../docs/infrastructure/ADR.md#03-the-r2-asset-store-stays-ci-uses-github-caches)
+  [infrastructure ADR 03](../../docs/infrastructure/ADR.md#03-the-r2-asset-store-stays-as-the-development-asset-store)
   keeps as a boundary.
 - `docs/todo/` becomes a one-table ledger, `Item | Owner action | Blocks`,
   entries of twenty to a hundred lines, deleted when done.

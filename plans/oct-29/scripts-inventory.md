@@ -27,7 +27,7 @@ Each file was searched in `docs/`, `plans/`, the `Justfile`, `.github/workflows/
 
 | File | Lines | Claim | Named by | Fate |
 | --- | ---: | --- | --- | --- |
-| `scripts/assets/asset_store.py` | 208 | Operation: publish, verify, fetch hash-locked assets from the R2 development asset store | docs/development/r2-asset-store.md; kept by [infrastructure ADR 03](../../docs/infrastructure/ADR.md#03-the-r2-asset-store-stays-ci-uses-github-caches) | keep - protected: asset store survives (0003 in `infrastructure/ADR.md`); six `asset-store-*` Justfile recipes |
+| `scripts/assets/asset_store.py` | 208 | Operation: publish, verify, fetch hash-locked assets from the R2 development asset store | docs/development/r2-asset-store.md; kept by [infrastructure ADR 03](../../docs/infrastructure/ADR.md#03-the-r2-asset-store-stays-as-the-development-asset-store) | keep - protected: asset store survives (0003 in `infrastructure/ADR.md`); six `asset-store-*` Justfile recipes |
 | `scripts/assets/export_blender_glb.py` | 202 | none - Blender-hosted one-off GLB exporter; nothing imports, invokes, or documents it | none | delete - dead by all three claims; named for deletion by the plan |
 | `scripts/assets/prepare_imported_asset_catalog.py` | 126 | Operation: prepare the mixed-provider O8 catalog | none (Justfile recipe `prepare-m8-o8-imported-catalog`) | keep - protected: `prepare_*.py` re-judged after infrastructure/assets.md exists |
 | `scripts/assets/prepare_polyhaven_catalog.py` | 32 | Operation: prepare the curated Poly Haven O8 catalog | none (Justfile recipe `prepare-m8-o8-polyhaven-catalog`) | keep - protected: `prepare_*.py` re-judged after infrastructure/assets.md exists |

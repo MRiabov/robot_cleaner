@@ -25,20 +25,20 @@ remain unchanged.
 
 ## Source Requirements
 
-- Product requirement: [Product requirements](../../prd.md), whose P0
+- Product requirement: [Product requirements](../../docs/prd.md), whose P0
   safety and autonomous-job behaviour must remain unchanged.
 - Implementation milestone:
-  [Software implementation plan](../../development-plan.md), across
+  [Software implementation plan](../../docs/development-plan.md), across
   the existing P0 modular-monolith milestones; this refactor does not claim or
   advance a milestone acceptance gate.
 - Owning architecture:
-  [robot runtime](../../runtime/architecture.md),
-  [robotic policy](../../policy/architecture.md), and
-  [simulation](../../simulation/architecture.md).
+  [robot runtime](../../docs/runtime/architecture.md),
+  [robotic policy](../../docs/policy/architecture.md), and
+  [simulation](../../docs/simulation/architecture.md).
 - Quality owner:
-  [Software quality standards](../../general-architecture/testing.md).
+  [Software quality standards](../../docs/general-architecture/testing.md).
 - Related decisions: the implementation must add a decision record using the
-  [decision template](../../docs-conventions.md#decisions) for the package
+  [decision template](../../docs/docs-conventions.md#decisions) for the package
   taxonomy, dependency direction, explicit-leaf-import policy, and atomic
   migration.
 
