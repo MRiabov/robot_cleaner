@@ -13,7 +13,7 @@ documents, and P0 has no deployed target.
 
 1. Plan the tiers from the changed paths.
 2. `rumdl check .` for Markdown.
-3. Five repository checks: the glossary's own terms, links, and code pointers;
+3. The repository checks: the glossary's own terms, links, and code pointers;
    package import boundaries; the package, test, and script structure; the
    dependency extras; and the owner-action ledgers.
 4. The Don't say scan over governed Markdown.
