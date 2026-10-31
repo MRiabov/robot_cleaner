@@ -21,6 +21,11 @@ documents, and P0 has no deployed target.
 6. The Python file-size check.
 7. The documentation image-size check.
 
+`quality` installs only the `checks` dependency group — `ruff` and `rumdl` —
+and runs every step without syncing the project. The check scripts are
+standard-library only, so the job does not download the runtime, render, or
+test stacks; those belong to `tests`.
+
 It publishes two outputs, `python` and `full`, which the test job consumes.
 
 **`tests`** is a matrix over the tiers:
@@ -95,6 +100,14 @@ before it so a cheap failure is reported first.
 
 ## Cache and budget rules
 
+- The uv cache key hashes `pyproject.toml` and `uv.lock`, not the step that
+  syncs them. `quality` therefore uses the `checks` suffix and the test matrix
+  uses `tests`; otherwise the first job to save would store only its subset
+  under the shared key, and every later job would restore that subset and skip
+  saving.
+- Only the `general` matrix entry writes the shared test cache. Both entries
+  install the same dependency set, and a second writer of the same key fails
+  the cache reservation.
 - The testmon database is per tier, restored by prefix, and written only from a
   complete run.
 - A change to dependencies, data, configuration, workflow, or assets forces the

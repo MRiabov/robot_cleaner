@@ -39,31 +39,33 @@ jobs:
           echo "python=$python" >> "$GITHUB_OUTPUT"
           echo "full=$full" >> "$GITHUB_OUTPUT"
       - uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
-        with: {version: "0.11.29"}
-      - name: Install the locked environment
-        run: uv sync --locked
+        with:
+          version: "0.11.29"
+          cache-suffix: checks
+      - name: Install the check tools
+        run: uv sync --locked --only-group checks --no-install-project
       - name: Check Markdown
-        run: uv run --locked rumdl check .
+        run: uv run --locked --no-sync rumdl check .
       - name: Check the glossary
-        run: uv run --locked python -m scripts.development.check_glossary
+        run: uv run --locked --no-sync python -m scripts.development.check_glossary
       - name: Check package import boundaries
-        run: uv run --locked python scripts/development/check_import_boundaries.py
+        run: uv run --locked --no-sync python scripts/development/check_import_boundaries.py
       - name: Check the package layout
-        run: uv run --locked python scripts/development/check_package_layout.py
+        run: uv run --locked --no-sync python scripts/development/check_package_layout.py
       - name: Check the dependency extras
-        run: uv run --locked python scripts/development/check_dependency_extras.py
+        run: uv run --locked --no-sync python scripts/development/check_dependency_extras.py
       - name: Check the owner-action ledgers
-        run: uv run --locked python scripts/development/check_todo_ledgers.py
+        run: uv run --locked --no-sync python scripts/development/check_todo_ledgers.py
       - name: Check the Don't say table
-        run: uv run --locked python scripts/development/check_dont_say.py --all-tracked
+        run: uv run --locked --no-sync python scripts/development/check_dont_say.py --all-tracked
       - name: Check formatting
-        run: uv run --locked ruff format --check .
+        run: uv run --locked --no-sync ruff format --check .
       - name: Lint
-        run: uv run --locked ruff check .
+        run: uv run --locked --no-sync ruff check .
       - name: Enforce Python file-size limits
-        run: uv run --locked python scripts/development/check_python_file_size.py --all-tracked
+        run: uv run --locked --no-sync python scripts/development/check_python_file_size.py --all-tracked
       - name: Enforce documentation image-size limits
-        run: uv run --locked python scripts/development/check_docs_images.py --all-tracked
+        run: uv run --locked --no-sync python scripts/development/check_docs_images.py --all-tracked
 
   # General keeps a testmon baseline that only complete runs outside pull
   # requests save; pull requests restore the newest main baseline and never
@@ -88,7 +90,12 @@ jobs:
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
-        with: {version: "0.11.29"}
+        with:
+          version: "0.11.29"
+          cache-suffix: tests
+          # Both tiers install the same dependency set. One writer avoids a
+          # second reservation of the same key, which fails the cache save.
+          save-cache: ${{ matrix.tier == 'general' }}
       - name: Install the locked environment
         run: uv sync --locked --extra render
       - name: Restore the testmon baseline
