@@ -11,7 +11,15 @@ mechanism, the file and line of the mechanism (or of its absence) is named.
 
 ## Status
 
-All six findings are open. None has been decided, implemented, or deferred.
+- **SIM-1** — decided (owner, 2026-10-31): the OpenUSD stage is the physics
+  input, and the specification-built path is the recorded fallback if MuJoCo's
+  experimental importer blocks a faithful scene. [simulation ADR 07](../../../docs/simulation/ADR.md#07-the-stage-is-the-physics-input)
+  owns it.
+- **SIM-2** — open: admission still gates no load.
+- **SIM-4** — now a prerequisite for SIM-1, not an isolated defect: the stage
+  must hold every object physics uses, and today the O7 and O8 runtime assets
+  live outside it.
+- **SIM-3, SIM-5, SIM-6** — open.
 
 ## Findings
 

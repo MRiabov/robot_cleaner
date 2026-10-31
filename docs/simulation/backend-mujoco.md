@@ -28,19 +28,34 @@ freedom, and 91 with the 26-segment reduced beam in place of the mast. The robot
 collided with the scene and not with itself, because the overlapping telescope
 sections otherwise generate contact inside the mechanism.
 
-**The scene comes from `ResidentialSceneSpec`, not from OpenUSD.** The physics
-scene is built from the same neutral data model the generator produces:
+**The scene comes from the OpenUSD stage.** The backend imports the registered
+stage, which carries the physics its objects need: `UsdPhysics` for mass,
+inertia, joints, collision, and drives, and `mjcPhysics` for the settings MuJoCo
+needs beyond it. `ResidentialSceneSpec` is the source the stage is generated
+from, not a second physics input
+([simulation ADR 07](ADR.md#07-the-stage-is-the-physics-input)). One
+input means a review image and a simulation cannot disagree about geometry.
 
-| Neutral geometry | MuJoCo representation |
+The terrain height field is the one native input: no USD schema carries a height
+field, so the backend builds an `hfield` from the height map the manifest
+records. Everything else physics uses is a prim in the stage.
+
+One prim per semantic id becomes one MuJoCo entity:
+
+| Stage content | MuJoCo representation |
 | --- | --- |
-| the scene's one terrain height map | a native `hfield` |
-| `BoxGeometry` and vegetation bounds | native boxes |
-| gable prisms and hip roofs | convex meshes, where the convex hull is exact |
-| `DYNAMIC_RIGID` clutter | free bodies |
-| `KINEMATIC_VISUAL` scene objects | geoms with collision disabled |
+| the terrain height map the stage references | a native `hfield` |
+| box prims and vegetation bounds | native boxes |
+| gable and hip roof prims | convex meshes, where the convex hull is exact |
+| `DYNAMIC_RIGID` prims | free bodies |
+| `KINEMATIC_VISUAL` prims | geoms with collision disabled |
 
-OpenUSD stays the one-way delivery format for offline renderers. It is not the
-physics source, and nothing writes back into it.
+The importer is experimental in `3.17.0`. A limitation that blocks a faithful
+import — a height field, a contact, an actuator, or an articulation — switches
+the backend to the specification-built path recorded as the fallback in
+[simulation ADR 07](ADR.md#07-the-stage-is-the-physics-input). Nothing
+writes back into the stage: it is generated once from the specification and then
+read.
 
 **The physics step is at most 2 ms.** The benchmark measured 4.5 to 15 times
 real time with the brush in contact at 2, 3.3, and 5 ms steps, and the
