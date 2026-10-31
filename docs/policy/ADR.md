@@ -93,6 +93,14 @@ meant to beat.
 
 ## Open questions
 
+- Is the fast execution model's output a bounded motion or goal that the
+  skid-steer controller maps to wheel speeds, or per-wheel velocities? The
+  former keeps the drive controller deterministic and the action space small;
+  the latter gives finer control at the cost of a much larger action space and a
+  harder safety envelope.
+- Does a learned cleaning task model ever beat the deterministic sweep? The
+  sweep is the baseline until a measured comparison shows a model adds coverage
+  or quality the sweep cannot reach.
 - Should a request bound the size of a detached input, so a model provider is
   never handed media it will refuse?
 - [01](#01-prediction-requests-share-one-envelope-and-one-typed-task) and
