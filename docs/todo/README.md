@@ -1,14 +1,35 @@
 # Todo
 
-The owner-action ledger.
+The owner-action ledger convention. Open actions live beside the feature, epic,
+or cross-cutting area that owns them, in its `todo.md`; this directory describes
+the rule and indexes the ledgers. It holds no actions.
 
-| Item | Owner action | Blocks |
-| --- | --- | --- |
-| MuJoCo backend package | Add the locked `mujoco==3.17.0` dependency and `src/robot_cleaner/simulation/mujoco/`: a URDF robot builder and a `ResidentialSceneSpec` scene builder implementing the existing simulator-neutral contracts. Add the `mujoco` import-boundary test and a `tests/mujoco/` tier with at least one end-to-end test. ([simulation ADR 03](../simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend)) | MuJoCo mechanism re-proof |
-| MuJoCo mechanism re-proof | Re-prove the robot mechanism on MuJoCo: model review, wheel drive, mast articulation, mast compliance against the 0.1127 m analytic reference, the compliant brush as a tuft array, and runtime binding. The brush evidence settles tuft array against flex body. | Motion-backed reruns |
-| Motion-backed reruns | Choose the default camera renderer per workflow from measured per-frame time and side-by-side image review. Then rerun autonomous pane cleaning and job site navigation acceptance on MuJoCo, then the scene loading stage and policy observation binding. | Genesis removal; the validation of [simulation ADR 03](../simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend) |
-| MuJoCo CI tier rules | Replace the Genesis CI tier and its `AGENTS.md` lifecycle and performance rules with MuJoCo tier rules. | Genesis removal |
-| Genesis removal | Delete the Genesis adapter, its tests, its dependencies, and Genesis-only scripts once the motion-backed reruns pass. | none |
-| Prediction request probes | Validate [policy ADR 01](../policy/ADR.md#01-prediction-requests-share-one-envelope-and-one-typed-task) against real model providers: input history length, input media, task variants, latency, and output limits. Revise the entry if a model provider cannot use detached inputs or a task needs unrelated optional fields. | The prediction request boundary |
-| Cleaning policy carried from July 2026 | Port the simulator-neutral part of `archive/2026-07/pr-233-m5-ground-floor` when pane cleaning resumes on MuJoCo: `policy/cleaning/base_standoff.py`, `mounted_clearance.py`, `window_coverage.py`, and the cleaning contracts. Add the reach-feasibility gate that no attempt contained, so an unreachable window is refused instead of swept. ([triage record](../development/tasks/abandoned-pr-triage-2026-07.md)) | Pane cleaning acceptance on MuJoCo |
-| Residential site duplicate generation | Remove the second generation path in the MuJoCo terrain builder. The July 2026 attempt (`archive/2026-07/pr-225-single-terrain`) passed CI but rewrote the Genesis terrain builder the migration replaces. ([triage record](../development/tasks/abandoned-pr-triage-2026-07.md)) | Scene parity with the Genesis builder |
+## The rule
+
+An action belongs to the narrowest owner: a feature's `todo.md` for feature
+work, an epic's `todo.md` for work that spans its features, and
+`general-architecture/todo.md` or `infrastructure/todo.md` for cross-cutting
+work. Each ledger is one table: `Item | Owner action | Blocks`. A row is
+deleted when done, and its durable outcome is recorded in the document that
+owns the behaviour.
+
+## Ledgers
+
+| Area | Ledger |
+| --- | --- |
+| General architecture | [general-architecture/todo.md](../general-architecture/todo.md) |
+| Infrastructure | [infrastructure/todo.md](../infrastructure/todo.md) |
+| Hardware | [hardware/todo.md](../hardware/todo.md) |
+| Simulation | [simulation/todo.md](../simulation/todo.md) |
+| Scene build steps | [simulation/steps/todo.md](../simulation/steps/todo.md) |
+| Scene | [simulation/scene/todo.md](../simulation/scene/todo.md) |
+| Hardware definition | [simulation/hardware-definition/todo.md](../simulation/hardware-definition/todo.md) |
+| Terrain | [simulation/scene/features/terrain/todo.md](../simulation/scene/features/terrain/todo.md) |
+| Imported assets | [simulation/scene/features/imported-assets/todo.md](../simulation/scene/features/imported-assets/todo.md) |
+| Policy | [policy/todo.md](../policy/todo.md) |
+| Cleaning | [policy/features/cleaning/todo.md](../policy/features/cleaning/todo.md) |
+| Runtime | [runtime/todo.md](../runtime/todo.md) |
+| Command authorization | [runtime/features/command-authorization/todo.md](../runtime/features/command-authorization/todo.md) |
+| Stability | [runtime/features/stability/todo.md](../runtime/features/stability/todo.md) |
+| Job records | [evaluation/features/job-records/todo.md](../evaluation/features/job-records/todo.md) |
+| Qualification | [evaluation/features/qualification/todo.md](../evaluation/features/qualification/todo.md) |

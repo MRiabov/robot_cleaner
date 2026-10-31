@@ -24,30 +24,31 @@ request.
 ## Safety And Architecture
 
 - [ ] Policy/runtime code remains independent from Genesis APIs.
-- [ ] Model output remains behind deterministic safety authorization.
+- [ ] Model-backed prediction output remains behind fixed-rule safety
+      authorization.
 - [ ] Simulation behavior uses simulation time where applicable.
-- [ ] Stale, missing, or uncertain safety inputs fail closed.
-- [ ] P0/P2 boundaries remain intact or an approved change is documented.
+- [ ] Stale, missing, or uncertain safety inputs are refused with a reason.
+- [ ] The P0/P2 split remains intact or an approved change is documented.
 - [ ] Canonical documentation matches the implemented behavior and contracts.
-- [ ] No secrets, environments, caches, model weights, or runtime artifacts are
-      included.
+- [ ] No secrets, virtual environments, caches, trained weights, or generated
+      runtime output are included.
 - [ ] Not applicable items above are explained below.
 
 Notes:
 
 ## Validation
 
-List exact commands and results.
+List exact CLI invocations and results.
 
 ```text
 just check
 ```
 
-## Demonstration Or Evaluation Artifacts
+## Demonstration Or Evaluation Outputs
 
 Link or describe executable demonstrations, scenario manifests, seeds, parameter
-revisions, reports, screenshots, or other review evidence. Write
-`Not applicable` when this change does not produce an artifact.
+revisions, reports, screenshots, or other review material. Write
+`Not applicable` when this change does not produce such an output.
 
 ## Reviewer Focus
 

@@ -52,13 +52,13 @@ control-m8-final-scene seed="811" profile="dublin-street-close" grade="3" runtim
 benchmark-m8-final-scene mode seed="811" profile="dublin-street-close" grade="3" warmup_steps="30" steps="100" output_dir="artifacts/performance/m9-integrated-viewer" execution_profile="development" loop_mode="full-runtime" include_occluded_vegetation="false":
     PYOPENGL_PLATFORM={{quote(if mode == "camera-scheduled" { "egl" } else { "glx" })}} uv run --locked --extra sim --extra render python -m scripts.robot.benchmark_final_scene --visualizer-updates {{quote(mode)}} --seed {{quote(seed)}} --profile {{quote(profile)}} --frontage-grade-deg {{quote(grade)}} --warmup-steps {{quote(warmup_steps)}} --steps {{quote(steps)}} --output-dir {{quote(output_dir)}} --execution-profile {{quote(execution_profile)}} --loop-mode {{quote(loop_mode)}} {{if include_occluded_vegetation == "true" { "--include-occluded-vegetation-visuals" } else { "" }}}
 
-# Run this visualizer benchmark on shared developer-compute capacity, not on a laptop.
-# See docs/development/developer-compute-runbook.md.
+# Run this visualizer benchmark on a machine sized for the job, not on a laptop.
+# See docs/infrastructure/compute.md.
 render-benchmark-m8-final-scene mode seed="811" profile="dublin-street-close" grade="3" warmup_steps="30" steps="100" output_dir="artifacts/performance/m9-integrated-viewer" execution_profile="development" loop_mode="full-runtime" include_occluded_vegetation="false":
     just benchmark-m8-final-scene {{quote(mode)}} {{quote(seed)}} {{quote(profile)}} {{quote(grade)}} {{quote(warmup_steps)}} {{quote(steps)}} {{quote(output_dir)}} {{quote(execution_profile)}} {{quote(loop_mode)}} {{quote(include_occluded_vegetation)}}
 
-# Run this offline-renderer proof on shared developer-compute capacity, not on a laptop.
-# See docs/development/developer-compute-runbook.md.
+# Run this offline-renderer proof on a machine sized for the job, not on a laptop.
+# See docs/infrastructure/compute.md.
 render-benchmark-offline-renderer preset="smoke" output_dir="artifacts/performance/offline-renderer-m8" width="960" height="540" samples="32" max_scenes="" video_frames="" skip_video="false" rebuild_cache="false":
     PYTHONPATH="src:.:${PYTHONPATH:-}" UV_NO_SYNC=1 uv run --locked python -m scripts.rendering.benchmark_offline_renderer --preset {{quote(preset)}} --output-dir {{quote(output_dir)}} --width {{quote(width)}} --height {{quote(height)}} --samples {{quote(samples)}} {{if max_scenes != "" { "--max-scenes " + quote(max_scenes) } else { "" }}} {{if video_frames != "" { "--video-frames " + quote(video_frames) } else { "" }}} {{if skip_video == "true" { "--skip-video" } else { "" }}} {{if rebuild_cache == "true" { "--rebuild-cache" } else { "" }}}
 
@@ -84,6 +84,31 @@ lint:
     uv run --locked ruff check .
     uv run --locked rumdl check .
 
+# Report the glossary's Don't say terms in document prose. Inline code and code
+# join the scan with the code move.
+dont-say:
+    uv run --locked python scripts/development/check_dont_say.py --all-tracked
+
+# Check the glossary's own descriptions, links, and `In code:` pointers.
+glossary:
+    uv run --locked python -m scripts.development.check_glossary
+
+# Enforce the package's layer, leaf-module, and simulator import boundaries.
+import-boundaries:
+    uv run --locked python scripts/development/check_import_boundaries.py
+
+# Enforce the Python, test, and script ownership hierarchy.
+package-layout:
+    uv run --locked python scripts/development/check_package_layout.py
+
+# Keep the base install free of simulator, render, and model dependencies.
+dependency-extras:
+    uv run --locked python scripts/development/check_dependency_extras.py
+
+# Keep the owner-action ledgers beside their features and indexed.
+todo-ledgers:
+    uv run --locked python scripts/development/check_todo_ledgers.py
+
 # Enforce Python source-file size limits.
 file-size:
     uv run --locked python scripts/development/check_python_file_size.py --all-tracked
@@ -103,14 +128,14 @@ test-environment-generation:
 # Run every currently implemented test tier locally.
 test: test-general test-environment-generation
 
-# Run the fast local formatting and lint check.
-check: lint
+# Run the fast local formatting, lint, and repository checks.
+check: lint dont-say file-size image-size glossary import-boundaries package-layout dependency-extras todo-ledgers
 
 # Synchronize dependencies and run the complete required gate used by CI.
-ci: setup lint file-size image-size test
+ci: setup check test
 
 # Run fast, always-on repository quality checks without tests.
-ci-quality: setup lint file-size image-size
+ci-quality: setup check
 
 # Run dependency-affected general tests and tests that failed in this cache.
 ci-general-affected: setup
@@ -209,8 +234,8 @@ close-m8-visual-review submission evidence_dir="artifacts/milestone-8/final-qual
     uv run --locked --extra sim --extra render python scripts/qualification/close_visual_review.py --selection {{quote(evidence_dir + "/m8-review-selection.json")}} --execution {{quote(evidence_dir + "/m8-corpus-execution-report.json")}} --submission {{quote(submission)}} --output {{quote(evidence_dir + "/m8-visual-review-closure.json")}}
 
 # Execute all machine-owned M8-FINAL stages and evaluate the resulting evidence.
-# Run this render on shared developer-compute capacity, not on a laptop.
-# See docs/development/developer-compute-runbook.md.
+# Run this render on a machine sized for the job, not on a laptop.
+# See docs/infrastructure/compute.md.
 render-m8-final-qualification count="1000" evidence_dir="artifacts/milestone-8/final-qualification" evaluation_dir="artifacts/milestone-8/evaluation" o8_manifest="config/assets/locks/m8-o8-development-v1.json" review_submission="":
     PYTHONPATH=src:. PYOPENGL_PLATFORM=egl uv run --locked --extra sim --extra render python scripts/qualification/run_final_scene_qualification.py --count {{quote(count)}} --evidence-dir {{quote(evidence_dir)}} --evaluation-dir {{quote(evaluation_dir)}} --o8-manifest {{quote(o8_manifest)}} {{if review_submission == "" { "" } else { "--review-submission " + quote(review_submission) }}}
 

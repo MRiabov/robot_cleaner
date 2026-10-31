@@ -1,10 +1,20 @@
 # Developer loop plan
 
-Status (2026-10-29): nothing written yet. CI cannot run - zero self-hosted
-runners are registered, 10 of 16 job definitions require a label that does not
-exist, and the last 40 runs contain zero successes. `ubuntu-latest` appears
-nowhere in `.github/workflows/`. The local environment resolves 144 packages for
-a lint run.
+Execution order across the plans is in [the build order](../../docs/development-plan.md#the-build-order).
+
+Status (2026-10-31): PR 1 and PR 3 are partly in the tree. There is one
+workflow on `ubuntu-latest`, `tests/genesis/` and `tests/rendering/` are gone,
+the pre-commit hook runs `tests/general`, and `ci_plan.py` is gone. Left over:
+the Genesis recipes, the `sim` extra, and the dead runner label in
+`.github/actionlint.yaml`, all of which wait for MuJoCo step 6 because Genesis
+is still the runnable reference. PR 2 is superseded: the repository uses `just`
+and pre-commit, and `AGENTS.md` names `just check`.
+
+At the start (2026-10-29): CI could not run - zero self-hosted runners were
+registered, 10 of 16 job definitions required a label that did not exist, and
+the last 40 runs contained zero successes. `ubuntu-latest` appeared nowhere in
+`.github/workflows/`. The local environment resolved 144 packages for a lint
+run.
 
 Context and decisions:
 - [CI and CD](../../docs/general-architecture/ci-cd.md) - to be written by PR 3.
@@ -71,7 +81,7 @@ prints each test module, test name, and the behaviour it checks, into
 instead of archaeology. It is a ten-minute mechanical extraction and it is the
 only copy of those mechanism claims. It cannot go into
 `simulation/hardware-definition/testing/` yet: that directory is created by
-part-restructure PR 9, long after this PR. Docs cutover PR 4 re-homes it.
+code restructure PR 9, long after this PR. Docs cutover PR 4 re-homes it.
 
 Resolved in PR 1's gate-fix commit:
 `scripts/rendering/blender_worker.py` was 1,229 lines against the 1,199 limit, so
@@ -118,8 +128,9 @@ In scope:
   one-off that produced a picture once, or that nothing invokes and nothing
   documents, is deleted. Git keeps it.
 - Scripts that exist to prove a stage behaves are separated into
-  `scripts/verification/<stage>/`, keyed by the same stage names as
-  the stage's `testing/<stage>.md` mirror. That directory is the canonical
+  `scripts/verification/<epic>/.../<stage>/`, the stage document's own path
+  with its stem as the directory, beside the stage's `testing/<stage>.md`
+  mirror. That directory is the canonical
   verification of that stage: the stage document names its scripts, and
   `docs-check` fails on drift in either direction. A verification script that
   belongs to no stage is either a gate, an evidence run, or dead.
@@ -199,7 +210,7 @@ Acceptance:
 - Running any action needs no tool beyond `uv run`.
 - Every remaining script is named in an owning document, and `docs-check` fails
   a script that is not. No script in `scripts/` is unreferenced.
-- Every `scripts/verification/<stage>/` script appears in
+- Every `scripts/verification/<epic>/.../<stage>/` script appears in
   the stage's `testing/<stage>.md` mirror, and every script that document names
   exists. Both directions fail the check.
 - Most of the bucket is empty on merge, because almost all current verification
@@ -227,7 +238,7 @@ In scope:
   `salad-manual.yml`. Hosted runners replace all of it with
   `actions/upload-artifact` and `actions/cache`, which need no bucket and no
   credentials. The development *asset* store is separate and is kept by
-  [infrastructure ADR 03](../../docs/infrastructure/ADR.md#03-the-r2-asset-store-stays-ci-uses-github-caches).
+  [infrastructure ADR 03](../../docs/infrastructure/ADR.md#03-the-r2-asset-store-stays-as-the-development-asset-store).
 - Delete the empty sharded-test machinery: `ci_shard.py`, `test_planner.py`,
   and `config/developer-compute/test-durations-v1.json`, whose
   `durations_seconds` is `{}`.
@@ -240,7 +251,7 @@ In scope:
 
 Out of scope:
 - The R2 development asset store. It is kept by
-  [infrastructure ADR 03](../../docs/infrastructure/ADR.md#03-the-r2-asset-store-stays-ci-uses-github-caches); only its CI
+  [infrastructure ADR 03](../../docs/infrastructure/ADR.md#03-the-r2-asset-store-stays-as-the-development-asset-store); only its CI
   transport is deleted here. CI state lives in GitHub cache and artifacts.
 
 Acceptance:

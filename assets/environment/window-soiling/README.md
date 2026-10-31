@@ -1,10 +1,10 @@
-# Window-soiling texture provenance
+# Window-soiling texture source and license
 
 `fingerprints009-opacity.png` is the 1K PNG opacity map from ambientCG asset
 `Fingerprints009`.
 
 - Source: <https://ambientcg.com/view?id=Fingerprints009>
-- Download bundle: `Fingerprints009_1K-PNG.zip`
+- Download archive: `Fingerprints009_1K-PNG.zip`
 - Asset author: ambientCG / Lennart Demes
 - Source contribution note: individual fingerprints supplied by Texture.ninja
 - License: Creative Commons CC0 1.0 Universal

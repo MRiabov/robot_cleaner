@@ -22,7 +22,7 @@ conversation with a window cleaner.
 
 Two consequences shape everything below:
 
-- **This file owns words.** The [product requirements](product/prd.md) own
+- **This file owns words.** The [product requirements](prd.md) own
   requirements, the architecture documents own behaviour, and the decision
   records own consequential choices. A document that needs a word for one of
   these concepts uses the word here, or adds it here first.
@@ -98,7 +98,7 @@ named nothing, it is deleted. The map is under Internal, delivery code.
 
 **An actuator command is rejected; everything else is refused.** A check that
 stops one returns a `CommandRejectionReason`. Anything a check will not accept
-is refused: scene artifacts at the scene admission stage, a policy proposal, an
+is refused: scene artifacts at the scene loading stage, a policy proposal, an
 input. Both mean the check said no; use the verb that matches the check, and
 never a bare "blocked" or "failed".
 
@@ -136,8 +136,8 @@ geometry, and the robot's mechanism names live under Internal.
 ### Job site
 
 The property a job happens at: the house, its garden, the driveway and paths,
-and the ground the robot drives on. Always qualified, because "site" alone also
-means a documentation site or a marketing site.
+and the ground the robot drives on. Always qualified, because the bare `site`
+also means a documentation website or a marketing website.
 
 Distinct from: [scene](#scene) (the generated, simulated version of it,
 Internal).
@@ -313,8 +313,8 @@ lets the glass dry without spotting.
 #### Job completion
 
 The judgement that a job is done: every window on the list is cleaned, skipped,
-or manually cleaned, and the record says which. It is a claim about the whole
-list, and the [job specification](#job-specification) defines what counts.
+or manually cleaned, and the job record says which. It is a claim about the
+whole list, and the [job specification](#job-specification) defines what counts.
 
 Distinct from: pane coverage and pane completion (Internal), and dirt (what is
 left on the glass).
@@ -431,8 +431,8 @@ own, and no value is listed here that the code does not carry.
 
 ### Workflow state
 
-Where the job stands. One of two separate dimensions of runtime state; the
-other is [physical mode](#physical-mode).
+Where the job stands. One of two separate dimensions of run state; the other is
+[physical mode](#physical-mode).
 
 - `BOOTING`
 - `DISABLED`
@@ -477,7 +477,7 @@ The status of one window inside a job, as a person reads it on a checklist.
 
 ### Channel state
 
-Whether one observation channel is present and usable at this step.
+Whether one policy observation channel is present and usable at this step.
 
 - `AVAILABLE`
 - `MISSING`
@@ -601,11 +601,12 @@ resolves to the recorded default, and the resolved value is recorded.
 
 #### Scene artifacts
 
-The manifest, OpenUSD stage, OpenUSD stage sidecar, and asset closure for one
-scene, each referenced by location and exact content hash so the scene can be
-checked and loaded as one unit. If their revisions disagree with the manifest
-the scene cannot be loaded, which is why the four travel together instead of
-being fetched one at a time.
+The manifest, OpenUSD stage, and OpenUSD stage sidecar for one scene, each
+referenced by location and exact content hash so the scene can be checked and
+loaded as one unit. If their revisions disagree with the manifest the scene
+cannot be loaded, which is why the three travel together instead of being
+fetched one at a time. The OpenUSD stage is self-contained, so there is no asset
+list to carry beside it.
 
 `In code:` `EnvironmentArtifactBundle`, `ArtifactReference`,
 `EnvironmentFactoryRequest`.
@@ -620,21 +621,16 @@ neighbourhood context, and the OpenUSD stage.
 
 ---
 
-#### Scene admission stage
-
-Checks the [scene artifacts](#scene-artifacts) before a backend may load it:
-manifest, OpenUSD stage, OpenUSD stage sidecar, asset closure, and revisions.
-Mismatched or stale scene artifacts are refused, never repaired or padded with a
-fallback.
-
----
-
 #### Scene loading stage
 
-Builds an admitted scene in a simulator backend: the OpenUSD stage, the native
-terrain, the collision aggregate, the articulated robot, and the initial joint,
-mast, and outrigger positions, with a semantic-to-entity mapping the runtime and
-the episode trace can both use.
+Verifies that the [scene artifacts](#scene-artifacts) are the scene that was
+registered — manifest, OpenUSD stage, OpenUSD stage sidecar, and revisions —
+and then builds the scene in a simulator backend from the specification: the
+native terrain, the collision aggregate, the articulated robot, and the initial
+joint, mast, and outrigger positions, with a semantic-to-entity mapping the
+runtime and the episode trace can both use. Mismatched or stale scene
+artifacts are refused before a backend starts, never repaired or padded with a
+fallback.
 
 ---
 
@@ -684,8 +680,10 @@ scene, and never leaves the backend.
 #### OpenUSD stage
 
 The exported Universal Scene Description for one scene, plus its
-[OpenUSD stage sidecar](#openusd-stage-sidecar). A renderer, a review run, and a
-backend all load this rather than rebuilding the scene.
+[OpenUSD stage sidecar](#openusd-stage-sidecar). A renderer or a review run
+loads this rather than rebuilding the scene. Physics is built from the scene
+specification, not from the OpenUSD stage
+([simulation ADR 07](simulation/ADR.md#07-the-specification-is-the-physics-input-the-openusd-stage-is-the-render)).
 
 `In code:` `simulation/openusd/stage.py`.
 
@@ -707,7 +705,7 @@ path belongs to the export).
 
 #### OpenUSD stage sidecar
 
-The companion record of an [OpenUSD stage](#openusd-stage): semantic id to
+The companion file of an [OpenUSD stage](#openusd-stage): semantic id to
 [OpenUSD prim](#openusd-prim) and runtime entity, bounds, visibility,
 [interaction role](#interaction-role), and geometry form. An OpenUSD stage and
 its sidecar are loaded together or not at all, because the sidecar is what turns
@@ -900,7 +898,7 @@ topiary, and plant.
 
 The ordinary objects a real job site has: bins, planters, garden furniture,
 bicycles, parked cars, and stored equipment. Clutter is a scene category, not a
-word for "anything we did not model".
+word for "anything we did not represent".
 
 ---
 
@@ -953,6 +951,36 @@ plan, not a queue: what is left can be reordered, and what is done cannot.
 
 ---
 
+#### Model-backed predictor
+
+The component in the policy that answers one or more
+[prediction requests](#prediction-request) with a [prediction](#prediction),
+identified by its role: slow decision, fast execution, or task-specific safety.
+One predictor may answer several capabilities, and one
+[prediction origin](#prediction-origin) may serve several predictors. A task
+with a fixed-rule answer gets no model-backed predictor.
+
+`In code:` no single type; `ProviderKind` records the prediction origin of each
+answer.
+
+Distinct from: [model provider](#model-provider), the external adapter that
+serves an origin; a [fixed rule](#fixed-rule), which answers without a
+model-backed prediction.
+
+---
+
+#### Fixed rule
+
+A step the software decides by code and configuration, not by a trained
+prediction: the same answer for the same inputs. The safety envelope, the
+cleaning sweep, and the pane coverage and job completion accounting are fixed
+rules.
+
+Distinct from: a [model-backed predictor](#model-backed-predictor), which
+answers from trained weights.
+
+---
+
 #### Prediction request
 
 The question the policy asks one [prediction origin](#prediction-origin),
@@ -992,7 +1020,7 @@ complete. A policy proposal is an input to a decision and never the decision;
 command authorization decides whether it is current, authorized, stable, and
 collision-free.
 
-`In code:` no single type; `Trajectory2D` is a navigation proposal, and
+`In code:` no single type; `Trajectory2D` is a navigation policy proposal, and
 `ProviderKind` records the prediction origin of each one.
 
 Distinct from: [actuator command](#actuator-command), what is sent to an
@@ -1034,7 +1062,7 @@ versioned sensor channels, camera intrinsics and extrinsics, the job site,
 robot, and sensor frames, a localization estimate, measured chassis and joint
 values, semantic identity, and an explicit note for every missing, occluded,
 unsupported, stale, or failed channel. It never carries the exact simulated
-pose, and the record of it is what training and evaluation keep.
+pose; training and evaluation keep the policy observation itself.
 
 Distinct from: [runtime state snapshot](#runtime-state-snapshot), which is the
 runtime's own status and not what the policy sees; [agent state](#agent-state),
@@ -1042,6 +1070,19 @@ which is both slices together.
 
 `In code:` `PolicyObservation`, `contracts/control/policy_observation.py`;
 persisted as `PolicyObservationRecord`.
+
+---
+
+#### Policy observation record
+
+The stored form of a [policy observation](#policy-observation): the channels,
+frames, estimates, and missing-channel notes the policy was handed at one step,
+persisted for the policy and for an authorized join.
+
+Distinct from: [policy observation](#policy-observation), the value the policy
+reads at the step.
+
+`In code:` `PolicyObservationRecord`, `evaluation/evidence/truth.py`.
 
 ---
 
@@ -1105,7 +1146,7 @@ outcome, the spawn transform, and which job attempts count. Available to
 training and evaluation, never to a policy input.
 
 Distinct from: [job specification](#job-specification), which is the scene's own
-record of what the job is, without the evaluator's privileged extras.
+definition of what the job is, without the evaluator's privileged extras.
 
 `In code:` `evaluation/evidence/truth.py`.
 
@@ -1113,9 +1154,11 @@ record of what the job is, without the evaluator's privileged extras.
 
 #### Oracle reference policy
 
-The fixed reference implementation used as an upper bound and as a baseline: it
-reads [oracle truth](#oracle-truth) to produce targets and poses, so it measures
-the plumbing, not a learned capability.
+The fixed reference implementation used as a plumbing baseline: it reads
+[oracle truth](#oracle-truth) to produce targets and poses, so it measures the
+moving parts, not a learned capability. It is not an upper bound. No attainable
+planning bound knows the best job for a scene, so the job-level comparison is a
+recorded human expert.
 
 `In code:` `policy/reference/`.
 
@@ -1123,10 +1166,10 @@ the plumbing, not a learned capability.
 
 #### Job specification
 
-The scene's own record of what the job is: which panes are targets, which are
-expected to be manual or out of scope, and therefore what job completion means
-for that scene. Which job attempts count is derived from it, and it is created
-with the scene rather than chosen by the policy.
+The scene's own definition of what the job is: which panes are targets, which
+are expected to be manual or out of scope, and therefore what job completion
+means for that scene. Which job attempts count is derived from it, and it is
+created with the scene rather than chosen by the policy.
 
 Distinct from: [oracle truth](#oracle-truth), which is the evaluator's
 privileged view of the same thing plus the exact simulated pose.
@@ -1209,9 +1252,24 @@ limit. Stability does not authorize; it refuses.
 
 #### Safety review
 
-The record of why an actuator command or a policy proposal was refused, and the
-measurement behind the refusal, as a structured reason code. It is what turns
-"the robot stopped" into an answer someone can act on.
+The account of why an actuator command or a policy proposal was refused, and
+the measurement behind the refusal, as a structured reason code. It is what
+turns "the robot stopped" into an answer someone can act on.
+
+---
+
+#### Runtime event
+
+One structured, timestamped fact the runtime emits: a workflow state or physical
+mode transition, a refusal, a fault, or an actuator command result, named by
+`EventName`. It is persisted in the runtime event stream and referenced by the
+[episode trace](#episode-trace); a [safety review](#safety-review) reads it to
+explain a refusal.
+
+Distinct from: [fault](#fault), the structured finding that a check failed, and
+from an application log line, which is not reproducible.
+
+`In code:` `RuntimeEvent`, `EventName`, `contracts/control/events.py`.
 
 ---
 
@@ -1245,7 +1303,7 @@ it cannot authorize mast operation.
 
 #### Fault
 
-A structured record that a check failed, carrying a code from the set of the
+A structured finding that a check failed, carrying a code from the set of the
 part that produced it, and the measurement that produced it. A fault is not a
 log line.
 
@@ -1312,12 +1370,15 @@ be improved by dropping a result.
 
 #### Job condition quota
 
-The least number of [job attempts](#job-attempt) a
-[qualification suite](#qualification-suite) must hold for each way a job can be
-harder or easier — property form, access side, target height, ground material,
-terrain, frontage grade, access width, water supply, or dynamic change — so a
-result cannot be carried by the easy jobs. A quota is declared with the
-qualification suite, before any result is seen.
+A named group of [job attempts](#job-attempt) that share one condition which
+can make a job harder or easier — property form, access side, target height,
+ground material, terrain, frontage grade, access width, water supply, or
+dynamic change — together with the least number of attempts a
+[qualification suite](#qualification-suite) must hold in that group, so a
+result cannot be carried by the easy jobs. The group is named by its condition
+(`narrow-access`), never by a number, and its minimum is declared with the
+qualification suite before any result is seen. "The quota" without a named
+condition is ambiguous.
 
 `In code:` `ENV_012_STRATUM_MINIMA`, `mandatory_stratum_counts`,
 `derive_synthesis_strata()`.
@@ -1327,9 +1388,9 @@ qualification suite, before any result is seen.
 #### Qualification suite
 
 A named, frozen set of manifests with its revisions and its job condition
-quotas, reserved
-before its results are seen. Once a qualification suite has produced a result it
-is regression data and cannot be used as a qualification suite again.
+quotas, chosen before any result is seen. Once a qualification suite has
+produced a result it is regression data and cannot be used as a qualification
+suite again.
 
 ---
 
@@ -1338,11 +1399,11 @@ is regression data and cannot be used as a qualification suite again.
 The one run that decides whether the policy meets the 90% bar: a frozen
 [qualification suite](#qualification-suite) of jobs the policy was never tuned
 against, run once, with every eligible [job attempt](#job-attempt) counted. It
-is sealed because a qualification suite you may tune against stops measuring
+is run once because a qualification suite you may tune against stops measuring
 anything: after a result it is regression data, and the next attempt needs a new
 one.
 
-Distinct from: a development run, which is not sealed and may be tuned against.
+Distinct from: a development run, which may be tuned against.
 
 ---
 
@@ -1356,21 +1417,69 @@ and the outcome, aligned on simulation time.
 
 #### Episode trace
 
-The append-only record of one episode, kept as locked hash-chained entries and
-replayable to the same digests. It holds one record per
-[record reader](#record-reader) — the policy, training, and the evaluator —
-physically separate and joined only by an authorized key.
+The append-only trace of one episode, kept as locked hash-chained entries and
+replayable to the same digests. The evaluator reads it; the policy and training
+read their own stored results ([record reader](#record-reader)), joined only by
+an authorized key.
 
 `In code:` `evaluation/evidence/trace.py`.
 
 ---
 
+#### Experiment record
+
+One dated document under an epic's or feature's `experiments/` that reports one
+measurement: the question, hypothesis, data and splits, configuration, recipes,
+machine, outcome, failures, and the job records, episode traces, qualification
+result, reports, and renders it produced. It reports the measurement; it is not
+an [experiment result record](#experiment-result-record).
+
+Distinct from: [experiment result record](#experiment-result-record), the stored
+result the experiment record cites.
+
+---
+
+#### Experiment result record
+
+The stored result of one model-backed decision, keeping separate answers for the
+prediction invocation, the capability it claimed, the policy decision it
+changed, the runtime's authorization of the resulting policy proposal, and the
+job's outcome. The evaluator reads it to attribute a model-backed failure, and
+an [experiment record](#experiment-record) cites it.
+
+Distinct from: [experiment record](#experiment-record), the dated document that
+reports a measurement.
+
+`In code:` `ExperimentResultRecord`, `evaluation/evidence/policy_evidence.py`.
+
+---
+
+#### Training pair
+
+The stored policy observation together with the answer training fits against,
+written into the training root and read by training and by an authorized join.
+
+Distinct from: [policy observation record](#policy-observation-record), which
+carries no training answer.
+
+---
+
+#### Evaluator record
+
+The stored job specification and expected outcome in the evaluator root, read
+only by the evaluator, so [oracle truth](#oracle-truth) stays away from the
+policy.
+
+Distinct from: [job record](#job-record), the accounting row for one attempt.
+
+---
+
 #### Record reader
 
-Which of the three may read a record: the policy, training, or the evaluator.
-The reader decides the record's type, where it is stored, and what may serialize
-it, so the three are physically separate rather than one type with a field that
-says who is looking. Naming a field "internal" is not a separation.
+Which of the three may read a stored result: the policy, training, or the
+evaluator. The reader decides the type, where that type is stored, and what may
+serialize it, so the three are physically separate rather than one type with a
+field that says who is looking. Naming a field "internal" is not a separation.
 
 `In code:` `evaluation/evidence/truth.py`.
 
@@ -1388,14 +1497,57 @@ routes to the earliest owner of the data and invalidates what depended on it.
 
 ---
 
+#### Job complication
+
+A named condition of the property that makes a job harder by constraining a
+route, a cleaning base, or a pass. It is derived from the compiled scene and
+recorded in the [job specification](#job-specification); a tag or a requested
+profile name does not create one. The set is closed for P0:
+`VEHICLE_IN_PROPERTY`, `NARROW_PASSAGE`, `RESTRICTED_APPROACH`,
+`GARDEN_OBSTRUCTION`, `LOOSE_DEBRIS`, `OBSTRUCTED_PANE`, `UNEVEN_GROUND`, and
+`OCCUPIED_SITE_CHANGE`. The first three are route-blocking: they can remove a
+route or a cleaning base. The rest constrain a pass or the approach without
+removing a route; `UNEVEN_GROUND` is the one that first appears in `STANDARD`,
+because `EASY` is level or gently sloped.
+
+Distinct from: an `EnvironmentDifficulty` setting, which is a generation input
+that varies relief, access, occlusion, clutter, and vehicle proximity, and from
+a [scene object](#scene-object), which is the geometry itself.
+
+---
+
+#### Job tier
+
+The capability tier a job belongs to, derived from its
+[job specification](#job-specification) and never chosen. It counts target
+windows, not the windows the house happens to have: an Irish house has at least
+six, so the easy case is a front-only job rather than a small house.
+
+- `EASY`: a front-only job with three or four target windows on one elevation,
+  no rear targets, no route-blocking [job complication](#job-complication), and
+  level or gently sloped ground. The house may have six or more windows; the
+  rear elevation is simply out of scope for this job.
+- `STANDARD`: five to twelve target windows across the front and rear, a
+  backyard to clean, and up to three job complications. A typical Irish house
+  gives eight to twelve.
+- `HARD`: larger or more obstructed than `STANDARD` — more than twelve target
+  windows, more than three complications, or a route that the access plan can
+  only satisfy with a recovery.
+
+The qualification suite is mixed: it holds every tier, and the P2 rate is the
+rate over the whole of it. A window with several panes counts once for the tier
+and once per pane in [job completion](#job-completion).
+
+---
+
 #### Job record
 
 One durable row per [job attempt](#job-attempt): how it ended, why, and whether
-it counts towards a success rate. It is the accounting record, not the trace: it
+it counts towards a success rate. It is the accounting row, not the trace: it
 says whether the attempt counted, and points at the trace that shows what
 happened.
 
-Distinct from: [episode trace](#episode-trace), which is the step-by-step record
+Distinct from: [episode trace](#episode-trace), which is the step-by-step trace
 of the same attempt and is replayable; the [job attempt](#job-attempt) itself,
 which is the execution.
 
@@ -1482,7 +1634,10 @@ One lasting slice of the application that closes when its
 `evaluation`. Its code, tests, and documents sit at the same path under
 `src/robot_cleaner/`, `tests/`, and `docs/`. It has its own infrastructure,
 which no other epic may import, its own decisions, and its [features](#feature).
-The list is closed. Closing an epic ends its delivery, not its code.
+The list is closed. An epic closes at the tier its exit condition names, and
+that condition has to hold at every higher tier; an epic whose condition names
+no tier closes when it first holds and is re-verified, not reopened, at each
+later tier. Closing an epic ends its delivery, not its code.
 
 Distinct from: a part of a window, of a cleaning pass, or of the machine, which
 is ordinary English and never names an epic; and a
@@ -1534,7 +1689,7 @@ label of the same shape is a delivery code under the same rule.
 
 | Code | Capability | Outcome |
 | --- | --- | --- |
-| `M1` | robot runtime and command lifecycle | retired |
+| `M1` | robot runtime and actuator command lifecycle | retired |
 | `M2` | safety enforcement and remote supervision | retired |
 | `M3` | articulated robot and motion | retired |
 | `M4` | stability and wind safety | retired |
@@ -1543,7 +1698,7 @@ label of the same shape is a delivery code under the same rule.
 | `M7` | autonomous navigation inside the job site | retired |
 | `M8` | procedural residential scene generation | retired |
 | `M9` | policy-ready simulation and data handoff | retired |
-| `M10` | policy contracts and record types | retired |
+| `M10` | policy contracts and stored result types | retired |
 | `M11` | closed-loop reference policy scored against oracle truth | retired |
 | `M12` | first realistic evaluations | retired |
 | `M13` | model-backed 2D perception | retired |
@@ -1565,7 +1720,7 @@ label of the same shape is a delivery code under the same rule.
 | `O7` | vegetation | named |
 | `O8` | imported assets | named |
 | `O9` | neighbourhood context | named |
-| `ENVF-1` | scene admission stage | named |
+| `ENVF-1` | scene admission step | retired |
 | `LOAD-1` | scene loading stage | named |
 | `OBS-1` | policy observation | named |
 | `TRUTH-1` | record reader | named |
@@ -1585,9 +1740,9 @@ label of the same shape is a delivery code under the same rule.
 | `DQA-21` | evaluation data-adequacy audit | named |
 | `DQA-22` | pre-run qualification data-adequacy audit | named |
 | `R3E` | mast compliance | named |
-| `TRACE-001` | review-portfolio defect record, first | deleted |
-| `TRACE-002` | review-portfolio defect record, second | deleted |
-| `TRACE-003` | review-portfolio defect record, third | deleted |
+| `TRACE-001` | review-portfolio defect finding, first | deleted |
+| `TRACE-002` | review-portfolio defect finding, second | deleted |
+| `TRACE-003` | review-portfolio defect finding, third | deleted |
 
 ## Don't say
 
@@ -1609,8 +1764,9 @@ for how a row is matched.
 | truth separation | record reader |
 | audience | record reader |
 | run record | job record |
+| record | name the kind: job record, experiment record, experiment result record, episode trace, policy observation record, training pair, evaluator record, runtime event |
 | command | actuator command |
-| evidence | name the record: job record, episode trace, qualification result, data-adequacy audit |
+| evidence | name what it is: job record, episode trace, qualification result, data-adequacy audit |
 | object | scene object, or name the thing: pane, door, obstacle |
 | agent | robot agent |
 | grounding | 3D detection, or instruction grounding — say which |
@@ -1627,8 +1783,8 @@ for how a row is matched.
 | instantiate / instantiation / populate / population | create / copy / seed |
 | materialize / materialized / materialization | name the concrete output |
 | normalize / normalized / normalization | combine / turn into |
-| payload | the typed record or the request body |
-| DTO / `JsonRecord` / `JsonPayload` / `map[string]any` / `dict[str, Any]` | the typed record |
+| payload | the typed data model or the request body |
+| DTO / `JsonRecord` / `JsonPayload` / `map[string]any` / `dict[str, Any]` | the typed data model |
 | slug | path label or prefix |
 | repo | repository |
 | surface / surfaced / surfacing | pane surface, mounting surface, road surface — say which |

@@ -20,6 +20,13 @@ repos:
         types: [markdown]
         exclude: ^plans/
 
+      - id: dont-say
+        name: Don't say table
+        entry: uv run --locked python scripts/development/check_dont_say.py --all-tracked
+        language: system
+        pass_filenames: false
+        always_run: true
+
       - id: python-file-size
         name: Python file-size limits
         entry: uv run --locked python scripts/development/check_python_file_size.py

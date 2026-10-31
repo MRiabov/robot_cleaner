@@ -17,10 +17,42 @@ answering leaves no motion or water running.
 
 **Why:** pane coverage is a geometric problem with a direct solution, and
 cleaning must not depend on a model provider's latency or availability. The
-paper makes the same point: a large model does not need to direct every brush
+paper makes the same point: large weights do not need to direct every brush
 stroke.
 
 **Rejected:** learned cleaning trajectories; human-confirmed passes, which break
 passive supervision.
 
 2026-07-18
+
+### 02. Water is enabled only inside an authorized cleaning pass
+
+**Decided:** water is enabled after the head is aligned and while the workflow
+state is `CLEANING`, the physical mode is `MAST_OPERATION`, the stability
+assessment is current and allows the pose, and the supply is available. Water is
+disabled before retraction. Pause, abort, contact loss, a force transient, low
+water, an actuator limit, and an e-stop all disable it, and a resume takes the
+workflow back through `ENABLING_WATER` rather than restoring the previous valve
+setting.
+
+**Why:** water on a head that is not against the glass wets the wall, the
+mounting, and the ground, and it drains the supply the job depends on. A resume
+that restored the valve would re-open water on a machine whose condition changed
+while it was paused.
+
+**Rejected:** leaving water on between passes to avoid valve cycling; treating a
+resume as a continuation of the interrupted pass.
+
+2026-10-30
+
+## Open questions
+
+- [02](#02-water-is-enabled-only-inside-an-authorized-cleaning-pass) leaves a
+  field technician unable to rinse by hand, while `OPR-002` promises a manual
+  cleaning start and stop. Does manual water return, and in which workflow
+  state?
+- `CLN-008` bounds one re-clean request by two numbers: the box may cover at
+  most `25 %` of the cleanable pane, and the same region gets at most two extra
+  passes. Is area the right bound at all, or is the repeat count alone enough?
+  If area stays, should `25 %` be derived from brush width and water budget
+  rather than stated?

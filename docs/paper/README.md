@@ -14,7 +14,7 @@ in the documents linked from [`../README.md`](../README.md).
 - `IEEEtran.cls`: the IEEE conference document class required by the source.
 - `figures/`: the four figures referenced by the manuscript.
 
-Generated LaTeX artifacts (PDFs, logs, auxiliary files, and SyncTeX data) are
+Generated LaTeX output (PDFs, logs, auxiliary files, and SyncTeX data) is
 intentionally excluded from version control.
 
 ## Build
@@ -28,4 +28,4 @@ pdflatex window-cleaner-paper.tex
 ```
 
 Running it twice resolves references. The resulting PDF is a local build
-artifact and must not be committed.
+output and must not be committed.

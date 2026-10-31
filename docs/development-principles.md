@@ -9,7 +9,7 @@ is the rule behind it.
 
 The repository has 266 modules and about 74,000 lines, and the documents that
 described them drifted: the implementation plan's layer list stopped
-matching the packages, the trackers became the delivery record, and milestone
+matching the packages, the trackers became the delivery history, and milestone
 codes became names. The features were not unusually hard; the repository had
 no rule that said which document decided and which check proved it.
 
@@ -21,14 +21,14 @@ a check or a reviewer can reject.
 - `docs/` is the specification. Code conforms to it, and generated output is a
   derived view, never a source of names.
 - Every changeset starts in `docs/`. The owning feature's `requirements.md`,
-  `data-models.md`, `testing.md`, and `file-trees.md` are written
-  or corrected before the code, together with `contract.md`, `storage.md`, and
+  `data-models.md`, `testing.md`, `verification.md`, and `file-trees.md` are
+  written or corrected before the code, with `contract.md`, `storage.md`, and
   `behaviour.md` where the feature has them.
-- If code needs a data model, record, path, or function the documents do not
-  carry, the fix is a document change first.
+- If code needs a data model, stored data, path, or function the documents do
+  not carry, the fix is a document change first.
 - A bug fix that restores documented behaviour is still a document change when
   the document was wrong; fix the document in the same commit.
-- A measurement may correct a document. Re-run the measurement, record the
+- A measurement may correct a document. Re-run the measurement, capture the
   invocation, and update the document; never edit the document to match a
   guess.
 
@@ -42,7 +42,7 @@ a check or a reviewer can reject.
   documents are updated. "Scaffolded", "compiles", and "schema-valid stub" are
   not done.
 - Every epic has at least one end-to-end test. An end-to-end test uses real
-  stored records and real code; only an external paid service is mocked.
+  stored data and real code; only an external paid endpoint is mocked.
 - A feature that fails its end-to-end test does not pass, regardless of unit
   tests.
 - A stub validates serialization, process, timeout, and failure plumbing only.
@@ -59,7 +59,7 @@ a check or a reviewer can reject.
    decision the architecture reserves.
 3. Implement the smallest complete slice: one feature, its code, its tests.
 4. Run the local check and the focused tests. Add the failure case.
-5. Record the validation in the pull request; commit the documents and the code
+5. Capture the validation in the pull request; commit the documents and the code
    together.
 6. Merge only after canonical CI is green.
 
@@ -74,7 +74,7 @@ a check or a reviewer can reject.
 - Name a test after the observable requirement or safety invariant it proves.
   `test_policy_rejects_stale_actuator_command` says what failed;
   `test_validation` does not.
-- Use fixed seeds and record the parameters for every stochastic test or
+- Use fixed seeds and store the parameters for every stochastic test or
   scenario.
 - The local check is the one named in `AGENTS.md` — `just check` today. Run it
   before committing, plus at most 100 focused simulator-neutral tests:
@@ -92,8 +92,10 @@ a check or a reviewer can reject.
 A script is code with a maintenance cost. It stays only if it does one of three
 things:
 
-1. it reproduces a named acceptance result or a record the repository relies on;
-2. it is a check that fails a real defect: formatting, linting, file size, docs;
+1. it reproduces a named acceptance result or another result the repository
+   relies on;
+2. it is a check that fails a real defect: formatting, linting, file size,
+   vocabulary;
 3. it is an operation a person performs, and an owning document explains it.
 
 A script that does none is deleted. Git keeps it.
@@ -101,12 +103,18 @@ A script that does none is deleted. Git keeps it.
 - A documentation check is a test, not a script. A formatting or lint check is
   a script because the tool is the check; it does not duplicate a test.
 - A one-off that produced a picture once is deleted.
-- A script that writes a record names the record and the invocation that
-  reproduces it.
-- Scripts that prove how a step behaves live in `scripts/verification/<step>/`,
-  keyed by the step's `testing/<step>.md` mirror. The step document names its
-  scripts, and the docs check fails drift in either direction. A verification
-  script that belongs to no step is either a check, a measurement run, or dead.
+- A script that writes stored data names what it writes and the invocation
+  that reproduces it.
+- Scripts that pre-prove how a feature behaves live in
+  `scripts/verification/<epic>/.../<feature>/`, the same path suffix as its
+  code, tests, and documents, and write their run output to
+  `artifacts/verification/<epic>/.../<feature>/<name>/`, which Git ignores. The
+  feature's `verification.md` names its scripts, and the docs check fails drift
+  in either direction. A verification script that belongs to no feature is
+  either a check, a measurement run, or dead.
+- A pre-proof is of that feature alone. How the features compose is judged on
+  the whole job, not scripted case by case in advance; the composition is fixed
+  when a real failure shows what it needs, not before.
 - Shared logic lives in `src/` and is imported by the script. A script is an
   entry point, not a place to put behaviour.
 
@@ -115,8 +123,8 @@ A script that does none is deleted. Git keeps it.
 - A feature decision goes in the feature's `ADR.md`; an epic decision in the
   epic's `ADR.md`; a decision that spans epics in
   `general-architecture/ADR.md`.
-- An ordinary local implementation choice is not a decision record. A decision
-  record is for a consequential choice that affects contracts, frames, formats,
+- An ordinary local implementation choice is not a decision. A decision is for
+  a consequential choice that affects contracts, frames, formats,
   numerical conventions, dependencies, or several later milestones.
 - There is no central decisions directory, no status line, and no deletion for
   supersession. A superseded entry keeps its text and gains the date.
@@ -127,9 +135,9 @@ A script that does none is deleted. Git keeps it.
 
 P0 implements Python contracts, simulated behaviour, command authorization,
 fakes, simulator adapters, model-worker interfaces, policy behaviour, and
-evaluation records. It does not pull in P2 concerns: physical firmware or motor
-controllers, Raspberry Pi packaging, UART, USB, or CAN transport, native
-remote-supervisor applications, fleet, accounts, billing, or database
+evaluation stored results. It does not pull in P2 concerns: physical firmware
+or motor controllers, Raspberry Pi packaging, UART, USB, or CAN transport,
+native remote-supervisor applications, fleet, accounts, billing, or database
 systems, hardware-in-the-loop, physical calibration, production
 CAD-to-dynamics, or detailed fluid, dirt, streak, or cleaning-quality
 simulation. P0 still models the contracts and failure semantics needed to
@@ -168,7 +176,7 @@ model provider.
 - Runtime contracts use stable semantic identifiers, not simulator indexes.
 - Structured events, faults, and command-rejection reasons are preferred over
   formatted messages.
-- A stochastic test or scenario uses a fixed seed and records its parameters.
+- A stochastic test or scenario uses a fixed seed and stores its parameters.
 
 ## Hot loops are computing code
 
@@ -189,13 +197,13 @@ model provider.
   time, synchronization and transfer count, and allocation. Add a regression
   test that counts expensive simulator reads and writes or bounds step time.
 - Prefer two rates: a fixed-rate mechanism and safety loop, and slower
-  event-driven policy, telemetry, diagnostics, and records. Cross-rate data
-  carries simulation sequence and time, validity, freshness, and rejection
+  event-driven policy, telemetry, diagnostics, and stored results. Cross-rate
+  data carries simulation sequence and time, validity, freshness, and rejection
   semantics.
 - Wall-clock timing never determines simulation or policy behaviour.
 - Scene-scale numeric code follows the quality standards: cross once into
   contiguous arrays, use structure-of-arrays or NumPy broadcasting, and do not
-  allocate Pydantic models or run scalar pair loops at scene scale.
+  allocate Pydantic data models or run scalar pair loops at scene scale.
 
 ## Python and data models
 
@@ -217,15 +225,16 @@ model provider.
 - Do not use a freeform dict for developer convenience. A dict is for genuinely
   dict-like data, such as a third-party request; type a JSON or request value at
   the edge before it moves inward.
-- Prefer Pydantic models over dataclasses. Prefer `StrEnum` over `Literal` for a
-  fixed set of strings.
+- Prefer Pydantic data models over dataclasses. Prefer `StrEnum` over `Literal`
+  for a fixed set of strings.
 - Every Pydantic field has `Field()`. Strings need `min_length` and
   `max_length`; numerics need the applicable `gt`, `ge`, `lt`, or `le`; defaults
   belong in the field, not in a caller.
 - UUIDs are native UUIDs in Python and in storage, never strings. Use `UUID4`
   for random IDs, `UUID5` for IDs that must stay the same for the same input,
   and bare `uuid.UUID` only when the version is not fixed.
-- Use typed notation: `record.field`, not `record["field"]`, in typed code.
+- Use typed notation: `data_model.field`, not `data_model["field"]`, in typed
+  code.
 - Prefer a constructor over `model_validate`. The code is mutable unless the
   application requires otherwise; mutate the field in place instead of calling
   `model_copy`.
@@ -239,7 +248,7 @@ model provider.
 - Software logic gets unit tests beside the code. Delivered behaviour gets
   integration tests. Policy quality and learned-policy quality get capability
   evaluations, not a count of which lines a test executes.
-- An end-to-end test is the whole path with only an external paid service
+- An end-to-end test is the whole path with only an external paid endpoint
   mocked. It decides whether a major feature is delivered.
 - `tests/general` is simulator-neutral. It does not import or start a simulator,
   build a scene, step, render, or tear one down. Simulator tests live in their
@@ -254,19 +263,19 @@ model provider.
 
 ## Evaluation integrity
 
-- A qualification suite is frozen and reserved before its results are seen.
+- A qualification suite is chosen and frozen before any result is seen.
   Once it has produced a result it is regression data and cannot be used as a
   qualification suite again; the next attempt uses a new preregistered held-out
   qualification suite.
 - Count every completion-eligible job attempt: successes, timeouts, model
   provider failures, safe autonomous-incomplete outcomes, and missing results.
   Never rerun, drop, relabel, or replace a failed attempt to improve the rate.
-- Do not tune on the sealed qualification suite. A result below the 90% bar
+- Do not tune on the qualification suite. A result below the 90% bar
   routes to a named reliability-remediation batch and the earliest owning
   source.
 - A data-adequacy audit runs against the exact revisions consumed. A failed
   audit suspends downstream acceptance until the earliest source is fixed and
-  the dependent records are regenerated.
+  the dependent stored results are regenerated.
 - When work with a learned policy reveals inadequate scenes, labels,
   calibration, temporal alignment, trajectories, job specification, or data
   plumbing, stop the downstream work and repair the earliest owning source. Do
@@ -279,16 +288,17 @@ Every task that trains, adapts, or evaluates a learned policy names:
 
 - the business hypothesis;
 - the material responsibility of the model-backed prediction;
-- the model revision, its weights and license, and where they came from;
+- the weight revision, its weights and license, and where they came from;
 - the data and its splits;
 - the training, adaptation, or checkpoint method;
 - the inference compute and latency;
 - the actual non-learned baseline;
-- the oracle reference policy upper bound;
+- the recorded human expert, or an oracle-truth bound where a capability can be
+  isolated;
 - the ablations;
 - the downstream policy effect.
 
-Record every call to a model provider: internal reasoning, the visible output,
+Capture every call to a model provider: internal reasoning, the visible output,
 and the tool calls. Store them so a later reader can reconstruct the call
 without the original process.
 
@@ -296,23 +306,23 @@ A prediction origin that reads oracle truth or performs an episode replay is a
 development tool. Its result does not prove that a model-backed prediction
 works.
 
-## Logging and records
+## Logging and stored results
 
 - Use `structlog`. Application code does not call `logging.getLogger(...)`
   directly.
 - Logs are append-only JSONL under `logs/`. Each run begins with
   `runtime.run_started`, which records the seed and the run start.
-- Bind context identifiers: run, scene, robot, job, request, and model
+- Bind context identifiers: run, scene, robot, job, request, and weight
   revision.
 - Log stable event names and structured fields, not a formatted message that
   hides the values.
-- Large images, tensors, and video are not logs. Log the record path and its
-  metadata.
-- A stored record has one record reader: the policy, training, or the evaluator.
-  The reader decides the record type, path, and serializer. The three are
+- Large images, tensors, and video are not logs. Log the stored data path and
+  its metadata.
+- Each stored result has one record reader: the policy, training, or the
+  evaluator. The reader decides the type, path, and serializer. The three are
   physically separate.
-- Every stored record has a writer and a reader. A record no one reads is
-  deleted, not documented.
+- Every stored result has a writer and a reader. A stored result no one reads
+  is deleted, not documented.
 
 ## Mechanical changes
 
@@ -338,9 +348,10 @@ works.
 - Fetch `origin`, then create the worktree from the intended base with
   `scripts/create_worktree.sh <branch> [base]`.
 - Work, test, commit, push, and open the pull request from the feature worktree.
-- A pull request states the requirement, the validation steps, the records it
-  produces, the work it defers, and what the reviewer should focus on.
-- Link dependent pull requests and record their merge order.
+- A pull request states the requirement, the validation steps, the stored
+  results it produces, the work it defers, and what the reviewer should focus
+  on.
+- Link dependent pull requests and name their merge order.
 - Never commit `.env` files, credentials, virtual environments, dependency
   trees, caches, generated simulation output, learned-policy weights, or runtime
   status.
@@ -354,19 +365,20 @@ A change is done when all of these hold:
 - formatting, linting, annotation, and file-size checks pass;
 - unit tests cover the logic and integration tests cover the delivered
   behaviour;
-- an end-to-end test covers the epic, with only an external paid service
+- an end-to-end test covers the epic, with only an external paid endpoint
   mocked;
 - tests cover the successful path and at least one meaningful failure;
-- stochastic tests and scenarios use fixed seeds and record their parameters;
+- stochastic tests and scenarios use fixed seeds and store their parameters;
 - simulation workflows use simulation time, not wall-clock time;
-- data models, records, paths, and functions are named in the owning documents;
+- data models, stored results, paths, and functions are named in the owning
+  documents;
 - the canonical documents are updated when a contract, behaviour,
   configuration, operating assumption, or the architecture changes;
 - structured faults and command-rejection reasons are emitted where behaviour
   can fail;
 - the change commits no secrets, runtime status, caches, large simulation
   output, or learned-policy weights;
-- an executable demonstration or evaluation record exists when the milestone
+- an executable demonstration or experiment record exists when the milestone
   requires one;
 - the owning data-adequacy audit passes against the exact revisions consumed.
 
@@ -375,5 +387,5 @@ A change is done when all of these hold:
 - The tree and the document set: [docs-conventions.md](docs-conventions.md).
 - The words: [glossary.md](glossary.md).
 - The product: `prd.md`.
-- The delivery order: `development-plan.md`.
+- The build order: `development-plan.md`.
 - What is true now: `development-context.md`.

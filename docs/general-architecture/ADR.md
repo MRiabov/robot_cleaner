@@ -64,3 +64,37 @@ a Node runtime; leaving type compatibility to the tests, the gap
 [01](#01-ruff-is-the-only-python-quality-tool) accepted while the tree moved.
 
 2026-10-30
+
+### 04. A check has to be able to fail
+
+**Decided:** a verification step is admitted only when it can fail on a defect
+the step it guards can produce, and only when it checks a fact the step does not
+already hold. A generated file's identity is one digest, computed once when the
+file is written, and checked at each handover: to another process, another
+machine, another run, or another time. Inside one process the typed data model
+is the identity, and re-deriving the same value from the same inputs is a copy
+of the producer, not a check. Reproducibility — another reader rebuilding a
+result from the stored data — is an independent CLI invocation over that data,
+not a validator inside the producer. A validator that remains to catch a
+hand-edited file is named serialization consistency and is not counted as
+proof.
+
+**Why:** a duplicate derivation reads the same bytes again and returns the same
+answer, so it can only fire on a partial hand edit while reading as assurance
+that is not there. The claim rests on the digest chain from the accepted scene
+to the executed attempt to the published number, and on checks at the edges of
+that chain.
+
+**Rejected:** keeping the duplicate passes "for safety", which is how a check
+that cannot fail displaces the one that can; recomputing a summary inside a
+constructor as a proof of reproducibility; re-verifying every file in a corpus
+on every evaluation instead of once over the directory that holds the stored
+results.
+
+2026-10-31
+
+## Open questions
+
+- [03](#03-pyrefly-checks-type-compatibility) exempts the Genesis adapter and
+  the OpenUSD exporter. When Genesis is removed, does the exemption shrink to
+  the exporter only, and is that enforced by the check or by review?

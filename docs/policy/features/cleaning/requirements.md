@@ -2,8 +2,100 @@
 
 ## Outcome
 
+One pane is cleaned by a repeatable pass that stays inside it, holds brush
+contact, runs water only while it is cleaning, and ends in a recorded outcome
+with pane coverage and water use. The machine reaches that outcome without a
+person confirming the target, the alignment, or the pass.
+
 ## Requirements
+
+| ID | Requirement |
+| --- | --- |
+| [CLN-005](../../../prd.md#cleaning) | The robot executes a repeatable pass over a rectangular pane chosen by the policy and accepted by safety and stability, with no routine human confirmation. |
+| [ARM-010](../../../prd.md#mast-and-reach) | The robot finds the pane edges and generates the mounted cleaning motion inside the validated operating domain. A model-backed policy proposal may choose or refine the target and never streams the motion. |
+| [ARM-012](../../../prd.md#mast-and-reach) | Accepted mast motion shows yaw, elevation, and extension progressing over simulation time under bounded control, with stop and fault behaviour. |
+| [CLN-006](../../../prd.md#cleaning) | The robot supports rinse only, scrub and rinse, and an extra-dirty pass. |
+| [CLN-007](../../../prd.md#cleaning) | The robot estimates water use per job and warns when the water cannot cover the next pass. |
+| [CLN-008](../../../prd.md#cleaning) | The robot detects remaining dirt or streaking and may request one bounded extra-clean region per pane, with at most two extra passes. |
+| [CLN-009](../../../prd.md#cleaning) | The pass aims for the sill. The lowest `0.25 m` is best-effort: rinse water running down the glass cleans it, so a pose that cannot reach it still completes the pane. |
+| [CLN-001](../../../prd.md#cleaning), [CLN-002](../../../prd.md#cleaning) | Purified water reaches the head from the vehicle supply when available, and the onboard tank covers limited work where the hose cannot. |
+
+The executor must hold:
+
+1. Pane-local coordinates in metres, origin at the lower-left corner, `+x` right
+   and `+y` up when looking at the exterior face.
+2. A pane-coverage path inside the pane, with the brush swath clipped at the
+   edge, and a configured minimum pane coverage ratio checked before the pass
+   starts.
+3. Every pose inside the current stability envelope, and water enabled only
+   while the workflow state is `CLEANING` and the assessment is current.
+4. Pause, abort, and e-stop that stop the motion and disable the water, and a
+   resume that reauthorizes water before the next pass.
+5. A result per pane: pane id, pane coverage, completed passes, whether the edge
+   and rinse path ran, and the water outcome.
+6. For [CLN-008](../../../prd.md#cleaning): one axis-aligned region wholly
+   inside the cleanable pane, at most 25% of its area, one active at a time, at
+   most two extra passes for the same region, with the interruption point and
+   the scrub pattern chosen by software.
+7. For [CLN-009](../../../prd.md#cleaning): the pane-coverage path aims for the
+   sill and stops where the pose allows. The lowest `0.25 m` may be left, is
+   recorded, and is not a failure.
 
 ## Acceptance
 
+### A rectangular pane completes inside its bounds
+
+- Given a pane with known width and height and an assessment that allows the
+  cleaning-start pose.
+- When the workflow stabilizes, aligns, enables water, runs every pass and the
+  edge and rinse path, disables water, and retracts.
+- Then every path point is inside the pane, the pane coverage ratio meets the
+  minimum, water is off when the pass ends, and the result names the pane, its
+  pane coverage, and the completed passes.
+
+### A refused assessment stops motion, and a resume reauthorizes water
+
+- Given a workflow that is aligning or cleaning, and an assessment that is
+  denied, stale, future-dated, or outside the envelope.
+- When a mast actuator command is due, and again when the field technician
+  resumes the paused workflow.
+- Then no actuator command reaches the adapter, water is disabled, the fault
+  names the supplied reason, and a resume enables water only through
+  `ENABLING_WATER` after the assessment passes.
+
+### Contact loss, force, and e-stop reach named outcomes
+
+- Given a pass with water on.
+- When contact is lost, water runs low, a force transient exceeds the limit, an
+  actuator limit is reached, or an e-stop occurs.
+- Then contact loss and low water pause for a field technician, the force
+  transient and the actuator limit enter fault lockout, the e-stop preempts
+  everything, and each outcome is recorded with its simulation time.
+
+### A path outside the pane is refused
+
+- Given a planner configuration whose passes do not stay inside the cleanable
+  area, or whose pane coverage falls below the minimum.
+- When the plan is produced.
+- Then planning fails with a reason and no pass is attempted. The executor does
+  not clip the path silently or lower the minimum to make it pass.
+
+### An abnormal-soiling region is bounded
+
+- Given a finished pass and a model-backed request for one more clean.
+- When the region is outside the pane, larger than 25% of it, a second region
+  while one is active, or a third pass on the same region.
+- Then the request is refused with a reason and the pane is not marked complete
+  on the strength of it. A valid request runs at a safe interruption point and
+  stops after its repeat count.
+
 ## Out of scope
+
+- Stability, wind, support, and the safe-to-clean decision. The runtime owns
+  them.
+- Pane detection and target selection. Perception and the oracle-backed
+  reference own them.
+- Real dirt removal, streak-free glass, and cleaning-fluid behaviour. P0 records
+  pane coverage and the decision, not cleaning quality.
+- Firmware, physical brush dynamics, and sim-to-real transfer, which are P2.
+- The job order and the window statuses. Window order owns them.

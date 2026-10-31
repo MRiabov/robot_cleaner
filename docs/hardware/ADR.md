@@ -1,0 +1,240 @@
+# Hardware decisions
+
+Numbered decisions owned by the hardware area. The entry format is in [the docs
+conventions](../docs-conventions.md#decisions).
+
+### 01. The chassis is wheeled rather than tracked
+
+**Decided:** the machine drives on four wheels with rubber pneumatic or
+semi-pneumatic tyres, slowly, as a positioning platform rather than a transit
+vehicle. Rough grass and rock are low-speed supported ground only after testing.
+
+**Why:** wheels cost less, are simpler to source and maintain, are more
+efficient on paving and tarmac, are easier to clean after a wet job, and fit a
+company vehicle.
+
+**Rejected:** a tracked chassis, which is more capable on mud, deep gravel, wet
+grass, and uneven garden ground but costs more, is harder to source, maintain,
+and clean, and is worse on the hard ground most jobs are worked from.
+
+2026-06-29
+
+### 02. Two front outriggers support mast operation
+
+**Decided:** the baseline support for mast operation is two front outriggers
+deployed symmetrically forward and outward at roughly `30` to `45` degrees from
+the forward axis, with the rear wheels held by a validated drive hold. Wider or
+four-leg support is added only when a measurement shows the two-leg envelope is
+insufficient.
+
+**Why:** they carry the forward support that resists the mast's overturning
+moment at less cost, complexity, and deployment space than four legs, and most
+cleaning happens in front of the base.
+
+**Rejected:** four outriggers as the baseline, which adds cost, mechanism, and
+deployment clearance before any measurement justifies it.
+
+2026-06-29
+
+### 03. The lead screw sets mast elevation, not extension
+
+**Decided:** the elevation axis is a linear actuator or lead-screw guidance
+linkage near the rotating base that changes mast pitch. Reach comes from a
+separate telescopic mechanism.
+
+**Why:** the two axes answer different questions and need different mechanisms;
+a pitch linkage is short-stroke and load-bearing, while extension needs several
+metres of travel.
+
+**Rejected:** using the lead screw as the extension drive, which the earlier CAD
+draft implies and which cannot supply the stroke, stiffness, or collapse
+protection that `6.5 m` of reach needs.
+
+2026-06-29
+
+### 04. Extension is chosen on the whole machine, not on mast mass
+
+**Decided:** the extension architecture is selected by comparing the four
+complete architecture cases in [mechanism](mechanism.md#the-mast-decision) on
+complete-system mass, moving-stage mass, the centre-of-mass curve over
+extension, stiffness, backlash, speed, controllability, behaviour on power loss,
+collapse prevention, water ingress, fatigue, field repair, supplier risk, and
+cost.
+
+**Why:** a competing architecture can move a compressor, winch, motor, or
+locking hardware into the chassis, so a quoted mast mass does not describe what
+the machine carries or where it carries it.
+
+**Rejected:** choosing on quoted mast mass, which would favour the unpowered
+mast for a reason that does not survive the complete machine.
+
+2026-06-29
+
+### 05. The baseline cleaning head is brush and rinse only
+
+**Decided:** the head carries a brush, rinse jets, and passive compliance, and
+cleans with purified water. It has no squeegee and no pad.
+
+**Why:** it reproduces proven water-fed practice and keeps one tool in contact
+with the glass, which is the motion the mast is built to hold.
+
+**Rejected:** adding a squeegee or pad to the baseline pass, which adds a second
+tool, a change-over, and a second contact problem without a measured quality
+advantage.
+
+2026-06-29
+
+### 06. Mast-tip thrust is not part of the baseline machine
+
+**Decided:** no product configuration depends on a thrust unit at the mast tip.
+The commercial envelope stays stable with thrust disabled. A thrust-assisted
+envelope is investigated only if the support polygon keeps a positive failure
+margin long enough for a validated stop and retraction after sudden thrust loss.
+
+**Why:** the tip mass, projected area, vibration, power, response, and failure
+behaviour may erase the benefit, and active thrust must never be the only thing
+preventing an unrecoverable tip.
+
+**Rejected:** treating thrust assist as a stability source, which cannot be
+justified until the complete installed machine is measured against passive
+alternatives.
+
+2026-06-29
+
+### 07. The working elevation band is 30 to 80 degrees above the ground
+
+**Decided:** the mast works between `30` and `80` degrees above the ground, and
+`75` is the mobility pose. Outside the band the machine refuses the pose.
+Elevation is always quoted to a person as an angle above the ground; the joint
+coordinate and its conversion are owned by
+[hardware definition ADR 05](../simulation/hardware-definition/ADR.md#05-mast-elevation-is-forward-tilt-from-vertical).
+
+**Why:** both ends follow from how a pane is worked, and the bottom is a
+mechanism trade. A ground-floor pane is worked with the mast contracted, and a
+contracted mast reaches the sill at `asin(0.51 / 1.5)`, about `20` degrees. The
+last ten degrees need a longer elevation stroke and a stronger linkage, so the
+linkage stops at `30`: the brush then reaches about `1.0 m`, and the `0.25 m`
+strip above the sill is best-effort, which is glass the water running down
+cleans anyway. The top is the closest permitted clearance with the full mast,
+`acos(1.125 / 6.5)`, and ten degrees short of vertical is also where an
+extension still has a wall-normal effect and the mast still has a gravity bias
+against lateral wind. [The reach study](research/mast-reach-limits/README.md)
+derives both ends.
+
+**Rejected:** a band up to `90` degrees, where the brush sits above the pivot
+and cannot reach a wall the chassis does not touch first; a band ending at `20`
+degrees, which brushes the sill but adds ten degrees of travel below the working
+range; a band ending
+at `40` degrees, which leaves about `0.45 m` above the sill unbrushed, beyond
+the best-effort strip.
+
+2026-10-30
+
+### 08. Full stroke is available only at the top of the band
+
+**Decided:** the permitted stroke depends on the elevation. The full `5 m` is
+available from about `60` degrees upward, and the stroke falls as the mast comes
+down, to about `3 m` at `40` degrees and `2.5 m` at the bottom of the band. The
+limit is a required `0.15 m` centre-of-mass clearance inside the front support
+line, not a fixed maximum extension.
+
+**Why:** the mast's forward offset grows as `cos θ` while the support line does
+not, so a pose that is stable at the top of the band tips the machine at the
+bottom of it. At `40` degrees the full stroke puts the centre of mass `3 cm`
+beyond the front line.
+
+**Rejected:** one maximum extension for every angle, which the shipped
+parameter set expresses as a `20 N·m` minimum margin. At about `40 kg` that
+margin is `5 cm` of centre-of-mass travel, and it allows full stroke at `50`
+degrees where the machine is `6 cm` from tipping.
+
+2026-10-30
+
+### 09. The robot's mechanism proof comes from the P0 backend
+
+**Decided:** the articulated robot, its wheel-driven travel, mast and outrigger
+articulation, mast compliance, and compliant brush are proven on the P0 backend,
+MuJoCo. Genesis is never a mechanism acceptance backend. Its scripts are a
+frozen reference and are deleted with it, and the acceptance entry points will
+be backend-neutral: `scripts/robot/evaluate_wheel_motion.py`,
+`evaluate_articulation_motion.py`, `demonstrate_robot_brush.py`,
+`evaluate_elastic_mast.py`, `demonstrate_runtime_elastic_mast.py`, and
+`render_robot.py`. None of them exists yet.
+
+**Why:** the description is complete, with 36 links, four continuous wheel
+joints, mast yaw and elevation, four extensions, both outriggers, and four
+camera frames, so what is missing is the binding that drives it instead of
+writing the free base. Writing that binding in Genesis is new feature work on a
+package that already cannot produce an accepted mechanism result, and there is
+no mechanism result to re-prove, because the placeholder never produced one.
+
+**Rejected:** doing the robot remediation on Genesis and labelling its output a
+regression reference, which leaves the robot open until MuJoCo anyway and adds
+feature work to a frozen package.
+
+2026-10-31
+
+### 10. The wind envelope is stated and reach trades against it
+
+**Decided:** the machine works at full extension up to `6 m/s` mean wind and
+`9 m/s` gust at the machine. Between `6` and `10 m/s` mean it works shorter:
+permitted extension and mast speed fall as the measured or forecast wind rises.
+Above `10 m/s` mean it refuses the job. The P0 unsafe wind case becomes `12 m/s`
+mean with `18 m/s` gusts, replacing the `340 N` storm case, which is about
+`40 m/s`.
+
+**Why:** the only P0 wind case was a storm the product excludes and thirteen
+times the machine's lateral limit, so no claimed weather could fail it and the
+two-leg decision had never been bounded by a real case. Dublin's annual mean is
+about `5.3 m/s` at `10 m`, with gusts near `12.9 m/s`, and suburban shelter cuts
+that by `30` to `50 %`. The mast force is about `0.209·v²`, so `6 m/s` mean is
+`7.5 N`, a `9 m/s` gust is `17 N`, and the recorded `20 N` nominal case is about
+`9.8 m/s`.
+
+**Rejected:** raising the limit to the machine's `11 m/s` lateral bound, which
+leaves no margin for gust, slope, or tank fill level; keeping the `340 N` case,
+which cannot fail.
+
+2026-10-31
+
+## Open questions
+
+- Is `0.15 m` the right centre-of-mass clearance? `0.10 m` opens full stroke
+  from `54` degrees and `0.20 m` pushes it to `63`
+  ([08](#08-full-stroke-is-available-only-at-the-top-of-the-band)).
+- Does the head articulate? The face swings `73` degrees across the band and a
+  fixed mounting covers about `20`, so either a passive swivel or a narrower
+  band, and the swivel needs a retained angle tolerance if it stays
+  ([07](#07-the-working-elevation-band-is-30-to-80-degrees-above-the-ground)).
+- What position error, orientation error, update rate, latency, measurement age,
+  stopping distance, and fault-detection time does brush pose sensing have to
+  hold before the marker experiment? The numbers become the pose channel's
+  contract in [the mechanism](mechanism.md#brush-pose), and they are
+  preregistered rather than relaxed after a failure.
+- Do two front outriggers give enough lateral support for a `6.5 m` mast in
+  street-channelled wind
+  ([02](#02-two-front-outriggers-support-mast-operation))? If not, rear support
+  or a constrained mast yaw enters the baseline.
+- The extension architecture is still open between pneumatic, internal cable, a
+  manual carbon mast, and a hybrid
+  ([04](#04-extension-is-chosen-on-the-whole-machine-not-on-mast-mass)). Does P0
+  need it settled, or does the simulated mast stand in until a bench prototype?
+- The packaging study reaches `21.8 kg` dry against the sub-`10 kg` requirement
+  (`PHY-001`). Does the requirement move, or the design? A removable tank,
+  cartridge exchange, less reserve water, a heavier base with defined handling,
+  lower power, and different actuators are the levers on the design side.
+- Is self-righting in P0 or P1 scope at all, or is it a P2 recovery capability
+  the simulation only has to leave room for?
+
+## Resolved questions
+
+- Is the target the top of the glass at `5.5 m`, or must the first product cover
+  raised-basement upper floors at `6.0` to `7.1 m`? The second needs about
+  `7.2 m` of reach
+  ([07](#07-the-working-elevation-band-is-30-to-80-degrees-above-the-ground)).
+  *Answered (study, 2026-10-30):* the target is a `5.5 m` head and a `0.75 m`
+  sill, which the `6.5 m` mast covers with about `1 m` of margin; a
+  raised-basement upper storey is out of scope and is excluded per pane by the
+  job specification's reach check
+  ([the reach study](research/mast-reach-limits/README.md),
+  [07](#07-the-working-elevation-band-is-30-to-80-degrees-above-the-ground)).

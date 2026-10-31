@@ -1,0 +1,314 @@
+# Stability
+
+An extended mast is a long lever on a light base. Stability is what keeps the
+machine upright while the brush presses on glass, the wind pushes across the
+narrow axis, the tank empties, and the legs take load on uneven ground.
+
+This document owns the physical side: which movements are allowed together,
+what the loads are, how the machine is supported, what it measures, and what it
+weighs. The check that turns those inputs into an accepted or refused actuator
+command is `runtime/features/stability/`, and the margin convention it uses is
+[runtime stability ADR 01](../runtime/features/stability/ADR.md#01-stability-is-a-signed-moment-about-every-support-edge).
+
+## Movement modes and interlocks
+
+The machine uses explicit physical modes. They are separate from workflow state
+and from who is in charge: a mode says which actuators may move, not what the
+job is doing.
+
+| Physical mode | Allowed movement | Required configuration |
+| --- | --- | --- |
+| `TRANSPORT` | no powered movement | mast detached or contracted and mechanically secured; disabled for vehicle transport |
+| `MOBILITY` | chassis drive only | mast fully contracted and held at its validated elevated travel pose, head parked, yaw and elevation inhibited, support legs fully retracted, water off |
+| `STABILIZING` | support-leg deployment and preload only | chassis stopped, drive hold engaged, mast still in its mobility configuration |
+| `MAST_OPERATION` | yaw, elevation, extension, and head motion | chassis drive inhibited, both front legs deployed, ground contact confirmed, required preload measured |
+| `CONTROLLED_RECOVERY` | only the bounded movements selected for the active fault | chassis drive stays inhibited unless a specific recovery procedure allows it |
+| `FAULT_LOCKOUT` | no powered movement except the separately validated emergency response | fault reason latched until the local reset and readiness checks pass |
+
+Chassis driving and mast operation are mutually exclusive. The low-level
+controller rejects a drive actuator command whenever any of these is true:
+
+- mast extension is outside its contracted home range;
+- mast elevation or yaw is outside the validated mobility window;
+- the cleaning head is not parked in its travel position;
+- a support leg is deployed, or is not positively confirmed retracted;
+- the physical mode is not `MOBILITY`.
+
+It rejects yaw, elevation, extension, and head motion until chassis speed is
+zero, the drive hold is engaged, the robot has entered `STABILIZING` or
+`MAST_OPERATION`, and the support checks have passed. The low-level controller
+enforces this even when the robot agent, a remote supervisor, or a model-backed
+policy proposal asks for something invalid.
+
+The narrow-passage profile is not a seventh mode. It is a constrained profile
+inside `MOBILITY` that keeps every mobility interlock and tightens speed,
+acceleration, jerk, steering, proximity, and mast-sweep limits.
+
+## Baseline stability
+
+The baseline strategy is mechanical before it is computational:
+
+- a low centre of gravity, with water and battery mass placed low;
+- a wheelbase wide enough for the working envelope, and legs that widen it
+  further before the mast operates;
+- no chassis driving while the mast is extended or outside its validated
+  travel pose, and no mast actuation while the chassis moves;
+- interlocks on tilt, extension length, yaw and elevation angle, and tank fill;
+- conservative limits short of the theoretical maximum reach.
+
+Software never compensates for poor mechanical stability, and the machine never
+needs a full tank to be safe. The design is checked at empty, half-full, and
+full tank, with the hose connected and lightly pulled from the side, with the
+mast retracted and extended, and with the brush in contact and with contact
+lost.
+
+The operating assumption is Dublin non-winter weather. That is a commercial
+starting point, not a stability limit: mean and gust thresholds stay unmeasured
+until a prototype is instrumented. The P0 design envelope is full extension to
+`6 m/s` mean and `9 m/s` gust at the machine, reduced reach between `6` and
+`10 m/s`, and refusal above `10 m/s`
+([ADR 10](ADR.md#10-the-wind-envelope-is-stated-and-reach-trades-against-it)).
+
+## Wind and gust
+
+Wind is a feasibility input, not a checkbox at the end. Dense Irish and UK
+streets channel wind along the street, roughly parallel to the front elevation
+and therefore across the robot's narrow axis. Direction, shielding, and
+turbulence change around corners, gaps, roofs, and neighbouring buildings, so
+one forecast wind speed is not enough.
+
+For preliminary analysis the aerodynamic force on an area is
+`F = 0.5 · rho · Cd · A · v²`, where `rho` is air density, `Cd` is the drag
+coefficient, `A` is the projected area, and `v` is the relative wind speed.
+Force scales with the square of speed, so a gust matters far more than its mean.
+The calculation integrates distributed load and moment along the telescoping
+sections and adds concentrated drag from the brush, the head camera and
+enclosure, the hose and cable, and any other projected area at the mast tip. It
+evaluates the wind vector against every edge of the support polygon, because
+lateral wind can make roll about a side edge the limiting case rather than
+forward pitch.
+
+The load cases that must be represented:
+
+- mean wind vector at the robot;
+- gust amplitude, rise time, duration, and repetition;
+- rapid direction change and lateral load reversal;
+- street-channelled lateral flow and turbulent corner cases;
+- projected area and drag uncertainty for every extension, yaw, and elevation
+  pose;
+- combined cases with slope, empty and full tank, brush contact and loss of
+  contact, hose drag, and mast motion;
+- sensor latency, filtering delay, stale measurement, under-reading, and
+  disagreement between a wind estimate and the measured structural or support
+  load.
+
+Wind estimation prevents entry into an unsafe pose; direct support and mast load
+measurement detects the disturbance that actually arrives. A weather forecast is
+a planning input only. A handheld anemometer supports a pre-job check, and a
+mast-mounted sensor has to justify its tip mass, water exposure, wall-flow bias,
+and maintenance burden before it is used.
+
+The response is staged and hysteretic, so gust noise does not flip the machine
+between modes:
+
+1. reduce permitted extension and mast speed as wind or load uncertainty, or the
+   measured overturning moment, rises;
+2. reject new extension and new cleaning passes above the pose-specific limit;
+3. pause cleaning and follow a validated low-moment retraction or lowering
+   trajectory before the emergency threshold;
+4. enter fault lockout if measurements are stale, contradictory, or stay above
+   the recovery envelope.
+
+Losing brush contact during a wind event is a case the machine must survive, not
+an escape from it. Retraction is not automatically safe either: its acceleration
+and shifting mass must stay inside the predicted envelope through the whole
+stopping and recovery trajectory.
+
+Lateral wind and gusts are field-trial-blocking cases (`PHY-011`) across mast
+extension, yaw, elevation, tank level, slope, and support. The simulator does
+not need computational fluid dynamics for this: equivalent distributed mast
+loads and concentrated head loads with realistic force profiles, timing,
+direction, uncertainty, and actuator and sensor latency are sufficient. The
+minimum matrix crosses the three mast mass cases and their extension-dependent
+mass distribution; contracted, partial, and full extension; representative yaw
+and elevation; wheels only, two front legs, and any wider support candidate; leg
+angles and lengths across the provisional range; empty and full tank; level
+ground and the allowed cross-slope; steady lateral wind, ramp gust, step gust,
+repeated gust, direction reversal, and turbulent channelled flow; normal,
+delayed, stale, under-reading, and contradictory sensing; cleaning contact,
+sudden contact loss, mast motion, and commanded pause or retraction; and, where
+the candidate exists, mast-tip thrust at nominal, partial, saturated, delayed,
+mis-directed, and suddenly lost output. Each scenario checks support loads, the
+side-edge margin, actuator loads, a mast deflection proxy, refusal behaviour,
+warning timing, and whether the abort and retraction trajectory stays safe. A
+failed case blocks the corresponding field-trial envelope until the mechanism,
+support geometry, sensing, control, or limit changes.
+
+## Support legs
+
+Two front outriggers are the baseline support for mast operation. They carry the
+forward support that resists the mast's overturning moment, and the chassis does
+not drive while they are deployed. The rear wheels stay braked through a
+validated drive hold.
+
+The legs deploy symmetrically forward and outward rather than parallel to the
+centreline, at roughly `30` to `45` degrees from the forward axis (`PHY-012`).
+For a deployed length `L` at angle `theta`, forward reach is `L·cos(theta)` and
+lateral spread per side is `L·sin(theta)`: `30` degrees favours forward support,
+`45` degrees gives equal forward and lateral components. The final angle and
+length come from the support polygon the wind and reach envelope needs, the leg
+loads, the collision sweep, the ground, and the clearance available at the job
+site.
+
+They deploy fast, land on simple foot pads, confirm position positively, measure
+support load directly, hold a measured preload before mast operation is enabled,
+and keep detecting leg unloading or ground settlement. They are mechanically
+robust on paving, grass, and gravel. Mast operation cannot start unless both are
+deployed and carrying the required load; chassis drive cannot start unless all
+legs are fully retracted.
+
+The staged approach is: measure the wheels-only envelope on a restrained rig for
+calculation calibration and limited bench work; validate mast operation with the
+two front legs and the braked rear wheels; add wider or four-leg support only if
+measured margin says the two legs and constrained yaw are not enough. Four-leg
+support becomes a candidate when side load dominates, lateral wind exceeds the
+roll margin from the front legs and rear wheels, the yaw range is large, the
+robot must clean far to the side, or the ground is uneven enough that two legs
+do not steady roll. If passage width, property obstacles, or leg kinematics
+prevent enough lateral spread, the answer is constrained yaw and reach, or added
+rear and side support, rather than a leg that cannot deploy.
+
+## Stability sensing
+
+A multi-axis force and torque sensor directly under the mast fits a test rig and
+is not assumed to fit the production turret. The candidate measurements, in the
+order they earn their place:
+
+1. direct load sensing at the front feet and at selected wheel or axle supports,
+   which shows support unloading and lets the centre of pressure be estimated;
+2. elevation-actuator force from an inline load cell, an instrumented clevis
+   pin, or calibrated actuator current, which with the elevation geometry
+   estimates a major part of the mast-base moment;
+3. strain gauges on a deliberately defined mast bracket, trunnion support, or
+   narrow structural load path, which cost little volume but need calibration,
+   temperature compensation, waterproofing, and protection from assembly
+   preload;
+4. an instrumented trunnion or pivot pin, which can replace an existing pin and
+   may need pivot reaction as well as actuator force to reconstruct the complete
+   external moment;
+5. a multi-axis force and torque sensor or instrumented turret plate for
+   prototype correlation where packaging and budget allow.
+
+The safety decision does not need one sensor called "mast moment". It combines
+support loads, actuator force, mast geometry, inertial tilt, and the mass
+parameters. Temporary strain instrumentation around the mast mount is worth
+keeping on the early prototype to check the calculation, even when it leaves the
+production design.
+
+## The mass and stability calculation
+
+The engineering deliverable is one parameterised calculation backed by a
+component mass budget, seeded from the existing chassis geometry, CAD, quoted
+platform data, and recorded component parameters, with every undocumented value
+either imported from earlier material or measured.
+
+It represents:
+
+- every support polygon: wheels, wheels with front legs, and any later wider
+  arrangement;
+- component mass and centre of mass, with the telescoping mast sections tracked
+  separately;
+- the `1.5 kg`, `5 kg`, and `8 kg` mast cases, each with its own
+  extension-dependent mass distribution rather than a single point mass;
+- the brush at `350 g` nominal and `500 g` conservative until measured, the head
+  camera package as a separate tip parameter, and the remaining head mass from
+  compliance hardware, fittings, sensors, local hose and cable, and retained
+  water, summed into the complete moving head;
+- extension, yaw, elevation, and horizontal wall stand-off;
+- elevation cases across the `30°` to `80°` band and the `75°` mobility pose,
+  with the stroke each angle allows, including forward pitch moment, raised
+  centre of mass, and roll margin across a slope;
+- empty, half-full, and full tank, with an allowance for slosh;
+- chassis slope and acceleration in mobility;
+- the narrow-passage cases: mast attached and detached, cross-slope, one wheel
+  raised at a drain or paving edge, braking and reversing, and overhang contact
+  or snag;
+- brush contact force, distributed and tip aerodynamic load, mean and gust wind
+  vectors, hose drag, and other external loads;
+- optional mast-tip thrust magnitude, direction, application point, unit mass
+  and drag, power, control latency, and failure behaviour;
+- sensor and parameter uncertainty.
+
+For each configuration and proposed movement it computes the restoring and
+overturning moment about every support edge, identifies the limiting edge, and
+produces a signed margin. Brush contact with the building is not required to
+keep the margin positive: losing contact is a safe load case.
+
+### The stroke limit by elevation
+
+The permitted stroke falls as the mast comes down, because the forward offset of
+the mast grows as `cos θ` while the support line does not. The criterion is a
+required centre-of-mass clearance inside the front support line, not an absolute
+moment: `20 N·m` at about `40 kg` is `5 cm` of travel, which allows full stroke
+at `50°` where the centre of mass is `6 cm` inside the line. With a `0.15 m`
+clearance the machine allows full stroke only from about `60°`, falling to about
+`2.5 m` of the `5 m` at the bottom of the band.
+[The reach study](research/mast-reach-limits/README.md) holds the table, and
+[the hardware decisions](ADR.md#08-full-stroke-is-available-only-at-the-top-of-the-band)
+set out the rule.
+
+The base packaging study seeds the mass and centre-of-mass side of this
+calculation. Its recommended arrangement reaches `26.8 kg` at half tank with the
+centre of mass `7 mm` behind the axle midpoint and `31.8 kg` at full tank with
+the centre of mass `23 mm` ahead of it, and rises to `232 mm` with the retracted
+`5 kg` mast and head fitted. Those are static point-mass results: they exclude
+suspension, acceleration, slope, hose drag, wind, slosh transients, brush
+contact, structural deflection, and measured support reactions. The complete
+assumption set and the reproducible outputs are in
+[the study](research/base-internal-mass-layout/README.md).
+
+## Mast-tip thrust
+
+A propeller or other thrust unit near the upper end of the mast is a hypothesis,
+not a stability source. In an idealised calculation a force at the tip acts
+through a long moment arm: an upward component could unload forward pitch, and a
+lateral component could oppose wind-induced roll or mast deflection. Whether the
+installed system helps at all is unknown once its mass, projected area,
+vibration, power, response, and failure behaviour are included.
+
+The baseline architecture therefore does not depend on it, and the commercial
+envelope must stay stable with thrust disabled. An extended, thrust-assisted
+envelope is investigated only if the support polygon keeps a positive failure
+margin long enough for a validated stop, lower, and retract response after a
+sudden loss of thrust, and active thrust is never the only thing preventing an
+unrecoverable tip. Loss of thrust telemetry, freshness, power margin, or
+direction authority blocks entry into the assisted envelope and triggers the
+validated recovery trajectory.
+
+If it is tested at all, the first article is a guarded or ducted unit below or
+behind the head, with its thrust vector and airflow kept away from the glass,
+water jets, camera view, hose, gutters, cables, and people. Fixed upward assist
+is mechanically simpler; lateral or combined assist needs several units or a
+validated vectoring mechanism. The measurement is the complete installed
+behaviour: installed mass, thrust vector, force against power, response time,
+vibration, mast deflection, and net base and support moment, compared against
+longer or wider legs, four-point support, reduced reach, and a lighter mast.
+Free air thrust alone proves nothing.
+
+## Self-righting
+
+Using the mast to push the machine back upright after a sideways fall is a
+plausible recovery idea and is not assumed.
+
+It requires fall orientation from the inertial unit, no emergency stop blocking
+motion, the mast and head confirmed not trapped under the machine, no person
+near, a slow bounded recovery motion, and a stop whenever actuator current,
+tilt, or motion departs from the expected recovery profile.
+
+The structure has to tolerate self-righting loads, the cleaning head is not the
+primary load-bearing contact unless designed for it, and sacrificial bumpers or
+side skids may be needed. Self-righting is tested on soft and hard ground
+separately.
+
+It is useful field robustness, and preventing a tip-over remains the higher
+priority.

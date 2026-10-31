@@ -1,4 +1,4 @@
 # Todo decisions
 
-Numbered decisions owned by the owner-action ledger. The entry format is in [the
-docs conventions](../docs-conventions.md#decisions).
+Numbered decisions about the owner-action ledger convention. The entry format
+is in [the docs conventions](../docs-conventions.md#decisions).

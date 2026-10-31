@@ -1,0 +1,292 @@
+# Mechanism
+
+The part of the machine that reaches a pane: the yaw base, the elevation
+mechanism, the telescopic mast, and the cleaning head. Together they turn a
+position on the ground into a brush held against glass several metres up.
+
+The chassis that carries them is in [architecture](architecture.md). The loads
+the extended mast imposes, and the interlocks that stop it moving at the wrong
+moment, are in [stability](stability.md). The choices behind this mechanism are
+in [the decisions](ADR.md).
+
+## The mast
+
+The mast is an articulated telescopic column with three degrees of freedom. The
+separation is deliberate: each axis answers one question, so the control problem
+stays understandable.
+
+| Axis | Question it answers | Mechanism |
+| --- | --- | --- |
+| Yaw | which direction the mast faces, and which pane it is aimed at | powered horizontal base under the turntable |
+| Elevation | how high the head sits and how it approaches the glass | linear actuator or lead screw setting mast pitch |
+| Extension | how far the head reaches | telescopic stages inside the mast |
+
+Yaw sweeps laterally and selects a window from a fixed base position. Elevation
+places the head vertically and sets the approach to the front elevation.
+Extension supplies reach and working height without making the machine long in
+transport. All three move slowly and predictably near glass: this is a contact
+tool, not a pointing device.
+
+A fourth motion is the cleaning head's own compliance, which absorbs small
+positioning error rather than adding a fourth powered axis.
+
+## Yaw
+
+The yaw joint is the powered horizontal base that carries the trunnion,
+elevation mechanism, mast, and cleaning head as one upper assembly. A servo
+under the turntable drives it about the vertical axis; the servo itself is
+inside the chassis housing and is not exterior geometry.
+
+The yaw joint needs high torque at low speed, absolute or homed position
+feedback, mechanical hard stops or a software-defined safe range, cable and hose
+routing that cannot wind up destructively, and an emergency stop that removes
+drive torque or commands a safe brake.
+
+The inherited draft quotes `40 N·m` minimum torque and `80 N·m` continuous
+upward load torque, with a rotation speed of `0.65 RPM`. Those are first-pass
+sizing references, not requirements. They have to be checked against the full
+mast length, the complete cleaning-head mass, hose mass and drag, brush contact
+force, wind load, dynamic motion, inclined ground, and tank fill. The yaw drive
+is also the most concentrated heat source in the base, because it is enclosed
+under the turntable and may hold torque for long periods; it needs a conductive
+path up into the turntable and an external heat spreader before it is selected.
+
+## Elevation
+
+The elevation mechanism changes the mast's pitch. It is a linear actuator or a
+lead-screw guidance linkage mounted near the rotating base, and it raises and
+lowers the water-fed mast by rotating it, not by extending its sections.
+
+![Mast angle guidance draft](images/mast-angle-guidance-draft.png)
+
+The earlier CAD draft shows the mast mounted at an angle from the chassis with a
+guidance and actuation linkage near its base. That linkage is the elevation
+mechanism. The lead screw is not the extension system.
+
+The working band is `30°` to `80°` above the ground, and `75°` is the mobility
+pose. Both ends follow from how a pane is worked. A ground-floor pane is worked
+with the mast contracted, and rinse water running down the glass cleans the
+lowest strip, so the bottom is the sill angle of the contracted mast: about
+`30°` with the robot `0.8 m` from the wall. The top is the closest stand-off
+with the full mast, which is `80°`, and it also stops short of vertical because
+an extension presses the brush into the glass by `cos θ` — nothing at `90°` —
+and a vertical mast has no gravity bias against lateral wind.
+[The reach study](research/mast-reach-limits/README.md) derives both ends, the
+stroke allowed at each angle, and the glass reachable at each stand-off.
+
+A longer stroke could take the mast toward `90°`, subject to linkage travel,
+load, end stops, and near-singularity behaviour, but the brush would then sit
+above the pivot and could reach no wall the chassis does not touch first. The
+band stops at `80°`.
+
+The elevation mechanism needs position feedback, limit switches or hard end-stop
+detection, current or load sensing, a linkage sized for the worst-case moment at
+full extension, low-speed controllability near glass, and fail-safe behaviour on
+power loss. It behaves as a lever, so the first prototype uses conservative
+speed and current limits: software must not be able to request a fast
+uncontrolled swing near a window.
+
+The angle is a stability trade, not a preference. For a mass at distance `r`
+along a mast at angle `theta`, the forward offset is about `r·cos(theta)` and
+the height about `r·sin(theta)`. Moving toward `90°` cuts forward gravity moment
+and raises the mass; a forward `75°` pose lowers it slightly and adds a forward
+offset. [Stability](stability.md) compares pitch margin, roll margin across a
+slope, dynamic response, clearance, and actuator geometry before the travel
+angle is fixed.
+
+## Extension
+
+The mast telescopes: it contracts for transport and driving, and extends for
+upper-storey work.
+
+| Quantity | Target |
+| --- | --- |
+| Maximum extension and reach | about `6.5 m` |
+| Contracted length for driving and transport | about `1.5` to `2 m` |
+| Material | carbon-fibre telescopic mast |
+| Removal | detachable for transport, maintenance, and recovery |
+
+The `6.5 m` is the whole mast: about `1.5 m` contracted plus `5 m` of stroke. At
+`75°` it puts the brush about `6.5 m` above the ground, which is what reaches
+the `5.5 m` head of a period two-storey. Full stroke is available only from
+about `60°`; below that, forward stability limits the stroke, down to about
+`3 m` at `40°`.
+
+The candidate approaches are an off-the-shelf carbon water-fed mast with a
+motorised extension retrofit, pneumatic extension, an antenna-style telescopic
+mast with internal cables, and a hybrid of manual coarse extension with powered
+fine adjustment. [The mast decision](#the-mast-decision) compares four complete
+cases built from them. Pneumatic and internal-cable extension both add
+substantial mass, and that mass belongs to the mast budget rather than hidden
+inside the chassis target.
+
+The mass cases that stability and handling must cover:
+
+| Case | Mass | Meaning |
+| --- | --- | --- |
+| Unpowered carbon reference | about `1.5 kg` | lightweight reference for a mast of roughly the required reach, without powered extension hardware |
+| Quoted mechanical internal-cable mast | about `5 kg` | nominal powered estimate; the exact scope of sheaves, cable, drive, locks, guides, and fittings is unconfirmed |
+| Pessimistic mechanical case | `8 kg` | design case for stability and handling until the architecture and supplier scope are resolved |
+
+The difference between `1.5 kg` and `8 kg` is not explained by one component. It
+comes from sheaves, cable, bearings, shafts, a winch or capstan, a motor and
+gearbox, section locks, collars and guides, fasteners, hose and camera routing,
+and the structural reinforcement the extension mechanism demands. Weight
+reduction therefore starts with the whole system: keep the motor, gearbox, and
+winch at the base wherever the mechanism allows, compare rated aluminium or
+polymer sheaves against steel where groove pressure, bearing fit, water
+exposure, wear, creep, impact, and fatigue allow, compare synthetic line against
+steel cable with its abrasion, elongation, bend radius, termination, pretension,
+and inspection questions, remove moving sheaves without violating cable bend
+radius and fatigue, and separate fixed from moving-stage mass in every supplier
+quote.
+
+Extension length feedback, anti-rotation behaviour, hose routing that cannot
+kink or snag, cable routing for the head camera, a mechanical lock or brake
+against collapse under load, and a transport lock or quick detach are all
+required.
+
+Extension speed is part of the stability envelope. Acceleration, deceleration,
+and jerk create dynamic overturning load while the centre of mass is moving, so
+the permitted speed falls as the margin falls, and every extension actuator
+command must stay stable through its own worst-case stopping trajectory.
+
+## The mast decision
+
+The cable system is the leading candidate for powered extension because one
+base-mounted actuator can coordinate several telescopic stages. It is not
+selected.
+
+The choice is between four complete architectures, and it is made on the whole
+machine rather than on mast mass:
+
+1. a lightweight unpowered carbon mast with manual extension and locks;
+2. an internal-cable mast redesigned around base-mounted drive hardware and
+   lightweight moving parts;
+3. a pneumatic telescopic mast including its pressure source, valves, seals,
+   locks, and control;
+4. a hybrid with manual coarse extension and powered fine positioning.
+
+The comparison covers complete system mass, moving-stage mass, the
+centre-of-mass curve over extension, stiffness and deflection, backlash,
+extension speed, controllability, behaviour on power loss, collapse prevention,
+water ingress, fatigue life, field repair, supplier risk, and cost. Mast mass
+alone is not a valid comparison when a competing architecture moves a
+compressor, winch, motor, or locking hardware into the chassis.
+
+The prototype path follows the measurement order rather than the ambition:
+
+1. Validate reach and cleaning mechanics with a simple telescopic mast.
+2. Use the `1.5 kg` unpowered carbon reference to establish the minimum
+   practical stiffness, deflection, and manual cleaning behaviour.
+3. Obtain or reconstruct a stage-by-stage mass breakdown for the quoted `5 kg`
+   cable mast, and identify what produces the `8 kg` case.
+4. Bench-test the cable and pneumatic risks before selecting powered extension.
+5. Add powered extension once stroke, stiffness, hose and camera routing, moving
+   mass, and safe locking behaviour are understood.
+6. Leave complex nested powered extension until head force and stability are
+   proven.
+
+The simulated mast is a separate description and does not decide this question.
+`simulation/hardware-definition/` owns the section dimensions, the load
+envelope, and the passive bending description it uses for P0, and
+[hardware-definition ADR 03](../simulation/hardware-definition/ADR.md#03-the-mast-bends-as-a-passive-reduced-rigid-beam)
+captures that choice. Those parameters bound a reproducible simulation; they
+are not a laminate, supplier, safe-working-load, buckling, fatigue, or
+production decision, and measured sections, collars, hardware, hose, and damping
+replace them when they exist.
+
+## Cleaning head
+
+The head follows proven water-fed practice: a brush, rinse jets, hose-fed
+purified water, passive compliance between mast and brush, and an optional
+contact sensor or force estimate. The baseline is brush and rinse only. It has
+no squeegee and no pad unless testing shows the water-fed brush cannot meet the
+cleaning-quality target.
+
+Compliance is not optional. The robot will not know the front elevation
+perfectly, so a compliant mount reduces the risk of striking glass or frame and
+keeps contact through small base and mast error. A rigid mount is the wrong
+default.
+
+The face also has to stay on the glass across the band, which is `73°` of face
+travel: at `30°` the face is `60°` from the glass and at `80°` it is `10°`. A
+fixed mounting angle covers about `20°`, so the head needs a swivel or the band
+narrows to what a fixed mount can hold. Passive compliance absorbs a few degrees
+of positioning error; it does not substitute for the swivel.
+
+Head mass is assembled from parts, not assumed as one number:
+
+| Part | Provisional value |
+| --- | --- |
+| Brush | `350 g` expected, `500 g` conservative first-pass design |
+| Head camera package | separate: module, watertight enclosure, lens protection, mount, connector, cable, strain relief |
+| Compliance hardware, fittings, sensors, local hose and cable | separate |
+| Retained water | separate |
+
+The `350` to `500 g` range applies to the brush alone. Stability calculations
+sum every item into the measured complete moving head.
+
+Brush force is unknown. The prototype measures actual force during manual
+water-fed cleaning and during controlled robot passes before actuator sizing and
+safety limits are fixed. Candidate sensing is a contact switch, a load cell, a
+spring-deflection sensor, motor-current inference from mast and elevation load,
+and a small camera near the brush. No single one of them observes the head's
+true pose.
+
+## Brush pose
+
+Actuator feedback reconstructs a nominal head pose from yaw, elevation, and
+extension. It cannot observe elastic mast bending, joint play, head compliance,
+mechanical slip, or impact displacement. An inertial unit measures acceleration
+and angular rate; without an independent aiding source, integrating it does not
+give a bounded absolute position. It remains useful for impact, vibration,
+angular-rate, and short-dropout detection.
+
+The leading low-cost experiment observes the head directly: one monochrome
+camera, preferably one already on the machine, watching three or four
+non-collinear near-infrared emitters on the rear or top of the head, with a
+common band around `850 nm`, a matching band-pass filter if outdoor tests demand
+it, and continuous, strobed, or coded emitters selected by test. Pose comes from
+calibrated centroid and projective geometry, fused with absolute yaw, elevation,
+and extension feedback, direct contact or force sensing, and optionally a head
+inertial unit.
+
+Three emitters are the minimum non-collinear set. Two leave orientation and
+depth ambiguous; a fourth improves identification, partial-occlusion tolerance,
+and failed-emitter diagnosis. Stereo and a global-shutter sensor are held as
+upgrades, not paid for in advance: stereo adds depth observability and removes
+monocular ambiguity at the cost of a second camera, optics, baseline
+calibration, and synchronisation, and a global shutter is justified only if a
+rolling shutter with short exposure or compatible modulation cannot stay inside
+the error and diagnostic bounds. Structural sensing, including fibre strain
+measurement, stays a complementary candidate with its own temperature
+compensation, shape estimation, telescoping-section routing, and cost.
+
+The cost hypothesis is about `$5` to `$10` for optical electronics at production
+volume, reusing existing compute, power, camera integration, and head wiring. It
+excludes enclosure, cable, connector, calibration, assembly, incoming
+inspection, end-of-line test, maintenance, and conformity work, and no supplier
+quote supports it.
+
+Whatever is chosen, the channel reports head position, and orientation where
+observable, in a documented robot frame with a timestamp, age, source set,
+calibration revision, and a conservative error bound. Its channel state is at
+least valid, degraded, or unknown: the controller always knows whether the
+estimate is usable, and a stale value never stays authoritative. Missing, stale,
+non-finite, geometrically impossible, under-constrained, or over-bound
+measurements cannot authorize continued hazardous motion. Optical pose is
+compared with kinematics and with whatever inertial, contact, compliance, and
+load measurements exist, and a disagreement outside the validated envelope
+raises a named fault instead of being averaged away. Losing the channel turns
+water off and stops or holds mast motion; automatic retraction needs its own
+validated trajectory and enough surviving measurement. The channel is never the
+only protection against excessive glass or frame force, over-extension,
+instability, collision, or uncontrolled motion, and emitter identity must
+survive partial visibility so a swap or a failed emitter is detected rather than
+believed.
+
+The limits that decide it come from a hazard analysis before any data is
+collected: required position and orientation error, update rate, latency,
+measurement age, stopping distance, and fault-detection time. Those numbers are
+preregistered, and they are not relaxed after failures are seen.

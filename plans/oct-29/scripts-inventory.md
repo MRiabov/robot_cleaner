@@ -19,7 +19,7 @@ Each file was searched in `docs/`, `plans/`, the `Justfile`, `.github/workflows/
 - After: **77** files, **17,724** lines.
 - Invoked by a Justfile recipe: **35** files, of which **21** are kept by nothing else.
 - Kept but named by no owning document: **19** files.
-- Moved to `scripts/verification/<stage>/`: **0** files - see *Verification boundary* below.
+- Moved to `scripts/verification/<epic>/.../<stage>/`: **0** files - see *Verification boundary* below.
 
 ## Inventory
 
@@ -27,7 +27,7 @@ Each file was searched in `docs/`, `plans/`, the `Justfile`, `.github/workflows/
 
 | File | Lines | Claim | Named by | Fate |
 | --- | ---: | --- | --- | --- |
-| `scripts/assets/asset_store.py` | 208 | Operation: publish, verify, fetch hash-locked assets from the R2 development asset store | docs/development/r2-asset-store.md; kept by [infrastructure ADR 03](../../docs/infrastructure/ADR.md#03-the-r2-asset-store-stays-ci-uses-github-caches) | keep - protected: asset store survives (0003 in `infrastructure/ADR.md`); six `asset-store-*` Justfile recipes |
+| `scripts/assets/asset_store.py` | 208 | Operation: publish, verify, fetch hash-locked assets from the R2 development asset store | docs/development/r2-asset-store.md; kept by [infrastructure ADR 03](../../docs/infrastructure/ADR.md#03-the-r2-asset-store-stays-as-the-development-asset-store) | keep - protected: asset store survives (0003 in `infrastructure/ADR.md`); six `asset-store-*` Justfile recipes |
 | `scripts/assets/export_blender_glb.py` | 202 | none - Blender-hosted one-off GLB exporter; nothing imports, invokes, or documents it | none | delete - dead by all three claims; named for deletion by the plan |
 | `scripts/assets/prepare_imported_asset_catalog.py` | 126 | Operation: prepare the mixed-provider O8 catalog | none (Justfile recipe `prepare-m8-o8-imported-catalog`) | keep - protected: `prepare_*.py` re-judged after infrastructure/assets.md exists |
 | `scripts/assets/prepare_polyhaven_catalog.py` | 32 | Operation: prepare the curated Poly Haven O8 catalog | none (Justfile recipe `prepare-m8-o8-polyhaven-catalog`) | keep - protected: `prepare_*.py` re-judged after infrastructure/assets.md exists |
@@ -211,9 +211,10 @@ PR 2's acceptance requires `docs-check` to fail a script that no owning document
 
 ## Verification boundary
 
-No file moves to `scripts/verification/<stage>/` in this workstream, for two reasons. The plan's first population (`render-m8-o2-*`, `index-m8-o2-*`, `render-m8-o1-*`) lives in the `robot-cleaner` Typer app, which PR 2 explicitly leaves alone, and none of it is a file under `scripts/`. The M8/M9 stage entry points that do live here (`scripts/qualification/*`, `scripts/environment/*`) can only move once the stage's `testing/<stage>.md` mirror exists, because the both-directions `docs-check` rule would otherwise fail either the script or the document. Those mirrors are created by the part-restructure and docs-cutover plans. Until then they stay in their area directories.
+No file moves to `scripts/verification/<epic>/.../<stage>/` in this workstream, for two reasons. The plan's first population (`render-m8-o2-*`, `index-m8-o2-*`, `render-m8-o1-*`) lives in the `robot-cleaner` Typer app, which PR 2 explicitly leaves alone, and none of it is a file under `scripts/`. The M8/M9 stage entry points that do live here (`scripts/qualification/*`, `scripts/environment/*`) can only move once the stage's `testing/<stage>.md` mirror exists, because the both-directions `docs-check` rule would otherwise fail either the script or the document. Those mirrors are created by the code restructure and docs-cutover plans. Until then they stay in their area directories.
 
-Candidates for `scripts/verification/01-environment-source/` once that mirror exists:
+Candidates for `scripts/verification/simulation/steps/01-assembly/` once that
+mirror exists:
 
 - `scripts/qualification/render_final_scene.py`
 - `scripts/qualification/capture_final_scene_corpus.py`

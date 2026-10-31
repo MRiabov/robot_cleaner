@@ -14,10 +14,36 @@ silently remaps a frame; a mismatch rejects the trajectory.
 
 **Why:** polygon and segment checks then need no simulator, and every source of
 job site geometry, from oracle truth to a later estimated map, uses the same
-frame record.
+coordinate frame.
 
-**Rejected:** simulator world coordinates, which leak backend indices into
+**Rejected:** the simulator's own coordinates, which leak backend indices into
 policy; global GNSS coordinates, which are not precise enough near residential
 property lines to be the only source.
 
 2026-07-11
+
+### 02. A refused trajectory pauses in place and never produces an exit path
+
+**Decided:** when a trajectory is refused, the workflow stops the robot where it
+is, records the reason with the geometry revision, and ends that attempt. It
+does not search for an alternative route, a recovery pose, or a way back, and
+the terminal pose is reachable only through the same check from the current
+position. A fault, a lost connection, and the end of a job all take the same
+path.
+
+**Why:** the recovery route is exactly where an autonomy bug turns into a robot
+on the public road. Stopping in place is bounded and inspectable, and a person
+can then move the machine under local manual transit.
+
+**Rejected:** a fallback route computed by the same checker that just refused
+the primary one; driving to the nearest edge and stopping there, which moves
+toward the failure rather than away from it.
+
+2026-10-30
+
+## Open questions
+
+- [02](#02-a-refused-trajectory-pauses-in-place-and-never-produces-an-exit-path)
+  stops the robot where it is. Near the job site edge, is pausing safer than a
+  bounded retreat into the region, and does a retreat risk contradicting the
+  field technician's intent?

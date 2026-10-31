@@ -18,9 +18,9 @@ logs/
 .env.r2
 gha-creds-*.json
 
-# Reproducible Milestone 8 per-seed qualification output; curated evidence is
-# versioned beneath docs/evaluations/milestone-8/current/ instead.
-artifacts/milestone-8/
+# Run output: renders, recordings, per-run manifests and reports, whatever wrote
+# them. Curated evidence that a document cites is versioned under docs/ instead.
+artifacts/
 # Locally prepared M8 source, runtime mesh, texture, and asset-layer data.
 data/
 

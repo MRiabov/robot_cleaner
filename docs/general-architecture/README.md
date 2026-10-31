@@ -1,5 +1,16 @@
 # General architecture
 
+The rules that bind every epic and name no single one.
+
 ## Read next
 
-- [ADR](ADR.md)
+- [The stack](stack.md): the language, the tools, and the dependency extras.
+- [Testing](testing.md): the tiers, what each test type proves, and the budgets.
+- [Verification](verification.md): the CLI invocations to run and what they
+  prove.
+- [CI and CD](ci-cd.md): the GitHub Actions jobs and how a run is planned.
+- [Data models](data-models.md): the conventions and the index of published data
+  models.
+- [Record reader separation](record-readers.md): the policy, training, and
+  evaluator separation.
+- [Decisions](ADR.md)

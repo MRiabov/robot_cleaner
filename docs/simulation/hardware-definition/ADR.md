@@ -7,11 +7,10 @@ in [the docs conventions](../../docs-conventions.md#decisions).
 
 **Decided:** `p0_robot.urdf` is the single hand-maintained robot description.
 Xacro may generate it once the repetition justifies it; there is no second MJCF
-copy. The [simulation architecture's P0 robot
-model](../../software/simulation/architecture.md#11-p0-robot-model-and-motion)
-owns the description rules that follow from this choice: primitive collision,
-explicit inertia, backend-local indices resolved from stable names, and the
-open-chain elevation actuator.
+copy. [The requirements](requirements.md#requirements) and [the
+architecture](architecture.md) own the description rules that follow from this
+choice: primitive collision, explicit inertia, backend-local indices resolved
+from stable names, and the open-chain elevation actuator.
 
 **Why:** URDF keeps link and joint names readable by common robotics tooling,
 and those names are the mapping to later hardware.
@@ -31,11 +30,9 @@ the Genesis loader clauses move to MuJoCo, which loads the same URDF through
 **Decided:** the four wheels are driven as a left pair and a right pair. Equal
 pair targets drive straight; differential pair targets curve. There is no
 steering actuator. The four-wheel chassis, the required motion repertoire, and
-the mechanism that must provide the evidence are owned by the PRD's [P0 robot
-simulation
-qualification](../../product/prd.md#1112-p0-robot-simulation-qualification) and
-by the simulation architecture's [P0 robot model and
-motion](../../software/simulation/architecture.md#11-p0-robot-model-and-motion).
+the mechanism that must provide the measurement are owned by the PRD's [P0 robot
+qualification](../../prd.md#p0-robot-qualification) and by [the
+requirements](requirements.md#requirements).
 
 **Why:** the hardware reference defines no steering linkage, and skid-steer uses
 only the wheels the chassis already has.
@@ -61,7 +58,7 @@ The segment length stays nominal at every reach, because squeezing 26 segments
 into the contracted mast stiffens it until the step becomes unstable. A stepped
 Euler-Bernoulli beam is the independent static reference: 0.1127 m of tip
 deflection at 6.5 m reach under a 5 N load. The reference section and the load
-envelope are in [the requirements](requirements.md#requirements).
+envelope are in [the data models](data-models.md#elasticmastparameters).
 
 **Why:** it measured 0.1256 m against that reference (within 12%), settled back
 to within 0.00014 m of its resting position in five seconds, did not change when
@@ -74,6 +71,60 @@ could not mesh a hollow stepped tube.
 Superseded in part 2026-10-29 by
 [simulation ADR 03](../ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend):
 the hinges become MuJoCo passive joint stiffness and damping, with a physics
-step of at most 2 ms.
+substep of at most 2 ms under the `0.01 s` control tick.
 
 2026-07-16
+
+### 04. Mast elevation is the independent coordinate
+
+**Decided:** `mast_elevation` is a revolute joint about `+Y` between the
+trunnion and the first mast section, and the two-ended linear actuator beside it
+is a visual-only depiction with no collision shape and no calibrated
+stroke-to-angle or force mapping. Every controller, policy observation, and
+limit speaks in the elevation angle. The depiction must stay visually coherent
+through the review poses.
+
+**Why:** a URDF is a tree and cannot close the loop that the plate, trunnion,
+boom, and two-ended actuator form. Giving the open depiction independent
+collision boxes produced contact between two pieces of the same mechanism, which
+is a false force rather than a represented linkage.
+
+**Rejected:** an MJCF or a custom multibody source that can close the loop,
+which buys a closed linkage at the cost of a second description; keeping the
+depiction collidable and accepting the false body-to-boom contact.
+
+2026-07-15
+
+### 05. Mast elevation is forward tilt from vertical
+
+**Decided:** the `mast_elevation` coordinate is the forward tilt of the boom
+from vertical, in radians: zero is the boom upright along `+Z`, and a positive
+value leans it forward about `+Y`. Every runtime, policy, and simulator field
+that carries elevation carries this value. An angle above the ground is
+`90° − tilt`, derived once where a decision needs it and never stored.
+
+**Why:** the description builds the boom along `+Z` at joint zero and the head
+placement already converts the same value with `sin` forward and `cos` up.
+Reading the field as an angle above the ground is what capped the stability
+gate's reach at two to three metres on a nearly upright mast. Recording the
+coordinate's zero and direction is what keeps the two conventions from being
+confused again.
+
+**Rejected:** carrying the angle above the ground in the contract, which moves
+the conversion into the adapter, the head placement, the manual control
+constants, and the rendering poses, for the same meaning.
+
+2026-10-30
+
+## Open questions
+
+- [04](#04-mast-elevation-is-the-independent-coordinate) was written from the
+  mechanism description as it stands. Is elevation as the independent coordinate
+  still the right description once the mast architecture is chosen?
+- [01](#01-the-robot-is-described-in-urdf) and
+  [02](#02-the-p0-drive-is-skid-steer) are marked superseded in part by the
+  MuJoCo decision. Which parts survive, and does the entry text have to say
+  which?
+- [03](#03-the-mast-bends-as-a-passive-reduced-rigid-beam) carries the beam rule
+  and the parameter set together. Is where the parameters came from a separate
+  decision?
