@@ -504,8 +504,8 @@ says MuJoCo loads unchanged - plus the
     **Parallelism** section, and the stage's domain semantics.
   - `NNx-<substep>.md` - the sub-step owns its fields and algorithms.
   - `testing/` - one mirror per stage. Each mirror names the
-    `scripts/verification/<stage>/` entry points that prove that stage and is
-    their index: a script with no stage document, or a stage document naming a
+    `scripts/verification/<epic>/.../<stage>/` entry points that prove that
+    stage and is their index: a script with no stage document, or a stage document naming a
     script that does not exist, both fail `docs-check`.
 - A stage stays a file until it earns a directory, on the reference's test: its
   own sub-steps, its own persisted artifacts, and enough content that one
@@ -767,7 +767,7 @@ In scope:
   anchors in `test_docs_links.py`. Two modules, not a `docs-check` command: the
   pre-commit hook already runs `tests/general`, so a test needs no second
   wiring, and a script would. The step-to-script bijection waits until
-  `scripts/verification/<stage>/` exists; it has no subject today.
+  the verification tree exists; it has no subject today.
 - Three banned-pattern tests in the same directory and the same shape:
   `import mujoco` outside the adapter package (the Genesis test retargeted);
   wall-clock reads (`datetime.now`, `time.time`, `monotonic`, `perf_counter`)
