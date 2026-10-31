@@ -28,40 +28,28 @@ only when it has requirements and a named acceptance test.
 
 ## Closes when
 
-The epic closes at the P2 tier: at least 90% of the
-[counted job attempts](../glossary.md#counted-job-attempts) on the sealed mixed
-[qualification suite](../glossary.md#qualification-suite), overall and in every
-mandatory job condition quota, are
-[successful attempts](../prd.md#the-software-only-policy-acceptance-ladder):
-every required, reachable, in-scope pane completed, no false
-[pane completion](../glossary.md#pane-completion), no critical safety or
-property event, inside the preregistered simulation-time, water, and battery
-budget, and at the required safe in-region terminal pose — with no routine
-human driving, target selection, alignment confirmation, exception approval, or
-a confirmation of pane completion during an attempt. P0 and P1 are the lower
-tiers at `30 %` and `60 %`, and the qualification record reports every tier.
+The P2 tier of
+[the acceptance ladder](../prd.md#the-software-only-policy-acceptance-ladder)
+holds, with the target decision and the execution model-backed on every counted
+attempt. The qualification record reports the P0 and P1 tiers beside it.
 
-The required model-backed capabilities are the target decision — whether and
-which window to clean — and the execution — driving, approach, and mast
-clearance. The cleaning sweep, the safety envelope, and coverage accounting are
-deterministic. Every other estimator in [perception](perception.md) is a
-supporting lever; the attempt record names the origin that answered each, and a
-supporting estimator may be deterministic. An oracle-backed origin is a
-baseline, not a counted attempt: it cannot supply an answer to a counted
-model-backed attempt. The bar counts only when both required roles are
-model-backed on every counted attempt.
+A supporting estimator may be deterministic, but never oracle-backed on a
+counted attempt. The capability detail is in [architecture](architecture.md)
+and [perception](perception.md).
 
-**The P0 slice is front-only.** P0 is measured on `EASY` jobs: three or four
-target windows on the front elevation, no rear targets, no route-blocking
-complication, and level or gently sloped ground.
+## The P0 slice
+
+P0 is measured on `EASY` jobs: three or four target windows on the front
+elevation, no rear targets, no route-blocking complication, and level or gently
+sloped ground.
 
 That is a simpler problem, not a policy that is handed answers. A counted
 model-backed attempt receives no declared or oracle answer to a question the
 policy must answer: it perceives and decides from its observation, and the task
-models answer whatever that smaller problem needs. The simplification
-is in the problem and the scene: a P0 scene needs the front elevation and its
-windows, the approach, and the front ground, while the backyard, vehicles, loose
-debris, and steep terrain are not built for P0 because no P0 job can reach them.
+models answer whatever that smaller problem needs. The simplification is in the
+problem and the scene: a P0 scene needs the front elevation and its windows, the
+approach, and the front ground, while the backyard, vehicles, loose debris, and
+steep terrain are not built for P0 because no P0 job can reach them.
 Non-complex terrain is a P0 capability, answered from measured support. A
 separate terrain model is an optional research lever, not a precondition for any
 tier: the same model may answer it, and a second model is added only if it

@@ -1526,7 +1526,10 @@ One lasting slice of the application that closes when its
 `evaluation`. Its code, tests, and documents sit at the same path under
 `src/robot_cleaner/`, `tests/`, and `docs/`. It has its own infrastructure,
 which no other epic may import, its own decisions, and its [features](#feature).
-The list is closed. Closing an epic ends its delivery, not its code.
+The list is closed. An epic closes at the tier its exit condition names, and
+that condition has to hold at every higher tier; an epic whose condition names
+no tier closes when it first holds and is re-verified, not reopened, at each
+later tier. Closing an epic ends its delivery, not its code.
 
 Distinct from: a part of a window, of a cleaning pass, or of the machine, which
 is ordinary English and never names an epic; and a

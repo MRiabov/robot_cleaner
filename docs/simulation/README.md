@@ -14,11 +14,12 @@ quality.
 
 ## Closes when
 
-Every accepted scene family is generated, validated, and loaded into the P0
-simulator backend with the articulated robot, and the loaded scene supplies the
-measured robot motion, policy observations, and episode traces on which the
-qualification suite counts job attempts — through the simulator-neutral
-contracts, with no policy or runtime module importing a simulator API.
+Every accepted scene family is generated, validated, and loaded into the
+simulation backend with the articulated robot at the P0 tier and every higher
+tier, and the loaded scene supplies the measured robot motion, policy
+observations, and episode traces on which the qualification suite counts job
+attempts — through the simulator-neutral contracts, with no policy or runtime
+module importing a simulator API.
 
 ## Read next
 
