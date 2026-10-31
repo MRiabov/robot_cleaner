@@ -288,8 +288,11 @@ or explicitly declared outside what P0 measures (C)?
 Inference runs asynchronously while the simulation keeps stepping, so latency
 becomes a decision rate; the qualification record reports that rate with the
 `p95` latency of the origin behind it, and no delay is injected into the
-simulation. [architecture flow](../../../docs/policy/architecture.md#flow) owns
-it; owner confirmation is still outstanding.
+simulation. The planning envelope is `400` to `700 ms` per decision for
+commercial cloud inference (owner estimate, 2026-10-31), or `1.4` to `2.5`
+decisions per second, so the fast responsibility is a decision layer rather than
+a control loop. [architecture flow](../../../docs/policy/architecture.md#flow)
+owns it; owner confirmation is still outstanding.
 
 **If answered A.** `policy/architecture.md`, `development-plan.md` step 19, and
 `evaluation/features/qualification/testing.md` gain the budget and the injection

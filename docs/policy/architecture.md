@@ -170,6 +170,16 @@ record reports that rate with the p95 latency of the origin behind it. The rate
 is measured, not assumed: a policy proposal that outlives its inputs is refused
 rather than shortened silently.
 
+The planning envelope is `400` to `700 ms` per decision for commercial cloud
+inference, about `1.4` to `2.5` decisions per second (owner estimate,
+2026-10-31; the probes replace it with a measured `p95`). At the `100 Hz`
+control tick that is `40` to `70` ticks per decision, and at `0.2` to `0.5 m/s`
+the chassis moves `8` to `35 cm` while one decision is in flight. Fast is
+therefore relative to the slow responsibility, not to the servo loop: the
+deterministic executor owns every tick between decisions, and a proposal is a
+bounded pass, a stop, a re-observe, or a skip rather than a per-tick actuator
+command.
+
 During mounted cleaning the fast responsibility stops at records and
 bounded-goal policy proposals. It may report an obstruction, a contact loss, a
 visibility change, a pane-completion judgement, or an abnormal-soiling region,
