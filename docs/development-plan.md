@@ -131,7 +131,12 @@ policy at step 20.
 - Step 8 is the largest content effort and runs as a sequence of scene-object
   families, each added to one integrated scene. Its order is in
   [the scene architecture](simulation/scene/architecture.md), and its open
-  actions are in [the scene todo](simulation/scene/todo.md).
+  actions are in [the scene todo](simulation/scene/todo.md). P0 uses only the
+  front-elevation slice: the front elevation with three or four panes, the front
+  ground, and the approach. The backyard, the neighbours, the interior, the
+  vegetation, the imported assets, and the complications are `STANDARD` and
+  later. The terrain region membership is a known defect inside the P0 slice,
+  not a precondition someone else has met.
 - Steps 10 to 12 establish the policy contract, the oracle-backed reference
   loop, and the first paired comparisons. A comparison-only output cannot
   control the robot.
@@ -151,6 +156,18 @@ policy at step 20.
   measure it on development and validation sets, attribute every failure, repair
   at the owning epic, and repeat until readiness. Step 22 is the single sealed
   attempt on data no one has tuned against.
+
+### Before step 1
+
+Two tracks run before step 1, and neither is a step.
+
+- The docs cutover's last PR: the structure and link tests, the three
+  banned-pattern tests, and the `AGENTS.md` cleanup. It closes the document set
+  the code restructure reads.
+- The code restructure, PRs 6-13: 266 modules move into the epic and feature
+  tree, so a change reads one feature directory instead of the package, and
+  Pyrefly lands as the last check. It runs before step 1 because steps 1 to 4
+  would otherwise write code in the layout it replaces.
 
 ### Rules that hold for every step
 

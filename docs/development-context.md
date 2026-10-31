@@ -25,6 +25,11 @@ started; the robot's simulated motion is the open blocker.
 | Prediction-origin contracts | **Not started.** No ledger item of the policy execution route is accepted |
 | Model-backed policy | **Not started.** No weight, dataset, or capability has been measured |
 
+The documentation cutover is at its last PR: the structure and link tests, the
+banned-pattern tests, and the `AGENTS.md` cleanup. The code restructure that
+moves the 266 modules into the epic and feature tree has not started. Both run
+before step 1 of [the build order](development-plan.md#the-build-order).
+
 The consequence is one rule: until the articulated robot moves through contact
 on the P0 simulator backend, no policy result counts as robot execution.
 Contract, scene, generator, and fake-environment work may continue; none of it

@@ -1,6 +1,6 @@
 # Code restructure plan
 
-Execution order across the plans is in [agenda](agenda.md).
+Execution order across the plans is in [the build order](../../docs/development-plan.md#the-build-order).
 
 PRs 6-13. Restructures `src/` to the epics and features that
 [docs-cutover.plan.md](docs-cutover.plan.md) writes down, renames the code to the
