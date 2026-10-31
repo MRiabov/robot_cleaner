@@ -39,7 +39,7 @@ The probe programme requires these conditions:
   reads checked-in fixtures, and runs no inference.
 - Package set: the locked set from `uv.lock`.
 
-## Recipe
+## Invocation
 
 ```bash
 uv run --locked python scripts/qualification/audit_probe_data.py \
@@ -48,7 +48,7 @@ uv run --locked python scripts/qualification/audit_probe_data.py \
   --output /tmp/dqa10-rerun.json --acceptance
 ```
 
-The recipe exits `1` and prints
+The invocation exits `1` and prints
 `passes=false digest=e6028b71534049b5de0d167f5bc9302710b1d78ee8da66f7ecf2e3e8e3f6b80e`.
 The output is the checked-in report
 `tests/fixtures/m10/dqa10-current-audit-report.json`, reproduced byte for byte.
@@ -99,7 +99,7 @@ rerun.
 - `tests/fixtures/m10/dqa10-current-source-catalog.json` — the audited supply.
 - `tests/fixtures/m10/dqa10-current-probe-program.json` — the required probes
   and conditions.
-- `scripts/qualification/audit_probe_data.py` — the audit recipe.
+- `scripts/qualification/audit_probe_data.py` — the audit script.
 - `tests/general/evaluation/test_probe_data_adequacy.py` — the contract tests.
 
 ## What this changes

@@ -6,7 +6,7 @@
 | --- | --- |
 | `src/robot_cleaner/evaluation/data/population.py` | the manifest plan, reservation, and catalog, with their split and near-duplicate refusals |
 | `src/robot_cleaner/evaluation/evidence/procedural_qualification.py` | the per-scene qualification predicate, result, and summary |
-| `src/robot_cleaner/orchestration/qualification/procedural_environment.py` | the corpus evaluator behind the `just evaluate-procedural-environments` recipe |
+| `src/robot_cleaner/orchestration/qualification/procedural_environment.py` | the corpus evaluator behind the `robot-cleaner evaluate-procedural-environments` CLI invocation |
 | `scripts/qualification/reserve_populations.py` | reserves the splits and writes the catalog |
 | `scripts/qualification/run_final_scene_qualification.py`, `scripts/qualification/execute_final_scene_corpus.py` | run the corpus, renderer, and runtime path, then the evaluator |
 | `tests/general/evaluation/test_population_catalog.py` | the reservation and split tests |

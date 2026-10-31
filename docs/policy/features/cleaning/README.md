@@ -71,6 +71,6 @@ resume reauthorizes it before the next pass.
   `PaneCleaningWorkflow`, its phases, water control, and its fault outcomes.
 - `src/robot_cleaner/contracts/jobs/cleaning.py` — the pane-local geometry,
   `PaneTarget`, `MastTargetPose`, `VerticalPass`, and `CleaningPathPlan`.
-- The `single-pane-demo` and `genesis-single-pane-demo` recipes.
+- The `single-pane-demo` and `genesis-single-pane-demo` CLI invocations.
 - The tests in `tests/general/policy/` and
   `tests/general/orchestration/test_pane_cleaning_workflow.py`.

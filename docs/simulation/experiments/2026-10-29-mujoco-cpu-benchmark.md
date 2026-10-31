@@ -318,8 +318,8 @@ A sustained run rendered a 5 simulated-second drive, with the robot reversing
 
 ## Records
 
-Every recipe prints its report as JSON to standard output. The two-view videos,
-the rendered frames, and the texture directory were written to local paths
-(`/tmp/mjbench`, `~/Videos/mjbench`) and are not committed; the numbers in this
-experiment record are the values from those reports. The scripts that produced
-them are in `scripts/benchmarks/mujoco/`.
+Every invocation prints its report as JSON to standard output. The two-view
+videos, the rendered frames, and the texture directory were written to local
+paths (`/tmp/mjbench`, `~/Videos/mjbench`) and are not committed; the numbers in
+this experiment record are the values from those reports. The scripts that
+produced them are in `scripts/benchmarks/mujoco/`.

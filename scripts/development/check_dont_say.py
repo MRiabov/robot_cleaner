@@ -10,7 +10,7 @@ code as it exists today and are skipped by default; `--inline-code` and
 `--code` check identifiers and paths once the code carries the glossary's
 names. A block quotation is another author's words, so it is not scanned.
 
-The prose scan runs in `just check`, pre-commit, and the CI `quality` job.
+The prose scan runs in pre-commit and the CI `quality` job.
 Inline code and code still carry uses that the code move rewrites, and they join
 the scan when that move lands.
 

@@ -5,7 +5,7 @@ registered is refused before a backend starts, and then one build, one terrain,
 one robot, a binding for every semantic id, and a run that starts from a settled
 reset. Unit tests live beside the code.
 
-The load itself is exercised today through the recipes under
+The load itself is exercised today through the invocations under
 `scripts/environment/`; the test module is planned and will live at
 `tests/environment_generation/test_residential_load.py`, because it builds a
 real scene and therefore belongs to the environment-generation tier.
@@ -62,7 +62,7 @@ read a spawn from a decision that said no.
 
 #### Setup
 
-The O5/O6 development source written by the preparation recipe.
+The O5/O6 development source written by the preparation invocation.
 
 #### Exercise
 

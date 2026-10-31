@@ -47,10 +47,18 @@ change. Before the whole-run ratios are treated as a comparison, the runs are
 interleaved and repeated in one session.
 
 ```bash
-just benchmark-m8-final-scene disabled 811 dublin-street-close 3 30 100 \
-  artifacts/performance/runtime-cadence-production production full-runtime
-just benchmark-m8-final-scene disabled 811 dublin-street-close 3 30 100 \
-  artifacts/performance/runtime-cadence-development development full-runtime
+PYOPENGL_PLATFORM=glx uv run --locked --extra sim --extra render \
+  python -m scripts.robot.benchmark_final_scene --visualizer-updates disabled \
+  --seed 811 --profile dublin-street-close --frontage-grade-deg 3 \
+  --warmup-steps 30 --steps 100 \
+  --output-dir artifacts/performance/runtime-cadence-production \
+  --execution-profile production --loop-mode full-runtime
+PYOPENGL_PLATFORM=glx uv run --locked --extra sim --extra render \
+  python -m scripts.robot.benchmark_final_scene --visualizer-updates disabled \
+  --seed 811 --profile dublin-street-close --frontage-grade-deg 3 \
+  --warmup-steps 30 --steps 100 \
+  --output-dir artifacts/performance/runtime-cadence-development \
+  --execution-profile development --loop-mode full-runtime
 ```
 
 ## Read next

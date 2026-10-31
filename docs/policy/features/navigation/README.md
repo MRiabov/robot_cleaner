@@ -59,5 +59,5 @@ is outside this feature.
   `NavigationAuthorization`.
 - `src/robot_cleaner/orchestration/scenarios/site_navigation.py` — the
   fixed-seed two-window scenario.
-- The `site-navigation-demo` recipe.
+- The `site-navigation-demo` CLI invocation.
 - The tests in `tests/general/orchestration/test_site_navigation.py`.

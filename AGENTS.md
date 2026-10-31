@@ -30,7 +30,7 @@ rate is not a claim about physical operation.
 
 ## Verify before committing
 
-- `just check` must pass.
+- `uv run --locked pre-commit run --all-files` must pass.
 - Run at most a hundred focused simulator-neutral tests locally. CI owns the
   complete tiers.
 - A change to scene build, entity creation, solver participation, or a step-time

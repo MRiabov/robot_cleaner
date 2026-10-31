@@ -9,8 +9,15 @@ the code.
 
 #### Setup
 
-A fixed seed with a supported rear territory, rendered through
-`just render-m8-o6-backyard-access`.
+A fixed seed with a supported rear territory, rendered through:
+
+```bash
+PYOPENGL_PLATFORM=egl uv run --locked --extra sim --extra render robot-cleaner \
+  --logs-dir artifacts/milestone-8/o6-backyard-access \
+  render-m8-o6-backyard-access --seed 2 \
+  --profile dublin-raised-basement-terrace \
+  --output-dir artifacts/milestone-8/o6-backyard-access
+```
 
 #### Exercise
 

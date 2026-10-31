@@ -70,8 +70,8 @@ derived-pack ceiling.
   bounds, transform, UVs, material slots, LOD identity, and hashes must match;
   no separately authored USD mesh is maintained.
 - Tiny fixtures remain checked into Git. Always-on tests do not require network
-  access, and the complete pack is fetched only through an explicit recipe and
-  reusable verified cache.
+  access, and the complete pack is fetched only through an explicit invocation
+  and reusable verified cache.
 
 ## Neutral Visual Contract Checklist
 

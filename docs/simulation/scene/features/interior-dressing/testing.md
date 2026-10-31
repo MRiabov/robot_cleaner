@@ -9,9 +9,18 @@ beside the code.
 
 #### Setup
 
-A fixed multi-storey scene, rendered through
-`just render-m8-interior-background` from the front elevation, oblique,
-robot-height, and cleaning-head cameras.
+A fixed multi-storey scene, rendered through:
+
+```bash
+PYOPENGL_PLATFORM=egl uv run --locked --extra sim --extra render robot-cleaner \
+  --logs-dir artifacts/milestone-8/interior-background \
+  render-m8-o2-house-structural --seed 202 \
+  --profile dublin-raised-basement-terrace \
+  --output-dir artifacts/milestone-8/interior-background
+```
+
+The render covers the front elevation, oblique, robot-height, and cleaning-head
+cameras.
 
 #### Exercise
 

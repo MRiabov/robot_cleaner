@@ -5,8 +5,8 @@
 - `src/robot_cleaner/contracts/jobs/job.py` — `CleaningJob`, `JobWindow`,
   `JobPane`, `PaneJobStatus`, `JobSummary`.
 - `src/robot_cleaner/orchestration/jobs/sequencing.py` — `JobWorkflow`.
-- `src/robot_cleaner/orchestration/cli/main.py` — the `job-demo` recipe that
-  writes the event stream and the summary.
+- `src/robot_cleaner/orchestration/cli/main.py` — the `job-demo` CLI invocation
+  that writes the event stream and the summary.
 - `tests/general/orchestration/test_job_workflow.py`.
 
 ## Documents
@@ -32,7 +32,8 @@
 - `job-events.jsonl` — the append-only job event stream written by `job-demo`,
   one runtime event per transition, by default under the configured log
   directory.
-- `job-summary.json` — the `JobSummary` data model written by the same recipe.
+- `job-summary.json` — the `JobSummary` data model written by the same
+  invocation.
 
-Neither is committed. Both are reproduced by the recipe from the job definition,
-and the event stream is the input to episode replay.
+Neither is committed. Both are reproduced by the invocation from the job
+definition, and the event stream is the input to episode replay.

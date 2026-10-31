@@ -2,6 +2,10 @@
 
 Status: ephemeral plan artifact for the developer-loop PR 2 scripts workstream. Delete it with the batch; it is not a canonical document.
 
+Status (2026-10-31): the `Justfile` is deleted. The *blocked* rows below are no
+longer blocked by a recipe; they are re-judged under the rule above, and the
+ones no document names are deleted in the scripts cleanup.
+
 ## Rule
 
 A file under `scripts/` earns its place only by one of three claims: it **reproduces a named acceptance result or evidence artifact**, it **is a gate**, or it **is an operational tool that an owning document explains**. A shared helper is kept only while a kept entry point imports it. There is no line-count target.

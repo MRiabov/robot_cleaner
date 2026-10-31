@@ -33,7 +33,7 @@ def repository_root(start: Path | None = None) -> Path:
     if result.returncode == 0:
         return Path(result.stdout.strip()).resolve()
     for path in (candidate, *candidate.parents):
-        if (path / "pyproject.toml").is_file() and (path / "Justfile").is_file():
+        if (path / "pyproject.toml").is_file() and (path / "uv.lock").is_file():
             return path
     raise ValueError("ASSET_STORE_REPOSITORY_ROOT_NOT_FOUND")
 

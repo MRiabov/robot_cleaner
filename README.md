@@ -31,17 +31,30 @@ accepted. The model-backed policy is not started. The detail behind each is in
 
 ## Setup
 
-Requirements: Git, Python 3.12 or later, [uv](https://docs.astral.sh/uv/), and
-[just](https://just.systems/).
+Requirements: Git, Python 3.12 or later, and
+[`uv`](https://docs.astral.sh/uv/).
+
+Synchronize the locked development dependencies:
 
 ```bash
-just setup   # the sim and render extras
-just check   # formatting, lint, vocabulary, file and image size
+uv sync --locked --all-groups --extra sim --extra render
 ```
 
-A base-only `uv sync --locked` omits the simulator, renderer, and ml extras; add
-`--extra sim`, `--extra render`, or `--extra ml` when a CLI invocation needs
+The `sim` and `render` extras carry the simulator backend, the renderer, and the
+Blender worker. A base-only `uv sync --locked` omits those and the `ml` stack;
+add `--extra sim`, `--extra render`, or `--extra ml` when an invocation needs
 one.
+
+Run the local gate, which formats, lints, checks Markdown, vocabulary, file and
+image sizes, repository rules, and the general tier:
+
+```bash
+uv run --locked pre-commit run --all-files
+```
+
+The same gate runs on staged files automatically. CI runs it, plus the complete
+environment-generation tier, on hosted `ubuntu-latest` runners; see
+`.github/workflows/ci.yml`.
 
 ## Demos
 
@@ -66,13 +79,13 @@ incomplete and exits `20` rather than manufacturing a pass.
 ## Tests
 
 ```bash
-just check                          # formatting, lint, vocabulary, file and image size
-just test-general                   # simulator-neutral
-just test-environment-generation    # complete generated scenes
+uv run --locked --extra render pytest tests/general -n auto -q --timeout=30
+uv run --locked --extra render pytest tests/environment_generation -n 4 -q --timeout=30
 ```
 
-CI runs the same gate on hosted `ubuntu-latest` runners
-(`.github/workflows/ci.yml`), and the general tier also runs at pre-commit.
+The first tier is simulator-neutral; the second builds and validates complete
+generated scenes. CI runs both on hosted `ubuntu-latest` runners
+(`.github/workflows/ci.yml`).
 
 ## Assets
 

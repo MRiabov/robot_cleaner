@@ -42,7 +42,7 @@ One pane as the job plans it, with the estimates the summary sums.
 ### `JobSummary`
 
 The machine-readable account of a job at any point, written by the `job-demo`
-recipe as `job-summary.json`.
+invocation as `job-summary.json`.
 
 | Field | Type and unit | Meaning |
 | --- | --- | --- |

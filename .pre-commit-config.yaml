@@ -27,12 +27,54 @@ repos:
         pass_filenames: false
         always_run: true
 
+      - id: glossary
+        name: Glossary
+        entry: uv run --locked python -m scripts.development.check_glossary
+        language: system
+        pass_filenames: false
+        always_run: true
+
+      - id: import-boundaries
+        name: Import boundaries
+        entry: uv run --locked python scripts/development/check_import_boundaries.py
+        language: system
+        pass_filenames: false
+        always_run: true
+
+      - id: package-layout
+        name: Package layout
+        entry: uv run --locked python scripts/development/check_package_layout.py
+        language: system
+        pass_filenames: false
+        always_run: true
+
+      - id: dependency-extras
+        name: Dependency extras
+        entry: uv run --locked python scripts/development/check_dependency_extras.py
+        language: system
+        pass_filenames: false
+        always_run: true
+
+      - id: todo-ledgers
+        name: Owner-action ledgers
+        entry: uv run --locked python scripts/development/check_todo_ledgers.py
+        language: system
+        pass_filenames: false
+        always_run: true
+
       - id: python-file-size
         name: Python file-size limits
         entry: uv run --locked python scripts/development/check_python_file_size.py
         language: system
         types: [python]
         exclude: ^(?:generated|vendor|vendored)/
+
+      - id: docs-image-size
+        name: Documentation image-size limits
+        entry: uv run --locked python scripts/development/check_docs_images.py --all-tracked
+        language: system
+        pass_filenames: false
+        always_run: true
 
       - id: pytest
         name: pytest

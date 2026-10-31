@@ -5,10 +5,16 @@ Execution order across the plans is in [the build order](../../docs/development-
 Status (2026-10-31): PR 1 and PR 3 are partly in the tree. There is one
 workflow on `ubuntu-latest`, `tests/genesis/` and `tests/rendering/` are gone,
 the pre-commit hook runs `tests/general`, and `ci_plan.py` is gone. Left over:
-the Genesis recipes, the `sim` extra, and the dead runner label in
-`.github/actionlint.yaml`, all of which wait for MuJoCo step 6 because Genesis
-is still the runnable reference. PR 2 is superseded: the repository uses `just`
-and pre-commit, and `AGENTS.md` names `just check`.
+the `sim` extra and the dead runner label in `.github/actionlint.yaml`, both of
+which wait for MuJoCo step 6 because Genesis is still the runnable reference.
+
+PR 2 is delivered on the code and documentation side: the `Justfile` is
+deleted, `AGENTS.md`, `README.md`, and the canonical documents name
+`uv run --locked pre-commit run --all-files` or the underlying script instead of
+a recipe, and `scripts/assets/asset_store.py` finds the repository root by
+`pyproject.toml` and `uv.lock` rather than by the `Justfile`. The scripts
+re-judgement in `plans/oct-29/scripts-inventory.md` is still open: deleting the
+`Justfile` removed the recipe invocation that had kept twenty-one files alive.
 
 At the start (2026-10-29): CI could not run - zero self-hosted runners were
 registered, 10 of 16 job definitions required a label that did not exist, and

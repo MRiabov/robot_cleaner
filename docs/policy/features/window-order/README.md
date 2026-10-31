@@ -47,5 +47,5 @@ counted job attempts.
   window entities, pane status, and the job summary.
 - `src/robot_cleaner/orchestration/jobs/sequencing.py` — `JobWorkflow`: start,
   next-pane selection, result recording, episode replay, and the summary.
-- The `job-demo` recipe that writes a job event stream and a summary.
+- The `job-demo` CLI invocation that writes a job event stream and a summary.
 - The integration tests in `tests/general/orchestration/test_job_workflow.py`.
