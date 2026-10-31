@@ -3648,11 +3648,11 @@
           "applied_by": "PR 10"
         }
       ],
-      "status": "decided",
+      "status": "proposed",
       "blocked_by": null,
       "reason": null,
       "deleted_by": null,
-      "rationale": "plan PR 10 composition root",
+      "rationale": "review MM-1/MM-2: demo surface, not a composition root; the destination is held for the owner's decision",
       "executed_by": "PR 10"
     },
     {
@@ -3720,11 +3720,11 @@
           "applied_by": null
         }
       ],
-      "status": "decided",
+      "status": "proposed",
       "blocked_by": null,
       "reason": null,
       "deleted_by": null,
-      "rationale": "plan PR 10 composition root",
+      "rationale": "review MM-1/MM-2: demo surface, not a composition root; the destination is held for the owner's decision",
       "executed_by": "PR 10"
     },
     {
@@ -4136,11 +4136,11 @@
           "applied_by": "PR 10"
         }
       ],
-      "status": "decided",
+      "status": "proposed",
       "blocked_by": null,
       "reason": null,
       "deleted_by": null,
-      "rationale": "plan PR 10 composition root",
+      "rationale": "review MM-1/MM-2: demo surface, not a composition root; the destination is held for the owner's decision",
       "executed_by": "PR 10"
     },
     {
@@ -4196,11 +4196,11 @@
           "applied_by": null
         }
       ],
-      "status": "decided",
+      "status": "proposed",
       "blocked_by": null,
       "reason": null,
       "deleted_by": null,
-      "rationale": "plan PR 10 composition root; cleaning file-trees.md still lists it as cleaning-owned",
+      "rationale": "review MM-1/MM-2: demo surface, not a composition root; the destination is held for the owner's decision",
       "executed_by": "PR 10"
     },
     {
@@ -4337,11 +4337,11 @@
           "applied_by": null
         }
       ],
-      "status": "decided",
+      "status": "proposed",
       "blocked_by": null,
       "reason": null,
       "deleted_by": null,
-      "rationale": "plan PR 10 composition root; navigation file-trees.md still lists it as navigation-owned",
+      "rationale": "review MM-1/MM-2: demo surface, not a composition root; the destination is held for the owner's decision",
       "executed_by": "PR 10"
     },
     {
@@ -7813,7 +7813,7 @@
       "module": "robot_cleaner.simulation.adapters",
       "line_count": 1,
       "kind": "move",
-      "destination": "src/robot_cleaner/simulation/infrastructure/adapters/__init__.py",
+      "destination": "src/robot_cleaner/simulation/infrastructure/fakes/__init__.py",
       "candidates": null,
       "symbols": null,
       "leftovers": null,
@@ -7822,11 +7822,11 @@
       "target_tests": null,
       "target_docs": "docs/simulation/architecture.md",
       "renames": [],
-      "status": "decided",
+      "status": "proposed",
       "blocked_by": null,
       "reason": null,
       "deleted_by": null,
-      "rationale": "plan PR 9: adapters/ as it stands",
+      "rationale": "review MM-3: the folder holds fakes of runtime ports, not the simulator backend adapter the glossary names; fakes/ names what it holds",
       "executed_by": "PR 9"
     },
     {
@@ -7834,7 +7834,7 @@
       "module": "robot_cleaner.simulation.adapters.clock",
       "line_count": 18,
       "kind": "move",
-      "destination": "src/robot_cleaner/simulation/infrastructure/adapters/clock.py",
+      "destination": "src/robot_cleaner/simulation/infrastructure/fakes/clock.py",
       "candidates": null,
       "symbols": null,
       "leftovers": null,
@@ -7847,11 +7847,11 @@
       ],
       "target_docs": "docs/simulation/architecture.md",
       "renames": [],
-      "status": "decided",
+      "status": "proposed",
       "blocked_by": null,
       "reason": null,
       "deleted_by": null,
-      "rationale": "plan PR 9: adapters/ as it stands",
+      "rationale": "review MM-3: the folder holds fakes of runtime ports, not the simulator backend adapter the glossary names; fakes/ names what it holds",
       "executed_by": "PR 9"
     },
     {
@@ -7859,7 +7859,7 @@
       "module": "robot_cleaner.simulation.adapters.fake",
       "line_count": 80,
       "kind": "move",
-      "destination": "src/robot_cleaner/simulation/infrastructure/adapters/fake.py",
+      "destination": "src/robot_cleaner/simulation/infrastructure/fakes/actuators.py",
       "candidates": null,
       "symbols": null,
       "leftovers": null,
@@ -7891,11 +7891,11 @@
           "applied_by": null
         }
       ],
-      "status": "decided",
+      "status": "proposed",
       "blocked_by": null,
       "reason": null,
       "deleted_by": null,
-      "rationale": "plan PR 9: adapters/ as it stands",
+      "rationale": "review MM-3: the folder holds fakes of runtime ports, not the simulator backend adapter the glossary names; fakes/ names what it holds",
       "executed_by": "PR 9"
     },
     {
