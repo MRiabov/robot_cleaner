@@ -413,9 +413,6 @@ The product is acceptable for a controlled physical field trial when:
   support?
 - What brush force cleans glass without risking the glass, the seal, or the
   frame?
-- What mean wind, gust speed, gust rise time, turbulence, direction change, and
-  sensor uncertainty define Dublin non-winter work, especially for
-  street-channelled lateral wind?
 - What maximum slope applies while driving, positioning, and cleaning?
 - Which ground materials are in scope: paving, concrete, tarmac, compact
   gravel, loose gravel, dry grass, wet grass, kerbs, shallow steps, and uneven
@@ -473,6 +470,13 @@ The product is acceptable for a controlled physical field trial when:
 
 ## Resolved questions
 
+- What mean wind, gust speed, gust rise time, turbulence, direction change, and
+  sensor uncertainty define Dublin non-winter work? — Full extension to `6 m/s`
+  mean and `9 m/s` gust at the machine, reduced reach between `6` and `10 m/s`,
+  refusal above `10 m/s`, and a `12/18 m/s` unsafe case. The thresholds are a
+  design envelope, not a measured limit, until a prototype is instrumented
+  ([hardware ADR 10](hardware/ADR.md#10-the-wind-envelope-is-stated-and-reach-trades-against-it),
+  2026-10-31).
 - What mast angle applies during mobility? — `75` degrees, inside a working band
   of `30` to `80` above the ground
   ([hardware ADR 07](hardware/ADR.md#07-the-working-elevation-band-is-30-to-80-degrees-above-the-ground),

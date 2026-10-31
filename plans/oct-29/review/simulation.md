@@ -52,10 +52,10 @@ mechanism, the file and line of the mechanism (or of its absence) is named.
 
 ## SIM-1 · simulation/ADR 03 and backend-mujoco.md "What it builds from": physics comes from the scene spec, but four documents say the backend loads the OpenUSD stage
 
-**The claim.** [simulation ADR 03](docs/simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend)
+**The claim.** [simulation ADR 03](../../../docs/simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend)
 states "The physics scene is built from `ResidentialSceneSpec`, not from
-OpenUSD". [backend-mujoco](docs/simulation/backend-mujoco.md) repeats it under
-"What it builds from", and [scene/architecture](docs/simulation/scene/architecture.md)
+OpenUSD". [backend-mujoco](../../../docs/simulation/backend-mujoco.md) repeats it under
+"What it builds from", and [scene/architecture](../../../docs/simulation/scene/architecture.md)
 says "The simulator backend builds physics from the scene manifest, not from the
 OpenUSD stage… The two paths describe the same geometry and are checked against
 each other."
@@ -63,19 +63,20 @@ each other."
 **The objection.** Four canonical documents say the opposite, and the code does
 the opposite:
 
-- [glossary](docs/glossary.md): "OpenUSD stage — … A renderer, a review run,
+- [glossary](../../../docs/glossary.md): "OpenUSD stage — … A renderer, a review run,
   **and a backend** all load this rather than rebuilding the scene"; "Scene
   loading stage — Builds an admitted scene in a simulator backend: **the OpenUSD
   stage**, the native terrain, the collision aggregate…".
-- [architecture](docs/simulation/architecture.md) contradicts the ADR: "A scene
+- [architecture](../../../docs/simulation/architecture.md) contradicts the ADR: "A scene
   crosses into the backend as checked scene artifacts", and its own Flow step 5
   says `load_registered_residential_bundle` "builds the OpenUSD stage, one
   native terrain from the height map, the collision aggregate, and one
   articulated robot".
-- [steps/03-loading](docs/simulation/steps/03-loading.md): "It creates the
-  OpenUSD stage in the backend", and under **Loads**: "The OpenUSD stage through
-  the role-aware loader".
-- [steps/io-contracts](docs/simulation/steps/io-contracts.md): sub-step `03a`
+- The loading step at the time, now
+  [steps/02-loading](../../../docs/simulation/steps/02-loading.md): "It creates
+  the OpenUSD stage in the backend", and under **Loads**: "The OpenUSD stage
+  through the role-aware loader".
+- [steps/io-contracts](../../../docs/simulation/steps/io-contracts.md): sub-step `03a`
   is "build the OpenUSD stage".
 - The code: `build_usd_fixture_scene`
   (`simulation/genesis/geometry/openusd.py:189`) opens the stage, calls
@@ -131,6 +132,13 @@ digests on artifacts a running job never opens.
 derivation that must be parity-checked against the specification (B), or a
 render-only delivery format whose parity claim is withdrawn (C)?
 
+**Answered (owner, 2026-10-31):** B. Physics is built from
+`ResidentialSceneSpec`, the stage is its render, and the two derivations are
+compared by a bounds check per semantic id; the stage-input route is the
+recorded fallback.
+[simulation ADR 07](../../../docs/simulation/ADR.md#07-the-specification-is-the-physics-input-and-the-stage-is-its-render)
+owns it.
+
 **If answered A.** `backend-mujoco.md` "What it builds from" and the `ADR 03`
 "physics scene is built from" sentence are rewritten, `MJ-0` gains a stage
 importer, and `scene/architecture.md` line 25 is deleted.
@@ -149,9 +157,10 @@ and closure checks lose their stated purpose.
 
 **The claim.** The three stages are separate "because each one can refuse on its
 own". Admission "checks those artifacts and the requested spawn **before a
-backend may start**", and [02-admission](docs/simulation/steps/02-admission.md)
-states the invariant "No backend starts before an accepted validation".
-[00-end-to-end](docs/simulation/steps/00-end-to-end.md) draws the sequence with
+backend may start**", and the admission step, since removed by
+[ADR 08](../../../docs/simulation/ADR.md#08-one-entry-point-validates-and-builds),
+stated the invariant "No backend starts before an accepted validation".
+[00-end-to-end](../../../docs/simulation/steps/00-end-to-end.md) draws the sequence with
 `RegisteredEnvironmentFactory.validate` between assembly and
 `load_registered_residential_bundle`.
 
@@ -207,6 +216,12 @@ that only admission can raise never run.
 evidence of, (B) a duplicate stage to delete, or (C) the only way to construct a
 session?
 
+**Answered (owner, 2026-10-31):** B. The admission stage is deleted; one entry
+point validates and builds, and the two checks that only admission raised stay
+on that path.
+[simulation ADR 08](../../../docs/simulation/ADR.md#08-one-entry-point-validates-and-builds)
+owns it.
+
 **If answered A.** `factory.py` gains a validation-carrying load signature,
 `steps/03-loading.md` "Pre" changes, `01`/`02` sub-step contracts change, and the
 four entry points gain a validate call.
@@ -226,7 +241,7 @@ of every 100 physics ticks".
 
 1. **The `2 ms` ceiling is a solver-stability bound, not a control need.** It
    comes from the 26-segment reduced-beam mast diverging at `3.3 ms`
-   ([benchmark](docs/simulation/experiments/2026-10-29-mujoco-cpu-benchmark.md),
+   ([benchmark](../../../docs/simulation/experiments/2026-10-29-mujoco-cpu-benchmark.md),
    "Synthetic sweep"). Deriving the mechanism and safety rate from it makes the
    control loop five times denser than the design and five times denser than
    anything measured.
@@ -266,6 +281,11 @@ or safety. The hot-loop rules survive; the rate they are applied at does not.
 **Question for the owner.** Is the mechanism and safety tick a fixed `0.01 s`
 with substepped physics (A), the physics step itself with every cadence
 re-derived (B), or a measured per-backend constant (C)?
+
+**Answered (owner, 2026-10-31):** A. The mechanism and safety tick stays at
+`0.01 s` with physics substeps under it at no more than `2 ms`.
+[simulation ADR 09](../../../docs/simulation/ADR.md#09-the-control-tick-is-fixed-and-physics-substeps-under-it)
+owns it.
 
 **If answered A.** `timing.md` "Two rates" and its profile table change,
 `backend-mujoco.md` "the physics step is at most 2 ms" gains the substep
@@ -319,12 +339,17 @@ documents never mention.
 - C: Keep the closure but state that it is empty until a scene references an
   external file, and drop the "travel together" claim until then.
 
-**Question for the owner.** Is the asset closure (A) made to hold the members, 
+**Question for the owner.** Is the asset closure (A) made to hold the members,
 (B) removed in favour of the asset-store lock manifest, or (C) kept as an empty
 placeholder with the claim withdrawn?
 
+**Answered (owner, 2026-10-31):** B. The closure is deleted, the stage is
+self-contained, and the asset-store lock manifest is the asset authority.
+[simulation ADR 10](../../../docs/simulation/ADR.md#10-a-scene-is-three-artifacts-and-the-stage-is-self-contained)
+owns it.
+
 **If answered B.** `EnvironmentArtifactBundle`, `FilesystemArtifactVerifier`,
-`02-admission.md`'s rejection table, the glossary's "Scene artifacts", and
+`02-loading.md`'s rejection table, the glossary's "Scene artifacts", and
 `01-assembly.md`'s Persist table all lose a row.
 
 ---
@@ -378,6 +403,11 @@ by an allow-list in a module named after a backyard-access export step.
 
 **Question for the owner.** Is the ground authority (A) a field of the scene, (B)
 a validation reason, or (C) one shared constant with a cross-builder test?
+
+**Answered (owner, 2026-10-31):** A. The scene object declares its
+terrain-region membership and every consumer reads it.
+[terrain ADR 03](../../../docs/simulation/scene/features/terrain/ADR.md#03-the-scene-declares-which-objects-are-regions-of-the-height-map)
+owns it.
 
 **If answered A.** `io-contracts` "One ground authority", terrain
 `data-models.md`, `SceneObject`, the loader, and the validator change together.
@@ -434,6 +464,12 @@ the implementation plan does not state.
 
 **Question for the owner.** Is M3's robot delivered on MuJoCo (A), on Genesis
 with non-acceptance evidence (B), or on MuJoCo with Genesis removed earlier (C)?
+
+**Answered (owner, 2026-10-31):** A. M3's mechanism evidence comes from the P0
+backend, Genesis is never a mechanism acceptance backend, and the motion-backed
+reruns are re-proven on MuJoCo.
+[hardware ADR 09](../../../docs/hardware/ADR.md#09-the-robots-mechanism-evidence-comes-from-the-p0-backend)
+owns it.
 
 **If answered A.** `backend-mujoco.md` "What Genesis still is" and its migration
 order, the five Genesis entry points in `hardware-definition/testing.md`, the
