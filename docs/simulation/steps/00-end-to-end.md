@@ -93,6 +93,6 @@ no fallback scene behind it.
   snapshot into a policy observation, and holding the job specification away
   from the policy, belong to the policy and evaluation epics.
 - **Job accounting.** Which job attempts count, and how job completion is
-  scored, belong to qualification.
+  scored, belong to policy qualification.
 - **Rendering.** A render is a consumer of the OpenUSD stage, not part of the
   build, and no render step is required for a scene to load.

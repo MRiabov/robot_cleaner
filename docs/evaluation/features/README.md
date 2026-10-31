@@ -2,5 +2,5 @@
 
 ## Read next
 
-- [qualification](qualification/README.md)
+- [policy qualification](policy-qualification/README.md)
 - [job-records](job-records/README.md)

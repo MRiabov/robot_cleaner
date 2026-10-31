@@ -18,7 +18,7 @@ policy is not started.
 | Safety and stability | Built: drive and mast exclusion, outrigger and support-load preconditions, freshness bounds, parameterised stability with support polygon and overturning moment |
 | Reference policy | Built as a fixed-rule planner: window order, cleaning path, and navigation against the job specification, in `policy/`. No motion-backed acceptance has passed for any of them |
 | Scene generation | Built: the residential scene specification, one terrain height map, OpenUSD export with a sidecar, imported-asset preparation, and a review harness |
-| Evaluation | Built as contracts: job record, episode trace, the three readers, qualification and challenge sets, counted job attempts |
+| Evaluation | Built as contracts: job record, episode trace, the three readers, policy qualification and challenge sets, counted job attempts |
 | The articulated robot | **Not proven.** The simulator robot is still a partial placeholder: wheels are visual only, the support bodies are invisible, the base is moved by direct velocity writes, and the mast is set by assigning its end joints |
 | MuJoCo backend | **Not started.** The decision is recorded, the benchmark is done, and the package does not exist yet |
 | Scene content | **Not accepted.** No batch of 3D scene objects has passed its review, and earlier schematic reviews are not scene measurements |
@@ -55,8 +55,8 @@ These claims are backed by a test or a measurement in this repository.
   every semantic id to a prim.
 - A scene is validated before a backend may load it: a mismatched manifest,
   OpenUSD stage, or sidecar is refused rather than repaired.
-- The qualification accounting keeps one outcome per counted job attempt, and a
-  failed or missing attempt cannot be dropped.
+- The policy qualification accounting keeps one outcome per counted job attempt,
+  and a failed or missing attempt cannot be dropped.
 
 ## What is measured, and what it was measured on
 
@@ -110,10 +110,10 @@ measurement of this machine.
 5. **Data adequacy is unproven at the consumer.** The common data audit passes
    on the sources it was run against; no consumer-specific audit has been run
    because no consumer dataset exists yet.
-6. **The qualification bar is far away.** The P2 bar needs an accepted scene
-   set, an accepted robot, accepted policy-ready data, and a model-backed policy
-   that has never been measured; the P0 and P1 bars are lower and are reported
-   first.
+6. **The policy qualification bar is far away.** The P2 bar needs an accepted
+   scene set, an accepted robot, accepted policy-ready data, and a model-backed
+   policy that has never been measured; the P0 and P1 bars are lower and are
+   reported first.
 7. **Physical parameters are guesses.** Stability, wind, and cleaning force rest
    on estimates with wide uncertainty; the stability check keeps that
    uncertainty explicit rather than pretending it away.

@@ -21,7 +21,7 @@ condition to 0.1 simulated seconds.
 **Rejected:** lowering the physics or safety rate, which changes what the
 runtime can see; and disabling the diagnostic in ordinary runs, which would
 leave a fault unseen in every development run while the same code path carries
-qualification.
+policy qualification.
 
 2026-10-30
 

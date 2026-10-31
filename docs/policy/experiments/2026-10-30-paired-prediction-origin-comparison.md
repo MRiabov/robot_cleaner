@@ -5,8 +5,8 @@
 When a model-backed origin answers the same prediction request as an
 oracle-backed or rule-based origin, does the difference change a policy
 decision? Not "is the prediction accurate" — that is a separate question with a
-separate experiment record. The job outcome is measured by the qualification
-suite, not here.
+separate experiment record. The job outcome is measured by the policy
+qualification suite, not here.
 
 ## Hypothesis
 
@@ -30,7 +30,7 @@ letting the candidate drive, and neither is a measurement.
 
 Here the candidate is the model-backed origin under evaluation, and the baseline
 is the rule-based or oracle-backed origin it is compared with. It is not the
-software revision that the qualification documents call a candidate.
+software revision that the policy qualification documents call a candidate.
 
 One prediction request is built from one revision of the belief state and sent
 to at least two origins. The request digest is identical across invocations;

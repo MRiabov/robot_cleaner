@@ -31,7 +31,7 @@ the Genesis loader clauses move to MuJoCo, which loads the same URDF through
 pair targets drive straight; differential pair targets curve. There is no
 steering actuator. The four-wheel chassis, the required motion repertoire, and
 the mechanism that must provide the measurement are owned by the PRD's [P0 robot
-qualification](../../prd.md#p0-robot-qualification) and by [the
+policy qualification](../../prd.md#p0-robot-policy-qualification) and by [the
 requirements](requirements.md#requirements).
 
 **Why:** the hardware reference defines no steering linkage, and skid-steer uses

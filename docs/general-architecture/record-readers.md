@@ -12,7 +12,7 @@ There are three readers.
 | Reader | May read | May not read |
 | --- | --- | --- |
 | the policy | what the policy is given at one step: channels, calibration, frames, the localization estimate, measured robot values, semantic identity, and an explicit note for every channel that is missing, occluded, unsupported, stale, or failed | the exact simulated pose, the expected outcome, the counted job attempts, or any target the evaluator holds back |
-| training | paired inputs and their answers, including the exact simulated pose, for fitting and adaptation | the held-out qualification manifests and their outcomes |
+| training | paired inputs and their answers, including the exact simulated pose, for fitting and adaptation | the held-out policy qualification manifests and their outcomes |
 | the evaluator | the job specification, the expected outcome, the counted job attempts, and the job record and episode trace of every attempt | nothing it needs to report; it is the last reader |
 
 ## The rule
@@ -44,8 +44,8 @@ fact cannot support a result.
   or by an adapter setting.
 - The experiment result record names its prediction origin, so an oracle-truth
   result cannot be read as a model-backed one.
-- The qualification report is produced from the evaluator's job records and
-  episode traces and cannot be recomputed from a policy observation record.
+- The policy qualification report is produced from the evaluator's job records
+  and episode traces and cannot be recomputed from a policy observation record.
 
 The data models themselves are owned by the feature that produces them; see
 [the data-model index](data-models.md).

@@ -12,13 +12,13 @@ from a gap.
 | Requirement | Rule | Source |
 | --- | --- | --- |
 | One row per attempt | A completion-eligible manifest and candidate revision pair produces exactly one job record. An external retry is not part of the attempt. | [`AUT-009`](../../../prd.md#autonomy) |
-| Counting fixed before the run | The job record carries whether the attempt counts, and that answer is derived from the job specification before any policy result is seen. | [`ENV-004`](../../../prd.md#p0-scene-qualification) |
+| Counting fixed before the run | The job record carries whether the attempt counts, and that answer is derived from the job specification before any policy result is seen. | [`ENV-004`](../../../prd.md#p0-scene-policy-qualification) |
 | No silent success | A missing result, timeout, crash, lost prediction origin, intervention that changed the outcome, and safe autonomous-incomplete ending are each recorded as a failure. Absence is never a pass. | [`AUT-009`](../../../prd.md#autonomy) |
-| The attempt is replayable | The episode trace is append-only, hash-chained, and replays to its recorded digests. A trace that cannot be replayed is a defect, not a tolerance. | [`ENV-008`](../../../prd.md#p0-scene-qualification) |
+| The attempt is replayable | The episode trace is append-only, hash-chained, and replays to its recorded digests. A trace that cannot be replayed is a defect, not a tolerance. | [`ENV-008`](../../../prd.md#p0-scene-policy-qualification) |
 | Three readers stay apart | The policy reads its policy observation record, training reads training pairs, and the evaluator reads the job specification and outcomes. No type or serializer lets the policy acquire a held-back field. | [`AUT-009`](../../../prd.md#autonomy) |
 | The answers stay separate | The experiment result record answers invocation, quality, policy effect, authorization, and job outcome independently, and keeps "not evaluated" where the attempt never got there. | [`AUT-009`](../../../prd.md#autonomy) |
 | The origin is never laundered | A model-backed claim is supported only by a model-backed prediction or by a hybrid that keeps that responsibility model-owned. Oracle truth never satisfies it. | [`AUT-009`](../../../prd.md#autonomy) |
-| A stored result is stably serialized | The same stored result serializes to the same bytes and the same digest, rejects non-finite numbers and unknown fields, and carries no raw image, credential, prompt, or hidden reasoning. | [`ENV-008`](../../../prd.md#p0-scene-qualification) |
+| A stored result is stably serialized | The same stored result serializes to the same bytes and the same digest, rejects non-finite numbers and unknown fields, and carries no raw image, credential, prompt, or hidden reasoning. | [`ENV-008`](../../../prd.md#p0-scene-policy-qualification) |
 | Safety is observable | A critical safety or property event is recorded with a structured fault or reason code and the measurement behind it, so the rate and its safety claim are read from the same job record. | [`AUT-010`](../../../prd.md#autonomy) |
 
 ## Acceptance
@@ -60,11 +60,11 @@ from a gap.
 ## Out of scope
 
 - Deciding what job completion means for a scene: the job specification owns it.
-- Deciding which attempts count, and the qualification suite they belong to:
-  [qualification](../qualification/README.md) owns the qualification suite and
-  the counted job attempts.
+- Deciding which attempts count, and the policy qualification suite they belong
+  to: [policy qualification](../policy-qualification/README.md) owns the policy
+  qualification suite and the counted job attempts.
 - Running the attempt, accepting an actuator command, or judging stability: the
   runtime owns those.
-- The qualification report and the one-run rule.
+- The policy qualification report and the one-run rule.
 - Production access control, encryption, retention, and remote storage for the
   stored-data roots.

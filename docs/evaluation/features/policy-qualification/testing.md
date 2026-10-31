@@ -1,10 +1,9 @@
-# Qualification testing
+# Policy qualification testing
 
-The integration and end-to-end tests for the qualification suite, the quotas,
-the counted job attempts, and the one-run rule. Unit tests live beside the
-code. The
-manual acceptance is the owner reading the published report, and it has no entry
-point yet.
+The integration and end-to-end tests for the policy qualification suite, the
+quotas, the counted job attempts, and the one-run rule. Unit tests live beside
+the code. The manual acceptance is the owner reading the published report, and
+it has no entry point yet.
 
 ## Integration
 
@@ -12,8 +11,9 @@ point yet.
 
 #### Setup
 
-Build a manifest plan with development, validation, future qualification, and
-challenge blocks, then a catalog whose reservations carry structural signatures.
+Build a manifest plan with development, validation, future policy qualification,
+and challenge blocks, then a catalog whose reservations carry structural
+signatures.
 
 #### Exercise
 
@@ -34,7 +34,7 @@ reservation.
 entry, a shared manifest, or a repeated structural signature is refused instead
 of counted twice.
 
-### A per-scene qualification result reproduces its exact inputs
+### A per-scene policy qualification result reproduces its exact inputs
 
 #### Setup
 
@@ -60,7 +60,7 @@ the test refuses the mismatch rather than accepting the stale result.
 
 ## E2E
 
-### The qualification run counts one attempt per manifest and meets every quota
+### The policy qualification run meets every quota
 
 Planned, because no policy episode can be run until the articulated robot moves
 through contact. The test will live in
@@ -68,13 +68,13 @@ through contact. The test will live in
 
 #### Setup
 
-A frozen qualification suite of at least 100 completion-eligible manifests with
-at least 20 eligible attempts in every mandatory job condition quota, a separate
-challenge set, and one candidate revision.
+A frozen policy qualification suite of at least 100 completion-eligible
+manifests with at least 20 eligible attempts in every mandatory job condition
+quota, a separate challenge set, and one candidate revision.
 
 #### Exercise
 
-Run the qualification once, with the runtime executing every attempt and
+Run the policy qualification once, with the runtime executing every attempt and
 no human input after the start.
 
 #### Verify
@@ -88,8 +88,8 @@ the published figures.
 
 A timeout, crash, missing result, lost prediction origin, intervention, or safe
 autonomous-incomplete ending appears as one failed attempt and lowers the rate;
-a reused qualification suite, an under-filled quota, or a modified job record or
-episode trace makes the report refuse to publish.
+a reused policy qualification suite, an under-filled quota, or a modified job
+record or episode trace makes the report refuse to publish.
 
 #### Mocked
 

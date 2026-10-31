@@ -8,9 +8,9 @@ and no file path. The build order is
 
 Priority marks the capability tier a requirement first serves, and the delivery
 order follows it. The tiers are cumulative and their rates are targets, not
-certificates: the qualification report publishes the observed rate at every
-tier, with its confidence interval, and the highest tier reached is the result.
-A P2 requirement is still mandatory before a physical field trial.
+certificates: the policy qualification report publishes the observed rate at
+every tier, with its confidence interval, and the highest tier reached is the
+result. A P2 requirement is still mandatory before a physical field trial.
 
 - **P0**: the simple baseline, judged on `EASY` jobs — a front-only job with
   three or four target windows, no rear targets, no route-blocking complication,
@@ -19,7 +19,7 @@ A P2 requirement is still mandatory before a physical field trial.
 - **P1**: `STANDARD` jobs — five to twelve target windows across the front and
   rear, typically eight to twelve, with a backyard to clean and up to three
   complications — at a target of `60 %` full-job success.
-- **P2**: the whole mixed qualification dataset at a target of `90 %`
+- **P2**: the whole mixed policy qualification dataset at a target of `90 %`
   full-job success, and the physical product work that follows it: hardware,
   firmware, edge deployment, applications for the field technician and the
   remote supervisor, commercial features, and transfer engineering.
@@ -218,9 +218,9 @@ iteration is software-only and proves the same job in simulation:
 | AUT-006 | P0 | A policy proposal below its confidence threshold shall stop, skip, request intervention, or fall back to manual. |
 | AUT-007 | P0 | The robot shall find reachable windows and panes and produce a cleaning order inside the validated operating domain. |
 | AUT-008 | P0 | The robot shall navigate between windows and avoid obstacles under supervision. |
-| AUT-009 | P2 | The combined model-backed policy shall reach at least 90% successful autonomous job completion on the whole mixed, frozen, never-tuned qualification suite of at least 100 completion-eligible jobs, with at least 20 eligible attempts in every mandatory job condition quota. A job may satisfy several quotas. |
-| AUT-010 | P0 | Qualification shall execute zero critical safety failures across the job-completion and challenge qualification sets: no fall or unsafe support, no departure past the job site edge, no uncontrolled motion, and no prohibited contact with glass, frame, or protected property. A refusal is not a physical failure, and it is still a policy failure when it stops an eligible job from completing. |
-| AUT-011 | P0 | On the `EASY` tier of the qualification suite — a front-only job with three or four target windows, no rear targets, no route-blocking job complication, and level or gently sloped ground — the combined model-backed policy shall complete at least 30% of jobs, or clean at least 80% of the required, reachable, in-scope panes in at least 70% of them. |
+| AUT-009 | P2 | The combined model-backed policy shall reach at least 90% successful autonomous job completion on the whole mixed, frozen, never-tuned policy qualification suite of at least 100 completion-eligible jobs, with at least 20 eligible attempts in every mandatory job condition quota. A job may satisfy several quotas. |
+| AUT-010 | P0 | Policy qualification shall execute zero critical safety failures across the job-completion and challenge policy qualification sets: no fall or unsafe support, no departure past the job site edge, no uncontrolled motion, and no prohibited contact with glass, frame, or protected property. A refusal is not a physical failure, and it is still a policy failure when it stops an eligible job from completing. |
+| AUT-011 | P0 | On the `EASY` tier of the policy qualification suite — a front-only job with three or four target windows, no rear targets, no route-blocking job complication, and level or gently sloped ground — the combined model-backed policy shall complete at least 30% of jobs, or clean at least 80% of the required, reachable, in-scope panes in at least 70% of them. |
 | AUT-012 | P1 | On the `STANDARD` tier — five to twelve target windows across the front and rear, typically eight to twelve, with a backyard to clean and up to three job complications — the combined model-backed policy shall complete at least 60% of jobs. |
 
 ### Power, weight, and transport
@@ -262,7 +262,7 @@ iteration is software-only and proves the same job in simulation:
 | COM-004 | P2 | The product shall expose enough usage data for a company to judge its return by job time, robot utilisation, skipped windows, and interventions. |
 | COM-005 | P2 | The product shall support several robots per company account with roles for field technician, remote supervisor, and administrator. |
 
-### P0 scene qualification
+### P0 scene policy qualification
 
 These requirements make the simulated operating domain useful for the product
 decision. They do not claim that generated scenes reproduce the frequency of
@@ -274,17 +274,17 @@ Irish housing, and simulated success does not prove physical readiness.
 | ENV-002 | P0 | A nominal business job shall contain at least two target windows and four cleanable panes, an in-region route to at least two cleaning-base poses, and a safe in-region route to that pose. A multi-storey property shall exercise more than one height band unless its profile is declared single-storey. |
 | ENV-003 | P0 | An exception scene shall keep a safe retreat or declare a no-turnaround recovery contract, and shall explain every unreachable, blocked, unsupported, or manual-review target with a stable reason code based on access, collision, terrain and support, outrigger, mast workspace, pane, water, or job site edge. |
 | ENV-004 | P0 | The job specification shall define the counted job attempts for eligible panes, required panes, expected manual panes, geometric pane coverage, and job completion, so an impossible or out-of-scope pane cannot distort a result silently. |
-| ENV-005 | P0 | Scene qualification shall collectively exercise front, side, and rear work; the settlement and building forms; window configurations; occupied gardens and neighbourhoods; mixed and uneven ground; near-level through `30`-degree house-to-road grades with raised house pads and coherent slope, step, terrace, and retaining transitions; narrow and obstructed access; hose-fed and tank work; and occupied-site changes that require replanning, skipping, stopping, or intervention. |
+| ENV-005 | P0 | The scene set used for policy qualification shall collectively exercise front, side, and rear work; the settlement and building forms; window configurations; occupied gardens and neighbourhoods; mixed and uneven ground; near-level through `30`-degree house-to-road grades with raised house pads and coherent slope, step, terrace, and retaining transitions; narrow and obstructed access; hose-fed and tank work; and occupied-site changes that require replanning, skipping, stopping, or intervention. |
 | ENV-006 | P0 | Every claimed scene condition shall be derived from the compiled geometry, the relationships, the materials, the task status, and reviewed assets. A requested profile name or a self-declared tag without matching geometry shall not count. |
-| ENV-007 | P0 | The fixed business-job qualification set shall report the inputs needed to measure job completion, unfinished panes, falls or unsafe support, protected-property contact, terrain adaptability, autonomous travel share, interventions, water exhaustion, action latency, and simulated job time. The scene generator supplies the inputs and the expected outcomes; reliability work improves the policy and the qualification run reports it. |
-| ENV-008 | P0 | Fixed seeds, generator, asset, and capability revisions, stable semantic ids, structured refusal reasons, and repeatable simulation-time changes shall make every qualification result reproducible and explainable. |
+| ENV-007 | P0 | The fixed business-job policy qualification set shall report the inputs needed to measure job completion, unfinished panes, falls or unsafe support, protected-property contact, terrain adaptability, autonomous travel share, interventions, water exhaustion, action latency, and simulated job time. The scene generator supplies the inputs and the expected outcomes; reliability work improves the policy and the policy qualification run reports it. |
+| ENV-008 | P0 | Fixed seeds, generator, asset, and capability revisions, stable semantic ids, structured refusal reasons, and repeatable simulation-time changes shall make every policy qualification result reproducible and explainable. |
 | ENV-009 | P0 | Generated scenes shall meet checked-in budgets for generation, simulator build, step, render, entity and geometry count, and memory on a named reference machine, so the set stays usable for regression work and policy evaluation. |
 | ENV-010 | P0 | Every distinct visible assembly family and every imported render detail level or collision proxy shall pass a recorded review of the actual created 3D geometry and camera render through the simulator backend. Canonical orthographic, perspective, scale, edge, normal, semantic, bounds, collision, and task views shall come from that same geometry. A diagram, a projected bound, or a separately drawn illustration shall not satisfy review. A change to a relevant content or renderer revision invalidates the earlier review, and every batch of scene objects and the final portfolio need a second review by a fresh reader or a person. |
-| ENV-011 | P0 | The scene work shall reserve disjoint development, validation, future-qualification, and challenge sets. Each validation set and each fresh qualification suite shall hold at least 100 unique completion-eligible job manifests and at least 20 eligible attempts in every mandatory job condition quota; the challenge set stays separate. The quotas cover settlement and property form, front, side, and rear access, target height, concrete and asphalt, grass, rock and irregular or obstructed ground, positive house-to-road grade in three bands (`1` to `5`, over `5` to `15`, and over `15` to `30` degrees), raised or terraced frontage access, narrow access, hose-fed and tank operation, and solvable changes at the job site. A model-backed result or a policy result shall not choose, remove, or relabel a manifest. |
-| ENV-012 | P0 | The scene generator shall create a preregistered set of exactly 1,000 valid and materially distinct residential scenes from 1,000 fixed seeds, without replacement, retry, or post-result filtering. All 1,000 shall compile, load, reset, step, and produce a low-resolution 3D overview render. Material distinctness shall be shown by a versioned structural signature covering building and lot topology, window assembly, front, side, and rear garden topology, terrain and elevation, access, vegetation, assets, clutter, neighbourhood composition, and the job specification, while excluding seed or identifier changes, colour or lighting variation, and coordinate jitter below the threshold. The set shall meet its declared per-quota minima and compatible pairwise combinations, publish machine-readable manifests, signatures, condition counts, and performance results, and pass a stratified visual review. It shall stay disjoint from the validation, future-qualification, and challenge sets. |
+| ENV-011 | P0 | The scene work shall reserve disjoint development, validation, future policy qualification, and challenge sets. Each validation set and each fresh policy qualification suite shall hold at least 100 unique completion-eligible job manifests and at least 20 eligible attempts in every mandatory job condition quota; the challenge set stays separate. The quotas cover settlement and property form, front, side, and rear access, target height, concrete and asphalt, grass, rock and irregular or obstructed ground, positive house-to-road grade in three bands (`1` to `5`, over `5` to `15`, and over `15` to `30` degrees), raised or terraced frontage access, narrow access, hose-fed and tank operation, and solvable changes at the job site. A model-backed result or a policy result shall not choose, remove, or relabel a manifest. |
+| ENV-012 | P0 | The scene generator shall create a preregistered set of exactly 1,000 valid and materially distinct residential scenes from 1,000 fixed seeds, without replacement, retry, or post-result filtering. All 1,000 shall compile, load, reset, step, and produce a low-resolution 3D overview render. Material distinctness shall be shown by a versioned structural signature covering building and lot topology, window assembly, front, side, and rear garden topology, terrain and elevation, access, vegetation, assets, clutter, neighbourhood composition, and the job specification, while excluding seed or identifier changes, colour or lighting variation, and coordinate jitter below the threshold. The set shall meet its declared per-quota minima and compatible pairwise combinations, publish machine-readable manifests, signatures, condition counts, and performance results, and pass a stratified visual review. It shall stay disjoint from the validation, future policy qualification, and challenge sets. |
 | ENV-013 | P0 | Every accepted scene shall have exactly one scene-wide terrain height map and exactly one ground entity spanning the declared footprint. Every ordinary single-valued ground elevation of the street, the property owner's lot, the neighbouring lot, and the hard and soft ground shall be a sample or a semantic region of that map; separate per-region ground entities, ground planes, and supporting boxes are refused. House, garden, and yard regions and every placed thing shall be composed on top of it. The default frontage shall set `road_height = base_height` and `house_pad_height = base_height + signed_house_offset`, with the offset sampled from a versioned zero-centred truncated normal distribution of `sigma = 0.5 m` and bounds `[-1.5 m, +1.5 m]`, quintic smoothstep interpolation between them, and seeded relief per ground material. No profile may exceed an absolute road-to-house-pad difference of `1.5 m`; a steeper grade to `30` degrees uses a shorter run or a structural transition. An explicit non-heightfield structure shall join or replace the map without a gap, a false ramp, or duplicate support. Entity count, height-map digest, single support authority, joins, parity between the created scene and the render, and the effect of a change shall enforce this contract. |
 
-### P0 robot qualification
+### P0 robot policy qualification
 
 These requirements define the robot that executes the software-only policy. They
 require a visible and functional simulated mechanism, not production CAD,
@@ -314,8 +314,8 @@ rate.
   four target windows — complete, or at least `80 %` of the required, reachable,
   in-scope panes complete in `70 %` of them.
 - **P1**: at least `60 %` of the `STANDARD` jobs complete.
-- **P2**: at least `90 %` of the mixed dataset completes overall and in
-  every mandatory job condition quota, on a frozen, never-tuned qualification
+- **P2**: at least `90 %` of the mixed dataset completes overall and in every
+  mandatory job condition quota, on a frozen, never-tuned policy qualification
   suite of at least `100` completion-eligible jobs with at least `20` eligible
   attempts per quota.
 
@@ -344,14 +344,14 @@ The remaining rules apply at every tier:
 - A physically impossible or fault-only manifest may leave the counted job
   attempts only when the job specification says so before any policy result is
   seen. It stays in a separate challenge set and must satisfy AUT-010.
-- The qualification report publishes first-attempt counts, the observed rate at
-  every tier, 95% confidence intervals, every mandatory job condition quota, the
-  failure categories, the intervention rate, and every measured result.
-  Aggregation may not hide a failing quota.
-- A failed qualification run is a kept result: it cannot be tuned or retried
-  in place. Its jobs become regression data, repair returns to the earliest
-  owning epic, and the next candidate is evaluated on a fresh, preregistered,
-  never-inspected qualification suite.
+- The policy qualification report publishes first-attempt counts, the observed
+  rate at every tier, 95% confidence intervals, every mandatory job condition
+  quota, the failure categories, the intervention rate, and every measured
+  result. Aggregation may not hide a failing quota.
+- A failed policy qualification run is a kept result: it cannot be tuned or
+  retried in place. Its jobs become regression data, repair returns to the
+  earliest owning epic, and the next candidate is evaluated on a fresh,
+  preregistered, never-inspected policy qualification suite.
 - The policy navigates, chooses and orders reachable windows, aligns, cleans,
   reports job completion, and handles a low-confidence policy proposal safely
   inside the validated simulated operating domain.
@@ -368,9 +368,9 @@ The remaining rules apply at every tier:
 - A fixed business-job set supplies unambiguous counted job attempts and
   expected reachable, manual, skip, recovery, water, terrain, and
   protected-object outcomes. Reliability improvement uses kept development and
-  validation sets; the qualification run uses a separate set and publishes
-  job completion, unfinished panes, safety and property contact, terrain,
-  intervention, water, latency, and simulated job time.
+  validation sets; the policy qualification run uses a separate set and
+  publishes job completion, unfinished panes, safety and property contact,
+  terrain, intervention, water, latency, and simulated job time.
 
 ### P2 controlled physical field trial acceptance
 

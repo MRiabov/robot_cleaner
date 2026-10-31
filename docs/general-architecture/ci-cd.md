@@ -92,9 +92,9 @@ before it so a cheap failure is reported first.
 
 ## What CI does not do
 
-- It does not qualify the policy. A qualification run is a named invocation with
-  a frozen candidate and a frozen qualification suite, run deliberately and
-  reported with its counts. A green CI run is not a result.
+- It does not qualify the policy. A policy qualification run is a named
+  invocation with a frozen candidate and a frozen policy qualification suite,
+  run deliberately and reported with its counts. A green CI run is not a result.
 - It does not substitute for the failure-path test. A test that cannot fail is
   decoration.
 - It does not deploy. P2 packaging and field deployment are outside P0.

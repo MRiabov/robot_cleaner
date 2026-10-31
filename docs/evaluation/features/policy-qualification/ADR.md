@@ -1,12 +1,13 @@
-# Qualification decisions
+# Policy qualification decisions
 
-Numbered decisions owned by the qualification feature. The entry format is in
+Numbered decisions owned by the policy qualification feature. The entry format
+is in
 [the docs conventions](../../../docs-conventions.md#decisions).
 
 The counted job attempt rule and the one-run rule are product requirements
 ([`AUT-009`](../../../prd.md#autonomy),
-[`ENV-011`](../../../prd.md#p0-scene-qualification)), not local choices, so they
-are stated in [the requirements](requirements.md) and
+[`ENV-011`](../../../prd.md#p0-scene-policy-qualification)), not local choices,
+so they are stated in [the requirements](requirements.md) and
 [the architecture](../../architecture.md) rather than recorded here a second
 time.
 

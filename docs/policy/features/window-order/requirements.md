@@ -81,5 +81,5 @@ dropping the unreachable ones.
 - Deciding whether a pane is reachable, unsafe, or clean enough. The job records
   the outcome that another feature or a person decided.
 - Fleet scheduling, route planning between job sites, and quoting.
-- The qualification result. A job record is an input to
+- The policy qualification result. A job record is an input to
   [evaluation](../../../evaluation/README.md), not a result of it.

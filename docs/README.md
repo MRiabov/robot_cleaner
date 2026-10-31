@@ -69,7 +69,7 @@ document by document is how a review of this tree is meant to run.
 | Training and evaluation data, splits, and adequacy | [Policy data](policy/data.md) |
 | Runtime state snapshot, actuator-command authority, and safety | [Runtime](runtime/architecture.md) |
 | What a refusal records | [Safety review](runtime/safety-review.md) |
-| The qualification suite, its quotas, and the one-run rule | [Qualification](evaluation/features/qualification/README.md) |
+| The policy qualification suite, its quotas, and the one-run rule | [Policy qualification](evaluation/features/policy-qualification/README.md) |
 | The job record and the experiment result record | [Job records](evaluation/features/job-records/README.md) |
 | The names every epic uses | [Shared](shared/README.md) |
 | Dublin and Tralee typology, as background | [Reference](reference/README.md) |

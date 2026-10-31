@@ -1605,22 +1605,22 @@
       "module": "robot_cleaner.evaluation.data.population",
       "line_count": 146,
       "kind": "move",
-      "destination": "src/robot_cleaner/evaluation/features/qualification/manifest_reservation.py",
+      "destination": "src/robot_cleaner/evaluation/features/policy_qualification/manifest_reservation.py",
       "candidates": null,
       "symbols": null,
       "leftovers": null,
       "epic": "evaluation",
       "feature": "qualification",
       "target_tests": [
-        "tests/evaluation/features/qualification/test_environment_corpus_execution.py",
-        "tests/evaluation/features/qualification/test_final_scene_analysis.py",
-        "tests/evaluation/features/qualification/test_population_catalog.py",
+        "tests/evaluation/features/policy_qualification/test_environment_corpus_execution.py",
+        "tests/evaluation/features/policy_qualification/test_final_scene_analysis.py",
+        "tests/evaluation/features/policy_qualification/test_population_catalog.py",
         "tests/evaluation/infrastructure/test_data_adequacy.py",
         "tests/evaluation/infrastructure/test_environment_data_supply.py",
         "tests/evaluation/infrastructure/test_probe_data_adequacy.py",
         "tests/evaluation/infrastructure/test_synthesis_corpus.py"
       ],
-      "target_docs": "docs/evaluation/features/qualification/",
+      "target_docs": "docs/evaluation/features/policy_qualification/",
       "renames": [
         {
           "old": "robot_cleaner.evaluation.data.population",
@@ -1747,6 +1747,15 @@
           "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
           "blocked_by": null,
           "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.evaluation.data.population.PopulationSplit.FUTURE_QUALIFICATION",
+          "new": "FUTURE_POLICY_QUALIFICATION",
+          "tag": "serialized",
+          "glossary": "policy qualification",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 12"
         }
       ],
       "status": "decided",
@@ -2112,7 +2121,7 @@
       "epic": "evaluation",
       "feature": null,
       "target_tests": [
-        "tests/evaluation/features/qualification/test_environment_corpus_execution.py",
+        "tests/evaluation/features/policy_qualification/test_environment_corpus_execution.py",
         "tests/evaluation/infrastructure/test_synthesis_corpus.py"
       ],
       "target_docs": "docs/evaluation/architecture.md",
@@ -2215,17 +2224,17 @@
       "module": "robot_cleaner.evaluation.evidence.environment_qualification",
       "line_count": 544,
       "kind": "move",
-      "destination": "src/robot_cleaner/evaluation/features/qualification/scene_qualification.py",
+      "destination": "src/robot_cleaner/evaluation/features/policy_qualification/scene_qualification.py",
       "candidates": null,
       "symbols": null,
       "leftovers": null,
       "epic": "evaluation",
       "feature": "qualification",
       "target_tests": [
-        "tests/evaluation/features/qualification/test_environment_corpus_execution.py",
-        "tests/evaluation/features/qualification/test_final_scene_analysis.py"
+        "tests/evaluation/features/policy_qualification/test_environment_corpus_execution.py",
+        "tests/evaluation/features/policy_qualification/test_final_scene_analysis.py"
       ],
-      "target_docs": "docs/evaluation/features/qualification/",
+      "target_docs": "docs/evaluation/features/policy_qualification/",
       "renames": [
         {
           "old": "robot_cleaner.evaluation.evidence.environment_qualification",
@@ -2964,17 +2973,17 @@
       "module": "robot_cleaner.evaluation.evidence.procedural_qualification",
       "line_count": 382,
       "kind": "move",
-      "destination": "src/robot_cleaner/evaluation/features/qualification/procedural_qualification.py",
+      "destination": "src/robot_cleaner/evaluation/features/policy_qualification/procedural_qualification.py",
       "candidates": null,
       "symbols": null,
       "leftovers": null,
       "epic": "evaluation",
       "feature": "qualification",
       "target_tests": [
-        "tests/evaluation/features/qualification/test_environment_capability_manifest.py",
-        "tests/evaluation/features/qualification/test_environment_checked_in_evidence.py"
+        "tests/evaluation/features/policy_qualification/test_environment_capability_manifest.py",
+        "tests/evaluation/features/policy_qualification/test_environment_checked_in_evidence.py"
       ],
-      "target_docs": "docs/evaluation/features/qualification/",
+      "target_docs": "docs/evaluation/features/policy_qualification/",
       "renames": [
         {
           "old": "robot_cleaner.evaluation.evidence.procedural_qualification",
@@ -3083,6 +3092,60 @@
           "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
           "blocked_by": null,
           "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.evaluation.evidence.procedural_qualification.ArtifactIndex.qualification_input_digest",
+          "new": "policy_qualification_input_digest",
+          "tag": "serialized",
+          "glossary": "policy qualification",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 12"
+        },
+        {
+          "old": "robot_cleaner.evaluation.evidence.procedural_qualification.QualificationResult",
+          "new": "PolicyQualificationResult",
+          "tag": "symbol",
+          "glossary": "policy qualification",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 11"
+        },
+        {
+          "old": "robot_cleaner.evaluation.evidence.procedural_qualification.QualificationResult.qualification_revision",
+          "new": "policy_qualification_revision",
+          "tag": "serialized",
+          "glossary": "policy qualification",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 12"
+        },
+        {
+          "old": "robot_cleaner.evaluation.evidence.procedural_qualification.QualificationStatus",
+          "new": "PolicyQualificationStatus",
+          "tag": "symbol",
+          "glossary": "policy qualification",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 11"
+        },
+        {
+          "old": "robot_cleaner.evaluation.evidence.procedural_qualification.QualificationSummary",
+          "new": "PolicyQualificationSummary",
+          "tag": "symbol",
+          "glossary": "policy qualification",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 11"
+        },
+        {
+          "old": "robot_cleaner.evaluation.evidence.procedural_qualification.qualification_input_digest",
+          "new": "policy_qualification_input_digest",
+          "tag": "symbol",
+          "glossary": "policy qualification",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 11"
         }
       ],
       "status": "decided",
@@ -3385,16 +3448,16 @@
       "module": "robot_cleaner.evaluation.evidence.visual_review",
       "line_count": 411,
       "kind": "move",
-      "destination": "src/robot_cleaner/evaluation/features/qualification/visual_review.py",
+      "destination": "src/robot_cleaner/evaluation/features/policy_qualification/visual_review.py",
       "candidates": null,
       "symbols": null,
       "leftovers": null,
       "epic": "evaluation",
       "feature": "qualification",
       "target_tests": [
-        "tests/evaluation/features/qualification/test_environment_visual_review_records.py"
+        "tests/evaluation/features/policy_qualification/test_environment_visual_review_records.py"
       ],
-      "target_docs": "docs/evaluation/features/qualification/",
+      "target_docs": "docs/evaluation/features/policy_qualification/",
       "renames": [
         {
           "old": "robot_cleaner.evaluation.evidence.visual_review",
@@ -3449,6 +3512,15 @@
           "keep": null,
           "blocked_by": null,
           "applied_by": "PR 11"
+        },
+        {
+          "old": "robot_cleaner.evaluation.evidence.visual_review.ReviewRegistry.qualification_failures",
+          "new": "policy_qualification_failures",
+          "tag": "serialized",
+          "glossary": "policy qualification",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 12"
         }
       ],
       "status": "proposed",
@@ -3595,7 +3667,7 @@
       "epic": null,
       "feature": null,
       "target_tests": [
-        "tests/evaluation/features/qualification/test_environment_qualification_command.py",
+        "tests/evaluation/features/policy_qualification/test_environment_qualification_command.py",
         "tests/policy/features/cleaning/test_single_pane_scenario.py",
         "tests/policy/features/navigation/test_site_navigation.py",
         "tests/simulation/infrastructure/test_cli_runtime_assets.py"
@@ -3867,17 +3939,17 @@
       "module": "robot_cleaner.orchestration.qualification.procedural_environment",
       "line_count": 593,
       "kind": "move",
-      "destination": "src/robot_cleaner/evaluation/features/qualification/procedural_scene_evaluator.py",
+      "destination": "src/robot_cleaner/evaluation/features/policy_qualification/procedural_scene_evaluator.py",
       "candidates": null,
       "symbols": null,
       "leftovers": null,
       "epic": "evaluation",
       "feature": "qualification",
       "target_tests": [
-        "tests/evaluation/features/qualification/test_environment_qualification_command.py",
-        "tests/evaluation/features/qualification/test_final_scene_qualification_orchestrator.py"
+        "tests/evaluation/features/policy_qualification/test_environment_qualification_command.py",
+        "tests/evaluation/features/policy_qualification/test_final_scene_qualification_orchestrator.py"
       ],
-      "target_docs": "docs/evaluation/features/qualification/",
+      "target_docs": "docs/evaluation/features/policy_qualification/",
       "renames": [
         {
           "old": "robot_cleaner.orchestration.qualification.procedural_environment",
@@ -4004,6 +4076,33 @@
           "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
           "blocked_by": null,
           "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.orchestration.qualification.procedural_environment.M8EvaluationExitCode.QUALIFICATION_FAILED",
+          "new": "POLICY_QUALIFICATION_FAILED",
+          "tag": "serialized",
+          "glossary": "policy qualification",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 12"
+        },
+        {
+          "old": "robot_cleaner.orchestration.qualification.procedural_environment.M8EvaluationReport.qualification_input_digest",
+          "new": "policy_qualification_input_digest",
+          "tag": "serialized",
+          "glossary": "policy qualification",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 12"
+        },
+        {
+          "old": "robot_cleaner.orchestration.qualification.procedural_environment.M8SuiteName.GENESIS_QUALIFICATION",
+          "new": "GENESIS_POLICY_QUALIFICATION",
+          "tag": "serialized",
+          "glossary": "policy qualification",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 12"
         }
       ],
       "status": "decided",
@@ -5975,6 +6074,33 @@
           "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
           "blocked_by": null,
           "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.scene.model.residential.access.RobotSpawnCandidate.validate_qualification",
+          "new": "validate_admission",
+          "tag": "symbol",
+          "glossary": "spawn admission",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 11"
+        },
+        {
+          "old": "robot_cleaner.scene.model.residential.access.SpawnQualificationCheck",
+          "new": "SpawnAdmissionCheck",
+          "tag": "symbol",
+          "glossary": "spawn admission",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 11"
+        },
+        {
+          "old": "robot_cleaner.scene.model.residential.access.SpawnQualificationMethod",
+          "new": "SpawnAdmissionMethod",
+          "tag": "symbol",
+          "glossary": "spawn admission",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 11"
         }
       ],
       "status": "decided",
@@ -6845,9 +6971,9 @@
       "epic": "simulation",
       "feature": null,
       "target_tests": [
-        "tests/evaluation/features/qualification/test_environment_capability_manifest.py",
-        "tests/evaluation/features/qualification/test_environment_checked_in_evidence.py",
-        "tests/evaluation/features/qualification/test_environment_corpus_execution.py",
+        "tests/evaluation/features/policy_qualification/test_environment_capability_manifest.py",
+        "tests/evaluation/features/policy_qualification/test_environment_checked_in_evidence.py",
+        "tests/evaluation/features/policy_qualification/test_environment_corpus_execution.py",
         "tests/evaluation/infrastructure/test_synthesis_corpus.py",
         "tests/policy/features/cleaning/test_complex_pane_boundaries.py",
         "tests/runtime/features/control-loop/test_residential_truth_binding.py",
@@ -10282,9 +10408,9 @@
       "epic": "simulation",
       "feature": null,
       "target_tests": [
-        "tests/evaluation/features/qualification/test_environment_capability_manifest.py",
-        "tests/evaluation/features/qualification/test_environment_checked_in_evidence.py",
-        "tests/evaluation/features/qualification/test_final_scene_analysis.py",
+        "tests/evaluation/features/policy_qualification/test_environment_capability_manifest.py",
+        "tests/evaluation/features/policy_qualification/test_environment_checked_in_evidence.py",
+        "tests/evaluation/features/policy_qualification/test_final_scene_analysis.py",
         "tests/evaluation/infrastructure/test_environment_data_supply.py",
         "tests/evaluation/infrastructure/test_synthesis_corpus.py",
         "tests/policy/features/cleaning/test_complex_pane_boundaries.py",
@@ -11178,7 +11304,7 @@
       "epic": "simulation",
       "feature": null,
       "target_tests": [
-        "tests/evaluation/features/qualification/test_environment_corpus_execution.py",
+        "tests/evaluation/features/policy_qualification/test_environment_corpus_execution.py",
         "tests/evaluation/infrastructure/test_synthesis_corpus.py"
       ],
       "target_docs": "docs/simulation/scene/architecture.md",
@@ -11372,7 +11498,7 @@
       "epic": "simulation",
       "feature": null,
       "target_tests": [
-        "tests/evaluation/features/qualification/test_final_scene_analysis.py"
+        "tests/evaluation/features/policy_qualification/test_final_scene_analysis.py"
       ],
       "target_docs": "docs/simulation/scene/architecture.md",
       "renames": [
@@ -11423,7 +11549,7 @@
       "epic": "simulation",
       "feature": null,
       "target_tests": [
-        "tests/evaluation/features/qualification/test_environment_corpus_execution.py"
+        "tests/evaluation/features/policy_qualification/test_environment_corpus_execution.py"
       ],
       "target_docs": "docs/simulation/scene/architecture.md",
       "renames": [
@@ -11644,7 +11770,7 @@
       "epic": "simulation",
       "feature": null,
       "target_tests": [
-        "tests/evaluation/features/qualification/test_environment_visual_review_records.py",
+        "tests/evaluation/features/policy_qualification/test_environment_visual_review_records.py",
         "tests/simulation/scene/infrastructure/test_model_review_debug_only.py"
       ],
       "target_docs": "docs/simulation/scene/architecture.md",
@@ -13042,6 +13168,42 @@
           "tag": "symbol",
           "glossary": null,
           "keep": "Genesis frozen until MJ-5 deletes it",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.simulation.genesis.environment.review.spawn_qualification.SpawnQualificationManifest",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "Genesis is frozen and deleted by MJ-5; the sense is spawn admission, not policy qualification",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.simulation.genesis.environment.review.spawn_qualification.SpawnQualificationManifest.rigid_spawn_qualification_pass",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "Genesis is frozen and deleted by MJ-5; the sense is spawn admission, not policy qualification",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.simulation.genesis.environment.review.spawn_qualification._qualification_camera_pose",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "Genesis is frozen and deleted by MJ-5; the sense is spawn admission, not policy qualification",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.simulation.genesis.environment.review.spawn_qualification.render_o5_rigid_spawn_qualification",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "Genesis is frozen and deleted by MJ-5; the sense is spawn admission, not policy qualification",
           "blocked_by": null,
           "applied_by": null
         }
@@ -16325,7 +16487,7 @@
     {
       "source": "tests/environment_generation/test_environment_capability_manifest.py",
       "kind": "move",
-      "destination": "tests/environment_generation/evaluation/features/qualification/test_environment_capability_manifest.py",
+      "destination": "tests/environment_generation/evaluation/features/policy_qualification/test_environment_capability_manifest.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16343,7 +16505,7 @@
     {
       "source": "tests/environment_generation/test_final_scene_analysis.py",
       "kind": "move",
-      "destination": "tests/environment_generation/evaluation/features/qualification/test_final_scene_analysis.py",
+      "destination": "tests/environment_generation/evaluation/features/policy_qualification/test_final_scene_analysis.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16619,7 +16781,7 @@
     {
       "source": "tests/general/evaluation/test_population_catalog.py",
       "kind": "move",
-      "destination": "tests/general/evaluation/features/qualification/test_population_catalog.py",
+      "destination": "tests/general/evaluation/features/policy_qualification/test_population_catalog.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16676,7 +16838,7 @@
     {
       "source": "tests/general/orchestration/test_environment_qualification_command.py",
       "kind": "move",
-      "destination": "tests/general/evaluation/features/qualification/test_environment_qualification_command.py",
+      "destination": "tests/general/evaluation/features/policy_qualification/test_environment_qualification_command.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16685,7 +16847,7 @@
     {
       "source": "tests/general/orchestration/test_final_scene_qualification_orchestrator.py",
       "kind": "move",
-      "destination": "tests/general/evaluation/features/qualification/test_final_scene_qualification_orchestrator.py",
+      "destination": "tests/general/evaluation/features/policy_qualification/test_final_scene_qualification_orchestrator.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16910,7 +17072,7 @@
     {
       "source": "tests/general/simulation/test_environment_corpus_execution.py",
       "kind": "move",
-      "destination": "tests/general/evaluation/features/qualification/test_environment_corpus_execution.py",
+      "destination": "tests/general/evaluation/features/policy_qualification/test_environment_corpus_execution.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16928,7 +17090,7 @@
     {
       "source": "tests/general/simulation/test_environment_visual_review_records.py",
       "kind": "move",
-      "destination": "tests/general/evaluation/features/qualification/test_environment_visual_review_records.py",
+      "destination": "tests/general/evaluation/features/policy_qualification/test_environment_visual_review_records.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -17159,7 +17321,7 @@
     {
       "source": "tests/qualification/environment/test_environment_checked_in_evidence.py",
       "kind": "move",
-      "destination": "tests/qualification/evaluation/features/qualification/test_environment_checked_in_evidence.py",
+      "destination": "tests/qualification/evaluation/features/policy_qualification/test_environment_checked_in_evidence.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,

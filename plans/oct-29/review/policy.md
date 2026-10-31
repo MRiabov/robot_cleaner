@@ -151,7 +151,7 @@ delivered while the policy still reads the job specification.
   `reasoning`), each with a `requirements.md` and a `testing.md` naming an E2E
   after the job outcome it changes, and repoint steps 13–20 at them.
 - B: keep the steps but give every one of them a named E2E in
-  `evaluation/features/qualification/testing.md`, and change the owner column's
+  `evaluation/features/policy-qualification/testing.md`, and change the owner column's
   rule to name the owning document rather than a `testing.md`.
 - C: state in `development-plan.md` that the model half of the build order has no
   per-step acceptance and closes only at step 22, and delete the per-step audit
@@ -298,7 +298,7 @@ hold or stop, not a stretched decision.
 confirmation is still outstanding.
 
 **If answered A.** `policy/architecture.md`, `development-plan.md` step 19, and
-`evaluation/features/qualification/testing.md` gain the budget and the injection
+`evaluation/features/policy-qualification/testing.md` gain the budget and the injection
 rule; `policy/experiments/2026-10-30-real-model-probes.md` becomes the record
 that sets it.
 

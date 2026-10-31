@@ -1,23 +1,23 @@
-# Qualification file trees
+# Policy qualification file trees
 
 ## Owned
 
 | Path | Holds |
 | --- | --- |
 | `src/robot_cleaner/evaluation/data/population.py` | the manifest plan, reservation, and catalog, with their split and near-duplicate refusals |
-| `src/robot_cleaner/evaluation/evidence/procedural_qualification.py` | the per-scene qualification predicate, result, and summary |
+| `src/robot_cleaner/evaluation/evidence/procedural_qualification.py` | the per-scene policy qualification predicate, result, and summary |
 | `src/robot_cleaner/orchestration/qualification/procedural_environment.py` | the corpus evaluator behind the `robot-cleaner evaluate-procedural-environments` CLI invocation |
 | `scripts/qualification/reserve_populations.py` | reserves the splits and writes the catalog |
 | `scripts/qualification/run_final_scene_qualification.py`, `scripts/qualification/execute_final_scene_corpus.py` | run the corpus, renderer, and runtime path, then the evaluator |
 | `tests/general/evaluation/test_population_catalog.py` | the reservation and split tests |
 | `tests/qualification/environment/test_environment_checked_in_evidence.py` | the checked-in per-scene result test |
 
-Planned, when the job-attempt qualification is built:
+Planned, when the job-attempt policy qualification is built:
 
 | Path | Holds |
 | --- | --- |
-| `src/robot_cleaner/evaluation/qualification/` | the counted job attempt, the job condition quota, the qualification suite and its one-run rule, and the report |
-| `tests/qualification/qualification/test_qualification_run.py` | the qualification run named in [testing](testing.md#e2e) |
+| `src/robot_cleaner/evaluation/features/policy_qualification/` | the counted job attempt, the job condition quota, the policy qualification suite and its one-run rule, and the report |
+| `tests/qualification/qualification/test_qualification_run.py` | the policy qualification run named in [testing](testing.md#e2e) |
 
 ## Documents
 
@@ -25,7 +25,7 @@ Planned, when the job-attempt qualification is built:
 | --- | --- |
 | [README](README.md) | what the feature is |
 | [Requirements](requirements.md) | the outcome, rules, and acceptance |
-| [Data models](data-models.md) | the counted job attempt, the quota, the qualification suite, the reservation, and the report |
+| [Data models](data-models.md) | the counted job attempt, the quota, the policy qualification suite, the reservation, and the report |
 | [Storage](storage.md) | where each stored result is written and how long it is kept |
 | [Testing](testing.md) | the integration and end-to-end tests |
 | [ADR](ADR.md) | why this feature records no local decision yet |
@@ -45,4 +45,4 @@ Planned, when the job-attempt qualification is built:
 | Path | Produced by |
 | --- | --- |
 | `config/procedural-environments/` | the checked-in reservation plan, capability manifest, corpus budgets, and per-scene result |
-| the run output directory | the corpus, the per-scene results, the qualification report, and the job records and episode traces; never committed as a qualification result before the run publishes |
+| the run output directory | the corpus, the per-scene results, the policy qualification report, and the job records and episode traces; never committed as a policy qualification result before the run publishes |

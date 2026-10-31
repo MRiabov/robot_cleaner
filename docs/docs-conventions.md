@@ -32,7 +32,7 @@ name for two things, and the reader has to guess which is meant. Both are
 defects.
 
 The `## Don't say` table is the enforced half. Every entry bans the bare term,
-and qualification is the escape: `surface` is banned, `pane surface` is a
+and a qualifier is the escape: `surface` is banned, `pane surface` is a
 defined term. The table is data, not a schema. It only grows; removing a row is
 a recorded decision. It binds documents and code — identifiers, docstrings,
 inline code, and paths.
@@ -97,14 +97,15 @@ and a nested directory has to pass the nesting test above to be a feature.
 | `simulation/` | building and running a scene | MuJoCo backend, bindings, assets, rendering, OpenUSD export | `scene/` (nested epic), `hardware-definition/` |
 | `policy/` | what to clean and where next | window-order plumbing, plan structures, policy proposal plumbing | `window-order`, `cleaning`, `navigation`; perception and policy proposal when their code exists |
 | `runtime/` | whether and how an actuator command runs | controller plumbing, safety evaluation | `control-loop`, `command-authorization`, `stability` |
-| `evaluation/` | whether a job attempt counted and succeeded | job record store, corpus tooling | `qualification`, `job-records` |
+| `evaluation/` | whether a job attempt counted and succeeded | job record store, corpus tooling | `policy-qualification`, `job-records` |
 | `shared/` | geometry primitives, units, seeds, step index | none | none |
 
-`evaluation/` is an epic, not a verb. Qualification and job records are its
-features. The [counted job attempts](glossary.md#counted-job-attempts) have
-exactly one definition, in `evaluation/features/qualification/data-models.md`,
-and every other epic links to it. `general-architecture/record-readers.md` holds
-only the conventions that bind every epic; it never holds the number.
+`evaluation/` is an epic, not a verb. Policy qualification and job records are
+its features. The [counted job attempts](glossary.md#counted-job-attempts) have
+exactly one definition, in
+`evaluation/features/policy-qualification/data-models.md`, and every other epic
+links to it. `general-architecture/record-readers.md` holds only the conventions
+that bind every epic; it never holds the number.
 
 An epic's shared machinery lives in its own `infrastructure/`, created when it
 has content. The backend adapter, the scene
@@ -731,7 +732,7 @@ the folder shrinks, and the folder leaves the list once it reaches the limit.
   requirement, the code moves. If the document states a measurement, the
   measurement is re-run and the document is corrected. A document is never
   edited to describe whatever the tree happens to be.
-- **A test proves only what it asserts.** A passing unit test is not a
+- **A test proves only what it asserts.** A passing unit test is not a policy
   qualification result, and a schema-valid stub is not delivered behaviour.
 - **Do not translate a journal.** A task document that matters becomes a plan in
   `plans/` or an owner action in the owning `todo.md`. Everything else is
