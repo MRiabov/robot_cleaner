@@ -41,7 +41,8 @@ qualification suite must hold for it.
 
 ### Manifest reservation
 
-Which job manifests are reserved for what, fixed before generation or results.
+Which job manifests belong to which split, allocated from fixed seeds before
+generation or results.
 
 | Field | Holds |
 | --- | --- |
@@ -58,7 +59,7 @@ Which job manifests are reserved for what, fixed before generation or results.
 
 ### Qualification report
 
-The published result of one sealed run.
+The published result of one qualification run.
 
 | Field | Holds |
 | --- | --- |

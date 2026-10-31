@@ -16,8 +16,8 @@ Planned, when the job-attempt qualification is built:
 
 | Path | Holds |
 | --- | --- |
-| `src/robot_cleaner/evaluation/qualification/` | the counted job attempt, the job condition quota, the qualification suite and its seal, and the report |
-| `tests/qualification/qualification/test_sealed_qualification.py` | the sealed run named in [testing](testing.md#e2e) |
+| `src/robot_cleaner/evaluation/qualification/` | the counted job attempt, the job condition quota, the qualification suite and its one-run rule, and the report |
+| `tests/qualification/qualification/test_qualification_run.py` | the qualification run named in [testing](testing.md#e2e) |
 
 ## Documents
 
@@ -45,4 +45,4 @@ Planned, when the job-attempt qualification is built:
 | Path | Produced by |
 | --- | --- |
 | `config/procedural-environments/` | the checked-in reservation plan, capability manifest, corpus budgets, and per-scene result |
-| the run output directory | the corpus, the per-scene results, the qualification report, and the per-attempt records; never committed as a qualification result before the run is sealed |
+| the run output directory | the corpus, the per-scene results, the qualification report, and the per-attempt records; never committed as a qualification result before the run publishes |

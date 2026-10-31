@@ -15,7 +15,7 @@ it.
 | --- | --- |
 | Question | the one thing the measurement answers |
 | Hypothesis | what was expected, and what result would refute it |
-| Data and splits | the exact manifests, seeds, reservations, and which of development, validation, challenge, or a reserved qualification suite they came from |
+| Data and splits | the exact manifests, seeds, reservations, and whether they came from development, validation, challenge, or the qualification split |
 | Configuration | the revisions in force: software, policy, prediction origin, checkpoint, prompt, threshold, simulator backend, generator, assets, and job specification |
 | Recipes | the exact entry points that were run, with their arguments and working directory |
 | Machine | CPU or GPU type, core count, memory, and the time each phase took |

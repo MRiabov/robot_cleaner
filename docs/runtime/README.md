@@ -17,8 +17,8 @@ an input; the runtime decides only whether it may move the machine.
 
 ## Closes when
 
-No [counted job attempt](../glossary.md#counted-job-attempts) in the sealed
-[qualification](../glossary.md#qualification), at the P0 tier and every higher
+No [counted job attempt](../glossary.md#counted-job-attempts) in a qualification
+run, at the P0 tier and every higher
 tier, fails because of the runtime: no safety violation, no runtime fault, and
 no actuator command accepted that should have been rejected.
 

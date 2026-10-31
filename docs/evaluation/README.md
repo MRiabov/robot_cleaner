@@ -3,28 +3,28 @@
 The epic that answers two questions about a job attempt: did it count, and did
 it succeed. It owns the job record, the experiment record, the episode trace,
 the three record readers, the qualification suite with its job condition quotas,
-and the sealed qualification result.
+and the qualification result.
 
 It does not decide what to do next. A failed attempt routes to the epic that
 owns the earliest cause, and the repair happens there.
 
 ## Closes when
 
-One sealed qualification run, over every counted job attempt in a frozen mixed
+One qualification run, over every counted job attempt in a frozen mixed
 qualification suite that was never tuned against, publishes a result at the P2
 tier: at least 90% successful autonomous job completion overall and in every
 mandatory job condition quota, with zero critical safety failures across the
 job-completion and challenge qualification sets. The same report gives the P0
 and P1 rates on their subsets.
 
-The exit condition is the result, not the number of runs. A sealed run that
-misses it is a kept result that closes nothing, becomes regression data, and is
-followed by a fresh, preregistered qualification suite.
+The exit condition is the result, not the number of runs. A qualification run
+that misses it is a kept result that closes nothing, becomes regression data,
+and is followed by a fresh, preregistered qualification suite.
 
 ## Read next
 
 - [Architecture](architecture.md): the job attempt, the records, the three
-  readers, the reliability loop, and the seal.
+  readers, the reliability loop, and the one-run rule.
 - [Features](features/README.md): [job records](features/job-records/README.md)
   and [qualification](features/qualification/README.md).
 - [Experiments](experiments/README.md): the dated record of a measurement and

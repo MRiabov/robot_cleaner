@@ -67,7 +67,7 @@ physical readiness and no real cleaning quality.
 12. **Reliability work continues to closure.** Every failed attempt is
     attributed to its earliest owner — scene, data, perception, estimated map,
     estimator, reasoning, action, policy, runtime, safety, or evaluation — and
-    repaired there. The sealed qualification is the only step that cannot be
+    repaired there. The qualification run is the only step that cannot be
     retried.
 
 ## The build order
@@ -100,7 +100,7 @@ policy at step 14.
 | 15 | [P1 scene breadth](simulation/scene/README.md): rear elevation, backyard, up to three complications | Review and the rate | P1 | simulation |
 | 16 | [P1 perception and estimation](policy/perception.md): the levers from 2D to terrain | The data audit and the rate | P1 | policy |
 | 17 | [The P1 gate](evaluation/features/qualification/README.md): 60% of `STANDARD` | The rate on the frozen suite | P1 | evaluation |
-| 18 | [Reliability loop and the sealed qualification](evaluation/features/qualification/README.md): 90% of the mixed suite | The sealed rate | P2 | evaluation |
+| 18 | [Reliability loop and the qualification run](evaluation/features/qualification/README.md): 90% of the mixed suite | The rate on the frozen suite | P2 | evaluation |
 | 19 | Narrow-passage mobility, uncertain ground, contact anomalies, and job-completion estimation | The owner driving, and the rate | P1 | policy, runtime |
 | 20 | A bench prototype and transfer calibration | A bench measurement | P2 | hardware |
 | 21 | A supervised mobile prototype on a real job site | A supervisor | P2 | hardware |

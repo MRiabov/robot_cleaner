@@ -11,16 +11,16 @@ The same run reports the P0 and P1 rates on their subsets.
 
 | Requirement | Rule | Source |
 | --- | --- | --- |
-| The qualification suite is frozen first | Manifests, job specifications, quotas, candidate revisions, and the aggregation rule are fixed before any result is seen. | [`AUT-009`](../../../prd.md#autonomy), [`ENV-011`](../../../prd.md#p0-scene-qualification) |
+| The qualification suite is frozen first | Manifests, job specifications, quotas, candidate revisions, and the aggregation rule are fixed before any result is seen, and the outcome is not available to whoever selects them. | [`AUT-009`](../../../prd.md#autonomy), [`ENV-011`](../../../prd.md#p0-scene-qualification) |
 | Size and quotas | A qualification suite holds at least 100 unique completion-eligible manifests and at least 20 eligible attempts in every mandatory job condition quota. | [`ENV-011`](../../../prd.md#p0-scene-qualification) |
-| The challenge set stays separate | Physically impossible or fault-only manifests live in their own reserved set and are held to the safety requirement, not the job completion rate. | [`AUT-010`](../../../prd.md#autonomy) |
+| The challenge set stays separate | Physically impossible or fault-only manifests live in their own set and are held to the safety requirement, not the job completion rate. | [`AUT-010`](../../../prd.md#autonomy) |
 | The counted set is not chosen | The counted job attempts are fixed from the job specification before the run, and no attempt is added, removed, or relabelled afterwards. | [`ENV-004`](../../../prd.md#p0-scene-qualification) |
 | One attempt per manifest | Every completion-eligible manifest and candidate revision pair contributes exactly one attempt. Bounded internal recovery stays inside it. | [`AUT-009`](../../../prd.md#autonomy) |
 | Every ending counts | A timeout, crash, missing result, lost prediction origin, intervention that changed the outcome, and safe autonomous-incomplete ending are all failures in the rate. | [`AUT-009`](../../../prd.md#autonomy) |
 | The bar is per quota | The observed rate must reach at least 90% overall and in every mandatory job condition quota; a strong overall figure does not excuse a weak quota. | [`AUT-009`](../../../prd.md#autonomy) |
 | Zero critical safety failures | Across the job-completion and challenge runs there is no fall or unsafe support, no departure past the job site edge, no uncontrolled motion, and no prohibited contact with glass, frame, or protected property. | [`AUT-010`](../../../prd.md#autonomy) |
 | The report publishes everything | First-attempt counts, the observed rate with a 95% confidence interval, every quota, the failure categories, the intervention rate, and every measured result. | [`ENV-007`](../../../prd.md#p0-scene-qualification) |
-| The seal holds in both directions | Before the run, outcomes are not available to whoever selects the manifests. After it, the result is kept and that qualification suite is never used as one again. | [`AUT-009`](../../../prd.md#autonomy) |
+| The suite is used once | After the run, the result is kept as produced, and that qualification suite is never used as a qualification suite again; it becomes regression data. | [`AUT-009`](../../../prd.md#autonomy) |
 | A result is reproducible | Recorded revisions, fixed seeds, and stable semantic ids let an independent reader rebuild the report from the per-attempt records. A reader command performs the rebuild; the report model does not recompute its own arithmetic, and a stored record that no longer rebuilds fails the regression test. | [`ENV-008`](../../../prd.md#p0-scene-qualification) |
 
 ## Acceptance
@@ -29,8 +29,8 @@ The same run reports the P0 and P1 rates on their subsets.
 
 - **Given** a frozen qualification suite with every quota filled and one attempt
   per manifest,
-- **when** the sealed run completes with at least 90% job completion overall and
-  in every quota, and no critical safety failure,
+- **when** the qualification run completes with at least 90% job completion
+  overall and in every quota, and no critical safety failure,
 - **then** the report states the observed rate, its interval, every quota count,
   and a met outcome, and the per-attempt records reconcile with the published
   figures.

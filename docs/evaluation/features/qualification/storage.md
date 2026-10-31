@@ -5,9 +5,9 @@
 | Record | Writer | Reader |
 | --- | --- | --- |
 | Manifest reservation and catalog | `scripts/qualification/reserve_populations.py` | the qualification run, and the reviewer who checks the quota minima |
-| Qualification suite | the run that freezes it | the sealed run, and the report |
+| Qualification suite | the run that freezes it | the qualification run, and the report |
 | Per-scene qualification result | `evaluate_procedural_environments` in `src/robot_cleaner/orchestration/qualification/procedural_environment.py` | the report, and the regression check |
-| Qualification report | the sealed run | the product decision, the reliability loop, and the manuscript |
+| Qualification report | the qualification run | the product decision, the reliability loop, and the manuscript |
 
 ## Paths
 
@@ -16,11 +16,11 @@
 | reservation and catalog | checked-in JSON under `config/procedural-environments/`, with the scene and job specification digests written into it |
 | qualification suite | one frozen record beneath the run's output directory, carrying the candidate revision, the manifest digests, and the quotas |
 | per-scene result | one result beneath the run's output directory, referenced by its input digest |
-| report | one record per sealed run, beside the per-attempt records it summarises |
+| report | one record per qualification run, beside the per-attempt records it summarises |
 | checked-in corpus result | the capability manifest and result under `config/procedural-environments/`, checked by `tests/qualification/environment/test_environment_checked_in_evidence.py` |
 
 The output directory is configured per run. A report is not committed as a
-qualification result until the run that produced it is sealed; a development
+qualification result until the run that produced it publishes; a development
 prefix stays in the run output.
 
 ## Retention

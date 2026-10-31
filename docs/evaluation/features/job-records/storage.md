@@ -38,7 +38,7 @@ in
 - A failed, timed-out, incomplete, or unevaluated attempt keeps its records. A
   record is deleted only when nothing reads it, and a result nothing can read is
   not a result.
-- The records of a sealed qualification run are kept as regression data after
+- The records of a qualification run are kept as regression data after
   the run. They are the input to the reliability loop, not a draft to be
   replaced.
 - A refused append changes nothing: the stream keeps the bytes it had.

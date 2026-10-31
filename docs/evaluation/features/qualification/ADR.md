@@ -3,7 +3,7 @@
 Numbered decisions owned by the qualification feature. The entry format is in
 [the docs conventions](../../../docs-conventions.md#decisions).
 
-The counted job attempt rule and the seal are product requirements
+The counted job attempt rule and the one-run rule are product requirements
 ([`AUT-009`](../../../prd.md#autonomy),
 [`ENV-011`](../../../prd.md#p0-scene-qualification)), not local choices, so they
 are stated in [the requirements](requirements.md) and

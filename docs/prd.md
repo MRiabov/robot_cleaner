@@ -276,7 +276,7 @@ Irish housing, and simulated success does not prove physical readiness.
 | ENV-004 | P0 | The job specification shall define the counted job attempts for eligible panes, required panes, expected manual panes, geometric pane coverage, and job completion, so an impossible or out-of-scope pane cannot distort a result silently. |
 | ENV-005 | P0 | Scene qualification shall collectively exercise front, side, and rear work; the settlement and building forms; window configurations; occupied gardens and neighbourhoods; mixed and uneven ground; near-level through `30`-degree house-to-road grades with raised house pads and coherent slope, step, terrace, and retaining transitions; narrow and obstructed access; hose-fed and tank work; and occupied-site changes that require replanning, skipping, stopping, or intervention. |
 | ENV-006 | P0 | Every claimed scene condition shall be derived from the compiled geometry, the relationships, the materials, the task status, and reviewed assets. A requested profile name or a self-declared tag without matching geometry shall not count. |
-| ENV-007 | P0 | The fixed business-job qualification set shall report the inputs needed to measure job completion, unfinished panes, falls or unsafe support, protected-property contact, terrain adaptability, autonomous travel share, interventions, water exhaustion, action latency, and simulated job time. The scene generator supplies the inputs and the expected outcomes; reliability work improves the policy and the sealed qualification reports it. |
+| ENV-007 | P0 | The fixed business-job qualification set shall report the inputs needed to measure job completion, unfinished panes, falls or unsafe support, protected-property contact, terrain adaptability, autonomous travel share, interventions, water exhaustion, action latency, and simulated job time. The scene generator supplies the inputs and the expected outcomes; reliability work improves the policy and the qualification run reports it. |
 | ENV-008 | P0 | Fixed seeds, generator, asset, and capability revisions, stable semantic ids, structured refusal reasons, and repeatable simulation-time changes shall make every qualification result reproducible and explainable. |
 | ENV-009 | P0 | Generated scenes shall meet checked-in budgets for generation, simulator build, step, render, entity and geometry count, and memory on a named reference machine, so the set stays usable for regression work and policy evaluation. |
 | ENV-010 | P0 | Every distinct visible assembly family and every imported render detail level or collision proxy shall pass a recorded review of the actual created 3D geometry and camera render through the simulator backend. Canonical orthographic, perspective, scale, edge, normal, semantic, bounds, collision, and task views shall come from that same geometry. A diagram, a projected bound, or a separately drawn illustration shall not satisfy review. A change to a relevant content or renderer revision invalidates the earlier review, and every batch of scene objects and the final portfolio need a second review by a fresh reader or a person. |
@@ -348,7 +348,7 @@ The remaining rules apply at every tier:
   every tier, 95% confidence intervals, every mandatory job condition quota, the
   failure categories, the intervention rate, and every measured result.
   Aggregation may not hide a failing quota.
-- A failed sealed qualification is a kept result: it cannot be tuned or retried
+- A failed qualification run is a kept result: it cannot be tuned or retried
   in place. Its jobs become regression data, repair returns to the earliest
   owning epic, and the next candidate is evaluated on a fresh, preregistered,
   never-inspected qualification suite.
@@ -368,7 +368,7 @@ The remaining rules apply at every tier:
 - A fixed business-job set supplies unambiguous counted job attempts and
   expected reachable, manual, skip, recovery, water, terrain, and
   protected-object outcomes. Reliability improvement uses kept development and
-  validation sets; the sealed qualification uses a separate set and publishes
+  validation sets; the qualification run uses a separate set and publishes
   job completion, unfinished panes, safety and property contact, terrain,
   intervention, water, latency, and simulated job time.
 

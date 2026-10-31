@@ -260,14 +260,14 @@ model provider.
 
 ## Evaluation integrity
 
-- A qualification suite is frozen and reserved before its results are seen.
+- A qualification suite is chosen and frozen before any result is seen.
   Once it has produced a result it is regression data and cannot be used as a
   qualification suite again; the next attempt uses a new preregistered held-out
   qualification suite.
 - Count every completion-eligible job attempt: successes, timeouts, model
   provider failures, safe autonomous-incomplete outcomes, and missing results.
   Never rerun, drop, relabel, or replace a failed attempt to improve the rate.
-- Do not tune on the sealed qualification suite. A result below the 90% bar
+- Do not tune on the qualification suite. A result below the 90% bar
   routes to a named reliability-remediation batch and the earliest owning
   source.
 - A data-adequacy audit runs against the exact revisions consumed. A failed
