@@ -645,6 +645,25 @@ actuator, sensor, and fault identifiers instead of its own indexes.
 
 ---
 
+#### Simulation loop
+
+The cycle that runs one [episode](#episode): it advances simulation time, turns
+the measured [runtime state snapshot](#runtime-state-snapshot) into a
+[policy observation](#policy-observation), runs the
+[policy decision cycle](policy/architecture.md#flow), has the
+[runtime](runtime/architecture.md) authorize or refuse the policy proposal,
+executes the authorized part, and records each step. It repeats until the
+episode ends, then writes the [episode trace](#episode-trace) and the
+[job record](#job-record). It consumes a loaded `EnvironmentSession`; it is not
+a step in the scene build.
+
+Distinct from: [the scene build](simulation/steps/00-end-to-end.md), which is a
+sequence of stored-data steps, and the
+[evaluation harness](#evaluation-harness), which calls the loop once per
+manifest.
+
+---
+
 #### Terrain height map
 
 The single scene-wide height field the whole job site rests on. Road, footpath,
@@ -1348,6 +1367,19 @@ rejected actuator command rather than a warning.
 `In code:` `STABILIZER_LEFT`, `STABILIZER_RIGHT`, `front_stabilizers_deployed`.
 
 ### Evaluation
+
+#### Evaluation harness
+
+The setup that runs a policy qualification suite: it reserves the manifests,
+freezes the candidate, calls the [simulation loop](#simulation-loop) once per
+manifest, and aggregates the returned [job records](#job-record). It owns the
+setup, not the loop or the attempt.
+
+Distinct from: the [simulation loop](#simulation-loop), which executes one
+episode, and the [record reader](#record-reader), which reads the stored
+results.
+
+---
 
 #### Job attempt
 

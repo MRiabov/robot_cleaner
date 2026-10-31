@@ -126,7 +126,7 @@ Each epic's documents:
 
 | Epic | Documents |
 | --- | --- |
-| `simulation/` | `README.md`, `ADR.md`, `architecture.md`, `timing.md`, `backend-mujoco.md`, `steps/`, `experiments/` |
+| `simulation/` | `README.md`, `ADR.md`, `architecture.md`, `timing.md`, `backend-mujoco.md`, `simulation-loop.md`, `steps/`, `experiments/` |
 | `policy/` | `README.md`, `ADR.md`, `architecture.md`, `data.md`, `perception.md`, `experiments/` |
 | `runtime/` | `README.md`, `ADR.md`, `architecture.md`, `safety-review.md`, `experiments/` |
 | `evaluation/` | `README.md`, `ADR.md`, `architecture.md`, `experiments/` |
@@ -424,6 +424,9 @@ A decision links to the measurement; it never copies the numbers.
 An epic or feature with a staged flow of stored data gets a `steps/`
 directory. The directory is the contract between the steps; the code is
 elsewhere.
+
+The name `steps/` is inherited from the docs cutover; whether to rename it is
+[open](#open-questions).
 
 | File | Purpose |
 | --- | --- |
@@ -820,3 +823,7 @@ is gone; remove it", and an entry for something that does not exist fails too.
   The rule says so, and most READMEs name one or two absences and stay silent on
   the rest, so either they list them all or the rule names only the absences a
   reader would question.
+- Is `steps/` the right name for a staged flow? The owner's other repositories
+  use `pipeline/`; this name arrived with the docs cutover and has not been
+  confirmed. A rename would touch this file and every owner's `steps/`
+  directory.

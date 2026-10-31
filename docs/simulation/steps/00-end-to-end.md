@@ -96,3 +96,6 @@ no fallback scene behind it.
   scored, belong to policy qualification.
 - **Rendering.** A render is a consumer of the OpenUSD stage, not part of the
   build, and no render step is required for a scene to load.
+- **The simulation loop.** The sequence ends at the live `EnvironmentSession`.
+  [The simulation loop](../simulation-loop.md) consumes it and records the
+  episode; a step transforms stored data, and the loop is a control cycle.
