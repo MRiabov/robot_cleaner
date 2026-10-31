@@ -17003,10 +17003,11 @@
   "test_layout": {
     "status": "proposed",
     "notes": [
-      "tests/conftest.py does not exist on this base, so it has no destination; a per-epic conftest.py is added beside the first fixture that needs one.",
-      "tests/README.md stays: it owns the tier rule, which the vertical rule does not replace without an owner decision.",
+      "tests/conftest.py does not exist on this base, so it has no destination; a per-tier conftest.py is added beside the first fixture that needs one, at tests/<tier>/conftest.py.",
+      "tests/README.md stays: it owns the tier rule, and the path below the tier is the conventions' verticality, tests/<tier>/<epic>/.../features/<feature>/ (owner decision, 2026-10-31).",
       "tests/fixtures/m10/ follows the job-records decision; its directory name is a stage code and is renamed with the move.",
-      "Per-epic fixtures live in tests/<epic>/fixtures/; a fixture used by one feature lives in that feature directory."
+      "Per-epic fixtures live in tests/<tier>/<epic>/fixtures/; a fixture used by one feature lives in that feature directory.",
+      "The destination of every test row is written without the tier prefix because the tests table was derived before the tier-first rule (owner decision, 2026-10-31). Each is re-derived by prefixing the tier its source directory names; no PR in this plan moves a test."
     ]
   },
   "cross_boundary_models": [

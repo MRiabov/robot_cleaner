@@ -201,9 +201,21 @@ about A lives anywhere else. The same path suffix appears in all four trees:
 ```text
 docs/simulation/scene/features/openings/
 src/robot_cleaner/simulation/scene/features/openings/
-tests/simulation/scene/features/openings/
+tests/<tier>/simulation/scene/features/openings/
 scripts/verification/simulation/scene/features/openings/
 ```
+
+**The test tree keeps the tier first.** A test lives at
+`tests/<tier>/<epic>/.../features/<feature>/`. The tier is the first segment
+because it names the CI job that selects the directory. Below it the path is the
+path of the tested code with its owner root dropped: `src/robot_cleaner/` for
+product code, `scripts/development/` for a repository check. The module
+`src/robot_cleaner/policy/features/cleaning/planning.py` is tested at
+`tests/general/policy/features/cleaning/test_planning.py`, never at
+`tests/general/policy/test_planning.py` and never at
+`tests/policy/features/cleaning/test_planning.py`. Which tier a test belongs to
+is [Testing](general-architecture/testing.md#tiers)'s rule; this rule fixes
+only where inside that tier the file sits.
 
 Run output is not in the tree. An entry point writes to
 `artifacts/verification/<epic>/.../<feature>/<name>/`, the same suffix with the

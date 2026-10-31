@@ -87,8 +87,9 @@ turns into a rewrite. This PR produces the table and nothing else.
 In scope:
 - A table of every module under `src/robot_cleaner/` to its destination in the
   new tree, and its test and document paths - including `tests/conftest.py`,
-  `tests/README.md`, and the per-epic fixture placement, which the vertical rule
-  leaves unstated.
+  `tests/README.md`, and the per-tier fixture placement. The test path is
+  `tests/<tier>/<epic>/.../features/<feature>/`, settled by owner decision on
+  2026-10-31.
 - Every model that crosses a feature or epic boundary, with its producer and its
   consumers - the input to each epic's `data-models.md`.
 - Every identifier the glossary's `## Don't say` table forbids, with its
