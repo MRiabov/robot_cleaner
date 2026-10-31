@@ -20,9 +20,8 @@ detail.
 
 ## Evidence
 
-- Entry point: `scripts/verification/policy/features/window-order/`
-- Artifact: `artifacts/verification/policy/features/window-order/<name>/`
-- Verdict: kept with the artifact, accepted or a correction that names the case.
+No entry point exists. The job-level runs are the corpus executor under
+`scripts/qualification/`, which is qualification rather than a case-level
+check, so these are run by hand until a case script exists.
 
-No entry point exists yet. The first one lands with the case that needs it;
-until then this list is run by hand, without a recording.
+It belongs at `scripts/verification/policy/features/window-order/` when it does.

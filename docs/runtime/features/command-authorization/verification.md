@@ -22,9 +22,14 @@ detail.
 
 ## Evidence
 
-- Entry point: `scripts/verification/runtime/features/command-authorization/`
-- Artifact: the same path under `artifacts/verification/`, named for the script
-- Verdict: kept with the artifact, accepted or a correction that names the case.
+The scripts exist today under `scripts/robot/`; they move to
+`scripts/verification/runtime/features/command-authorization/` when that tree
+exists.
 
-No entry point exists yet. The first one lands with the case that needs it;
-until then this list is run by hand, without a recording.
+- `drive_genesis_robot.py` drives the articulated robot interactively through
+  the runtime, so the approval and refusal cases are reached by driving, not by
+  a fixture.
+- `capture_keyboard_evidence.py` records the teleoperation under Xvfb with
+  frames and a summary, which is the artifact shape these cases need.
+- `control_final_scene.py` drives the robot by hand in the integrated scene.
+- Verdict: kept with the artifact, accepted or a correction that names the case.

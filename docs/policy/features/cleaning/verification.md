@@ -20,9 +20,10 @@ detail.
 
 ## Evidence
 
-- Entry point: `scripts/verification/policy/features/cleaning/`
-- Artifact: `artifacts/verification/policy/features/cleaning/<name>/`
-- Verdict: kept with the artifact, accepted or a correction that names the case.
+`scripts/robot/demonstrate_genesis_robot_brush.py` runs the focused
+brush-contact case. The pane sweep itself has no entry point: the cleaning pass
+was never delivered, so "a rectangular pane completes inside its bounds" and the
+cases after it are run by hand until one exists.
 
-No entry point exists yet. The first one lands with the case that needs it;
-until then this list is run by hand, without a recording.
+The scripts move to `scripts/verification/policy/features/cleaning/` when that
+tree exists.
