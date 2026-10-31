@@ -48,6 +48,15 @@ origin that answered each, and a supporting estimator may be deterministic or
 oracle-backed on a run. The bar counts only when the cleaning decision is
 model-backed on every counted attempt.
 
+**The P0 slice is front-only.** P0 is measured on `EASY` jobs: three or four
+target windows on the front elevation, no rear targets, and no route-blocking
+complication. Only the cleaning decision has to be model-backed there; pane
+geometry, the map, localization, terrain, wind, contact, and hose and water may
+be declared, oracle-backed, or deterministic inputs for a P0 attempt. The
+perception, map, terrain, and reasoning models start at P1, where the rear
+elevation and the backyard enter the job. The P0 baseline is therefore a small
+model over a simple approach, not a reconstruction pipeline.
+
 ## Read next
 
 - [architecture](architecture.md)

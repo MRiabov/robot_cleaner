@@ -111,7 +111,10 @@ is that policy at step 20.
   scene, and the handoff to the policy. They can be read as one block. The
   priority column is the tier a step first serves: steps 1 to 12 build the
   machine, the contracts, and the baseline P0 measures; steps 13 to 19 are the
-  P1 levers; steps 20 to 22 are the P2 qualification.
+  P1 levers; steps 20 to 22 are the P2 qualification. P0 needs the cleaning
+  decision only, and may use declared, deterministic, or oracle-backed inputs
+  for the perception, map, terrain, and reasoning responsibilities that become
+  models at P1.
 - Steps 5 to 7 need the robot of step 3 to move for their acceptance. When the
   simulator backend changes, their motion-dependent acceptance is re-proved on
   the new backend; earlier measurements stay as history and do not satisfy the
