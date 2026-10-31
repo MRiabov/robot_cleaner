@@ -14,7 +14,7 @@ from robot_cleaner.evaluation.features.policy_qualification.visual_review import
     SCENE_VIEW_IDS,
     CameraManifest,
     ReviewUnit,
-    VisualReviewRecord,
+    VisualReview,
 )
 from robot_cleaner.shared.geometry.primitives.primitives import Bounds3D
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
@@ -104,9 +104,9 @@ def _default_review_scene() -> ResidentialSceneSpec:
     return ResidentialSceneGenerator().generate(101, "dublin-raised-basement-terrace")
 
 
-def write_fixture_review_record(
+def write_fixture_review(
     unit: ReviewUnit, artifact_dir: Path, record_path: Path, reviewer_run_id: str
-) -> VisualReviewRecord:
+) -> VisualReview:
     """Reject attempts to promote optional bounds diagrams into review records."""
     del unit, artifact_dir, record_path, reviewer_run_id
     raise RuntimeError("M8_DEBUG_DIAGRAM_CANNOT_WRITE_REVIEW_RECORD")

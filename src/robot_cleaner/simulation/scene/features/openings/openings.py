@@ -14,8 +14,8 @@ from robot_cleaner.simulation.scene.features.openings.window_grid import (
 from robot_cleaner.simulation.scene.infrastructure.construction.shell_common import (
     HouseShellProfile,
     _FacadePlane,
-    _object,
     _Opening,
+    _scene_object,
 )
 from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
 from robot_cleaner.simulation.scene.models import SceneObject, SceneObjectKind
@@ -256,7 +256,7 @@ def _front_window_slots(
             sill_v_m,
             pane_height_m,
             reachable=index == 0 and left_side,
-            facade=facade,
+            elevation=facade,
         )
         for index, name in enumerate(names)
     )
@@ -297,7 +297,7 @@ def _aligned_level_windows(
             bottom_v_m,
             height_m,
             reachable=False,
-            facade=facade,
+            elevation=facade,
         )
         for name, source in zip(names, source_openings, strict=True)
     )
@@ -332,7 +332,7 @@ def _rear_openings(profile: HouseShellProfile) -> tuple[_Opening, ...]:
             rear_v_m,
             2.1,
             is_door=True,
-            facade="rear",
+            elevation="rear",
         ),
         *_front_window_slots(
             profile,
@@ -378,7 +378,7 @@ def _east_openings(profile: HouseShellProfile) -> tuple[_Opening, ...]:
             sill_v_m,
             1.25,
             reachable=False,
-            facade="east",
+            elevation="east",
         ),
         _Opening(
             "house.window.side.east.rear",
@@ -387,7 +387,7 @@ def _east_openings(profile: HouseShellProfile) -> tuple[_Opening, ...]:
             sill_v_m,
             1.25,
             reachable=False,
-            facade="east",
+            elevation="east",
         ),
     )
     if profile.side_door_level is None:
@@ -402,7 +402,7 @@ def _east_openings(profile: HouseShellProfile) -> tuple[_Opening, ...]:
             door_v_m,
             2.05,
             is_door=True,
-            facade="east",
+            elevation="east",
         ),
         windows[1],
     )
@@ -417,10 +417,10 @@ def assign_opening_privacy_roles(
         tuple(
             opening
             for opening in windows
-            if opening.facade == "rear" and ".upper." in opening.semantic_stem
+            if opening.elevation == "rear" and ".upper." in opening.semantic_stem
         ),
-        tuple(opening for opening in windows if opening.facade == "east"),
-        tuple(opening for opening in windows if opening.facade == "rear"),
+        tuple(opening for opening in windows if opening.elevation == "east"),
+        tuple(opening for opening in windows if opening.elevation == "rear"),
         windows,
     )
     candidates = next(tier for tier in candidate_tiers if tier)
@@ -498,7 +498,7 @@ def _add_x_aperture_wall(
         for interval_index, (opening_left_m, opening_right_m) in enumerate(occupied):
             _add_facade_block(
                 objects,
-                f"{semantic_prefix}.{plane.facade}.band.{band_index}.pier.{interval_index}",
+                f"{semantic_prefix}.{plane.elevation}.band.{band_index}.pier.{interval_index}",
                 plane,
                 (cursor_x_m + opening_left_m) / 2.0,
                 bottom_z_m,
@@ -512,7 +512,7 @@ def _add_x_aperture_wall(
             cursor_x_m = max(cursor_x_m, opening_right_m)
         _add_facade_block(
             objects,
-            f"{semantic_prefix}.{plane.facade}.band.{band_index}.pier.final",
+            f"{semantic_prefix}.{plane.elevation}.band.{band_index}.pier.final",
             plane,
             (cursor_x_m + plane.span_m / 2.0) / 2.0,
             bottom_z_m,
@@ -558,7 +558,7 @@ def _add_y_aperture_wall(
         for interval_index, (opening_front_m, opening_rear_m) in enumerate(occupied):
             _add_facade_block(
                 objects,
-                f"house.facade.{plane.facade}.band.{band_index}.pier.{interval_index}",
+                f"house.facade.{plane.elevation}.band.{band_index}.pier.{interval_index}",
                 plane,
                 (cursor_y_m + opening_front_m) / 2.0,
                 bottom_z_m,
@@ -570,7 +570,7 @@ def _add_y_aperture_wall(
             cursor_y_m = max(cursor_y_m, opening_rear_m)
         _add_facade_block(
             objects,
-            f"house.facade.{plane.facade}.band.{band_index}.pier.final",
+            f"house.facade.{plane.elevation}.band.{band_index}.pier.final",
             plane,
             (cursor_y_m + plane.span_m / 2.0) / 2.0,
             bottom_z_m,
@@ -589,7 +589,7 @@ def _validate_facade_openings_2d(
     """Reject invalid wall-local apertures before any 3D mesh is emitted."""
     half_span_m = plane.span_m / 2.0
     for opening in openings:
-        if opening.facade != plane.facade:
+        if opening.elevation != plane.elevation:
             raise ValueError("HOUSE_OPENING_FACADE_PLANE_MISMATCH")
         if (
             opening.width_m <= 0.0
@@ -636,7 +636,7 @@ def _add_facade_block(
     )
     front_or_rear = plane.tangent_x != 0.0
     objects.append(
-        _object(
+        _scene_object(
             semantic_id,
             SceneObjectKind.FACADE,
             x_m,
@@ -648,7 +648,7 @@ def _add_facade_block(
             material,
             parent_id=parent_id,
             owner=owner,
-            tags=(f"{plane.facade}-facade", "structural-wall"),
+            tags=(f"{plane.elevation}-facade", "structural-wall"),
         )
     )
 
@@ -710,7 +710,7 @@ def _add_opening_geometry(
         leaf_height_m = opening.height_m - 0.08
         leaf_bottom_v_m = opening.bottom_v_m + 0.04
         door_profile = door_leaf_profile(
-            opening.facade, architecture_style=window_subdivision_style
+            opening.elevation, architecture_style=window_subdivision_style
         )
         for part in door_profile.parts:
             semantic_id = (
@@ -744,9 +744,9 @@ def _add_opening_geometry(
                         "door-glazing" if is_glazing else "door-leaf-member",
                         "non-target" if is_glazing else "protected-door-leaf",
                         f"door-profile:{door_profile.profile_id}",
-                        f"{opening.facade}-glazing"
+                        f"{opening.elevation}-glazing"
                         if is_glazing
-                        else f"{opening.facade}-door",
+                        else f"{opening.elevation}-door",
                         *(_opening_glazing_tags(opening) if is_glazing else ()),
                     ),
                 )
@@ -793,7 +793,7 @@ def _add_opening_geometry(
                     0.12,
                     SurfaceMaterial.STONE,
                     protected=True,
-                    tags=("door-threshold", "facade-connection", opening.facade),
+                    tags=("door-threshold", "facade-connection", opening.elevation),
                 ),
             )
         )
@@ -943,7 +943,7 @@ def _add_opening_geometry(
                 tags=(
                     "cleanable",
                     "recessed-glazing",
-                    f"{opening.facade}-glazing",
+                    f"{opening.elevation}-glazing",
                     f"pane-row-{cell.row}-column-{cell.column}",
                     variant,
                     *_opening_glazing_tags(opening),
@@ -1033,11 +1033,11 @@ def _facade_member(
     tags: tuple[str, ...] = (),
 ) -> SceneObject:
     """Project one shallow 2D facade layer through the wall's sole transform."""
-    if opening.facade != plane.facade:
+    if opening.elevation != plane.elevation:
         raise ValueError("HOUSE_OPENING_FACADE_PLANE_MISMATCH")
     x_m, y_m, z_m = plane.world_center(center_u_m, center_v_m, outward_offset_m)
     front_or_rear = plane.tangent_x != 0.0
-    return _object(
+    return _scene_object(
         semantic_id,
         kind,
         x_m,

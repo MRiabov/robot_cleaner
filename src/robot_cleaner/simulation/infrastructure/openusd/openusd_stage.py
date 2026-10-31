@@ -452,12 +452,12 @@ def _fixture_role(semantic_id: str) -> InteractionRole:
     return InteractionRole.STATIC_COLLIDABLE
 
 
-def _prim_inventory_record(prim: Usd.Prim) -> dict[str, object]:
+def _prim_inventory(prim: Usd.Prim) -> dict[str, object]:
     """Return the resolved-geometry record contributed by one prim."""
     transform = UsdGeom.Xformable(prim).ComputeLocalToWorldTransform(
         Usd.TimeCode.Default()
     )
-    record: dict[str, object] = {
+    entry: dict[str, object] = {
         "path": prim.GetPath().pathString,
         "type": prim.GetTypeName(),
         "parent": prim.GetParent().GetPath().pathString,
@@ -468,16 +468,16 @@ def _prim_inventory_record(prim: Usd.Prim) -> dict[str, object]:
         ],
     }
     if prim.IsA(UsdGeom.Cube):
-        record["size"] = float(UsdGeom.Cube(prim).GetSizeAttr().Get())
+        entry["size"] = float(UsdGeom.Cube(prim).GetSizeAttr().Get())
     if prim.IsA(UsdGeom.Mesh):
         mesh = UsdGeom.Mesh(prim)
-        record["points"] = [
+        entry["points"] = [
             tuple(round(float(value), 12) for value in point)
             for point in mesh.GetPointsAttr().Get()
         ]
-        record["counts"] = list(mesh.GetFaceVertexCountsAttr().Get())
-        record["indices"] = list(mesh.GetFaceVertexIndicesAttr().Get())
-    return record
+        entry["counts"] = list(mesh.GetFaceVertexCountsAttr().Get())
+        entry["indices"] = list(mesh.GetFaceVertexIndicesAttr().Get())
+    return entry
 
 
 class StageInventory:
@@ -503,7 +503,7 @@ class StageInventory:
             if path == "/M8" or path in self._paths:
                 continue
             self._paths.add(path)
-            self._records.append(_prim_inventory_record(prim))
+            self._records.append(_prim_inventory(prim))
         return self
 
     def digest(self) -> str:

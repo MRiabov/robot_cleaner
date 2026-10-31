@@ -32,7 +32,7 @@ class PolicyObservationRecord(BaseModel):
     localization_reference: str = Field(min_length=1)
 
 
-class TrainingTruthRecord(BaseModel):
+class TrainingTruth(BaseModel):
     """Training-only paired truth, stored independently from policy payloads."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
@@ -45,7 +45,7 @@ class TrainingTruthRecord(BaseModel):
     pane_soiling_labels: tuple[ResidentialPaneSoiling, ...] = ()
 
     @model_validator(mode="after")
-    def require_canonical_soiling_labels(self) -> "TrainingTruthRecord":
+    def require_canonical_soiling_labels(self) -> "TrainingTruth":
         """Keep privileged pane labels unambiguous within one captured scene."""
         pane_ids = [item.pane_id for item in self.pane_soiling_labels]
         if len(pane_ids) != len(set(pane_ids)):
@@ -55,7 +55,7 @@ class TrainingTruthRecord(BaseModel):
         return self
 
 
-class EvaluatorTruthRecord(BaseModel):
+class EvaluatorTruth(BaseModel):
     """Evaluator-only task and qualification truth, never joined into policy input."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
@@ -73,7 +73,7 @@ class AuthorizedTrainingPair(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     policy: PolicyObservationRecord
-    truth: TrainingTruthRecord
+    truth: TrainingTruth
 
     @model_validator(mode="after")
     def require_identical_join_key(self) -> "AuthorizedTrainingPair":
@@ -88,7 +88,7 @@ class AuthorizedEvaluationPair(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     policy: PolicyObservationRecord
-    truth: EvaluatorTruthRecord
+    truth: EvaluatorTruth
 
     @model_validator(mode="after")
     def require_identical_join_key(self) -> "AuthorizedEvaluationPair":

@@ -11,13 +11,13 @@ from typing import Generic, Literal, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from robot_cleaner.evaluation.features.job_records.trace import RawTrace, RawTraceRecord
+from robot_cleaner.evaluation.features.job_records.trace import RawTrace, RawTraceEntry
 from robot_cleaner.evaluation.features.job_records.truth import (
     AuthorizedEvaluationPair,
     AuthorizedTrainingPair,
-    EvaluatorTruthRecord,
+    EvaluatorTruth,
     PolicyObservationRecord,
-    TrainingTruthRecord,
+    TrainingTruth,
 )
 
 RecordT = TypeVar("RecordT", bound=BaseModel)
@@ -50,7 +50,7 @@ class EpisodeStorageLayout(BaseModel):
         return self
 
 
-class StoredRecordReference(BaseModel):
+class StoredContentReference(BaseModel):
     """Opaque content identity that never discloses a local filesystem path."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
@@ -63,7 +63,7 @@ class StoredRecordReference(BaseModel):
         return f"artifact:m9-{self.namespace}-record:sha256:{self.sha256}"
 
 
-class StoredTraceRecordReference(BaseModel):
+class StoredTraceEntryReference(BaseModel):
     """Opaque identity for one record in an append-only raw trace."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
@@ -84,7 +84,7 @@ class StoredTraceRecordReference(BaseModel):
 class _TraceLineEnvelope(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    record: RawTraceRecord
+    record: RawTraceEntry
     record_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     previous_record_sha256: str | None = Field(
         default=None,
@@ -105,7 +105,7 @@ class _ImmutableRecordStore(Generic[RecordT]):
         self._records = self.root / "records"
         self._records.mkdir(mode=0o700, parents=True, exist_ok=True)
 
-    def append(self, record: RecordT) -> StoredRecordReference:
+    def append(self, record: RecordT) -> StoredContentReference:
         validated = self._record_type.model_validate(record)
         payload = _canonical_model_bytes(validated)
         digest = sha256(payload).hexdigest()
@@ -118,9 +118,9 @@ class _ImmutableRecordStore(Generic[RecordT]):
         except FileExistsError:
             if destination.read_bytes() != payload:
                 raise RuntimeError("M9_IMMUTABLE_RECORD_DIGEST_COLLISION") from None
-        return StoredRecordReference(namespace=self.namespace, sha256=digest)
+        return StoredContentReference(namespace=self.namespace, sha256=digest)
 
-    def read(self, reference: StoredRecordReference) -> RecordT:
+    def read(self, reference: StoredContentReference) -> RecordT:
         if reference.namespace != self.namespace:
             raise ValueError("M9_STORAGE_REFERENCE_NAMESPACE_MISMATCH")
         source = self._records / f"{reference.sha256}.json"
@@ -140,18 +140,18 @@ class PolicyObservationStore(_ImmutableRecordStore[PolicyObservationRecord]):
         super().__init__(root, "policy", PolicyObservationRecord)
 
 
-class TrainingTruthStore(_ImmutableRecordStore[TrainingTruthRecord]):
+class TrainingTruthStore(_ImmutableRecordStore[TrainingTruth]):
     """Training-only truth capability, separate from policy and evaluation."""
 
     def __init__(self, root: Path) -> None:
-        super().__init__(root, "training", TrainingTruthRecord)
+        super().__init__(root, "training", TrainingTruth)
 
 
-class EvaluatorTruthStore(_ImmutableRecordStore[EvaluatorTruthRecord]):
+class EvaluatorTruthStore(_ImmutableRecordStore[EvaluatorTruth]):
     """Evaluator-only truth capability, separate from policy and training."""
 
     def __init__(self, root: Path) -> None:
-        super().__init__(root, "evaluator", EvaluatorTruthRecord)
+        super().__init__(root, "evaluator", EvaluatorTruth)
 
 
 class AuthorizedTrainingReader:
@@ -168,8 +168,8 @@ class AuthorizedTrainingReader:
 
     def read(
         self,
-        policy_reference: StoredRecordReference,
-        truth_reference: StoredRecordReference,
+        policy_reference: StoredContentReference,
+        truth_reference: StoredContentReference,
     ) -> AuthorizedTrainingPair:
         return AuthorizedTrainingPair(
             policy=self._policy.read(policy_reference),
@@ -191,8 +191,8 @@ class AuthorizedEvaluationReader:
 
     def read(
         self,
-        policy_reference: StoredRecordReference,
-        truth_reference: StoredRecordReference,
+        policy_reference: StoredContentReference,
+        truth_reference: StoredContentReference,
     ) -> AuthorizedEvaluationPair:
         return AuthorizedEvaluationPair(
             policy=self._policy.read(policy_reference),
@@ -208,10 +208,8 @@ class RawTraceStore:
         self._traces = self.root / "traces"
         self._traces.mkdir(mode=0o700, parents=True, exist_ok=True)
 
-    def append(
-        self, trace_id: str, record: RawTraceRecord
-    ) -> StoredTraceRecordReference:
-        validated = RawTraceRecord.model_validate(record)
+    def append(self, trace_id: str, record: RawTraceEntry) -> StoredTraceEntryReference:
+        validated = RawTraceEntry.model_validate(record)
         directory, trace_digest = self._trace_directory(trace_id)
         directory.mkdir(mode=0o700, parents=True, exist_ok=True)
         self._ensure_metadata(directory, trace_id)
@@ -241,13 +239,13 @@ class RawTraceStore:
                     fsync(stream.fileno())
             finally:
                 flock(lock.fileno(), LOCK_UN)
-        return StoredTraceRecordReference(
+        return StoredTraceEntryReference(
             trace_id_sha256=trace_digest,
             sequence_id=validated.sequence_id,
             record_sha256=record_digest,
         )
 
-    def replay(self, trace_id: str) -> RawTrace:
+    def episode_replay(self, trace_id: str) -> RawTrace:
         directory, _ = self._trace_directory(trace_id)
         self._validate_metadata(directory, trace_id)
         lock_path = directory / ".append.lock"
@@ -288,7 +286,7 @@ class RawTraceStore:
             raise ValueError("M9_TRACE_ID_DIGEST_COLLISION")
 
     @staticmethod
-    def _read_records(directory: Path) -> tuple[RawTraceRecord, ...]:
+    def _read_records(directory: Path) -> tuple[RawTraceEntry, ...]:
         path = directory / "records.jsonl"
         if not path.exists():
             return ()
@@ -298,7 +296,7 @@ class RawTraceStore:
                 _TraceLineEnvelope.model_validate_json(line) for line in lines
             )
             previous_digest: str | None = None
-            records: list[RawTraceRecord] = []
+            records: list[RawTraceEntry] = []
             for envelope in envelopes:
                 actual_digest = sha256(
                     _canonical_model_bytes(envelope.record)

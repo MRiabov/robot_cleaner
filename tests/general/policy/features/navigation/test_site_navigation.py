@@ -71,7 +71,7 @@ def navigation(
     clock = FakeSimulationClock()
     environment = FakeEnvironment(clock=clock, command_duration_s=0.05)
     runtime = RuntimeController(
-        environment=environment,
+        simulator_backend=environment,
         clock=clock,
         safety_inputs=SafetyInputs(observed_at_s=clock.now_s),
     )

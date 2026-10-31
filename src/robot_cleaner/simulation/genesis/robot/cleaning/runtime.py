@@ -145,7 +145,7 @@ class GenesisRuntimeBrush:
     def particle_count(self) -> int:
         return self._entity.n_particles
 
-    def record_rest_depth(self, elevation: float) -> None:
+    def persist_rest_depth(self, elevation: float) -> None:
         self._rest_mean_depth_m = self._mean_exposed_depth(elevation)
 
     def compression_m(self, elevation: float) -> float:

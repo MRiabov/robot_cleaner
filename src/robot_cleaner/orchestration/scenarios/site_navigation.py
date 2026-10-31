@@ -92,7 +92,7 @@ class SiteNavigationMotionEvidence(BaseModel):
 class GenesisNavigationMotionExecutor:
     """Follow authorized segments using wheel targets and measured body pose."""
 
-    environment: GenesisEnvironment
+    simulator_backend: GenesisEnvironment
     site_offset: Point2D
     position_tolerance_m: float = 0.08
     control_steps: int = 200
@@ -116,7 +116,7 @@ class GenesisNavigationMotionExecutor:
         del localization
         last_command: tuple[float, float] | None = None
         for _ in range(self.maximum_cycles):
-            observation = self.environment.observe()
+            observation = self.simulator_backend.observe()
             measured = self._localization(observation.chassis_position_m, runtime)
             dx = target.position.x_m - measured.position.x_m
             dy = target.position.y_m - measured.position.y_m
@@ -156,7 +156,7 @@ class GenesisNavigationMotionExecutor:
                         1.0,
                         (distance - stop_trigger_m)
                         / linear
-                        / self.environment.time_step_s,
+                        / self.simulator_backend.time_step_s,
                     )
                 )
                 step_count = min(step_count, estimated_steps)
@@ -177,8 +177,8 @@ class GenesisNavigationMotionExecutor:
                     result.status is not CommandResultStatus.SUCCEEDED
                 ):
                     detail = (
-                        self.environment.faults[-1].detail
-                        if self.environment.faults
+                        self.simulator_backend.faults[-1].detail
+                        if self.simulator_backend.faults
                         else str(result)
                     )
                     raise RuntimeError(f"GENESIS_NAVIGATION_COMMAND_REJECTED:{detail}")
@@ -187,15 +187,15 @@ class GenesisNavigationMotionExecutor:
             else:
                 remaining_steps = step_count
             if remaining_steps > 0:
-                self.environment.step(remaining_steps)
+                self.simulator_backend.step(remaining_steps)
             _refresh_safety_inputs(runtime)
-            self._record_contacts(self.environment.observe().contacts)
+            self._capture_contacts(self.simulator_backend.observe().contacts)
             self.control_samples += 1
         else:
             raise RuntimeError(
                 "GENESIS_NAVIGATION_TARGET_TIMEOUT:"
                 f"target={target.position}:measured={measured.position}:distance={distance}:"
-                f"wheel_targets={self.environment.desired_wheel_targets_rad_s}"
+                f"wheel_targets={self.simulator_backend.desired_wheel_targets_rad_s}"
             )
         stop = runtime.execute_drive(
             DriveVelocityCommand(
@@ -210,10 +210,10 @@ class GenesisNavigationMotionExecutor:
             stop.status is not CommandResultStatus.SUCCEEDED
         ):
             raise RuntimeError(f"GENESIS_NAVIGATION_STOP_REJECTED:{stop}")
-        self.environment.step(100)
+        self.simulator_backend.step(100)
         _refresh_safety_inputs(runtime)
-        observation = self.environment.observe()
-        self._record_contacts(observation.contacts)
+        observation = self.simulator_backend.observe()
+        self._capture_contacts(observation.contacts)
         measured = self._localization(observation.chassis_position_m, runtime)
         error = hypot(
             target.position.x_m - measured.position.x_m,
@@ -241,7 +241,7 @@ class GenesisNavigationMotionExecutor:
             observed_at_s=runtime.clock.now_s,
         )
 
-    def _record_contacts(self, contacts: dict[SensorId, bool]) -> None:
+    def _capture_contacts(self, contacts: dict[SensorId, bool]) -> None:
         self.contacted_wheels.update(
             sensor for sensor in _WHEEL_CONTACT_SENSORS if contacts[sensor]
         )
@@ -263,11 +263,11 @@ def run_site_navigation_scenario(seed: int = 23) -> SiteNavigationScenarioRun:
     clock = FakeSimulationClock()
     environment = FakeEnvironment(clock=clock, seed=seed, command_duration_s=0.05)
     runtime = RuntimeController(
-        environment=environment,
+        simulator_backend=environment,
         clock=clock,
         safety_inputs=SafetyInputs(observed_at_s=clock.now_s),
     )
-    runtime.record_run_seed(seed)
+    runtime.persist_run_seed(seed)
     runtime.boot_complete()
     runtime.enable_manual()
     runtime.enter_mobility()
@@ -291,14 +291,14 @@ def run_site_navigation_scenario(seed: int = 23) -> SiteNavigationScenarioRun:
     approaches = _approach_poses()
     while (pane := job.next_pane(clock.now_s)) is not None:
         if not navigation.navigate_to(approaches[pane.window_id]):
-            job.record_result(
+            job.persist_result(
                 pane.pane_id,
                 PaneJobStatus.SKIPPED,
                 clock.now_s,
                 "NAVIGATION_GATE_REJECTED",
             )
             break
-        job.record_result(
+        job.persist_result(
             pane.pane_id,
             PaneJobStatus.COMPLETE,
             clock.now_s,
@@ -334,11 +334,11 @@ def run_site_navigation_genesis_scenario(
     try:
         initial = environment.reset(_M7_PHYSICS_SEED)
         runtime = RuntimeController(
-            environment=environment,
+            simulator_backend=environment,
             clock=environment.clock,
             safety_inputs=SafetyInputs(observed_at_s=environment.clock.now_s),
         )
-        runtime.record_run_seed(seed)
+        runtime.persist_run_seed(seed)
         runtime.boot_complete()
         runtime.enable_manual()
         runtime.enter_mobility()
@@ -368,7 +368,7 @@ def run_site_navigation_genesis_scenario(
         while (pane := job.next_pane(runtime.clock.now_s)) is not None:
             if not navigation.navigate_to(approaches[pane.window_id]):
                 raise RuntimeError(f"GENESIS_NAVIGATION_FAILED:{pane.window_id}")
-            job.record_result(
+            job.persist_result(
                 pane.pane_id,
                 PaneJobStatus.COMPLETE,
                 runtime.clock.now_s,

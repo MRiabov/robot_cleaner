@@ -175,7 +175,7 @@ def _adhered_visual_object(
     geometry = pane.geometry
     if not isinstance(geometry, BoxGeometry):
         raise ValueError(f"PANE_SOILING_RECTANGULAR_PANE_REQUIRED:{pane.semantic_id}")
-    facade = _facade(pane)
+    facade = _elevation(pane)
     center_u = (region.u_min + region.u_max) / 2.0 - 0.5
     center_v = (region.v_min + region.v_max) / 2.0 - 0.5
     width_fraction = region.u_max - region.u_min
@@ -229,7 +229,7 @@ def _film_visual_objects(
     geometry = pane.geometry
     if not isinstance(geometry, BoxGeometry):
         raise ValueError(f"PANE_SOILING_RECTANGULAR_PANE_REQUIRED:{pane.semantic_id}")
-    facade = _facade(pane)
+    facade = _elevation(pane)
     if facade in {"front", "rear"}:
         outward = -1.0 if facade == "front" else 1.0
         visual_geometry = BoxGeometry(
@@ -338,7 +338,7 @@ def soiling_instance_ids(assignment: ResidentialPaneSoiling) -> tuple[str, ...]:
     )
 
 
-def _facade(pane: SceneObject) -> str:
+def _elevation(pane: SceneObject) -> str:
     matches = tuple(
         tag.removesuffix("-glazing")
         for tag in pane.tags

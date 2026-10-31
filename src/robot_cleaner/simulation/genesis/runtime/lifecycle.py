@@ -67,14 +67,14 @@ class GenesisSceneLease:
 
 
 @dataclass
-class _AtlasEntityRecord:
+class _AtlasEntityEntry:
     raw: Any
     local_name: str | None
     local_position: tuple[float, float, float]
 
 
 @dataclass
-class _AtlasCameraRecord:
+class _AtlasCameraEntry:
     raw: Any
     local_position: tuple[float, float, float]
     local_lookat: tuple[float, float, float]
@@ -86,8 +86,8 @@ class _AtlasSlot:
     origin: tuple[float, float, float]
     seed: int
     fixed_world_frame: bool
-    entities: list[_AtlasEntityRecord] = field(default_factory=list)
-    cameras: list[_AtlasCameraRecord] = field(default_factory=list)
+    entities: list[_AtlasEntityEntry] = field(default_factory=list)
+    cameras: list[_AtlasCameraEntry] = field(default_factory=list)
     prepared: bool = False
 
 
@@ -227,7 +227,7 @@ class _SlotGenesisModule:
 
 class _AtlasEntityProxy:
     def __init__(
-        self, atlas: GenesisSceneSession, slot: _AtlasSlot, record: _AtlasEntityRecord
+        self, atlas: GenesisSceneSession, slot: _AtlasSlot, record: _AtlasEntityEntry
     ) -> None:
         self._atlas = atlas
         self._slot = slot
@@ -284,7 +284,7 @@ class _AtlasCameraProxy:
     def render(self, *args: Any, **kwargs: Any) -> Any:
         started = perf_counter_ns()
         result = self._raw.render(*args, **kwargs)
-        _record_render_time(perf_counter_ns() - started)
+        _capture_render_time(perf_counter_ns() - started)
         return tuple(_resize_camera_output(item, self._resolution) for item in result)
 
     def __getattr__(self, name: str) -> Any:
@@ -317,7 +317,7 @@ class _AtlasSceneProxy:
                 )
                 if is_plane:
                     self._atlas._shared_plane_entity = raw
-            record = _AtlasEntityRecord(
+            record = _AtlasEntityEntry(
                 raw=raw,
                 local_name=local_name,
                 local_position=translated.local_position,
@@ -353,7 +353,7 @@ class _AtlasSceneProxy:
             translated["pos"] = _add_position(local_position, self._slot.origin)
             translated["lookat"] = _add_position(local_lookat, self._slot.origin)
             raw = self._atlas._master_scene.add_camera(**translated)
-            record = _AtlasCameraRecord(raw, local_position, local_lookat)
+            record = _AtlasCameraEntry(raw, local_position, local_lookat)
             self._slot.cameras.append(record)
         else:
             self._atlas._activate(self._slot)
@@ -377,7 +377,7 @@ class _AtlasSceneProxy:
     def reset(self, *args: Any, **kwargs: Any) -> Any:
         started = perf_counter_ns()
         result = self._atlas._master_scene.reset(*args, **kwargs)
-        _record_reset_time(perf_counter_ns() - started)
+        _capture_reset_time(perf_counter_ns() - started)
         self._atlas._active_slot_id = None
         self._atlas._activate(self._slot)
         return result
@@ -521,7 +521,7 @@ class GenesisSceneSession:
         started = perf_counter_ns()
         self._module.set_random_seed(seed)
         self._master_scene.reset()
-        _record_reset_time(perf_counter_ns() - started)
+        _capture_reset_time(perf_counter_ns() - started)
         self._active_slot_id = None
         slots = tuple(self._slots[slot_id] for slot_id in slot_ids)
         call = _AtlasCall(self, "execute", slots)
@@ -559,7 +559,7 @@ class GenesisSceneSession:
             normal=True,
             force_render=True,
         )
-        _record_render_time(perf_counter_ns() - started)
+        _capture_render_time(perf_counter_ns() - started)
 
     def _activate(self, selected: _AtlasSlot) -> None:
         if self._active_slot_id == selected.slot_id:
@@ -686,7 +686,7 @@ def genesis_lifecycle_metrics() -> GenesisLifecycleMetrics:
 
 
 def _entity_proxy(
-    atlas: GenesisSceneSession, slot: _AtlasSlot, record: _AtlasEntityRecord
+    atlas: GenesisSceneSession, slot: _AtlasSlot, record: _AtlasEntityEntry
 ) -> _AtlasEntityProxy:
     proxy_type = type(type(record.raw).__name__, (_AtlasEntityProxy,), {})
     return proxy_type(atlas, slot, record)
@@ -750,12 +750,12 @@ def _translated_result(
     return translated
 
 
-def _record_reset_time(duration_ns: int) -> None:
+def _capture_reset_time(duration_ns: int) -> None:
     global _reset_ns
     _reset_ns += duration_ns
 
 
-def _record_render_time(duration_ns: int) -> None:
+def _capture_render_time(duration_ns: int) -> None:
     global _render_ns
     _render_ns += duration_ns
 

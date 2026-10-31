@@ -5,10 +5,10 @@ from math import sqrt
 from pathlib import Path
 
 from robot_cleaner.evaluation.features.job_records.truth import (
-    EvaluatorTruthRecord,
+    EvaluatorTruth,
     ObservationJoinKey,
     PolicyObservationRecord,
-    TrainingTruthRecord,
+    TrainingTruth,
 )
 from robot_cleaner.evaluation.infrastructure.corpus.robot_sensor_rig import (
     CameraRole,
@@ -59,11 +59,11 @@ def policy_observation_record(
     )
 
 
-def residential_evaluator_truth_record(
+def residential_evaluator_truth(
     registration_path: Path,
     join_key: ObservationJoinKey,
     resolved_spawn_candidate_id: str,
-) -> EvaluatorTruthRecord:
+) -> EvaluatorTruth:
     """Bind private task truth to an OBS join key without exposing it to policy."""
     source = load_residential_registration_manifest(registration_path)
     artifacts = source.registration.artifacts
@@ -92,7 +92,7 @@ def residential_evaluator_truth_record(
         artifacts.neutral_manifest.sha256,
         "/task_truth",
     )
-    return EvaluatorTruthRecord(
+    return EvaluatorTruth(
         join_key=join_key,
         spawn_qualified=(
             resolved_spawn_candidate_id
@@ -108,12 +108,12 @@ def residential_evaluator_truth_record(
     )
 
 
-def residential_training_truth_record(
+def residential_training_truth(
     registration_path: Path,
     capture_manifest_path: Path,
     role: CameraRole,
     join_key: ObservationJoinKey,
-) -> TrainingTruthRecord:
+) -> TrainingTruth:
     """Bind verified private raster/pose truth to an externally supplied frame key."""
     source = load_residential_registration_manifest(registration_path)
     artifacts = source.registration.artifacts
@@ -186,7 +186,7 @@ def residential_training_truth_record(
         calibration.robot_from_sensor_translation_m,
         calibration.robot_from_sensor_quaternion_wxyz,
     )
-    return TrainingTruthRecord(
+    return TrainingTruth(
         join_key=join_key,
         exact_site_from_sensor_translation_m=translation,
         exact_site_from_sensor_quaternion_wxyz=quaternion,

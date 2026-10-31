@@ -44,7 +44,7 @@ def runtime() -> tuple[RuntimeController, FakeEnvironment, FakeSimulationClock]:
     clock = FakeSimulationClock()
     environment = FakeEnvironment(clock=clock)
     controller = RuntimeController(
-        environment=environment,
+        simulator_backend=environment,
         clock=clock,
         safety_inputs=SafetyInputs(observed_at_s=clock.now_s),
     )
@@ -191,7 +191,7 @@ def test_e_stop_preempts_each_workflow_state(starting_state: WorkflowState) -> N
     """Every non-E-stop workflow state has the same immediate E-stop outcome."""
     clock = FakeSimulationClock()
     environment = FakeEnvironment(clock=clock)
-    controller = RuntimeController(environment=environment, clock=clock)
+    controller = RuntimeController(simulator_backend=environment, clock=clock)
     if starting_state is not WorkflowState.BOOTING:
         controller.boot_complete()
     if starting_state not in {WorkflowState.BOOTING, WorkflowState.DISABLED}:
@@ -303,7 +303,7 @@ def test_missing_future_and_stale_safety_inputs_fail_closed() -> None:
     """Mobility and mast modes require an explicit current simulator observation."""
     clock = FakeSimulationClock()
     environment = FakeEnvironment(clock=clock)
-    controller = RuntimeController(environment=environment, clock=clock)
+    controller = RuntimeController(simulator_backend=environment, clock=clock)
     controller.boot_complete()
     controller.enable_manual()
     with pytest.raises(ValueError, match="current safety observation is required"):
@@ -473,7 +473,7 @@ class RuntimeSafetyStateMachine(RuleBasedStateMachine):
 
     def __init__(self) -> None:
         super().__init__()
-        self.controller, self.environment, self.clock = runtime()
+        self.controller, self.simulator_backend, self.clock = runtime()
         self.sequence_id = 1
 
     @rule()
@@ -527,10 +527,10 @@ class RuntimeSafetyStateMachine(RuleBasedStateMachine):
     @invariant()
     def safety_invariants_hold(self) -> None:
         if self.controller.physical_mode is PhysicalMode.MAST_OPERATION:
-            assert self.environment.drive_active is False
+            assert self.simulator_backend.drive_active is False
         if self.controller.workflow_state is WorkflowState.E_STOP:
-            assert self.environment.drive_active is False
-            assert self.environment.water_enabled is False
+            assert self.simulator_backend.drive_active is False
+            assert self.simulator_backend.water_enabled is False
 
 
 def test_stateful_runtime_safety_invariants() -> None:

@@ -44,7 +44,7 @@ from robot_cleaner.runtime.models import EventLog, EventName
 class RuntimeController:
     """The deterministic authority between policy/operator proposals and an adapter."""
 
-    environment: RuntimeEnvironment
+    simulator_backend: RuntimeEnvironment
     clock: SimulationClock
     event_log: EventLog = field(default_factory=EventLog)
     safety_gate: RuntimeSafetyGate = field(default_factory=RuntimeSafetyGate)
@@ -59,7 +59,7 @@ class RuntimeController:
     motion_active: bool = False
     water_active: bool = False
 
-    def observation(self) -> RuntimeObservation:
+    def runtime_state_snapshot(self) -> RuntimeObservation:
         """Return the current authoritative runtime snapshot."""
         return RuntimeObservation(
             sequence_id=self.observation_sequence_id,
@@ -161,7 +161,7 @@ class RuntimeController:
     def enter_mobility(self) -> None:
         self.transition_physical_mode(PhysicalMode.MOBILITY)
 
-    def record_run_seed(self, seed: int) -> None:
+    def persist_run_seed(self, seed: int) -> None:
         if seed < 0:
             raise ValueError("simulation seed must be non-negative")
         self._emit(EventName.RUN_STARTED, {"seed": seed})
@@ -318,12 +318,15 @@ class RuntimeController:
     ) -> CommandResult | CommandRejectionReason:
         self._apply_local_precedence(command.authority)
         rejection = self.safety_gate.authorize_drive(
-            command, self.observation(), self.safety_inputs, self.active_authority
+            command,
+            self.runtime_state_snapshot(),
+            self.safety_inputs,
+            self.active_authority,
         )
         if rejection is not None:
             return self._reject_with_safe_outcome(command.sequence_id, rejection)
         self._accept(command.sequence_id, "drive")
-        result = self.environment.execute_drive(command)
+        result = self.simulator_backend.execute_drive(command)
         self.motion_active = result.status is CommandResultStatus.SUCCEEDED and (
             command.linear_velocity_mps != 0.0 or command.angular_velocity_radps != 0.0
         )
@@ -336,12 +339,15 @@ class RuntimeController:
     ) -> ActuatorCommandResult | CommandRejectionReason:
         self._apply_local_precedence(command.authority)
         rejection = self.safety_gate.authorize_mast(
-            command, self.observation(), self.safety_inputs, self.active_authority
+            command,
+            self.runtime_state_snapshot(),
+            self.safety_inputs,
+            self.active_authority,
         )
         if rejection is not None:
             return self._reject_with_safe_outcome(command.sequence_id, rejection)
         self._accept(command.sequence_id, "mast")
-        result = self.environment.execute_mast(command)
+        result = self.simulator_backend.execute_mast(command)
         self.motion_active = False
         self.last_motion_keepalive_s = None
         self._reconcile_adapter_result(result, result.command_type)
@@ -353,12 +359,15 @@ class RuntimeController:
         """Authorize and install a persistent manual mast velocity target."""
         self._apply_local_precedence(command.authority)
         rejection = self.safety_gate.authorize_mast(
-            command, self.observation(), self.safety_inputs, self.active_authority
+            command,
+            self.runtime_state_snapshot(),
+            self.safety_inputs,
+            self.active_authority,
         )
         if rejection is not None:
             return self._reject_with_safe_outcome(command.sequence_id, rejection)
         self._accept(command.sequence_id, "mast_velocity")
-        result = self.environment.execute_mast_velocity(command)
+        result = self.simulator_backend.execute_mast_velocity(command)
         self.motion_active = result.status is CommandResultStatus.SUCCEEDED and any(
             velocity != 0.0
             for velocity in (
@@ -376,12 +385,15 @@ class RuntimeController:
     ) -> ActuatorCommandResult | CommandRejectionReason:
         self._apply_local_precedence(command.authority)
         rejection = self.safety_gate.authorize_water(
-            command, self.observation(), self.safety_inputs, self.active_authority
+            command,
+            self.runtime_state_snapshot(),
+            self.safety_inputs,
+            self.active_authority,
         )
         if rejection is not None:
             return self._reject_with_safe_outcome(command.sequence_id, rejection)
         self._accept(command.sequence_id, "water")
-        result = self.environment.execute_water(command)
+        result = self.simulator_backend.execute_water(command)
         self.water_active = (
             result.status is CommandResultStatus.SUCCEEDED and command.enabled
         )
@@ -504,7 +516,7 @@ class RuntimeController:
         self._emit(EventName.SAFETY_INPUT_LOSS, {"outcome": "halt_and_pause"})
 
     def _halt_motion(self) -> None:
-        self.environment.halt_motion()
+        self.simulator_backend.halt_motion()
         self.motion_active = False
         self.water_active = False
         self.last_motion_keepalive_s = None

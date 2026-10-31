@@ -279,7 +279,7 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
         self._bindings = resolve_joint_bindings(self._robot)
         self._link_indices = resolve_contact_link_indices(self._robot)
         self._settle_reset_fixture()
-        self._record_brush_rest_depth()
+        self._capture_brush_rest_depth()
         logger.info(
             "simulation.environment_ready",
             backend="cpu",
@@ -376,7 +376,7 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
             )
         )
         self._settle_reset_fixture()
-        self._record_brush_rest_depth()
+        self._capture_brush_rest_depth()
         logger.info("simulation.environment_reset", seed=self.seed)
         return self.observe()
 
@@ -713,7 +713,7 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
         self._mechanisms.halt()
         self._water_enabled = False
 
-    def _record_brush_rest_depth(self) -> None:
+    def _capture_brush_rest_depth(self) -> None:
         if self._brush is None:
             return
         positions = _float_list(self._robot.get_dofs_position())
@@ -721,7 +721,7 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
             positions[index]
             for index in self._bindings[ActuatorId.MAST_ELEVATION].dof_indices
         )
-        self._brush.record_rest_depth(elevation)
+        self._brush.persist_rest_depth(elevation)
 
     def _brush_compression_m(self, dof_positions: Sequence[float]) -> float | None:
         if self._brush is None:

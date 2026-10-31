@@ -102,7 +102,9 @@ from robot_cleaner.simulation.scene.infrastructure.construction.frontages import
 from robot_cleaner.simulation.scene.infrastructure.construction.generation_profile import (
     ResidentialGenerationProfile,
 )
-from robot_cleaner.simulation.scene.infrastructure.construction.objects import _object
+from robot_cleaner.simulation.scene.infrastructure.construction.objects import (
+    _scene_object,
+)
 from robot_cleaner.simulation.scene.infrastructure.construction.profiles import (
     FIXED_PROFILES,
     ResidentialProfile,
@@ -244,7 +246,7 @@ class ResidentialSceneGenerator:
         vehicle_family = "sedan"
         vehicle_size = (1.79, 4.38, 1.41)
         add(
-            _object(
+            _scene_object(
                 "site.road",
                 SceneObjectKind.ROAD,
                 InteractionRole.KINEMATIC_VISUAL,
@@ -301,7 +303,7 @@ class ResidentialSceneGenerator:
         )
         for suffix, left_x_m, right_x_m in kerb_segments:
             add(
-                _object(
+                _scene_object(
                     f"site.kerb{suffix}",
                     SceneObjectKind.FOOTPATH,
                     InteractionRole.STATIC_COLLIDABLE,
@@ -322,7 +324,7 @@ class ResidentialSceneGenerator:
         if topology.verge_width_m > 0.0:
             for suffix, left_x_m, right_x_m in frontage_surface_segments:
                 add(
-                    _object(
+                    _scene_object(
                         f"site.verge{suffix}",
                         SceneObjectKind.LAWN,
                         InteractionRole.STATIC_COLLIDABLE,
@@ -341,7 +343,7 @@ class ResidentialSceneGenerator:
                 )
         for suffix, left_x_m, right_x_m in frontage_surface_segments:
             add(
-                _object(
+                _scene_object(
                     f"site.footpath{suffix}",
                     SceneObjectKind.FOOTPATH,
                     InteractionRole.STATIC_COLLIDABLE,
@@ -358,7 +360,7 @@ class ResidentialSceneGenerator:
             )
         if seed % 2 == 0:
             add(
-                _object(
+                _scene_object(
                     "site.drain.frontage",
                     SceneObjectKind.DRAIN,
                     InteractionRole.STATIC_COLLIDABLE,
@@ -428,7 +430,7 @@ class ResidentialSceneGenerator:
         customer_drive_length_m = customer_drive_end_y_m - customer_drive_start_y_m
         if has_driveway:
             add(
-                _object(
+                _scene_object(
                     "site.driveway.crossing",
                     SceneObjectKind.DRIVEWAY,
                     InteractionRole.STATIC_COLLIDABLE,
@@ -452,7 +454,7 @@ class ResidentialSceneGenerator:
                 )
             )
             add(
-                _object(
+                _scene_object(
                     "terrain.driveway",
                     SceneObjectKind.DRIVEWAY,
                     InteractionRole.STATIC_COLLIDABLE,
@@ -488,7 +490,7 @@ class ResidentialSceneGenerator:
         if entrance_path_length_m <= 0.0:
             raise ValueError("O1_ENTRANCE_PATH_NO_CLEAR_FOUNDATION_JOIN")
         add(
-            _object(
+            _scene_object(
                 "terrain.entrance-path",
                 SceneObjectKind.PATH,
                 InteractionRole.STATIC_COLLIDABLE,
@@ -518,7 +520,7 @@ class ResidentialSceneGenerator:
         rear_landing_width_m = 1.95
         rear_deck_depth_m = 1.0
         add(
-            _object(
+            _scene_object(
                 "garden.bed",
                 SceneObjectKind.SOIL_BED,
                 InteractionRole.STATIC_COLLIDABLE,
@@ -534,7 +536,7 @@ class ResidentialSceneGenerator:
             )
         )
         add(
-            _object(
+            _scene_object(
                 "garden.deck",
                 SceneObjectKind.PATIO,
                 InteractionRole.STATIC_COLLIDABLE,
@@ -550,7 +552,7 @@ class ResidentialSceneGenerator:
             )
         )
         add(
-            _object(
+            _scene_object(
                 "access.rear-door-landing",
                 SceneObjectKind.PATH,
                 InteractionRole.STATIC_COLLIDABLE,
@@ -566,7 +568,7 @@ class ResidentialSceneGenerator:
             )
         )
         add(
-            _object(
+            _scene_object(
                 "garden.rear-ground",
                 SceneObjectKind.GRAVEL,
                 InteractionRole.STATIC_COLLIDABLE,
@@ -582,7 +584,7 @@ class ResidentialSceneGenerator:
             )
         )
         add(
-            _object(
+            _scene_object(
                 "garden.retaining-edge",
                 SceneObjectKind.WALL,
                 InteractionRole.STATIC_COLLIDABLE,
@@ -598,7 +600,7 @@ class ResidentialSceneGenerator:
             )
         )
         add(
-            _object(
+            _scene_object(
                 "garden.water-exclusion",
                 SceneObjectKind.WATER_EXCLUSION,
                 InteractionRole.STATIC_COLLIDABLE,
@@ -652,7 +654,7 @@ class ResidentialSceneGenerator:
             extension_floor_z_m + extension_wall_height_m,
         )
         add(
-            _object(
+            _scene_object(
                 "rear.extension",
                 SceneObjectKind.EXTENSION,
                 InteractionRole.STATIC_COLLIDABLE,
@@ -697,7 +699,7 @@ class ResidentialSceneGenerator:
                     abs(boundary.geometry.center_x_m - extension_side_x_m) + 0.24
                 )
                 add(
-                    _object(
+                    _scene_object(
                         f"rear.extension.wall.{side}.boundary-join",
                         SceneObjectKind.FACADE,
                         InteractionRole.STATIC_COLLIDABLE,
@@ -740,7 +742,7 @@ class ResidentialSceneGenerator:
             wall_height_m=extension_wall_height_m,
         )
         add(
-            _object(
+            _scene_object(
                 "rear.extension.roof",
                 SceneObjectKind.ROOF,
                 InteractionRole.STATIC_COLLIDABLE,
@@ -800,7 +802,7 @@ class ResidentialSceneGenerator:
             ),
         ):
             add(
-                _object(
+                _scene_object(
                     f"rear.extension.roof.fascia.{side}",
                     SceneObjectKind.ROOF_FASCIA,
                     InteractionRole.STATIC_COLLIDABLE,
@@ -818,7 +820,7 @@ class ResidentialSceneGenerator:
                 )
             )
         add(
-            _object(
+            _scene_object(
                 "rear.extension.gutter.rear",
                 SceneObjectKind.GUTTER,
                 InteractionRole.STATIC_COLLIDABLE,
@@ -836,7 +838,7 @@ class ResidentialSceneGenerator:
             )
         )
         add(
-            _object(
+            _scene_object(
                 "rear.extension.downpipe.rear.east",
                 SceneObjectKind.DOWNPIPE,
                 InteractionRole.STATIC_COLLIDABLE,
@@ -854,7 +856,7 @@ class ResidentialSceneGenerator:
             )
         )
         add(
-            _object(
+            _scene_object(
                 "rear.shed",
                 SceneObjectKind.SHED,
                 InteractionRole.STATIC_COLLIDABLE,
@@ -870,7 +872,7 @@ class ResidentialSceneGenerator:
             )
         )
         add(
-            _object(
+            _scene_object(
                 "rear.greenhouse",
                 SceneObjectKind.GREENHOUSE,
                 InteractionRole.STATIC_COLLIDABLE,
@@ -887,7 +889,7 @@ class ResidentialSceneGenerator:
             )
         )
         add(
-            _object(
+            _scene_object(
                 "rear.utility",
                 SceneObjectKind.UTILITY,
                 InteractionRole.STATIC_COLLIDABLE,
@@ -1101,7 +1103,7 @@ class ResidentialSceneGenerator:
             no_go_regions=no_go,
             safe_completion_pose=safe_completion_pose,
             approach_poses=approach_poses,
-            task_truth=_task_truth(seed, compiled_objects, target_panes),
+            task_truth=_job_specification(seed, compiled_objects, target_panes),
             pane_surfaces=pane_surfaces,
             pane_soiling=pane_soiling,
             operable_window_states=operable_window_states,
@@ -1151,7 +1153,7 @@ def _first_surface_per_window(
     return tuple(first_by_window[window_id] for window_id in sorted(first_by_window))
 
 
-def _task_truth(
+def _job_specification(
     seed: int,
     objects: tuple[SceneObject, ...],
     target_panes: tuple[SceneObject, ...],

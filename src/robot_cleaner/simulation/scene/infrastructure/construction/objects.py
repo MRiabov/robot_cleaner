@@ -9,7 +9,7 @@ from robot_cleaner.simulation.scene.models import (
 )
 
 
-def _object(
+def _scene_object(
     semantic_id: str,
     kind: SceneObjectKind,
     role: InteractionRole,

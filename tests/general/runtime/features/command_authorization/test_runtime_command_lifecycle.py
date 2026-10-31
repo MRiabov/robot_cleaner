@@ -44,7 +44,7 @@ def make_runtime(
     environment = FakeEnvironment(clock=clock, seed=seed)
     return (
         RuntimeController(
-            environment=environment,
+            simulator_backend=environment,
             clock=clock,
             safety_inputs=SafetyInputs(observed_at_s=clock.now_s),
         ),
@@ -182,19 +182,19 @@ def test_observation_sequence_is_a_state_revision() -> None:
     """Observation revisions advance only when authoritative state changes."""
     runtime, _, clock = make_runtime()
 
-    assert runtime.observation().sequence_id == 0
+    assert runtime.runtime_state_snapshot().sequence_id == 0
     runtime.boot_complete()
-    assert runtime.observation().sequence_id == 1
+    assert runtime.runtime_state_snapshot().sequence_id == 1
     runtime.enable_manual()
-    assert runtime.observation().sequence_id == 2
+    assert runtime.runtime_state_snapshot().sequence_id == 2
     runtime.enter_mobility()
-    assert runtime.observation().sequence_id == 3
+    assert runtime.runtime_state_snapshot().sequence_id == 3
 
     runtime.execute_drive(drive_command(sequence_id=1, issued_at_s=clock.now_s))
 
-    assert runtime.observation().sequence_id == 3
+    assert runtime.runtime_state_snapshot().sequence_id == 3
     runtime.transition_physical_mode(PhysicalMode.STABILIZING)
-    assert runtime.observation().sequence_id == 4
+    assert runtime.runtime_state_snapshot().sequence_id == 4
 
 
 def test_drive_command_is_rejected_in_mast_operation_without_adapter_execution() -> (
@@ -316,7 +316,7 @@ def test_same_fixed_input_and_seed_produce_the_same_ordered_event_stream() -> No
 
     def run(seed: int) -> list[dict[str, object]]:
         runtime, _, clock = make_runtime(seed=seed)
-        runtime.record_run_seed(seed)
+        runtime.persist_run_seed(seed)
         enable_mobility(runtime)
         runtime.execute_drive(drive_command(sequence_id=1, issued_at_s=clock.now_s))
         runtime.execute_drive(

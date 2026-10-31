@@ -164,7 +164,7 @@ class _Opening:
     height_m: float
     is_door: bool = False
     reachable: bool | None = None
-    facade: str = "front"
+    elevation: str = "front"
     room_use: str | None = None
     privacy_glazing: bool = False
 
@@ -173,7 +173,7 @@ class _Opening:
 class _FacadePlane:
     """The sole 3D transform for a wall and all of its 2D apertures."""
 
-    facade: str
+    elevation: str
     origin_x_m: float
     origin_y_m: float
     floor_z_m: float
@@ -193,7 +193,7 @@ class _FacadePlane:
         )
 
 
-def _object(
+def _scene_object(
     semantic_id: str,
     kind: SceneObjectKind,
     x_m: float,

@@ -70,7 +70,7 @@ class JobWorkflow:
         )
         return selected
 
-    def record_result(
+    def persist_result(
         self,
         pane_id: str,
         status: PaneJobStatus,
@@ -127,7 +127,7 @@ class JobWorkflow:
         )
 
     @classmethod
-    def replay(
+    def episode_replay(
         cls, definition: CleaningJob, events: tuple[RuntimeEvent, ...]
     ) -> "JobWorkflow":
         """Reconstruct pane state from the append-only job events without resequencing."""

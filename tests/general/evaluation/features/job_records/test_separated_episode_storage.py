@@ -10,17 +10,17 @@ from robot_cleaner.evaluation.features.job_records.episode_storage import (
     AuthorizedTrainingReader,
     EpisodeStorageLayout,
     SeparatedEpisodeStores,
-    StoredRecordReference,
+    StoredContentReference,
 )
 from robot_cleaner.evaluation.features.job_records.trace import (
-    RawTraceRecord,
+    RawTraceEntry,
     TraceIdentity,
 )
 from robot_cleaner.evaluation.features.job_records.truth import (
-    EvaluatorTruthRecord,
+    EvaluatorTruth,
     ObservationJoinKey,
     PolicyObservationRecord,
-    TrainingTruthRecord,
+    TrainingTruth,
 )
 
 
@@ -43,8 +43,8 @@ def _policy(sequence_id: int = 1) -> PolicyObservationRecord:
     )
 
 
-def _training(sequence_id: int = 1) -> TrainingTruthRecord:
-    return TrainingTruthRecord(
+def _training(sequence_id: int = 1) -> TrainingTruth:
+    return TrainingTruth(
         join_key=_key(sequence_id),
         exact_site_from_sensor_translation_m=(1.0, 2.0, 0.5),
         exact_site_from_sensor_quaternion_wxyz=(1.0, 0.0, 0.0, 0.0),
@@ -52,8 +52,8 @@ def _training(sequence_id: int = 1) -> TrainingTruthRecord:
     )
 
 
-def _evaluator(sequence_id: int = 1) -> EvaluatorTruthRecord:
-    return EvaluatorTruthRecord(
+def _evaluator(sequence_id: int = 1) -> EvaluatorTruth:
+    return EvaluatorTruth(
         join_key=_key(sequence_id),
         spawn_qualified=True,
         task_truth_reference="artifact:private-task",
@@ -62,8 +62,8 @@ def _evaluator(sequence_id: int = 1) -> EvaluatorTruthRecord:
     )
 
 
-def _trace_record(sequence_id: int, time_s: float) -> RawTraceRecord:
-    return RawTraceRecord(
+def _trace_record(sequence_id: int, time_s: float) -> RawTraceEntry:
+    return RawTraceEntry(
         identity=TraceIdentity(
             environment_configuration_digest="a" * 64,
             stage_inventory_digest="b" * 64,
@@ -134,7 +134,7 @@ def test_type_specific_store_rejects_a_cross_namespace_reference(
         stores.policy.append(_evaluator())  # type: ignore[arg-type]
     with pytest.raises(ValueError, match="REFERENCE_NAMESPACE_MISMATCH"):
         stores.policy.read(truth_reference)
-    fabricated = StoredRecordReference(
+    fabricated = StoredContentReference(
         namespace="policy",
         sha256=truth_reference.sha256,
     )
@@ -172,8 +172,8 @@ def test_raw_trace_reopens_with_exact_append_order_and_digest(tmp_path: Path) ->
     first = stores.trace.append("episode-1", _trace_record(1, 0.1))
     second = stores.trace.append("episode-1", _trace_record(2, 0.2))
 
-    replay = stores.trace.replay("episode-1")
-    reopened = _stores(tmp_path).trace.replay("episode-1")
+    replay = stores.trace.episode_replay("episode-1")
+    reopened = _stores(tmp_path).trace.episode_replay("episode-1")
     assert replay.records == (_trace_record(1, 0.1), _trace_record(2, 0.2))
     assert reopened.digest == replay.digest
     assert first.sequence_id == 1
@@ -204,7 +204,7 @@ def test_trace_replay_fails_closed_on_partial_or_modified_jsonl(tmp_path: Path) 
         stream.write(b"{partial")
 
     with pytest.raises(ValueError, match="TRACE_STORAGE_CORRUPT"):
-        stores.trace.replay("episode-1")
+        stores.trace.episode_replay("episode-1")
 
 
 def test_trace_replay_rejects_valid_json_with_modified_record(tmp_path: Path) -> None:
@@ -218,4 +218,4 @@ def test_trace_replay_rejects_valid_json_with_modified_record(tmp_path: Path) ->
     trace_file.write_text(payload, encoding="utf-8")
 
     with pytest.raises(ValueError, match="TRACE_STORAGE_CORRUPT"):
-        stores.trace.replay("episode-1")
+        stores.trace.episode_replay("episode-1")

@@ -276,8 +276,8 @@ def _vary_pose(
     yaw_deg: float,
     lateral_m: float,
 ) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
-    forward = _normalize(tuple(b - a for a, b in zip(position, look_at, strict=True)))
-    right = _normalize(_cross(forward, up))
+    forward = _unit_vector(tuple(b - a for a, b in zip(position, look_at, strict=True)))
+    right = _unit_vector(_cross(forward, up))
     shifted_position = tuple(
         value + right[index] * lateral_m for index, value in enumerate(position)
     )
@@ -310,7 +310,7 @@ def _video_camera(
     local = scaled - left
     position = _lerp(route[left][0], route[right][0], local)
     look_at = _lerp(route[left][1], route[right][1], local)
-    up = _normalize(_lerp(route[left][2], route[right][2], local))
+    up = _unit_vector(_lerp(route[left][2], route[right][2], local))
     left_id = BENCHMARK_CAMERA_IDS[left]
     right_id = BENCHMARK_CAMERA_IDS[right]
     fov = (
@@ -470,7 +470,7 @@ def _cross(
     )
 
 
-def _normalize(
+def _unit_vector(
     value: tuple[float, float, float],
 ) -> tuple[float, float, float]:
     magnitude = sqrt(sum(component * component for component in value))

@@ -176,7 +176,7 @@ def _acquire_sources(
                 up_axis="Y",
             )
         )
-        records.append(_acquisition_record(selection, glb_digest, blender_version))
+        records.append(_acquisition_note(selection, glb_digest, blender_version))
     return tuple(sources), tuple(records)
 
 
@@ -221,7 +221,7 @@ def _load_retained_sources(
                 up_axis="Y",
             )
         )
-        records.append(_acquisition_record(selection, glb_digest, blender_version))
+        records.append(_acquisition_note(selection, glb_digest, blender_version))
     return tuple(sources), tuple(records)
 
 
@@ -235,7 +235,7 @@ def _verify_retained_source(selection: BlenderKitAssetSelection, source: Path) -
         raise ValueError("O8_BLENDERKIT_RETAINED_SOURCE_HASH_MISMATCH")
 
 
-def _acquisition_record(
+def _acquisition_note(
     selection: BlenderKitAssetSelection, glb_digest: str, blender_version: str
 ) -> dict[str, object]:
     return {

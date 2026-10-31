@@ -7,7 +7,7 @@ from robot_cleaner.evaluation.features.job_records.truth import (
     AuthorizedTrainingPair,
     ObservationJoinKey,
     PolicyObservationRecord,
-    TrainingTruthRecord,
+    TrainingTruth,
 )
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
@@ -45,7 +45,7 @@ def test_training_join_requires_scene_frame_time_and_sequence_identity() -> None
         policy_payload_reference="fixture://observation/2",
         localization_reference="fixture://localization/2",
     )
-    truth = TrainingTruthRecord(
+    truth = TrainingTruth(
         join_key=_key(),
         exact_site_from_sensor_translation_m=(0.0, 0.0, 0.0),
         exact_site_from_sensor_quaternion_wxyz=(1.0, 0.0, 0.0, 0.0),
@@ -66,7 +66,7 @@ def test_training_truth_retains_soiling_labels_outside_policy_serialization() ->
         policy_payload_reference="fixture://observation/2",
         localization_reference="fixture://localization/2",
     )
-    truth = TrainingTruthRecord(
+    truth = TrainingTruth(
         join_key=_key(),
         exact_site_from_sensor_translation_m=(0.0, 0.0, 0.0),
         exact_site_from_sensor_quaternion_wxyz=(1.0, 0.0, 0.0, 0.0),

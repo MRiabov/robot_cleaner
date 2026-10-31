@@ -102,7 +102,9 @@ class DeterministicOracleSiteGeometryProvider:
 class DeterministicNavigationGate:
     """Fail-closed validator for every autonomous or remote-assisted trajectory."""
 
-    config: NavigationPolicyConfig = field(default_factory=NavigationPolicyConfig)
+    policy_configuration: NavigationPolicyConfig = field(
+        default_factory=NavigationPolicyConfig
+    )
 
     def authorize(
         self,
@@ -150,18 +152,26 @@ class DeterministicNavigationGate:
         localization: LocalizationEstimate,
         simulation_time_s: float,
     ) -> NavigationRejectionReason | None:
-        if site.semantic_confidence < self.config.minimum_semantic_confidence:
+        if (
+            site.semantic_confidence
+            < self.policy_configuration.minimum_semantic_confidence
+        ):
             return NavigationRejectionReason.SEMANTIC_CONFIDENCE_LOW
         if _age_is_invalid(
-            simulation_time_s, site.observed_at_s, self.config.maximum_semantic_age_s
+            simulation_time_s,
+            site.observed_at_s,
+            self.policy_configuration.maximum_semantic_age_s,
         ):
             return NavigationRejectionReason.SEMANTIC_GEOMETRY_STALE
-        if localization.confidence < self.config.minimum_localization_confidence:
+        if (
+            localization.confidence
+            < self.policy_configuration.minimum_localization_confidence
+        ):
             return NavigationRejectionReason.LOCALIZATION_CONFIDENCE_LOW
         if _age_is_invalid(
             simulation_time_s,
             localization.observed_at_s,
-            self.config.maximum_localization_age_s,
+            self.policy_configuration.maximum_localization_age_s,
         ):
             return NavigationRejectionReason.LOCALIZATION_STALE
         return None
@@ -176,7 +186,7 @@ class DeterministicNavigationGate:
             return outside_reason
         if (
             _point_to_polygon_boundary_distance(point, site.stay_region)
-            <= self.config.boundary_buffer_m
+            <= self.policy_configuration.boundary_buffer_m
         ):
             return NavigationRejectionReason.BOUNDARY_BUFFER
         for no_go in site.no_go_regions:
@@ -184,7 +194,7 @@ class DeterministicNavigationGate:
                 return NavigationRejectionReason.NO_GO_REGION
             if (
                 _point_to_polygon_boundary_distance(point, no_go)
-                <= self.config.boundary_buffer_m
+                <= self.policy_configuration.boundary_buffer_m
             ):
                 return NavigationRejectionReason.NO_GO_BUFFER
         return None
@@ -196,7 +206,7 @@ class DeterministicNavigationGate:
             return NavigationRejectionReason.TRAJECTORY_LEAVES_STAY_REGION
         if (
             _segment_to_polygon_boundary_distance(start, end, site.stay_region)
-            <= self.config.boundary_buffer_m
+            <= self.policy_configuration.boundary_buffer_m
         ):
             return NavigationRejectionReason.BOUNDARY_BUFFER
         for no_go in site.no_go_regions:
@@ -204,7 +214,7 @@ class DeterministicNavigationGate:
                 return NavigationRejectionReason.NO_GO_REGION
             if (
                 _segment_to_polygon_boundary_distance(start, end, no_go)
-                <= self.config.boundary_buffer_m
+                <= self.policy_configuration.boundary_buffer_m
             ):
                 return NavigationRejectionReason.NO_GO_BUFFER
         return None
@@ -285,7 +295,7 @@ class SiteNavigationWorkflow:
                 sequence_id=self._next_sequence_id(),
                 issued_at_s=self.runtime.clock.now_s,
                 authority=authority,
-                linear_velocity_mps=self.gate.config.maximum_linear_velocity_mps,
+                linear_velocity_mps=self.gate.policy_configuration.maximum_linear_velocity_mps,
                 angular_velocity_radps=0.0,
             )
         )

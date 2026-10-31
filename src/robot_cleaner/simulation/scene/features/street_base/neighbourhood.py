@@ -17,7 +17,9 @@ from robot_cleaner.simulation.scene.features.vegetation.models import (
     VegetationForm,
     VegetationGeometry,
 )
-from robot_cleaner.simulation.scene.infrastructure.construction.objects import _object
+from robot_cleaner.simulation.scene.infrastructure.construction.objects import (
+    _scene_object,
+)
 from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
 from robot_cleaner.simulation.scene.infrastructure.topology import (
     ResidentialSiteTopology,
@@ -60,7 +62,7 @@ def build_site_neighbourhood_context(
         *build_neighbour_shell(
             "neighbour.house.east", topology.neighbour_east_offset_m, 12.0
         ),
-        _object(
+        _scene_object(
             "street.utility-pole",
             SceneObjectKind.UTILITY,
             InteractionRole.KINEMATIC_VISUAL,
@@ -201,7 +203,7 @@ def build_neighbourhood_context(
     if layout.open_green:
         green_depth_m = 9.0
         objects.append(
-            _object(
+            _scene_object(
                 "context.public-green",
                 SceneObjectKind.LAWN,
                 InteractionRole.KINEMATIC_VISUAL,
@@ -344,7 +346,7 @@ def _continued_street_geometry(
             if width_y_m <= 0.0:
                 continue
             objects.append(
-                _object(
+                _scene_object(
                     f"context.street.{side}.{layer_id}",
                     kind,
                     InteractionRole.KINEMATIC_VISUAL,
@@ -361,7 +363,7 @@ def _continued_street_geometry(
             )
         drain_x_m = center_x_m + (segment_length_m * 0.24)
         objects.append(
-            _object(
+            _scene_object(
                 f"context.street.{side}.drain",
                 SceneObjectKind.DRAIN,
                 InteractionRole.KINEMATIC_VISUAL,
@@ -406,7 +408,7 @@ def _street_furniture(
             (lot_center_x_m - 8.0, lot_center_x_m, lot_center_x_m + 8.0)
         ):
             objects.append(
-                _object(
+                _scene_object(
                     f"context.road-marking.{index + 1}",
                     SceneObjectKind.ROAD,
                     InteractionRole.KINEMATIC_VISUAL,
@@ -423,7 +425,7 @@ def _street_furniture(
             )
     if layout.traffic_calming:
         objects.append(
-            _object(
+            _scene_object(
                 "context.traffic-calming.table",
                 SceneObjectKind.ROAD,
                 InteractionRole.KINEMATIC_VISUAL,
@@ -443,7 +445,7 @@ def _street_furniture(
         pole_y_m = road_center_y_m + topology.road_width_m / 2.0 + 0.45
         objects.extend(
             (
-                _object(
+                _scene_object(
                     pole_id,
                     SceneObjectKind.UTILITY,
                     InteractionRole.KINEMATIC_VISUAL,
@@ -457,7 +459,7 @@ def _street_furniture(
                     "public",
                     tags=(*tags, "streetlight-pole"),
                 ),
-                _object(
+                _scene_object(
                     f"{pole_id}.arm",
                     SceneObjectKind.UTILITY,
                     InteractionRole.KINEMATIC_VISUAL,
@@ -478,7 +480,7 @@ def _street_furniture(
         wire_y_m = road_center_y_m + topology.road_width_m / 2.0 + 0.75
         for index, z_m in enumerate((5.7, 5.95, 6.2)):
             objects.append(
-                _object(
+                _scene_object(
                     f"context.overhead-wire.{index + 1}",
                     SceneObjectKind.OVERHEAD_WIRE,
                     InteractionRole.KINEMATIC_VISUAL,
@@ -502,7 +504,7 @@ def _street_furniture(
         objects.extend(_street_tree(index + 1, x_m, y_m, seed, variant))
     for index, x_offset_m in enumerate((-5.0, 6.0)):
         objects.append(
-            _object(
+            _scene_object(
                 f"context.parked-vehicle.{index + 1}",
                 SceneObjectKind.VEHICLE,
                 InteractionRole.KINEMATIC_VISUAL,
@@ -521,7 +523,7 @@ def _street_furniture(
     if layout.curved_ends:
         for side, direction in (("west", -1.0), ("east", 1.0)):
             objects.append(
-                _object(
+                _scene_object(
                     f"context.road-extension.{side}",
                     SceneObjectKind.ROAD,
                     InteractionRole.KINEMATIC_VISUAL,
@@ -539,7 +541,7 @@ def _street_furniture(
             )
     if layout.close_end:
         objects.append(
-            _object(
+            _scene_object(
                 "context.close-end",
                 SceneObjectKind.ROAD,
                 InteractionRole.KINEMATIC_VISUAL,

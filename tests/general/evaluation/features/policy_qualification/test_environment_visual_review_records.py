@@ -16,7 +16,7 @@ from robot_cleaner.evaluation.features.policy_qualification.visual_review import
     ReviewRegistry,
     ReviewUnit,
     ReviewVerdict,
-    VisualReviewRecord,
+    VisualReview,
 )
 from robot_cleaner.simulation.scene.infrastructure.review.data_model_review import (
     FIXTURE_MODEL_IDS,
@@ -25,12 +25,12 @@ from robot_cleaner.simulation.scene.infrastructure.review.data_model_review impo
 )
 
 
-def _passing_record(unit: ReviewUnit, directory: Path) -> VisualReviewRecord:
+def _passing_record(unit: ReviewUnit, directory: Path) -> VisualReview:
     artifacts = {
         path.name: sha256(path.read_bytes()).hexdigest()
         for path in sorted(directory.glob("*.png"))
     }
-    return VisualReviewRecord(
+    return VisualReview(
         review_unit_id=unit.review_unit_id,
         model_digest=unit.model_digest,
         reviewer_run_id="codex-qh3-fixture-review-v1",
@@ -105,11 +105,11 @@ def test_missing_view_or_any_non_passing_defect_cannot_receive_a_complete_record
             for check in record.checks
         )
         with pytest.raises(ValueError, match="failing review checks"):
-            VisualReviewRecord.model_validate(
+            VisualReview.model_validate(
                 {**record.model_dump(), "checks": failed_checks}
             )
     with pytest.raises(ValueError, match="deferred review checks or defects"):
-        VisualReviewRecord.model_validate(
+        VisualReview.model_validate(
             {
                 **record.model_dump(),
                 "defects": (
@@ -139,7 +139,7 @@ def test_registry_fails_unreviewed_and_stale_visible_units_and_digest_changes() 
         camera_manifest=camera,
         semantic_ids=("fixture.box",),
     )
-    record = VisualReviewRecord(
+    record = VisualReview(
         review_unit_id=unit.review_unit_id,
         model_digest=unit.model_digest,
         reviewer_run_id="reviewer-v1",

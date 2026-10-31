@@ -41,7 +41,7 @@ class CapabilityState(StrEnum):
     UNSUPPORTED = "UNSUPPORTED"
 
 
-class QualificationStatus(StrEnum):
+class PolicyQualificationStatus(StrEnum):
     """A capability outcome; only PASS contributes to qualifying coverage."""
 
     PASS = "PASS"
@@ -177,7 +177,7 @@ class CoveragePredicateResult(BaseModel):
 
     predicate_id: Annotated[str, Field(min_length=1)]
     capability_id: Annotated[str, Field(min_length=1)]
-    status: QualificationStatus
+    status: PolicyQualificationStatus
     matching_semantic_ids: tuple[str, ...] = ()
     seed: Annotated[int, Field(ge=0)]
     generator_revision: Annotated[str, Field(min_length=1)]
@@ -190,20 +190,26 @@ class CoveragePredicateResult(BaseModel):
     def validate_status_metadata(self) -> "CoveragePredicateResult":
         """Keep deferred and unsupported outcomes distinguishable from a pass."""
         if (
-            self.status is QualificationStatus.DEFERRED
+            self.status is PolicyQualificationStatus.DEFERRED
             and self.deferred_approval is None
         ):
             raise ValueError("deferred results require owner, rationale, and approval")
-        if self.status is not QualificationStatus.DEFERRED and self.deferred_approval:
+        if (
+            self.status is not PolicyQualificationStatus.DEFERRED
+            and self.deferred_approval
+        ):
             raise ValueError("only deferred results may include deferred approval")
-        if self.status is QualificationStatus.PASS and not self.matching_semantic_ids:
+        if (
+            self.status is PolicyQualificationStatus.PASS
+            and not self.matching_semantic_ids
+        ):
             raise ValueError(
                 "passing results require matching compiled semantic evidence"
             )
         return self
 
 
-class QualificationSummary(BaseModel):
+class PolicyQualificationSummary(BaseModel):
     """Outcome counts that cannot collapse unsupported or deferred into pass."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
@@ -214,7 +220,7 @@ class QualificationSummary(BaseModel):
     deferred: Annotated[int, Field(ge=0)]
 
 
-class QualificationResult(BaseModel):
+class PolicyQualificationResult(BaseModel):
     """A deterministic evidence bundle for one scene and predicate set."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
@@ -222,20 +228,20 @@ class QualificationResult(BaseModel):
     qualification_revision: Annotated[str, Field(min_length=1)]
     input_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
     results: tuple[CoveragePredicateResult, ...]
-    summary: QualificationSummary
+    summary: PolicyQualificationSummary
 
     @model_validator(mode="after")
-    def validate_summary(self) -> "QualificationResult":
+    def validate_summary(self) -> "PolicyQualificationResult":
         """Guarantee that serialised summary counts reproduce the raw result set."""
         counts = {
             status: sum(item.status is status for item in self.results)
-            for status in QualificationStatus
+            for status in PolicyQualificationStatus
         }
-        expected = QualificationSummary(
-            passed=counts[QualificationStatus.PASS],
-            failed=counts[QualificationStatus.FAIL],
-            unsupported=counts[QualificationStatus.UNSUPPORTED],
-            deferred=counts[QualificationStatus.DEFERRED],
+        expected = PolicyQualificationSummary(
+            passed=counts[PolicyQualificationStatus.PASS],
+            failed=counts[PolicyQualificationStatus.FAIL],
+            unsupported=counts[PolicyQualificationStatus.UNSUPPORTED],
+            deferred=counts[PolicyQualificationStatus.DEFERRED],
         )
         if self.summary != expected:
             raise ValueError("qualification summary does not match result statuses")
@@ -302,17 +308,17 @@ def evaluate_coverage_predicate(
     required_ids_present = set(predicate.required_semantic_ids) <= set(matching_ids)
     approach_present = not predicate.require_approach_pose or bool(scene.approach_poses)
     status = (
-        QualificationStatus.UNSUPPORTED
+        PolicyQualificationStatus.UNSUPPORTED
         if capability.state is CapabilityState.UNSUPPORTED
-        else QualificationStatus.PASS
+        else PolicyQualificationStatus.PASS
         if matching_ids and required_ids_present and approach_present
-        else QualificationStatus.FAIL
+        else PolicyQualificationStatus.FAIL
     )
     detail = (
         "manifest declares this capability unsupported"
-        if status is QualificationStatus.UNSUPPORTED
+        if status is PolicyQualificationStatus.UNSUPPORTED
         else "compiled scene evidence satisfies every predicate condition"
-        if status is QualificationStatus.PASS
+        if status is PolicyQualificationStatus.PASS
         else "compiled scene evidence does not satisfy every predicate condition"
     )
     return CoveragePredicateResult(
@@ -333,9 +339,9 @@ def qualify_scene(
     manifest: CapabilityManifest,
     predicates: tuple[CoveragePredicate, ...],
     qualification_revision: str,
-) -> QualificationResult:
+) -> PolicyQualificationResult:
     """Evaluate a deterministic set of coverage predicates and preserve its digest."""
-    input_digest = qualification_input_digest(
+    input_digest = policy_qualification_input_digest(
         scene, manifest, predicates, qualification_revision
     )
     results = tuple(
@@ -344,22 +350,22 @@ def qualify_scene(
     )
     counts = {
         status: sum(result.status is status for result in results)
-        for status in QualificationStatus
+        for status in PolicyQualificationStatus
     }
-    return QualificationResult(
+    return PolicyQualificationResult(
         qualification_revision=qualification_revision,
         input_digest=input_digest,
         results=results,
-        summary=QualificationSummary(
-            passed=counts[QualificationStatus.PASS],
-            failed=counts[QualificationStatus.FAIL],
-            unsupported=counts[QualificationStatus.UNSUPPORTED],
-            deferred=counts[QualificationStatus.DEFERRED],
+        summary=PolicyQualificationSummary(
+            passed=counts[PolicyQualificationStatus.PASS],
+            failed=counts[PolicyQualificationStatus.FAIL],
+            unsupported=counts[PolicyQualificationStatus.UNSUPPORTED],
+            deferred=counts[PolicyQualificationStatus.DEFERRED],
         ),
     )
 
 
-def qualification_input_digest(
+def policy_qualification_input_digest(
     scene: ResidentialSceneSpec,
     manifest: CapabilityManifest,
     predicates: tuple[CoveragePredicate, ...],

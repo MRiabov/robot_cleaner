@@ -21,7 +21,7 @@ class TraceIdentity(BaseModel):
     frame_id: str = Field(min_length=1)
 
 
-class RawTraceRecord(BaseModel):
+class RawTraceEntry(BaseModel):
     """One immutable aligned raw episode record; payload remains uninterpreted."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
@@ -36,7 +36,7 @@ class RawTraceRecord(BaseModel):
     dynamic_events_reference: str | None = Field(default=None, min_length=1)
 
     @model_validator(mode="after")
-    def require_observable_aligned_payload(self) -> "RawTraceRecord":
+    def require_observable_aligned_payload(self) -> "RawTraceEntry":
         if (self.command_reference is None) != (self.command_result_reference is None):
             raise ValueError("TRACE_COMMAND_RESULT_ALIGNMENT")
         if not any(
@@ -57,11 +57,11 @@ class RawTrace(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     trace_id: str = Field(min_length=1)
-    records: tuple[RawTraceRecord, ...] = Field(min_length=1)
+    records: tuple[RawTraceEntry, ...] = Field(min_length=1)
 
     @model_validator(mode="after")
     def require_ordered_aligned_records(self) -> "RawTrace":
-        previous: RawTraceRecord | None = None
+        previous: RawTraceEntry | None = None
         for record in self.records:
             if previous is not None:
                 if record.identity != previous.identity:
@@ -84,6 +84,6 @@ class RawTrace(BaseModel):
         return sha256(encoded).hexdigest()
 
 
-def replay_raw_trace(trace: RawTrace) -> tuple[RawTraceRecord, ...]:
+def replay_raw_trace(trace: RawTrace) -> tuple[RawTraceEntry, ...]:
     """Return the exact preserved record order after validation; never repair it."""
     return trace.records

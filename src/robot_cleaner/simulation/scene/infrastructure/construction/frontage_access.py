@@ -7,7 +7,9 @@ from robot_cleaner.simulation.scene.features.house_structure.models import BoxGe
 from robot_cleaner.simulation.scene.features.terrain.models import (
     ResidentialTerrainProfile,
 )
-from robot_cleaner.simulation.scene.infrastructure.construction.objects import _object
+from robot_cleaner.simulation.scene.infrastructure.construction.objects import (
+    _scene_object,
+)
 from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
 from robot_cleaner.simulation.scene.models import (
     InteractionRole,
@@ -67,7 +69,7 @@ def _moderate_grade_access_geometry(
         step_lower_z_m = step_top_z_m - 0.12
         step_y_m = first_y_m + index * step_run_m
         result.append(
-            _object(
+            _scene_object(
                 f"site.grade.entrance-step.{index + 1}",
                 SceneObjectKind.PATH,
                 InteractionRole.STATIC_COLLIDABLE,
@@ -85,7 +87,7 @@ def _moderate_grade_access_geometry(
         support_height_m = step_lower_z_m - support_floor_z_m
         if support_height_m > 0.005:
             result.append(
-                _object(
+                _scene_object(
                     f"site.grade.entrance-step-support.{index + 1}",
                     SceneObjectKind.WALL,
                     InteractionRole.STATIC_COLLIDABLE,
@@ -155,7 +157,7 @@ def _steep_grade_access_geometry(
         # zero-height box or leaving an unmodelled final step.
         height_m = max(top_elevation_m - lower_datum_z_m, 0.04)
         result.append(
-            _object(
+            _scene_object(
                 f"site.grade.stair.{index + 1}",
                 SceneObjectKind.PATH,
                 InteractionRole.STATIC_COLLIDABLE,
@@ -179,7 +181,7 @@ def _steep_grade_access_geometry(
         retaining_height_m = abs(terrace_top_z_m - previous_terrace_top_z_m)
         for side, x_offset_m in (("west", -2.9), ("east", 2.9)):
             result.append(
-                _object(
+                _scene_object(
                     f"site.grade.terrace.{index}.{side}",
                     SceneObjectKind.PATIO,
                     InteractionRole.STATIC_COLLIDABLE,
@@ -195,7 +197,7 @@ def _steep_grade_access_geometry(
                 )
             )
             result.append(
-                _object(
+                _scene_object(
                     f"site.grade.retaining-wall.{index}.{side}",
                     SceneObjectKind.WALL,
                     InteractionRole.STATIC_COLLIDABLE,
@@ -230,7 +232,7 @@ def _steep_grade_access_geometry(
     if support_height_m <= 0.0:
         raise ValueError("O1_STEEP_GRADE_INVALID_ENTRANCE_PATH_SUPPORT")
     result.append(
-        _object(
+        _scene_object(
             "site.grade.entrance-path-support",
             SceneObjectKind.WALL,
             InteractionRole.STATIC_COLLIDABLE,
@@ -274,7 +276,7 @@ def _steep_grade_access_geometry(
         if width_m <= 0.0:
             raise ValueError("O1_STEEP_GRADE_INVALID_UPPER_PLATFORM_FLANK")
         result.append(
-            _object(
+            _scene_object(
                 f"site.grade.upper-platform-fill.{side}",
                 SceneObjectKind.WALL,
                 InteractionRole.STATIC_COLLIDABLE,

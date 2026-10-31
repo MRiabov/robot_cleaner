@@ -27,9 +27,9 @@ from robot_cleaner.simulation.scene.features.backyard.access_models import (
     ResidentialAccessPlan,
     ResidentialAccessRoute,
     RobotSpawnCandidate,
-    SpawnQualificationCheck,
+    SpawnAdmissionCheck,
+    SpawnAdmissionMethod,
     SpawnQualificationEvidence,
-    SpawnQualificationMethod,
 )
 from robot_cleaner.simulation.scene.features.backyard.route_obstacles import (
     project_route_obstacles,
@@ -311,7 +311,7 @@ def compile_residential_access_plan(
     evidence = tuple(
         SpawnQualificationEvidence(
             check=check,
-            method=SpawnQualificationMethod.DETERMINISTIC_SCENE_PREFLIGHT,
+            method=SpawnAdmissionMethod.DETERMINISTIC_SCENE_PREFLIGHT,
             passed=True,
             involved_ids=_spawn_evidence_ids(check, support_id),
             minimum_clearance_m=_spawn_check_clearance(
@@ -322,17 +322,14 @@ def compile_residential_access_plan(
             ),
             support_margin_m=(
                 support_margin_m
-                if check
-                in {SpawnQualificationCheck.SUPPORT, SpawnQualificationCheck.STABILITY}
+                if check in {SpawnAdmissionCheck.SUPPORT, SpawnAdmissionCheck.STABILITY}
                 else None
             ),
             maximum_height_variation_m=(
-                height_variation_m
-                if check is SpawnQualificationCheck.STABILITY
-                else None
+                height_variation_m if check is SpawnAdmissionCheck.STABILITY else None
             ),
         )
-        for check in SpawnQualificationCheck
+        for check in SpawnAdmissionCheck
     )
     spawn = RobotSpawnCandidate(
         candidate_id=candidate_id,
@@ -681,23 +678,21 @@ def _rear_region_bypass(
     )
 
 
-def _spawn_evidence_ids(
-    check: SpawnQualificationCheck, support_id: str
-) -> tuple[str, ...]:
+def _spawn_evidence_ids(check: SpawnAdmissionCheck, support_id: str) -> tuple[str, ...]:
     support_ids = (
         (support_id,)
         if support_id == "terrain.site.heightfield"
         else (support_id, "terrain.site.heightfield")
     )
     return {
-        SpawnQualificationCheck.ROBOT_REVISION: (ROBOT_REVISION,),
-        SpawnQualificationCheck.RESET_STATE: ("spawn.front.default",),
-        SpawnQualificationCheck.SUPPORT: support_ids,
-        SpawnQualificationCheck.STABILITY: (support_id, ROBOT_REVISION),
-        SpawnQualificationCheck.UNINTENDED_CONTACT: (support_id, ROBOT_REVISION),
-        SpawnQualificationCheck.SITE_BOUNDARY: ("customer.stay-region",),
-        SpawnQualificationCheck.ROUTE: ("route.front.nominal",),
-        SpawnQualificationCheck.RETREAT: ("route.front.nominal", "safe.completion"),
+        SpawnAdmissionCheck.ROBOT_REVISION: (ROBOT_REVISION,),
+        SpawnAdmissionCheck.RESET_STATE: ("spawn.front.default",),
+        SpawnAdmissionCheck.SUPPORT: support_ids,
+        SpawnAdmissionCheck.STABILITY: (support_id, ROBOT_REVISION),
+        SpawnAdmissionCheck.UNINTENDED_CONTACT: (support_id, ROBOT_REVISION),
+        SpawnAdmissionCheck.SITE_BOUNDARY: ("customer.stay-region",),
+        SpawnAdmissionCheck.ROUTE: ("route.front.nominal",),
+        SpawnAdmissionCheck.RETREAT: ("route.front.nominal", "safe.completion"),
     }[check]
 
 
@@ -833,20 +828,20 @@ def _path_staging_position(
 
 
 def _spawn_check_clearance(
-    check: SpawnQualificationCheck,
+    check: SpawnAdmissionCheck,
     *,
     support_margin_m: float,
     site_clearance_m: float,
     route_clearance_m: float,
 ) -> float | None:
-    if check in {SpawnQualificationCheck.SUPPORT, SpawnQualificationCheck.STABILITY}:
+    if check in {SpawnAdmissionCheck.SUPPORT, SpawnAdmissionCheck.STABILITY}:
         return support_margin_m
     if check in {
-        SpawnQualificationCheck.UNINTENDED_CONTACT,
-        SpawnQualificationCheck.SITE_BOUNDARY,
+        SpawnAdmissionCheck.UNINTENDED_CONTACT,
+        SpawnAdmissionCheck.SITE_BOUNDARY,
     }:
         return site_clearance_m
-    if check in {SpawnQualificationCheck.ROUTE, SpawnQualificationCheck.RETREAT}:
+    if check in {SpawnAdmissionCheck.ROUTE, SpawnAdmissionCheck.RETREAT}:
         return route_clearance_m
     return None
 
