@@ -71,6 +71,9 @@ yet written into the build order and this plan must not hide it:
   the in-repo scenario and navigation checks exercise a fake environment. MJ-2
   is the first acceptance, not a rerun; the July work is a source of
   simulator-neutral code, not an earlier result.
+- **M3, M5, and M7 close on manual acceptance, not on a test tier.** The owner
+  runs the feature's `verification.md` case, sees the recording, and records a
+  verdict. A green MuJoCo test is evidence for that review, not the acceptance.
 - **The slide is a documentation change, not a renumbering.** A note on step 6
   and on the M3/M5/M7 acceptance sentences is enough; renumbering the build
   order would invalidate every reference and would not change the order of
@@ -245,6 +248,42 @@ step-time budget reports its measurement with the change: compile time, step
 time, degree-of-freedom and entity counts, and peak memory, on a named machine
 and named revisions. A number without its configuration is not a measurement.
 
+### Manual acceptance is the closing gate
+
+A green test closes the measurable envelope; it does not accept the behaviour.
+The mechanism, cleaning, and navigation steps close only when the owner has run
+the feature's `verification.md` cases, seen the recording, and recorded a
+verdict: accepted, or a correction that names the case
+([visual acceptance](../../docs/general-architecture/verification.md#visual-acceptance)).
+
+Each of those PRs therefore updates the owning `verification.md`:
+
+| Feature | File | What the PR updates |
+| --- | --- | --- |
+| hardware definition | `docs/simulation/hardware-definition/verification.md` | the wheel, stopping, articulation, brush, and passive-mast cases; the entry point and its seed/parameters; the output directory; the verdict location |
+| cleaning | `docs/policy/features/cleaning/verification.md` | the rectangular-pane case; the `Verdict` section stops saying "no entry point"; the output and verdict location |
+| navigation | `docs/policy/features/navigation/verification.md` | the two-window route case; the `Verdict` section stops saying "no entry point"; the output and verdict location |
+
+The cases are the ones already in those files. The hardware set is
+"Wheel-driven travel", "Stopping", "Articulation", "Brush contact", "Passive
+mast bending", and "The failure that matters: motion that is not caused by the
+mechanism". Cleaning starts with "A rectangular pane completes inside its
+bounds" and keeps its refusal and interruption cases. Navigation starts with
+"Two reachable windows are visited and the job ends inside" and keeps its no-go,
+stale, stop-buffer, frame, and fault cases.
+
+The entry point is a script under `scripts/verification/<epic>/.../<feature>/`
+(the path conflict with hardware ADR 09 is Open question 1), and it writes to
+`artifacts/verification/<epic>/.../<feature>/<name>/`. The output is the case
+table with its parameters and expected observable, the recording or frame set,
+and the owner's verdict beside it. Git ignores the output.
+
+A PR may merge with the test green while the verdict is still pending, but the
+capability stays open and the plan's step does not close. The PR must say which
+case is waiting for the owner. A test, a diagram, a projected bound, or a render
+that is not a camera render of the created geometry approves nothing
+([general ADR 04](../../docs/general-architecture/ADR.md#04-a-check-has-to-be-able-to-fail)).
+
 ## Before MJ-0
 
 These are real blocks, not notes.
@@ -355,8 +394,10 @@ Out of scope:
 Acceptance:
 
 - The test passes at the recorded seed and parameters.
-- The owner watches the recording and either accepts it or names a correction.
-  The test closes the measured envelope; the step closes on the recording.
+- [Hardware-definition verification](../../docs/simulation/hardware-definition/verification.md)
+  names the entry point, its seed and parameters, and the output directory for
+  the wheel-driven travel and stopping cases. The owner runs the case, watches
+  the recording, and records a verdict; a green test only closes the envelope.
 - The PR records the travel per case and the step time at `2 ms`.
 
 ## MJ-1b - Mast, outriggers, and passive compliance
@@ -396,6 +437,10 @@ Out of scope:
 Acceptance:
 
 - Both tests pass at the recorded revision and seed.
+- [Hardware-definition verification](../../docs/simulation/hardware-definition/verification.md)
+  names the entry points, seeds, and output directories for the articulation and
+  passive-mast-bending cases. The owner runs them and records a verdict; a green
+  test only closes the envelope.
 - The PR records the degree-of-freedom count (`53` for the URDF mast, `91` for
   the 26-segment beam in the benchmark), the step time at `2 ms`, and the
   stability result. If the beam is unstable at `2 ms` on the production scene,
@@ -437,8 +482,12 @@ Out of scope:
 Acceptance:
 
 - The brush test passes on the shipped representation.
-- The owner reviews the created geometry and motion and either accepts it or
-  names a correction.
+- [Hardware-definition verification](../../docs/simulation/hardware-definition/verification.md)
+  names the brush-contact case, the entry point, and the output directory. The
+  owner runs it and records a verdict.
+- The owner reviews the created geometry and motion (`ROB-005`) and either
+  accepts it or names a correction. That review is the manual acceptance; a
+  test does not substitute for it.
 - The PR records the measured compression, contact count, step cost, and memory
   that chose the representation.
 
@@ -450,14 +499,15 @@ the first recorded cleaning result.
 In scope:
 
 - Establish `CLN-005`; this is not a rerun. No motion-backed cleaning acceptance
-  has passed. The July 2026 ground-floor pass (`#233`, which contains `#232`) was
-  closed unmerged, ran on the placeholder robot that M3-R1 replaced, and its own
-  description reports the second floor at 9 of 32 strokes, the wind unplumbed,
-  and a target carrying no soil. Its multi-setup repositioning was documented,
-  not executed across two setups, and its `measured_executed_coverage_ratio` was
-  runtime-reported and was never independently reproduced. The in-repo
-  `run_single_pane_scenario` is a `FakeEnvironment` policy-workflow check that
-  asserts `coverage_ratio == 1.0`; it is not cleaning.
+  has passed. The July 2026 ground-floor pass (`#233`, which contains `#232`)
+  was closed unmerged, ran on the placeholder robot that M3-R1 replaced, and its
+  own description reports the second floor at 9 of 32 strokes, the wind
+  unplumbed, and a target carrying no soil. Its multi-setup repositioning was
+  documented, not executed across two setups, and its
+  `measured_executed_coverage_ratio` was runtime-reported and was never
+  independently reproduced. The in-repo `run_single_pane_scenario` is a
+  `FakeEnvironment` policy-workflow check that asserts `coverage_ratio == 1.0`;
+  it is not cleaning.
 - Port the simulator-neutral lines the cleaning todo names from
   `archive/2026-07/pr-233-m5-ground-floor`:
   `policy/features/cleaning/base_standoff.py`, `mounted_clearance.py`,
@@ -483,7 +533,11 @@ Acceptance:
 
 - One recorded pane pass on MuJoCo, with the case table, parameters, and output
   under `artifacts/verification/`.
-- The owner reviews the recording.
+- [Cleaning verification](../../docs/policy/features/cleaning/verification.md)
+  changes its `Verdict` from "no entry point" to the backend-neutral entry
+  point, its seed and parameters, and the output directory. The owner runs the
+  rectangular-pane case and records a verdict; the capability stays open until
+  that verdict exists.
 - The PR records the step time during contact, the contacts per step, and the
   measured coverage with the method that produced it. A coverage number the
   runtime reports about itself is not independent evidence.
@@ -515,7 +569,11 @@ Acceptance:
 
 - One recorded route on MuJoCo, with the case table, parameters, and output
   under `artifacts/verification/`.
-- The owner reviews the recording.
+- [Navigation verification](../../docs/policy/features/navigation/verification.md)
+  changes its `Verdict` from "no entry point" to the backend-neutral entry
+  point, its seed and parameters, and the output directory. The owner runs the
+  two-window route case and records a verdict; the capability stays open until
+  that verdict exists.
 - The PR records the travel, the route, and the step time, and states which
   ground geometry the run used.
 
@@ -690,6 +748,7 @@ decisions survive it.
 | [MuJoCo backend](../../docs/simulation/backend-mujoco.md) | The package exists; the 26-segment beam is named; the "reruns measured on Genesis" sentence becomes "first motion-backed acceptance"; the migration order closes | MJ-0, MJ-1b, before MJ-2, MJ-5 |
 | [simulation architecture](../../docs/simulation/architecture.md) | The loading flow uses `RegisteredEnvironmentFactory.create` and builds from the specification | MJ-3a |
 | [hardware-definition testing](../../docs/simulation/hardware-definition/testing.md) | The mechanism entry points become runnable on MuJoCo, with their seeds and bounds | MJ-1a, MJ-1b, MJ-1c |
+| [hardware-definition verification](../../docs/simulation/hardware-definition/verification.md) | The wheel, stopping, articulation, brush, and passive-mast cases name the entry points, seeds, output directories, and verdict location | MJ-1a, MJ-1b, MJ-1c |
 | [testing](../../docs/general-architecture/testing.md) | The MuJoCo tier, its owning document, and its measured budget | MJ-0, MJ-4 |
 | [CI and CD](../../docs/general-architecture/ci-cd.md) | The MuJoCo job and its install | MJ-4 |
 | [stack](../../docs/general-architecture/stack.md) | The pinned `mujoco==3.17.0` dependency and the extra | MJ-0 |
@@ -697,7 +756,9 @@ decisions survive it.
 | [simulation todo](../../docs/simulation/todo.md) | The package, motion-backed acceptance, CI, and removal rows close; "reruns" becomes "first acceptance"; the benchmark-builder row closes with MJ-0 | as each lands |
 | [cleaning todo](../../docs/policy/features/cleaning/todo.md) | The July 2026 port row closes when the simulator-neutral lines are ported; the reach-feasibility gate is added | MJ-2a |
 | [policy testing](../../docs/policy/features/cleaning/testing.md) | The first motion-backed cleaning acceptance is named with its seed; the fake-environment scenario is not evidence | MJ-2a |
+| [cleaning verification](../../docs/policy/features/cleaning/verification.md) | The `Verdict` names the entry point, output, and owner verdict instead of "no entry point" | MJ-2a |
 | [navigation testing](../../docs/policy/features/navigation/testing.md) | The first motion-backed navigation acceptance is named with its seed; the demo path is not evidence | MJ-2b |
+| [navigation verification](../../docs/policy/features/navigation/verification.md) | The `Verdict` names the entry point, output, and owner verdict instead of "no entry point"; `file-trees.md` lists the document | MJ-2b |
 | [terrain todo](../../docs/simulation/scene/features/terrain/todo.md) | The terrain-authority row closes before MJ-0 | before MJ-0 |
 | [experiments](../../docs/simulation/experiments/) | One dated record for the production-scene compile and step measurement | MJ-0, MJ-1b |
 
@@ -709,6 +770,7 @@ decisions survive it.
 | The brush choice becomes a design project | Time-box it in MJ-1c; the tuft array is the default because the 26-segment beam already measured `6.4 mm`, inside the `0.002` to `0.020 m` requirement. |
 | The 26-segment beam is unstable at `2 ms` on a production scene | The benchmark says it is stable at `2 ms`; if the production scene disagrees, record the experiment and stop for an owner decision. Do not change the substep silently. |
 | The plan treats cleaning and navigation as reruns of accepted results | They are first acceptance. The July 2026 cleaning pass was closed unmerged on the placeholder robot, and the in-repo checks use a fake environment. Port only the named simulator-neutral lines and record the first motion-backed result. |
+| A green test is read as acceptance | The step closes only on the owner's verdict in the feature's `verification.md`. A PR may merge with the verdict pending, but it must name the waiting case and the capability stays open. |
 | The migration becomes a second scene builder | Extract the benchmark builder into the package and delete the old mapping; one semantic id to one entity, one builder. |
 | Contact tuning becomes per-scene | One versioned parameter set; a second tuning of the same mechanism is refused. |
 | The tier becomes slow or memory-heavy | Set the budget from the CI runner measurement, not the laptop; keep rendering out of the gate; measure setup separately. |
@@ -772,6 +834,11 @@ terrain ────┴─ MJ-0 ─┬─ MJ-1a ──────────�
 - MJ-4 follows MJ-3b, because it measures the tier that exists.
 - MJ-5 last, and only after the gate and the thesis answer.
 
+Every mechanism, cleaning, and navigation PR has a manual-acceptance checkpoint.
+The next code PR may start while a verdict is pending, but the milestone does
+not close, and MJ-5 does not start, until every verdict is recorded in the
+owning `verification.md`.
+
 What the next agent must not break:
 
 - **No MJCF.** The URDF is the single robot description; MuJoCo settings are
@@ -800,6 +867,8 @@ Definition of done:
   carries the accepted brush, each with a recorded result.
 - Pane cleaning and job site navigation have their first motion-backed
   acceptance recorded on MuJoCo; no earlier Genesis pass is cited as a result.
+- Each mechanism, cleaning, and navigation capability carries the owner's
+  verdict in its `verification.md`; a green test is not the acceptance.
 - The policy observation binding produces a recorded episode from a generated
   scene.
 - The MuJoCo tier runs in CI with a measured budget.
