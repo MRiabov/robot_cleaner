@@ -69,7 +69,7 @@ manifest, exports the OpenUSD stage and its sidecar through
 `EnvironmentRevisionBundle` that name every file by exact hash.
 `write_residential_registration_manifest` in
 `src/robot_cleaner/simulation/environment/residential/source.py` writes the
-registration that admission reads.
+registration that loading reads.
 
 ## Persist
 

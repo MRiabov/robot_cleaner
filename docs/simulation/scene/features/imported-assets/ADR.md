@@ -7,8 +7,9 @@ Numbered decisions owned by the imported-assets feature. The entry format is in
 
 **Decided:** imported assets come from a small curated set of individually
 reviewed CC0 sources. Poly Haven is the primary source and ambientCG the
-supplement for material textures. A BlendKit or Sketchfab asset is admitted only
-when that asset is itself CC0, with its author, page, and source hash recorded.
+supplement for material textures. A BlendKit or Sketchfab asset is validated
+only when that asset is itself CC0, with its author, page, and source hash
+recorded.
 Stylized low-poly packs such as Kenney and Quaternius are excluded from every
 accepted scene. Preparation runs offline and produces a decimated GLB, a derived
 USD layer, and an optional collision proxy, within [the

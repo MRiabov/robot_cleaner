@@ -142,6 +142,27 @@ stage.
 
 2026-10-31
 
+### 08. One entry point validates and builds
+
+**Decided:** one call takes an `EnvironmentFactoryRequest`, verifies the scene
+artifacts, the revisions, and the spawn, and then builds the scene. Validation
+returns `EnvironmentFactoryValidation`, and only an accepted validation reaches
+the builder. There is no separate admission stage and no factory protocol that a
+job does not pass through.
+
+**Why:** the separate stage ran on no production path. Every entry point called
+the loader directly, and the loader re-derived most of the same checks, so the
+documented gate never fired and two checks — `LOADER_REVISION_MISMATCH` and
+`UNSUPPORTED_REVISIONS` — existed only in the copy that never ran. One call
+keeps the refusal before the backend starts, removes the duplicate hash pass,
+and leaves one place to change.
+
+**Rejected:** keeping the second stage and passing a validation token between
+two functions in the same process; deleting validation with the stage, which
+would let a changed file or an unknown builder load silently.
+
+2026-10-31
+
 ## Open questions
 
 - Does [05](#05-blender-is-one-optional-renderer-behind-the-render-contract)

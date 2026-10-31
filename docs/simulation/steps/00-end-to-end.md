@@ -1,8 +1,7 @@
 # The scene build, end to end
 
-How one generated scene becomes a running job: assembly, admission, and loading,
-the records that cross each edge, and what is deliberately left to other
-documents.
+How one generated scene becomes a running job: assembly and loading, the
+records that cross the edge, and what is deliberately left to other documents.
 
 ## Why a sequence
 
@@ -10,17 +9,18 @@ A scene has to be trusted before it runs. Generation can produce a scene whose
 geometry is invalid, export can produce an OpenUSD stage the backend cannot map
 onto its entities, and loading can produce a mapping that disagrees with the
 record the episode trace uses later. Each of those is a different owner with a
-different fix, so the build is cut into three stages that each refuse on their
-own.
+different fix, so the build is cut into two stages: assembly refuses an invalid
+scene, and loading refuses a scene that is not the one that was registered
+before it builds it.
 
 The sequence is also what makes a scene reproducible. The stages hand each other
 files and typed records rather than live code, so a scene built last month can
-be admitted and loaded today and still be the same scene: the manifest, the hash
-of every file in the scene artifacts, and the resolved-stage inventory travel
-with the scene instead of being recomputed from a seed.
+be loaded today and still be the same scene: the manifest, the hash of every
+file in the scene artifacts, and the resolved-stage inventory travel with the
+scene instead of being recomputed from a seed.
 
 A later step never repairs an earlier one. A scene that fails assembly is not
-patched at admission, and a scene that fails admission is never loaded to see
+patched at loading, and a scene that fails validation is never built to see
 whether it works anyway.
 
 ## Steps
@@ -28,8 +28,7 @@ whether it works anyway.
 | # | Step | Does | Produces | Document |
 | --- | --- | --- | --- | --- |
 | 01 | scene assembly stage | generates one scene from a seed and a profile, validates it, and exports its OpenUSD stage, sidecar, asset closure, and registration | `ResidentialSceneSpec`, `UsdStageSidecar`, `AssetClosure`, `EnvironmentArtifactBundle`, `EnvironmentRevisionBundle` | [assembly](01-assembly.md) |
-| 02 | scene admission stage | checks the artifacts, the revisions, and the requested spawn before a backend may start | `EnvironmentFactoryValidation` | [admission](02-admission.md) |
-| 03 | scene loading stage | builds the admitted scene, terrain, collision aggregate, and robot in the backend, and returns the semantic-to-runtime mapping | `ResidentialLoadResult`, `EnvironmentSession` | [loading](03-loading.md) |
+| 02 | scene loading stage | validates the artifacts, the revisions, and the requested spawn, then builds the scene, terrain, collision aggregate, and robot in the backend, and returns the semantic-to-runtime mapping | `EnvironmentFactoryValidation`, `ResidentialLoadResult`, `EnvironmentSession` | [loading](02-loading.md) |
 
 ## Flow
 
@@ -45,12 +44,8 @@ whether it works anyway.
           |  scene artifacts: manifest, OpenUSD stage, sidecar,
           |  asset closure, registration
           v
-   scene admission stage
-   RegisteredEnvironmentFactory.validate
-          |
-          |  EnvironmentFactoryValidation (accepted + resolved spawn)
-          v
    scene loading stage
+   RegisteredEnvironmentFactory.validate
    load_registered_residential_bundle -> ResidentialLoadResult
           |
           v

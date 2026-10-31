@@ -14,7 +14,7 @@ quality.
 
 ## Closes when
 
-Every accepted scene family is generated, admitted, and loaded into the P0
+Every accepted scene family is generated, validated, and loaded into the P0
 simulator backend with the articulated robot, and the loaded scene supplies the
 measured robot motion, policy observations, and episode traces on which the
 qualification suite counts job attempts — through the simulator-neutral

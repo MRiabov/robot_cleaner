@@ -41,4 +41,4 @@ prepared runtime GLB, never a source mesh.
 - the collision declaration of every family;
 - the catalog profile split that keeps development fixtures out of accepted
   scenes;
-- the lock manifest and the asset closure a scene is admitted against.
+- the lock manifest and the asset closure a scene is validated against.

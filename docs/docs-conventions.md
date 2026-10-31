@@ -139,7 +139,7 @@ the mechanism checks; the URDF is the simulation's description of the hardware,
 not the hardware document.
 
 `simulation/steps/` is not an epic. It holds the step documents for the scene
-build: assembly, admission, and loading. Its code lives in
+build: assembly and loading. Its code lives in
 `simulation/scene/infrastructure/` and `simulation/infrastructure/`.
 
 ### Cross-cutting directories

@@ -4,7 +4,7 @@ One generated residential setting: one job site plus the surroundings a camera
 or a route can see, with its content, job specification, and semantic ids (see
 [scene](../../glossary.md#scene)). This nested epic under
 [simulation](../README.md) owns how such a setting is described, generated,
-joined, checked, exported, admitted, loaded, and reviewed. It owns the content
+joined, checked, exported, validated, loaded, and reviewed. It owns the content
 families a scene is built from. It owns nothing about what the robot decides to
 do once it is there.
 
@@ -27,7 +27,7 @@ they describe:
 
 ## Closes when
 
-A frozen set of scene manifests is generated, validated, exported, admitted,
+A frozen set of scene manifests is generated, validated, exported, validated,
 loaded, and rendered, and every content feature's review of created geometry
 passes on that same revision. The check is
 `just evaluate-procedural-environments`, and the requirements it proves are
@@ -38,7 +38,8 @@ the epic does not close on a corrected subset.
 ## Read next
 
 - [Architecture](architecture.md): the generator, the composition rules, the
-  manifest, the four scene artifacts, admission, loading, and the review rule.
+  manifest, the four scene artifacts, loading and its validation, and the review
+  rule.
 - [Features](features/README.md): the ten content families, their requirements,
   data models, decisions, checks, and files.
 - [Decisions](ADR.md): the choices this nested epic owns.
