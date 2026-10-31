@@ -1410,15 +1410,20 @@ a [scene object](#scene-object), which is the geometry itself.
 #### Job tier
 
 The capability tier a job belongs to, derived from its
-[job specification](#job-specification) and never chosen:
+[job specification](#job-specification) and never chosen. It counts target
+windows, not the windows the house happens to have: an Irish house has at least
+six, so the easy case is a front-only job rather than a small house.
 
-- `EASY`: three or four windows on one elevation, no backyard cleaning, and no
-  route-blocking [job complication](#job-complication).
-- `STANDARD`: five to twelve windows across the front and rear, a backyard to
-  clean, and up to three job complications.
-- `HARD`: larger or more obstructed than `STANDARD` — more than twelve windows,
-  more than three complications, or a route that the access plan can only
-  satisfy with a recovery.
+- `EASY`: a front-only job with three or four target windows on one elevation,
+  no rear targets, and no route-blocking
+  [job complication](#job-complication). The house may have six or more
+  windows; the rear elevation is simply out of scope for this job.
+- `STANDARD`: five to twelve target windows across the front and rear, a
+  backyard to clean, and up to three job complications. A typical Irish house
+  gives eight to twelve.
+- `HARD`: larger or more obstructed than `STANDARD` — more than twelve target
+  windows, more than three complications, or a route that the access plan can
+  only satisfy with a recovery.
 
 The qualification suite is mixed: it holds every tier, and the P2 rate is the
 rate over the whole of it. A window with several panes counts once for the tier
