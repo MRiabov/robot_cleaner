@@ -22,7 +22,9 @@ bounded region; it never streams the cleaning motion
 The plan is a serpentine of vertical passes clipped to the pane, with an
 optional closed edge and rinse path. Pane coverage is calculated from the
 clipped brush swaths, not from the commanded path, so a pass that leaves the
-pane contributes nothing.
+pane contributes nothing. The lowest `0.25 m` is excluded: rinse water running
+down the glass cleans it, and it is not counted as covered glass
+([CLN-009](../../../prd.md#cleaning)).
 
 A [second pass](../../../glossary.md#second-pass) is requested per pane, never
 per job. The bounded re-clean box in [CLN-008](../../../prd.md#cleaning) is
