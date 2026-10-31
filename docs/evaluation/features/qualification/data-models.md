@@ -15,6 +15,7 @@ the counted job attempts; every other document links here.
 | `attempt_id`, `manifest_digest`, `candidate_revision` | the attempt, the manifest it ran, and the candidate it ran |
 | `job_specification_digest` | the job specification whose expected outcomes decided eligibility |
 | `job_condition_quotas` | every quota the job satisfies; one job may satisfy several |
+| `job_tier`, `complications` | the `EASY`, `STANDARD`, or `HARD` tier the job belongs to, and the named complications it carries |
 | `outcome` | the `JobOutcome` read from the [job record](../job-records/data-models.md#job-record) |
 
 ### Job condition quota
@@ -62,6 +63,7 @@ The published result of one sealed run.
 | Field | Holds |
 | --- | --- |
 | `observed_rate`, `interval_low`, `interval_high` | the job completion rate and its 95% interval, as ratios |
+| `attempts_by_tier`, `tier_rates` | the `EASY`, `STANDARD`, and `HARD` attempt counts and their own rates |
 | `attempts_by_quota`, `quota_rates` | every mandatory job condition quota, its attempt count, and its own rate |
 | `failure_categories`, `intervention_rate` | how the failed attempts ended, by reason, and the share a person changed |
 | `critical_safety_failures` | falls, edge departures, uncontrolled motion, and prohibited contact |

@@ -17,9 +17,9 @@ links to its check; it never restates the check.
 The software-only policy is accepted on a three-tier ladder, and the highest
 tier reached is the result:
 
-- **P0**, the simple baseline: at least `30 %` of easy jobs complete, or at
+- **P0**, the simple baseline: at least `30 %` of `EASY` jobs complete, or at
   least `80 %` of the required panes in `70 %` of them.
-- **P1**: at least `60 %` of jobs with a few more complications.
+- **P1**: at least `60 %` of `STANDARD` jobs.
 - **P2**, the product goal: at least `90 %` successful autonomous
   [job completion](glossary.md#job-completion) by the combined model-backed
   policy on the whole mixed, frozen, never-tuned qualification suite, under
