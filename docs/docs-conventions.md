@@ -51,140 +51,10 @@ research in `reference/` is one such source: background, not a requirement.
 
 ## The tree
 
-The tree mirrors the application. An [epic](glossary.md#epic) is a lasting
-slice of the application that closes when its
-[exit condition](glossary.md#exit-condition) holds. A
-[feature](glossary.md#feature) is a vertical slice of an epic: its code, tests,
-and documents share one path suffix. The shared suffix is the point. A change
-starts from one feature path and stops at that path's edge, so a reader — a
-person or an implementing assistant — does not reconstruct the package tree
-before editing one thing. A [nested epic](glossary.md#nested-epic)
-is an epic inside another epic, and follows the same rules. `shared/` is the
-exception: it is the names every epic uses, with no exit condition and no
-owner. It groups its declarations by name family; a group is a directory with a
-`README.md`, not a feature.
-
-```text
-docs/
-  README.md                  the router: reading order and canonical references
-  docs-conventions.md        this file
-  development-principles.md  how a reviewed development task is defined
-  development-plan.md        the build order, milestones, and their checks
-  development-context.md     what is true now: proven, assumed, gaps
-  glossary.md                the ubiquitous language
-  prd.md                     the product requirements
-  general-architecture/      rules that bind every epic
-  infrastructure/            shared machinery: compute, assets, rendering
-  hardware/                  the physical machine
-  reference/                 Dublin and Tralee typology research
-  paper/                     the LaTeX paper and its figures
-  todo/                      the ledger convention and its index
-  simulation/                epic
-  policy/                    epic
-  runtime/                   epic
-  evaluation/                epic
-  shared/                    names every epic uses; no behaviour, no owner
-    geometry/primitives/     the shapes every epic composes from
-```
-
-This is the tree. The structure check fails a top-level entry that is not in it,
-and a nested directory has to pass the nesting test above to be a feature.
-
-### Epics
-
-| Epic | What it owns | Its `infrastructure/` | Its features |
-| --- | --- | --- | --- |
-| `simulation/` | building and running a scene | MuJoCo backend, bindings, assets, rendering, OpenUSD export | `scene/` (nested epic), `hardware-definition/` |
-| `policy/` | what to clean and where next | window-order plumbing, plan structures, policy proposal plumbing | `window-order`, `cleaning`, `navigation`; perception and policy proposal when their code exists |
-| `runtime/` | whether and how an actuator command runs | controller plumbing, safety evaluation | `control-loop`, `command-authorization`, `stability` |
-| `evaluation/` | whether a job attempt counted and succeeded | job record store, corpus tooling | `policy-qualification`, `job-records` |
-| `shared/` | geometry primitives, units, seeds, step index | none | none |
-
-`evaluation/` is an epic, not a verb. Policy qualification and job records are
-its features. The [counted job attempts](glossary.md#counted-job-attempts) have
-exactly one definition, in
-`evaluation/features/policy-qualification/data-models.md`, and every other epic
-links to it. `general-architecture/record-readers.md` holds only the conventions
-that bind every epic; it never holds the number.
-
-An epic's shared machinery lives in its own `infrastructure/`, created when it
-has content. The backend adapter, the scene
-geometry, and the window-order plumbing have nothing to do with each other, and
-none of them may be imported by another epic. `shared/` is not an epic and has
-no `infrastructure/`.
-
-The list of epics is closed. Adding, removing, or nesting an epic is an entry in
-`general-architecture/ADR.md`.
-
-Each epic's `README.md` states its exit condition under `## Closes when`. The
-exit condition is a requirement, so it lives there; whether the epic has closed
-is progress, so it lives in `development-context.md`. Closing an epic ends its
-delivery, not its code: the directories stay, and later work in it is a change
-to one of its features.
-
-Each epic's documents:
-
-| Epic | Documents |
-| --- | --- |
-| `simulation/` | `README.md`, `ADR.md`, `architecture.md`, `timing.md`, `backend-mujoco.md`, `steps/`, `experiments/` |
-| `policy/` | `README.md`, `ADR.md`, `architecture.md`, `data.md`, `perception.md`, `experiments/` |
-| `runtime/` | `README.md`, `ADR.md`, `architecture.md`, `safety-review.md`, `experiments/` |
-| `evaluation/` | `README.md`, `ADR.md`, `architecture.md`, `experiments/` |
-| `shared/` | `README.md`, `geometry/primitives/README.md` |
-
-An epic's document set names only the documents that hold something no feature
-holds. The capability detail of `policy/` lives in its features (`window-order`,
-`cleaning`, `navigation`), and of `runtime/` in `command-authorization`,
-`control-loop`, and `stability`; the epic document describes how they fit
-together and links to them.
-
-`simulation/scene/` is the only nested epic: it owns the assembled scene, its
-own `infrastructure/` (assembly, queries, validation, scene joins), and its
-content features. `simulation/scene/features/` holds `terrain`, `street-base`,
-`house-structure`, `openings`, `glazing`, `vegetation`, `front-garden`,
-`backyard`, `interior-dressing`, and `imported-assets`. A family that fails the
-nesting test is a section in `simulation/scene/architecture.md`, not a
-directory.
-
-`simulation/hardware-definition/` owns the URDF, the mechanism descriptions, and
-the mechanism checks; the URDF is the simulation's description of the hardware,
-not the hardware document.
-
-`simulation/steps/` is not an epic. It holds the step documents for the scene
-build: assembly and loading. Its code lives in
-`simulation/scene/infrastructure/` and `simulation/infrastructure/`.
-
-### Cross-cutting directories
-
-Six directories have no package and must not have one:
-
-| Directory | What it holds |
-| --- | --- |
-| `general-architecture/` | rules that are true for every feature and name no single feature |
-| `infrastructure/` | shared machinery: compute, assets, rendering |
-| `hardware/` | the physical machine: chassis, water system, power, stability |
-| `reference/` | the Dublin and Tralee typology research; source material, not requirements |
-| `paper/` | the manuscript, its LaTeX source, and its figures |
-| `todo/` | the ledger convention and the index of feature ledgers |
-
-The list is short on purpose. Adding a directory needs a reason, not a heading.
-
-`general-architecture/` holds `README.md`, `ADR.md`, `data-models.md`,
-`record-readers.md`, `stack.md`, `testing.md`, `verification.md`, and
-`ci-cd.md`. `infrastructure/` holds `README.md`, `ADR.md`, `compute.md`,
-`assets.md`, and `rendering.md`. `hardware/` holds `README.md`, `ADR.md`,
-`architecture.md`, `mechanism.md`, `stability.md`, `images/`, and
-`research/base-internal-mass-layout/`. `reference/` holds `README.md`, `ADR.md`,
-and `procedural-environments/`. `todo/` holds `README.md` and `ADR.md`; the
-feature actions live beside their features. `paper/`
-holds `README.md`, the LaTeX source, and `figures/`, the directory its LaTeX
-source names.
-
-### The product
-
-`prd.md` is the one product requirements document. It states the problem, the
-roles, and the observable outcome in domain language. It does not name modules,
-data models, or file paths.
+Every directory, the epic or cross-cutting area that owns it, and the documents
+each one holds are mapped in one place:
+[the file trees](general-architecture/file-trees.md). This document names the
+rules that create that tree; the map is not repeated here.
 
 ## The router
 
@@ -220,10 +90,8 @@ is [Testing](general-architecture/testing.md#tiers)'s rule; this rule fixes
 only where inside that tier the file sits.
 
 Run output is not in the tree. An entry point writes to
-`artifacts/verification/<epic>/.../<feature>/<name>/`, the same suffix with the
-output directory named for the script, and Git ignores it. A curated file that
-a document cites is copied into `docs/` with its source and stops being run
-output.
+`artifacts/verification/<epic>/.../<feature>/<name>/`, and
+[the file trees](general-architecture/file-trees.md#generated) own the rule.
 
 A feature's name comes from the domain, not from the work that delivered it.
 `openings` is a feature; `o3-window-assembly` is a milestone code and is not a
@@ -294,11 +162,11 @@ code that has to keep the data model true; the consumer states what it needs.
   every epic and the index of every published data model with its owner. It
   owns no data model itself.
 
-**The document decides, not the current tree.** This document states
-the intended structure once. A disagreement between it and the package tree is
-fixed by moving the code, or by amending this document and then moving the code.
-It is never fixed by editing a document to describe whatever the tree happens to
-be.
+**The document decides, not the current tree.** [The file
+trees](general-architecture/file-trees.md) name the intended structure once. A
+disagreement between them and the package tree is fixed by moving the code, or
+by amending them and then moving the code. It is never fixed by editing a
+document to describe whatever the tree happens to be.
 
 ## Per-feature structure
 
@@ -706,7 +574,7 @@ a document; name the data model and its fields in a table. Do not say "uses" or
 | warning | 800 lines | every Markdown document |
 | hard failure | 1,200 lines | every Markdown document |
 | exception | no split | `glossary.md`; one ubiquitous-language file, always |
-| folder fan-out | 10 entries | one directory, counting its files and its immediate child directories, excluding a child named `images/`, the workspace root, and the `docs/` root, which the tree below already enumerates |
+| folder fan-out | 10 entries | one directory, counting its files and its immediate child directories, excluding a child named `images/`, the workspace root, and the `docs/` root, which [the file trees](general-architecture/file-trees.md) already enumerate |
 | feature container | 15 entries | `simulation/scene/features/`: its README and one directory per scene content feature are the scene's own map |
 | grandfather | never rises | a folder that is already larger, recorded in `tests/general/tooling/test_directory_fanout.py` with the plan that dissolves it |
 
@@ -805,6 +673,8 @@ is gone; remove it", and an entry for something that does not exist fails too.
 ## What this document does not own
 
 - The product behaviour and its acceptance: `prd.md`.
+- Where each directory, document, and generated output lives:
+  [the file trees](general-architecture/file-trees.md).
 - The words: [glossary.md](glossary.md).
 - The build order: `development-plan.md`.
 - What is true now: `development-context.md`.
