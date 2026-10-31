@@ -12,59 +12,22 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from scripts.development.check_dont_say import parse_rules, scan_text
+
 REPOSITORY_ROOT = Path(__file__).parents[3]
 GLOSSARY = REPOSITORY_ROOT / "docs" / "glossary.md"
 SOURCE_ROOT = REPOSITORY_ROOT / "src" / "robot_cleaner"
 
-BAN_HEADING = "## Don't say"
 ENTRY_HEADING = "#### "
 SEPARATOR = "---"
-
-# A banned word may appear inside a phrase the document itself permits, such as
-# "mounting surface", or in a concept it names only to deny, such as a world
-# model the policy does not have.
-DENIED_CONCEPTS = ("world model",)
 
 
 def _lines() -> list[str]:
     return GLOSSARY.read_text().splitlines()
 
 
-def _ban_table(lines: list[str]) -> tuple[int, int]:
-    start = next(i for i, line in enumerate(lines) if line == BAN_HEADING)
-    end = next(i for i in range(start + 1, len(lines)) if lines[i].startswith("## "))
-    return start, end
-
-
-def _rows(lines: list[str]) -> list[tuple[str, str]]:
-    start, end = _ban_table(lines)
-    return [
-        (cells[0], cells[1])
-        for line in lines[start:end]
-        if line.startswith("| ")
-        and "---" not in line
-        and not line.startswith("| Don't")
-        for cells in [(line.strip().strip("|").split("|"))]
-        if len(cells) == 2
-    ]
-
-
-def _banned(words: str) -> list[str]:
-    return [w.strip().strip("`") for w in words.split("/") if w.strip(" `")]
-
-
 def _headings(lines: list[str]) -> list[str]:
     return [re.sub(r"^#+\s*", "", line) for line in lines if line.startswith("#")]
-
-
-def _permitted(say: str, headings: list[str]) -> list[str]:
-    phrases = [heading.lower() for heading in headings if " " in heading]
-    for part in re.split(r",|/|—|;|:", say):
-        part = re.sub(r"\b(say which|name the|or)\b", " ", part)
-        part = " ".join(part.split()).strip("` ").lower()
-        if part and len(part.split()) <= 4:
-            phrases.append(part)
-    return phrases + list(DENIED_CONCEPTS)
 
 
 def _descriptions(lines: list[str]) -> list[tuple[int, str]]:
@@ -91,29 +54,23 @@ def _descriptions(lines: list[str]) -> list[tuple[int, str]]:
     return descriptions
 
 
-def _occurrences(phrase: str, text: str) -> list[tuple[int, int]]:
-    pattern = rf"(?<![\w-]){re.escape(phrase)}(?![\w-])"
-    return [(m.start(), m.end()) for m in re.finditer(pattern, text, re.IGNORECASE)]
+def _masked(text: str) -> str:
+    """Blank the quoted words a description names rather than uses."""
+    return re.sub(r'"[^"]*"', lambda match: " " * len(match.group()), text)
 
 
 def test_descriptions_use_only_permitted_terms() -> None:
     """No description may use a banned word outside a permitted phrase."""
-    lines = _lines()
-    rows = _rows(lines)
-    banned_words = [word for words, _ in rows for word in _banned(words)]
-    permitted = _permitted(" ".join(say for _, say in rows), _headings(lines))
+    rules = parse_rules(GLOSSARY.read_text())
 
     offenders: list[str] = []
-    for heading_line, text in _descriptions(lines):
-        text = re.sub(r"`[^`]*`", lambda m: " " * len(m.group()), text)
-        text = re.sub(r'"[^"]*"', lambda m: " " * len(m.group()), text)
-        allowed = [span for phrase in permitted for span in _occurrences(phrase, text)]
-        for word in banned_words:
-            for start, end in _occurrences(word, text):
-                if any(low <= start < high for low, high in allowed):
-                    continue
-                context = text[max(0, start - 45) : end + 45].strip()
-                offenders.append(f"line {heading_line}: {word!r} in ...{context}...")
+    for heading_line, text in _descriptions(_lines()):
+        text = _masked(text)
+        for occurrence in scan_text(text, rules):
+            context = text[max(0, occurrence.start - 45) : occurrence.end + 45].strip()
+            offenders.append(
+                f"line {heading_line}: {occurrence.ban.phrase!r} in ...{context}..."
+            )
     assert offenders == [], "banned words in glossary descriptions:\n" + "\n".join(
         offenders
     )

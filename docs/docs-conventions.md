@@ -35,7 +35,15 @@ The `## Don't say` table is the enforced half. Every entry bans the bare term,
 and qualification is the escape: `surface` is banned, `pane surface` is a
 defined term. The table is data, not a schema. It only grows; removing a row is
 a recorded decision. It binds documents and code — identifiers, docstrings,
-inline code, and paths. `src/` and `scripts/` join the scan after the code move.
+inline code, and paths.
+
+The table is read by `scripts/development/check_dont_say.py`; its pass/fail
+examples are
+[check_dont_say_ref.md](../scripts/development/check_dont_say_ref.md). The scan
+covers document prose now; identifiers, docstrings, inline code, and paths join
+it with the code move. The check is not wired into `just check`, pre-commit, or
+CI yet: it reports the uses the vocabulary alignment has still to rewrite, and
+that pass turns the gate on.
 
 There is exactly one `glossary.md` in the repository. A second copy is a fork,
 not a glossary.
@@ -757,10 +765,10 @@ added with the rule rather than after it.
 | `tests/general/tooling/test_genesis_import_boundary.py` | a simulator API is imported only by its backend |
 | `just image-size` | a tracked image under `docs/` stays under 500 KB, and all of them together under 10 MB |
 
-A check is a test, or a linter the CI `quality` job runs, not an entry point.
-There is no separate entry point: the CLI is a feature of the product, and a
-documentation rule is not. Each check must be able to fail on a real defect; a
-check that cannot fail is decoration.
+A check is a test, a linter, or a script under `scripts/development/` that
+pre-commit, `just check`, or CI runs. It is not a product command: the CLI is a
+feature of the product, and a documentation rule is not. Each check must be
+able to fail on a real defect; a check that cannot fail is decoration.
 
 An allowlist (`leftover_*.py`) keeps the check green on the older tree and may
 only shrink. A new gap fails immediately. A stale entry fails with "leftover X

@@ -84,6 +84,11 @@ lint:
     uv run --locked ruff check .
     uv run --locked rumdl check .
 
+# Report the glossary's Don't say terms in document prose. Not part of `check`
+# until the vocabulary alignment rewrites the uses it finds.
+dont-say:
+    uv run --locked python scripts/development/check_dont_say.py --all-tracked
+
 # Enforce Python source-file size limits.
 file-size:
     uv run --locked python scripts/development/check_python_file_size.py --all-tracked
