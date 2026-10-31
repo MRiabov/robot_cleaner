@@ -97,7 +97,7 @@ is that policy at step 20.
 | 17 | [Job completion, wind, brush contact, hose, and water estimation](policy/features/cleaning/testing.md) | P1 | policy |
 | 18 | [Slow reasoning over the job site](policy/architecture.md) | P1 | policy |
 | 19 | [Fast embodied action and cleaning supervision](policy/features/navigation/testing.md) | P1 | policy |
-| 20 | [The integrated model-backed policy](evaluation/features/qualification/testing.md) | P2 | policy |
+| 20 | [The integrated model-backed policy](evaluation/features/qualification/testing.md) | P0 | policy |
 | 21 | [Reliability evaluation and repair](evaluation/features/qualification/testing.md) | P2 | evaluation |
 | 22 | [The sealed 90% qualification and the paper result](evaluation/features/qualification/testing.md) | P2 | evaluation |
 | 23 | Narrow-passage mobility, uncertain ground, contact anomalies, and job-completion estimation | P1 | policy, runtime |
@@ -109,16 +109,23 @@ is that policy at step 20.
 
 - Steps 1 to 9 are the fixed machine: runtime, safety, the robot, the
   scene, and the handoff to the policy. They can be read as one block. The
-  priority column is the tier a step first serves: steps 1 to 12 build the
-  machine, the contracts, and the baseline P0 measures; steps 13 to 19 are the
-  P1 levers; steps 20 to 22 are the P2 qualification. P0 needs the cleaning
-  decision only, and may use declared, deterministic, or oracle-backed inputs
-  for the perception, map, terrain, and reasoning responsibilities that become
-  models at P1.
-- Steps 5 to 7 need the robot of step 3 to move for their acceptance. When the
-  simulator backend changes, their motion-dependent acceptance is re-proved on
-  the new backend; earlier measurements stay as history and do not satisfy the
-  check.
+  priority column is the tier at which a step's stated scope is first required.
+  Steps 1 to 12 build the machine, the contracts, and the P0 baseline; steps 13
+  to 19 are the P1 levers, with one exception: the target decision and the
+  execution are required from P0, and they are the minimal-scope parts of steps
+  18 and 19, whose stated scope is the full version. Step 20 is the only
+  job-outcome gate and it is measured at every tier — P0 on `EASY`, P1 on
+  `STANDARD`, P2 on the mixed suite — so it is listed at P0 and re-measured
+  later. Steps 21 and 22 are P2. P0 may use deterministic or scene-declared
+  inputs for the perception, map, terrain, and reasoning responsibilities that
+  become models at P1, but a counted attempt never receives an answer to a
+  question the policy must answer.
+- Steps 5 to 7 need the robot of step 3 to move for their acceptance, and none
+  of them has passed it. The closed M5 and M7 work left their motion-backed
+  tests marked planned, and the code it left is a partial planner and contact
+  model, not a working pass. So a new backend is where the measurement is first
+  made, not where an existing one is repeated; there is no earlier result to
+  keep as history.
 - Step 8 is the largest content effort and runs as a sequence of scene-object
   families, each added to one integrated scene. Its order is in
   [the scene architecture](simulation/scene/architecture.md), and its open
