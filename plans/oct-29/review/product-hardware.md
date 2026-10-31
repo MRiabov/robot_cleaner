@@ -22,7 +22,7 @@ with the inputs. Order is the order I would refuse to merge in.
 | HW-5 | Open | tank sizing |
 | HW-6 | Open | water, battery, and slope budgets |
 | HW-7 | Open | access width and the narrow-access profile |
-| HW-8 | Deferred (out of P0 and the thesis) | product claim, no P0 gate |
+| HW-8 | Deferred (out of scope for the thesis) | product claim, no acceptance tier |
 
 ## Findings
 
@@ -31,7 +31,7 @@ with the inputs. Order is the order I would refuse to merge in.
 - HW-3 — prd.md `## Operating domain` + `ARM-005`
 - HW-4 — hardware/stability.md `## Support legs` + ADR 02 + `PHY-011`
 - HW-5 — hardware/architecture.md `## Water system` + `CLN-002`
-- HW-6 — prd.md `AUT-002` + the P0 acceptance list
+- HW-6 — prd.md `AUT-002` + the acceptance ladder
 - HW-7 — prd.md `MOB-011` + the operating domain
 - HW-8 — prd.md `COM-002`
 
@@ -350,7 +350,7 @@ the per-pane water estimate in the scenario data.
 
 ---
 
-## HW-6 · prd.md `AUT-002` + the P0 acceptance list: the water, battery and slope budgets in the P0 bar are constants that no requirement or code provides
+## HW-6 · prd.md `AUT-002` + the acceptance ladder: the water, battery and slope budgets in the agreed bar are constants that no requirement or code provides
 
 **The claim.** P0 acceptance requires an attempt to "stay inside the preregistered
 simulation-time, water, and battery budget"; `ENV-007` requires water exhaustion
@@ -496,10 +496,10 @@ BOM; nothing records the difference.
 a BOM-validation point (B), or drop the subscription claim (C)?
 
 **Answered (owner, 2026-10-31):** deferred. The business case is outside P0 and
-outside the thesis; the product claim stays unvalidated and no P0 gate depends
+outside the thesis; the product claim stays unvalidated and no acceptance tier depends
 on it.
 
-**If answered A.** Add the baseline to `ENV-007`, the P0 acceptance report, and
+**If answered A.** Add the baseline to `ENV-007`, the acceptance report, and
 the MVP business question in `prd.md`.
 
 ---

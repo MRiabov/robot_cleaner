@@ -19,7 +19,8 @@ Evaluation sits at the end of the attempt and asks two questions.
    [job specification](../glossary.md#job-specification) says its manifest is
    completion-eligible. That decision is made before any policy result is seen.
 2. **Did it succeed?** The attempt succeeded if it meets the job completion test
-   in [the product acceptance](../prd.md#p0-software-only-policy-acceptance):
+   in
+   [the product acceptance](../prd.md#the-software-only-policy-acceptance-ladder):
    required panes cleaned, no critical safety or property event, inside the
    preregistered simulation-time, water, and battery budget, and a safe
    in-region terminal pose.

@@ -182,7 +182,7 @@ executed, and with no routine human driving, target selection, alignment
 confirmation, exception approval, or a confirmation of pane completion during an
 attempt."
 
-**The objection.** Compared with `AUT-009` and the P0 acceptance section, the
+**The objection.** Compared with `AUT-009` and the acceptance ladder, the
 epic's own exit condition drops three load-bearing clauses:
 
 1. **"combined model-backed policy".** The exit condition can be met by the
@@ -208,9 +208,9 @@ sentences is authoritative.
 **Alternatives.**
 
 - A: restore the two missing clauses and replace "end in job completion" with a
-  link to the P0 acceptance bullet that defines a successful attempt.
+  link to the acceptance bullet that defines a successful attempt.
 - B: delete the restated numbers and make `## Closes when` a single link to
-  `prd.md#p0-software-only-policy-acceptance` plus the epic's own condition that
+  `prd.md#the-software-only-policy-acceptance-ladder` plus the epic's own condition that
   the required responsibilities carry a non-oracle origin.
 - C: keep the text and add an explicit origin floor, for example "with every
   responsibility `perception.md` marks as required answered by a model-backed or
@@ -220,7 +220,7 @@ sentences is authoritative.
 (A), link to it (B), or add an explicit model-backed-origin floor (C)?
 
 **Answered (agent default, 2026-10-31, not owner-verified):** C. `Closes when`
-states the P0 acceptance bullet and adds that the cleaning decision must be
+states the acceptance bullet and adds that the cleaning decision must be
 model-backed on every counted attempt, with every other estimator allowed to be
 a supporting lever.
 [policy README](../../../docs/policy/README.md#closes-when) owns it; owner
@@ -275,7 +275,7 @@ fast/slow pair, unless latency is injected or gated.
 - B: remove the fast model responsibility from P0. The fast path stays the
   deterministic controller, the model-backed origin works at the slow rate and
   the pane/approach rate, and the plan says so.
-- C: keep the split and state in `policy/architecture.md` and the P0 acceptance
+- C: keep the split and state in `policy/architecture.md` and the acceptance
   section that P0 measures no latency, with the latency claim deferred to P2 —
   then delete the latency sentence from the fast responsibility so the document
   stops asserting a property nothing checks.
@@ -393,7 +393,7 @@ meant to validate therefore cannot be validated: there is nothing to fail.
 - B: keep the flat enum, add `wind_estimate`, `contact_judgement`, and
   `hose_water_estimate`, and accept five becomes eight.
 - C: keep five types and move wind, brush contact, and hose/water to
-  non-model-backed in `perception.md` and the P0 acceptance section.
+  non-model-backed in `perception.md` and the acceptance ladder.
 
 And in all three cases, give `PredictionRequest` a home: a policy
 `data-models.md` or a `perception` feature's `data-models.md`, with fields, slot

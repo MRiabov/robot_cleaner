@@ -102,9 +102,10 @@ measurement of this machine.
 5. **Data adequacy is unproven at the consumer.** The common data audit passes
    on the sources it was run against; no consumer-specific audit has been run
    because no consumer dataset exists yet.
-6. **The qualification bar is far away.** The 90% bar needs an accepted scene
+6. **The qualification bar is far away.** The P2 bar needs an accepted scene
    set, an accepted robot, accepted policy-ready data, and a model-backed policy
-   that has never been measured.
+   that has never been measured; the P0 and P1 bars are lower and are reported
+   first.
 7. **Physical parameters are guesses.** Stability, wind, and cleaning force rest
    on estimates with wide uncertainty; the stability check keeps that
    uncertainty explicit rather than pretending it away.

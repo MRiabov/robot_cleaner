@@ -354,7 +354,7 @@ timestamp private.
 ## RT-7 · runtime/README.md `## Closes when`: the runtime epic and `AUT-010` claim the same failure for different owners
 
 **The claim.** The runtime epic closes when "No counted job attempt in the sealed
-P0 qualification fails because of the runtime: no safety violation, no runtime
+qualification fails because of the runtime: no safety violation, no runtime
 fault, and no actuator command accepted that should have been rejected."
 `prd.md` `AUT-010`: "A refusal is not a physical failure, and it is still a
 policy failure when it stops an eligible job from completing."

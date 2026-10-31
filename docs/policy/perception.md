@@ -13,7 +13,7 @@ path is a fixed rule, and the belief state is not built at runtime. The rows
 below record what has to exist, not what exists. One policy model is expected to
 answer all of them
 ([policy ADR 03](ADR.md#03-one-fine-tuned-model-answers-every-capability)),
-and one row is required for the P0 claim: the cleaning decision. Every other row
+and one row is required for the claim: the cleaning decision. Every other row
 is a supporting capability that may raise the completion rate, and none has an
 acceptance gate of its own.
 
@@ -188,9 +188,9 @@ extra passes in a pane attempt ([CLN-008](../prd.md#cleaning)). A refused or
 exhausted request becomes a review or an autonomous-incomplete outcome.
 
 The job outcome it changes is whether the robot cleans again, records
-[pane completion](../glossary.md#pane-completion), or stops for review. P0
-validates the decision and the execution contract in simulation; it does not
-claim dirt removal or streak-free glass.
+[pane completion](../glossary.md#pane-completion), or stops for review. The
+tiers validate the decision and the execution contract in simulation; they do
+not claim dirt removal or streak-free glass.
 
 **Wind.** The wind estimator supplies a mean and a gust vector with an
 uncertainty, a capture time, and an expiry. The prediction origin is a `MODEL`
@@ -228,7 +228,7 @@ autonomous-incomplete job.
 
 ## What each responsibility must report
 
-| Responsibility | Prediction origin today | Model-backed responsibility | P0 gate | Job outcome that must change |
+| Responsibility | Prediction origin today | Model-backed responsibility | Required for the claim | Job outcome that must change |
 | --- | --- | --- | --- | --- |
 | 2D perception | None; oracle-backed pane geometry | The image-space class, region, and degradation judgement | Supporting | Which pane is attempted; whether a protected scene object stops the approach |
 | 3D detection | Oracle-backed pane surface | The site-frame placement and its uncertainty | Supporting | Whether the target passes the reach and collision check |
@@ -240,7 +240,7 @@ autonomous-incomplete job.
 | Brush contact | Measured force only | The contact judgement | Supporting | Whether a pass continues, repeats, or faults |
 | Hose and water | Configured supply mode | The inferred anchor, reach, drag, snag, level, and flow | Supporting | Whether a pane is attempted, rerouted, or skipped |
 
-The cleaning decision is the only row that has to be model-backed before the 90%
+The cleaning decision is the only row that has to be model-backed before the P2
 bar counts. Its capability result, the downstream decision it changed, and the
 authorization result that followed are recorded on every counted attempt.
 

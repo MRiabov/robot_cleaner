@@ -56,7 +56,7 @@ inside it. Perception is not a feature directory yet; it is described in
 [perception](perception.md) until its code exists.
 
 No model-backed origin has been measured. One fine-tuned policy model is the
-model-backed origin; only the cleaning decision is required for the P0 claim,
+model-backed origin; only the cleaning decision is required for the claim,
 and the other responsibilities in [perception](perception.md) are supporting
 levers that may raise the completion rate. The job outcome each must change, and
 the measurements that would establish it, are in
@@ -193,7 +193,7 @@ digest. That is what makes a paired comparison of origins meaningful.
 A request names one capability from
 [the capability list](perception.md#what-each-responsibility-must-report). The
 capability says what is being asked, not which model answers: one fine-tuned
-model answers several of them. Exactly one capability is required for the P0
+model answers several of them. Exactly one capability is required for the
 claim, the cleaning decision, and the rest are supporting capabilities. The
 output form is the per-request choice, and a capability does not fix one. An
 input slot is either available with a digest, frame, calibration, and capture
