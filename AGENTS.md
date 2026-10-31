@@ -54,9 +54,9 @@ They do not claim physical readiness or real-world cleaning quality.
   outputs must not be reused as completed Genesis-scene evidence.
 - Milestone 9's detailed delivery state belongs in the
   [M9 implementation tracker](docs/simulation/steps/00-end-to-end.md).
-  Milestones 9–22 remain the dependency-ordered route from the M8/M9 data
+  Milestones 9–22 remain the dependency-ordered work from the M8/M9 data
   handoff through model-backed capabilities, integrated reliability remediation,
-  and the sealed 90% qualification; the cross-milestone route and later
+  and the sealed 90% qualification; the cross-milestone order and later
   execution state belong in the
   [robotic policy execution tracker](docs/policy/architecture.md).
 
@@ -71,8 +71,8 @@ Read the documents that own the area being changed before editing:
 
 - [Product requirements](docs/prd.md) own product behavior, priorities,
   and acceptance criteria.
-- [Software implementation plan](docs/development-plan.md) owns
-  delivery order, milestone scope, and tactical acceptance gates.
+- [Software implementation plan](docs/development-plan.md) owns the
+  build order, milestone scope, and tactical acceptance gates.
 - [Robotic policy architecture](docs/policy/architecture.md) owns
   closed-loop policy state, hierarchy, action proposals, feedback, replanning,
   and paper-capability traceability.
@@ -96,14 +96,14 @@ Read the documents that own the area being changed before editing:
 - [Software quality standards](docs/general-architecture/testing.md) own
   repository-wide verification expectations.
 - [M8 environment delivery tracker](docs/simulation/scene/README.md)
-  owns M8's recovery state, delivery order, and 3D acceptance evidence.
+  owns M8's recovery state, build order, and 3D acceptance evidence.
 - [M9 implementation tracker](docs/simulation/steps/00-end-to-end.md)
   owns M9's detailed delivery state, order, blockers, and acceptance evidence.
 - [M3 robot model and motion remediation](docs/simulation/hardware-definition/requirements.md)
   owns the complete articulated model, wheel/mast movement and compliant-brush
   gates, and downstream M5/M7 reacceptance.
 - [Robotic policy execution tracker](docs/policy/architecture.md)
-  owns the M9–M22 dependency route, M10–M22 detailed execution state,
+  owns the M9–M22 dependency order, M10–M22 detailed execution state,
   data-adequacy gates, remediation routing, and policy-qualification state.
 
 Put a decision in the narrowest document that owns it. Link to other documents

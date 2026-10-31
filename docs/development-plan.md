@@ -1,12 +1,12 @@
 # The development plan
 
-The route to the acceptance ladder: what is delivered, in what order, and the
-check that closes each step. [The product requirements](prd.md) say what the
-product must do; this document says in what order the work gets there. The two
-are different axes: the numbered steps below are **delivery order**, while the
-epics and features under `simulation/`, `policy/`, `runtime/`, and `evaluation/`
-are **system structure**. Both are needed, and a step that closes no part of the
-system is a step to delete.
+The build order: what is built next, and the check that closes each step. [The
+product requirements](prd.md) say what the product must do; this document says
+in what order the work gets built. The two are different axes: the numbered
+steps below are **build order**, while the epics and features under
+`simulation/`, `policy/`, `runtime/`, and `evaluation/` are **system
+structure**. Both are needed, and a step that closes no part of the system is a
+step to delete.
 
 Acceptance lives where it is executed: each feature's `testing.md` names its
 end-to-end and integration tests. This document names the owning feature and
@@ -68,9 +68,9 @@ physical readiness and no real cleaning quality.
     repaired there. The sealed qualification is the only step that cannot be
     retried.
 
-## The route
+## The build order
 
-Each row is one step in delivery order. The link names the document that owns
+Each row is one step in build order. The link names the document that owns
 the step: a feature's `README.md`, or an architecture document where the step is
 a capability rather than a feature. The owner column names the epic that
 delivers it. The acceptance test for a feature step is the `testing.md` beside
@@ -107,7 +107,7 @@ policy at step 20.
 | 25 | A supervised mobile prototype on a real job site | P2 | hardware |
 | 26 | An autonomous field trial and a commercial pilot | P2 | hardware |
 
-### Reading the route
+### Reading the table
 
 - Steps 1 to 9 are the fixed machine: runtime, safety, the robot, the
   scene, and the handoff to the policy. They can be read as one block. The
@@ -152,7 +152,7 @@ policy at step 20.
   at the owning epic, and repeat until readiness. Step 22 is the single sealed
   attempt on data no one has tuned against.
 
-### Rules that hold along the whole route
+### Rules that hold for every step
 
 - **A scene that cannot be qualified cannot carry a policy result.** Step 8
   supplies the job specification, the counted job attempts, and the scene
@@ -203,7 +203,7 @@ policy at step 20.
 ## What this document does not own
 
 - The product behaviour and its acceptance: [the product requirements](prd.md).
-- What is true now, and where delivery stands:
+- What is true now, and where the work stands:
   [development context](development-context.md).
 - How a reviewed change is defined:
   [development principles](development-principles.md).

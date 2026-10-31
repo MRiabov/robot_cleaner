@@ -1,7 +1,7 @@
 # Agenda
 
 One table, in execution order. This is not the canonical route — that is
-[the development plan](../../docs/development-plan.md#the-route). The PR plans
+[the development plan](../../docs/development-plan.md#the-build-order). The PR plans
 are [docs cutover](docs-cutover.plan.md),
 [code restructure](code-restructure.plan.md), and
 [developer loop](developer-loop.plan.md).

@@ -373,7 +373,7 @@ The same clause contains a criterion that cannot fail: "no actuator command
 accepted that should have been rejected" has no independent definition of
 "should", so no test, report row, or reviewer can decide it.
 
-This matters for the delivery route: if refusals are policy failures, the next
+This matters for the build order: if refusals are policy failures, the next
 repair batch is policy work and the runtime epic closes; if they are runtime
 failures, the runtime epic cannot close until the policy stops proposing motion
 the runtime refuses, which is a runtime requirement the runtime cannot meet.
