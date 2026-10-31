@@ -13,7 +13,10 @@ Order is the order I would refuse to merge in.
 
 ## Status
 
-All eight findings are open. None has been decided, implemented, or deferred.
+All eight findings are open. Their code-side actions are in
+[the ledger](../../../docs/todo/README.md): the fault latch, the per-actor
+sequence, per-input freshness, the keepalive, the missing-result writer, and the
+sealed-run state, beside the two rows it already carried.
 
 ## Findings
 
