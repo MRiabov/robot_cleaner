@@ -26,7 +26,8 @@ They do not claim physical readiness or real-world cleaning quality.
   4-7 ms scene compile and 4.5-15x real time with brush contact, against
   Genesis's 99-221 s build and below-real-time stepping.
   - Genesis is frozen. Do no new Genesis feature or optimisation work. It
-    remains the runnable reference until the MuJoCo M5/M7 reruns pass.
+    remains the runnable reference until the cleaning and navigation acceptance
+    passes on MuJoCo.
   - Genesis-produced acceptance evidence is historical; every gate it once
     carried is re-proven on MuJoCo.
   - The migration order is the six steps in
@@ -46,8 +47,8 @@ They do not claim physical readiness or real-world cleaning quality.
   ([hardware ADR 09](docs/hardware/ADR.md#09-the-robots-mechanism-evidence-comes-from-the-p0-backend)).
   M5's deterministic cleaning policy and M7's boundary/navigation contracts
   remain useful references, but their final acceptance is suspended until
-  `M3-R1` and their motion-backed reruns pass. None of these is evidence that a
-  model-backed policy has met the P2 autonomy gate.
+  `M3-R1` and their motion-backed acceptance passes. None of these is evidence
+  that a model-backed policy has met the P2 autonomy gate.
 - Milestone 8 is in recovery. Its
   [delivery tracker](docs/simulation/scene/README.md) is
   authoritative: no 3D object batch is accepted, and earlier schematic review
@@ -208,8 +209,8 @@ physical behavior.
 - Every ML task must name the business hypothesis, material model
   responsibility, model/weight/license provenance, data and splits,
   training/adaptation/checkpoint method, inference compute/latency, actual
-  deterministic baseline, oracle upper bound, ablations, and downstream policy
-  effects.
+  deterministic baseline, a human-expert comparison or an oracle-truth bound
+  where a capability can be isolated, ablations, and downstream policy effects.
 - When model or policy work reveals inadequate scenes, labels, calibration,
   temporal alignment, trajectories, task truth, or data plumbing, stop the
   downstream work and repair the earliest owning source. Do not filter failures,

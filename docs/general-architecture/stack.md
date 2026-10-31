@@ -57,10 +57,10 @@ GPU tier; MuJoCo's MJX and MuJoCo-Warp paths are the candidates, and such a tier
 keeps the same runtime and simulator contracts.
 
 `genesis-world` is frozen: no new feature or optimisation work. It is the
-runnable reference until the MuJoCo cleaning and navigation reruns pass, then it
-is removed with its adapter. `usd-core`, `pymeshlab`, and `rtree` were
-previously transitive through Genesis and are now declared directly, so removing
-Genesis cannot break the OpenUSD importer.
+runnable reference until the cleaning and navigation acceptance passes on
+MuJoCo, then it is removed with its adapter. `usd-core`, `pymeshlab`, and
+`rtree` were previously transitive through Genesis and are now declared
+directly, so removing Genesis cannot break the OpenUSD importer.
 
 ## Formatting and linting
 

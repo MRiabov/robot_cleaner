@@ -1111,9 +1111,11 @@ record of what the job is, without the evaluator's privileged extras.
 
 #### Oracle reference policy
 
-The fixed reference implementation used as an upper bound and as a baseline: it
-reads [oracle truth](#oracle-truth) to produce targets and poses, so it measures
-the plumbing, not a learned capability.
+The fixed reference implementation used as a plumbing baseline: it reads
+[oracle truth](#oracle-truth) to produce targets and poses, so it measures the
+moving parts, not a learned capability. It is not an upper bound. No attainable
+planning bound knows the best job for a scene, so the job-level comparison is a
+recorded human expert.
 
 `In code:` `policy/reference/`.
 
