@@ -1,8 +1,21 @@
 # Repository Agent Instructions
 
 Branch, worktree, commit, and pull-request rules come from the
-`pr-driven-workflow` skill. This file adds only what is specific to this
-repository.
+`pr-driven-workflow` skill. This file says what this repository builds, what to
+read, how to verify, and what needs the owner.
+
+## What we are building
+
+A four-wheeled robot cleans house windows with a mast-mounted brush. The
+deliverable is a model-backed policy that decides and executes the job, measured
+on a frozen held-out simulated suite. The tiers are cumulative: P0 completes at
+least 30% of `EASY` jobs, P1 at least 60% of `STANDARD`, and P2 at least 90% of
+the mixed suite, with no routine driving, target selection, alignment
+confirmation, exception approval, or per-pane completion confirmation. The
+highest tier reached is the result.
+
+The work is software-only. A simulated rate is not a claim of physical
+readiness or real-world cleaning quality.
 
 ## Start here
 
