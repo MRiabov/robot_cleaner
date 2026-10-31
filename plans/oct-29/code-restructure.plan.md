@@ -39,6 +39,13 @@ fixtures, lock manifests, and derivation revisions regenerated, the codemod and
 ratchet stays because the code scan splits identifiers into words and also reads
 strings and comments, so it reports permitted compounds and prose that no map
 row owns; PR 12 lowered every file and left no file above its old allowance.
+PR 13 has landed: `pyrefly` 1.4.0 is pinned in the `dev` group and runs at its
+`strict` preset over `src/`, `tests/`, and `scripts/` as the last step of the
+quality check. The first strict run reported 566 diagnostics on the post-rename
+tree, 175 of them in the two boundaries the ADR exempts; the rest are repaired,
+or carry a suppression that names the rule and the reason. The check's own test
+proves a mismatched argument fails it, and failing pre-commit and CI runs now
+report it before any test tier starts.
 
 PR 12 is decided as a clean break, and PR 13 is added by the same owner
 decision: Pyrefly checks type compatibility at its `strict` preset as the last

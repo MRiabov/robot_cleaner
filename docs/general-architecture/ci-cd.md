@@ -21,11 +21,15 @@ documents, and P0 has no deployed target.
 5. `ruff format --check .` and `ruff check .`.
 6. The Python file-size check.
 7. The documentation image-size check.
+8. `pyrefly check` at the `strict` preset, last, so a text or size failure is
+   reported before a type failure.
 
-`quality` installs only the `checks` dependency group — `ruff` and `rumdl` —
-and runs every step without syncing the project. The check scripts are
-standard-library only, so the job does not download the runtime, render, or
-test stacks; those belong to `tests`.
+`quality` installs the locked default dependency set, base plus the `dev`
+group, because `pyrefly` resolves the annotations of the imports it checks: the
+third-party libraries in `src/`, `pytest` in `tests/`, and the tooling packages
+in `scripts/`. The simulator, render, and machine-learning extras stay in
+`tests`; the boundaries that import an untyped library declare it in
+`[tool.pyrefly]` instead, and an entry that stops applying fails the check.
 
 It publishes two outputs, `python` and `full`, which the test job consumes.
 

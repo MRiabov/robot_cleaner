@@ -10,13 +10,15 @@ them. The tiers themselves are in [testing](testing.md), and the CI jobs are in
 uv run --locked pre-commit run --all-files
 ```
 
-It runs the formatting and lint checks, the Markdown check, and the repository
-checks: vocabulary, sizes, glossary, import boundaries, package structure,
-document structure, dependency extras, and owner-action ledgers. The fixers run
-first, and the repository checks follow as one parallel job, because each reads
-the tracked tree and writes nothing. It does not run a pytest tier: the test
-tiers belong to CI. It is the check to run before every commit; the pre-commit
-hook runs the same gate on staged files.
+It runs the formatting and lint checks, the Markdown check, the repository
+checks, and the type check: vocabulary, sizes, glossary, import boundaries,
+package structure, document structure, dependency extras, and owner-action
+ledgers, then `pyrefly check` at its `strict` preset. The fixers run first, the
+repository checks follow as one parallel job because each reads the tracked tree
+and writes nothing, and the type check runs last because its findings take the
+longest to read. It does not run a pytest tier: the test tiers belong to CI. It
+is the check to run before every commit; the pre-commit hook runs the same gate
+on staged files.
 
 Focused tests run as:
 
