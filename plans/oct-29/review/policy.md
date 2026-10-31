@@ -9,8 +9,8 @@ for effect.
 
 | Id | State | Where it landed |
 | --- | --- | --- |
-| POL-1 | Decided, agent default | [policy data](../../../docs/policy/data.md#the-data-adequacy-audit) |
-| POL-2 | Decided, agent default | [the route](../../../docs/development-plan.md#the-route) |
+| POL-1 | Decided (owner, 2026-10-31) | [policy data](../../../docs/policy/data.md#the-data-adequacy-audit) |
+| POL-2 | Decided (owner, 2026-10-31) | [the route](../../../docs/development-plan.md#the-route) |
 | POL-3 | Decided, agent default | [policy README](../../../docs/policy/README.md#closes-when) |
 | POL-4 | Decided, agent default | [architecture flow](../../../docs/policy/architecture.md#flow) |
 | POL-5 | Decided, agent default | [the paired record](../../../docs/policy/experiments/2026-10-30-paired-prediction-origin-comparison.md) |
@@ -18,8 +18,9 @@ for effect.
 | POL-7 | Open | the bound is restated in [cleaning ADR](../../../docs/policy/features/cleaning/ADR.md#open-questions) |
 | POL-8 | Open | no re-entry cap in the job workflow yet |
 
-The six decisions above are agent defaults recorded on 2026-10-31. They are not
-owner-verified, and each finding's question says so until the owner confirms it.
+POL-1 and POL-2 are owner-confirmed on 2026-10-31. POL-3 to POL-6 are agent
+defaults recorded the same day and are not owner-verified; each finding's
+question says so until the owner confirms it.
 
 ## Findings
 
@@ -96,12 +97,11 @@ been measured.
 disk (A), verify a digest-bearing catalogue (B), or stop being described as a
 gate (C)?
 
-**Answered (agent default, 2026-10-31, not owner-verified):** A. The audit
-builds samples from a fixed seed range or an exhaustive condition grid, filters
-them to the consumer's accepted set, and fails `SOURCE_UNVERIFIABLE` when a
-declared source cannot be opened at the recorded revision.
-[policy data](../../../docs/policy/data.md#the-data-adequacy-audit) owns it;
-owner confirmation is still outstanding.
+**Answered (owner, 2026-10-31):** A. The audit builds samples from a fixed seed
+range or an exhaustive condition grid, filters them to the consumer's accepted
+set, and fails `SOURCE_UNVERIFIABLE` when a declared source cannot be opened at
+the recorded revision.
+[policy data](../../../docs/policy/data.md#the-data-adequacy-audit) owns it.
 
 **If answered A.** `policy/data.md` gains the discovery rule, the two empty
 fixtures are replaced by a scan over real records, the input-audit experiment is
@@ -161,11 +161,11 @@ delivered while the policy still reads the job specification.
 single shared E2E each in evaluation (B), or an explicit admission that they
 close only at the sealed run (C)?
 
-**Answered (agent default, 2026-10-31, not owner-verified):** C. Steps 13 to 19
-are research increments on one integrated policy, each checked by the
-data-adequacy audit of the samples it consumes, and step 20 is the only
-job-outcome gate. [the route](../../../docs/development-plan.md#the-route) owns
-it; owner confirmation is still outstanding.
+**Answered (owner, 2026-10-31):** C. Steps 13 to 19 are research increments on
+one integrated policy, each checked by the data-adequacy audit of the samples it
+consumes, and step 20 is the only job-outcome gate. None of the additional
+models is a P0 deliverable: each is a candidate lever that may or may not solve
+the problem. [the route](../../../docs/development-plan.md#the-route) owns it.
 
 **If answered A.** `docs/policy/features/` gains three feature document sets,
 `development-plan.md` and `docs/policy/README.md` repoint their owner links, and
