@@ -93,8 +93,10 @@ Driving exists today as `scripts/robot/drive_genesis_robot.py`, with
 `capture_keyboard_evidence.py` for the OS-level evidence and
 `render_stability_review.py` for a pose set. They are the precedent for the
 entry points: interactive control, a captured artifact, and an owner review.
-They move to their feature paths under `scripts/verification/` when that tree
-exists.
+They are also the frozen Genesis reference, so a case is re-proven on the P0
+backend when the backend-neutral entry point lands
+([simulation ADR 03](../simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend)),
+and that entry point lives at the feature path under `scripts/verification/`.
 
 ## What a local pass does not mean
 

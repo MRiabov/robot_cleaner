@@ -31,3 +31,11 @@ qualification.
   ([01](#01-one-fixed-mechanism-rate-and-a-declared-rate-for-simulator-only-diagnostics))
   was chosen on Genesis. Does it stay on MuJoCo, or is it re-derived from the
   new step cost and the wheel control loop?
+- An unchanged persistent target is not resent
+  ([requirements](requirements.md)), and the keepalive is refreshed only by an
+  accepted command
+  ([command authorization](../command-authorization/requirements.md)), so the
+  target expires after `0.5 s` unless the policy resends it. Does the mechanism
+  loop refresh the keepalive while the target is non-zero, or does freshness
+  become the age of the command that set the target? The answer changes both
+  requirements.

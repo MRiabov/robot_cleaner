@@ -14,7 +14,7 @@ inertias.
 | chassis | `chassis` | `0.75 m` by `0.40 m` by `0.15 m` |
 | drive | `wheel_front_left`, `wheel_front_right`, `wheel_rear_left`, `wheel_rear_right`, continuous revolute joints | axle along `+Y`, `0.10 m` radius, `0.55 m` track, `0.42 m` wheelbase |
 | yaw | `mast_yaw_base`, revolute `mast_yaw` about `+Z`, limits `±1.57 rad` | `0.19 m` turntable, `0.15 m` behind the chassis centre |
-| elevation | `mast_trunnion`, revolute `mast_elevation` about `+Y`, limits `0..0.61 rad` | forward tilt from vertical; `0` is upright, `0.61 rad` is `55` degrees above the ground; `0.18 m` pivot height |
+| elevation | `mast_trunnion`, revolute `mast_elevation` about `+Y`, limits `0.18` to `1.04 rad` | forward tilt from vertical; `0` is upright, and the joint travels the `30` to `80` degree band above the ground ([hardware ADR 07](../../hardware/ADR.md#07-the-working-elevation-band-is-30-to-80-degrees-above-the-ground)); `0.18 m` pivot height |
 | extension | `mast_boom` and four prismatic extension joints, `0..1.25 m` each | four sections, `0.20 m` overlap at full travel, one `0..5 m` semantic coordinate |
 | passive bending | five station pairs of revolute `mast_elastic_y_n` and `mast_elastic_x_n`, limits `±0.20 rad` | ten passive coordinates with fixed topology |
 | cleaning head | `cleaning_head`, `brush_tuft_face` | rigid carrier; the brush face points along the front-elevation normal |
@@ -57,7 +57,7 @@ margin below the hard limit.
 | Axis | Limits | Rate | Force ceiling | Tolerance |
 | --- | --- | ---: | ---: | ---: |
 | yaw | `-1.57` to `1.57 rad` | `0.30 rad/s` | `100 N` | `0.01 rad` |
-| elevation | `0` to `0.61 rad` | `0.20 rad/s` | `100 N` | `0.01 rad` |
+| elevation | `0.18` to `1.04 rad`, the `10` to `60` degrees of tilt from vertical that put the boom in its `30` to `80` degree band above the ground ([hardware ADR 07](../../hardware/ADR.md#07-the-working-elevation-band-is-30-to-80-degrees-above-the-ground)) | `0.20 rad/s` | `100 N` | `0.01 rad` |
 | extension | `0` to `5 m` semantic, `1.25 m` per joint, distributed equally | `0.60 m/s` | `200`, `160`, `120`, `80 N` | `0.01 m` |
 | outriggers | `0` to `0.30 m`, mirrored | `0.12 m/s` | `300 N` each | `0.005 m` |
 

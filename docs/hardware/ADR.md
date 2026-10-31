@@ -155,11 +155,11 @@ degrees where the machine is `6 cm` from tipping.
 **Decided:** the articulated robot, its wheel-driven travel, mast and outrigger
 articulation, mast compliance, and compliant brush are proven on the P0 backend,
 MuJoCo. Genesis is never a mechanism acceptance backend. Its scripts are a
-frozen reference and are deleted with it, and the acceptance entry points are
-backend-neutral: `scripts/robot/evaluate_wheel_motion.py`,
+frozen reference and are deleted with it, and the acceptance entry points will
+be backend-neutral: `scripts/robot/evaluate_wheel_motion.py`,
 `evaluate_articulation_motion.py`, `demonstrate_robot_brush.py`,
 `evaluate_elastic_mast.py`, `demonstrate_runtime_elastic_mast.py`, and
-`render_robot.py`.
+`render_robot.py`. None of them exists yet.
 
 **Why:** the description is complete, with 36 links, four continuous wheel
 joints, mast yaw and elevation, four extensions, both outriggers, and four
@@ -204,8 +204,13 @@ cannot fail.
   ([08](#08-full-stroke-is-available-only-at-the-top-of-the-band)).
 - Does the head articulate? The face swings `73` degrees across the band and a
   fixed mounting covers about `20`, so either a passive swivel or a narrower
-  band
+  band, and the swivel needs a retained angle tolerance if it stays
   ([07](#07-the-working-elevation-band-is-30-to-80-degrees-above-the-ground)).
+- What position error, orientation error, update rate, latency, measurement age,
+  stopping distance, and fault-detection time does brush pose sensing have to
+  hold before the marker experiment? The numbers become the pose channel's
+  contract in [the mechanism](mechanism.md#brush-pose), and they are
+  preregistered rather than relaxed after a failure.
 - Do two front outriggers give enough lateral support for a `6.5 m` mast in
   street-channelled wind
   ([02](#02-two-front-outriggers-support-mast-operation))? If not, rear support
@@ -215,7 +220,9 @@ cannot fail.
   ([04](#04-extension-is-chosen-on-the-whole-machine-not-on-mast-mass)). Does P0
   need it settled, or does the simulated mast stand in until a bench prototype?
 - The packaging study reaches `21.8 kg` dry against the sub-`10 kg` requirement
-  (`PHY-001`). Does the requirement move, or the design?
+  (`PHY-001`). Does the requirement move, or the design? A removable tank,
+  cartridge exchange, less reserve water, a heavier base with defined handling,
+  lower power, and different actuators are the levers on the design side.
 - Is self-righting in P0 or P1 scope at all, or is it a P2 recovery capability
   the simulation only has to leave room for?
 

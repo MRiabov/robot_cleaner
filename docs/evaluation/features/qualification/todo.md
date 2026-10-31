@@ -4,7 +4,6 @@ The owner actions owned here. Part of [the todo index](../../../todo/README.md).
 
 | Item | Owner action | Blocks |
 | --- | --- | --- |
-| The qualification corpus control | Re-home the corpus ordering detail from the deleted qualification task document: the four sets, the review selection, and the `10 GiB` budget. | The scene qualification run |
 | The missing-result writer | Nothing writes a row for an attempt that produced no result, so the counted denominator has no producer. Close every manifest window in the runner with `FAILED` and `MISSING_RESULT`. (review `RT-4`) | The counted attempt |
 | The sealed-run state | A run that stops after some attempts have closed has no defined outcome. Record `published`, `void`, or `aborted`, with `void` allowed only before the first closed attempt. (review `RT-5`) | The qualification protocol |
 | The job tier and complications | Add `JobComplication` (`VEHICLE_IN_PROPERTY`, `NARROW_PASSAGE`, `RESTRICTED_APPROACH`, `GARDEN_OBSTRUCTION`, `LOOSE_DEBRIS`, `OBSTRUCTED_PANE`, `UNEVEN_GROUND`, `OCCUPIED_SITE_CHANGE`) and a derived `JobTier` (`EASY`, `STANDARD`, `HARD`) to `ResidentialTaskTruth`; derive each from the compiled scene; record the tier and the complications on the counted attempt; and report `tier_rates` beside the quota rates. ([glossary](../../../glossary.md#job-complication)) | The acceptance ladder; the qualification report |
