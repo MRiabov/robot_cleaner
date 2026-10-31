@@ -196,6 +196,12 @@ tests/simulation/scene/features/openings/
 scripts/verification/simulation/scene/features/openings/
 ```
 
+Run output is not in the tree. An entry point writes to
+`artifacts/verification/<epic>/.../<feature>/<name>/`, the same suffix with the
+artifact named for the script, and Git ignores it. A curated artifact that a
+document cites is copied into `docs/` with its provenance and stops being run
+output.
+
 A feature's name comes from the domain, not from the work that delivered it.
 `openings` is a feature; `o3-window-assembly` is a milestone code and is not a
 name.

@@ -105,9 +105,11 @@ A script that does none is deleted. Git keeps it.
   reproduces it.
 - Scripts that prove how a feature behaves live in
   `scripts/verification/<epic>/.../<feature>/`, the same path suffix as its
-  code, tests, and documents. The feature's `testing.md` names its scripts, and
-  the docs check fails drift in either direction. A verification script that
-  belongs to no feature is either a check, a measurement run, or dead.
+  code, tests, and documents, and writes its run output to
+  `artifacts/verification/<epic>/.../<feature>/<name>/`, which Git ignores. The
+  feature's `testing.md` names its scripts, and the docs check fails drift in
+  either direction. A verification script that belongs to no feature is either a
+  check, a measurement run, or dead.
 - Shared logic lives in `src/` and is imported by the script. A script is an
   entry point, not a place to put behaviour.
 
