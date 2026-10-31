@@ -15851,15 +15851,6 @@
       "rationale": "follows a feature whose name is an open owner decision"
     },
     {
-      "source": "tests/general/tooling/codemods/test_rename_symbols.py",
-      "kind": "keep",
-      "destination": null,
-      "candidates": null,
-      "status": "decided",
-      "blocked_by": null,
-      "rationale": "unit test of scripts/development/codemods/rename_symbols.py; code restructure PR 11"
-    },
-    {
       "source": "tests/general/tooling/docs/test_check_docs_structure.py",
       "kind": "keep",
       "destination": null,
