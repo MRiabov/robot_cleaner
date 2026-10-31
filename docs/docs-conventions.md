@@ -68,7 +68,7 @@ docs/
   hardware/                  the physical machine
   reference/                 Dublin and Tralee typology research
   paper/                     the LaTeX paper and its figures
-  todo/                      the owner-action ledger
+  todo/                      the ledger convention and its index
   simulation/                epic
   policy/                    epic
   runtime/                   epic
@@ -153,7 +153,7 @@ Six directories have no package and must not have one:
 | `hardware/` | the physical machine: chassis, water system, power, stability |
 | `reference/` | the Dublin and Tralee typology research; source material, not requirements |
 | `paper/` | the manuscript, its LaTeX source, and its figures |
-| `todo/` | the owner-action ledger |
+| `todo/` | the ledger convention and the index of feature ledgers |
 
 The list is short on purpose. Adding a directory needs a reason, not a heading.
 
@@ -163,7 +163,8 @@ The list is short on purpose. Adding a directory needs a reason, not a heading.
 `assets.md`, and `rendering.md`. `hardware/` holds `README.md`, `ADR.md`,
 `architecture.md`, `mechanism.md`, `stability.md`, `images/`, and
 `research/base-internal-mass-layout/`. `reference/` holds `README.md`, `ADR.md`,
-and `procedural-environments/`. `todo/` holds `README.md` and `ADR.md`. `paper/`
+and `procedural-environments/`. `todo/` holds `README.md` and `ADR.md`; the
+feature actions live beside their features. `paper/`
 holds `README.md`, the LaTeX source, and `images/`.
 
 ### The product
@@ -292,6 +293,7 @@ These files are added only when the feature has that content:
 | `behaviour.md` | a person can see the feature, or it moves the machine |
 | `steps/` | the feature has a staged flow of stored records |
 | `experiments/` | the feature measures something |
+| `todo.md` | the feature has an owner action that blocks its behaviour |
 | `images/` | a document in the feature uses a figure |
 
 An optional file that would be empty is not created. The `README.md` says which
@@ -552,7 +554,7 @@ conversation.
   in the document that owns it. In an `ADR.md`, `## Open questions` comes after
   the last entry.
 - It is a list of questions, never a plan, a status, or a placeholder for work
-  that has an owner. Work with an owner lives in `todo/`.
+  that has an owner. Work with an owner lives in the owning `todo.md`.
 - An answered question moves to `## Resolved questions` in the same document. It
   is never edited in place to read as though it was never open, and its answer
   never lives only here. An open-questions section that never shrinks is a
@@ -642,10 +644,11 @@ a document; name the data model and its fields in a table. Do not say "uses" or
   Cite code as `path::symbol`, and a decision as `<owner> ADR NN`, linked to
   `path/ADR.md#NN`.
 - No HTML, no emoji, and no callout blocks. The document is the message.
-- No "TODO" in a canonical document. An open action belongs in `todo/`.
+- No "TODO" in a canonical document. An open action belongs in the owning
+  `todo.md`.
 - A canonical document describes what is true or required, not how far along
   the work is. Delivery progress lives in `development-context.md`; open work
-  lives in `todo/`.
+  lives in the owning `todo.md`.
 
 ### Size
 
@@ -672,15 +675,15 @@ real distinction, not by an alphabet.
 - **Define a term at first use, or link it.** Never both. The glossary owns the
   definition; the document owns the use.
 - **A disagreement is a finding.** If a document and the code disagree, record
-  it in `todo/` and fix the earlier owner. If the document states a requirement,
-  the code moves. If the document states a measurement, the measurement is
-  re-run and the document is corrected. A document is never edited to describe
-  whatever the tree happens to be.
+  it in the owning `todo.md` and fix the earlier owner. If the document states a
+  requirement, the code moves. If the document states a measurement, the
+  measurement is re-run and the document is corrected. A document is never
+  edited to describe whatever the tree happens to be.
 - **A test proves only what it asserts.** A passing unit test is not a
   qualification result, and a schema-valid stub is not delivered behaviour.
 - **Do not translate a journal.** A task document that matters becomes a plan in
-  `plans/` or an owner action in `todo/`. Everything else is deleted; git keeps
-  it.
+  `plans/` or an owner action in the owning `todo.md`. Everything else is
+  deleted; git keeps it.
 
 ## Images
 
@@ -702,10 +705,13 @@ must keep its exact source bytes belongs in the
 steps, acceptance, and what is out of scope. A plan is not canonical
 documentation and is deleted or archived when the change lands.
 
-`todo/README.md` is one table: `Item | Owner action | Blocks`. An entry is
-twenty to a hundred lines, is deleted when done, and records its durable outcome
-in the document that owns the behaviour. `todo/` is the only place an open
-action lives.
+An owner action lives in the `todo.md` of the narrowest owner: a feature, an
+epic, or a cross-cutting area. Each ledger is one table:
+`Item | Owner action | Blocks`. A row is deleted when done, and its durable
+outcome is recorded in the document that owns the behaviour. `todo/README.md`
+describes the rule and indexes every ledger; it holds no actions. A task with no
+narrower owner is a finding in the document that owns the behaviour, not a row
+in the central directory.
 
 ## The checks
 
@@ -716,6 +722,7 @@ added with the rule rather than after it.
 | Check | What it proves |
 | --- | --- |
 | `tests/general/tooling/test_glossary.py` | the Don't say table binds the glossary's own descriptions; every in-document link resolves; every `In code:` reference exists |
+| `tests/general/tooling/test_todo_ledgers.py` | the central todo README is an index with no actions; every feature ledger is indexed, and every action has three cells |
 | `docs-check`, a test under `tests/general/tooling/` | the per-feature file set, the closed headings, `README.md` and `ADR.md` presence, link resolution, the line caps, and the step-to-script bijection |
 | `rumdl check .`, in the CI `quality` job | Markdown outside `plans/` passes `rumdl check` at 80 columns |
 | `pyrefly check`, last in the CI `quality` job | every annotated call fits its annotation; the legacy Genesis adapter and the OpenUSD exporter are exempt by name |

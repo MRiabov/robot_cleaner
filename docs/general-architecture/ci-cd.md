@@ -50,9 +50,9 @@ are fixed jobs, and path filtering is GitHub's.
 ## Why there is no simulator tier in CI
 
 The Genesis test tier was removed with its tests. Until the MuJoCo backend
-exists ([the todo ledger](../todo/README.md)), no CI job starts a simulator; the
-general and environment-generation tiers are simulator-neutral, and the scene
-construction they exercise never initializes one.
+exists ([the simulation todo](../simulation/todo.md)), no CI job starts a
+simulator; the general and environment-generation tiers are simulator-neutral,
+and the scene construction they exercise never initializes one.
 
 A MuJoCo tier arrives with the MuJoCo package, on the same hosted runner, with
 its own measured time and memory budget, and the general tier keeps running

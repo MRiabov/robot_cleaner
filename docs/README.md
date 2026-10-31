@@ -10,7 +10,8 @@ it.
 The specification of the product and of the system that delivers it, written in
 [the glossary](glossary.md)'s words. A document here describes what is true or
 required. What is currently delivered lives in
-[development context](development-context.md), and open work lives in
+[development context](development-context.md), and open work lives in the
+owning feature's or epic's `todo.md`, indexed by
 [the todo ledger](todo/README.md).
 
 A document may end with `## Open questions`: the decisions and requirements the
@@ -70,6 +71,6 @@ document by document is how a review of this tree is meant to run.
 | The per-attempt record and the experiment record | [Job records](evaluation/features/job-records/README.md) |
 | The names every epic uses | [Shared](shared/README.md) |
 | Dublin and Tralee typology, as background | [Reference](reference/README.md) |
-| Owner actions that block delivery | [Todo](todo/README.md) |
+| The ledger convention and the index of owner actions | [Todo](todo/README.md) |
 | The manuscript and its figures | [The paper](paper/README.md) |
 | Work in flight; ephemeral, never the spec | [Plans](../plans/README.md) |

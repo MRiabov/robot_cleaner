@@ -120,8 +120,9 @@ is that policy at step 20.
   the new backend; earlier measurements stay as history and do not satisfy the
   check.
 - Step 8 is the largest content effort and runs as a sequence of scene-object
-  families, each added to one integrated scene. Its order and current position
-  are in [the todo ledger](todo/README.md).
+  families, each added to one integrated scene. Its order is in
+  [the scene architecture](simulation/scene/architecture.md), and its open
+  actions are in [the scene todo](simulation/scene/todo.md).
 - Steps 10 to 12 establish the policy contract, the oracle-backed reference
   loop, and the first paired comparisons. A comparison-only output cannot
   control the robot.

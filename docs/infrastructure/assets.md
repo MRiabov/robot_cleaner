@@ -79,7 +79,7 @@ A family that a scene render can use through its published lock needs no
 separate render recipe. The two `render_distributed_*` scripts render a
 published catalog for a one-off check and duplicate what a scene render already
 does; they are not part of this contract and are recorded for removal in
-[the todo ledger](../todo/README.md).
+[the infrastructure todo](../infrastructure/todo.md).
 
 ## Licence and where it came from
 
