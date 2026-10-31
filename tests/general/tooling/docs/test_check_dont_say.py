@@ -8,7 +8,10 @@ from pathlib import Path
 import pytest
 
 from scripts.development.checks.docs.check_dont_say import (
+    Phrase,
+    PhraseIndex,
     Rules,
+    _words,
     main,
     parse_rules,
     scan_file,
@@ -80,6 +83,53 @@ def test_parse_splits_synonyms_and_strips_qualifiers(fixture_rules: Rules) -> No
 def test_permitted_phrases_come_from_says_and_headings(fixture_rules: Rules) -> None:
     assert "job site" in fixture_rules.permitted
     assert "job record" in fixture_rules.permitted
+
+
+def _indexed(index: PhraseIndex) -> tuple[Phrase, ...]:
+    grouped = tuple(
+        phrase for items in index.by_first_word.values() for phrase in items
+    )
+    return index.always + grouped
+
+
+def test_every_phrase_is_indexed_once_under_the_word_it_starts_with(
+    fixture_rules: Rules,
+) -> None:
+    for index, phrases in (
+        (fixture_rules.ban_index, [ban.phrase for ban in fixture_rules.bans]),
+        (fixture_rules.cover_index, list(fixture_rules.permitted)),
+    ):
+        assert len(_indexed(index)) == len(phrases)
+        assert all(phrase.first_word is None for phrase in index.always)
+        for word, items in index.by_first_word.items():
+            assert all(phrase.first_word == word for phrase in items)
+
+
+def test_an_indexed_pattern_matches_its_own_phrase(fixture_rules: Rules) -> None:
+    """The gate is sound only if a phrase's pattern starts with its first word."""
+    for phrase in _indexed(fixture_rules.ban_index) + _indexed(
+        fixture_rules.cover_index
+    ):
+        assert phrase.pattern.search(phrase.text), phrase.text
+        if phrase.first_word is not None:
+            assert phrase.first_word in _words(phrase.text)
+
+
+def test_the_index_skips_phrases_a_paragraph_cannot_contain(
+    fixture_rules: Rules,
+) -> None:
+    assert [phrase.text for phrase in fixture_rules.ban_index.candidates({"site"})] == [
+        "site"
+    ]
+    assert fixture_rules.ban_index.candidates({"qualification"}) == ()
+
+
+def test_the_index_sees_a_phrase_through_its_capitalised_form(
+    fixture_rules: Rules,
+) -> None:
+    assert [item.ban.phrase for item in scan_text("Site work.", fixture_rules)] == [
+        "site"
+    ]
 
 
 def test_scan_finds_whole_names_only(fixture_rules: Rules) -> None:
