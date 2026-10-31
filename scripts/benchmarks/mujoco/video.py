@@ -5,6 +5,7 @@ from __future__ import annotations
 import subprocess
 from collections.abc import Callable
 from pathlib import Path
+from typing import TypedDict
 
 import mujoco
 import numpy as np
@@ -13,6 +14,13 @@ from PIL import Image, ImageDraw
 CamFn = Callable[
     [mujoco.MjData], tuple[np.ndarray, float, float, float]
 ]  # lookat, dist, azim, elev
+
+
+class RecordingSummary(TypedDict):
+    """Physics-sanity metrics written beside one recorded clip."""
+
+    max_base_speed_m_s: float
+    base_z_range_m: list[float]
 
 
 class Recorder:
@@ -62,6 +70,8 @@ class Recorder:
             ],
             stdin=subprocess.PIPE,
         )
+        assert self.proc.stdin is not None  # PIPE was requested above
+        self.stdin = self.proc.stdin
         self.max_speed = self.max_z = 0.0
         self.min_z = np.inf
 
@@ -92,10 +102,10 @@ class Recorder:
         )
         draw.rectangle([0, 0, img.width, 18], fill=(0, 0, 0))
         draw.text((6, 3), text, fill=(255, 255, 255))
-        self.proc.stdin.write(np.asarray(img).tobytes())
+        self.stdin.write(np.asarray(img).tobytes())
 
-    def close(self) -> dict[str, float]:
-        self.proc.stdin.close()
+    def close(self) -> RecordingSummary:
+        self.stdin.close()
         self.proc.wait()
         self.renderer.close()
         return {

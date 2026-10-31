@@ -4,10 +4,12 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
+from typing import cast
 
 from robot_cleaner.evaluation.infrastructure.corpus.synthesis_corpus import (
     ENV_012_REQUIRED_COUNT,
     ENV_012_STRATUM_MINIMA,
+    StructuralDiversitySignature,
     SynthesisCorpusReport,
     SynthesisPlan,
     SynthesisSceneResult,
@@ -246,7 +248,10 @@ def _report(
         generated_count=len(generated),
         unique_manifest_count=len({result.manifest_digest for result in generated}),
         unique_structural_signature_count=len(
-            {result.structural_signature.digest for result in generated}
+            {
+                cast(StructuralDiversitySignature, result.structural_signature).digest
+                for result in generated
+            }
         ),
         stratum_counts=stratum_counts,
         required_stratum_minima=required_minima,

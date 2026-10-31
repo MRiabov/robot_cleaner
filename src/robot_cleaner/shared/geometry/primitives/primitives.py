@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from math import asin, atan2, cos, radians, sin, sqrt
-from typing import Annotated, Literal, TypeAlias
+from typing import Annotated, Literal, TypeAlias, cast
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -151,19 +151,23 @@ def _apply_rotation(rotation: RotationMatrix, vector: Vec3) -> Vec3:
 
 
 def _multiply_rotation(first: RotationMatrix, second: RotationMatrix) -> RotationMatrix:
-    return tuple(
+    return cast(
+        RotationMatrix,
         tuple(
-            sum(first[row][index] * second[index][column] for index in range(3))
-            for column in range(3)
-        )
-        for row in range(3)
-    )  # type: ignore[return-value]
+            tuple(
+                sum(first[row][index] * second[index][column] for index in range(3))
+                for column in range(3)
+            )
+            for row in range(3)
+        ),
+    )
 
 
 def _transpose_rotation(rotation: RotationMatrix) -> RotationMatrix:
-    return tuple(
-        tuple(rotation[column][row] for column in range(3)) for row in range(3)
-    )  # type: ignore[return-value]
+    return cast(
+        RotationMatrix,
+        tuple(tuple(rotation[column][row] for column in range(3)) for row in range(3)),
+    )
 
 
 def _euler_xyz_from_rotation(rotation: RotationMatrix) -> tuple[float, float, float]:

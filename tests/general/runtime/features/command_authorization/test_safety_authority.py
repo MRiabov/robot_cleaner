@@ -26,6 +26,7 @@ from robot_cleaner.runtime.features.command_authorization.models.faults import (
     RuntimeFaultCode,
 )
 from robot_cleaner.runtime.features.command_authorization.models.results import (
+    ActuatorCommandResult,
     CommandResult,
 )
 from robot_cleaner.runtime.features.command_authorization.models.workflow_state import (
@@ -123,6 +124,7 @@ def test_mast_velocity_uses_the_same_loaded_support_authority_gate() -> None:
     mast_ready(controller, clock)
     result = controller.execute_mast_velocity(command)
 
+    assert isinstance(result, ActuatorCommandResult)
     assert result.command_type == "mast_velocity"
     assert environment.received_mast_velocity_commands == [command]
     assert controller.motion_active
@@ -180,7 +182,7 @@ def test_e_stop_preempts_every_actuator_path_and_explicit_reset_is_required() ->
     )
     assert environment.motion_halt_count >= 1
     controller.reset_e_stop()
-    assert controller.workflow_state is WorkflowState.DISABLED
+    assert controller.workflow_state == WorkflowState.DISABLED
 
 
 @pytest.mark.parametrize(
@@ -238,7 +240,7 @@ def test_pause_resume_abort_and_watchdog_stop_motion() -> None:
     assert environment.motion_halt_count >= 1
     controller.resume(WorkflowState.MANUAL)
     controller.abort()
-    assert controller.workflow_state is WorkflowState.MANUAL
+    assert controller.workflow_state == WorkflowState.MANUAL
 
     controller.execute_drive(
         DriveVelocityCommand(
@@ -370,7 +372,7 @@ def test_control_source_handoff_stops_existing_motion() -> None:
     assert environment.drive_active
     controller.enable_remote_control()
     controller.select_control_source(CommandAuthority.REMOTE)
-    assert environment.drive_active is False
+    assert not environment.drive_active
     assert controller.motion_active is False
 
 
@@ -388,7 +390,7 @@ def test_stale_safety_inputs_disable_persistent_water_and_pause() -> None:
     assert environment.water_enabled
     clock.advance(0.6)
     assert controller.check_safety_freshness()
-    assert environment.water_enabled is False
+    assert not environment.water_enabled
     assert controller.workflow_state is WorkflowState.PAUSED
 
 

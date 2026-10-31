@@ -29,10 +29,10 @@ class ResidentialEnvironmentRegistrationManifest(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    schema_revision: Literal[ENVIRONMENT_REGISTRATION_SCHEMA_REVISION] = (
+    schema_revision: Literal[ENVIRONMENT_REGISTRATION_SCHEMA_REVISION] = (  # pyrefly: ignore[not-a-type] — pyrefly 1.4.0 rejects a constant inside Literal.
         ENVIRONMENT_REGISTRATION_SCHEMA_REVISION
     )
-    claim_boundary: Literal[ENVIRONMENT_REGISTRATION_CLAIM_BOUNDARY] = (
+    claim_boundary: Literal[ENVIRONMENT_REGISTRATION_CLAIM_BOUNDARY] = (  # pyrefly: ignore[not-a-type] — pyrefly 1.4.0 rejects a constant inside Literal.
         ENVIRONMENT_REGISTRATION_CLAIM_BOUNDARY
     )
     registration: RegisteredEnvironmentArtifacts

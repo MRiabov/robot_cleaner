@@ -78,7 +78,9 @@ sub = round(1 / (CONTROL_HZ * m.opt.timestep))
 ticks_per_frame = CONTROL_HZ // FPS
 heading = np.degrees(2 * np.arctan2(d.qpos[6], d.qpos[3]))
 cam = mujoco.MjvCamera()
-frames, render_ms, physics_s = [], [], 0.0
+frames: list[np.ndarray] = []
+render_ms: list[float] = []
+physics_s = 0.0
 t_loop = time.perf_counter()
 for k in range(int(SECONDS * CONTROL_HZ)):
     t = time.perf_counter()

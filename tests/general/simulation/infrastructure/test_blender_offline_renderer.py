@@ -37,8 +37,12 @@ def test_prepare_reuses_the_content_addressed_cache(
         worker_path=worker,
         cache_dir=tmp_path / "cache",
     )
+
+    def fixed_blender_version(_self: BlenderOfflineRenderer) -> str:
+        return "Blender 5.2.0"
+
     monkeypatch.setattr(
-        BlenderOfflineRenderer, "_blender_version", lambda _self: "Blender 5.2.0"
+        BlenderOfflineRenderer, "_blender_version", fixed_blender_version
     )
     key = canonical_digest(
         {

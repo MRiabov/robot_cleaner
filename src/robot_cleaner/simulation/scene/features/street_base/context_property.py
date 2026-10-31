@@ -26,9 +26,14 @@ from robot_cleaner.simulation.scene.models import (
 class ContextLayout(Protocol):
     """Street-family fields required by one context property."""
 
-    city: str
-    bungalow_houses: bool
-    inner_urban: bool
+    @property
+    def city(self) -> str: ...
+
+    @property
+    def bungalow_houses(self) -> bool: ...
+
+    @property
+    def inner_urban(self) -> bool: ...
 
 
 @dataclass(frozen=True)

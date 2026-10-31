@@ -1,6 +1,9 @@
 """O4 cleaning semantics for exterior and non-colliding decorative grids."""
 
+from typing import cast
+
 from robot_cleaner.policy.features.cleaning.complex_glazing import (
+    CleaningPathPlanner,
     PanePartitionOutcome,
     plan_exterior_member_safe_paths,
 )
@@ -11,11 +14,16 @@ from robot_cleaner.policy.features.cleaning.models import (
 from robot_cleaner.policy.features.cleaning.planning import VerticalPassPlanner
 
 
-def _planner() -> VerticalPassPlanner:
-    return VerticalPassPlanner(
-        brush_width_m=0.22,
-        overlap_ratio=0.2,
-        edge_clearance_m=0.0,
+def _planner() -> CleaningPathPlanner:
+    # `CleaningPathPlanner` declares read-write attributes while the frozen
+    # `VerticalPassPlanner` inherits them read-only; the protocol only reads them.
+    return cast(
+        CleaningPathPlanner,
+        VerticalPassPlanner(
+            brush_width_m=0.22,
+            overlap_ratio=0.2,
+            edge_clearance_m=0.0,
+        ),
     )
 
 

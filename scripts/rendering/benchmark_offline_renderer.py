@@ -10,6 +10,7 @@ from pathlib import Path
 from shutil import rmtree, which
 from subprocess import run
 from time import perf_counter
+from typing import Any, NotRequired, TypedDict
 
 from robot_cleaner.evaluation.infrastructure.render_benchmark import (
     OFFLINE_RENDER_BENCHMARK_REVISION,
@@ -32,11 +33,16 @@ from robot_cleaner.simulation.infrastructure.openusd.presentation import (
     OPENUSD_PRESENTATION_REVISION,
     compose_offline_render_package,
 )
+from robot_cleaner.simulation.infrastructure.rendering.blender import (
+    BlenderOfflineRenderer,
+)
 from robot_cleaner.simulation.infrastructure.rendering.factory import (
     RendererBackend,
     create_offline_renderer,
 )
 from robot_cleaner.simulation.infrastructure.rendering.offline import (
+    Bounds3,
+    Matrix4,
     OfflineRenderer,
     OfflineRenderRequest,
     OfflineRenderResult,
@@ -57,6 +63,127 @@ DEPTH_RELATIVE_TOLERANCE = 0.01
 REPORT_SCHEMA_REVISION = "offline-render-benchmark-report-v1"
 
 
+class SampleReport(TypedDict):
+    """One successful render sample, as written to the report."""
+
+    sample_id: str
+    camera_id: str
+    frame_id: str
+    camera_matrix_world: Matrix4
+    timings_s: dict[str, float]
+    depth_landmarks_m: tuple[float | None, ...]
+    semantic_pixel_counts: dict[str, int]
+    material_pixel_counts: dict[str, int]
+    artifacts: list[dict[str, Any]]
+
+
+class ResultSummary(TypedDict):
+    """Backend-neutral result accounting with per-sample detail."""
+
+    request_id: str
+    complete: bool
+    requested_samples: int
+    successful_samples: int
+    failed_samples: int
+    timings_s: dict[str, float]
+    counts: dict[str, int]
+    peak_rss_bytes: int
+    samples: list[SampleReport]
+    failures: list[dict[str, Any]]
+
+
+class PrepareReport(TypedDict):
+    """The prepared-scene dumps, which are opaque JSON evidence."""
+
+    cold: dict[str, Any]
+    cached: dict[str, Any]
+
+
+class PackageReport(TypedDict):
+    """The composed render package identity written as evidence."""
+
+    presentation_stage: dict[str, Any]
+    sidecar: dict[str, Any]
+    asset_closure: dict[str, Any] | None
+    semantic_count: int
+    source_artifacts: list[dict[str, Any]]
+    presentation_layers: list[dict[str, Any]]
+    package_digest: str
+    package_revision: str
+    terrain_semantic_id: str
+    material_ids: list[str]
+    lighting_digest: str
+
+
+class SemanticVisibilityReport(TypedDict):
+    """Which semantic identities the stills actually show."""
+
+    visible_semantic_ids: tuple[str, ...]
+    visible_semantic_count: int
+    inventory_context_house_ids: tuple[str, ...]
+    inventory_context_house_count: int
+    visible_context_house_ids: tuple[str, ...]
+    visible_context_house_count: int
+
+
+class PerformanceReport(TypedDict):
+    """Timing aggregates for one scene, with report-only expectations."""
+
+    cold_import_and_preparation_s: float
+    cached_blend_load_s: float
+    first_render_s: float
+    warm_render_p50_s: float
+    warm_render_p95_s: float
+    build_expectation: str
+    render_expectation: str
+
+
+class ParityReport(TypedDict):
+    """The measured agreement between the parity probe and the still batch."""
+
+    status: str
+    rgb_numeric_comparison: str
+    imported_world_bound_max_error_m: float
+    camera_matrix_max_error: float
+    depth_landmark_max_error_m: float
+    depth_landmark_count: int
+    depth_tolerance: str
+
+
+class VideoReport(TypedDict):
+    """One encoded flythrough clip and the render it was encoded from."""
+
+    path: str
+    sha256: str
+    frames: int
+    fps: int
+    encode_s: float
+    render: ResultSummary
+    frame_zero_matches_static_scene: NotRequired[bool]
+
+
+class SceneReport(TypedDict):
+    """One benchmarked scene, as written to the report."""
+
+    scene: dict[str, Any]
+    package: PackageReport
+    prepare: PrepareReport
+    stills: ResultSummary
+    semantic_visibility: SemanticVisibilityReport
+    parity_probe: ResultSummary
+    parity: ParityReport
+    video: VideoReport | None
+    performance: PerformanceReport
+
+
+def _peak_rss_bytes(prepared: dict[str, Any]) -> int:
+    """Read the measured peak RSS from a prepared-scene dump."""
+    value = prepared["peak_rss_bytes"]
+    if not isinstance(value, int):
+        raise RuntimeError("OFFLINE_RENDER_BENCHMARK_PEAK_RSS_MISSING")
+    return value
+
+
 def main() -> int:
     """Materialize, render, validate, and report the requested workload."""
     arguments = _parse_arguments()
@@ -71,6 +198,7 @@ def main() -> int:
         cache_dir=arguments.output_dir / ".blend-cache",
         timeout_s=arguments.timeout_s,
     )
+    assert isinstance(renderer, BlenderOfflineRenderer)  # the requested backend
     if arguments.rebuild_cache and renderer.cache_dir.is_dir():
         rmtree(renderer.cache_dir)
     scenes = select_benchmark_scenes(arguments.preset, arguments.synthesis_plan)
@@ -158,7 +286,7 @@ def _benchmark_scene(
     o7_asset_root: Path,
     o8_asset_root: Path,
     root: Path,
-) -> dict[str, object]:
+) -> SceneReport:
     scene_dir = (arguments.output_dir / scene.scene_id).resolve()
     package_dir = scene_dir / "package"
     specification = materialize_o1_visual_specification(
@@ -235,7 +363,6 @@ def _benchmark_scene(
             fps=30,
             retain_frames=arguments.retain_video_frames,
         )
-        video_report["render"] = _result_summary(video_result)
         video_report["frame_zero_matches_static_scene"] = True
 
     render_times = [sample.timings_s["render_s"] for sample in still_result.successes]
@@ -341,7 +468,7 @@ def _validate_parity(
     prepared: PreparedRenderScene,
     reference: OfflineRenderResult,
     actual: OfflineRenderResult,
-) -> dict[str, object]:
+) -> ParityReport:
     if prepared.semantic_ids != package.semantic_ids:
         raise RuntimeError("OFFLINE_RENDER_BENCHMARK_SEMANTIC_INVENTORY_MISMATCH")
     bound_error = _maximum_bound_error(
@@ -401,8 +528,8 @@ def _depth_errors(
 
 
 def _maximum_bound_error(
-    expected: dict[str, object],
-    actual: dict[str, object],
+    expected: dict[str, Bounds3],
+    actual: dict[str, Bounds3],
 ) -> float:
     if set(expected) != set(actual):
         raise RuntimeError("OFFLINE_RENDER_BENCHMARK_BOUND_INVENTORY_MISMATCH")
@@ -414,7 +541,7 @@ def _maximum_bound_error(
     )
 
 
-def _result_summary(result: OfflineRenderResult) -> dict[str, object]:
+def _result_summary(result: OfflineRenderResult) -> ResultSummary:
     return {
         "request_id": result.request_id,
         "complete": result.complete,
@@ -450,7 +577,7 @@ def _encode_video(
     *,
     fps: int,
     retain_frames: bool,
-) -> dict[str, object]:
+) -> VideoReport:
     ffmpeg = which("ffmpeg")
     if ffmpeg is None:
         raise RuntimeError("OFFLINE_RENDER_BENCHMARK_FFMPEG_MISSING")
@@ -486,12 +613,13 @@ def _encode_video(
         timeout=1800,
     )
     encode_s = perf_counter() - started
-    report = {
+    report: VideoReport = {
         "path": str(output_path),
         "sha256": _digest(output_path),
         "frames": len(result.successes),
         "fps": fps,
         "encode_s": encode_s,
+        "render": _result_summary(result),
     }
     if not retain_frames:
         rmtree(first_rgb.parent.parent)
@@ -500,7 +628,7 @@ def _encode_video(
 
 def _aggregate_report(
     arguments: Namespace,
-    scenes: list[dict[str, object]],
+    scenes: list[SceneReport],
     *,
     repository_revision: str,
     worker_revision: str,
@@ -512,20 +640,16 @@ def _aggregate_report(
     build_times = [
         scene["performance"]["cold_import_and_preparation_s"] for scene in scenes
     ]
-    peak_rss = max(
-        value
-        for scene in scenes
-        for value in (
-            scene["prepare"]["cold"]["peak_rss_bytes"],
-            scene["parity_probe"]["peak_rss_bytes"],
-            scene["stills"]["peak_rss_bytes"],
-            (
-                scene["video"]["render"]["peak_rss_bytes"]
-                if scene["video"] is not None
-                else 0
-            ),
+    peak_rss_values: list[int] = []
+    for scene in scenes:
+        peak_rss_values.append(_peak_rss_bytes(scene["prepare"]["cold"]))
+        peak_rss_values.append(scene["parity_probe"]["peak_rss_bytes"])
+        peak_rss_values.append(scene["stills"]["peak_rss_bytes"])
+        video = scene["video"]
+        peak_rss_values.append(
+            video["render"]["peak_rss_bytes"] if video is not None else 0
         )
-    )
+    peak_rss = max(peak_rss_values)
     return {
         "schema_revision": REPORT_SCHEMA_REVISION,
         "benchmark_revision": OFFLINE_RENDER_BENCHMARK_REVISION,

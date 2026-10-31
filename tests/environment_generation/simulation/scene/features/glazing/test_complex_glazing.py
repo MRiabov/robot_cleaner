@@ -24,6 +24,13 @@ from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMater
 from robot_cleaner.simulation.scene.models import SceneObject, SceneObjectKind
 
 
+def _yaw_deg(scene_object: SceneObject) -> float:
+    """Read the oriented yaw of a pane or member geometry."""
+    geometry = scene_object.geometry
+    assert isinstance(geometry, (BoxGeometry, PolygonPaneGeometry))
+    return geometry.yaw_deg
+
+
 def test_o4_wide_bungalow_expands_to_four_separate_front_apertures() -> None:
     scene = ResidentialSceneGenerator().generate(101, "tralee-multi-glazed-bungalow")
     identifiers = {item.semantic_id for item in scene.objects}
@@ -112,7 +119,7 @@ def test_o4_canted_bay_has_three_window_faces_and_exact_45_degree_walls() -> Non
     side_panes = [item for item in panes if "side." in item.semantic_id]
     assert len(side_panes) == 2
     assert all(item.geometry.size_x_m < 0.40 for item in side_panes)
-    assert all(abs(item.geometry.yaw_deg) == pytest.approx(45.0) for item in side_panes)
+    assert all(abs(_yaw_deg(item)) == pytest.approx(45.0) for item in side_panes)
     side_walls = [
         item
         for item in scene.objects
@@ -120,7 +127,7 @@ def test_o4_canted_bay_has_three_window_faces_and_exact_45_degree_walls() -> Non
         and item.scene_object_kind is SceneObjectKind.BAY
     ]
     assert side_walls
-    assert all(abs(item.geometry.yaw_deg) == pytest.approx(45.0) for item in side_walls)
+    assert all(abs(_yaw_deg(item)) == pytest.approx(45.0) for item in side_walls)
     corner_piers = [
         item
         for item in scene.objects

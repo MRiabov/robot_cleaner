@@ -1,6 +1,7 @@
 """Controller-aligned sensor sequence contracts without Genesis imports."""
 
 from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -13,6 +14,7 @@ from robot_cleaner.runtime.features.command_authorization.models.results import 
 from robot_cleaner.simulation.hardware_definition.brush import BrushCapabilityMode
 from robot_cleaner.simulation.infrastructure.bindings.sensor_sequence import (
     ControllerCaptureAction,
+    ControllerSensorEnvironment,
     execute_capture_action,
     validate_runtime_alignment,
     write_json_artifact,
@@ -55,7 +57,7 @@ def test_capture_action_uses_controller_then_simulator_owned_steps() -> None:
     )
 
     result, observation = execute_capture_action(
-        environment,  # type: ignore[arg-type]
+        cast(ControllerSensorEnvironment, environment),
         ControllerCaptureAction(actuator_command=command, post_command_steps=4),
     )
 

@@ -24,7 +24,7 @@ from robot_cleaner.runtime.features.command_authorization.models.faults import (
 from robot_cleaner.runtime.features.command_authorization.models.workflow_state import (
     WorkflowState,
 )
-from robot_cleaner.runtime.models import EventName
+from robot_cleaner.runtime.models import EventName, EventValue
 from robot_cleaner.shared.geometry.primitives.primitives import Point2D, Polygon2D
 
 
@@ -36,11 +36,14 @@ class NavigationClock(Protocol):
 
 
 class NavigationEventSink(Protocol):
-    """Accept structured navigation events."""
+    """Accept structured navigation events, as the runtime event log does."""
 
     def emit(
-        self, name: EventName, simulation_time_s: float, values: dict[str, object]
-    ) -> None: ...
+        self,
+        event_name: EventName,
+        simulation_time_s: float,
+        fields: dict[str, EventValue],
+    ) -> object: ...
 
 
 class SequenceAuthority(Protocol):
@@ -50,13 +53,26 @@ class SequenceAuthority(Protocol):
 
 
 class NavigationRuntimePort(Protocol):
-    """Minimal runtime surface needed by the navigation workflow."""
+    """Minimal runtime surface needed by the navigation workflow.
 
-    clock: NavigationClock
-    event_log: NavigationEventSink
-    safety_gate: SequenceAuthority
-    workflow_state: WorkflowState
-    active_authority: CommandAuthority
+    The surfaces are read-only properties, so a runtime whose attributes have
+    narrower concrete types still satisfies the port.
+    """
+
+    @property
+    def clock(self) -> NavigationClock: ...
+
+    @property
+    def event_log(self) -> NavigationEventSink: ...
+
+    @property
+    def safety_gate(self) -> SequenceAuthority: ...
+
+    @property
+    def workflow_state(self) -> WorkflowState: ...
+
+    @property
+    def active_authority(self) -> CommandAuthority: ...
 
     def execute_drive(self, command: DriveVelocityCommand) -> object: ...
 

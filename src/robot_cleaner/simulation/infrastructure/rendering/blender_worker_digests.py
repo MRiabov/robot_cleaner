@@ -59,9 +59,11 @@ def _material_digest(material: bpy.types.Material) -> str:
             inputs = []
             for item in node.inputs:
                 value = getattr(item, "default_value", None)
-                if hasattr(value, "__len__") and not isinstance(value, str):
+                if isinstance(value, str) or value is None:
+                    pass
+                elif hasattr(value, "__iter__"):
                     value = tuple(float(component) for component in value)
-                elif isinstance(value, int | float | str | bool) or value is None:
+                elif isinstance(value, int | float | bool):
                     pass
                 else:
                     value = repr(value)

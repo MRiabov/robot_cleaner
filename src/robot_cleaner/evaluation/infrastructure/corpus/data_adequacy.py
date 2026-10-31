@@ -128,7 +128,7 @@ class ConsumerDataRequirement(BaseModel):
     def serialize_requirement_sets(
         self, value: frozenset[object]
     ) -> tuple[object, ...]:
-        return tuple(sorted(value))
+        return tuple(sorted(value, key=str))
 
 
 class DataSourceManifest(BaseModel):
@@ -179,7 +179,7 @@ class DataSourceManifest(BaseModel):
 
     @field_serializer("capabilities", "splits", "views", "unit_ids")
     def serialize_source_sets(self, value: frozenset[object]) -> tuple[object, ...]:
-        return tuple(sorted(value))
+        return tuple(sorted(value, key=str))
 
     @field_serializer("stratum_unit_ids")
     def serialize_stratum_units(

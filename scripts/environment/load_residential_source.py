@@ -41,7 +41,7 @@ def main() -> None:
         }
         runtime_kind_counts = Counter(kind for _, kind in runtime_entities)
         terrain_alias_count = sum(
-            item.runtime_geometry_locator == result.terrain_entity_name
+            item.runtime_locator == result.terrain_entity_name
             for item in result.bindings
         )
         report = {
@@ -68,7 +68,7 @@ def main() -> None:
             "semantic_binding_count": len(result.bindings),
             "semantic_binding_kind_counts": dict(sorted(binding_kind_counts.items())),
             "static_aggregate_geometry_count": sum(
-                "::geom::" in item.runtime_geometry_locator for item in result.bindings
+                "::geom::" in item.runtime_locator for item in result.bindings
             ),
             "unique_runtime_entity_count": len(runtime_entities),
             "runtime_entity_kind_counts": dict(sorted(runtime_kind_counts.items())),
@@ -89,7 +89,7 @@ def main() -> None:
         )
         print(arguments.report)
     finally:
-        result.scene.destroy()  # type: ignore[attr-defined]
+        result.scene.destroy()  # pyrefly: ignore[missing-attribute] — untyped Genesis scene
         release_genesis_runtime()
 
 

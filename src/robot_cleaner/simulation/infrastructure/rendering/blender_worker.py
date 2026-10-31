@@ -14,6 +14,7 @@ import sys
 import time
 import traceback
 from pathlib import Path
+from typing import Any
 
 import bpy
 import numpy as np
@@ -51,7 +52,7 @@ def main() -> int:
     return 0
 
 
-def _load_config() -> dict[str, object]:
+def _load_config() -> dict[str, Any]:
     arguments = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     if len(arguments) != 2 or arguments[0] != "--config":
         raise ValueError("BLENDER_WORKER_CONFIG_ARGUMENT_REQUIRED")
@@ -74,7 +75,7 @@ def _load_config() -> dict[str, object]:
     return config
 
 
-def _prepare(config: dict[str, object]) -> dict[str, object]:
+def _prepare(config: dict[str, Any]) -> dict[str, Any]:
     package = config["package"]
     prepared = config["prepared"]
     stage_path = str(package["openusd_stage"]["path"])
@@ -167,7 +168,7 @@ def _prepare(config: dict[str, object]) -> dict[str, object]:
     }
 
 
-def _render(config: dict[str, object]) -> dict[str, object]:
+def _render(config: dict[str, Any]) -> dict[str, Any]:
     prepared = config["prepared"]
     request = config["request"]
     started = time.perf_counter()
@@ -202,7 +203,7 @@ def _render(config: dict[str, object]) -> dict[str, object]:
         semantic_id: (root.matrix_world.copy(), root.hide_render)
         for semantic_id, root in semantic_roots.items()
     }
-    successes: list[dict[str, object]] = []
+    successes: list[dict[str, Any]] = []
     failures: list[dict[str, str]] = []
     dirty_semantics: set[str] = set()
     render_started = time.perf_counter()
@@ -295,7 +296,7 @@ def _clear_scene() -> None:
                 collection.remove(item)
 
 
-def _semantic_roots(package: dict[str, object]) -> dict[str, bpy.types.Object]:
+def _semantic_roots(package: dict[str, Any]) -> dict[str, bpy.types.Object]:
     by_name = {obj.name: obj for obj in bpy.data.objects}
     by_semantic: dict[str, bpy.types.Object] = {}
     for obj in bpy.data.objects:
@@ -355,7 +356,7 @@ def _ensure_missing_uvs() -> None:
 
 
 def _bind_package_materials(
-    package: dict[str, object], roots: dict[str, bpy.types.Object]
+    package: dict[str, Any], roots: dict[str, bpy.types.Object]
 ) -> None:
     materials = {
         record["material_id"]: _create_package_material(record)
@@ -370,7 +371,7 @@ def _bind_package_materials(
             obj.data.materials.append(material)
 
 
-def _create_package_material(record: dict[str, object]) -> bpy.types.Material:
+def _create_package_material(record: dict[str, Any]) -> bpy.types.Material:
     name = f"offline:{record['material_id']}"
     existing = bpy.data.materials.get(name)
     if existing is not None:
@@ -585,7 +586,7 @@ def _assign_material_indices() -> dict[int, str]:
     return {index: material_id for material_id, index in index_by_id.items()}
 
 
-def _configure_scene(lighting: dict[str, object]) -> None:
+def _configure_scene(lighting: dict[str, Any]) -> None:
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_EEVEE"
     scene.render.resolution_percentage = 100
@@ -665,7 +666,7 @@ def _configure_material_aovs() -> None:
         tree.links.new(material_value.outputs["Value"], material_aov.inputs["Value"])
 
 
-def _configure_world(lighting: dict[str, object]) -> None:
+def _configure_world(lighting: dict[str, Any]) -> None:
     world = bpy.data.worlds.get("OfflineRenderWorld")
     if world is None:
         world = bpy.data.worlds.new("OfflineRenderWorld")
@@ -697,7 +698,7 @@ def _configure_world(lighting: dict[str, object]) -> None:
         tree.links.new(rotate.outputs["Vector"], environment.inputs["Vector"])
 
 
-def _configure_glass_reflections(lighting: dict[str, object]) -> None:
+def _configure_glass_reflections(lighting: dict[str, Any]) -> None:
     sky = bpy.data.images.load(lighting["environment_map"]["path"], check_existing=True)
     sky.colorspace_settings.name = "sRGB"
     rotation_deg = float(lighting["environment_rotation_deg"])
@@ -766,14 +767,14 @@ def _ensure_light(
 
 
 def _render_sample(
-    sample: dict[str, object],
-    camera_record: dict[str, object],
-    frame_record: dict[str, object],
-    request: dict[str, object],
+    sample: dict[str, Any],
+    camera_record: dict[str, Any],
+    frame_record: dict[str, Any],
+    request: dict[str, Any],
     semantic_roots: dict[str, bpy.types.Object],
     semantic_index: dict[int, str],
     material_index: dict[int, str],
-) -> dict[str, object]:
+) -> dict[str, Any]:
     target = Path(request["output_dir"]) / sample["sample_id"]
     target.mkdir(parents=True, exist_ok=True)
     for path in target.iterdir():
@@ -855,7 +856,7 @@ def _render_sample(
         if wants_rgb:
             _save_rgb()
 
-    artifacts: list[dict[str, object]] = []
+    artifacts: list[dict[str, Any]] = []
     extraction_started = time.perf_counter()
     for pass_id in request["passes"]:
         if pass_id == "rgb":
@@ -955,7 +956,7 @@ def _configure_pass_outputs(target: Path, passes: set[str]) -> None:
 
 
 def _apply_frame_state(
-    frame: dict[str, object], roots: dict[str, bpy.types.Object]
+    frame: dict[str, Any], roots: dict[str, bpy.types.Object]
 ) -> None:
     unknown = (
         set(frame["semantic_transforms"]) | set(frame["semantic_visibility"])
@@ -1011,12 +1012,12 @@ def _scene_counts(reuse: dict[str, int]) -> dict[str, int]:
         "objects": len(bpy.data.objects),
         "mesh_objects": len(mesh_objects),
         "triangles": sum(len(obj.data.loop_triangles) for obj in mesh_objects),
-        "unique_meshes": int(reuse["unique_meshes"]),
-        "reused_mesh_instances": int(reuse["reused_mesh_instances"]),
+        "unique_meshes": reuse["unique_meshes"],
+        "reused_mesh_instances": reuse["reused_mesh_instances"],
         "materials": len(bpy.data.materials),
         "images": len(bpy.data.images),
-        "reused_materials": int(reuse["reused_materials"]),
-        "reused_images": int(reuse["reused_images"]),
+        "reused_materials": reuse["reused_materials"],
+        "reused_images": reuse["reused_images"],
         "scene_imports": 1,
         "camera_objects": sum(obj.type == "CAMERA" for obj in bpy.data.objects),
     }
@@ -1039,7 +1040,7 @@ def _artifact_identity(
     dtype: str,
     shape: tuple[int, ...],
     index: dict[int, str],
-) -> dict[str, object]:
+) -> dict[str, Any]:
     if not path.is_file() or path.stat().st_size == 0:
         raise ValueError(f"BLENDER_WORKER_OUTPUT_MISSING:{pass_id}")
     return {
@@ -1090,7 +1091,7 @@ def _depth_landmarks(path: Path, far_plane_m: float) -> list[float | None]:
 
 
 def _indexed_pixel_counts(
-    artifacts: list[dict[str, object]],
+    artifacts: list[dict[str, Any]],
     pass_id: str,
     index: dict[int, str],
 ) -> dict[str, int]:

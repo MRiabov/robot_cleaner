@@ -69,6 +69,7 @@ def test_no_drive_variant_removes_driveway_and_restores_public_surfaces(
         4, "dublin-mixed-lawn-drive-row"
     )
 
+    assert specification.topology is not None
     assert specification.topology.drive_variant == "NONE"
     identifiers = {item.semantic_id for item in specification.objects}
     assert "terrain.driveway" not in identifiers

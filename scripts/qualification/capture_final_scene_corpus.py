@@ -100,6 +100,8 @@ def main(arguments: list[str] | None = None) -> int:
                 or result.manifest_relative_path is None
             ):
                 raise ValueError("FINAL_CAPTURE_NEUTRAL_SOURCE_UNAVAILABLE")
+            if result.manifest_digest is None:
+                raise ValueError("FINAL_CAPTURE_NEUTRAL_SOURCE_DIGEST_UNAVAILABLE")
             specification = ResidentialSceneSpec.model_validate_json(
                 (neutral_root / result.manifest_relative_path).read_text(
                     encoding="utf-8"

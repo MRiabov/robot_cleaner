@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from hashlib import sha256
 from pathlib import Path
+from typing import cast
 
 import numpy as np
 import OpenImageIO as oiio
@@ -15,6 +16,7 @@ from robot_cleaner.evaluation.infrastructure.corpus.static_dataset import (
     write_static_dataset_frame,
 )
 from robot_cleaner.simulation.infrastructure.rendering.offline import (
+    Matrix4,
     RenderArtifact,
     RenderPass,
     RenderSampleSuccess,
@@ -50,7 +52,8 @@ def test_writes_policy_and_truth_tree_from_offline_success(tmp_path: Path) -> No
     assert set(np.unique(semantic).tolist()).issubset({0, 2, 5})
     assert frame["semantic_index"] == {2: "house.main", 5: "terrain.lot"}
     assert frame["visible_semantic_labels"] == ("house.main", "terrain.lot")
-    assert frame["focal_length_px"][0] > 0.0
+    focal_length_px = cast(tuple[float, float], frame["focal_length_px"])
+    assert focal_length_px[0] > 0.0
 
 
 def test_antialiased_semantic_pixels_collapse_to_background(tmp_path: Path) -> None:
@@ -118,8 +121,11 @@ def _sample(tmp_path: Path, *, semantic_fill: float = 2.0) -> RenderSampleSucces
         sample_id="s",
         camera_id="lot-entry",
         frame_id="static",
-        camera_matrix_world=tuple(
-            1.0 if column == row else 0.0 for row in range(4) for column in range(4)
+        camera_matrix_world=cast(
+            Matrix4,
+            tuple(
+                1.0 if column == row else 0.0 for row in range(4) for column in range(4)
+            ),
         ),
         artifacts=(
             _artifact(RenderPass.RGB, rgb_path, "uint8", (HEIGHT, WIDTH, 3)),

@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict
 from robot_cleaner.policy.features.navigation.authorization import (
     DeterministicNavigationGate,
     DeterministicOracleSiteGeometryProvider,
+    NavigationRuntimePort,
     SiteNavigationWorkflow,
 )
 from robot_cleaner.policy.features.navigation.models import (
@@ -105,7 +106,7 @@ class GenesisNavigationMotionExecutor:
     def move_to(
         self,
         *,
-        runtime: RuntimeController,
+        runtime: NavigationRuntimePort,
         localization: LocalizationEstimate,
         target: WindowApproachPose,
         site: SiteGeometry,
@@ -114,13 +115,19 @@ class GenesisNavigationMotionExecutor:
         next_sequence_id: Callable[[], int],
     ) -> LocalizationEstimate | None:
         del localization
+        if not isinstance(runtime, RuntimeController):
+            raise TypeError("GENESIS_NAVIGATION_RUNTIME_NOT_CONTROLLER")
         last_command: tuple[float, float] | None = None
+        last_measured: LocalizationEstimate | None = None
+        last_distance_m: float | None = None
         for _ in range(self.maximum_cycles):
             observation = self.simulator_backend.observe()
             measured = self._localization(observation.chassis_position_m, runtime)
             dx = target.position.x_m - measured.position.x_m
             dy = target.position.y_m - measured.position.y_m
             distance = hypot(dx, dy)
+            last_measured = measured
+            last_distance_m = distance
             stop_trigger_m = max(0.01, self.position_tolerance_m - 0.04)
             if distance <= stop_trigger_m:
                 break
@@ -194,7 +201,9 @@ class GenesisNavigationMotionExecutor:
         else:
             raise RuntimeError(
                 "GENESIS_NAVIGATION_TARGET_TIMEOUT:"
-                f"target={target.position}:measured={measured.position}:distance={distance}:"
+                f"target={target.position}:"
+                f"measured={None if last_measured is None else last_measured.position}:"
+                f"distance={last_distance_m}:"
                 f"wheel_targets={self.simulator_backend.desired_wheel_targets_rad_s}"
             )
         stop = runtime.execute_drive(
@@ -230,7 +239,7 @@ class GenesisNavigationMotionExecutor:
     def _localization(
         self,
         chassis_position_m: tuple[float, float, float],
-        runtime: RuntimeController,
+        runtime: NavigationRuntimePort,
     ) -> LocalizationEstimate:
         return LocalizationEstimate(
             position=Point2D(

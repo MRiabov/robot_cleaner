@@ -26,7 +26,7 @@ def _key(sequence_id: int = 2) -> ObservationJoinKey:
 
 
 def test_policy_view_rejects_simulator_and_evaluator_truth_injection() -> None:
-    payload = {
+    payload: dict[str, object] = {
         "join_key": _key().model_dump(),
         "policy_payload_reference": "fixture://observation/2",
         "localization_reference": "fixture://localization/2",

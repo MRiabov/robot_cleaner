@@ -61,7 +61,7 @@ class X11Keyboard:
                 self._x11.XRaiseWindow(self._display, window)
                 self._x11.XSetInputFocus(self._display, window, 2, 0)
                 self._x11.XFlush(self._display)
-                return int(window)
+                return window
             time.sleep(0.1)
         raise RuntimeError("GENESIS_X11_WINDOW_NOT_FOUND")
 
@@ -73,9 +73,7 @@ class X11Keyboard:
         keycode = self._x11.XKeysymToKeycode(self._display, symbol)
         if keycode == 0:
             raise RuntimeError(f"X11_KEYCODE_UNAVAILABLE:{name}")
-        accepted = self._xtst.XTestFakeKeyEvent(
-            self._display, keycode, bool(pressed), 0
-        )
+        accepted = self._xtst.XTestFakeKeyEvent(self._display, keycode, pressed, 0)
         self._x11.XFlush(self._display)
         if accepted == 0:
             raise RuntimeError(f"X11_KEY_INJECTION_FAILED:{name}:{pressed}")
@@ -485,7 +483,8 @@ def _latest_pose(path: Path) -> tuple[float, float, float] | None:
     if not matches:
         return None
     latest = matches[-1]
-    return tuple(float(latest.group(name)) for name in ("x", "y", "yaw"))
+    x_m, y_m, yaw_deg = (float(latest.group(name)) for name in ("x", "y", "yaw"))
+    return (x_m, y_m, yaw_deg)
 
 
 def _require_running(process: subprocess.Popen[bytes]) -> None:

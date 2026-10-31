@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 import trimesh
+import trimesh.visual
 from PIL import Image
 from pxr import Usd, UsdGeom, UsdShade
 from pygltflib import GLTF2
@@ -143,6 +144,7 @@ def test_prepared_cutout_texture_remains_masked_and_two_sided(tmp_path: Path) ->
     )
 
     runtime = GLTF2().load(str(prepared.runtime_glb))
+    assert runtime is not None
     assert runtime.materials
     assert runtime.materials[0].alphaMode == "MASK"
     assert runtime.materials[0].alphaCutoff == 0.5
@@ -229,10 +231,11 @@ def test_asset_preparation_rejects_invalid_license_hash_and_missing_asset_facts(
             tmp_path / "output-no-uv",
         )
     no_material = trimesh.creation.box()
-    no_material.visual = trimesh.visual.TextureVisuals(
+    no_material_visual = trimesh.visual.TextureVisuals(
         uv=np.zeros((len(no_material.vertices), 2))
     )
-    no_material.visual.material = None
+    no_material_visual.material = None
+    no_material.visual = no_material_visual
 
     def load_without_material(*_args: object, **_kwargs: object) -> trimesh.Trimesh:
         return no_material

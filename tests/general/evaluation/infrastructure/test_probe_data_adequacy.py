@@ -6,6 +6,7 @@ import json
 from collections.abc import Callable
 from hashlib import sha256
 from pathlib import Path
+from typing import Any
 
 import pytest
 from pydantic import ValidationError
@@ -31,6 +32,7 @@ from robot_cleaner.evaluation.infrastructure.corpus.probe_adequacy import (
     ProbeDataset,
     ProbeInputRole,
     ProbeSample,
+    RoleRequirement,
     StableIdentityKind,
     audit_m10_probe_data,
     m10_probe_requirements,
@@ -90,7 +92,7 @@ def _legacy_assessment() -> LegacyExampleAssessment:
 def _artifact(
     *,
     sample_id: str,
-    role_requirement: object,
+    role_requirement: RoleRequirement,
     index: int,
     probe: M10ProbeKind,
 ) -> ProbeArtifact:
@@ -201,7 +203,7 @@ def _accepted_portfolio() -> tuple[DataSourceCatalog, M10ProbeProgram]:
 
 
 def _mutate_program(
-    program: M10ProbeProgram, mutation: Callable[[dict[str, object]], None]
+    program: M10ProbeProgram, mutation: Callable[[dict[str, Any]], None]
 ) -> M10ProbeProgram:
     payload = json.loads(program.model_dump_json())
     mutation(payload)
@@ -330,7 +332,7 @@ def test_unaccepted_source_prevents_complete_samples() -> None:
 def test_policy_visible_spatial_truth_is_rejected_as_view_leakage() -> None:
     catalog, program = _accepted_portfolio()
 
-    def leak(payload: dict[str, object]) -> None:
+    def leak(payload: dict[str, Any]) -> None:
         sample = payload["datasets"][1]["samples"][0]
         artifact = next(
             item for item in sample["artifacts"] if item["role"] == "SPATIAL_TRUTH"
@@ -353,7 +355,7 @@ def test_policy_visible_spatial_truth_is_rejected_as_view_leakage() -> None:
 def test_unsynchronized_rgb_and_depth_are_rejected() -> None:
     catalog, program = _accepted_portfolio()
 
-    def misalign(payload: dict[str, object]) -> None:
+    def misalign(payload: dict[str, Any]) -> None:
         sample = payload["datasets"][1]["samples"][0]
         depth = next(item for item in sample["artifacts"] if item["role"] == "DEPTH")
         depth["simulation_time_s"] = 10.25
@@ -373,7 +375,7 @@ def test_unsynchronized_rgb_and_depth_are_rejected() -> None:
 def test_reordered_action_result_and_outcome_are_rejected() -> None:
     catalog, program = _accepted_portfolio()
 
-    def reorder(payload: dict[str, object]) -> None:
+    def reorder(payload: dict[str, Any]) -> None:
         sample = payload["datasets"][3]["samples"][0]
         command = next(
             item for item in sample["artifacts"] if item["role"] == "ACTION_COMMAND"
@@ -395,7 +397,7 @@ def test_reordered_action_result_and_outcome_are_rejected() -> None:
 def test_source_revision_mismatch_invalidates_the_sample() -> None:
     catalog, program = _accepted_portfolio()
 
-    def mismatch(payload: dict[str, object]) -> None:
+    def mismatch(payload: dict[str, Any]) -> None:
         payload["datasets"][0]["samples"][0]["artifacts"][0]["source_revision"] = (
             "stale-source-v0"
         )
@@ -428,7 +430,7 @@ def test_metadata_mutations_route_each_failure_family(
 ) -> None:
     catalog, program = _accepted_portfolio()
 
-    def mutate(payload: dict[str, object]) -> None:
+    def mutate(payload: dict[str, Any]) -> None:
         if mutation_kind == "catalog":
             payload["source_catalog_digest"] = "0" * 64
             return
@@ -468,7 +470,7 @@ def test_metadata_mutations_route_each_failure_family(
 def test_unavailable_artifact_carries_reason_without_fabricated_payload() -> None:
     catalog, program = _accepted_portfolio()
 
-    def unavailable(payload: dict[str, object]) -> None:
+    def unavailable(payload: dict[str, Any]) -> None:
         artifact = payload["datasets"][0]["samples"][0]["artifacts"][0]
         artifact.update(
             {

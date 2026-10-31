@@ -167,7 +167,7 @@ class GablePrismGeometry(BaseModel):
 class HipRoofGeometry(BoxGeometry):
     """Watertight hipped roof envelope with a finite longitudinal ridge."""
 
-    geometry_type: Literal["HIP_ROOF"] = "HIP_ROOF"
+    geometry_type: Literal["HIP_ROOF"] = "HIP_ROOF"  # pyrefly: ignore[bad-override] — a discriminated-union variant narrows the base tag.
 
     @property
     def shared_geometry(self) -> TriangleMeshGeometry:  # type: ignore[reportIncompatibleMethodOverride]

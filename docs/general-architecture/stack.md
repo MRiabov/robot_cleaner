@@ -74,7 +74,7 @@ directly, so removing Genesis cannot break the OpenUSD importer.
 | --- | --- |
 | `ruff format` | formatting |
 | `ruff check` | linting, import order, annotation presence |
-| `pyrefly check` | type compatibility across `src/`, `tests/`, and `scripts/`, at the `strict` preset |
+| `pyrefly check` (`1.4.0`) | type compatibility across `src/`, `tests/`, and `scripts/`, at the `strict` preset |
 | `rumdl` (`0.2.78`) | Markdown format and lint |
 
 Ruff enforces that a function is annotated, not that the annotation is correct;

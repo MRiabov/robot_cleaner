@@ -65,12 +65,69 @@ dev = [
     "matplotlib==3.11.0",
     "pre-commit>=4.6.0",
     "pygltflib==1.16.0",
+    "pyrefly==1.4.0",
     "pytest>=9.1.1",
     "pytest-cov>=7.1.0",
     "pytest-testmon==2.2.0",
     "pytest-timeout>=2.4.0",
     "pytest-xdist>=3.8.0",
 ]
+
+[tool.pyrefly]
+preset = "strict"
+project-includes = ["src", "tests", "scripts"]
+# The legacy Genesis adapter and the OpenUSD exporter consume libraries that
+# publish no type information, so their own diagnostics describe untyped
+# plumbing rather than defects. MJ-5 deletes the Genesis half with its adapter;
+# the OpenUSD half is the renderer transfer's owner decision. Removing an entry
+# turns the check red, so each exemption is visible in the failure it causes.
+project-excludes = [
+    "src/robot_cleaner/simulation/genesis/**",
+    "src/robot_cleaner/simulation/infrastructure/openusd/**",
+]
+# `src` holds the package; `.` and the two script directories let a script import
+# its sibling the way its own `sys.path` insertion does at run time.
+search-path = [
+    "src",
+    ".",
+    "src/robot_cleaner/simulation/infrastructure/rendering",
+    "scripts/benchmarks/mujoco",
+]
+min-severity = "warn"
+
+# A file that imports a library with no type information declares the library
+# here instead of checking against an `Any` that never arrives. Each entry
+# carries its reason and its owner, and may only shrink.
+
+# The Blender worker runs inside Blender's own interpreter, so `bpy` and
+# `mathutils` exist only there; `OpenImageIO` publishes no types. Owner is the
+# offline renderer.
+[[tool.pyrefly.sub-config]]
+matches = "src/robot_cleaner/simulation/infrastructure/rendering/**"
+replace-imports-with-any = ["bpy", "mathutils", "OpenImageIO"]
+
+# The static dataset writer reads the EXR passes OpenImageIO writes.
+[[tool.pyrefly.sub-config]]
+matches = "src/robot_cleaner/evaluation/infrastructure/corpus/**"
+replace-imports-with-any = ["OpenImageIO"]
+
+# The MuJoCo benchmarks run against a scratch environment, not this project's
+# dependency set; the backend lands with its own plan.
+[[tool.pyrefly.sub-config]]
+matches = "scripts/benchmarks/mujoco/**"
+replace-imports-with-any = ["mujoco", "mujoco.*", "scipy.spatial.transform"]
+
+# The Genesis demo scripts drive the legacy adapter; MJ-5 deletes this entry
+# with the adapter.
+[[tool.pyrefly.sub-config]]
+matches = "scripts/robot/**"
+replace-imports-with-any = ["genesis", "genesis.*"]
+
+# The OpenUSD tests read the exported stage through `pxr` and the EXR passes
+# through `OpenImageIO`; neither publishes types.
+[[tool.pyrefly.sub-config]]
+matches = "tests/**"
+replace-imports-with-any = ["pxr", "pxr.*", "OpenImageIO"]
 
 [tool.ruff]
 target-version = "py312"

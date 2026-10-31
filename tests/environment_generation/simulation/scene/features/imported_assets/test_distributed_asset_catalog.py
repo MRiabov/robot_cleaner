@@ -33,6 +33,9 @@ from robot_cleaner.simulation.infrastructure.openusd.ordinary_asset_catalog impo
     prepare_o8_imported_asset_catalog,
     prepare_o8_local_fixture_catalog,
 )
+from robot_cleaner.simulation.scene.features.house_structure.models import (
+    BoxGeometry,
+)
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
 )
@@ -387,6 +390,7 @@ def test_o8_front_lawn_has_movable_imported_obstacles_outside_access_paths() -> 
         bicycle = by_id["front.clutter.bicycle"]
         front_boundary = by_id["boundary.front-wall"].geometry.world_bounds
         assert "adjacent-support:boundary.front-wall" in bicycle.tags
+        assert isinstance(bicycle.geometry, BoxGeometry)
         assert bicycle.geometry.yaw_deg == pytest.approx(90.0)
         assert (
             bicycle.geometry.world_bounds.minimum.y_m - front_boundary.maximum.y_m

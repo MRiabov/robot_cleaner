@@ -236,10 +236,12 @@ def _compose_site_from_sensor(
         site_from_robot_quaternion,
         robot_from_sensor_translation,
     )
+    composed_translation = tuple(
+        site_from_robot_translation[index] + rotated[index] for index in range(3)
+    )
+    translation_x, translation_y, translation_z = composed_translation
     return (
-        tuple(
-            site_from_robot_translation[index] + rotated[index] for index in range(3)
-        ),
+        (translation_x, translation_y, translation_z),
         _normalize_quaternion(
             _quaternion_product(
                 site_from_robot_quaternion,
@@ -280,7 +282,8 @@ def _normalize_quaternion(
     norm = sqrt(sum(component * component for component in quaternion))
     if norm == 0.0:
         raise ValueError("TRUTH_SENSOR_QUATERNION_ZERO")
-    return tuple(component / norm for component in quaternion)
+    w, x, y, z = (component / norm for component in quaternion)
+    return (w, x, y, z)
 
 
 def _xyzw_to_wxyz(

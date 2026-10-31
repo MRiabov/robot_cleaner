@@ -1,6 +1,7 @@
 """BG-1 neutral room geometry and fail-closed contract coverage."""
 
 from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -109,7 +110,8 @@ def test_background_is_deterministic_but_seeded_curtain_selection_changes() -> N
     }
     summary = interior_background_summary(first.objects)
     assert summary["revision"] == INTERIOR_BACKGROUND_REVISION
-    assert set(summary["curtain_states"]) == {
+    curtain_states = cast(tuple[str, ...], summary["curtain_states"])
+    assert set(curtain_states) == {
         "closed",
         "open",
         "partly-drawn",

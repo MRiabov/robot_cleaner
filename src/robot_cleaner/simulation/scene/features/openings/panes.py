@@ -79,9 +79,12 @@ def _window_partition_matches(
         by_id.get(f"{window_id}.frame.{edge}")
         for edge in ("west", "east", "bottom", "top")
     )
-    if not panes or any(edge is None for edge in edges):
+    resolved_edges = tuple(edge for edge in edges if edge is not None)
+    if not panes or len(resolved_edges) != len(edges):
         return False
-    if not all(isinstance(item.geometry, BoxGeometry) for item in (*panes, *edges)):
+    if not all(
+        isinstance(item.geometry, BoxGeometry) for item in (*panes, *resolved_edges)
+    ):
         return False
     facade = _facade_from_tags(panes[0])
     lateral_axis = "y" if facade in {"east", "west"} else "x"

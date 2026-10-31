@@ -421,14 +421,15 @@ def _obb_intersects(first: OrientedBox, second: OrientedBox) -> bool:
 
 def _axes(box: OrientedBox) -> tuple[Vec3, Vec3, Vec3]:
     origin = box.transform.apply(Vec3(x_m=0.0, y_m=0.0, z_m=0.0))
-    return tuple(
+    x_axis, y_axis, z_axis = (
         _subtract(box.transform.apply(axis), origin)
         for axis in (
             Vec3(x_m=1.0, y_m=0.0, z_m=0.0),
             Vec3(x_m=0.0, y_m=1.0, z_m=0.0),
             Vec3(x_m=0.0, y_m=0.0, z_m=1.0),
         )
-    )  # type: ignore[return-value]
+    )
+    return (x_axis, y_axis, z_axis)
 
 
 def _subtract(first: Vec3, second: Vec3) -> Vec3:
