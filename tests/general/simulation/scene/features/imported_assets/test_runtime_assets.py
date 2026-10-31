@@ -47,6 +47,7 @@ def test_decimation_fidelity_rejects_candidate_that_drops_source_region() -> Non
     offset = trimesh.transformations.translation_matrix((2.0, 0.0, 0.0))
     secondary = trimesh.creation.box(extents=(0.4, 0.4, 0.4), transform=offset)
     source = trimesh.util.concatenate((primary, secondary))
+    assert isinstance(source, trimesh.Trimesh)
 
     assert _decimation_distortion_exceeds_limit(
         source,
