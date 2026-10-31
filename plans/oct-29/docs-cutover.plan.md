@@ -1,6 +1,6 @@
 # Docs cutover plan
 
-Execution order across the plans is in [agenda](agenda.md).
+Execution order across the plans is in [the build order](../../docs/development-plan.md#the-build-order).
 
 PRs 1-5. The code restructure that follows the docs is
 [code-restructure.plan.md](code-restructure.plan.md).

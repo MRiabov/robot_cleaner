@@ -1,6 +1,6 @@
 # Developer loop plan
 
-Execution order across the plans is in [agenda](agenda.md).
+Execution order across the plans is in [the build order](../../docs/development-plan.md#the-build-order).
 
 Status (2026-10-31): PR 1 and PR 3 are partly in the tree. There is one
 workflow on `ubuntu-latest`, `tests/genesis/` and `tests/rendering/` are gone,
