@@ -10,9 +10,29 @@ Scope: all 229 canonical documents under `docs/`, the 19 feature document sets,
 the router, the glossary, the todo ledgers, and the claims those documents make
 about code, tests, scripts, config, and data.
 
+## Two audits in this directory
+
+1. **The architecture audit** — 97 gaps about what the design never addresses:
+   missing systems, interfaces, quality attributes, and decisions, not wrong
+   sentences. Start at [architecture-audit.md](architecture-audit.md) for the
+   coverage chart, [architecture-gaps.md](architecture-gaps.md) for the ranked
+   register, and [architecture-decisions.md](architecture-decisions.md) for the
+   20 decisions that close most of it. The seven `arch-*.md` files are the deep
+   dives.
+2. **The document audit** — 160 findings about what a document claims versus
+   what the tree contains: 70 mechanical bugs and 90 decisions. Start at
+   [bugs.md](bugs.md) and [open-questions.md](open-questions.md); the per-area
+   evidence is the `root.md`, `policy.md`, `runtime.md`, … files.
+
+If the question is "what did I forget in the large?", read the architecture
+audit. If it is "which sentence is wrong?", read the document audit.
+
+
 ## Result
 
-**160 findings: 70 mechanical bugs and 90 decisions for the owner.**
+**160 findings: 70 mechanical bugs and 90 decisions for the owner.** The
+architecture audit adds **97 gaps: 38 critical, 51 high, 8 medium**, and 20
+decisions that close most of them.
 
 | Area | Bugs | Open | Report |
 | --- | --- | --- | --- |
