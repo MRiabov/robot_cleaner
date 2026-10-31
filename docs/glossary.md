@@ -1399,7 +1399,8 @@ profile name does not create one. The set is closed for P0:
 `GARDEN_OBSTRUCTION`, `LOOSE_DEBRIS`, `OBSTRUCTED_PANE`, `UNEVEN_GROUND`, and
 `OCCUPIED_SITE_CHANGE`. The first three are route-blocking: they can remove a
 route or a cleaning base. The rest constrain a pass or the approach without
-removing a route.
+removing a route; `UNEVEN_GROUND` is the one that first appears in `STANDARD`,
+because `EASY` is level or gently sloped.
 
 Distinct from: an `EnvironmentDifficulty` setting, which is a generation input
 that varies relief, access, occlusion, clutter, and vehicle proximity, and from
@@ -1415,9 +1416,9 @@ windows, not the windows the house happens to have: an Irish house has at least
 six, so the easy case is a front-only job rather than a small house.
 
 - `EASY`: a front-only job with three or four target windows on one elevation,
-  no rear targets, and no route-blocking
-  [job complication](#job-complication). The house may have six or more
-  windows; the rear elevation is simply out of scope for this job.
+  no rear targets, no route-blocking [job complication](#job-complication), and
+  level or gently sloped ground. The house may have six or more windows; the
+  rear elevation is simply out of scope for this job.
 - `STANDARD`: five to twelve target windows across the front and rear, a
   backyard to clean, and up to three job complications. A typical Irish house
   gives eight to twelve.
