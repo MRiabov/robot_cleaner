@@ -21,9 +21,20 @@ reproducible from a clean worktree:
 - `sample_frontage_grade_deg()` over the four seed blocks in
   `config/procedural-environments/m8-population-plan-v1.json`.
 
+## Findings
+
+- SC-1 — scene/prd.md ENV-011 (with `m8-population-plan-v1.json`)
+- SC-2 — scene/prd.md ENV-012 (with `m8-final-coverage-v1.json`)
+- SC-3 — scene/synthesis.py `derive_synthesis_strata` (ENV-006, ENV-012)
+- SC-4 — scene/features/terrain requirements.md (with ENV-005, ENV-011, ENV-013)
+- SC-5 — scene/features/street-base ADR 02 + data-models.md
+- SC-6 — scene/architecture.md "Flow" step 14 and the review contracts
+- SC-7 — scene/features/openings/ADR 03 and glazing/ADR 03
+- SC-8 — scene/features/openings requirements.md `25 %` cap and `ResidentialPaneSoiling`
+
 ---
 
-## scene/prd.md ENV-011 (with `m8-population-plan-v1.json`): the reserved qualification sets cannot fill the quotas they must fill
+## SC-1 · scene/prd.md ENV-011 (with `m8-population-plan-v1.json`): the reserved qualification sets cannot fill the quotas they must fill
 
 **The claim.** `ENV-011` requires that "each validation set and each fresh
 qualification suite shall hold at least 100 unique completion-eligible job
@@ -91,7 +102,7 @@ reservation builder, not in `derive_synthesis_strata`.
 
 ---
 
-## scene/prd.md ENV-012 (with `m8-final-coverage-v1.json`): two of the corpus's own minima cannot be met, and one of them cannot be met by any generator revision
+## SC-2 · scene/prd.md ENV-012 (with `m8-final-coverage-v1.json`): two of the corpus's own minima cannot be met, and one of them cannot be met by any generator revision
 
 **The claim.** `ENV-012` requires "exactly 1,000 valid and materially distinct
 residential scenes from 1,000 fixed seeds, without replacement, retry, or
@@ -139,7 +150,7 @@ clean" rule; `soiling.py` gains the per-scene class selection;
 
 ---
 
-## scene/synthesis.py `derive_synthesis_strata` (ENV-006, ENV-012): eight of the twenty-one corpus quotas are satisfied by nearly every scene, so the coverage report is not evidence
+## SC-3 · scene/synthesis.py `derive_synthesis_strata` (ENV-006, ENV-012): eight of the twenty-one corpus quotas are satisfied by nearly every scene, so the coverage report is not evidence
 
 **The claim.** `ENV-006`: "Every claimed scene condition shall be derived from
 the compiled geometry, the relationships, the materials, the task status, and
@@ -202,7 +213,7 @@ job uses; the coverage config's minima stay where they are.
 
 ---
 
-## scene/features/terrain requirements.md (with ENV-005, ENV-011, ENV-013): the three "house-to-road grade" bands are measured on the requested angle, and the realised grade never exceeds ~8.5°
+## SC-4 · scene/features/terrain requirements.md (with ENV-005, ENV-011, ENV-013): the three "house-to-road grade" bands are measured on the requested angle, and the realised grade never exceeds ~8.5°
 
 **The claim.** `ENV-011` requires quota coverage of "positive house-to-road grade
 in three bands (`1` to `5`, over `5` to `15`, and over `15` to `30` degrees)";
@@ -253,7 +264,7 @@ one change.
 
 ---
 
-## scene/features/street-base ADR 02 + data-models.md: the street is two support authorities, the road's ADR premise is false, and no route ever reaches either
+## SC-5 · scene/features/street-base ADR 02 + data-models.md: the street is two support authorities, the road's ADR premise is false, and no route ever reaches either
 
 **The claim.** `street-base/ADR.md` 02: "The public road is drawn, never
 collidable … leaving the property owner's lot onto the public road is refused
@@ -313,7 +324,7 @@ test that drives over the kerb all change together.
 
 ---
 
-## scene/architecture.md "Flow" step 14 and the review contracts: ENV-010's second fresh reader exists in no contract, and "renderer-neutral" evidence accepts only Genesis cameras
+## SC-6 · scene/architecture.md "Flow" step 14 and the review contracts: ENV-010's second fresh reader exists in no contract, and "renderer-neutral" evidence accepts only Genesis cameras
 
 **The claim.** `scene/architecture.md` closes with: "A review is of created
 geometry … A change to a relevant content or renderer revision invalidates the
@@ -371,7 +382,7 @@ recorded backend revision) and should be made before the MuJoCo rerun.
 
 ---
 
-## scene/features/openings/ADR 03 and glazing/ADR 03: two features own the same decision — which panes are in the cleaning job
+## SC-7 · scene/features/openings/ADR 03 and glazing/ADR 03: two features own the same decision — which panes are in the cleaning job
 
 **The claim.** The epic is split into ten content families, each owning "its own
 scene objects, requirements, data models, decisions, checks, and files"
@@ -427,7 +438,7 @@ requirement tables and both ADR files collapse into one; the
 
 ---
 
-## scene/features/openings requirements.md `25 %` cap and `ResidentialPaneSoiling`: soiling declares an expected outcome that nothing reads
+## SC-8 · scene/features/openings requirements.md `25 %` cap and `ResidentialPaneSoiling`: soiling declares an expected outcome that nothing reads
 
 **The claim.** `openings/ADR.md` 03: "generated soiling records its seed, class,
 severity, pane-local regions, expected extra passes, and scrub intent … Those

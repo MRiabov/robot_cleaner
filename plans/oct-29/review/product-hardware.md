@@ -11,9 +11,20 @@ claims to be computed was checked against `config/stability/`,
 Three findings were reproduced by running code; those are marked **Reproduced**
 with the inputs. Order is the order I would refuse to merge in.
 
+## Findings
+
+- HW-1 — prd.md + hardware/mechanism.md + config
+- HW-2 — prd.md `### Power, weight, and transport` (`PHY-001`, `PHY-002`)
+- HW-3 — prd.md `## Operating domain` + `ARM-005`
+- HW-4 — hardware/stability.md `## Support legs` + ADR 02 + `PHY-011`
+- HW-5 — hardware/architecture.md `## Water system` + `CLN-002`
+- HW-6 — prd.md `AUT-002` + the P0 acceptance list
+- HW-7 — prd.md `MOB-011` + the operating domain
+- HW-8 — prd.md `COM-002`
+
 ---
 
-## prd.md + hardware/mechanism.md + config: "mast elevation" is three different angles, and the gate's interpretation caps P0 reach at about 2 m
+## HW-1 · prd.md + hardware/mechanism.md + config: "mast elevation" is three different angles, and the gate's interpretation caps P0 reach at about 2 m
 
 **The claim.** `hardware/mechanism.md#elevation` says the elevation axis "changes
 the mast's pitch", the current design "is understood to reach about `75°` from
@@ -73,7 +84,7 @@ study's `elevation_deg`, and add one contract test on the mapping.
 
 ---
 
-## prd.md `### Power, weight, and transport` (`PHY-001`, `PHY-002`): the machine has three masses and the requirement pair cannot be met even with an empty tank
+## HW-2 · prd.md `### Power, weight, and transport` (`PHY-001`, `PHY-002`): the machine has three masses and the requirement pair cannot be met even with an empty tank
 
 **The claim.** `PHY-001` targets "less than `10 kg` without water, excluding the
 separately weighed mast"; `PHY-002` targets "about `20 kg` operating weight with
@@ -129,7 +140,7 @@ in `hardware/architecture.md`, the P2 acceptance bullet, and
 
 ---
 
-## prd.md `## Operating domain` + `ARM-005`: a `5.5 m` sill needs about `7.2 m` of reach, and the suite already contains a required pane at `7.08 m` that the machine cannot touch
+## HW-3 · prd.md `## Operating domain` + `ARM-005`: a `5.5 m` sill needs about `7.2 m` of reach, and the suite already contains a required pane at `7.08 m` that the machine cannot touch
 
 **The claim.** The operating domain is "upper sill height up to about `5.5 m`;
 cleaning distance from the wall of about `0.5 m` to `2.5 m`". `ARM-005` targets
@@ -192,7 +203,7 @@ generator.
 
 ---
 
-## hardware/stability.md `## Support legs` + ADR 02 + `PHY-011`: the outrigger angle is not the lever; the real lateral limit is about `11 m/s`, and the only P0 wind case is a storm
+## HW-4 · hardware/stability.md `## Support legs` + ADR 02 + `PHY-011`: the outrigger angle is not the lever; the real lateral limit is about `11 m/s`, and the only P0 wind case is a storm
 
 **The claim.** ADR 02 and `PHY-012` make two front outriggers at roughly
 `30` to `45°` the baseline support, with "the final angle chosen from the support
@@ -254,7 +265,7 @@ pair in `p0-review-scenarios-v1.json`, state the derivation in
 
 ---
 
-## hardware/architecture.md `## Water system` + `CLN-002`: `10 L` is seven to ten minutes and a third of the wet mass, sized for the case it cannot serve
+## HW-5 · hardware/architecture.md `## Water system` + `CLN-002`: `10 L` is seven to ten minutes and a third of the wet mass, sized for the case it cannot serve
 
 **The claim.** The vehicle hose is the normal supply; a `10 L` onboard tank is
 "an access reserve where the hose cannot reach", giving "about `7` to `10`
@@ -298,7 +309,7 @@ the per-pane water estimate in the scenario data.
 
 ---
 
-## prd.md `AUT-002` + the P0 acceptance list: the water, battery and slope budgets in the P0 bar are constants that no requirement or code provides
+## HW-6 · prd.md `AUT-002` + the P0 acceptance list: the water, battery and slope budgets in the P0 bar are constants that no requirement or code provides
 
 **The claim.** P0 acceptance requires an attempt to "stay inside the preregistered
 simulation-time, water, and battery budget"; `ENV-007` requires water exhaustion
@@ -346,7 +357,7 @@ requirement table, and remove the claim that P0 already covers them.
 
 ---
 
-## prd.md `MOB-011` + the operating domain: the `0.8 m` corridor cannot hold the deployed legs, and a side pane cannot be cleaned from inside it
+## HW-7 · prd.md `MOB-011` + the operating domain: the `0.8 m` corridor cannot hold the deployed legs, and a side pane cannot be cleaned from inside it
 
 **The claim.** The operating domain assumes side access "of about `0.8 m` clear
 width as a provisional case"; `MOB-011` (P1) makes a narrow-passage profile a
@@ -393,7 +404,7 @@ the narrow envelope" to the stability modes.
 
 ---
 
-## prd.md `COM-002`: the price and subscription have no baseline that could show they pay for themselves, and the technician is still on site
+## HW-8 · prd.md `COM-002`: the price and subscription have no baseline that could show they pay for themselves, and the technician is still on site
 
 **The claim.** `COM-002` supports "about `$4,000` hardware and about `$2,500` per
 month rolling subscription"; the product section says "the subscription is the
