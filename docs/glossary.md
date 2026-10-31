@@ -1452,9 +1452,14 @@ site edge. It admits or refuses one pose; it never measures the policy.
 
 #### Episode
 
-One recorded run of one scene from reset to termination: the policy
+One recorded run of the system under test from reset to termination: the policy
 observations, the actuator commands and their results, the faults, the events,
-and the outcome, aligned on simulation time.
+and the outcome, aligned on simulation time. A full job run is one episode; a
+feature-level run such as one pane pass or one route is also an episode. A
+[counted job attempt](#counted-job-attempts) is one episode of a job.
+
+Distinct from: the [job attempt](#job-attempt), which is the counting unit; an
+episode can be recorded without being counted.
 
 ---
 

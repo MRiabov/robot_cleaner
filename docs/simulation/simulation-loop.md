@@ -28,17 +28,26 @@ imports it, so it is a published entry point.
 3. [The policy decision cycle](../policy/architecture.md#flow) runs and produces
    the next policy proposal, or none.
 4. [The runtime](../runtime/architecture.md#flow) authorizes or refuses the
-   proposal, with a reason code.
-5. The authorized part executes through the session; a refused proposal executes
-   nothing.
-6. The loop records the policy observation, the proposal, the authorization,
-   the actuator command and its result, the faults, and the events, aligned on
-   simulation time.
+   policy proposal, with a reason code.
+5. The authorized part executes through the session; a refused policy proposal
+   executes nothing.
+6. The loop records the policy observation, the policy proposal, the
+   authorization, the actuator command and its result, the faults, and the
+   events, aligned on simulation time.
 7. [The job workflow](../policy/features/window-order/README.md) says whether
    the episode continues, ends, or stops for an intervention.
 
 The order is acyclic within one iteration, and the loop repeats it. That is why
 it is not a step in the scene build.
+
+## Episode and job attempt
+
+An [episode](../glossary.md#episode) is the recorded run; a
+[job attempt](../glossary.md#job-attempt) is the counting unit. A full job run
+is one episode, and a feature-level run such as one pane pass or one route is
+also an episode. The evaluation harness calls the loop once per manifest, so
+that episode is the counted attempt; a demo or verification episode is recorded
+and not counted.
 
 ## The two rates
 
@@ -55,8 +64,9 @@ rather than waiting.
 - the trace and job record shapes, which are
   [job records](../evaluation/features/job-records/README.md);
 - the scene build, which is [steps](steps/00-end-to-end.md);
-- the suite, the candidate freeze, the one-attempt-per-manifest rule, and the
-  aggregation, which are [evaluation](../evaluation/architecture.md).
+- the policy qualification suite, the candidate freeze, the
+  one-attempt-per-manifest rule, and the aggregation, which are
+  [evaluation](../evaluation/architecture.md).
 
 ## Entry point
 
