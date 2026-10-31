@@ -57,7 +57,7 @@ when measured cost or unreliable contact requires it, is at most:
 | Tiling scale is computed per box face from the texture's recorded real-world size, and a seeded quarter-turn or offset may change appearance but never geometry, the job specification, physical material, collision, or cleanability. | `ENV-006` |
 | Glass and uPVC use dedicated material parameters rather than an image texture. A privacy-glazing tag changes appearance only; the pane stays `GLASS` and keeps its cleanability. | `ENV-006` |
 | Reprocessing one source produces the same prepared hash and the same manifest, so a reviewed asset cannot change silently. | `ENV-008` |
-| A scene's asset closure names every file the OpenUSD stage reaches, with its exact hash and a resolver-context digest, and a scene is validated only against a matching closure. | `ENV-008` |
+| A prepared file is fetched only through the Git-tracked lock manifest, by content-addressed key, so a scene cannot resolve an asset at another revision. | `ENV-008` |
 | --- | --- |
 
 ## Acceptance

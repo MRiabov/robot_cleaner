@@ -163,16 +163,59 @@ would let a changed file or an unknown builder load silently.
 
 2026-10-31
 
+### 09. The control tick is fixed and physics substeps under it
+
+**Decided:** the mechanism and safety loop runs at a fixed `0.01 s` tick on
+every backend, and the P0 backend substeps physics under it at no more than
+`2 ms`, so MuJoCo takes five. The legacy Genesis scene keeps its three `3.33 ms`
+substeps as a frozen reference.
+The `2 ms` bound is a solver-stability limit for the passive mast, not a control
+rate, and it never sets the mechanism, safety, or presentation cadence.
+
+**Why:** the benchmark that justified MuJoCo already ran this design, with
+`100 Hz` control over five `2 ms` substeps, and measured `4.5` to `15` times
+real time with the brush in contact. Deriving the control rate from the solver
+step would make the loop `500 Hz`, five times the design and five times anything
+measured, and would re-derive the `30 Hz` presentation rule, the `10 Hz`
+development diagnostic, the per-tick cost budget, and every safety freshness
+bound for a saving well under `5 %` of wall time, because the substeps dominate
+the cost.
+
+**Rejected:** one rate at the physics step, with every cadence re-derived; a
+per-backend measured control rate recorded in the revision bundle, which adds a
+constant per backend before the first one exists.
+
+2026-10-31
+
+### 10. A scene is three artifacts and the stage is self-contained
+
+**Decided:** a scene is a manifest, an OpenUSD stage, and an OpenUSD stage
+sidecar. There is no asset closure. The exported stage authors its geometry and
+materials inline and references no file outside itself, so its own bytes are the
+whole render input. Imported O7 and O8 assets are attached through the
+specification's prepared entries, which the asset-store lock manifest pins by
+content hash.
+
+**Why:** the closure was empty in every registered scene, because the exporter
+references no external file. Its schema, digest, verifier branch, and
+`ASSET_CLOSURE_MISMATCH` therefore checked nothing, while the assets that can
+change a review image were already pinned by a stronger mechanism, the
+Git-tracked content-addressed lock manifest. A second, empty authority in front
+of the first made a scene look more checked than it was.
+
+**Rejected:** making the closure real for the O7 and O8 assets, which rebuilds
+the lock manifest inside every scene and needs a resolver on every machine;
+keeping the closure as an empty placeholder, which leaves a dead artifact and a
+claim that is false.
+
+2026-10-31
+
 ## Open questions
 
 - Does [05](#05-blender-is-one-optional-renderer-behind-the-render-contract)
   stand as its own entry? It states the consequence of
   [01](#01-blender-is-not-the-authoritative-static-renderer), and two entries
   for one decision is the duplication this file exists to prevent.
-- Genesis is frozen until the cleaning and navigation reruns pass, but those
-  reruns need the articulated robot that does not exist. Do the reruns happen on
-  Genesis at all, or are they re-expressed on MuJoCo and Genesis deleted
-  earlier?
 - [03](#03-mujoco-replaces-genesis-as-the-simulator-backend) states the backend
   choice, URDF as the description source, and renderer freedom. Is that one
   decision with consequences, or three entries?
@@ -188,3 +231,11 @@ would let a changed file or an unknown builder load silently.
   review may also render the physics scene directly.
   [07](#07-the-specification-is-the-physics-input-and-the-stage-is-its-render)
   owns the answer.
+- Genesis is frozen until the cleaning and navigation reruns pass, but those
+  reruns need the articulated robot that does not exist. Do they happen on
+  Genesis at all?
+  *Answered (owner, 2026-10-31):* no. M3's robot is proven on MuJoCo, and the
+  cleaning and navigation reruns are re-proven there; Genesis is deleted once
+  the loading stage, the policy observation binding, and those reruns pass.
+  [hardware ADR 09](../../hardware/ADR.md#09-the-robots-mechanism-evidence-comes-from-the-p0-backend)
+  owns the mechanism answer.

@@ -14,8 +14,8 @@ Five code areas carry it:
 | --- | --- | --- |
 | neutral scene description | `src/robot_cleaner/scene/` | the published description: geometry primitives, materials, the scene manifest, pane surfaces, queries |
 | generator | `src/robot_cleaner/simulation/environment/residential/` | profile selection, job site topology, terrain, structure, gardens, vegetation, assets, job specification |
-| exporter | `src/robot_cleaner/simulation/openusd/` | scene manifest to OpenUSD stage, sidecar, asset closure |
-| validation and loading | `src/robot_cleaner/simulation/environment/factory.py` and the backend package | verifies the four scene artifacts, then builds the scene and returns the semantic-to-runtime mapping |
+| exporter | `src/robot_cleaner/simulation/openusd/` | scene manifest to OpenUSD stage and sidecar |
+| validation and loading | `src/robot_cleaner/simulation/environment/factory.py` and the backend package | verifies the three scene artifacts, then builds the scene and returns the semantic-to-runtime mapping |
 | review | `src/robot_cleaner/simulation/genesis/environment/review/` | cameras, diagnostic passes, and verdicts bound to a digest; the verdict contracts are renderer-neutral |
 
 `src/robot_cleaner/scene/` is published rather than internal: evaluation,
@@ -61,14 +61,12 @@ content family of its own.
 10. **The job specification.** Pane targets, spawn candidates, routes, cleaning
     bases, the protected set, the water mode, and any scheduled change at the
     job site.
-11. **Export.** One OpenUSD stage, one sidecar mapping each materialised
-    semantic id to its root prim, and one asset closure, written in semantic id
-    order.
-12. **Admission.** The scene artifacts are verified against the manifest and the
-    recorded revisions.
-13. **Loading.** The backend builds the validated scene and returns a
-    semantic-to-entity mapping.
-14. **Review.** Real cameras render the created geometry; a fresh reader records
+11. **Export.** One self-contained OpenUSD stage and one sidecar mapping each
+    materialised semantic id to its root prim, written in semantic id order.
+12. **Loading.** The scene artifacts are verified against the manifest and the
+    recorded revisions, then the backend builds the scene from the specification
+    and returns a semantic-to-entity mapping.
+13. **Review.** Real cameras render the created geometry; a fresh reader records
     the verdicts.
 
 ### Composition
@@ -80,7 +78,9 @@ Every part compiles into one of four shapes: the one height field, an oriented
 primitive, an extruded polygon or prism, or a mesh instance. Geometry code
 branches on the shape it has, never on what the scene object means.
 
-A join names both sides, and a connection that has to line up references the
+A scene object declares whether it is a region of the one height field, and
+every consumer reads that declaration instead of an id list in an exporter. A
+join names both sides, and a connection that has to line up references the
 anchor rather than a copied coordinate. A scene object collides only when the
 robot, the task, or a fault or recovery envelope can reach it; that is its
 interaction role, and anything wholly outside the reach is `KINEMATIC_VISUAL`
@@ -92,24 +92,23 @@ A semantic id says which thing it is, never where it sits or which entity the
 backend created. Bounds, occupancy, and spatial indexes derive centrally from
 the compiled geometry.
 
-### The manifest and the four scene artifacts
+### The manifest and the three scene artifacts
 
 The manifest is the typed request: seed, profile, revisions, terrain, camera and
-render budgets. The four scene artifacts are the manifest, the OpenUSD stage,
-the OpenUSD stage sidecar, and the asset closure, each referenced by location
-and exact content hash. They travel together, because an OpenUSD stage resolved
-against a different asset closure is a different scene.
+render budgets. The three scene artifacts are the manifest, the OpenUSD stage,
+and the OpenUSD stage sidecar, each referenced by location and exact content
+hash. The stage is self-contained, so a scene is one stage rather than a stage
+plus an asset list.
 
-### Admission and loading
+### Validation and loading
 
-Admission checks the manifest, OpenUSD stage, sidecar, asset closure, and
-revisions, and refuses a mismatch instead of repairing it or falling back.
-Loading builds the validated scene in the backend, creates exactly one ground
-entity from the height map, and returns the mapping the runtime and the episode
-trace both use. Missing or extra prims, a stale reference, an unsupported
-feature, a sidecar that disagrees, or a transform, bound, material, visibility,
-identity, or interaction-role mismatch is refused before the policy sees the
-scene.
+Loading checks the manifest, OpenUSD stage, sidecar, and revisions, and refuses
+a mismatch instead of repairing it or falling back. It then builds the validated
+scene in the backend from the specification, creates exactly one ground entity
+from the height map, and returns the mapping the runtime and the episode trace
+both use. Missing or extra prims, a stale reference, an unsupported feature, a
+sidecar that disagrees, or a transform, bound, material, visibility, identity,
+or interaction-role mismatch is refused before the policy sees the scene.
 
 ### Neighbourhood context
 
@@ -133,10 +132,9 @@ its lot (`LOT_CONTEXT_ESCAPE`), a reachable scene object marked visual-only
 (`VISUAL_ROLE_INTERSECTION`), an invalid garden placement, an invalid access
 plan, an invalid vegetation assembly, and an invalid interior background.
 
-Admission refuses with its own codes: a manifest that does not match, an OpenUSD
-stage or its inventory that does not match, a sidecar or asset closure that does
-not match, an unsupported revision, and an unknown or incompatible spawn
-candidate.
+Loading refuses with its own codes: a manifest that does not match, an OpenUSD
+stage or its inventory that does not match, a sidecar that does not match, an
+unsupported revision, and an unknown or incompatible spawn candidate.
 
 Nothing is repaired: a missing member is not replaced by a simpler one, a
 shallow grade is not flattened into a ramp, an unsupported window form is not

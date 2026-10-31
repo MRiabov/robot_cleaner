@@ -26,12 +26,12 @@ claim physical readiness or real-world cleaning quality.
   Genesis's 99-221 s build and below-real-time stepping.
   - Genesis is frozen. Do no new Genesis feature or optimisation work. It
     remains the runnable reference until the MuJoCo M5/M7 reruns pass.
-  - Genesis-produced acceptance evidence is historical; every gate is re-proven
-    on MuJoCo.
-  - The migration route is `MJ-0` through `MJ-5` under Milestone 3 of the
-    implementation plan. Read "Genesis" in milestone acceptance text as "the P0
-    simulation backend", except where a mechanism-specific gate awaits
-    re-expression.
+  - Genesis-produced acceptance evidence is historical; every gate it once
+    carried is re-proven on MuJoCo.
+  - The migration order is the six steps in
+    [the MuJoCo backend](docs/simulation/backend-mujoco.md#migration-order).
+    Read "Genesis" in milestone acceptance text as "the P0 simulation backend",
+    except where a mechanism-specific gate awaits re-expression.
 - Milestones 1–2, M4, and M6 have deterministic runtime/policy foundations. M3
   is reopened under
   [`M3-R1`](docs/simulation/hardware-definition/requirements.md): its adapter
@@ -39,12 +39,14 @@ claim physical readiness or real-world cleaning quality.
   fixed visual-only wheels, invisible support proxies, direct free-base velocity
   writes, and direct mast endpoint assignment. M3 must first model the complete
   articulated robot, then make its represented wheels and working assemblies
-  move in Genesis, prove the low-resolution compliant brush contact, and only
-  then bind those mechanisms to runtime. M5's deterministic cleaning policy and
-  M7's boundary/navigation contracts remain useful references, but their final
-  Genesis acceptance is suspended until `M3-R1` and their motion-backed reruns
-  pass. None of these is evidence that a model-backed policy has met the P0
-  autonomy gate.
+  move on the P0 backend, prove the low-resolution compliant brush contact, and
+  only then bind those mechanisms to runtime. Genesis is never a mechanism
+  acceptance backend for M3
+  ([hardware ADR 09](docs/hardware/ADR.md#09-the-robots-mechanism-evidence-comes-from-the-p0-backend)).
+  M5's deterministic cleaning policy and M7's boundary/navigation contracts
+  remain useful references, but their final acceptance is suspended until
+  `M3-R1` and their motion-backed reruns pass. None of these is evidence that a
+  model-backed policy has met the P0 autonomy gate.
 - Milestone 8 is in recovery. Its
   [delivery tracker](docs/simulation/scene/README.md) is
   authoritative: no 3D object batch is accepted, and earlier schematic review
@@ -96,7 +98,7 @@ Read the documents that own the area being changed before editing:
   owns M8's recovery state, delivery order, and 3D acceptance evidence.
 - [M9 implementation tracker](docs/simulation/steps/00-end-to-end.md)
   owns M9's detailed delivery state, order, blockers, and acceptance evidence.
-- [M3 Genesis robot model and motion remediation](docs/simulation/hardware-definition/requirements.md)
+- [M3 robot model and motion remediation](docs/simulation/hardware-definition/requirements.md)
   owns the complete articulated model, wheel/mast movement and compliant-brush
   gates, and downstream M5/M7 reacceptance.
 - [Robotic policy execution tracker](docs/policy/architecture.md)
@@ -220,7 +222,9 @@ Genesis loop" as "the simulator step/control/observation loop".
 
 The rules about Genesis lifecycle, the atlas, robot mode, SDF budgets, the
 terrain CI proxy, and the execution profile bind only the legacy Genesis tier.
-`MJ-4` replaces them with MuJoCo-tier rules. Until then, MuJoCo tests follow the
+Step 5 of
+[the migration order](docs/simulation/backend-mujoco.md#migration-order)
+replaces them with MuJoCo-tier rules. Until then, MuJoCo tests follow the
 general-tier timeouts and the hot-loop policy. Do not port the atlas, SDF, or
 culling machinery to MuJoCo without a measured need.
 

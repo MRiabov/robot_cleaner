@@ -17,8 +17,8 @@
 - `src/robot_cleaner/simulation/assets/store.py` — the asset store client.
 - `src/robot_cleaner/simulation/assets/distributed_catalog.py` — the portable
   catalog publication and rebasing.
-- `src/robot_cleaner/simulation/evaluation/artifact_contracts.py` — the asset
-  closure.
+- `src/robot_cleaner/simulation/evaluation/artifact_contracts.py` — the scene
+  artifact records.
 - `scripts/assets/prepare_imported_asset_catalog.py`,
   `scripts/assets/prepare_polyhaven_catalog.py`,
   `scripts/assets/prepare_residential_textures.py`,

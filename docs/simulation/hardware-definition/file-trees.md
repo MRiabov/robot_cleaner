@@ -9,17 +9,20 @@
 | `src/robot_cleaner/simulation/robot/elastic_mast.py` | the passive mast representation, section parameters, load cases, and the stepped-beam reference |
 | `src/robot_cleaner/simulation/genesis/robot/locomotion/motion.py` | the versioned wheel drive parameter set and the drive conversion |
 | `src/robot_cleaner/simulation/genesis/robot/manipulation/motion.py` | the versioned articulation parameter set for yaw, elevation, extension, and the outrigger pair |
-| `scripts/robot/render_genesis_robot.py` | the robot review entry point |
-| `scripts/robot/evaluate_genesis_wheel_motion.py` | the wheel-driven travel check |
-| `scripts/robot/evaluate_genesis_articulation_motion.py` | the articulation motion check |
-| `scripts/robot/demonstrate_genesis_robot_brush.py` | the brush contact and recovery check |
-| `scripts/robot/evaluate_genesis_elastic_mast.py` | the passive mast check |
-| `scripts/robot/demonstrate_genesis_runtime_elastic_mast.py` | the integrated mast check through the runtime |
+| `scripts/robot/render_genesis_robot.py` | the robot review entry point (Genesis reference) |
+| `scripts/robot/evaluate_genesis_wheel_motion.py` | the wheel-driven travel check (Genesis reference) |
+| `scripts/robot/evaluate_genesis_articulation_motion.py` | the articulation motion check (Genesis reference) |
+| `scripts/robot/demonstrate_genesis_robot_brush.py` | the brush contact and recovery check (Genesis reference) |
+| `scripts/robot/evaluate_genesis_elastic_mast.py` | the passive mast check (Genesis reference) |
+| `scripts/robot/demonstrate_genesis_runtime_elastic_mast.py` | the integrated mast check through the runtime (Genesis reference) |
 
 Planned, when the P0 backend package lands: the description and both parameter
 sets move to `src/robot_cleaner/simulation/hardware_definition/`, so the robot
-is owned by the feature rather than by one backend, and the entry points are
-re-pointed at the P0 backend.
+is owned by the feature rather than by one backend, and the Genesis entry points
+are replaced by the backend-neutral `scripts/robot/render_robot.py`,
+`evaluate_wheel_motion.py`, `evaluate_articulation_motion.py`,
+`demonstrate_robot_brush.py`, `evaluate_elastic_mast.py`, and
+`demonstrate_runtime_elastic_mast.py` that [testing](testing.md) names.
 
 Planned tests: `tests/general/simulation/test_robot_description.py`,
 `tests/environment_generation/test_robot_motion.py`,

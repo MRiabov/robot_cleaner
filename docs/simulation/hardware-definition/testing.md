@@ -6,9 +6,10 @@ the entry point that runs each one.
 
 Three of these checks are simulator-neutral and run today. The four mechanism
 checks need a backend, so they are planned and will live under `tests/` as named
-below; the entry points that drive them exist today and run on the frozen
-Genesis adapter, and they are re-pointed at the P0 simulator backend when that
-package lands.
+below. Their entry points are backend-neutral and run on the P0 backend; the
+Genesis scripts they replace are the frozen reference and are deleted with
+Genesis, and none of them is an acceptance entry point
+([hardware ADR 09](../../hardware/ADR.md#09-the-robots-mechanism-evidence-comes-from-the-p0-backend)).
 
 ## Integration
 
@@ -99,7 +100,7 @@ joint values, seed `41`, a `0.01 s` step, and the versioned wheel parameter set.
 
 #### Exercise
 
-`scripts/robot/evaluate_genesis_wheel_motion.py --output-dir <dir>` runs
+`scripts/robot/evaluate_wheel_motion.py --output-dir <dir>` runs
 forward, reverse, left curve, right curve, and stop cases.
 
 #### Verify
@@ -134,7 +135,7 @@ articulation parameter set, and seed `41`.
 
 #### Exercise
 
-`scripts/robot/evaluate_genesis_articulation_motion.py --output-dir <dir>` runs
+`scripts/robot/evaluate_articulation_motion.py --output-dir <dir>` runs
 deploy, yaw, elevate, extend, retract, and the failure cases.
 
 #### Verify
@@ -161,7 +162,7 @@ the `soft_contact` capability.
 
 #### Exercise
 
-`scripts/robot/demonstrate_genesis_robot_brush.py --seed 41 --output-dir <dir>`
+`scripts/robot/demonstrate_robot_brush.py --seed 41 --output-dir <dir>`
 approaches along the pane normal, holds, and retreats.
 
 #### Verify
@@ -184,11 +185,11 @@ that reports compression fails as a contradiction.
 #### Setup
 
 The integrated robot at `0`, `2.5`, and `5.0 m` extension with the versioned
-elastic mast parameter set, seed `41`, and the fixed `2 ms` step.
+elastic mast parameter set, seed `41`, and the `2 ms` physics substep.
 
 #### Exercise
 
-`scripts/robot/evaluate_genesis_elastic_mast.py --output-dir <dir>` settles
+`scripts/robot/evaluate_elastic_mast.py --output-dir <dir>` settles
 under gravity, applies the named transverse load, and releases it.
 
 #### Verify
@@ -215,7 +216,7 @@ One robot description and controller revision, and the canonical camera list.
 
 #### Exercise
 
-`scripts/robot/render_genesis_robot.py` renders the exterior, semantic,
+`scripts/robot/render_robot.py` renders the exterior, semantic,
 collision, and articulation views, and the motion checks above produce their
 frame sequences.
 

@@ -35,6 +35,26 @@ shows it changes a support decision.
 
 2026-10-30
 
+### 03. The scene declares which objects are regions of the height map
+
+**Decided:** a scene object declares its terrain-region membership, and the
+exporter, the physics builder, the loader, and the validator read it. A
+ground-material object that is neither a declared region nor an explicit
+structure is refused. The three exporter-local terrain id sets are deleted.
+
+**Why:** the exporter modules decided this with frozensets, and two builders
+already disagreed: `garden.rear-ground` was a region of the one terrain on the
+load path and a separate collidable slab on the interactive path. Under
+[simulation ADR 07](../../ADR.md#07-the-specification-is-the-physics-input-and-the-stage-is-its-render)
+the specification is the physics input, so a fact the physics builder needs
+cannot live in an exporter, or MuJoCo becomes the third copy.
+
+**Rejected:** a validation rule alone, which cannot tell a house inside the
+footprint from a second ground slab; one shared constant with a cross-builder
+test, which keeps the authority outside the scene.
+
+2026-10-31
+
 ## Open questions
 
 - [01](#01-the-frontage-run-snaps-to-the-terrain-grid-in-the-scene-compiler)

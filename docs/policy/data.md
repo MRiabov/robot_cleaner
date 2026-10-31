@@ -15,10 +15,9 @@ a physical job site; a field capture is P2 work with its own privacy decision.
 
 A generated scene contributes:
 
-- The scene manifest, the [OpenUSD stage](../glossary.md#openusd-stage), the
-  [sidecar](../glossary.md#openusd-stage-sidecar), and the asset closure, each
-  by location and content hash, validated together before a backend may load
-  them.
+- The scene manifest, the [OpenUSD stage](../glossary.md#openusd-stage), and
+  the [sidecar](../glossary.md#openusd-stage-sidecar), each by location and
+  content hash, validated together before a backend may load them.
 - One [terrain height map](../glossary.md#terrain-height-map) and the job site
   topology above it.
 - The [job specification](../glossary.md#job-specification): target panes,

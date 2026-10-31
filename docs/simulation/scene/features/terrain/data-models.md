@@ -18,6 +18,19 @@ Invariants: one map per scene; the digest of this data model is the manifest's
 terrain identity; `height_at_m` reads the nearest sample and clamps outside the
 grid rather than extrapolating; no second ground body may exist.
 
+### The terrain-region declaration on a scene object
+
+A `SceneObject` carries `terrain_region: bool`, false by default. True means the
+object is a region of the one height map: the exporter aliases it to the terrain
+prim, the physics builder treats it as part of the one `hfield`, and the loader
+binds it to the one terrain entity. A ground-material object that is neither a
+declared region nor an explicit structure is refused, so a new ground family
+cannot silently become a second body.
+
+Invariants: the declaration is the only authority for terrain membership; the
+three id constants in the exporter modules are deleted; a consumer that needs
+the set derives it from the scene.
+
 ### `ResidentialTerrainProfile`
 
 The semantic request and the recorded frontage relationship.

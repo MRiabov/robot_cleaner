@@ -6,9 +6,9 @@ records that cross the edge, and what is deliberately left to other documents.
 ## Why a sequence
 
 A scene has to be trusted before it runs. Generation can produce a scene whose
-geometry is invalid, export can produce an OpenUSD stage the backend cannot map
-onto its entities, and loading can produce a mapping that disagrees with the
-record the episode trace uses later. Each of those is a different owner with a
+geometry is invalid, export can produce a stage whose sidecar disagrees with the
+scene, and loading can produce a mapping that disagrees with the record the
+episode trace uses later. Each of those is a different owner with a
 different fix, so the build is cut into two stages: assembly refuses an invalid
 scene, and loading refuses a scene that is not the one that was registered
 before it builds it.
@@ -27,7 +27,7 @@ whether it works anyway.
 
 | # | Step | Does | Produces | Document |
 | --- | --- | --- | --- | --- |
-| 01 | scene assembly stage | generates one scene from a seed and a profile, validates it, and exports its OpenUSD stage, sidecar, asset closure, and registration | `ResidentialSceneSpec`, `UsdStageSidecar`, `AssetClosure`, `EnvironmentArtifactBundle`, `EnvironmentRevisionBundle` | [assembly](01-assembly.md) |
+| 01 | scene assembly stage | generates one scene from a seed and a profile, validates it, and exports its OpenUSD stage, sidecar, and registration | `ResidentialSceneSpec`, `UsdStageSidecar`, `EnvironmentArtifactBundle`, `EnvironmentRevisionBundle` | [assembly](01-assembly.md) |
 | 02 | scene loading stage | validates the artifacts, the revisions, and the requested spawn, then builds the scene, terrain, collision aggregate, and robot in the backend, and returns the semantic-to-runtime mapping | `EnvironmentFactoryValidation`, `ResidentialLoadResult`, `EnvironmentSession` | [loading](02-loading.md) |
 
 ## Flow
@@ -42,7 +42,7 @@ whether it works anyway.
    write_development_residential_source
           |
           |  scene artifacts: manifest, OpenUSD stage, sidecar,
-          |  asset closure, registration
+          |  registration
           v
    scene loading stage
    RegisteredEnvironmentFactory.validate

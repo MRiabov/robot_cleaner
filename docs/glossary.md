@@ -601,11 +601,12 @@ resolves to the recorded default, and the resolved value is recorded.
 
 #### Scene artifacts
 
-The manifest, OpenUSD stage, OpenUSD stage sidecar, and asset closure for one
-scene, each referenced by location and exact content hash so the scene can be
-checked and loaded as one unit. If their revisions disagree with the manifest
-the scene cannot be loaded, which is why the four travel together instead of
-being fetched one at a time.
+The manifest, OpenUSD stage, and OpenUSD stage sidecar for one scene, each
+referenced by location and exact content hash so the scene can be checked and
+loaded as one unit. If their revisions disagree with the manifest the scene
+cannot be loaded, which is why the three travel together instead of being
+fetched one at a time. The OpenUSD stage is self-contained, so there is no asset
+list to carry beside it.
 
 `In code:` `EnvironmentArtifactBundle`, `ArtifactReference`,
 `EnvironmentFactoryRequest`.
@@ -623,11 +624,11 @@ neighbourhood context, and the OpenUSD stage.
 #### Scene loading stage
 
 Verifies that the [scene artifacts](#scene-artifacts) are the scene that was
-registered — manifest, OpenUSD stage, OpenUSD stage sidecar, asset closure, and
-revisions — and then builds the scene in a simulator backend: the OpenUSD stage,
-the native terrain, the collision aggregate, the articulated robot, and the
-initial joint, mast, and outrigger positions, with a semantic-to-entity mapping
-the runtime and the episode trace can both use. Mismatched or stale scene
+registered — manifest, OpenUSD stage, OpenUSD stage sidecar, and revisions —
+and then builds the scene in a simulator backend from the specification: the
+native terrain, the collision aggregate, the articulated robot, and the initial
+joint, mast, and outrigger positions, with a semantic-to-entity mapping the
+runtime and the episode trace can both use. Mismatched or stale scene
 artifacts are refused before a backend starts, never repaired or padded with a
 fallback.
 
@@ -679,8 +680,10 @@ scene, and never leaves the backend.
 #### OpenUSD stage
 
 The exported Universal Scene Description for one scene, plus its
-[OpenUSD stage sidecar](#openusd-stage-sidecar). A renderer, a review run, and a
-backend all load this rather than rebuilding the scene.
+[OpenUSD stage sidecar](#openusd-stage-sidecar). A renderer or a review run
+loads this rather than rebuilding the scene. Physics is built from the scene
+specification, not from the OpenUSD stage
+([simulation ADR 07](simulation/ADR.md#07-the-specification-is-the-physics-input-and-the-stage-is-its-render)).
 
 `In code:` `simulation/openusd/stage.py`.
 
