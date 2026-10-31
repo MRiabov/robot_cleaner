@@ -11,9 +11,20 @@ described in the finding.
 
 Order is the order I would refuse to merge in.
 
+## Findings
+
+- RT-1 — runtime/architecture.md `## Failure behaviour`
+- RT-2 — runtime/features/command-authorization/data-models.md `## Invariants`
+- RT-3 — runtime/architecture.md `## Failure behaviour` ("An expired input is never stretched")
+- RT-4 — evaluation/architecture.md `## Failure behaviour`
+- RT-5 — evaluation/features/qualification/requirements.md "The seal holds in both directions"
+- RT-6 — runtime/features/control-loop/requirements.md 5
+- RT-7 — runtime/README.md `## Closes when`
+- RT-8 — runtime/features/command-authorization/data-models.md `## Enums`
+
 ---
 
-## runtime/architecture.md `## Failure behaviour`: a fault is a workflow state, so it can only be entered from four states and only left through an e-stop
+## RT-1 · runtime/architecture.md `## Failure behaviour`: a fault is a workflow state, so it can only be entered from four states and only left through an e-stop
 
 **The claim.** The failure table says "A fault is raised | halt, `FAULT` workflow
 state, `FAULT_LOCKOUT` physical mode", unqualified by the state the machine was
@@ -80,7 +91,7 @@ describe the latch.
 
 ---
 
-## runtime/features/command-authorization/data-models.md `## Invariants`: one accepted-sequence counter cannot serve three actor streams
+## RT-2 · runtime/features/command-authorization/data-models.md `## Invariants`: one accepted-sequence counter cannot serve three actor streams
 
 **The claim.** `SemanticCommand.sequence_id` is "the position of this actuator
 command in its actor's stream" (`## Models`). The invariant says "Acceptance
@@ -127,7 +138,7 @@ panel's counter becomes load-bearing.
 
 ---
 
-## runtime/architecture.md `## Failure behaviour` ("An expired input is never stretched"): one 0.5 s bound is asserted for five inputs that are produced at four different rates
+## RT-3 · runtime/architecture.md `## Failure behaviour` ("An expired input is never stretched"): one 0.5 s bound is asserted for five inputs that are produced at four different rates
 
 **The claim.** "An actuator command, a safety input, and a support-load or wind
 measurement each carry the simulation time they were taken at, and each expires
@@ -181,7 +192,7 @@ glossary `Freshness bound` lose the number, and the stability config keeps
 
 ---
 
-## evaluation/architecture.md `## Failure behaviour`: a missing result is both a counted failure and a reason to refuse to publish
+## RT-4 · evaluation/architecture.md `## Failure behaviour`: a missing result is both a counted failure and a reason to refuse to publish
 
 **The claim.** `architecture.md` says "An outcome is never inferred from the
 absence of a record. A missing result ... is a recorded failure", and then, two
@@ -236,7 +247,7 @@ missing attempt.
 
 ---
 
-## evaluation/features/qualification/requirements.md "The seal holds in both directions": a partially executed sealed run has no defined outcome
+## RT-5 · evaluation/features/qualification/requirements.md "The seal holds in both directions": a partially executed sealed run has no defined outcome
 
 **The claim.** "Before the run, outcomes are not available to whoever selects the
 manifests. After it, the result is kept and that qualification suite is never
@@ -286,7 +297,7 @@ state, `storage.md` `## Retention` states when a suite counts as used, and the
 
 ---
 
-## runtime/features/control-loop/requirements.md 5: "an unchanged persistent target is not resent" has no mechanism that keeps the target alive
+## RT-6 · runtime/features/control-loop/requirements.md 5: "an unchanged persistent target is not resent" has no mechanism that keeps the target alive
 
 **The claim.** Requirement 5: "Only changed actuator targets are applied; an
 unchanged persistent target is not resent." `architecture.md` `## Flow` step 5
@@ -333,7 +344,7 @@ timestamp private.
 
 ---
 
-## runtime/README.md `## Closes when`: the runtime epic and `AUT-010` claim the same failure for different owners
+## RT-7 · runtime/README.md `## Closes when`: the runtime epic and `AUT-010` claim the same failure for different owners
 
 **The claim.** The runtime epic closes when "No counted job attempt in the sealed
 P0 qualification fails because of the runtime: no safety violation, no runtime
@@ -384,7 +395,7 @@ and the runtime epic's exit becomes faults and safety violations.
 
 ---
 
-## runtime/features/command-authorization/data-models.md `## Enums`: `WATCHDOG_EXPIRED` is a rejection reason that no check can return
+## RT-8 · runtime/features/command-authorization/data-models.md `## Enums`: `WATCHDOG_EXPIRED` is a rejection reason that no check can return
 
 **The claim.** `CommandRejectionReason.WATCHDOG_EXPIRED` is listed as "the check
 that refused: the keepalive expired while motion was active; the expiry itself is

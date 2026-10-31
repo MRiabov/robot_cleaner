@@ -5,9 +5,20 @@ of leaving it, and the alternative I would put to the owner. Where a decision
 survives a serious challenge it is recorded as surviving rather than attacked
 for effect.
 
+## Findings
+
+- POL-1 — policy/data.md "The data-adequacy audit"
+- POL-2 — development-plan.md "The route"
+- POL-3 — policy/README.md "Closes when"
+- POL-4 — policy/architecture.md "Fast responsibility"
+- POL-5 — policy/experiments/2026-10-30-paired-prediction-origin-comparison.md "Method"
+- POL-6 — policy/ADR.md 01
+- POL-7 — policy/features/cleaning ADR 01 and requirements 6 (CLN-008)
+- POL-8 — policy/features/window-order ADR 01 and requirements 4
+
 ---
 
-## policy/data.md "The data-adequacy audit": the gate that blocks the whole model programme reads a hand-written empty file
+## POL-1 · policy/data.md "The data-adequacy audit": the gate that blocks the whole model programme reads a hand-written empty file
 
 **The claim.** "The audit answers whether the exact data a consumer is about to
 use can carry the claim about to be made" (`policy/data.md`, `## The
@@ -76,7 +87,7 @@ change.
 
 ---
 
-## development-plan.md "The route": none of the seven model replacement steps has a check, and the integrated-policy step has none at all
+## POL-2 · development-plan.md "The route": none of the seven model replacement steps has a check, and the integrated-policy step has none at all
 
 **The claim.** "Each row is one step in delivery order. The owner column is the
 feature whose `testing.md` holds the check" (`development-plan.md`,
@@ -134,7 +145,7 @@ estimated map.
 
 ---
 
-## policy/README.md "Closes when": the epic's exit condition is weaker than the requirement it mirrors
+## POL-3 · policy/README.md "Closes when": the epic's exit condition is weaker than the requirement it mirrors
 
 **The claim.** "At least 90% of the counted job attempts on the sealed P0
 qualification suite end in job completion, with no critical safety failure
@@ -185,7 +196,7 @@ section.
 
 ---
 
-## policy/architecture.md "Fast responsibility": inference latency never reaches the simulation clock, so "fast" is untestable and the gate never requires it
+## POL-4 · policy/architecture.md "Fast responsibility": inference latency never reaches the simulation clock, so "fast" is untestable and the gate never requires it
 
 **The claim.** "Its horizon and cadence are measured against capture, inference,
 authorization, and actuator latency" (`### Fast responsibility`). The same
@@ -244,7 +255,7 @@ that sets it.
 
 ---
 
-## policy/experiments/2026-10-30-paired-prediction-origin-comparison.md "Method": the preregistered comparison forbids the candidate from controlling the robot and then asks what the job outcome was under it
+## POL-5 · policy/experiments/2026-10-30-paired-prediction-origin-comparison.md "Method": the preregistered comparison forbids the candidate from controlling the robot and then asks what the job outcome was under it
 
 **The claim.** "Candidate output is comparison-only in this measurement: it may
 not control the robot." Five results are then recorded per pair, the fifth being
@@ -288,7 +299,7 @@ gains the branch-point field.
 
 ---
 
-## policy/ADR.md 01: five task types cover six of the nine responsibilities the epic requires, and the request has no data model at all
+## POL-6 · policy/ADR.md 01: five task types cover six of the nine responsibilities the epic requires, and the request has no data model at all
 
 **The claim.** "The task is one of five named types: `perception_2d`,
 `spatial_3d`, `slow_reasoning`, `fast_navigation`,
@@ -351,7 +362,7 @@ gains a data model document.
 
 ---
 
-## policy/features/cleaning ADR 01 and requirements 6 (CLN-008): the 25% box and the "two extra passes" are owned by no document, stated two ways, and enforced by the scene generator
+## POL-7 · policy/features/cleaning ADR 01 and requirements 6 (CLN-008): the 25% box and the "two extra passes" are owned by no document, stated two ways, and enforced by the scene generator
 
 **The claim.** "One axis-aligned region wholly inside the cleanable pane, at
 most 25% of its area, one active at a time, at most two extra passes for the same
@@ -412,7 +423,7 @@ and the generator's region sizes are re-tuned to that budget.
 
 ---
 
-## policy/features/window-order ADR 01 and requirements 4: `SECOND_PASS` has no cap, so a pane the policy never accepts can be re-entered until the external time budget kills the job
+## POL-8 · policy/features/window-order ADR 01 and requirements 4: `SECOND_PASS` has no cap, so a pane the policy never accepts can be re-entered until the external time budget kills the job
 
 **The claim.** "A `SECOND_PASS` pane that returns to the open set after the
 pending panes, so a first pass over the job is not interrupted, and without

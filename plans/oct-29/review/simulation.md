@@ -9,9 +9,18 @@ Each finding below was checked against `src/robot_cleaner/simulation/`,
 `src/robot_cleaner/scene/`, and `scripts/environment/`. Where a document claims a
 mechanism, the file and line of the mechanism (or of its absence) is named.
 
+## Findings
+
+- SIM-1 — simulation/ADR 03 and backend-mujoco.md "What it builds from"
+- SIM-2 — simulation/architecture.md "A scene passes through three stages"
+- SIM-3 — simulation/timing.md "Two rates"
+- SIM-4 — simulation/architecture.md "A scene crosses into the backend as checked scene artifacts"
+- SIM-5 — simulation/steps/io-contracts.md "One ground authority"
+- SIM-6 — simulation/backend-mujoco.md "What Genesis still is"
+
 ---
 
-## simulation/ADR 03 and backend-mujoco.md "What it builds from": physics comes from the scene spec, but four documents say the backend loads the OpenUSD stage
+## SIM-1 · simulation/ADR 03 and backend-mujoco.md "What it builds from": physics comes from the scene spec, but four documents say the backend loads the OpenUSD stage
 
 **The claim.** [simulation ADR 03](docs/simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend)
 states "The physics scene is built from `ResidentialSceneSpec`, not from
@@ -106,7 +115,7 @@ and closure checks lose their stated purpose.
 
 ---
 
-## simulation/architecture.md "A scene passes through three stages": admission gates no load
+## SIM-2 · simulation/architecture.md "A scene passes through three stages": admission gates no load
 
 **The claim.** The three stages are separate "because each one can refuse on its
 own". Admission "checks those artifacts and the requested spawn **before a
@@ -174,7 +183,7 @@ four entry points gain a validate call.
 
 ---
 
-## simulation/timing.md "Two rates": tying the mechanism rate to the physics step makes it 500 Hz on MuJoCo, against a 100 Hz design and a 100 Hz measurement
+## SIM-3 · simulation/timing.md "Two rates": tying the mechanism rate to the physics step makes it 500 Hz on MuJoCo, against a 100 Hz design and a 100 Hz measurement
 
 **The claim.** "At every physics step the loop applies the actuator targets that
 changed, advances the solver, and collects the minimum coherent measurement…
@@ -235,7 +244,7 @@ row becomes "confirm 100 Hz".
 
 ---
 
-## simulation/architecture.md "A scene crosses into the backend as checked scene artifacts": one of the four is empty in every registered scene
+## SIM-4 · simulation/architecture.md "A scene crosses into the backend as checked scene artifacts": one of the four is empty in every registered scene
 
 **The claim.** "One scene is a scene manifest, an OpenUSD stage, an OpenUSD stage
 sidecar, and an asset closure, each referenced by location and exact content
@@ -290,7 +299,7 @@ placeholder with the claim withdrawn?
 
 ---
 
-## simulation/steps/io-contracts.md "One ground authority": which regions are the terrain is a hardcoded id list that two builders already disagree about
+## SIM-5 · simulation/steps/io-contracts.md "One ground authority": which regions are the terrain is a hardcoded id list that two builders already disagree about
 
 **The claim.** "A scene has exactly one terrain height map, and exactly one native
 terrain entity is created from it. Road, footpath, verge, lot, drive, path, lawn,
@@ -345,7 +354,7 @@ a validation reason, or (C) one shared constant with a cross-builder test?
 
 ---
 
-## simulation/backend-mujoco.md "What Genesis still is": Genesis is frozen while the milestone it must clear is still written against Genesis
+## SIM-6 · simulation/backend-mujoco.md "What Genesis still is": Genesis is frozen while the milestone it must clear is still written against Genesis
 
 **The claim.** "Genesis is the frozen reference. It keeps running the whole
 application while the MuJoCo package is built, and it receives no new feature
