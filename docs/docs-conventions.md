@@ -417,7 +417,8 @@ depth moves into sub-step documents that own their own data models.
 A step document points at `io-contracts.md`; it never copies the table. It names
 the function that does the work in the first sentence of `## Do`.
 
-`testing/` mirrors the steps one for one. Each mirror names the
+`testing/` and `verification/` mirror the steps one for one, software tests and
+manual acceptance respectively. Each mirror names the
 `scripts/verification/<epic>/.../<feature>/` entry points that pre-prove it in
 isolation, and is their index; a stage that is a document uses the document's
 own directory, so its scripts sit beside their peers rather than in a flat
@@ -459,10 +460,16 @@ needs only `## Read next`.
 **`behaviour.md`** — `## Visible behaviour`, `## Motion behaviour`,
 `## Failure behaviour`.
 
-**`testing.md`** — H1 and intro, then only `## E2E` and/or `## Integration`.
+**`testing.md`** — software tests that run in CI. H1 and intro, then only
+`## E2E` and/or `## Integration`.
 `###` is one test. `####` is closed: **Setup**, **Exercise**, and **Verify** are
 required in that order; **Fail**, **Mocked**, and **Teardown** are optional
 after Verify, in that relative order, at most one each.
+
+**`verification.md`** — the manual acceptance, run by a person. `## Cases` is
+the table of scenarios from the feature's acceptance criteria, one row each;
+`## Evidence` names the entry point, the artifact directory, and where the
+owner's verdict is kept. Software tests belong in `testing.md`, not here.
 
 **`file-trees.md`** — `## Owned`, `## Documents`, `## Shared`, `## Generated`.
 
@@ -634,7 +641,7 @@ a document; name the data model and its fields in a table. Do not say "uses" or
    documented but unimplemented name is held in a `leftover_*.py` list that may
    only shrink.
 6. A `scripts/verification/<epic>/.../<feature>/` entry point names the
-   `testing.md` that names it back, and neither exists without the other.
+   `verification.md` that names it back, and neither exists without the other.
 
 ## Markdown
 

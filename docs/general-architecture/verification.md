@@ -80,8 +80,9 @@ The evidence is a reproducible scenario, not a session someone happened to run:
 - the owner's verdict is kept with the artifact: accepted, or a correction that
   names the case.
 
-The checklist is the case table the run writes, and it lives in the feature's
-`testing.md`, so a case cannot exist only in a recording.
+The case table is the feature's `verification.md`; the run writes the same
+table with its parameters and results beside the artifact, so a case cannot
+exist only in a recording.
 
 A feature's script pre-proves that feature in isolation. The composed behaviour
 — drive, then clean, then leave — is judged on the whole job, and the

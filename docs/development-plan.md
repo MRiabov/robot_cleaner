@@ -115,7 +115,8 @@ policy at step 20.
   steps are handed over with a recording, not with a green suite. The owner's
   drive sessions are on the critical path, and every one is kept, because the
   same recording is the human-expert baseline of step 11.
-- Each of those steps carries a case table in its `testing.md` and an entry
+- Each of those steps carries a case table in its `verification.md` and an
+  entry
   point in `scripts/verification/<epic>/.../<feature>/`, so the review is
   repeatable instead of a session someone happened to run
   ([visual acceptance](general-architecture/verification.md#visual-acceptance)).

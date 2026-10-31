@@ -21,8 +21,8 @@ a check or a reviewer can reject.
 - `docs/` is the specification. Code conforms to it, and generated output is a
   derived view, never a source of names.
 - Every changeset starts in `docs/`. The owning feature's `requirements.md`,
-  `data-models.md`, `testing.md`, and `file-trees.md` are written
-  or corrected before the code, together with `contract.md`, `storage.md`, and
+  `data-models.md`, `testing.md`, `verification.md`, and `file-trees.md` are
+  written or corrected before the code, with `contract.md`, `storage.md`, and
   `behaviour.md` where the feature has them.
 - If code needs a data model, record, path, or function the documents do not
   carry, the fix is a document change first.
@@ -107,9 +107,9 @@ A script that does none is deleted. Git keeps it.
   `scripts/verification/<epic>/.../<feature>/`, the same path suffix as its
   code, tests, and documents, and write their run output to
   `artifacts/verification/<epic>/.../<feature>/<name>/`, which Git ignores. The
-  feature's `testing.md` names its scripts, and the docs check fails drift in
-  either direction. A verification script that belongs to no feature is either a
-  check, a measurement run, or dead.
+  feature's `verification.md` names its scripts, and the docs check fails drift
+  in either direction. A verification script that belongs to no feature is
+  either a check, a measurement run, or dead.
 - A pre-proof is of that feature alone. How the features compose is judged on
   the whole job, not scripted case by case in advance; the composition is fixed
   when a real failure shows what it needs, not before.
