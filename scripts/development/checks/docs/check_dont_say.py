@@ -10,9 +10,12 @@ code as it exists today and are skipped by default; `--inline-code` and
 `--code` check identifiers and paths once the code carries the glossary's
 names. A block quotation is another author's words, so it is not scanned.
 
-The prose scan runs in pre-commit and the CI `quality` job.
-Inline code and code still carry uses that the code move rewrites, and they join
-the scan when that move lands.
+The prose scan runs in pre-commit and the CI `quality` job. Code joins it
+through `--code`, which reads Python names, strings, and comments under `src/`
+and `scripts/`. A per-file ratchet at `dont_say_code_baseline.json` holds the
+findings that the serialized names still contribute: a new finding fails, a
+file that improved must lower its limit, and code restructure PR 12 deletes the
+file.
 
 Standard library only, like the other checks under `scripts/development/`.
 """
@@ -22,10 +25,12 @@ from __future__ import annotations
 import argparse
 import bisect
 import io
+import json
 import re
 import subprocess
 import tokenize
-from collections.abc import Sequence
+from collections import Counter
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -40,6 +45,9 @@ GOVERNED_MARKDOWN_ROOTS = (
 )
 EXCLUDED_MARKDOWN_PREFIXES = ("plans/",)
 GOVERNED_CODE_ROOTS = ("src", "scripts")
+CODE_BASELINE_PATH = (
+    Path("scripts") / "development" / "checks" / "docs" / "dont_say_code_baseline.json"
+)
 # The checker and its unit tests quote banned terms on purpose.
 EXCLUDED_CODE_PATHS = ("scripts/development/checks/docs/check_dont_say.py",)
 # A row that describes a class of ban rather than naming one phrase.
@@ -575,6 +583,53 @@ def report(hits: Sequence[Hit]) -> int:
     return 0
 
 
+def code_limits(hits: Sequence[Hit], root: Path) -> dict[str, int]:
+    """Return the number of code findings in each repository-relative file."""
+    return dict(
+        sorted(
+            Counter(
+                hit.path.resolve().relative_to(root.resolve()).as_posix()
+                for hit in hits
+            ).items()
+        )
+    )
+
+
+def load_code_baseline(path: Path) -> dict[str, int]:
+    """Read a code-scan ratchet: the most findings each file may carry."""
+    document = json.loads(path.read_text(encoding="utf-8"))
+    return {str(name): int(limit) for name, limit in document["limits"].items()}
+
+
+def baseline_document(limits: Mapping[str, int]) -> str:
+    """Render *limits* as the ratchet file the check reads."""
+    return json.dumps(
+        {"schema_version": 1, "limits": dict(sorted(limits.items()))},
+        indent=2,
+        sort_keys=True,
+    )
+
+
+def baseline_problems(
+    limits: Mapping[str, int], baseline: Mapping[str, int]
+) -> list[str]:
+    """Report growth above a recorded limit, and limits that can now shrink."""
+    problems: list[str] = []
+    for name, count in sorted(limits.items()):
+        allowed = baseline.get(name)
+        if allowed is None:
+            problems.append(f"{name}: {count} finding(s) with no baseline entry")
+        elif count > allowed:
+            problems.append(f"{name}: {count} findings, baseline allows {allowed}")
+    for name, allowed in sorted(baseline.items()):
+        remaining = limits.get(name, 0)
+        if remaining < allowed:
+            problems.append(
+                f"{name}: baseline allows {allowed}, only {remaining} remain; lower it"
+            )
+    return problems
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -595,10 +650,23 @@ def main(argv: Sequence[str] | None = None) -> int:
         action="store_true",
         help="check Python names, strings, and comments under src/ and scripts/",
     )
+    parser.add_argument(
+        "--baseline",
+        type=Path,
+        default=None,
+        help="ratchet: the most code findings each file may still carry",
+    )
+    parser.add_argument(
+        "--print-baseline",
+        action="store_true",
+        help="print the current code findings as a ratchet and exit",
+    )
     parser.add_argument("paths", nargs="*", type=Path)
     arguments = parser.parse_args(argv)
     if arguments.all_tracked and arguments.paths:
         parser.error("--all-tracked cannot be combined with explicit paths")
+    if (arguments.baseline or arguments.print_baseline) and not arguments.code:
+        parser.error("--baseline and --print-baseline need --code")
     rules = parse_rules(arguments.glossary.read_text(encoding="utf-8"))
     if arguments.all_tracked or not arguments.paths:
         paths = tracked_files(Path.cwd(), code=arguments.code)
@@ -611,6 +679,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         inline_code=arguments.inline_code,
         code=arguments.code,
     )
+    if arguments.code and arguments.print_baseline:
+        print(baseline_document(code_limits(hits, Path.cwd())))
+        return 0
+    if arguments.code and arguments.baseline is not None:
+        limits = code_limits(hits, Path.cwd())
+        problems = baseline_problems(limits, load_code_baseline(arguments.baseline))
+        if not problems:
+            return 0
+        for problem in problems:
+            print(f"ERROR: {problem}")
+        return 1
     return report(hits)
 
 

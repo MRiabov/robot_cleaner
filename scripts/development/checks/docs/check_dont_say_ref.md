@@ -5,7 +5,8 @@ The ban list is the `## Don't say` table in
 reference for [`check_dont_say.py`](check_dont_say.py), and it is the checker's
 fixture: the test under `tests/general/tooling/` runs every `fail` block and
 asserts a hit, and every `pass` block and asserts none. The examples may use
-the banned words because the checker does not scan `scripts/`.
+the banned words because code mode reads only Python files and the prose scan
+does not govern `scripts/`.
 
 The checker reads prose, not intent. A row bans a word; the Say phrases and the
 glossary's own headings cover the qualified forms. Where the table and ordinary
@@ -147,5 +148,7 @@ uv run --locked python scripts/development/checks/docs/check_dont_say.py --all-t
 uv run --locked python scripts/development/checks/docs/check_dont_say.py --all-tracked --inline-code
 ```
 
-The prose scan runs in pre-commit and the CI `quality` job.
-Inline code and code join it with the code move.
+The prose scan runs in pre-commit and the CI `quality` job. Code joins it
+through `--code`; the gate adds `--baseline
+scripts/development/checks/docs/dont_say_code_baseline.json`, a per-file ratchet
+that only falls until code restructure PR 12 deletes it.

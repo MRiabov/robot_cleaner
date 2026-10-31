@@ -52,8 +52,14 @@ class Check:
 CHECKS: tuple[Check, ...] = (
     Check(
         id="dont-say",
-        name="Don't say table",
-        argv=("scripts/development/checks/docs/check_dont_say.py", "--all-tracked"),
+        name="Don't say table and code",
+        argv=(
+            "scripts/development/checks/docs/check_dont_say.py",
+            "--all-tracked",
+            "--code",
+            "--baseline",
+            "scripts/development/checks/docs/dont_say_code_baseline.json",
+        ),
     ),
     Check(
         id="import-boundaries",

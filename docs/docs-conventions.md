@@ -41,7 +41,13 @@ The table is read by
 `scripts/development/checks/docs/check_dont_say.py`. Its pass/fail examples
 are [the reference](../scripts/development/checks/docs/check_dont_say_ref.md).
 The scan covers document prose and runs in pre-commit and the CI `quality` job.
-Identifiers, docstrings, inline code, and paths join it with the code move.
+Identifiers, docstrings, inline code, and paths join it with the code move: the
+check runs with `--code` against
+`scripts/development/checks/docs/dont_say_code_baseline.json`, which allows each
+file the number of findings it carried when the code half landed. A new finding
+fails, and a file that improved must lower its allowed count, so the code half
+only shrinks. The serialized names that code restructure PR 12 renames are what
+the allowance still covers; PR 12 deletes the file.
 
 There is exactly one `glossary.md` in the repository. A second copy is a fork,
 not a glossary.
@@ -649,7 +655,7 @@ added with the rule rather than after it.
 | Check | What it proves |
 | --- | --- |
 | `uv run --locked python -m scripts.development.checks.docs.check_glossary` | the Don't say table binds the glossary's own descriptions; every in-document link resolves; every `In code:` reference exists |
-| `uv run --locked python scripts/development/checks/docs/check_dont_say.py --all-tracked` | no governed Markdown file uses an uncovered term from the Don't say table |
+| `uv run --locked python scripts/development/checks/docs/check_dont_say.py --all-tracked --code --baseline scripts/development/checks/docs/dont_say_code_baseline.json` | no governed Markdown file uses an uncovered term from the Don't say table, and no Python file exceeds its allowed count of code findings |
 | `uv run --locked python scripts/development/checks/docs/check_todo_ledgers.py` | the central todo README is an index with no actions; every feature ledger is indexed, and every action has three cells |
 | `scripts/development/checks/docs/check_docs_structure.py` | the documented area set, each area's `README.md` and `ADR.md`, a feature's six documents and their closed `##` sets, router reachability, and the line caps |
 | `uv run --locked python scripts/development/checks/folder_structure/check_directory_fanout.py` | no directory exceeds its fan-out limit, and a grandfathered directory never grows |

@@ -8,15 +8,24 @@ from pathlib import Path
 import pytest
 
 from scripts.development.checks.docs.check_dont_say import (
+    CODE_BASELINE_PATH,
+    Ban,
+    Hit,
     Phrase,
     PhraseIndex,
     Rules,
     _words,
+    baseline_document,
+    baseline_problems,
+    code_limits,
+    load_code_baseline,
     main,
     parse_rules,
     scan_file,
+    scan_paths,
     scan_python,
     scan_text,
+    tracked_files,
 )
 
 REPOSITORY_ROOT = Path(__file__).parents[4]
@@ -238,3 +247,56 @@ def test_main_passes_a_clean_document(
 
     assert main(["--glossary", str(glossary), str(document)]) == 0
     assert capsys.readouterr().out == ""
+
+
+def test_a_code_baseline_round_trips_the_limits(tmp_path: Path) -> None:
+    path = tmp_path / "baseline.json"
+    path.write_text(baseline_document({"src/a.py": 2, "scripts/b.py": 0}), "utf-8")
+
+    assert load_code_baseline(path) == {"src/a.py": 2, "scripts/b.py": 0}
+
+
+def test_a_file_at_its_recorded_limit_passes() -> None:
+    assert baseline_problems({"src/a.py": 2}, {"src/a.py": 2}) == []
+
+
+def test_a_file_above_its_recorded_limit_fails() -> None:
+    problems = baseline_problems({"src/a.py": 3}, {"src/a.py": 2})
+
+    assert any("baseline allows 2" in problem for problem in problems)
+
+
+def test_a_file_with_no_recorded_limit_fails() -> None:
+    problems = baseline_problems({"src/a.py": 1}, {})
+
+    assert any("no baseline entry" in problem for problem in problems)
+
+
+def test_a_file_below_its_recorded_limit_must_lower_it() -> None:
+    problems = baseline_problems({"src/a.py": 1}, {"src/a.py": 2})
+
+    assert any("lower it" in problem for problem in problems)
+
+
+def test_code_limits_count_each_file(tmp_path: Path) -> None:
+    hits = [
+        Hit(tmp_path / "src" / "a.py", 1, Ban("site", "job site"), "x"),
+        Hit(tmp_path / "src" / "a.py", 2, Ban("state", "workflow state"), "y"),
+        Hit(tmp_path / "scripts" / "b.py", 3, Ban("site", "job site"), "z"),
+    ]
+
+    assert code_limits(hits, tmp_path) == {"scripts/b.py": 1, "src/a.py": 2}
+
+
+def test_the_checked_in_code_baseline_is_current() -> None:
+    rules = parse_rules(GLOSSARY.read_text(encoding="utf-8"))
+    paths = tracked_files(REPOSITORY_ROOT, code=True)
+    hits = scan_paths(paths, rules, glossary=GLOSSARY, code=True)
+
+    assert (
+        baseline_problems(
+            code_limits(hits, REPOSITORY_ROOT),
+            load_code_baseline(REPOSITORY_ROOT / CODE_BASELINE_PATH),
+        )
+        == []
+    )
