@@ -192,6 +192,31 @@ The 26-segment beam diverged at a 3.3 ms step; it needs the 2 ms step already
 selected by
 [hardware-definition ADR 03](../hardware-definition/ADR.md#03-the-mast-bends-as-a-passive-reduced-rigid-beam).
 
+### What the ground costs
+
+Re-run on 2026-10-31 to answer whether the real scene's ground was a set of
+boxes rather than the terrain: it is the terrain. Seed 811 maps
+`ResidentialSceneSpec.terrain` to a native `hfield`, 101 by 101 at `0.5 m`, and
+`98 %` of the robot's ground contacts are on it, not on a box. Taking the scene
+apart gives the per-physics-step cost:
+
+| Variant | At rest, ms | Driving, ms |
+| --- | ---: | ---: |
+| the full scene | 3.59 | 3.48 |
+| every ground slab removed | 3.58 | 3.92 |
+| the height field and the robot only | 1.22 | 1.36 |
+| a plane and the robot only | 1.23 | 1.32 |
+| the full scene, height field resampled to `0.1 m` | 3.88 | 4.12 |
+
+The at-rest column is the like-for-like comparison; the driving column is not,
+because each variant stops or falls at a different distance. At rest a height
+field and a plane cost the same within `0.01 ms`, the ground slabs cost nothing
+measurable, and the 511 non-ground scene objects cost `2.37 ms`. A `25`-fold
+finer height field adds `0.29 ms`, which is the whole resolution cost at
+`0.1 m`. The terrain is not the computational load; the objects are, and the
+mesh-heavy `3.5x` row above is the relevant upper bound if the objects become
+meshes.
+
 ### Visual stability
 
 Coarse two-view renders of both seed-801 phases were produced on the laptop
@@ -200,7 +225,10 @@ through MuJoCo's native OpenGL renderer with GLFW, and inspected frame by frame.
 - **Drive:** the robot rolls along the footpath, climbs the raised lawn edge
   with a peak tilt of 21 degrees that settles near 11 degrees, and stops against
   the brick gate pier. The drive target is a straight line and never turns
-  through the gate, so it travels only 0.94 m.
+  through the gate, so it travels only 0.94 m. Re-inspection on 2026-10-31 put
+  the stop on a ground slab edge rather than the pier, and the run in
+  "What the ground costs" rears and falls over at `1.35 m`; see the first
+  failure below.
 - **Clean:** the robot holds still, with a peak base speed of 0.06 m/s and a
   height that varies by 1 cm.
 
@@ -256,6 +284,20 @@ A sustained run rendered a 5 simulated-second drive, with the robot reversing
 
 ## Failures
 
+- **The ground surfaces are not flush with the terrain.** Every ground slab sits
+  above the height field instead of being a region of it:
+  `terrain.front-gate-path` is a `0.10 m` box, and `site.footpath` has its
+  underside `0.05 m` above the terrain with its top at `0.15 m`, so it floats
+  and leaves a void beneath. `site.kerb` and `site.verge` are slabs too. A robot
+  driving east from `(4.6, 4.2)` stops dead at `0.76 m` against the front-gate
+  path's `0.10 m` face with all four wheels still on the ground, and the
+  recorded spawn run rears and falls over at `1.35 m`. The drive travel is
+  therefore a limit of scene geometry, not a driving result; the step time is
+  unaffected.
+- **The benchmark builder ignores terrain membership.** `add_scene` turns every
+  scene object into a body, including the id sets that Genesis aliases into one
+  terrain. The MuJoCo scene therefore has lips the Genesis scene flattens, and
+  the two backends disagree about the ground before any physics runs.
 - **The brush representation differs.** The tuft array is not the Genesis brush,
   so the brush contact checks have to be re-expressed and re-proven on the brush
   that ships.
