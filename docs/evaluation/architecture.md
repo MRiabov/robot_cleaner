@@ -2,12 +2,12 @@
 
 Evaluation produces the number the product is judged by, and it is built so that
 the number cannot be improved after the fact. This document describes how one
-job attempt becomes a job record, how records become a qualification result, and
-what happens when something is missing.
+job attempt becomes a job record, how job records become a qualification result,
+and what happens when something is missing.
 
-The records themselves are owned by
-[job records](features/job-records/README.md), and the qualification suite and
-the one-run rule by [qualification](features/qualification/README.md).
+The job record, the experiment result record, and the episode trace are owned
+by [job records](features/job-records/README.md), and the qualification suite
+and the one-run rule by [qualification](features/qualification/README.md).
 
 ## Context
 
@@ -29,11 +29,12 @@ Three readers keep the answer away from the policy
 ([record readers](../general-architecture/record-readers.md)). The policy reads
 what it is given at one step. Training reads paired inputs and answers. The
 evaluator reads the job specification, the expected outcome, the counted job
-attempts, and every per-attempt record. The separation is physical: three
-records, three roots, three serializers, joined only by an authorized key. The
-evidence records are imported by the producers that write them, not defined by
-those producers. The simulation handoff already writes the episode trace this
-way, and
+attempts, and the job record and episode trace of every attempt. The separation
+is physical: three stores, three roots, three serializers, joined only by an
+authorized key. The episode trace and the experiment result record are imported
+by the producers that write them, not defined by those producers. The job record
+is written by the evaluator. The simulation handoff already writes the episode
+trace this way, and
 [job records ADR 02](features/job-records/ADR.md#02-the-evaluator-owns-the-evidence-format)
 owns the decision.
 
@@ -82,14 +83,15 @@ things a measured epic cannot decide for itself.
    candidate revision pair gets exactly one externally initiated attempt.
    Bounded internal recovery is part of that attempt. The runtime owns actuator
    authorization throughout; a model-backed policy proposal is an input to it.
-4. **Record the attempt.** The episode trace is an append-only, hash-chained
-   record aligned on simulation time, and it replays to the same digests. The
+4. **Record the attempt.** The episode trace is append-only and hash-chained,
+   aligned on simulation time, and it replays to the same digests. The
    job record is one accounting row for the attempt: the outcome, the reason
    codes, and whether it counts.
 5. **Record the experiment.** Where a model-backed decision is involved, one
-   experiment record answers five independent questions and keeps every answer
-   separate, including the ones the attempt never reached. See
-   [the five questions](features/job-records/README.md#the-five-questions).
+   experiment result record keeps its answers separate: the invocation, the
+   capability, the policy effect, the authorization, and the job outcome,
+   including the ones the attempt never reached. See
+   [what one model-backed decision must answer](features/job-records/README.md#what-one-model-backed-decision-must-answer).
 6. **Count and aggregate.** The counted job attempts are the attempts the job
    specification made eligible, fixed before the run. Aggregation produces the
    observed rate, a 95% confidence interval, every mandatory job condition
@@ -110,8 +112,8 @@ meets the bar or the product scope changes deliberately.
 
 ## Failure behaviour
 
-An outcome is never inferred from the absence of a record. A missing result, a
-timeout, a crash, a lost prediction origin, an intervention that changed the
+An outcome is never inferred from the absence of a job record. A missing result,
+a timeout, a crash, a lost prediction origin, an intervention that changed the
 outcome, or a safe autonomous-incomplete ending is a recorded failure. So is an
 external retry, which is not part of the attempt.
 

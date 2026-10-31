@@ -54,7 +54,7 @@ The planned pass over one pane.
 
 ### `PaneCleaningResult`
 
-The record of a finished pane: `pane_id`, `coverage_ratio`, `completed_passes`,
+The result of a finished pane: `pane_id`, `coverage_ratio`, `completed_passes`,
 `edge_or_rinse_completed`, and `water_state`.
 
 ## Enums

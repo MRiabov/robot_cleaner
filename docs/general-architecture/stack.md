@@ -108,8 +108,8 @@ never go to the terminal. Events carry stable names and structured fields, plus
 context-bound identifiers for the run, the scenario, the robot, the job, and the
 weight revision.
 
-The application log and the runtime event record are different things: the log
-records what the program did, and the event record is the reproducible record
+The application log and the runtime event are different things: the log
+records what the program did, and the runtime event is the reproducible entry
 for an episode. A large image, a tensor, or a video is referenced by path and
 hash; it is not embedded in a log line.
 

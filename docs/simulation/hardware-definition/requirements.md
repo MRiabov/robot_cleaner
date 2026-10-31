@@ -108,7 +108,7 @@ fails the instrumented guard that refuses any post-reset pose, velocity, or
 joint-position setter.
 
 Proves `ROB-003`, `ROB-004`, and `ROB-006` from the other side: the mechanism,
-not the record, has to produce the motion.
+not the stored result, has to produce the motion.
 
 A `visual_only` brush may carry a navigation run, and it can never satisfy a
 brush-contact, pane-cleaning, or job-completion check.

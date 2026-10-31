@@ -12,7 +12,7 @@ either supports the robot or says why it does not.
 | --- | --- |
 | The front garden carries lawns, planted beds with edging, stone, concrete, paving, gravel, and dirt paths and drives, walls, fences, and hedges, pedestrian and vehicle opening panels, entrance steps, stairs, landings, ramps and railings, retaining edges, lightwells, pots, planters, and fixed fixtures. | `ENV-005` |
 | A region tree owns the garden: every region names its parent, its polygon, its elevation band, its material, its use, and whether it is traversable. A region outside its parent, or a forbidden overlap, is refused. | `ENV-006` |
-| An access connection is either geometric or a deliberate connection record; a blocked connection must say it is deliberate. Silent blockage is refused. | `ENV-003` |
+| An access connection is either geometric or a deliberate connection decision; a blocked connection must say it is deliberate. Silent blockage is refused. | `ENV-003` |
 | The frontage family fixes compatible axes before objects are placed: edge family, opening arrangement, opening-panel pattern, and pier family. A raised Dublin terrace keeps no in-lot driveway and low plinths with iron railings; a wide Tralee frontage keeps a driveway between rendered walls and piers. | `ENV-005`, `ENV-006` |
 | Seeded variation within a family changes job site edge and opening-panel height, railing spacing, and the count and bracing of the bars; it never changes the family's topology. | `ENV-006` |
 | Job site edge heights stay inside their family range: `0.85` to `1.20 m` for a low wall, `1.10` to `1.65 m` for a mixed timber fence, `1.25` to `1.80 m` for a hedge, and `1.45` to `1.90 m` for side masonry. | `ENV-005` |

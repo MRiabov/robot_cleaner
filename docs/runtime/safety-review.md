@@ -1,8 +1,8 @@
 # Safety review
 
-A safety review is the record of why an
+A safety review is the account of why an
 [actuator command](../glossary.md#actuator-command) or a policy proposal was
-refused, and the measurement behind the refusal. It is a record, not a
+refused, and the measurement behind the refusal. It is structured, not a
 narrative: the same refusal read twice gives the same reason code and the same
 simulation time.
 
@@ -37,25 +37,25 @@ names which measurement to read:
   outrigger flags.
 - A **stability refusal** is answered by the `StabilityAssessment` returned at
   that step: `stability_margin_nm`, `limiting_support_edge`,
-  `parameter_revision`, and the ordered `reasons`. The fault record keeps the
+  `parameter_revision`, and the ordered `reasons`. The fault keeps the
   first reason code, and the assessment is what a reader recomputes when the
   margin matters.
 - An **adapter refusal** is answered by the adapter's typed result. Its
   `failure_reason` names the measured disagreement — the parked assembly, the
   support load, the terminal position — and never a simulator exception string.
 
-A refusal is not a fault, and the two records are not interchangeable. A refusal
+A refusal is not a fault, and the two are not interchangeable. A refusal
 leaves the machine where it was. A fault stops it, forces `FAULT_LOCKOUT`, and
 needs a reset from `FAULT`.
 
-## Where the record goes
+## Where the events go
 
 Each event is written twice, from one typed event, so the two cannot disagree:
 
-- `<logs-dir>/application.jsonl`, one JSON record per line, through the
+- `<logs-dir>/application.jsonl`, one JSON object per line, through the
   structured logger the runtime configures at start-up. `--logs-dir` sets the
   directory and defaults to `logs/`.
-- The runtime event stream, one JSON record per line, written by
+- The runtime event stream, one JSON object per line, written by
   `EventLog.write_jsonl`. The `demo` subcommand defaults to
   `logs/runtime-events.jsonl`, each other subcommand names its own file in the
   same directory, and `--events-path` names another location.
@@ -63,11 +63,11 @@ Each event is written twice, from one typed event, so the two cannot disagree:
 Both files are appended to, never rewritten, and `EventLog` numbers each event
 with the position it holds in the stream. A write that fails raises and is
 reported as `telemetry.event_log_write_failed` with the event count and the
-path, so a missing record is visible rather than silent.
+path, so a missing event is visible rather than silent.
 
 The [episode trace](../glossary.md#episode-trace) joins the stream to the step
-it belongs to. Each trace record names the policy observation, the actuator
-command, its result, the faults, and the dynamic events for one step by
+it belongs to. Each episode trace entry names the policy observation, the
+actuator command, its result, the faults, and the dynamic events for one step by
 reference, so an evaluator can read the refusal beside the runtime state
 snapshot that produced it.
 
@@ -94,6 +94,6 @@ snapshot that produced it.
    and the recorded parameter revision. A negative margin names the limiting
    edge, and the edge names which support gave way.
 
-A refusal that a person cannot explain from the record is a defect in the
-record, not in the reader. The fix is another field or another reason code, and
+A refusal that a person cannot explain from the events is a defect in the safety
+review, not in the reader. The fix is another field or another reason code, and
 the code that emits the refusal changes first.

@@ -2,19 +2,21 @@
 
 The conventions that bind every data model, and the index of what each epic
 publishes. A data model's shape is owned by the feature that produces it, in
-that feature's `data-models.md`; an evidence record is the exception and belongs
-to the evaluator that reads it. This document owns only the rules and the
-index.
+that feature's `data-models.md`; the evaluator's stored results are the
+exception and belong to the evaluator that reads them. This document owns only
+the rules and the index.
 
 ## The rules
 
 - **The producer owns the data model; the consumer states what it needs.** A
   feature documents what it produces. A consumer links to that document and
-  never copies the fields. A data model with two explanations has none. An
-  evidence record is the one exception: the evaluator publishes it, because the
-  producer that is measured must not decide what its own evidence looks like
+  never copies the fields. A data model with two explanations has none. The
+  evaluator's stored results are the one exception: the evaluator publishes
+  them, because the producer that is measured must not decide what its own
+  evidence looks like
   ([evaluation ADR 02](../evaluation/features/job-records/ADR.md#02-the-evaluator-owns-the-evidence-format)).
-- **One producer.** If two features build the same record, one of them is wrong.
+- **One producer.** If two features build the same data model, one of them is
+  wrong.
 - **The narrowest published interface.** Import another epic's `__init__.py`,
   its `models.py`, or a named `contract.py`. A feature's other modules are
   private.
@@ -31,11 +33,11 @@ index.
   same id; a plain string id needs a reason.
 - **Pydantic at an interface, a lighter type inside.** Network, file,
   configuration, model-provider, simulator, and hardware interfaces are
-  Pydantic. A per-step sample in a hot loop is a plain typed record or a NumPy
-  array, because validation there is a cost with nothing to protect.
+  Pydantic. A per-step sample in a hot loop is a plain typed data model or a
+  NumPy array, because validation there is a cost with nothing to protect.
 - **Every field says what it accepts.** A `Field(...)` carries its bounds, and a
   default lives in the field rather than in the function that builds it.
-- **No free-form mapping between functions.** A record passed between two
+- **No free-form mapping between functions.** Anything passed between two
   functions is a named data model. A dictionary survives only where the data is
   genuinely dictionary-shaped, such as a parsed document.
 
@@ -55,7 +57,7 @@ The index answers "who owns this name". The owning document holds the fields.
 | `RuntimeObservation`, `SafetyInputs` | what the safety check reads | [runtime](../runtime/features/control-loop/data-models.md) |
 | `StabilityInput`, `StabilityAssessment`, `StabilityReason` | whether the machine physically can | [runtime](../runtime/features/stability/data-models.md) |
 | `PolicyObservation`, `ChannelState`, `ObservationChannelReason` | what the policy sees, including what it cannot | [runtime](../runtime/features/control-loop/data-models.md) |
-| `RuntimeEvent`, `EventName` | the event record | [runtime](../runtime/architecture.md) |
+| `RuntimeEvent`, `EventName` | the runtime event | [runtime](../runtime/architecture.md) |
 | `RuntimeFault`, `CleaningFault` | a structured fault | [runtime](../runtime/architecture.md) |
 
 ### Policy
@@ -77,7 +79,7 @@ The index answers "who owns this name". The owning document holds the fields.
 | Data model | Purpose | Owner |
 | --- | --- | --- |
 | `ResidentialSceneSpec` | one scene, fully described | [scene](../simulation/scene/architecture.md) |
-| `EnvironmentArtifactBundle`, `ArtifactReference` | the three scene records, by location and hash | [simulation](../simulation/steps/io-contracts.md) |
+| `EnvironmentArtifactBundle`, `ArtifactReference` | the three scene artifacts, by location and hash | [simulation](../simulation/steps/io-contracts.md) |
 | `UsdStageSidecar` | semantic id to prim and runtime entity | [simulation](../simulation/architecture.md) |
 | `InteractionRole` | how a scene object takes part in physics | [scene](../simulation/scene/architecture.md) |
 | `SimulationFault` | a simulator-reported fault | [simulation](../simulation/architecture.md) |
@@ -89,7 +91,7 @@ The index answers "who owns this name". The owning document holds the fields.
 | `JobEvaluation` | one attempt's outcome and whether it counts | [job records](../evaluation/features/job-records/data-models.md) |
 | `RawTrace`, `RawTraceRecord`, `TraceIdentity` | the episode trace the simulation handoff writes | [job records](../evaluation/features/job-records/data-models.md) |
 | `ExperimentResultRecord`, `ExperimentProvenance` | one experiment and where it came from | [job records](../evaluation/features/job-records/data-models.md) |
-| `CapabilityAssessment`, `PolicyDecisionEffect`, `AuthorizationEvaluation`, `JobOutcome` | the five questions one experiment answers | [job records](../evaluation/features/job-records/data-models.md) |
+| `CapabilityAssessment`, `PolicyDecisionEffect`, `AuthorizationEvaluation`, `JobOutcome` | the separate answers one experiment gives | [job records](../evaluation/features/job-records/data-models.md) |
 | `QualificationResult`, `QualificationSummary` | one qualification run | [qualification](../evaluation/features/qualification/data-models.md) |
 | `PopulationCatalog`, `PopulationReservation`, `PopulationSplit` | which job manifests belong to which split | [qualification](../evaluation/features/qualification/data-models.md) |
 

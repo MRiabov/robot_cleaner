@@ -1,18 +1,18 @@
 # Policy data
 
 Where the data the policy is trained and evaluated on comes from, who may read
-each record, how the splits stay separate, and the audit that must pass before
-any of it carries a claim. The closed loop that consumes it is in
+each stored result, how the splits stay separate, and the audit that must pass
+before any of it carries a claim. The closed loop that consumes it is in
 [architecture](architecture.md); the estimator it feeds is in
 [perception](perception.md).
 
 ## Where the data comes from
 
-The data is generated. A scene is created from a [scene
-manifest](../glossary.md#scene-manifest) with a fixed seed, and every record
-below belongs to that scene and that manifest revision. Nothing comes from a
-physical job site; a field capture is product work with its own privacy
-decision.
+The data is generated. A scene is created from a
+[scene manifest](../glossary.md#scene-manifest) with a fixed seed, and every
+stored result below belongs to that scene and that manifest revision. Nothing
+comes from a physical job site; a field capture is product work with its own
+privacy decision.
 
 A generated scene contributes:
 
@@ -37,16 +37,17 @@ A run of that scene contributes:
 - Every accepted [actuator command](../glossary.md#actuator-command) and its
   result, the faults, the events, the dynamic changes, and the job transitions,
   aligned on simulation time.
-- The [episode trace](../glossary.md#episode-trace): the append-only record of
+- The [episode trace](../glossary.md#episode-trace): the append-only trace of
   the episode, replayable to the same digests.
 - The [job record](../glossary.md#job-record): how the attempt ended and whether
   it counts.
 
-Two further records are held away from the policy and joined only by an
-authorized key. Training truth holds the exact sensor pose in the job site frame
-and the labels derived from the created geometry. Evaluator truth holds the
-qualified spawn, the expected outcomes, and the job record. Neither may be
-serialized into a policy observation, a prediction request, or an episode trace.
+The training pair and the evaluator record are held away from the policy and
+joined only by an authorized key. The training pair holds the exact sensor pose
+in the job site frame and the labels derived from the created geometry. The
+evaluator record holds the qualified spawn, the expected outcomes, and the job
+record. Neither may be serialized into a policy observation, a prediction
+request, or an episode trace.
 
 For an embodied sequence the data must hold each policy observation and the
 action it led to, in order, with the history the policy actually receives. An
@@ -60,20 +61,21 @@ reservations, and a checkpoint selected on any of them is leakage, not a result.
 
 ## The three readers
 
-A record belongs to exactly one reader: the policy, training, or the evaluator.
-The reader decides the record's type, where it is stored, and what may serialize
-it. The three are physically separate directories and schemas, not one type with
-a field that names who is looking; naming a field "internal" separates nothing.
+A stored result belongs to exactly one reader: the policy, training, or the
+evaluator. The reader decides the type, where it is stored, and what may
+serialize it. The three are physically separate directories and schemas, not one
+type with a field that names who is looking; naming a field "internal" separates
+nothing.
 
 | Reader | May read | Must never read |
 | --- | --- | --- |
-| Policy | Policy observation, job specification, runtime state snapshot, its own history | Training truth, evaluator truth, expected outcomes, exact simulated pose |
-| Training | Policy observation, training truth, scene geometry and labels, the job specification | Evaluator outcomes, qualification results, a held-out split |
-| Evaluator | Episode trace, job record, evaluator truth, the job specification, the qualification protocol | Nothing is withheld; it is the only reader that may compute an outcome |
+| Policy | Policy observation, job specification, runtime state snapshot, its own history | Training pair, evaluator record, expected outcomes, exact simulated pose |
+| Training | Policy observation record, training pair, scene geometry and labels, the job specification | Evaluator outcomes, qualification results, a held-out split |
+| Evaluator | Episode trace, job record, evaluator record, the job specification, the qualification protocol | Nothing is withheld; it is the only reader that may compute an outcome |
 
 A join between readers needs a stable scene, frame, and simulation-time key, and
-the key is recorded on both sides. A record that only joins because two files
-happen to have the same row order is not joined.
+the key is recorded on both sides. A stored result that only joins because two
+files happen to have the same row order is not joined.
 
 ## Splits and leakage
 
@@ -112,7 +114,7 @@ catalogue revision, the terrain, the simulator backend revision, the sensor rig,
 the robot revision, and the job revision. An omission resolves to the recorded
 default, and the resolved value is recorded. One seed maps to one scene.
 
-Every measurement record carries the revisions it was produced under: software,
+Every experiment record carries the revisions it was produced under: software,
 generator, assets, simulator backend, parameters, prediction origin, weights,
 prompt, and policy. A fine-tuned model records its base weights, the fine-tuning
 dataset revision, the training configuration, and the checkpoint digest; a
@@ -132,9 +134,9 @@ one consumer it:
 
 - enumerates samples by iterating a fixed seed range, or an exhaustive grid over
   the declared condition cells, so the same request produces the same samples;
-- records one row per sample: the seed, the manifest and record revisions, the
-  policy observation or scene record, the training or evaluator label, and the
-  capability the consumer will ask for;
+- records one row per sample: the seed, the manifest and data revisions, the
+  policy observation record or the scene artifacts, the training or evaluator
+  label, and the capability the consumer will ask for;
 - filters the rows to the consumer's accepted set — the capability, the
   operating slice, and the outcomes the consumer may see — and records the
   filter beside the result; and

@@ -93,6 +93,6 @@ channels `rgb`, `depth`, `semantic`, and `normal`.
 - The localization frame equals the calibration's job site frame.
 - The `SafetyInputs` fields that authorize mast operation — drive hold,
   outrigger deployment, and both measured loads — default to the value that
-  refuses it, so a partly filled record cannot authorize mast motion.
+  refuses it, so a partly filled data model cannot authorize mast motion.
 - Time in every data model is simulation time in seconds. No field holds
   wall-clock time.

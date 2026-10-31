@@ -16,7 +16,7 @@ calibration, localization estimate, measured robot values, and four channels.
 
 #### Exercise
 
-Add an exact simulated pose to the record; then build a policy observation whose
+Add an exact simulated pose to the policy observation; then build one whose
 occluded channel carries a reference and whose failed channel has no reason
 code.
 
@@ -88,8 +88,8 @@ Bind the frame into a policy observation and serialize it.
 #### Verify
 
 The identity, calibration, and measured robot values match the sample, and the
-serialized record holds no chassis position, quaternion, joint limit, or water
-field.
+serialized policy observation holds no chassis position, quaternion, joint
+limit, or water field.
 
 ### The loop keeps its two rates
 
@@ -115,7 +115,7 @@ times.
 The simulator backend, replaced by the recording adapter. The cadence rule is
 simulator-neutral, so the test belongs in the general tier.
 
-### Simulation time, not wall time, orders the record
+### Simulation time, not wall time, orders the episode trace
 
 `tests/general/orchestration/test_runtime_command_lifecycle.py::test_same_fixed_input_and_seed_produce_the_same_ordered_event_stream`
 

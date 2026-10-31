@@ -5,8 +5,8 @@
 When a model-backed origin answers the same prediction request as an
 oracle-backed or rule-based origin, does the difference change a policy
 decision? Not "is the prediction accurate" — that is a separate question with a
-separate record. The job outcome is measured by the qualification suite, not
-here.
+separate experiment record. The job outcome is measured by the qualification
+suite, not here.
 
 ## Hypothesis
 
@@ -38,7 +38,7 @@ each invocation carries its own origin, weights, prompt, configuration, and
 timeout, and its own digest. Candidate output is comparison-only in this
 measurement: it may not control the robot.
 
-For each pair the record holds four separate results:
+For each pair the experiment record holds four separate results:
 
 1. Whether the invocation completed, failed, timed out, or was unsupported.
 2. Whether the output was correct for the declared responsibility.
@@ -71,10 +71,10 @@ decision rather than a metric.
 
 ## Failures and limits
 
-Not run, so there is nothing to reproduce and no number to quote. A record that
-claims a paired result before the input audit passes would be measuring the
-fixture, not the policy.
+Not run, so there is nothing to reproduce and no number to quote. An experiment
+record that claims a paired result before the input audit passes would be
+measuring the fixture, not the policy.
 
 ## Records
 
-None. This record is a preregistration, not a measurement.
+None. This experiment record is a preregistration, not a measurement.

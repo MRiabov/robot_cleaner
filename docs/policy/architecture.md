@@ -15,7 +15,7 @@ vision-language reasoner, a vision-language-action policy, a planner, or a list
 of callable tools. Any of those may implement one responsibility inside it, and
 one of them alone is never the whole policy.
 
-The policy works from three records, and it reads each of them by revision:
+The policy works from three inputs, and it reads each of them by revision:
 
 - A [policy observation](../glossary.md#policy-observation): versioned sensor
   channels by camera role, camera intrinsics and calibrated extrinsics, the job
@@ -32,7 +32,8 @@ The policy works from three records, and it reads each of them by revision:
 It is never handed the exact simulated pose,
 [oracle truth](../glossary.md#oracle-truth), an expected outcome, a
 qualification answer, or hidden reasoning text from another prediction. A policy
-record that carries one of those is a defect in the record, not an extra input.
+observation that carries one of those is a defect in that observation, not an
+extra input.
 
 Between steps the policy carries an
 [internal representation](../glossary.md#internal-representation): the
@@ -112,10 +113,11 @@ reference to stored bytes.
 
 An available channel is synchronized to the capture time of the policy
 observation, and the localization estimate is never newer than that time. The
-record names the configuration, OpenUSD stage, sidecar, runtime-mapping, and
-sensor-rig revisions it belongs to, so a result can be traced to the exact scene
-and rig that produced it. The record is also what training and evaluation keep,
-which is why it may not carry the exact simulated pose.
+policy observation record names the configuration, OpenUSD stage, sidecar,
+runtime-mapping, and sensor-rig revisions it belongs to, so a result can be
+traced to the exact scene and rig that produced it. The policy observation
+record is also what training and evaluation keep, which is why it may not carry
+the exact simulated pose.
 
 ### Internal representation and belief state
 
@@ -170,7 +172,7 @@ is cleaned, and it does not own the cleaning sweep.
 
 Its cadence is the measured rate at which one bounded proposal can be produced
 and accepted inside the validity window of its inputs, and the qualification
-record reports that rate with the p95 latency of the origin behind it. The rate
+result reports that rate with the p95 latency of the origin behind it. The rate
 is measured, not assumed: a policy proposal that outlives its inputs is refused
 rather than shortened silently.
 
@@ -192,10 +194,11 @@ chunk streams, the next proposal is aligned to the state at its start, and a
 call that outlives its chunk produces a bounded hold or stop inside the
 validated envelope, not a stretched decision.
 
-The record carries the wall-clock latency, the simulated time it spanned, the
-chunk length, the overlap, and the measured continuity. Wall-clock latency is
-never injected into simulation time. The envelope is an owner estimate,
-2026-10-31, and the probes replace it with a measured distribution.
+The prediction invocation carries the wall-clock latency, the simulated
+time it spanned, the chunk length, the overlap, and the measured continuity.
+Wall-clock latency is never injected into simulation time. The envelope is an
+owner estimate, 2026-10-31, and the probes replace it with a measured
+distribution.
 
 During mounted cleaning the fast responsibility stops at records and
 bounded-goal policy proposals. It may report an obstruction, a contact loss, a
@@ -236,9 +239,9 @@ decision and the execution, and the rest are supporting capabilities. The
 output form is the per-request choice, and a capability does not fix one. An
 input slot is either available with a digest, frame, calibration, and capture
 time, or explicitly missing, occluded, unsupported, or stale. Large inputs
-travel as detached attachments and never enter the stored record.
+travel as detached attachments and never enter the stored prediction request.
 
-The request is where the record of a prediction begins.
+The request is where the prediction invocation begins.
 [Policy ADR 01](ADR.md#01-prediction-requests-share-one-envelope-and-one-typed-task)
 owns the envelope shape.
 
@@ -264,13 +267,13 @@ failure outcome.
 
 Only a `DETERMINISTIC` origin may fill a mast or cleaning-head trajectory while
 `MAST_OPERATION` is active. A model-backed origin may propose the target pose
-and the approach record from which the mounted executor derives that trajectory.
+and the approach pose from which the mounted executor derives that trajectory.
 
 ### Feedback and invalidation
 
 A completed actuator command returns a result. The policy compares the observed
 progress with the predicted outcome: displacement, heading, brush contact, pane
-coverage, the record of the pass, and the water that flowed.
+coverage, the pane cleaning result, and the water that flowed.
 
 That comparison does three things. It closes the policy proposal when its
 termination condition is met. It applies the job transition that the result
@@ -294,7 +297,7 @@ has left.
 
 Replanning is bounded. Each attempt carries a recovery budget, a horizon, and a
 termination condition. When the budget is spent, the outcome is a skip, a
-request for a remote supervisor, a manual-clean record, or an autonomous
+request for a remote supervisor, a manual clean, or an autonomous
 incomplete job, not an unbounded retry.
 
 ### Where authority sits
@@ -319,7 +322,7 @@ answering leaves no motion and no water running.
 
 ### Pane, window, and job outcomes
 
-The outcome is hierarchical, and each level needs its own record:
+The outcome is hierarchical, and each level needs its own result:
 
 - A policy proposal ends when its declared termination condition is observed.
 - A local motion ends when the authorized target or trajectory tolerance is

@@ -44,6 +44,6 @@ architecture](../../architecture.md#flow).
 
 There is no `architecture.md` here: the ordered checks are the requirements
 table and the surrounding lifecycle is the epic's `## Flow`. There is no
-`storage.md`: a refusal is a runtime event, and [safety
-review](../../safety-review.md) owns that record. There is no `behaviour.md`:
-what a person sees of this feature is the refusal record.
+`storage.md`: a refusal is a runtime event, and
+[safety review](../../safety-review.md) owns that safety review. There is no
+`behaviour.md`: what a person sees of this feature is the safety review.

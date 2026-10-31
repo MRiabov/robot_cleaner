@@ -108,7 +108,7 @@ one that receives it to build. `RegisteredEnvironmentFactory` in
    set the loader owns, checks the recorded loader revision against the loader
    that is running, and resolves the requested spawn candidate id against the
    manifest's access plan, using the default only when the request asks for no
-   candidate. The spawn list is not copied into a second record, so there is no
+   candidate. The spawn list is not copied into a second file, so there is no
    second copy to disagree with.
 3. Only an accepted validation reaches the builder.
    `load_registered_residential_bundle` in
@@ -129,10 +129,10 @@ one that receives it to build. `RegisteredEnvironmentFactory` in
 ## Persist
 
 Nothing is written by validation; the `EnvironmentFactoryValidation` it returns
-is the record, and the caller keeps it with the run it is about to start.
+is the result, and the caller keeps it with the run it is about to start.
 
 The scene itself is in memory and is owned by the caller, which destroys it when
-the run ends. The readable record is the report the load recipe writes,
+the run ends. The readable result is the report the load recipe writes,
 `load-report.json` from `scripts/environment/load_residential_source.py`: the
 source digests, the terrain digest, the spawn id, the entity counts, the runtime
 mapping digest, the build duration, and the claims the run does not make.

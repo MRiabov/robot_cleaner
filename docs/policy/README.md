@@ -31,7 +31,7 @@ only when it has requirements and a named acceptance test.
 The P2 tier of
 [the acceptance ladder](../prd.md#the-software-only-policy-acceptance-ladder)
 holds, with the target decision and the execution model-backed on every counted
-attempt. The qualification record reports the P0 and P1 tiers beside it.
+attempt. The qualification result reports the P0 and P1 tiers beside it.
 
 A supporting estimator may be deterministic, but never oracle-backed on a
 counted attempt. The capability detail is in [architecture](architecture.md)

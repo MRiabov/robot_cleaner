@@ -39,7 +39,7 @@ data models](data-models.md).
   family, including `ChannelState` and `ObservationChannelReason`.
 - The `RuntimeEnvironment` and `SimulationClock` ports every adapter implements.
 
-There is no `behaviour.md`: a person sees the loop only through the records it
-writes, and [safety review](../../safety-review.md) owns those. There is no
-`storage.md`: the loop writes no record of its own beyond the runtime event
-stream, which belongs to the epic.
+There is no `behaviour.md`: a person sees the loop only through the runtime
+events it writes, and [safety review](../../safety-review.md) owns those. There
+is no `storage.md`: the loop writes no stored result of its own beyond the
+runtime event stream, which belongs to the epic.

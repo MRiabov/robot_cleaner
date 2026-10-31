@@ -29,7 +29,7 @@ epic to publish it and three to declare the dependency.
 
 - A `shared/` name carries no behaviour and no exit condition.
 - A `shared/` name is not validated at an interface; the interface validates its
-  own record.
+  own data model.
 - Wrapping data in a `shared/` type is not a refactor. Moving a name here is a
   decision about ownership, and the owner is whoever must keep it true.
 

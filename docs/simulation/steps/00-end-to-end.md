@@ -7,7 +7,7 @@ records that cross the edge, and what is deliberately left to other documents.
 
 A scene has to be trusted before it runs. Generation can produce a scene whose
 geometry is invalid, export can produce a stage whose sidecar disagrees with the
-scene, and loading can produce a mapping that disagrees with the record the
+scene, and loading can produce a mapping that disagrees with the mapping the
 episode trace uses later. Each of those is a different owner with a
 different fix, so the build is cut into two stages: assembly refuses an invalid
 scene, and loading refuses a scene that is not the one that was registered

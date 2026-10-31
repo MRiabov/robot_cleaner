@@ -8,9 +8,9 @@ every actuator command against a current
 [runtime state snapshot](../glossary.md#runtime-state-snapshot) before an
 adapter sees it, refuses with a
 [command rejection reason](../glossary.md#command-rejection-reason) and a
-record, runs the fixed-rate mechanism and safety loop, and hands the policy a
-[policy observation](../glossary.md#policy-observation) that never carries the
-exact simulated pose.
+runtime event, runs the fixed-rate mechanism and safety loop, and hands the
+policy a [policy observation](../glossary.md#policy-observation) that never
+carries the exact simulated pose.
 
 It does not decide what to clean or where to drive next. A policy proposal is
 an input; the runtime decides only whether it may move the machine.

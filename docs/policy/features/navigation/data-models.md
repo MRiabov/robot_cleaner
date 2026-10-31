@@ -84,7 +84,7 @@ refusal carries exactly one.
 2. A route starts at the localization position and ends at the approach pose, so
    a check covers the whole motion rather than its destination alone.
 3. Confidence is a ratio in `[0.0, 1.0]`, and an age is a simulated duration. A
-   future-dated record is refused, not clamped.
+   future-dated estimate is refused, not clamped.
 4. The buffer is applied to the job site edge and to every no-go region, and it
    is positive.
 5. An authorized result has no reason and a refusal has exactly one; the pair is

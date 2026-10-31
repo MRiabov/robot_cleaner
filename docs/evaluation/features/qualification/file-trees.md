@@ -26,7 +26,7 @@ Planned, when the job-attempt qualification is built:
 | [README](README.md) | what the feature is |
 | [Requirements](requirements.md) | the outcome, rules, and acceptance |
 | [Data models](data-models.md) | the counted job attempt, the quota, the qualification suite, the reservation, and the report |
-| [Storage](storage.md) | where each record is written and how long it is kept |
+| [Storage](storage.md) | where each stored result is written and how long it is kept |
 | [Testing](testing.md) | the integration and end-to-end tests |
 | [ADR](ADR.md) | why this feature records no local decision yet |
 | this file | which code belongs to which document |
@@ -45,4 +45,4 @@ Planned, when the job-attempt qualification is built:
 | Path | Produced by |
 | --- | --- |
 | `config/procedural-environments/` | the checked-in reservation plan, capability manifest, corpus budgets, and per-scene result |
-| the run output directory | the corpus, the per-scene results, the qualification report, and the per-attempt records; never committed as a qualification result before the run publishes |
+| the run output directory | the corpus, the per-scene results, the qualification report, and the job records and episode traces; never committed as a qualification result before the run publishes |

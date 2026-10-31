@@ -83,7 +83,7 @@ policy at step 14.
 
 | # | What it delivers | Verified by | Priority | Owner |
 | --- | --- | --- | --- | --- |
-| 1 | [Contracts and record types](policy/architecture.md): the command, observation, job specification, episode trace, and job record | Tests | P0 | policy |
+| 1 | [Contracts and stored results](policy/architecture.md): the command, observation, job specification, episode trace, and job record | Tests | P0 | policy |
 | 2 | [The basic scene set](simulation/scene/README.md): flat ground and a simple house front with basic windows | The scene validator and one load | P0 | simulation |
 | 3 | [The data handoff](simulation/steps/io-contracts.md): scene to observation, episode trace, and job record | One recorded episode end to end | P0 | simulation |
 | 4 | [Robot runtime and actuator command lifecycle](runtime/features/command-authorization/README.md) | The drive script and the owner watching | P0 | runtime |

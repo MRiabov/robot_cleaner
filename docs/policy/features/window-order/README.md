@@ -3,8 +3,9 @@
 ## What this is
 
 The job definition, the status of every pane and window in it, the order the
-windows are cleaned in, and the record a finished job leaves. It answers which
-pane is next, what happened to the pane before, and whether the job is done.
+windows are cleaned in, and the job record a finished job leaves. It answers
+which pane is next, what happened to the pane before, and whether the job is
+done.
 
 Three properties define it. The job definition is fixed before the job starts,
 and a pane belongs to exactly one window. The order is a stable cost ordering
@@ -34,7 +35,7 @@ counted job attempts.
 
 - `RuntimeEvent`, `EventName`, and `EventValue` from
   `src/robot_cleaner/contracts/control/events.py`, owned by the runtime epic.
-  The event record is the append-only log this feature reads back.
+  The runtime event is the append-only log this feature reads back.
 - `EventLog` from `src/robot_cleaner/runtime/telemetry/events.py`. It is the
   writer of that stream.
 - The pane identifiers and window membership that the scene's job specification

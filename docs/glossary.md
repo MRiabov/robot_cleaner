@@ -313,8 +313,8 @@ lets the glass dry without spotting.
 #### Job completion
 
 The judgement that a job is done: every window on the list is cleaned, skipped,
-or manually cleaned, and the record says which. It is a claim about the whole
-list, and the [job specification](#job-specification) defines what counts.
+or manually cleaned, and the job record says which. It is a claim about the
+whole list, and the [job specification](#job-specification) defines what counts.
 
 Distinct from: pane coverage and pane completion (Internal), and dirt (what is
 left on the glass).
@@ -705,7 +705,7 @@ path belongs to the export).
 
 #### OpenUSD stage sidecar
 
-The companion record of an [OpenUSD stage](#openusd-stage): semantic id to
+The companion file of an [OpenUSD stage](#openusd-stage): semantic id to
 [OpenUSD prim](#openusd-prim) and runtime entity, bounds, visibility,
 [interaction role](#interaction-role), and geometry form. An OpenUSD stage and
 its sidecar are loaded together or not at all, because the sidecar is what turns
@@ -1032,7 +1032,7 @@ versioned sensor channels, camera intrinsics and extrinsics, the job site,
 robot, and sensor frames, a localization estimate, measured chassis and joint
 values, semantic identity, and an explicit note for every missing, occluded,
 unsupported, stale, or failed channel. It never carries the exact simulated
-pose, and the record of it is what training and evaluation keep.
+pose; training and evaluation keep the policy observation itself.
 
 Distinct from: [runtime state snapshot](#runtime-state-snapshot), which is the
 runtime's own status and not what the policy sees; [agent state](#agent-state),
@@ -1040,6 +1040,19 @@ which is both slices together.
 
 `In code:` `PolicyObservation`, `contracts/control/policy_observation.py`;
 persisted as `PolicyObservationRecord`.
+
+---
+
+#### Policy observation record
+
+The stored form of a [policy observation](#policy-observation): the channels,
+frames, estimates, and missing-channel notes the policy was handed at one step,
+persisted for the policy and for an authorized join.
+
+Distinct from: [policy observation](#policy-observation), the value the policy
+reads at the step.
+
+`In code:` `PolicyObservationRecord`, `evaluation/evidence/truth.py`.
 
 ---
 
@@ -1103,7 +1116,7 @@ outcome, the spawn transform, and which job attempts count. Available to
 training and evaluation, never to a policy input.
 
 Distinct from: [job specification](#job-specification), which is the scene's own
-record of what the job is, without the evaluator's privileged extras.
+definition of what the job is, without the evaluator's privileged extras.
 
 `In code:` `evaluation/evidence/truth.py`.
 
@@ -1123,10 +1136,10 @@ recorded human expert.
 
 #### Job specification
 
-The scene's own record of what the job is: which panes are targets, which are
-expected to be manual or out of scope, and therefore what job completion means
-for that scene. Which job attempts count is derived from it, and it is created
-with the scene rather than chosen by the policy.
+The scene's own definition of what the job is: which panes are targets, which
+are expected to be manual or out of scope, and therefore what job completion
+means for that scene. Which job attempts count is derived from it, and it is
+created with the scene rather than chosen by the policy.
 
 Distinct from: [oracle truth](#oracle-truth), which is the evaluator's
 privileged view of the same thing plus the exact simulated pose.
@@ -1209,9 +1222,24 @@ limit. Stability does not authorize; it refuses.
 
 #### Safety review
 
-The record of why an actuator command or a policy proposal was refused, and the
-measurement behind the refusal, as a structured reason code. It is what turns
-"the robot stopped" into an answer someone can act on.
+The account of why an actuator command or a policy proposal was refused, and
+the measurement behind the refusal, as a structured reason code. It is what
+turns "the robot stopped" into an answer someone can act on.
+
+---
+
+#### Runtime event
+
+One structured, timestamped fact the runtime emits: a workflow state or physical
+mode transition, a refusal, a fault, or an actuator command result, named by
+`EventName`. It is persisted in the runtime event stream and referenced by the
+[episode trace](#episode-trace); a [safety review](#safety-review) reads it to
+explain a refusal.
+
+Distinct from: [fault](#fault), the structured finding that a check failed, and
+from an application log line, which is not reproducible.
+
+`In code:` `RuntimeEvent`, `EventName`, `contracts/control/events.py`.
 
 ---
 
@@ -1245,7 +1273,7 @@ it cannot authorize mast operation.
 
 #### Fault
 
-A structured record that a check failed, carrying a code from the set of the
+A structured finding that a check failed, carrying a code from the set of the
 part that produced it, and the measurement that produced it. A fault is not a
 log line.
 
@@ -1359,21 +1387,69 @@ and the outcome, aligned on simulation time.
 
 #### Episode trace
 
-The append-only record of one episode, kept as locked hash-chained entries and
-replayable to the same digests. It holds one record per
-[record reader](#record-reader) — the policy, training, and the evaluator —
-physically separate and joined only by an authorized key.
+The append-only trace of one episode, kept as locked hash-chained entries and
+replayable to the same digests. The evaluator reads it; the policy and training
+read their own stored results ([record reader](#record-reader)), joined only by
+an authorized key.
 
 `In code:` `evaluation/evidence/trace.py`.
 
 ---
 
+#### Experiment record
+
+One dated document under an epic's or feature's `experiments/` that reports one
+measurement: the question, hypothesis, data and splits, configuration, recipes,
+machine, outcome, failures, and the job records, episode traces, qualification
+result, reports, and renders it produced. It reports the measurement; it is not
+an [experiment result record](#experiment-result-record).
+
+Distinct from: [experiment result record](#experiment-result-record), the stored
+result the experiment record cites.
+
+---
+
+#### Experiment result record
+
+The stored result of one model-backed decision, keeping separate answers for the
+prediction invocation, the capability it claimed, the policy decision it
+changed, the runtime's authorization of the resulting policy proposal, and the
+job's outcome. The evaluator reads it to attribute a model-backed failure, and
+an [experiment record](#experiment-record) cites it.
+
+Distinct from: [experiment record](#experiment-record), the dated document that
+reports a measurement.
+
+`In code:` `ExperimentResultRecord`, `evaluation/evidence/policy_evidence.py`.
+
+---
+
+#### Training pair
+
+The stored policy observation together with the answer training fits against,
+written into the training root and read by training and by an authorized join.
+
+Distinct from: [policy observation record](#policy-observation-record), which
+carries no training answer.
+
+---
+
+#### Evaluator record
+
+The stored job specification and expected outcome in the evaluator root, read
+only by the evaluator, so [oracle truth](#oracle-truth) stays away from the
+policy.
+
+Distinct from: [job record](#job-record), the accounting row for one attempt.
+
+---
+
 #### Record reader
 
-Which of the three may read a record: the policy, training, or the evaluator.
-The reader decides the record's type, where it is stored, and what may serialize
-it, so the three are physically separate rather than one type with a field that
-says who is looking. Naming a field "internal" is not a separation.
+Which of the three may read a stored result: the policy, training, or the
+evaluator. The reader decides the type, where that type is stored, and what may
+serialize it, so the three are physically separate rather than one type with a
+field that says who is looking. Naming a field "internal" is not a separation.
 
 `In code:` `evaluation/evidence/truth.py`.
 
@@ -1437,11 +1513,11 @@ and once per pane in [job completion](#job-completion).
 #### Job record
 
 One durable row per [job attempt](#job-attempt): how it ended, why, and whether
-it counts towards a success rate. It is the accounting record, not the trace: it
+it counts towards a success rate. It is the accounting row, not the trace: it
 says whether the attempt counted, and points at the trace that shows what
 happened.
 
-Distinct from: [episode trace](#episode-trace), which is the step-by-step record
+Distinct from: [episode trace](#episode-trace), which is the step-by-step trace
 of the same attempt and is replayable; the [job attempt](#job-attempt) itself,
 which is the execution.
 
@@ -1658,8 +1734,9 @@ for how a row is matched.
 | truth separation | record reader |
 | audience | record reader |
 | run record | job record |
+| record | name the kind: job record, experiment record, experiment result record, episode trace, policy observation record, training pair, evaluator record, runtime event |
 | command | actuator command |
-| evidence | name the record: job record, episode trace, qualification result, data-adequacy audit |
+| evidence | name what it is: job record, episode trace, qualification result, data-adequacy audit |
 | object | scene object, or name the thing: pane, door, obstacle |
 | agent | robot agent |
 | grounding | 3D detection, or instruction grounding — say which |
@@ -1676,8 +1753,8 @@ for how a row is matched.
 | instantiate / instantiation / populate / population | create / copy / seed |
 | materialize / materialized / materialization | name the concrete output |
 | normalize / normalized / normalization | combine / turn into |
-| payload | the typed record or the request body |
-| DTO / `JsonRecord` / `JsonPayload` / `map[string]any` / `dict[str, Any]` | the typed record |
+| payload | the typed data model or the request body |
+| DTO / `JsonRecord` / `JsonPayload` / `map[string]any` / `dict[str, Any]` | the typed data model |
 | slug | path label or prefix |
 | repo | repository |
 | surface / surfaced / surfacing | pane surface, mounting surface, road surface — say which |
@@ -1721,50 +1798,3 @@ moves to its section, with or without code.
 - **job site topology** — the lot polygon, the terrain footprint, the stay
   region, the no-go regions, and the job site frame. Internal; today it is
   `ResidentialSiteTopology` and `site.local`.
-- **stored record** — a durable artifact written once for a named reader and
-  read back from storage. It is an umbrella, never a name: a rule that holds
-  for every kind says *stored record*, and a sentence that names one says which
-  kind — [job record](#job-record), [episode trace](#episode-trace),
-  **experiment record**, **experiment result record**,
-  **policy observation record**, **training pair**, **evaluator record**, or
-  **runtime event**. A value that exists only in memory is a data model, not a
-  stored record.
-- **experiment record** — one dated document under an epic's or feature's
-  `experiments/` that reports one measurement: the question, hypothesis, data
-  and splits, configuration, recipes, machine, outcome, failures, and the job
-  records, episode traces, qualification result, reports, and renders it
-  produced. It reports the measurement; it is not the stored result of one
-  model-backed decision.
-  Distinct from: **experiment result record**, which is the stored result the
-  experiment record cites.
-- **experiment result record** — the stored typed record of one model-backed
-  decision, keeping separate answers for the prediction invocation, the
-  capability it claimed, the policy decision it changed, the runtime's
-  authorization of the resulting proposal, and the job's outcome. Today it is
-  `ExperimentResultRecord`.
-  Distinct from: **experiment record**, the dated document that reports a
-  measurement.
-- **policy observation record** — the stored form of a
-  [policy observation](#policy-observation): the channels, frames, estimates,
-  and missing-channel notes the policy was handed at one step, persisted for
-  the policy and for an authorized join. Today it is
-  `PolicyObservationRecord`.
-  Distinct from: [policy observation](#policy-observation), the value the
-  policy reads at the step.
-- **training pair** — the stored policy observation together with the answer
-  training fits against, written into the training root and read by training
-  and by an authorized join. It is the training reader's stored record.
-  Distinct from: **policy observation record**, which carries no training
-  answer.
-- **evaluator record** — the stored job specification and expected outcome in
-  the evaluator root, read only by the evaluator. It is the record that keeps
-  [oracle truth](#oracle-truth) away from the policy.
-  Distinct from: [job record](#job-record), the accounting row for one
-  attempt.
-- **runtime event** — one structured, timestamped fact the runtime emits: a
-  state transition, a refusal, a fault, or a command result, named by
-  `EventName`. It is persisted in the runtime event stream and referenced by
-  the [episode trace](#episode-trace); a [safety review](#safety-review) reads
-  it to explain a refusal. Today it is `RuntimeEvent`.
-  Distinct from: [fault](#fault), the structured finding that a check failed,
-  and from an application log line, which is not reproducible.

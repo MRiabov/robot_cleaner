@@ -10,10 +10,10 @@ import and what stays private.
 | --- | --- |
 | `JobEvaluation`, `JobOutcome` | read or write one attempt's outcome and whether it counts |
 | `RawTrace`, `RawTraceRecord`, `TraceIdentity` | build the episode trace and read it back |
-| `PolicyObservationRecord`, `TrainingTruthRecord`, `EvaluatorTruthRecord`, and `ObservationJoinKey` | read or write a record through the reader the evaluator authorized |
+| `PolicyObservationRecord`, `TrainingTruthRecord`, `EvaluatorTruthRecord`, and `ObservationJoinKey` | read or write stored data through the reader the evaluator authorized |
 
 The episode trace is why this contract exists. The simulation handoff writes it
-from the events the runtime produces, and it imports the record instead of
+from the events the runtime produces, and it imports the stored data instead of
 defining it ([ADR 02](ADR.md#02-the-evaluator-owns-the-evidence-format)).
 
 ## Published functions

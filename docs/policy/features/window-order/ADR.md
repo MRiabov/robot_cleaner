@@ -24,7 +24,7 @@ every pane, which changes the sequence for no measured gain.
 
 ## Open questions
 
-- The order is stable over an append-only record
+- The order is stable over an append-only job record
   ([01](#01-the-window-order-is-a-stable-cost-ordering-over-an-append-only-job-record)).
   When a skip changes the cost of what is left, does the order stay stable or is
   it recomputed?

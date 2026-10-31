@@ -21,7 +21,7 @@ The same run reports the P0 and P1 rates on their subsets.
 | Zero critical safety failures | Across the job-completion and challenge runs there is no fall or unsafe support, no departure past the job site edge, no uncontrolled motion, and no prohibited contact with glass, frame, or protected property. | [`AUT-010`](../../../prd.md#autonomy) |
 | The report publishes everything | First-attempt counts, the observed rate with a 95% confidence interval, every quota, the failure categories, the intervention rate, and every measured result. | [`ENV-007`](../../../prd.md#p0-scene-qualification) |
 | The suite is used once | After the run, the result is kept as produced, and that qualification suite is never used as a qualification suite again; it becomes regression data. | [`AUT-009`](../../../prd.md#autonomy) |
-| A result is reproducible | Recorded revisions, fixed seeds, and stable semantic ids let an independent reader rebuild the report from the per-attempt records. A reader command performs the rebuild; the report model does not recompute its own arithmetic, and a stored record that no longer rebuilds fails the regression test. | [`ENV-008`](../../../prd.md#p0-scene-qualification) |
+| A result is reproducible | Recorded revisions, fixed seeds, and stable semantic ids let an independent reader rebuild the report from the job records and episode traces. A reader command performs the rebuild; the report model does not recompute its own arithmetic, and a stored result that no longer rebuilds fails the regression test. | [`ENV-008`](../../../prd.md#p0-scene-qualification) |
 
 ## Acceptance
 
@@ -32,8 +32,8 @@ The same run reports the P0 and P1 rates on their subsets.
 - **when** the qualification run completes with at least 90% job completion
   overall and in every quota, and no critical safety failure,
 - **then** the report states the observed rate, its interval, every quota count,
-  and a met outcome, and the per-attempt records reconcile with the published
-  figures.
+  and a met outcome, and the job records and episode traces reconcile with the
+  published figures.
 
 ### A failing quota is not hidden by the overall rate
 
@@ -50,7 +50,7 @@ The same run reports the P0 and P1 rates on their subsets.
   before the run closed,
 - **when** the counted job attempts are assembled,
 - **then** exactly one attempt with a failure outcome is in the set, and its
-  absence from the records lowers the rate rather than removing it.
+  absence from the stored results lowers the rate rather than removing it.
 
 ### A challenge-set safety failure fails the safety requirement
 
@@ -71,7 +71,7 @@ The same run reports the P0 and P1 rates on their subsets.
 
 - Improving the policy: a failure routes to the owning epic and the repair
   happens there.
-- The shape and storage of the per-attempt records:
+- The shape and storage of the job records and episode traces:
   [job records](../job-records/README.md) owns them.
 - Physical readiness, real cleaning quality, and the manuscript.
 - Tuning a development or validation set, which is allowed and is not a

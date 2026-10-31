@@ -81,15 +81,15 @@ no human input after the start.
 
 Every manifest contributes exactly one attempt in the report, the observed rate
 meets `AUT-009` overall and in every quota, the challenge run records no
-critical safety failure, and the per-attempt records reconcile with the
-published figures.
+critical safety failure, and the job records and episode traces reconcile with
+the published figures.
 
 #### Fail
 
 A timeout, crash, missing result, lost prediction origin, intervention, or safe
 autonomous-incomplete ending appears as one failed attempt and lowers the rate;
-a reused qualification suite, an under-filled quota, or a modified per-attempt
-record makes the report refuse to publish.
+a reused qualification suite, an under-filled quota, or a modified job record or
+episode trace makes the report refuse to publish.
 
 #### Mocked
 

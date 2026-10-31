@@ -30,8 +30,8 @@ no reason.
 #### Fail
 
 A scene whose scene object order or semantic ids change between two runs of one
-seed fails, because every later record names objects by that order and those
-ids.
+seed fails, because every later scene artifact names objects by that order and
+those ids.
 
 ### A claimed scene condition is accepted only when the compiled scene proves it
 

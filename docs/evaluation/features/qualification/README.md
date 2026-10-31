@@ -2,8 +2,8 @@
 
 ## What this is
 
-The apparatus that turns per-attempt records into the one number the product is
-judged by.
+The apparatus that turns job records and episode traces into the one number the
+product is judged by.
 
 | Part | What it is |
 | --- | --- |
@@ -15,7 +15,7 @@ judged by.
 | The one-run rule | a qualification suite is used for one run and becomes regression data after it |
 
 The feature owns the reservation, the quotas, the counted set, the report shape,
-and the one-run rule. It does not own the per-attempt records
+and the one-run rule. It does not own the job records and episode traces
 ([job records](../job-records/README.md)), the attempt itself (the runtime and
 the policy), or the 90% bar
 ([the product requirements](../../../prd.md#autonomy)).

@@ -18,7 +18,7 @@ coining until a caller needs to store one.
 
 ## Sub-step contracts
 
-| Sub-step | Input | Output | Stored record |
+| Sub-step | Input | Output | Stored data |
 | --- | --- | --- | --- |
 | 01a generate | seed, `ResidentialGenerationProfile`, frontage grade | `ResidentialSceneSpec` | `residential-scene.json` |
 | 01b validate | `ResidentialSceneSpec` | `SceneValidationReport` | none; a failure is returned, not written |
@@ -46,7 +46,7 @@ coining until a caller needs to store one.
 - **Hashes bind the scene.** Every file in the scene artifacts is referenced by
   location and exact content hash, and the resolved-stage inventory digest is
   independent of incidental serialisation metadata. The hash is checked where
-  the artifact crosses a boundary, once: inside one process the parsed record is
+  the artifact crosses a boundary, once: inside one process the parsed data is
   the identity
   ([general ADR 04](../../general-architecture/ADR.md#04-a-check-has-to-be-able-to-fail)).
 - **The stage is self-contained.** The exported stage authors its geometry and

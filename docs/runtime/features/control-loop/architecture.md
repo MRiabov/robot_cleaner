@@ -9,10 +9,10 @@ the system, and it means a loop iteration is bounded by the backend's step, not
 by anything the runtime schedules in wall time.
 
 One iteration reads the machine, decides, applies what changed, and leaves a
-record. In the measured backend the cost is dominated by the mechanism-state
-transfer from the simulator to the process, which is why the loop has two rates
-and why the elastic-mast diagnostic — the most expensive read — is the read
-that runs slower.
+runtime event. In the measured backend the cost is dominated by the
+mechanism-state transfer from the simulator to the process, which is why the
+loop has two rates and why the elastic-mast diagnostic — the most expensive read
+— is the read that runs slower.
 
 ## Flow
 
@@ -43,7 +43,7 @@ One iteration, at the fixed mechanism rate:
    is either `AVAILABLE` with a reference and a timestamp, or one of `MISSING`,
    `OCCLUDED`, `UNSUPPORTED`, `STALE`, or `FAILED` with no value; a failed
    channel also carries an `ObservationChannelReason`.
-7. Events, telemetry, diagnostics, and the episode record are written after the
+7. Events, telemetry, diagnostics, and the episode trace are written after the
    step, at simulation time. They never decide what the step does.
 
 The rates:

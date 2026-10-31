@@ -39,7 +39,8 @@ site edge, the stability check, and the applied pane coverage. A model-backed
 origin owns the judgement that changes the decision.
 
 **Material responsibility** is the test for every row below. A model-backed
-origin owns a responsibility only when the record shows what it observes, what
+origin owns a responsibility only when the experiment result record shows what
+it observes, what
 it produces, what software computes before and after it, and which downstream
 behaviour changes when its output changes. It must also name the fixed
 rule-based policy that could ship without it, and the oracle-backed reference
@@ -249,7 +250,7 @@ every counted attempt.
 
 A supporting row is optional. When a model-backed origin answers it, the same
 three results are required and it is reported as a capability result; when it
-does not, the attempt record names the origin that answered instead, and a
+does not, the job record names the origin that answered instead, and a
 deterministic or oracle-backed answer there does not invalidate the run. A
 supporting row is promoted to required only by a change to
 [the PRD](../prd.md). A model-backed answer on any row is still worth nothing

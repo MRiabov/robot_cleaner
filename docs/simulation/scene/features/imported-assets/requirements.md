@@ -71,7 +71,7 @@ when measured cost or unreliable contact requires it, is at most:
 
 ### A stylized or unlicensed asset is refused
 
-- Given a catalog record that is missing, altered, unlicensed, or from a
+- Given a catalog entry that is missing, altered, unlicensed, or from a
   stylized pack,
 - when the catalog is prepared or resolved by an accepted consumer,
 - then the run refuses with a stable reason before any backend call.

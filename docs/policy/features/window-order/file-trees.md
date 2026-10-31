@@ -30,8 +30,9 @@
 ## Generated
 
 - `job-events.jsonl` — the append-only job event stream written by `job-demo`,
-  one record per transition, by default under the configured log directory.
-- `job-summary.json` — the `JobSummary` record written by the same recipe.
+  one runtime event per transition, by default under the configured log
+  directory.
+- `job-summary.json` — the `JobSummary` data model written by the same recipe.
 
 Neither is committed. Both are reproduced by the recipe from the job definition,
 and the event stream is the input to episode replay.

@@ -3,8 +3,9 @@
 ## Outcome
 
 The machine advances at a fixed mechanism rate, every step has one runtime state
-snapshot that the safety check and the record both read, and the policy receives
-one policy observation per invocation that names every channel it could not use.
+snapshot that the safety check and the runtime event both read, and the policy
+receives one policy observation per invocation that names every channel it could
+not use.
 
 ## Requirements
 
@@ -55,8 +56,8 @@ one policy observation per invocation that names every channel it could not use.
 ### Job specification in a policy observation is refused
 
 - Given a policy observation built for a scene with a known target pane.
-- When the exact simulated pose or the target's truth record is added to it.
-- Then the data model refuses the record.
+- When the exact simulated pose or the target's oracle truth is added to it.
+- Then the data model refuses the data.
 
 ## Out of scope
 
@@ -66,5 +67,5 @@ one policy observation per invocation that names every channel it could not use.
   feature guarantees the policy observation for the step it is handed.
 - Rendering and presentation cadence, which the simulation epic owns. A viewer
   frame cannot change which step the runtime accepts.
-- Persisting the policy observation. The episode record is the evaluation
+- Persisting the policy observation. The episode trace is the evaluation
   epic's.

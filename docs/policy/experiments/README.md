@@ -1,15 +1,16 @@
 # Policy experiments
 
-One record per measurement, named `YYYY-MM-DD-<label>.md`. A record states the
-question, the hypothesis, the data and splits, the configuration, the exact
-commands, the machine, the outcome, the failures, and the paths of the records
-it produced. A decision links to a record; it never copies its numbers.
+One experiment record per measurement, named `YYYY-MM-DD-<label>.md`. An
+experiment record states the question, the hypothesis, the data and splits, the
+configuration, the exact commands, the machine, the outcome, the failures, and
+the paths of the job records, episode traces, and other outputs it produced. A
+decision links to an experiment record; it never copies its numbers.
 
-A record is written when a measurement has actually run. A question that has
-been preregistered but not run gets a record too, and that record says `Not run`
-and carries no numbers. Inventing a result is worse than having none: a number
-that cannot be reproduced from the recipe in the record and a revision is not a
-measurement.
+An experiment record is written when a measurement has actually run. A question
+that has been preregistered but not run gets an experiment record too, and that
+experiment record says `Not run` and carries no numbers. Inventing a result is
+worse than having none: a number that cannot be reproduced from the recipe in
+the experiment record and a revision is not a measurement.
 
 The policy has three questions it needs answered, in this order.
 
@@ -37,6 +38,7 @@ compared with the next candidate.
 ## Read next
 
 - [architecture](../architecture.md) for the loop a measurement exercises
-- [perception](../perception.md) for the responsibility each record tests
-- [data](../data.md) for the audit rules a record obeys
+- [perception](../perception.md) for the responsibility each experiment record
+  tests
+- [data](../data.md) for the audit rules an experiment record obeys
 - [evaluation](../../evaluation/README.md) for how a qualified result is counted

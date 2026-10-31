@@ -36,10 +36,10 @@ Four probes are preregistered, one per path:
 | Image-space perception | Policy-visible RGB by camera role, calibrated | A region, mask, keypoint, or pointing result with a class and a confidence | Whether one frame is enough, and how the output survives reflection, spray, and partial occlusion |
 | Learned 3D placement | Synchronized RGB and depth, calibration, policy-safe localization | A site-frame placement, extent, or conservative occupied region with an uncertainty | Whether the uncertainty can be turned into a collision or reach margin |
 | Slow reasoning | Belief state, job specification, instruction, policy history, selected images | Mission constraints, priorities, semantic subgoals, a recovery choice, or a clarification | Whether the context fits, and what latency and cost a low-rate policy carries |
-| Fast embodied action | An ordered policy-observation history, localization, slow context | A bounded action chunk or a spatial goal for navigation, or target and supervision records for alignment and cleaning | Whether the action can be bounded, attributed to a revision of the belief state, and refused when stale |
+| Fast embodied action | An ordered policy-observation history, localization, slow context | A bounded action chunk or a spatial goal for navigation, or target and supervision outputs for alignment and cleaning | Whether the action can be bounded, attributed to a revision of the belief state, and refused when stale |
 
 No probe may emit a mast, contact, water, or brush-coverage actuator command;
-the alignment and cleaning probe stops at the target and the supervision record.
+the alignment and cleaning probe stops at the target and the supervision output.
 This is
 [cleaning ADR 01](../features/cleaning/ADR.md#01-the-mounted-cleaning-executor-not-the-policy-owns-mast-motion)
 applied to the probe.
@@ -84,5 +84,5 @@ preregistration.
 
 ## Records
 
-None yet. Each probe will write its own record with its weights revision, its
-commands, and its result paths when it runs.
+None yet. Each probe will write its own experiment record with its weights
+revision, its commands, and its result paths when it runs.

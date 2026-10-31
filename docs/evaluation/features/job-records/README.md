@@ -2,34 +2,36 @@
 
 ## What this is
 
-The accounting side of a job attempt, and the record that keeps a model-backed
+The accounting side of a job attempt: the job record, the episode trace, the
+experiment result record, and the three record readers. They keep a model-backed
 decision honest about what it did and did not prove.
 
-| Record | What it holds |
+| Term | What it is |
 | --- | --- |
 | [Job record](data-models.md#job-record) | one durable row per attempt: how it ended, why, and whether it counts |
-| [Episode trace](data-models.md#episode-trace) | the append-only, hash-chained, replayable record of the attempt |
-| [Experiment record](data-models.md#experiment-record) | the five independent questions one model-backed decision has to answer |
-| [Record reader](data-models.md#record-reader) | which of the policy, training, or the evaluator may read a record |
+| [Episode trace](data-models.md#episode-trace) | the append-only, hash-chained, replayable trace of the attempt |
+| [Experiment result record](data-models.md#experiment-result-record) | the separate answers one model-backed decision must give |
+| [Record reader](data-models.md#record-reader) | which of the policy, training, or the evaluator may read a stored result |
 
-The feature owns the shape of those records, the rule that a missing answer
-stays missing, and the physical separation that keeps the evaluator's answer out
-of the policy's hands. It does not own running the attempt, the scene's job
-specification, the qualification suite, or the one-run rule; those belong to the
-runtime, the scene, and [qualification](../qualification/README.md).
+The feature owns the shape of those stored results, the rule that a missing
+answer stays missing, and the physical separation that keeps the evaluator's
+answer out of the policy's hands. It does not own running the attempt, the
+scene's job specification, the qualification suite, or the one-run rule; those
+belong to the runtime, the scene, and
+[qualification](../qualification/README.md).
 
 `architecture.md` is not separate because
 [the epic architecture](../../architecture.md) holds the flow from attempt to
-result, and `storage.md` holds where each record is written. `contract.md` holds
-the published evidence models, including the episode trace that the simulation
-handoff writes. `behaviour.md` is not applicable: nothing here is visible to a
-person or moves the machine.
+result, and `storage.md` holds where each stored result is written.
+`contract.md` holds the published data models for the stored results, including
+the episode trace that the simulation handoff writes. `behaviour.md` is not
+applicable: nothing here is visible to a person or moves the machine.
 
-### The five questions
+### What one model-backed decision must answer
 
-A model-backed decision produces one experiment record that answers five
-questions independently. Collapsing them is how a plumbing success becomes a
-capability claim.
+A model-backed decision produces one experiment result record. It answers these
+independently. Collapsing them is how a plumbing success becomes a capability
+claim.
 
 1. Did the prediction invocation complete?
 2. Was the output correct for the declared model-backed responsibility?

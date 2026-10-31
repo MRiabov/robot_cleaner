@@ -1,9 +1,9 @@
 # Evaluation
 
 The epic that answers two questions about a job attempt: did it count, and did
-it succeed. It owns the job record, the experiment record, the episode trace,
-the three record readers, the qualification suite with its job condition quotas,
-and the qualification result.
+it succeed. It owns the job record, the experiment result record, the episode
+trace, the three record readers, the qualification suite with its job condition
+quotas, and the qualification result.
 
 It does not decide what to do next. A failed attempt routes to the epic that
 owns the earliest cause, and the repair happens there.
@@ -23,12 +23,12 @@ and is followed by a fresh, preregistered qualification suite.
 
 ## Read next
 
-- [Architecture](architecture.md): the job attempt, the records, the three
-  readers, the reliability loop, and the one-run rule.
+- [Architecture](architecture.md): the job attempt, its job record and episode
+  trace, the three readers, the reliability loop, and the one-run rule.
 - [Features](features/README.md): [job records](features/job-records/README.md)
   and [qualification](features/qualification/README.md).
-- [Experiments](experiments/README.md): the dated record of a measurement and
-  what it must contain.
+- [Experiments](experiments/README.md): the dated experiment record of a
+  measurement and what it must contain.
 - [Decisions](ADR.md).
 - [Counted job attempts](features/qualification/data-models.md#counted-job-attempt):
   the one definition, which every other document links to.

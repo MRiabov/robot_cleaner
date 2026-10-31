@@ -302,10 +302,10 @@ These files are added only when the feature has that content:
 | --- | --- |
 | `architecture.md` | the logic: entities, flows, and what changes when; add it when the requirements and data models do not make the machinery obvious |
 | `contract.md` | the feature publishes data models or functions to another feature |
-| `storage.md` | the feature writes stored records |
+| `storage.md` | the feature writes stored data |
 | `verification.md` | a person accepts the feature by running cases, not only by reading a measured result |
 | `behaviour.md` | a person can see the feature, or it moves the machine |
-| `steps/` | the feature has a staged flow of stored records |
+| `steps/` | the feature has a staged flow of stored data |
 | `experiments/` | the feature measures something |
 | `todo.md` | the feature has an owner action that blocks its behaviour |
 | `images/` | a document in the feature uses a figure |
@@ -356,8 +356,8 @@ accident.
 
 ### `storage.md`
 
-The records the feature writes: path, format, writer, reader, and retention. A
-stored record has one home. A record that no one reads is deleted, not
+The stored data the feature writes: path, format, writer, reader, and
+retention. It has one home, and data that no one reads is deleted, not
 documented.
 
 ### `behaviour.md`
@@ -386,21 +386,22 @@ document must I update". It is mandatory in every feature.
 
 ### `steps/`
 
-A staged flow of stored records gets a `steps/` directory, described below.
+A staged flow of stored data gets a `steps/` directory, described below.
 
 ### `experiments/`
 
-One dated record per measurement: `experiments/<YYYY-MM-DD>-<path-label>.md`.
-There is no global experiments directory; a measurement belongs to the epic or
-feature whose question it answers. The date is part of the name because the
-numbers belong to a hardware and package revision. Each record states the
-question, hypothesis, data and splits, configuration, exact commands, hardware,
-outcomes, failures, and the paths of the records it produced. A decision links
-to the measurement; it never copies the numbers.
+One dated experiment record per measurement:
+`experiments/<YYYY-MM-DD>-<path-label>.md`. There is no global experiments
+directory; a measurement belongs to the epic or feature whose question it
+answers. The date is part of the name because the numbers belong to a hardware
+and package revision. Each experiment record states the question, hypothesis,
+data and splits, configuration, exact commands, hardware, outcomes, failures,
+and the paths of the job records, episode traces, and other outputs it produced.
+A decision links to the measurement; it never copies the numbers.
 
 ## Step documents
 
-An epic or feature with a staged flow of stored records gets a `steps/`
+An epic or feature with a staged flow of stored data gets a `steps/`
 directory. The directory is the contract between the steps; the code is
 elsewhere.
 
@@ -408,13 +409,13 @@ elsewhere.
 | --- | --- |
 | `00-end-to-end.md` | why the sequence exists, the steps table, the flow as a diagram, supporting documents, and **What is not here** |
 | `io-contracts.md` | the authoritative typed interfaces between steps |
-| `NN-<step>.md` | one step: purpose, trigger, preconditions, work, stored records, failure, output, invariants |
+| `NN-<step>.md` | one step: purpose, trigger, preconditions, work, stored data, failure, output, invariants |
 | `NNx-<substep>.md` | a sub-step that owns its own fields and algorithm |
 | `testing/` | one mirror per step |
 
 `io-contracts.md` is authoritative. It has one row per step with responsibility,
 input data model, and output data model; a sub-step table with input, output,
-and stored record; and the invariants that hold across the step edge. A step
+and stored data; and the invariants that hold across the step edge. A step
 document that disagrees with it is wrong. The top level stays one page per step;
 depth moves into sub-step documents that own their own data models.
 
@@ -430,11 +431,11 @@ own directory, so its scripts sit beside their peers rather than in a flat
 script that does not exist, fails the docs check.
 
 A step stays a file until it earns a directory: it has its own sub-steps, its
-own stored records, and enough content that one document would exceed the line
+own stored data, and enough content that one document would exceed the line
 cap.
 
 The language is Python for every sub-step. `## Parallelism` records process
-count, CPU or GPU, and fan-out. A non-Python sub-step needs a decision record,
+count, CPU or GPU, and fan-out. A non-Python sub-step needs a decision,
 not a section in a step document.
 
 ## Closed headings
@@ -517,7 +518,7 @@ title names one rule:
 generator revision, asset catalogue revision, terrain, simulator backend
 revision, sensor rig, robot revision, and job revision are recorded.
 
-**Why:** the record is what makes a scene reproducible after the code changes.
+**Why:** the manifest is what makes a scene reproducible after the code changes.
 
 **Rejected:** rebuilding from the seed alone, which made the asset catalogue
 revision invisible.
@@ -585,9 +586,9 @@ conversation.
 
 ### Resolved questions
 
-`## Resolved questions` is the second half of the same record: what the document
-once asked, what settled it, and where the answer lives now. The two sections
-are read as one history.
+`## Resolved questions` is the second half of the same history: what the
+document once asked, what settled it, and where the answer lives now. The two
+sections are read as one history.
 
 - A line keeps the question in the words it was asked in, states the answer in
   one sentence, links the entry or requirement that now owns it, and gives the
@@ -602,8 +603,8 @@ are read as one history.
 - An open-question list is not numbered. A question is named by its words, so
   moving one leaves the rest where they are; a number would have to be
   renumbered or would point at a different question after the move.
-- A document with no resolved question does not have the section. It is a record
-  of this document's questions, not a list of decisions in general.
+- A document with no resolved question does not have the section. It is a
+  history of this document's questions, not a list of decisions in general.
 - The section is never edited to remove an answer that was later overturned. A
   later entry or requirement supersedes it, and the line links the superseding
   one the same way.
@@ -611,7 +612,7 @@ are read as one history.
 ## Named identifiers
 
 A feature is ill-defined until its data models, enums, reason codes, published
-functions, stored record paths, step names, and verification entry points are
+functions, stored data paths, step names, and verification entry points are
 named in its own documents, before the code exists.
 
 Every identifier is backticked, glossary-derived, and spelled the same in the
@@ -621,14 +622,14 @@ a document; name the data model and its fields in a table. Do not say "uses" or
 
 | Verb | Meaning |
 | --- | --- |
-| **produces** | this feature creates the data model or stored record |
-| **reads** | this feature reads the stored record |
-| **persists into** | this feature writes the stored record |
+| **produces** | this feature creates the data model or stored data |
+| **reads** | this feature reads the stored data |
+| **persists into** | this feature writes the stored data |
 | **publishes** | another feature may import the data model or function |
 | **consumes** | this feature imports a published data model or function |
 | **calls** | this feature calls a named function it does not own |
-| **must not write** | this feature may read the record but never write it |
-| **emits** | this feature produces the event or log record |
+| **must not write** | this feature may read the data but never write it |
+| **emits** | this feature produces the runtime event or log line |
 
 ### Pairing rules
 
@@ -636,12 +637,12 @@ a document; name the data model and its fields in a table. Do not say "uses" or
    a `data-models.md`. A name that exists nowhere is a name to coin first.
 2. A data model has one producer. A consumer links to the producer; it never
    copies the fields.
-3. A stored record in `storage.md` names its writer and its reader. A record
-   with no reader is deleted.
+3. Each stored result in `storage.md` names its writer and its reader. A stored
+   result with no reader is deleted.
 4. A `testing.md` test names the requirement or invariant it proves. A test
    with no named requirement is a unit test, and unit tests live beside the
    code.
-5. Code names only documented data models, functions, records, and paths. A
+5. Code names only documented data models, functions, stored data, and paths. A
    documented but unimplemented name is held in a `leftover_*.py` list that may
    only shrink.
 6. A `scripts/verification/<epic>/.../<feature>/` entry point names the
@@ -719,7 +720,7 @@ deleted.
 A documentation image is a JPEG or WebP sized for the page that shows it: at
 most 1200 pixels on the long edge, under 500 KB, encoded once from the original
 rather than from an earlier re-encode. PNG and GIF are for line art and
-animation. All images under `docs/` together stay under 10 MB. A record that
+animation. All images under `docs/` together stay under 10 MB. A file that
 must keep its exact source bytes belongs in the
 [asset store](infrastructure/assets.md), not in `docs/`.
 

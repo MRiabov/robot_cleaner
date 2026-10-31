@@ -26,7 +26,7 @@ output. Markers and the static import check decide the tier, not the directory.
 | Type | Where it lives | What it proves |
 | --- | --- | --- |
 | unit | beside the code it exercises | one rule, in isolation |
-| integration | a feature's `testing.md` | the feature against its real stored records |
+| integration | a feature's `testing.md` | the feature against its real stored data |
 | end-to-end | a feature's `testing.md` | the whole path with only an external paid endpoint replaced by a fake |
 | evaluation | an epic's `experiments/`, or a qualification run | a measured capability, never a unit's correctness |
 

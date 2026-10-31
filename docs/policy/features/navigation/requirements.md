@@ -14,7 +14,7 @@ cannot prove a route safe, it stops where it is and names the reason.
 | [MOB-008](../../../prd.md#mobility) | The robot navigates and repositions between windows inside the inferred job site edge under human supervision. |
 | [MOB-014](../../../prd.md#mobility) | Autonomous and remote-assisted chassis motion stays inside the job site edge and does not enter a public road, a footpath, or a neighbouring property. |
 | [MOB-015](../../../prd.md#mobility) | The robot stops before the job site edge when the localization estimate is too uncertain for the configured buffer, and it does not leave when a job ends, on a fault, during recovery, or when connectivity is lost. |
-| [MOB-016](../../../prd.md#mobility) | Movement outside the current work region requires local manual transit, an audit record, and a rebuilt and validated work region before autonomy resumes. |
+| [MOB-016](../../../prd.md#mobility) | Movement outside the current work region requires local manual transit, a runtime event that records the manual transit, and a rebuilt and validated work region before autonomy resumes. |
 | [AUT-008](../../../prd.md#autonomy) | The robot navigates between windows and avoids obstacles under supervision. |
 | [MOB-017](../../../prd.md#mobility) | Accepted motion is measured from the chassis: forward and reverse displacement, left and right heading change, stopping, and bounded attitude and support. |
 

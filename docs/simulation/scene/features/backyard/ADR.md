@@ -20,7 +20,7 @@ task, which would invent access a job site does not have.
 
 2026-10-30
 
-### 02. A party-wall strip is a blocked-access record, never a door
+### 02. A party-wall strip is a blocked-access decision, never a door
 
 **Decided:** where a house side is attached to a neighbour, the strip is
 recorded as blocked access inside the measured property owner's strip. No

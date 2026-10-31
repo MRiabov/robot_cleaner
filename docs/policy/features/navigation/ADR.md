@@ -14,7 +14,7 @@ silently remaps a frame; a mismatch rejects the trajectory.
 
 **Why:** polygon and segment checks then need no simulator, and every source of
 job site geometry, from oracle truth to a later estimated map, uses the same
-frame record.
+coordinate frame.
 
 **Rejected:** the simulator's own coordinates, which leak backend indices into
 policy; global GNSS coordinates, which are not precise enough near residential

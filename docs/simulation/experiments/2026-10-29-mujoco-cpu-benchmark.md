@@ -1,9 +1,10 @@
 # MuJoCo CPU benchmark
 
-One dated record of what a serial CPU simulator costs on this project's robot
-and on scenes from the same generated source, measured against the recorded
-Genesis cost on the same laptop. The numbers belong to this machine and these
-revisions; a later dependency or generator change needs a new record.
+One dated experiment record of what a serial CPU simulator costs on this
+project's robot and on scenes from the same generated source, measured against
+the recorded Genesis cost on the same laptop. The numbers belong to this machine
+and these revisions; a later dependency or generator change needs a new
+experiment record.
 
 ## Question
 
@@ -320,5 +321,5 @@ A sustained run rendered a 5 simulated-second drive, with the robot reversing
 Every recipe prints its report as JSON to standard output. The two-view videos,
 the rendered frames, and the texture directory were written to local paths
 (`/tmp/mjbench`, `~/Videos/mjbench`) and are not committed; the numbers in this
-record are the values from those reports. The scripts that produced them are in
-`scripts/benchmarks/mujoco/`.
+experiment record are the values from those reports. The scripts that produced
+them are in `scripts/benchmarks/mujoco/`.

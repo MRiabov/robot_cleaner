@@ -22,7 +22,7 @@ policy is not started.
 | The articulated robot | **Not proven.** The simulator robot is still a partial placeholder: wheels are visual only, the support bodies are invisible, the base is moved by direct velocity writes, and the mast is set by assigning its end joints |
 | MuJoCo backend | **Not started.** The decision is recorded, the benchmark is done, and the package does not exist yet |
 | Scene content | **Not accepted.** No batch of 3D scene objects has passed its review, and earlier schematic reviews are not scene measurements |
-| Policy-ready data handoff | **In progress, nothing accepted.** Scene validation, policy observation binding, record separation, and raw episode recording exist as contracts behind the runtime contract |
+| Policy-ready data handoff | **In progress, nothing accepted.** Scene validation, policy observation binding, record-reader separation, and raw episode recording exist as contracts behind the runtime contract |
 | Prediction-origin contracts | **Not started.** No prediction-origin contract has been accepted |
 | Model-backed policy | **Not started.** No weight, dataset, or capability has been measured |
 

@@ -6,7 +6,7 @@ the code.
 ## Integration
 
 The integration tests drive the real `JobWorkflow`, its real event log, and the
-summary record, and read the result back from the events. They live in
+`JobSummary` data model, and read the result back from the events. They live in
 `tests/general/orchestration/test_job_workflow.py`.
 
 ### A reachable pane is sequenced in cost order and an unreachable pane is skipped
@@ -32,7 +32,7 @@ mast-reposition cost, then pane identifier. Every selection emits one
 
 #### Setup
 
-A finished job whose event stream has been written to a JSONL record.
+A finished job whose event stream has been written to a JSONL file.
 
 #### Exercise
 

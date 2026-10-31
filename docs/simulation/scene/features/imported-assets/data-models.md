@@ -62,7 +62,7 @@ One curated texture set and its prepared derivative.
 | `visual_scale_multiplier`, `height_scale_m` | factor, metres | `0.5` to `4.0` whole-elevation calibration, and relief strength at most `0.1` |
 | `channels` | — | one pin per channel: diffuse, roughness, normal, displacement |
 
-A prepared set adds one channel record per channel, with its path, hash,
+A prepared set adds one channel entry per channel, with its path, hash,
 source pin, source URL, pixel size, and `srgb` or `linear` encoding.
 
 Invariants: the source page matches the upstream id; the catalogue covers every

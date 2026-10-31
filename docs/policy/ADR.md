@@ -16,19 +16,19 @@ answer a request by one origin. The task is one of five named types:
 `fast_alignment_cleaning`. An input slot is `AVAILABLE`, with a digest, source
 revision, capture time, frame, and calibration, or it says why it is not:
 `MISSING`, `OCCLUDED`, `UNSUPPORTED`, or `STALE`. Slot bytes travel as a
-detached attachment and never enter the stored record. `request_digest` and
-`invocation_digest` are SHA-256 over canonical JSON, and each excludes its own
-id. No prediction authorizes its own execution, and oracle truth never enters a
-request.
+detached attachment and never enter the stored prediction request.
+`request_digest` and `invocation_digest` are SHA-256 over canonical JSON, and
+each excludes its own id. No prediction authorizes its own execution, and oracle
+truth never enters a request.
 
 **Why:** the same question can be put to an oracle reference policy, a
 rule-based baseline, an episode replay, and several model-backed policies, and
 all of them can then be scored against one request digest. Each sees only the
-inputs its own task allows, and the experiment record still says which origin
-answered.
+inputs its own task allows, and the experiment result record still says which
+origin answered.
 
-**Rejected:** one flattened request carrying every policy record; a separate
-request shape per prediction origin.
+**Rejected:** one flattened request carrying every policy observation record; a
+separate request shape per prediction origin.
 
 Superseded in part 2026-10-31 by
 [02](#02-a-request-names-a-capability-not-a-task): the five task types are

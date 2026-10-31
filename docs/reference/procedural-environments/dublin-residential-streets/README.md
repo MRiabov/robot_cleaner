@@ -17,7 +17,7 @@ cameras would encounter.
 
 Use the set to derive procedural scene grammar, fixed neighbourhood regression
 cases and visual-review criteria. It is not a dimensional survey, calibrated
-camera record, traffic-engineering specification, property-boundary record or
+camera model, traffic-engineering specification, property-boundary survey or
 proof that any visible public or neighbouring space is available to the robot.
 Lengths, widths, slopes, clearances and ownership cannot be recovered reliably
 from these views and must not be copied as measurements.
@@ -39,7 +39,7 @@ Checklist semantics used below:
   does not establish its dimensions, prevalence, hidden geometry or legal use.
 - `[ ]` under required scene consequences is a neighbourhood obligation. Check
   it only when neutral scene grammar, the assembled simulator backend scene,
-  repeatable tests and an actual 3D review record prove the behavior.
+  repeatable tests and an actual 3D review prove the behavior.
 
 ## Cross-Scene Findings
 

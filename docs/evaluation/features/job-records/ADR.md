@@ -3,66 +3,65 @@
 Numbered decisions owned by the job-records feature. The entry format is in [the
 docs conventions](../../../docs-conventions.md#decisions).
 
-### 01. One experiment record carries a discriminated prediction origin
+### 01. One experiment result record carries a discriminated prediction origin
 
-**Decided:** an experiment record holds a prediction-origin identity variant for
-`MODEL`, `ORACLE`, `DETERMINISTIC`, `REPLAY`, `STUB`, or `HYBRID` prediction,
-discriminated by its type. Fields that belong to one variant cannot be populated
-on another, and a model-backed requirement is checked against the variant rather
-than against a free-text note.
+**Decided:** an experiment result record holds a prediction-origin identity
+variant for `MODEL`, `ORACLE`, `DETERMINISTIC`, `REPLAY`, `STUB`, or `HYBRID`
+prediction, discriminated by its type. Fields that belong to one variant cannot
+be populated on another, and a model-backed requirement is checked against the
+variant rather than against a free-text note.
 
-**Why:** the record is the only place where "who answered this question" is
-stored, and a single optional string would let an oracle-truth run be read as a
-model-backed one by editing one field.
+**Why:** the experiment result record is the only place where "who answered this
+question" is stored, and a single optional string would let an oracle-truth run
+be read as a model-backed one by editing one field.
 
-**Rejected:** one flat record with an origin name and optional origin fields,
-which makes the invalid combinations representable.
+**Rejected:** one flat experiment result record with an origin name and optional
+origin fields, which makes the invalid combinations representable.
 
 2026-10-30
 
 ### 02. The evaluator owns the evidence format
 
-**Decided:** the episode trace, the job record, and the experiment record are
-this feature's evidence contract. A producer imports that contract and fills in
-the record; it does not define the shape itself. The simulation handoff writes
-the trace from the events the runtime produces, and it uses the published
-models. The reader separation is unchanged.
+**Decided:** the episode trace, the job record, and the experiment result record
+are this feature's evidence contract. A producer imports that contract and fills
+in the stored result; it does not define the shape itself. The simulation
+handoff writes the trace from the events the runtime produces, and it uses the
+published models. The reader separation is unchanged.
 
-**Why:** the record is the evaluator's input, and a producer that defines its
-own evidence can shape what the evidence shows. The
+**Why:** the experiment result record is the evaluator's input, and a producer
+that defines its own evidence can shape what the evidence shows. The
 [data-model conventions](../../../general-architecture/data-models.md#the-rules)
-give the shape to the producer; an evidence record is the exception, because the
-consumer is the one that has to be able to measure the producer. The simulation
-handoff already imports `robot_cleaner.evaluation.evidence.trace`, so the
-dependency exists in fact; this entry makes that dependency a published surface,
-and [the file trees](file-trees.md) move the model to it.
+give the shape to the producer; the experiment result record is the exception,
+because the consumer is the one that has to be able to measure the producer. The
+simulation handoff already imports `robot_cleaner.evaluation.evidence.trace`, so
+the dependency exists in fact; this entry makes that dependency a published
+surface, and [the file trees](file-trees.md) move the model to it.
 
 **Rejected:** moving the trace to the runtime and simulation and letting the
-evaluator read a versioned record. That follows the producer rule, but it lets
-the measured side decide what counts as evidence and couples the evaluator to
-whatever each producer chooses to write.
+evaluator read a versioned stored result. That follows the producer rule, but it
+lets the measured side decide what counts as evidence and couples the evaluator
+to whatever each producer chooses to write.
 
 2026-10-31
 
 ## Open questions
 
-- [01](#01-one-experiment-record-carries-a-discriminated-prediction-origin) is
-  one record per attempt. A combined policy uses several origins in one attempt:
-  is one record enough to attribute a job outcome, or is a record per origin
-  needed?
+- [01](#01-one-experiment-result-record-carries-a-discriminated-prediction-origin)
+  is one experiment result record per attempt. A combined policy uses several
+  origins in one attempt: is one experiment result record enough to attribute a
+  job outcome, or is an experiment result record per origin needed?
 
 ## Resolved questions
 
 - The episode trace is built by the simulation handoff from
   `robot_cleaner.evaluation.evidence.trace`, so the producer imports the
-  consumer's record, and the model was absent from
+  consumer's experiment result record, and the model was absent from
   [the data-model index](../../../general-architecture/data-models.md). Does the
   trace belong to the runtime and simulation that write it, with evaluation
-  reading a versioned record, or does it stay here as a published contract
-  because the reader must survive a backend change? The answer moves the model,
-  the store, and the index.
-  *Answered (owner, 2026-10-31):* it stays here as a published contract. The
-  evaluator owns the evidence format because the measured side must not shape
-  its own evidence ([02](#02-the-evaluator-owns-the-evidence-format)); the model
-  moves to this feature's published surface, the store moves with it, and the
-  index lists it.
+  reading a versioned stored result, or does it stay here as a published
+  contract because the reader must survive a backend change? The answer moves
+  the model, the store, and the index. *Answered (owner, 2026-10-31):* it stays
+  here as a published contract. The evaluator owns the evidence format because
+  the measured side must not shape its own evidence
+  ([02](#02-the-evaluator-owns-the-evidence-format)); the model moves to this
+  feature's published surface, the store moves with it, and the index lists it.

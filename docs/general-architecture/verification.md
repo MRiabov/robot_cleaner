@@ -50,8 +50,8 @@ where the artifact crosses a process, a machine, a run, or a time boundary.
 Re-deriving the same value from the same inputs in the same process is a copy of
 the producer, not a check.
 
-Reproducibility is an independent command over the stored records: a test proves
-a stored record still rebuilds, and a reader command rebuilds one on demand.
+Reproducibility is an independent command over the stored data: a test proves
+a stored result still rebuilds, and a reader command rebuilds one on demand.
 Neither is a validator inside the report model.
 
 A check that cannot fail is deleted rather than kept "for safety", because it
@@ -108,8 +108,8 @@ and that entry point lives at the feature path under `scripts/verification/`.
   qualification run and read against
   [the product requirements](../prd.md#acceptance), never by CI. Verification
   accepts one change and produces a verdict; evaluation measures one candidate
-  over a frozen suite and publishes a rate, so the instrument and its records
-  belong to [the evaluation epic](../evaluation/README.md).
+  over a frozen suite and publishes a rate, so the instrument and its stored
+  results belong to [the evaluation epic](../evaluation/README.md).
 
 ## Reporting a measurement
 

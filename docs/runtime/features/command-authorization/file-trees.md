@@ -38,7 +38,7 @@
 - `src/robot_cleaner/contracts/control/observations.py` belongs to the control
   loop and is read here by the check.
 - `src/robot_cleaner/runtime/telemetry/events.py` belongs to the epic; this
-  feature emits events through it and never formats a record itself.
+  feature emits events through it and never formats an event itself.
 - `src/robot_cleaner/simulation/adapters/fake.py` and
   `src/robot_cleaner/simulation/genesis/runtime/adapter.py` implement the port
   from the simulation epic and are owned there.
@@ -46,4 +46,4 @@
 ## Generated
 
 None. The persisted event streams under `<logs-dir>` are run output; their
-record shape is owned by [safety review](../../safety-review.md).
+event shape is owned by [safety review](../../safety-review.md).

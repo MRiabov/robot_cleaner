@@ -24,7 +24,7 @@ writes under `artifacts/`, which Git ignores.
 - Do not run the complete general or environment-generation tier locally. Push
   the branch and let CI run it.
 - A scene build or a render is a development run, not acceptance. Its output
-  stays out of the canonical record.
+  stays out of the canonical result.
 
 ## CI
 

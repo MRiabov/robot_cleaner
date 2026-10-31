@@ -10,8 +10,8 @@ what may run inside a step.
 Simulation time advances only when the backend steps. The wall clock never
 advances a job: no sleep, no frame rate, and no viewer refresh makes a scenario
 do anything. A job attempt is measured in simulation seconds, and every
-step-scoped record carries the step index and the simulation timestamp it was
-taken at.
+step-scoped runtime event carries the step index and the simulation timestamp it
+was taken at.
 
 The mechanism and safety tick is `0.01 s`, with physics substeps inside it. The
 legacy Genesis scene takes three substeps and settles for `1.5 s` after reset
@@ -48,10 +48,10 @@ reason
 
 **Everything else is slower and event-driven.** Policy proposals, window order,
 job records, diagnostics, renders, frame encoding, and storage run between steps
-or on their own cadence, and each record they produce names the step it belongs
-to. A policy proposal is made when a decision is due, not once per step, and it
-is authorized against the measured runtime state snapshot at the step it is
-applied to.
+or on their own cadence, and each runtime event they produce names the step it
+belongs to. A policy proposal is made when a decision is due, not once per step,
+and it is authorized against the measured runtime state snapshot at the step it
+is applied to.
 
 **Presentation sits on the slow side, at its own cadence.** The integrated
 viewer publishes the visual presentation at `30 Hz` while physics stays at

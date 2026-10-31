@@ -14,7 +14,7 @@ Dublin frontage scenarios are not clean, flat, empty concrete workspaces.
 Use them to derive scene grammar, the dimensions the scene set must cover, fixed
 regression cases, and review criteria. They are not dimensional surveys,
 calibrated geometry, complete property records, proof of access rights, or a
-record showing that the robot can safely clean the shown sites. Dimensions,
+review showing that the robot can safely clean the shown sites. Dimensions,
 slopes, clearances, ownership, and hidden rear/side conditions cannot be
 recovered reliably from these views.
 
@@ -479,7 +479,7 @@ Policy/evaluation checklist:
 
 Source label: `Victoria Road 13, Dublin`, supplied by the project owner. The
 image is treated as a qualitative morphology reference for a representative
-set of similar Dublin houses, not as a verified address record or survey.
+set of similar Dublin houses, not as a verified address or survey.
 
 Observed checklist:
 

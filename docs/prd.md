@@ -151,7 +151,7 @@ iteration is software-only and proves the same job in simulation:
 | MOB-013 | P2 | The robot shall support detaching the mast and carrying it separately when the attached travel pose cannot pass a gate, a corner, or a passage. |
 | MOB-014 | P0 | Autonomous and remote-assisted chassis motion shall stay inside the inferred job site edge and shall not enter a public road, a footpath, or a neighbouring property. |
 | MOB-015 | P0 | The robot shall stop before the job site edge when the localization estimate is too uncertain for the configured buffer, and shall not leave the job site when a job ends, on a fault, during recovery, or when connectivity is lost. |
-| MOB-016 | P1 | Movement outside the current work region shall require local manual transit or a physical move, an audit record, and an automatically rebuilt and validated work region before autonomy resumes. |
+| MOB-016 | P1 | Movement outside the current work region shall require local manual transit or a physical move, a runtime event that records the manual transit, and an automatically rebuilt and validated work region before autonomy resumes. |
 | MOB-017 | P0 | Accepted navigation motion shall be measured from the motion of the created, collision-aware chassis: forward and reverse displacement, left and right heading change, stop behaviour, and bounded attitude and support. An accepted actuator command, a direct fake localization update, or an injected free-base pose shall not satisfy MOB-008. |
 
 ### Mast and reach
@@ -402,7 +402,7 @@ The product is acceptable for a controlled physical field trial when:
 - It infers the job site edge with no per-job mapping, refuses a trajectory that
   leaves it, stops safely when the edge or the localization estimate is
   uncertain, and requires local manual transit for a rare crossing.
-- It produces the records needed to diagnose failures and judge route economics
+- It produces the data needed to diagnose failures and judge route economics
   after the trial.
 
 ## Out of scope

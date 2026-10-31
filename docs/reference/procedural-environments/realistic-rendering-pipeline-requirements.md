@@ -76,7 +76,7 @@ derived-pack ceiling.
 ## Neutral Visual Contract Checklist
 
 - [ ] Give every visible asset a stable visual-asset reference, visual variant
-      ID, surface-profile reference, render-mesh LOD reference, and a record of
+      ID, surface-profile reference, render-mesh LOD reference, and
       where it came from, independent of its semantic ID and collision
       representation.
 - [ ] Version the visual-asset catalog, texture catalog, appearance profiles,
@@ -103,7 +103,7 @@ derived-pack ceiling.
       entity/subgeometry or visual-only locator even when compatible context is
       batched. Missing/extra or orphan prims, stale asset layers, path
       collisions, changed variant selections, or material/visibility
-      disagreement fail before a rendering review record is accepted.
+      disagreement fail before a rendering review is accepted.
 - [ ] Require every asset entirely outside the conservative 3D task interaction
   region to use a non-collidable `KINEMATIC_VISUAL` LOD. Static or minor seeded
   visual animation remains outside the region for its full simulation-time

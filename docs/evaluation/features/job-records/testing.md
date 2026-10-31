@@ -1,8 +1,8 @@
 # Job records testing
 
-The integration tests for the records this feature produces. Unit tests live
-beside the code. There is no `scripts/verification/job-records/` entry point
-yet, so every test below runs through pytest.
+The integration tests for the stored results this feature produces. Unit tests
+live beside the code. There is no `scripts/verification/job-records/` entry
+point yet, so every test below runs through pytest.
 
 ## Integration
 
@@ -16,7 +16,7 @@ authorization.
 
 #### Exercise
 
-Create the experiment record through
+Create the experiment result record through
 `tests/general/evaluation/test_policy_evidence.py::test_completed_model_result_keeps_each_effect_independent`.
 
 #### Verify
@@ -35,12 +35,12 @@ model-backed requirement, is refused with
 `EVID_MODEL_ORIGIN_MISMATCH`, as proved by
 `test_oracle_cannot_satisfy_model_backed_responsibility`.
 
-### A policy record cannot acquire a held-back field
+### A policy observation record cannot acquire a held-back field
 
 #### Setup
 
-Configure four distinct record roots and produce one matching policy, training,
-and evaluator record for the same step.
+Configure four distinct stored-data roots and produce one matching policy
+observation record, training pair, and evaluator record for the same step.
 
 #### Exercise
 
@@ -64,7 +64,7 @@ root is refused by
 #### Setup
 
 Record a trace, reopen it, and then produce each of the mutations: a partial
-line, valid JSON with one modified record, a duplicate sequence, a time
+line, valid JSON with one modified entry, a duplicate sequence, a time
 regression, and an actuator command reference without its result.
 
 #### Exercise
@@ -80,7 +80,7 @@ The intact trace replays to the recorded digests in the recorded order. Every
 mutation is refused with a stable reason, and a refused append leaves the stream
 byte-identical.
 
-### The checked-in experiment record regenerates byte for byte
+### The checked-in experiment result record regenerates byte for byte
 
 #### Setup
 
@@ -96,5 +96,6 @@ exercised by
 
 #### Verify
 
-The generated record and its SHA-256 digest match the checked-in example
-exactly, and the serialized record contains no raw or secret-bearing field.
+The generated experiment result record and its SHA-256 digest match the
+checked-in example exactly, and the serialized experiment result record contains
+no raw or secret-bearing field.

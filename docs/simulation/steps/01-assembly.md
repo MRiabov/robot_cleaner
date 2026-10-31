@@ -81,8 +81,8 @@ access plan.
 | `o6-backyard-access.sidecar.json` | `UsdStageSidecar` | `export_o6_backyard_access_stage` |
 | `environment-registration.json` | the artifact bundle: files, exact hashes, and revisions | `write_residential_registration_manifest` |
 
-Every record is written once and never edited afterwards. A change to the scene
-produces a new directory, not a new version of a file in the old one.
+Every scene artifact is written once and never edited afterwards. A change to
+the scene produces a new directory, not a new version of a file in the old one.
 
 ## Fail
 
@@ -112,7 +112,7 @@ writes no scene artifacts.
 
 ## Out
 
-The five stored records above, the `EnvironmentArtifactBundle`, the
+The five stored scene artifacts above, the `EnvironmentArtifactBundle`, the
 `EnvironmentRevisionBundle`, and the artifact-bundle path. Nothing in the output
 names a simulator entity, and nothing in it is a measurement.
 

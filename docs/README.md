@@ -51,7 +51,7 @@ document by document is how a review of this tree is meant to run.
 | The commands that check a change | [Verification](general-architecture/verification.md) |
 | The integration jobs and how a run is planned | [CI and CD](general-architecture/ci-cd.md) |
 | Data-model rules and the index of published data models | [Data models](general-architecture/data-models.md) |
-| Policy, training, and evaluator record separation | [Record readers](general-architecture/record-readers.md) |
+| Record-reader separation | [Record readers](general-architecture/record-readers.md) |
 | The laptop, the integration runner, and where a heavy run goes | [Compute](infrastructure/compute.md) |
 | The private asset store, its locks, and its licence rules | [Assets](infrastructure/assets.md) |
 | The prepare, render, and release contract | [Rendering](infrastructure/rendering.md) |
@@ -68,7 +68,7 @@ document by document is how a review of this tree is meant to run.
 | Runtime state snapshot, actuator-command authority, and safety | [Runtime](runtime/architecture.md) |
 | What a refusal records | [Safety review](runtime/safety-review.md) |
 | The qualification suite, its quotas, and the one-run rule | [Qualification](evaluation/features/qualification/README.md) |
-| The per-attempt record and the experiment record | [Job records](evaluation/features/job-records/README.md) |
+| The job record and the experiment result record | [Job records](evaluation/features/job-records/README.md) |
 | The names every epic uses | [Shared](shared/README.md) |
 | Dublin and Tralee typology, as background | [Reference](reference/README.md) |
 | The ledger convention and the index of owner actions | [Todo](todo/README.md) |

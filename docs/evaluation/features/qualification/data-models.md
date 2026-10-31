@@ -68,7 +68,7 @@ The published result of one qualification run.
 | `attempts_by_quota`, `quota_rates` | every mandatory job condition quota, its attempt count, and its own rate |
 | `failure_categories`, `intervention_rate` | how the failed attempts ended, by reason, and the share a person changed |
 | `critical_safety_failures` | falls, edge departures, uncontrolled motion, and prohibited contact |
-| `revisions`, `attempt_records` | the frozen candidate and qualification suite revisions, and the content reference to every per-attempt record |
+| `revisions`, `attempt_records` | the frozen candidate and qualification suite revisions, and the content reference to every job record and episode trace |
 
 ## Enums
 
@@ -96,8 +96,8 @@ The published result of one qualification run.
   policy result, and a qualification suite that has produced a result cannot be
   reserved again.
 - **The arithmetic reconciles.** The published rate, interval, and quota counts
-  are computed from the per-attempt records, and a disagreement is a refusal.
-  Only a pass counts: an unsupported or deferred predicate stays out of the
-  passing count and stays visible in the summary.
+  are computed from the job records and episode traces, and a disagreement is a
+  refusal. Only a pass counts: an unsupported or deferred predicate stays out of
+  the passing count and stays visible in the summary.
 - **The report is kept.** A failed run is published as produced and becomes
   regression data; nothing is rerun, dropped, or relabelled.

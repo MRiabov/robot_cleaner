@@ -8,8 +8,8 @@ the fields, units, values, and invariants are here.
 
 ### Job record
 
-One durable row for one job attempt: how it ended, why, and the record that
-shows what happened.
+One durable row for one job attempt: how it ended, why, and the episode trace
+that shows what happened.
 
 | Field | Holds |
 | --- | --- |
@@ -21,7 +21,7 @@ shows what happened.
 
 ### Episode trace
 
-The append-only record of one episode, aligned on simulation time and replayable
+The append-only trace of one episode, aligned on simulation time and replayable
 to the same digests.
 
 | Field | Holds |
@@ -31,26 +31,26 @@ to the same digests.
 | `sequence_id`, `simulation_time_s` | monotonic step index and simulation time, never wall-clock time |
 | `observation_reference`, `command_reference`, `command_result_reference`, `faults_reference`, `dynamic_events_reference` | content references to what happened at that step |
 
-The record is `RawTrace`, one entry is `RawTraceRecord`, and its scene binding
+The trace is `RawTrace`, one entry is `RawTraceRecord`, and its scene binding
 is `TraceIdentity`. The feature publishes all three through
 [the contract](contract.md), because the producer imports them rather than
 defining them ([ADR 02](ADR.md#02-the-evaluator-owns-the-evidence-format)).
 
-### Experiment record
+### Experiment result record
 
-One experiment, written once, answering the five questions about one
-model-backed decision.
+One experiment, written once, keeping separate answers about one model-backed
+decision.
 
 | Field | Holds |
 | --- | --- |
-| `schema_revision`, `record_id`, `experiment_id` | the record schema, the record, and the experiment |
+| `schema_revision`, `record_id`, `experiment_id` | the schema, the record id, and the experiment id |
 | `provenance` | the revisions and inputs needed to repeat it |
-| `invocation` | question 1: transport and execution of the prediction |
-| `capability` | question 2: whether the output was correct for the declared responsibility |
-| `policy_effect` | question 3: whether it changed a policy decision |
-| `authorization` | question 4: what the runtime did with the resulting policy proposal |
-| `job` | question 5: how the job ended |
-| `artifacts` | the content identities persisted with the record |
+| `invocation` | the transport and execution of the prediction |
+| `capability` | whether the output was correct for the declared responsibility |
+| `policy_effect` | whether it changed a policy decision |
+| `authorization` | what the runtime did with the resulting policy proposal |
+| `job` | how the job ended |
+| `artifacts` | the content identities persisted with the experiment result record |
 | `provenance` revisions | `software_revision`, `scenario_revision`, `parameter_revision`, `policy_revision`, and `data_revision` where one applies |
 | `provenance` inputs | `random_seed` for stochastic work, and the content identity of every input |
 | `invocation` identity | `request_id`, `request_digest`, `invocation_id`, `invocation_digest`, and the prediction origin |
@@ -58,9 +58,9 @@ model-backed decision.
 
 ### Record reader
 
-Which of the three may read a record: the policy, training, or the evaluator.
-Each has its own type, root, and serializer, and the join key is issued only to
-the authorized pair. The rule is in
+Which of the three may read a stored result: the policy, training, or the
+evaluator. Each has its own type, root, and serializer, and the join key is
+issued only to the authorized pair. The rule is in
 [record readers](../../../general-architecture/record-readers.md).
 
 ## Enums
@@ -91,14 +91,14 @@ The prediction origin values belong to
   that responsibility as model-owned.
 - **The trace is append-only.** Sequence numbers increase, simulation time never
   goes backwards, identity never changes, an actuator command reference is
-  paired with its result, and an appended record either enters the trace whole
+  paired with its result, and an appended entry either enters the trace whole
   or leaves the stream unchanged.
 - **Digests are canonical.** Serialization rejects unknown fields and non-finite
-  numbers, and the same record always produces the same digest.
-- **No held-back content.** No record carries a raw image, credential, prompt,
-  or hidden reasoning; it carries digests, revisions, references, metrics, and
-  reason codes.
-- **No record decides eligibility.** The counted job attempts come from the job
-  specification through
+  numbers, and the same data always produces the same digest.
+- **No held-back content.** No stored result carries a raw image, credential,
+  prompt, or hidden reasoning; it carries digests, revisions, references,
+  metrics, and reason codes.
+- **No stored result decides eligibility.** The counted job attempts come from
+  the job specification through
   [qualification](../qualification/data-models.md#counted-job-attempt); a job
-  record cannot add, remove, or relabel one.
+  stored result cannot add, remove, or relabel one.

@@ -9,7 +9,7 @@ is the rule behind it.
 
 The repository has 266 modules and about 74,000 lines, and the documents that
 described them drifted: the implementation plan's layer list stopped
-matching the packages, the trackers became the delivery record, and milestone
+matching the packages, the trackers became the delivery history, and milestone
 codes became names. The features were not unusually hard; the repository had
 no rule that said which document decided and which check proved it.
 
@@ -24,8 +24,8 @@ a check or a reviewer can reject.
   `data-models.md`, `testing.md`, `verification.md`, and `file-trees.md` are
   written or corrected before the code, with `contract.md`, `storage.md`, and
   `behaviour.md` where the feature has them.
-- If code needs a data model, record, path, or function the documents do not
-  carry, the fix is a document change first.
+- If code needs a data model, stored data, path, or function the documents do
+  not carry, the fix is a document change first.
 - A bug fix that restores documented behaviour is still a document change when
   the document was wrong; fix the document in the same commit.
 - A measurement may correct a document. Re-run the measurement, record the
@@ -42,7 +42,7 @@ a check or a reviewer can reject.
   documents are updated. "Scaffolded", "compiles", and "schema-valid stub" are
   not done.
 - Every epic has at least one end-to-end test. An end-to-end test uses real
-  stored records and real code; only an external paid endpoint is mocked.
+  stored data and real code; only an external paid endpoint is mocked.
 - A feature that fails its end-to-end test does not pass, regardless of unit
   tests.
 - A stub validates serialization, process, timeout, and failure plumbing only.
@@ -92,7 +92,8 @@ a check or a reviewer can reject.
 A script is code with a maintenance cost. It stays only if it does one of three
 things:
 
-1. it reproduces a named acceptance result or a record the repository relies on;
+1. it reproduces a named acceptance result or another result the repository
+   relies on;
 2. it is a check that fails a real defect: formatting, linting, file size, docs;
 3. it is an operation a person performs, and an owning document explains it.
 
@@ -101,8 +102,8 @@ A script that does none is deleted. Git keeps it.
 - A documentation check is a test, not a script. A formatting or lint check is
   a script because the tool is the check; it does not duplicate a test.
 - A one-off that produced a picture once is deleted.
-- A script that writes a record names the record and the invocation that
-  reproduces it.
+- A script that writes stored data names what it writes and the invocation
+  that reproduces it.
 - Scripts that pre-prove how a feature behaves live in
   `scripts/verification/<epic>/.../<feature>/`, the same path suffix as its
   code, tests, and documents, and write their run output to
@@ -121,8 +122,8 @@ A script that does none is deleted. Git keeps it.
 - A feature decision goes in the feature's `ADR.md`; an epic decision in the
   epic's `ADR.md`; a decision that spans epics in
   `general-architecture/ADR.md`.
-- An ordinary local implementation choice is not a decision record. A decision
-  record is for a consequential choice that affects contracts, frames, formats,
+- An ordinary local implementation choice is not a decision. A decision is for
+  a consequential choice that affects contracts, frames, formats,
   numerical conventions, dependencies, or several later milestones.
 - There is no central decisions directory, no status line, and no deletion for
   supersession. A superseded entry keeps its text and gains the date.
@@ -231,7 +232,8 @@ model provider.
 - UUIDs are native UUIDs in Python and in storage, never strings. Use `UUID4`
   for random IDs, `UUID5` for IDs that must stay the same for the same input,
   and bare `uuid.UUID` only when the version is not fixed.
-- Use typed notation: `record.field`, not `record["field"]`, in typed code.
+- Use typed notation: `data_model.field`, not `data_model["field"]`, in typed
+  code.
 - Prefer a constructor over `model_validate`. The code is mutable unless the
   application requires otherwise; mutate the field in place instead of calling
   `model_copy`.
@@ -313,13 +315,13 @@ works.
   revision.
 - Log stable event names and structured fields, not a formatted message that
   hides the values.
-- Large images, tensors, and video are not logs. Log the record path and its
-  metadata.
-- A stored record has one record reader: the policy, training, or the evaluator.
-  The reader decides the record type, path, and serializer. The three are
+- Large images, tensors, and video are not logs. Log the stored data path and
+  its metadata.
+- Each stored result has one record reader: the policy, training, or the
+  evaluator. The reader decides the type, path, and serializer. The three are
   physically separate.
-- Every stored record has a writer and a reader. A record no one reads is
-  deleted, not documented.
+- Every stored result has a writer and a reader. A stored result no one reads
+  is deleted, not documented.
 
 ## Mechanical changes
 
@@ -345,8 +347,9 @@ works.
 - Fetch `origin`, then create the worktree from the intended base with
   `scripts/create_worktree.sh <branch> [base]`.
 - Work, test, commit, push, and open the pull request from the feature worktree.
-- A pull request states the requirement, the validation steps, the records it
-  produces, the work it defers, and what the reviewer should focus on.
+- A pull request states the requirement, the validation steps, the stored
+  results it produces, the work it defers, and what the reviewer should focus
+  on.
 - Link dependent pull requests and record their merge order.
 - Never commit `.env` files, credentials, virtual environments, dependency
   trees, caches, generated simulation output, learned-policy weights, or runtime
@@ -373,7 +376,7 @@ A change is done when all of these hold:
   can fail;
 - the change commits no secrets, runtime status, caches, large simulation
   output, or learned-policy weights;
-- an executable demonstration or evaluation record exists when the milestone
+- an executable demonstration or experiment record exists when the milestone
   requires one;
 - the owning data-adequacy audit passes against the exact revisions consumed.
 

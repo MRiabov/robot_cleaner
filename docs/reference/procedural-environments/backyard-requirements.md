@@ -16,7 +16,7 @@ requirement set.
 Nothing below is marked as visually observed. Every checkbox is an
 implementation or policy/evaluation item derived from the declared product
 scene. Check an item only when a simulator-neutral capability, repeatable test,
-and review record demonstrate it. Future real-world references should refine the
+and review demonstrate it. Future real-world references should refine the
 distributions and fixed profiles without silently invalidating the declared
 minimum scene set.
 

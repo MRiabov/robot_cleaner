@@ -17,7 +17,7 @@ and the same summary.
 | [OPR-005](../../../prd.md#supervision) | A field technician can pause, resume, skip a pane, and switch to manual without ending the job. |
 | [OPR-007](../../../prd.md#supervision) | A pane can be marked complete, skipped, blocked, manually cleaned, or needing a second pass. |
 
-The job definition and its record must hold:
+The job definition and its job record must hold:
 
 1. Stable, unique job, window, and pane identifiers. A pane belongs to exactly
    one window, and every pane in the job is listed by its window.
@@ -72,7 +72,7 @@ dropping the unreachable ones.
 - Given a pane marked `SECOND_PASS` while other panes are still pending.
 - When the next pane is selected.
 - Then the pane stays `SECOND_PASS` while any pane is still pending, is selected
-  once none is, and its earlier pass record is still readable.
+  once none is, and its earlier pane cleaning result is still readable.
 
 ## Out of scope
 

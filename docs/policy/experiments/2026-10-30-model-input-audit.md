@@ -82,11 +82,11 @@ make this audit pass.
 
 ## Failures and limits
 
-This record measures the supply, not a model-backed capability. It shows that
-the current scene and policy-observation work cannot yet carry a probe claim,
-and it says which source has to change. It says nothing about detector accuracy,
-placement error, reasoning quality, or action quality, and it cannot be cited
-for any of them.
+This experiment record measures the supply, not a model-backed capability. It
+shows that the current scene and policy-observation work cannot yet carry a
+probe claim, and it says which source has to change. It says nothing about
+detector accuracy, placement error, reasoning quality, or action quality, and it
+cannot be cited for any of them.
 
 The audit reads a checked-in catalogue, so it measures the supply as recorded at
 this revision. A source that improves without a new catalogue entry keeps

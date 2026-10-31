@@ -28,8 +28,9 @@ binding itself lives in the simulation epic and is not published from here.
 - The revision counter behind `RuntimeObservation.sequence_id`. It is advanced
   by the runtime, and a consumer that could set it could make two different
   steps look like one.
-- Any exact chassis transform, joint target, spawn record, or job specification
-  field. The policy observation is defined by what it omits, and each of those
-  omissions is what a learned perception component is being asked to infer.
+- Any exact chassis transform, joint target, spawn transform, or job
+  specification field. The policy observation is defined by what it omits, and
+  each of those omissions is what a learned perception component is being asked
+  to infer.
 - The capture reference paths. A consumer reads a channel through the binding,
   not by opening the file the reference names.

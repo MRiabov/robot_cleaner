@@ -4,7 +4,7 @@
 
 Every [actuator command](../../../glossary.md#actuator-command) either passes
 one ordered check and reaches the adapter, or is refused with exactly one reason
-code and a record. Chassis drive and mast operation never hold persistent
+code and a runtime event. Chassis drive and mast operation never hold persistent
 targets at the same time.
 
 ## Requirements
