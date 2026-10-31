@@ -32,12 +32,14 @@ height `H` and pivot stand-off `d` is reachable only when
 `1.5 m ≤ √(d² + (H − h0)²) ≤ 6.5 m`. A low pane therefore needs the base
 *further* from the wall, not closer.
 
-Second, **the band's ends are the corners of the operating domain**, not
-preferences. The steepest angle comes from the closest clearance with the full
-mast, and the shallowest from the lowest glass at the farthest clearance:
+Second, **the band's ends follow from two working rules.** The upper storeys are
+worked with the mast extended and the ground floor with it contracted, and rinse
+water running down the glass cleans the last strip above the sill. So the
+steepest angle is the closest clearance with the full mast, and the shallowest
+is the sill height seen from the contracted mast:
 
 - `θ_max = acos((0.6 + 0.525) / 6.5) = 80.0°`
-- `θ_min = atan((0.75 − 0.24) / (2.5 + 0.525)) = 9.6°`
+- `θ_min = asin((0.75 + 0.25 − 0.24) / 1.5) = 30.4°`
 
 The rest of this study supplies those four inputs and checks that the machine is
 stable at both ends.
@@ -69,9 +71,11 @@ among its `18` required panes even though the scene object carries
 
 The design targets are therefore a **`5.5 m` head** and a **`0.75 m` sill**. The
 head covers the ordinary and above-average two-storey; the sill is the lowest
-counted glass in the generator. The `1 m` between the head target and the
-`6.5 m` mast is the margin for a house that sits above its street and for uneven
-ground.
+counted glass in the generator. The brush stops about `0.25 m` above the sill,
+because rinse water running down the glass cleans that strip, so the lowest
+glass it has to touch is about `1.0 m`. The `1 m` between the head target and
+the `6.5 m` mast is the margin for a house that sits above its street and for
+uneven ground.
 
 ## Which Machine This Describes
 
@@ -95,23 +99,28 @@ describes is not settled; it is in the open questions.
 
 ## The Two Ends Of The Band
 
-**The bottom is `10°`.** It is the lowest angle at which the brush can touch a
-`0.75 m` sill from the farthest clearance:
+**The bottom is `30°`.** A ground-floor pane is worked with the mast
+contracted, so the brush is `1.5 m` from the pivot and the angle follows from
+the height it has to touch. The lowest glass the brush must touch is the sill
+plus the strip that runoff covers:
 
-| Sill | Clearance | Angle | Stroke needed |
-| --- | --- | --- | --- |
-| `0.75 m` | `2.5 m` | `9.6°` | `1.05 m` |
-| `0.90 m` | `2.5 m` | `12.3°` | `1.18 m` |
-| `1.00 m` | `2.5 m` | `14.1°` | `1.21 m` |
+| Brushed bottom | Angle | Robot stands |
+| --- | --- | --- |
+| `0.90 m` (sill plus `0.15 m`) | `26°` | `0.82 m` |
+| `0.95 m` (plus `0.20 m`) | `28°` | `0.80 m` |
+| `1.00 m` (plus `0.25 m`) | `30°` | `0.77 m` |
+| `1.05 m` (plus `0.30 m`) | `33°` | `0.74 m` |
 
-All three poses are stable with more than `0.25 m` of centre-of-mass clearance,
-and the stroke each needs is below the `1.98 m` allowed at `10°`. Going below
-`10°` gains nothing the domain asks for; the brush would simply be below the
-lowest glass.
+The chosen strip is `0.25 m`, which puts the bottom of the band at `30°` and the
+robot about `0.8 m` from the wall. Below that the brush would be brushing glass
+the water already cleans, and the mast would lie flatter for no gain. The strip
+size is an assumption, not a measurement; it is in the open questions.
 
-The same table shows why the stand-off is not free: a `0.75 m` sill is reachable
-from about `0.9` to `2.4 m` of clearance and from no closer, because the mast
-cannot contract below `1.5 m`. Close clearances only reach high panes.
+The contracted mast is what makes this tractable. Extending it to reach the same
+sill from `2.5 m` back would flatten the mast to about `10°`, which is a
+knee-high mast across the whole front garden and not a pose the machine should
+be built for. A ground-floor pane the robot cannot reach from about one mast
+length is a special case, not a design case.
 
 **The top is `80°`.** It is what the closest permitted clearance requires with
 the full mast: the brush has to be `1.125 m` from the pivot while `6.5 m` of
@@ -146,10 +155,6 @@ at `50°` where the centre of mass is `6 cm` inside the line.
 
 | Elevation | Allowed stroke | Mast length | Brush height | Horizontal reach |
 | --- | --- | --- | --- | --- |
-| `10°` | `1.98 m` | `3.48 m` | `0.84 m` | `3.43 m` |
-| `15°` | `2.05 m` | `3.55 m` | `1.16 m` | `3.43 m` |
-| `20°` | `2.15 m` | `3.65 m` | `1.49 m` | `3.43 m` |
-| `25°` | `2.28 m` | `3.78 m` | `1.84 m` | `3.43 m` |
 | `30°` | `2.46 m` | `3.96 m` | `2.22 m` | `3.43 m` |
 | `35°` | `2.68 m` | `4.18 m` | `2.64 m` | `3.42 m` |
 | `40°` | `2.97 m` | `4.47 m` | `3.11 m` | `3.42 m` |
@@ -164,7 +169,7 @@ at `50°` where the centre of mass is `6 cm` inside the line.
 
 The machine is `1.5 m` contracted, so the stroke column is the `5 m` semantic
 extension and the mast length is `1.5 m` plus it. Full stroke is available from
-about `60°`; below that the stroke must shrink, to `2 m` at the bottom of the
+about `60°`; below that the stroke must shrink, to `2.5 m` at the bottom of the
 band.
 
 ## Reach At Each Clearance
@@ -175,20 +180,22 @@ limits:
 | Clearance | Highest glass | Lowest glass |
 | --- | --- | --- |
 | `0.6 m` | `6.62 m` | `1.23 m` |
-| `1.0 m` | `6.56 m` | `0.51 m` |
-| `1.4 m` | `6.45 m` | `0.58 m` |
-| `1.7 m` | `6.35 m` | `0.63 m` |
-| `2.0 m` | `6.23 m` | `0.69 m` |
-| `2.5 m` | `5.99 m` | `0.77 m` |
+| `0.8 m` | `6.58 m` | `1.00 m` |
+| `1.0 m` | `6.56 m` | `1.12 m` |
+| `1.4 m` | `6.45 m` | `1.35 m` |
+| `2.0 m` | `6.23 m` | `1.70 m` |
+| `2.5 m` | `5.99 m` | `1.99 m` |
 
 Three consequences belong in the operating domain:
 
 - **Height is set by the mast, not the clearance.** Between `0.6` and `2.5 m` of
   clearance the top of the reach varies by about `0.6 m`, because the mast leans
   to keep the brush on the wall.
-- **Low glass needs distance.** The brush cannot come closer than the `1.5 m`
-  contracted mast, so a `0.75 m` sill needs about `0.9` to `2.4 m` of clearance.
-  The closest clearances are for high panes, where the mast is nearly vertical.
+- **Low glass is worked from about one mast length.** The brush cannot come
+  closer than the `1.5 m` contracted mast, so the lowest glass is reached at
+  about `0.8 m` of clearance; further back the same glass needs a flatter mast,
+  and beyond that it is a special case. High panes are the opposite: they want
+  the closest clearance and a nearly vertical mast.
 - **Sideways motion is nearly free.** Sweeping the far edge of a `1.5 m` pane at
   `75°` needs `±28°` of yaw and about `1 %` more mast length; height does not
   change with yaw.
@@ -196,7 +203,7 @@ Three consequences belong in the operating domain:
 ## The Head Has To Stay Flat
 
 The brush face is perpendicular to the mast, so its angle to the glass is
-`90° − θ`. Across the band that is `80°` at the bottom and `10°` at the top. A
+`90° − θ`. Across the band that is `60°` at the bottom and `10°` at the top. A
 brush `0.12 m` tall with `20 mm` of compliance stays flat only within about
 `10°`, and a fixed mounting angle covers about `20°` of the band.
 
@@ -210,9 +217,9 @@ the top of the band and not at the bottom.
 
 | Change | Effect |
 | --- | --- |
-| Lowest counted sill `0.9 m` instead of `0.75 m` | bottom of the band rises to `12°` |
-| Lowest counted sill `1.0 m` | bottom rises to `14°` |
-| Farthest clearance `1.8 m` instead of `2.5 m` | bottom rises to `12°` for a `0.75 m` sill |
+| Runoff strip `0.15 m` instead of `0.25 m` | bottom of the band falls to `26°` |
+| Runoff strip `0.30 m` | bottom rises to `33°` |
+| Lowest counted sill `0.9 m` instead of `0.75 m` | bottom rises to `37°` |
 | Closest clearance `1.0 m` instead of `0.6 m` | top of the band falls to `76°` |
 | Required clearance `0.10 m` | full stroke from `54°` instead of `59°` |
 | Required clearance `0.20 m` | full stroke from `63°` |
@@ -249,7 +256,9 @@ extension in `1 cm` steps and keep the largest one whose
 
 ## Open questions
 
-- Does the head articulate? The band needs `70°` of face travel and a fixed
+- Is the runoff strip `0.25 m`? The bottom of the band moves about `2°` per
+  `0.05 m` of strip, so this is the input that sets the low end.
+- Does the head articulate? The band needs `50°` of face travel and a fixed
   mount covers about `20°`. If it does not, the low half of the band is
   unreachable and the band must be narrowed to what the head does.
 - Which mass does the stability gate use? This table uses the packaging study;

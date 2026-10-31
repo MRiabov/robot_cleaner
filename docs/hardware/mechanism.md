@@ -63,15 +63,16 @@ The earlier CAD draft shows the mast mounted at an angle from the chassis with a
 guidance and actuation linkage near its base. That linkage is the elevation
 mechanism. The lead screw is not the extension system.
 
-The working band is `10°` to `80°` above the ground, and `75°` is the mobility
-pose. Both ends come from the operating domain. The bottom is the lowest counted
-glass, a `0.75 m` ground-floor sill, seen from the `2.5 m` farthest stand-off.
-The top is the closest stand-off with the full mast, which is `80°`, and it also
-stops short of vertical because an extension presses the brush into the glass by
-`cos θ` — nothing at `90°` — and a vertical mast has no gravity bias against
-lateral wind. [The reach study](research/mast-reach-limits/README.md) derives
-both ends, the stroke allowed at each angle, and the glass reachable at each
-stand-off.
+The working band is `30°` to `80°` above the ground, and `75°` is the mobility
+pose. Both ends follow from how a pane is worked. A ground-floor pane is worked
+with the mast contracted, and rinse water running down the glass cleans the
+lowest strip, so the bottom is the sill angle of the contracted mast: about
+`30°` with the robot `0.8 m` from the wall. The top is the closest stand-off
+with the full mast, which is `80°`, and it also stops short of vertical because
+an extension presses the brush into the glass by `cos θ` — nothing at `90°` —
+and a vertical mast has no gravity bias against lateral wind.
+[The reach study](research/mast-reach-limits/README.md) derives both ends, the
+stroke allowed at each angle, and the glass reachable at each stand-off.
 
 A longer stroke could take the mast toward `90°`, subject to linkage travel,
 load, end stops, and near-singularity behaviour, but the brush would then sit
@@ -209,7 +210,7 @@ keeps contact through small base and mast error. A rigid mount is the wrong
 default.
 
 The face also has to stay on the glass across the band, which is `73°` of face
-travel: at `10°` the face is `80°` from the glass and at `80°` it is `10°`. A
+travel: at `30°` the face is `60°` from the glass and at `80°` it is `10°`. A
 fixed mounting angle covers about `20°`, so the head needs a swivel or the band
 narrows to what a fixed mount can hold. Passive compliance absorbs a few degrees
 of positioning error; it does not substitute for the swivel.
