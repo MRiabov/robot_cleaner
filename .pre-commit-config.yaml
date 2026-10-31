@@ -32,3 +32,12 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
+
+      # Last, and after every reader: a type failure is the slowest to read, so
+      # it is reported once the cheaper checks have passed or failed on their own.
+      - id: pyrefly
+        name: pyrefly check
+        entry: uv run --locked pyrefly check
+        language: system
+        pass_filenames: false
+        types: [python]

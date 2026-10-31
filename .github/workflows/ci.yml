@@ -42,8 +42,8 @@ jobs:
         with:
           version: "0.11.29"
           cache-suffix: checks
-      - name: Install the check tools
-        run: uv sync --locked --only-group checks --no-install-project
+      - name: Install the locked environment
+        run: uv sync --locked
       - name: Check Markdown
         run: uv run --locked --no-sync rumdl check .
       # The repository checks run as the one parallel job that pre-commit runs,
@@ -54,6 +54,10 @@ jobs:
         run: uv run --locked --no-sync ruff format --check .
       - name: Lint
         run: uv run --locked --no-sync ruff check .
+      # Last: a type failure is reported once the cheaper checks have passed,
+      # and the step is quick enough that it never waits behind a test tier.
+      - name: Check types
+        run: uv run --locked --no-sync pyrefly check
 
   # General keeps a testmon baseline that only complete runs outside pull
   # requests save; pull requests restore the newest main baseline and never
