@@ -13,7 +13,7 @@ import re
 import tomllib
 from pathlib import Path
 
-REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
+REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
 PYPROJECT = REPOSITORY_ROOT / "pyproject.toml"
 PACKAGE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*")
 EXTRAS = frozenset({"ml", "render", "sim"})

@@ -41,7 +41,7 @@ GOVERNED_MARKDOWN_ROOTS = (
 EXCLUDED_MARKDOWN_PREFIXES = ("plans/",)
 GOVERNED_CODE_ROOTS = ("src", "scripts")
 # The checker and its unit tests quote banned terms on purpose.
-EXCLUDED_CODE_PATHS = ("scripts/development/check_dont_say.py",)
+EXCLUDED_CODE_PATHS = ("scripts/development/docs/check_dont_say.py",)
 # A row that describes a class of ban rather than naming one phrase.
 SKIPPED_ROW_PREFIX = "a bare stage code"
 # Concepts a document names only to deny.

@@ -37,10 +37,10 @@ defined term. The table is data, not a schema. It only grows; removing a row is
 a recorded decision. It binds documents and code — identifiers, docstrings,
 inline code, and paths.
 
-The table is read by `scripts/development/check_dont_say.py`; its pass/fail
+The table is read by `scripts/development/docs/check_dont_say.py`; its pass/fail
 examples are
-[check_dont_say_ref.md](../scripts/development/check_dont_say_ref.md). The scan
-covers document prose and runs in pre-commit and the CI `quality` job.
+[check_dont_say_ref.md](../scripts/development/docs/check_dont_say_ref.md). The
+scan covers document prose and runs in pre-commit and the CI `quality` job.
 Identifiers, docstrings, inline code, and paths join it with the code move.
 
 There is exactly one `glossary.md` in the repository. A second copy is a fork,
@@ -460,7 +460,7 @@ not a section in a step document.
 ## Closed headings
 
 `##` lists are closed. An extra `##` is how an unstructured essay returns. The
-structure check (`scripts/development/check_docs_structure.py`) parses the
+structure check (`scripts/development/docs/check_docs_structure.py`) parses the
 headings and fails a file whose `##` set is not the one below. `###` and `####`
 are open unless a file says otherwise. Every document may also end with
 `## Open questions` and `## Resolved questions`, in that order, described under
@@ -774,23 +774,28 @@ added with the rule rather than after it.
 
 | Check | What it proves |
 | --- | --- |
-| `uv run --locked python -m scripts.development.check_glossary` | the Don't say table binds the glossary's own descriptions; every in-document link resolves; every `In code:` reference exists |
-| `uv run --locked python scripts/development/check_dont_say.py --all-tracked` | no governed Markdown file uses an uncovered term from the Don't say table |
-| `uv run --locked python scripts/development/check_todo_ledgers.py` | the central todo README is an index with no actions; every feature ledger is indexed, and every action has three cells |
-| `scripts/development/check_docs_structure.py` | the documented area set, each area's `README.md` and `ADR.md`, a feature's six documents and their closed `##` sets, router reachability, and the line caps |
+| `uv run --locked python -m scripts.development.docs.check_glossary` | the Don't say table binds the glossary's own descriptions; every in-document link resolves; every `In code:` reference exists |
+| `uv run --locked python scripts/development/docs/check_dont_say.py --all-tracked` | no governed Markdown file uses an uncovered term from the Don't say table |
+| `uv run --locked python scripts/development/docs/check_todo_ledgers.py` | the central todo README is an index with no actions; every feature ledger is indexed, and every action has three cells |
+| `scripts/development/docs/check_docs_structure.py` | the documented area set, each area's `README.md` and `ADR.md`, a feature's six documents and their closed `##` sets, router reachability, and the line caps |
 | `tests/general/tooling/test_directory_fanout.py` | no directory exceeds its fan-out limit, and a grandfathered directory never grows |
 | `rumdl check .`, in the CI `quality` job | Markdown outside `plans/` passes `rumdl check` at 80 columns, and every relative link and heading anchor resolves |
 | `pyrefly check`, last in the CI `quality` job | every annotated call fits its annotation; the legacy Genesis adapter and the OpenUSD exporter are exempt by name |
-| `uv run --locked python scripts/development/check_import_boundaries.py` | a feature imports only the layers beneath it, internal imports name the module that owns the name, and a simulator API is imported only by its backend, lazily |
-| `uv run --locked python -m scripts.development.structure.check_package_layout` | architecture roots hold no loose module; no filename encodes a milestone; tests are nested by owner; simulator modules use domain names |
-| `uv run --locked python scripts/development/check_dependency_extras.py` | the base install pulls no simulator, render, or machine-learning stack, and each heavy dependency lives in its extra |
-| `uv run --locked python scripts/development/check_docs_images.py --all-tracked` | a tracked image under `docs/` stays under 500 KB, and all of them together under 10 MB |
+| `uv run --locked python scripts/development/package_structure/check_import_boundaries.py` | a feature imports only the layers beneath it, internal imports name the module that owns the name, and a simulator API is imported only by its backend, lazily |
+| `uv run --locked python -m scripts.development.package_structure.check_package_layout` | architecture roots hold no loose module; no filename encodes a milestone; tests are nested by owner; simulator modules use domain names |
+| `uv run --locked python scripts/development/package_structure/check_dependency_extras.py` | the base install pulls no simulator, render, or machine-learning stack, and each heavy dependency lives in its extra |
+| `uv run --locked python scripts/development/docs/check_docs_images.py --all-tracked` | a tracked image under `docs/` stays under 500 KB, and all of them together under 10 MB |
 
 A check is a test, a linter, or a script under `scripts/development/` that
 pre-commit, CI, or a documented local invocation runs. It is not part of the
 product CLI: the CLI is a feature of the product, and a documentation rule is
 not. Each check must be able to fail on a real defect; a check that cannot fail
 is decoration.
+
+The checks are grouped by subject, and the fan-out limit keeps the grouping
+real: `docs/` holds the ones that read `docs/`, and `package_structure/` the
+ones that hold the package's module tree, imports, dependencies, file sizes, and
+the code move map. A check that reads only its own input stays at the root.
 
 An allowlist (`leftover_*.py`) keeps the check green on the older tree and may
 only shrink. A new gap fails immediately. A stale entry fails with "leftover X

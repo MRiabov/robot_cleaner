@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from scripts.development.check_docs_structure import (
+from scripts.development.docs.check_docs_structure import (
     FAILURE_LINES,
     WARNING_LINES,
     check_tree,

@@ -18,9 +18,9 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from scripts.development.check_dont_say import parse_rules, scan_text
+from scripts.development.docs.check_dont_say import parse_rules, scan_text
 
-REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
+REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
 GLOSSARY = REPOSITORY_ROOT / "docs" / "glossary.md"
 SOURCE_ROOT = REPOSITORY_ROOT / "src" / "robot_cleaner"
 

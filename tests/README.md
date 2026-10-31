@@ -23,9 +23,9 @@ keeps CI selection obvious without markers or test-name routing.
 `general/` and `environment_generation/` must not import or initialise a
 simulator, generate or mesh simulator terrain, construct or build a scene, step
 physics, render, or perform simulator teardown.
-`scripts/development/check_import_boundaries.py` enforces the import rules
-between modules. A test that needs a physics simulator belongs in a simulator
-tier, not in these two.
+`scripts/development/package_structure/check_import_boundaries.py` enforces the
+import rules between modules. A test that needs a physics simulator belongs in a
+simulator tier, not in these two.
 
 The Genesis and rendering test tiers, their markers, fixtures, and
 process-scoped scene catalog were deleted when

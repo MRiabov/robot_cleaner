@@ -6,12 +6,13 @@ Part of [the todo index](README.md).
 
 This is not a documentation rule. The glossary's `## Don't say` table already
 binds identifiers and paths through the rename track, and
-`scripts/development/check_package_layout.py` already refuses a Python filename
-that encodes a milestone. What remains is the rest of the vocabulary, and it
-cannot be renamed in one pass because part of it is a stored contract.
+`scripts/development/package_structure/check_package_layout.py` already refuses
+a Python filename that encodes a milestone. What remains is the rest of the
+vocabulary, and it cannot be renamed in one pass because part of it is a stored
+contract.
 
 | Item | Owner action | Blocks |
 | --- | --- | --- |
-| Milestone-coded symbols | Rename the classes and constants that name a delivery milestone instead of their capability — `M8EvaluationExitCode`, `M8SuiteResult`, `M8ExecutionStage`, `M4CleaningSafetyGate`, and the rest of the group — through the rename track's symbol tier, with the glossary entry that replaces each one. No stored data changes. | A domain model that outlives its delivery order |
+| Milestone-coded symbols | Rename the classes and constants that name a delivery milestone instead of their capability — `M8EvaluationExitCode`, `M8SuiteResult`, `M8ExecutionStage`, `M4CleaningSafetyGate`, and the rest of the group — through the rename track's symbol tier, with the glossary entry that replaces each one. No stored data changes. | A vocabulary that outlives its delivery order |
 | Milestone-coded stored values | Rename the reason codes, exit-code strings, and revision strings that are written into recorded results — `"M8_RUNTIME_..."`, `"M8_INCOMPLETE"`, `"m9-training-truth-v1"`, `"m9-policy-observation-v1"`, `"m10-evid1-v1"`, `"m3-r4-pbd-brush-v1"` — as `serialized` rows of the rename map, with the clean break and no aliases that [the code restructure plan](../../plans/oct-29/code-restructure.plan.md) already decided, and every fixture and derivation revision regenerated. | A stable reason-code vocabulary |
-| Milestone-coded paths and invocation names | Rename the non-Python paths and the invocation surface that still encode a milestone — `src/robot_cleaner/simulation/genesis/assets/p0_robot.urdf`, `tests/fixtures/m10/`, scene id `"p1-fixture"`, job id `"p0.multi-window-demo"`, and the `render-m8-*` and `check-m8-*` commands — once the rename map carries a `path` row for each. The CLI names are the operator-visible surface, so they move in one commit with the documentation that invokes them. | A milestone-free tree |
+| Milestone-coded paths and invocation names | Rename the non-Python paths and the CLI subcommand names that still encode a milestone — `src/robot_cleaner/simulation/genesis/assets/p0_robot.urdf`, `tests/fixtures/m10/`, scene id `"p1-fixture"`, job id `"p0.multi-window-demo"`, and the `render-m8-*` and `check-m8-*` subcommands — once the rename map carries a `path` row for each. The CLI names are what a person types to run one, so they move in one commit with the documentation that invokes them. | A milestone-free tree |

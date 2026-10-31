@@ -759,7 +759,7 @@ Acceptance:
 Goal: the tree cannot silently drift again.
 
 In scope:
-- The structure gate, `scripts/development/check_docs_structure.py`: the
+- The structure gate, `scripts/development/docs/check_docs_structure.py`: the
   documented area set, each area's `README.md` and `ADR.md`, a feature's six
   documents and their closed `##` sets, router reachability, and the line caps.
   It is a script, not a pytest module, wired through a pre-commit hook and a

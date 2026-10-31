@@ -17172,7 +17172,52 @@
       "rationale": "follows the modules it imports most"
     },
     {
-      "source": "tests/general/tooling/structure/test_move_map.py",
+      "source": "tests/general/tooling/docs/test_check_docs_structure.py",
+      "kind": "keep",
+      "destination": null,
+      "candidates": null,
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "unit test of the documentation-structure check; docs-cutover PR 5"
+    },
+    {
+      "source": "tests/general/tooling/docs/test_check_dont_say.py",
+      "kind": "keep",
+      "destination": null,
+      "candidates": null,
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "repository tooling has no epic; nested under tests/general/tooling/docs by docs-cutover PR 5, which reached the directory fan-out limit"
+    },
+    {
+      "source": "tests/general/tooling/docs/test_check_todo_ledgers.py",
+      "kind": "keep",
+      "destination": null,
+      "candidates": null,
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "unit test of the ledger check's index links and cross-cutting debt documents; docs-cutover PR 5"
+    },
+    {
+      "source": "tests/general/tooling/docs/test_docs_images.py",
+      "kind": "keep",
+      "destination": null,
+      "candidates": null,
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "repository tooling has no epic; nested under tests/general/tooling/docs by docs-cutover PR 5, which reached the directory fan-out limit"
+    },
+    {
+      "source": "tests/general/tooling/package_structure/test_check_python_file_size.py",
+      "kind": "keep",
+      "destination": null,
+      "candidates": null,
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "unit test of scripts/development/package_structure/check_python_file_size.py; nested under its subject group by docs-cutover PR 5"
+    },
+    {
+      "source": "tests/general/tooling/package_structure/test_move_map.py",
       "kind": "keep",
       "destination": null,
       "candidates": null,
@@ -17182,24 +17227,6 @@
     },
     {
       "source": "tests/general/tooling/test_base_internal_layout_study.py",
-      "kind": "keep",
-      "destination": null,
-      "candidates": null,
-      "status": "decided",
-      "blocked_by": null,
-      "rationale": "repository tooling has no epic; tests/general/tooling stays"
-    },
-    {
-      "source": "tests/general/tooling/test_check_dont_say.py",
-      "kind": "keep",
-      "destination": null,
-      "candidates": null,
-      "status": "decided",
-      "blocked_by": null,
-      "rationale": "unit test of scripts/development/check_dont_say.py; tooling tests stay flat"
-    },
-    {
-      "source": "tests/general/tooling/test_check_python_file_size.py",
       "kind": "keep",
       "destination": null,
       "candidates": null,
@@ -17233,15 +17260,6 @@
       "status": "decided",
       "blocked_by": null,
       "rationale": "unit test of the directory fan-out rule; tooling tests stay flat"
-    },
-    {
-      "source": "tests/general/tooling/test_docs_images.py",
-      "kind": "keep",
-      "destination": null,
-      "candidates": null,
-      "status": "decided",
-      "blocked_by": null,
-      "rationale": "repository tooling has no epic; tests/general/tooling stays"
     },
     {
       "source": "tests/general/tooling/test_keyboard_evidence.py",

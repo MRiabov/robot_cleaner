@@ -13,7 +13,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
+REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
 DOCS_ROOT = REPOSITORY_ROOT / "docs"
 LEDGER_HEADER = "| Item | Owner action | Blocks |"
 INDEX_HEADER = "| Area | Ledger |"

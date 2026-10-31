@@ -17,7 +17,7 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
+REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
 SOURCE_ROOT = REPOSITORY_ROOT / "src" / "robot_cleaner"
 SIMULATOR_BACKENDS = {
     "genesis": SOURCE_ROOT / "simulation" / "genesis",
