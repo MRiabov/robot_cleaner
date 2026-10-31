@@ -136,11 +136,10 @@ codes, and machine-readable output where automation reads them.
 ## Testing
 
 `pytest` is the runner, with `pytest-xdist` for parallel workers,
-`pytest-testmon` for affected-test selection between complete runs, `hypothesis`
-for property and stateful tests, and `pytest-cov` for which software lines a
-test executes. Weights and policy quality are measured by evaluation runs, never
-by how many lines a test touches. [Testing](testing.md) owns the tiers and the
-budgets.
+`pytest-testmon` for affected-test selection between complete runs, and
+`hypothesis` for property and stateful tests. Weights and policy quality are
+measured by evaluation runs, never by how many lines a test touches.
+[Testing](testing.md) owns the tiers and the budgets.
 
 ## Deferred choices
 
