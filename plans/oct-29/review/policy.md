@@ -13,14 +13,14 @@ for effect.
 | POL-2 | Decided (owner, 2026-10-31) | [the route](../../../docs/development-plan.md#the-route) |
 | POL-3 | Decided, agent default | [policy README](../../../docs/policy/README.md#closes-when) |
 | POL-4 | Decided, agent default | [architecture flow](../../../docs/policy/architecture.md#flow) |
-| POL-5 | Decided, agent default | [the paired record](../../../docs/policy/experiments/2026-10-30-paired-prediction-origin-comparison.md) |
+| POL-5 | Decided (owner, 2026-10-31) | [the paired record](../../../docs/policy/experiments/2026-10-30-paired-prediction-origin-comparison.md) |
 | POL-6 | Decided, agent default | [policy ADR 02](../../../docs/policy/ADR.md#02-a-request-names-a-capability-not-a-task), [03](../../../docs/policy/ADR.md#03-one-fine-tuned-model-answers-every-capability) |
 | POL-7 | Open | the bound is restated in [cleaning ADR](../../../docs/policy/features/cleaning/ADR.md#open-questions) |
 | POL-8 | Open | no re-entry cap in the job workflow yet |
 
-POL-1 and POL-2 are owner-confirmed on 2026-10-31. POL-3 to POL-6 are agent
-defaults recorded the same day and are not owner-verified; each finding's
-question says so until the owner confirms it.
+POL-1, POL-2, and POL-5 are owner-confirmed on 2026-10-31. POL-3, POL-4, and
+POL-6 are agent defaults recorded the same day and are not owner-verified; each
+finding's question says so until the owner confirms it.
 
 ## Findings
 
@@ -341,11 +341,11 @@ is a measurement.
 **Question for the owner.** Which of A, B, or C should the paired comparison
 use to obtain a job outcome for the candidate origin?
 
-**Answered (agent default, 2026-10-31, not owner-verified):** B. The record
-answers whether the answer changed a decision the runtime would have accepted,
-and drops the job-outcome result; that claim moves to the qualification suite.
-[the paired record](../../../docs/policy/experiments/2026-10-30-paired-prediction-origin-comparison.md)
-owns it; owner confirmation is still outstanding.
+**Answered (owner, 2026-10-31):** B. The record answers whether the answer
+changed a decision the runtime would have accepted, and drops the job-outcome
+result; that claim moves to the qualification suite. Two origins cannot both
+drive and both produce an episode. [the paired record](../../../docs/policy/experiments/2026-10-30-paired-prediction-origin-comparison.md)
+owns it.
 
 **If answered A.** This record gains the rollout procedure and its digests;
 `policy/architecture.md` gains the "branch from one revision" requirement; the
