@@ -763,11 +763,13 @@ In scope:
   `test_glossary.py`, `test_todo_ledgers.py`, `test_dependency_boundaries.py`,
   and `test_package_layout.py` already are: the documented area set, each
   area's `README.md` and `ADR.md`, the closed `##` set, router reachability, and
-  the size limits in `test_docs_structure.py`. One module, not a `docs-check`
-  command: the pre-commit hook already runs `tests/general`, so a test needs no
-  second wiring, and a script would. Relative links and heading anchors need no
-  module of their own, because `rumdl` already checks them. The step-to-script
-  bijection waits until the verification tree exists; it has no subject today.
+  the Markdown line limit in `test_docs_structure.py`. One module, not a
+  `docs-check` command: the pre-commit hook already runs `tests/general`, so a
+  test needs no second wiring, and a script would. Relative links and heading
+  anchors need no module of their own, because `rumdl` already checks them. The
+  folder fan-out limit is gated by `test_directory_fanout.py`; this PR does not
+  repeat it. The step-to-script bijection waits until the verification tree
+  exists; it has no subject today.
 - Three banned-pattern tests in the same directory and the same shape:
   `import mujoco` outside the adapter package (the Genesis test retargeted);
   wall-clock reads (`datetime.now`, `time.time`, `monotonic`, `perf_counter`)

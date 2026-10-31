@@ -414,6 +414,11 @@ Every move PR is behaviour-preserving. The only permitted test edit is an import
 path; if a test needs any other change, the move is wrong and the file stays
 where it is until PR 6's map is corrected. Use `git mv` so history follows.
 
+A move that shrinks or deletes a directory recorded in
+`tests/general/tooling/test_directory_fanout.py` updates that record in the same
+PR, because the test fails once the directory is gone or down to its limit. That
+test-data edit is the one other permitted test edit.
+
 Run the test suite after each move or rename PR, not at the end. A pure move that leaves
 the suite green is the only evidence that the restructure is a move.
 
