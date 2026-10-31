@@ -6,16 +6,18 @@ read, how to verify, and what needs the owner.
 
 ## What we are building
 
-A four-wheeled robot cleans house windows with a mast-mounted brush. The
-deliverable is a model-backed policy that decides and executes the job, measured
-on a frozen held-out simulated suite. The tiers are cumulative: P0 completes at
-least 30% of `EASY` jobs, P1 at least 60% of `STANDARD`, and P2 at least 90% of
-the mixed suite, with no routine driving, target selection, alignment
-confirmation, exception approval, or per-pane completion confirmation. The
-highest tier reached is the result.
+A robot drives up to a house, lifts a mast with a brush, and washes the windows.
+We are building the software that decides which window to do next and then
+drives, reaches, and cleans it, with a person only watching.
 
-The work is software-only. A simulated rate is not a claim of physical
-readiness or real-world cleaning quality.
+It works if it finishes the job by itself in simulation. The first version has
+to finish three jobs in ten from the easy set: front windows, flat ground. The
+second has to finish six in ten ordinary jobs. The final one finishes nine in
+ten of a mixed set (the three levels are P0, P1 and P2). The highest one reached
+is the result.
+
+There is no physical robot yet. A simulated number is not a claim about the real
+world.
 
 ## Start here
 
