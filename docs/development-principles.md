@@ -103,13 +103,16 @@ A script that does none is deleted. Git keeps it.
 - A one-off that produced a picture once is deleted.
 - A script that writes a record names the record and the invocation that
   reproduces it.
-- Scripts that prove how a feature behaves live in
+- Scripts that pre-prove how a feature behaves live in
   `scripts/verification/<epic>/.../<feature>/`, the same path suffix as its
-  code, tests, and documents, and writes its run output to
+  code, tests, and documents, and write their run output to
   `artifacts/verification/<epic>/.../<feature>/<name>/`, which Git ignores. The
   feature's `testing.md` names its scripts, and the docs check fails drift in
   either direction. A verification script that belongs to no feature is either a
   check, a measurement run, or dead.
+- A pre-proof is of that feature alone. How the features compose is judged on
+  the whole job, not scripted case by case in advance; the composition is fixed
+  when a real failure shows what it needs, not before.
 - Shared logic lives in `src/` and is imported by the script. A script is an
   entry point, not a place to put behaviour.
 

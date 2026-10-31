@@ -80,8 +80,13 @@ The evidence is a reproducible scenario, not a session someone happened to run:
 - the owner's verdict is kept with the artifact: accepted, or a correction that
   names the case.
 
-The checklist is the case table the run writes, and it lives in the step's
-`testing/<step>.md` mirror, so a case cannot exist only in a recording.
+The checklist is the case table the run writes, and it lives in the feature's
+`testing.md`, so a case cannot exist only in a recording.
+
+A feature's script pre-proves that feature in isolation. The composed behaviour
+— drive, then clean, then leave — is judged on the whole job, and the
+composition is fixed when a real failure shows what it needs rather than planned
+case by case in advance.
 
 Driving exists today as `scripts/robot/drive_genesis_robot.py`, with
 `capture_keyboard_evidence.py` for the OS-level evidence and

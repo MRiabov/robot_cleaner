@@ -214,8 +214,8 @@ slice from its requirements through its code and tests.
 
 1. it has its own scene-object family or semantic-id prefix, or its own
    published data models and reason codes;
-2. it has its own acceptance review: a `scripts/verification/<feature>/` entry
-   point, or a named end-to-end test in its `testing.md`;
+2. it has its own pre-proof: a `scripts/verification/<feature>/` entry point, or
+   a named end-to-end test in its `testing.md`;
 3. it has at least one numbered decision in its own `ADR.md`;
 4. it has enough content that one document set would exceed the line cap.
 
@@ -418,9 +418,9 @@ A step document points at `io-contracts.md`; it never copies the table. It names
 the function that does the work in the first sentence of `## Do`.
 
 `testing/` mirrors the steps one for one. Each mirror names the
-`scripts/verification/<epic>/.../<feature>/` entry points that prove it, and is
-their index; a stage that is a document uses the document's own directory, so
-its scripts sit beside their peers rather than in a flat
+`scripts/verification/<epic>/.../<feature>/` entry points that pre-prove it in
+isolation, and is their index; a stage that is a document uses the document's
+own directory, so its scripts sit beside their peers rather than in a flat
 `scripts/verification/`. A script with no document, or a document naming a
 script that does not exist, fails the docs check.
 
