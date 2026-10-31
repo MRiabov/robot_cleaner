@@ -71,20 +71,22 @@ physical readiness and no real cleaning quality.
 ## The route
 
 Each row is one step in delivery order. The link names the document that owns
-the step, and the owner column names the epic that delivers it. Where the linked
-document holds an acceptance test, the step is checked by it; where it does not,
-the step is development work on the integrated policy, and its only acceptance
-is that policy at step 20.
+the step: a feature's `README.md`, or an architecture document where the step is
+a capability rather than a feature. The owner column names the epic that
+delivers it. The acceptance test for a feature step is the `testing.md` beside
+its `README.md`, not a second link in this table. A step whose development is on
+the integrated policy has no acceptance of its own; its only acceptance is that
+policy at step 20.
 
 | # | What it delivers | Priority | Owner |
 | --- | --- | --- | --- |
-| 1 | [Robot runtime and actuator command lifecycle](runtime/features/command-authorization/testing.md) | P0 | runtime |
-| 2 | [Safety enforcement and supervision](runtime/features/command-authorization/testing.md) | P0 | runtime |
-| 3 | [The articulated robot and its motion](simulation/hardware-definition/testing.md) | P0 | simulation |
-| 4 | [Stability and wind safety](runtime/features/stability/testing.md) | P0 | runtime |
-| 5 | [Autonomous pane cleaning](policy/features/cleaning/testing.md) | P0 | policy |
-| 6 | [Multi-window job execution](policy/features/window-order/testing.md) | P0 | policy |
-| 7 | [Navigation inside the job site edge](policy/features/navigation/testing.md) | P0 | policy |
+| 1 | [Robot runtime and actuator command lifecycle](runtime/features/command-authorization/README.md) | P0 | runtime |
+| 2 | [Safety enforcement and supervision](runtime/features/command-authorization/README.md) | P0 | runtime |
+| 3 | [The articulated robot and its motion](simulation/hardware-definition/README.md) | P0 | simulation |
+| 4 | [Stability and wind safety](runtime/features/stability/README.md) | P0 | runtime |
+| 5 | [Autonomous pane cleaning](policy/features/cleaning/README.md) | P0 | policy |
+| 6 | [Multi-window job execution](policy/features/window-order/README.md) | P0 | policy |
+| 7 | [Navigation inside the job site edge](policy/features/navigation/README.md) | P0 | policy |
 | 8 | [Procedural residential scene generation](simulation/scene/README.md) | P0 | simulation |
 | 9 | [Policy-ready simulation and data handoff](simulation/steps/io-contracts.md) | P0 | simulation |
 | 10 | [Policy contracts and record types](policy/architecture.md) | P0 | policy |
@@ -94,12 +96,12 @@ is that policy at step 20.
 | 14 | [3D detection and persistent scene identity](policy/perception.md) | P1 | policy |
 | 15 | [The estimated map, localization, and belief state](policy/perception.md) | P1 | policy |
 | 16 | [Terrain and support estimation](policy/perception.md) | P1 | policy |
-| 17 | [Job completion, wind, brush contact, hose, and water estimation](policy/features/cleaning/testing.md) | P1 | policy |
+| 17 | [Job completion, wind, brush contact, hose, and water estimation](policy/features/cleaning/README.md) | P1 | policy |
 | 18 | [Slow reasoning over the job site](policy/architecture.md) | P1 | policy |
-| 19 | [Fast embodied action and cleaning supervision](policy/features/navigation/testing.md) | P1 | policy |
-| 20 | [The integrated model-backed policy](evaluation/features/qualification/testing.md) | P0 | policy |
-| 21 | [Reliability evaluation and repair](evaluation/features/qualification/testing.md) | P2 | evaluation |
-| 22 | [The sealed 90% qualification and the paper result](evaluation/features/qualification/testing.md) | P2 | evaluation |
+| 19 | [Fast embodied action and cleaning supervision](policy/features/navigation/README.md) | P1 | policy |
+| 20 | [The integrated model-backed policy](evaluation/features/qualification/README.md) | P0 | policy |
+| 21 | [Reliability evaluation and repair](evaluation/features/qualification/README.md) | P2 | evaluation |
+| 22 | [The sealed 90% qualification and the paper result](evaluation/features/qualification/README.md) | P2 | evaluation |
 | 23 | Narrow-passage mobility, uncertain ground, contact anomalies, and job-completion estimation | P1 | policy, runtime |
 | 24 | A bench prototype and transfer calibration | P2 | hardware |
 | 25 | A supervised mobile prototype on a real job site | P2 | hardware |
