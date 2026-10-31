@@ -69,8 +69,10 @@ The evidence is a reproducible scenario, not a session someone happened to run:
 - a script in `scripts/verification/<epic>/.../<feature>/` sets the case, its
   parameters, and its seed, then drives or scripts the behaviour and writes the
   artifact;
-- the artifact is a recording or a frame set plus a one-screen summary of the
-  cases, their parameters, and the observable each case expects;
+- the artifact is written to
+  `artifacts/verification/<epic>/.../<feature>/<name>/`, which Git ignores: a
+  recording or a frame set plus a one-screen summary of the cases, their
+  parameters, and the observable each case expects;
 - the cases cover the nominal behaviour and the edges that are hard to provoke
   by hand, because the scenario sets them instead of waiting for them: wind at
   the envelope, a slope at the limit, an obstruction at the clearance, a refusal
