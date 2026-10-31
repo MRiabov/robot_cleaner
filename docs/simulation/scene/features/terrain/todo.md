@@ -1,0 +1,8 @@
+# Terrain todo
+
+The owner actions owned here. Part of
+[the todo index](../../../../todo/README.md).
+
+| Item | Owner action | Blocks |
+| --- | --- | --- |
+| The terrain authority | `O1_TERRAIN_BOUND_SURFACE_IDS`, `O5_...`, and `O6_...` are intersected with the sidecar, and `final_runtime` and the load path disagree about `garden.rear-ground`; `site.footpath`, `site.kerb`, and `site.verge` are in no set, so they stay slabs with a `0.05 m` void beneath and a `0.10` to `0.15 m` lip the robot jams on. Put terrain membership in the scene model and make every ground surface either a region or an explicit structure. (reviews `SIM-5`, `SC`) | One ground authority; free driving |

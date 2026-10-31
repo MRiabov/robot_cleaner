@@ -3,8 +3,8 @@
 What is true now: what is built and proven, what is assumed or unverified, and
 which gaps block the next step. This is the only document allowed to go stale,
 and it is rewritten every batch. The route itself is
-[the development plan](development-plan.md), and open work is
-[the todo ledger](todo/README.md).
+[the development plan](development-plan.md), and open work is in the owning
+`todo.md`, indexed by [the todo ledger](todo/README.md).
 
 ## Where delivery stands
 

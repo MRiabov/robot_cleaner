@@ -101,7 +101,7 @@ motion-backed cleaning and navigation reruns were measured on Genesis and are
 re-proven on MuJoCo. Genesis is deleted once the scene loading stage, the policy
 observation binding, and those reruns pass on MuJoCo
 ([hardware ADR 09](../hardware/ADR.md#09-the-robots-mechanism-evidence-comes-from-the-p0-backend)).
-The steps that remain are in [the ledger](../todo/README.md).
+The steps that remain are in [the simulation todo](todo.md).
 
 ## Migration order
 

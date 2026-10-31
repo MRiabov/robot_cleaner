@@ -58,7 +58,7 @@ than a second hand-maintained MJCF. The physics scene is built from
 boxes stay boxes, and prisms and roofs become convex meshes. A run may render
 with MuJoCo's OpenGL viewer, with Filament, with Blender, or not at all, and the
 renderer never changes simulated behaviour. Genesis is frozen and removed once
-the cleaning and navigation reruns pass; [the ledger](../todo/README.md) holds
+the cleaning and navigation reruns pass; [the simulation todo](todo.md) holds
 those steps.
 
 **Why:** on the developer laptop, Genesis took 98.7-220.6 s to build a scene and
@@ -237,5 +237,5 @@ claim that is false.
   *Answered (owner, 2026-10-31):* no. M3's robot is proven on MuJoCo, and the
   cleaning and navigation reruns are re-proven there; Genesis is deleted once
   the loading stage, the policy observation binding, and those reruns pass.
-  [hardware ADR 09](../../hardware/ADR.md#09-the-robots-mechanism-evidence-comes-from-the-p0-backend)
+  [hardware ADR 09](../hardware/ADR.md#09-the-robots-mechanism-evidence-comes-from-the-p0-backend)
   owns the mechanism answer.
