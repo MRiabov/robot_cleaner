@@ -33,19 +33,20 @@ counted job attempts.
 
 ## Consumes
 
-- `RuntimeEvent`, `EventName`, and `EventValue` from
-  `src/robot_cleaner/contracts/control/events.py`, owned by the runtime epic.
-  The runtime event is the append-only log this feature reads back.
-- `EventLog` from `src/robot_cleaner/runtime/telemetry/events.py`. It is the
-  writer of that stream.
+- `RuntimeEvent`, `EventName`, `EventValue`, and `EventLog` from
+  `src/robot_cleaner/runtime/models.py`, owned by the runtime epic. The runtime
+  event is the append-only log this feature reads back, and `EventLog` writes
+  it.
 - The pane identifiers and window membership that the scene's job specification
   defines, mapped into `CleaningJob` by the caller.
 
 ## Owns
 
-- `src/robot_cleaner/contracts/jobs/job.py` — the job definition, pane and
-  window entities, pane status, and the job summary.
-- `src/robot_cleaner/orchestration/jobs/sequencing.py` — `JobWorkflow`: start,
-  next-pane selection, result recording, episode replay, and the summary.
+- `src/robot_cleaner/policy/features/window_order/models.py` — the job
+  definition, pane and window entities, pane status, and the job summary.
+- `src/robot_cleaner/policy/features/window_order/sequencing.py` —
+  `JobWorkflow`: start, next-pane selection, result recording, episode replay,
+  and the summary.
 - The `job-demo` CLI invocation that writes a job event stream and a summary.
-- The integration tests in `tests/general/orchestration/test_job_workflow.py`.
+- The integration tests in
+  `tests/general/policy/features/window_order/test_job_workflow.py`.

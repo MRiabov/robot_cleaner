@@ -7,7 +7,7 @@ import subprocess
 from pathlib import Path
 from typing import Sequence
 
-from robot_cleaner.runtime.telemetry.events import configure_logging
+from robot_cleaner.runtime.infrastructure.telemetry.events import configure_logging
 from robot_cleaner.simulation.assets.store import (
     AssetProvenance,
     R2Credentials,

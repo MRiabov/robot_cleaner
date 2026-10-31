@@ -2,20 +2,21 @@
 
 ## Owned
 
-- `src/robot_cleaner/contracts/control/stability.py`: `StabilityParameters`,
-  `StabilityInput`, `StabilityAssessment`, `SupportPoint`, `SupportLoad`,
-  `MastMassModel`, `WindProfile`, and the three enums.
-- `src/robot_cleaner/runtime/safety/stability.py`: `StabilityEvaluator`,
-  `load_stability_parameters`, and `sample_wind`.
-- `src/robot_cleaner/runtime/safety/review.py`: the review figures and the
-  summary rows.
+- `src/robot_cleaner/runtime/features/stability/models.py`:
+  `StabilityParameters`, `StabilityInput`, `StabilityAssessment`,
+  `SupportPoint`, `SupportLoad`, `MastMassModel`, `WindProfile`, and the three
+  enums.
+- `src/robot_cleaner/runtime/features/stability/evaluator.py`:
+  `StabilityEvaluator`, `load_stability_parameters`, and `sample_wind`.
+- `src/robot_cleaner/runtime/features/stability/review.py`: the review figures
+  and the summary rows.
 - `config/stability/p0-feasibility-v1.json`: the versioned parameter set.
 - `config/stability/p0-review-scenarios-v1.json`: the fixed-seed review
   scenarios.
 - `scripts/robot/render_stability_review.py`: the script that writes the review
   output.
-- `tests/general/runtime/test_stability_policy.py` and
-  `tests/general/runtime/test_stability_review_artifacts.py`.
+- `tests/general/runtime/features/stability/test_stability_policy.py` and
+  `tests/general/runtime/features/stability/test_stability_review_artifacts.py`.
 
 ## Documents
 
@@ -33,8 +34,8 @@
 - [The hardware architecture](../../../hardware/architecture.md) owns the
   chassis, tank, outrigger, and mast masses and the physical support geometry
   this feature consumes.
-- `src/robot_cleaner/contracts/control/observations.py` supplies the measured
-  support-load and drive-hold values, and belongs to the
+- `src/robot_cleaner/runtime/features/control_loop/models/runtime_snapshot.py`
+  supplies the measured support-load and drive-hold values, and belongs to the
   [control loop](../control-loop/README.md).
 - `MastTargetPose` belongs to
   [cleaning](../../../policy/features/cleaning/data-models.md) and is the pose

@@ -9,8 +9,12 @@ from typing import Any
 from PIL import Image
 from pydantic import BaseModel, ConfigDict
 
-from robot_cleaner.contracts.control.commands import MastPositionCommand
-from robot_cleaner.contracts.control.results import CommandResultStatus
+from robot_cleaner.runtime.features.command_authorization.models.commands import (
+    MastPositionCommand,
+)
+from robot_cleaner.runtime.features.command_authorization.models.results import (
+    CommandResultStatus,
+)
 from robot_cleaner.simulation.genesis import GenesisEnvironment
 from robot_cleaner.simulation.genesis.runtime.safety_schedule import (
     GenesisExecutionProfile,

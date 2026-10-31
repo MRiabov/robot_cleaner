@@ -10,7 +10,6 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from robot_cleaner.contracts.control.policy_observation import ChannelState
 from robot_cleaner.evaluation.data.data_adequacy import (
     DataCapability,
     DataSourceCatalog,
@@ -33,6 +32,9 @@ from robot_cleaner.evaluation.data.probe_adequacy import (
     StableIdentityKind,
     audit_m10_probe_data,
     m10_probe_requirements,
+)
+from robot_cleaner.runtime.features.control_loop.models.policy_observation import (
+    ChannelState,
 )
 from scripts.qualification.audit_probe_data import main as audit_main
 

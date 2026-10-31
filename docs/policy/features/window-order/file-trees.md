@@ -2,12 +2,13 @@
 
 ## Owned
 
-- `src/robot_cleaner/contracts/jobs/job.py` — `CleaningJob`, `JobWindow`,
-  `JobPane`, `PaneJobStatus`, `JobSummary`.
-- `src/robot_cleaner/orchestration/jobs/sequencing.py` — `JobWorkflow`.
+- `src/robot_cleaner/policy/features/window_order/models.py` — `CleaningJob`,
+  `JobWindow`, `JobPane`, `PaneJobStatus`, `JobSummary`.
+- `src/robot_cleaner/policy/features/window_order/sequencing.py` —
+  `JobWorkflow`.
 - `src/robot_cleaner/orchestration/cli/main.py` — the `job-demo` CLI invocation
   that writes the event stream and the summary.
-- `tests/general/orchestration/test_job_workflow.py`.
+- `tests/general/policy/features/window_order/test_job_workflow.py`.
 
 ## Documents
 
@@ -20,10 +21,9 @@
 
 ## Shared
 
-- `src/robot_cleaner/contracts/control/events.py` — `RuntimeEvent`, `EventName`,
-  `EventValue`; published by the runtime epic.
-- `src/robot_cleaner/runtime/telemetry/events.py` — `EventLog`, the writer of
-  the job event stream; owned by the runtime epic.
+- `src/robot_cleaner/runtime/models.py` — `RuntimeEvent`, `EventName`,
+  `EventValue`, and `EventLog`, the writer of the job event stream; published by
+  the runtime epic.
 - The job specification produced with the scene, which supplies the pane and
   window identities the caller maps into `CleaningJob`.
 

@@ -7,7 +7,7 @@ code.
 
 ### A signed edge margin matches a hand-calculated fixture
 
-`tests/general/runtime/test_stability_policy.py::test_hand_calculated_symmetric_fixture_matches_signed_edge_margin`
+`tests/general/runtime/features/stability/test_stability_policy.py::test_hand_calculated_symmetric_fixture_matches_signed_edge_margin`
 
 #### Setup
 
@@ -29,7 +29,7 @@ dependency is involved.
 
 ### PHY-011: a stale, unloaded, or over-sloped input refuses the pose
 
-`tests/general/runtime/test_stability_policy.py::test_stale_or_insufficient_safety_inputs_fail_closed`
+`tests/general/runtime/features/stability/test_stability_policy.py::test_stale_or_insufficient_safety_inputs_fail_closed`
 
 #### Setup
 
@@ -54,7 +54,7 @@ treated a stale measurement as current, would pass with a usable margin.
 
 ### A negative margin refuses the pose and names the edge
 
-`tests/general/runtime/test_stability_policy.py::test_negative_margin_fails_closed_with_zero_operating_limits`
+`tests/general/runtime/features/stability/test_stability_policy.py::test_negative_margin_fails_closed_with_zero_operating_limits`
 
 #### Setup
 
@@ -72,7 +72,7 @@ zero.
 
 ### MOB-009: the mobility envelope limits extension independently of the margin
 
-`tests/general/runtime/test_stability_policy.py::test_safe_to_move_requires_the_mobility_extension_envelope`
+`tests/general/runtime/features/stability/test_stability_policy.py::test_safe_to_move_requires_the_mobility_extension_envelope`
 
 #### Setup
 
@@ -90,7 +90,7 @@ to move, because the extension is outside the mobility envelope.
 
 ### A stronger adverse force cannot improve the margin
 
-`tests/general/runtime/test_stability_policy.py::test_increasing_adverse_lateral_force_cannot_improve_margin`
+`tests/general/runtime/features/stability/test_stability_policy.py::test_increasing_adverse_lateral_force_cannot_improve_margin`
 
 #### Setup
 
@@ -108,7 +108,7 @@ one, so no gust reads as safer than calm air.
 
 ### A reported yaw limit holds in both directions
 
-`tests/general/runtime/test_stability_policy.py::test_reported_yaw_limit_is_symmetric_under_lateral_wind`
+`tests/general/runtime/features/stability/test_stability_policy.py::test_reported_yaw_limit_is_symmetric_under_lateral_wind`
 
 #### Setup
 
@@ -127,7 +127,7 @@ rather than only the one the wind favours.
 
 ### The fixed wind profiles repeat to the same force
 
-`tests/general/runtime/test_stability_policy.py::test_required_wind_profiles_are_deterministic`
+`tests/general/runtime/features/stability/test_stability_policy.py::test_required_wind_profiles_are_deterministic`
 
 #### Setup
 
@@ -145,7 +145,7 @@ component, so the profile shapes are reproducible from their parameters.
 
 ### The review figures come from the parameter set they claim
 
-`tests/general/runtime/test_stability_review_artifacts.py::test_fixed_seed_review_bundle_contains_safe_and_rejected_evidence`
+`tests/general/runtime/features/stability/test_stability_review_artifacts.py::test_fixed_seed_review_bundle_contains_safe_and_rejected_evidence`
 
 #### Setup
 

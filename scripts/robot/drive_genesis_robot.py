@@ -20,23 +20,33 @@ from typing import Protocol, TextIO
 
 import structlog
 
-from robot_cleaner.contracts.control.commands import (
+from robot_cleaner.runtime.features.command_authorization.controller import (
+    RuntimeController,
+)
+from robot_cleaner.runtime.features.command_authorization.models.commands import (
     DriveVelocityCommand,
     MastPositionCommand,
     MastVelocityCommand,
 )
-from robot_cleaner.contracts.control.faults import CommandRejectionReason
-from robot_cleaner.contracts.control.manual import (
+from robot_cleaner.runtime.features.command_authorization.models.faults import (
+    CommandRejectionReason,
+)
+from robot_cleaner.runtime.features.command_authorization.models.results import (
+    CommandResultStatus,
+)
+from robot_cleaner.runtime.features.command_authorization.models.workflow_state import (
+    PhysicalMode,
+)
+from robot_cleaner.runtime.features.control_loop.models.manual import (
     DriveTarget,
     ManualInputEvent,
     MastTarget,
     MastVelocityTarget,
 )
-from robot_cleaner.contracts.control.observations import SafetyInputs
-from robot_cleaner.contracts.control.results import CommandResultStatus
-from robot_cleaner.contracts.control.state import PhysicalMode
-from robot_cleaner.runtime.control.controller import RuntimeController
-from robot_cleaner.runtime.telemetry.events import configure_logging
+from robot_cleaner.runtime.features.control_loop.models.runtime_snapshot import (
+    SafetyInputs,
+)
+from robot_cleaner.runtime.infrastructure.telemetry.events import configure_logging
 from robot_cleaner.simulation.environment.contracts import (
     ActuatorId,
     SimulationObservation,

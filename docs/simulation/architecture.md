@@ -18,10 +18,11 @@ serial CPU simulator
 implements: `reset`, `observe`, `step`, `execute_drive`, `execute_mast`,
 `execute_water`, `halt_motion`, and `close`. It exchanges
 `SimulationObservation`, `SimulationFault`, and the actuator command and result
-contracts from `src/robot_cleaner/contracts/control/`, and nothing else. The
-backend owns reset, stepping, and simulation time; policy and runtime code must
-not assume that wall-clock time has advanced, and the split between the two
-rates is in [timing](simulation-loop/timing.md).
+contracts from
+`src/robot_cleaner/runtime/features/command_authorization/models/`, and nothing
+else. The backend owns reset, stepping, and simulation time; policy and runtime
+code must not assume that wall-clock time has advanced, and the split between
+the two rates is in [timing](simulation-loop/timing.md).
 
 **Policy and runtime never import a simulator.** A module that decides what to
 clean, or whether an actuator command may run, reads semantic identifiers and

@@ -72,7 +72,7 @@ channels `rgb`, `depth`, `semantic`, and `normal`.
 ## Enums
 
 `ChannelState`: `AVAILABLE`, `MISSING`, `OCCLUDED`, `UNSUPPORTED`, `STALE`,
-`FAILED`. Owned by `contracts/control/policy_observation.py`.
+`FAILED`. Owned by `runtime/features/control_loop/models/policy_observation.py`.
 
 `SensorCaptureStatus`: `AVAILABLE`, `MISSING`, `OCCLUDED`, `UNSUPPORTED`,
 `FAILED`, the raw adapter outcome before staleness is decided.

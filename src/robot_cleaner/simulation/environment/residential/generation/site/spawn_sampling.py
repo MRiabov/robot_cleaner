@@ -8,12 +8,12 @@ from math import atan, atan2, hypot, pi
 from random import Random
 from typing import Callable
 
-from robot_cleaner.contracts.control.manual import (
+from robot_cleaner.policy.features.navigation.models import WindowApproachPose
+from robot_cleaner.runtime.features.control_loop.models.manual import (
     MOBILITY_HOLD_ELEVATION_RAD,
     MOBILITY_HOLD_EXTENSION_M,
     MOBILITY_HOLD_YAW_RAD,
 )
-from robot_cleaner.policy.features.navigation.models import WindowApproachPose
 from robot_cleaner.shared.geometry.primitives.primitives import (
     Bounds3D,
     Point2D,

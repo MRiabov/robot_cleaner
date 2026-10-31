@@ -2,23 +2,24 @@
 
 ## Owned
 
-- `src/robot_cleaner/runtime/safety/authorization.py::RuntimeSafetyGate`: the
-  ordered check and the accepted-sequence memory.
-- `src/robot_cleaner/runtime/control/controller.py::RuntimeController`: applies
-  the check, dispatches an accepted actuator command, and owns the halt paths.
-- `src/robot_cleaner/contracts/control/commands.py`: the four actuator command
-  data models and their `authority` label.
-- `src/robot_cleaner/contracts/control/state.py`: `WorkflowState` and
-  `PhysicalMode`, and the permitted transitions in
-  `runtime/control/state_machine.py`.
-- `src/robot_cleaner/contracts/control/results.py`: `CommandResult` and
-  `ActuatorCommandResult`.
-- `src/robot_cleaner/contracts/control/faults.py::CommandRejectionReason`: the
-  reason codes.
-- `tests/general/simulation/test_safety_authority.py`: the authority and
-  interlock tests.
-- `tests/general/orchestration/test_runtime_command_lifecycle.py`: the actuator
-  command lifecycle and persisted-stream tests.
+- `src/robot_cleaner/runtime/features/command_authorization/authorization.py::RuntimeSafetyGate`:
+  the ordered check and the accepted-sequence memory.
+- `src/robot_cleaner/runtime/features/command_authorization/controller.py::RuntimeController`:
+  applies the check, dispatches an accepted actuator command, and owns the halt
+  paths.
+- `src/robot_cleaner/runtime/features/command_authorization/models/commands.py`:
+  the four actuator command data models and their `authority` label.
+- `src/robot_cleaner/runtime/features/command_authorization/models/workflow_state.py`:
+  `WorkflowState` and `PhysicalMode`, and the permitted transitions in
+  `runtime/features/command_authorization/transitions.py`.
+- `src/robot_cleaner/runtime/features/command_authorization/models/results.py`:
+  `CommandResult` and `ActuatorCommandResult`.
+- `src/robot_cleaner/runtime/features/command_authorization/models/faults.py::CommandRejectionReason`:
+  the reason codes.
+- `tests/general/runtime/features/command_authorization/test_safety_authority.py`:
+  the authority and interlock tests.
+- `tests/general/runtime/features/command_authorization/test_runtime_command_lifecycle.py`:
+  the actuator command lifecycle and persisted-stream tests.
 
 ## Documents
 
@@ -35,9 +36,9 @@
 
 ## Shared
 
-- `src/robot_cleaner/contracts/control/observations.py` belongs to the control
-  loop and is read here by the check.
-- `src/robot_cleaner/runtime/telemetry/events.py` belongs to the epic; this
+- `src/robot_cleaner/runtime/features/control_loop/models/runtime_snapshot.py`
+  belongs to the control loop and is read here by the check.
+- `src/robot_cleaner/runtime/models.py` belongs to the epic; this
   feature emits events through it and never formats an event itself.
 - `src/robot_cleaner/simulation/adapters/fake.py` and
   `src/robot_cleaner/simulation/genesis/runtime/adapter.py` implement the port

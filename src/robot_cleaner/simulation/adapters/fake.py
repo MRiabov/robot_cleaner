@@ -2,13 +2,16 @@
 
 from dataclasses import dataclass, field
 
-from robot_cleaner.contracts.control.commands import (
+from robot_cleaner.runtime.features.command_authorization.models.commands import (
     DriveVelocityCommand,
     MastPositionCommand,
     MastVelocityCommand,
     WaterSetCommand,
 )
-from robot_cleaner.contracts.control.results import ActuatorCommandResult, CommandResult
+from robot_cleaner.runtime.features.command_authorization.models.results import (
+    ActuatorCommandResult,
+    CommandResult,
+)
 from robot_cleaner.simulation.adapters.clock import FakeSimulationClock
 
 

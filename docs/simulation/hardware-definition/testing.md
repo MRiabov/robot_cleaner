@@ -74,15 +74,15 @@ The manual control key table and the articulation parameter set.
 
 #### Exercise
 
-`uv run --locked pytest -q tests/general/simulation/test_drive_genesis_robot.py`
+`uv run --locked pytest -q tests/general/runtime/features/control_loop/test_drive_genesis_robot.py`
 
 #### Verify
 
-`tests/general/simulation/test_drive_genesis_robot.py` — every commanded yaw,
-elevation, and extension target stays inside the accepted limits, a held key
-produces a persistent velocity target rather than chained settles, released keys
-install a hold, opposed drive keys produce a zero target, and a mode switch
-stops the chassis and parks the mast before mobility resumes.
+`tests/general/runtime/features/control_loop/test_drive_genesis_robot.py` —
+every commanded yaw, elevation, and extension target stays inside the accepted
+limits, a held key produces a persistent velocity target rather than chained
+settles, released keys install a hold, opposed drive keys produce a zero target,
+and a mode switch stops the chassis and parks the mast before mobility resumes.
 
 #### Fail
 

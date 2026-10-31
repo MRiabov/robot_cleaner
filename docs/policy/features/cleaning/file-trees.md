@@ -2,22 +2,22 @@
 
 ## Owned
 
-- `src/robot_cleaner/policy/cleaning/planning.py` — `VerticalPassPlanner`,
-  `calculate_coverage`.
-- `src/robot_cleaner/policy/cleaning/safety.py` — `CleaningSafetyGate`,
+- `src/robot_cleaner/policy/features/cleaning/planning.py` —
+  `VerticalPassPlanner`, `calculate_coverage`.
+- `src/robot_cleaner/policy/features/cleaning/safety.py` — `CleaningSafetyGate`,
   `M4CleaningSafetyGate`, and the stability input port.
-- `src/robot_cleaner/orchestration/jobs/pane_cleaning.py` —
+- `src/robot_cleaner/policy/features/cleaning/pane_cleaning.py` —
   `PaneCleaningWorkflow`, `PaneCleaningPhase`, `WaterState`,
   `PaneCleaningResult`.
 - `src/robot_cleaner/orchestration/scenarios/single_pane.py` — the fixed-seed
   single-pane scenario.
-- `src/robot_cleaner/contracts/jobs/cleaning.py` — `PanePoint`, `PaneGeometry`,
-  `ExteriorMemberInterval`, `MastTargetPose`, `PaneTarget`, `VerticalPass`,
-  `CleaningPathPlan`.
-- `tests/general/policy/test_vertical_pass_planner.py`,
-  `tests/general/policy/test_complex_glazing_cleaning.py`, and
-  `tests/general/orchestration/test_pane_cleaning_workflow.py`,
-  `tests/general/orchestration/test_single_pane_scenario.py`.
+- `src/robot_cleaner/policy/features/cleaning/models.py` — `PanePoint`,
+  `PaneGeometry`, `ExteriorMemberInterval`, `MastTargetPose`, `PaneTarget`,
+  `VerticalPass`, `CleaningPathPlan`.
+- `tests/general/policy/features/cleaning/test_vertical_pass_planner.py`,
+  `tests/general/policy/features/cleaning/test_complex_glazing_cleaning.py`, and
+  `tests/general/policy/features/cleaning/test_pane_cleaning_workflow.py`,
+  `tests/general/policy/features/cleaning/test_single_pane_scenario.py`.
 
 ## Documents
 
@@ -32,17 +32,18 @@
 
 ## Shared
 
-- `src/robot_cleaner/contracts/control/stability.py` — `StabilityAssessment` and
-  `StabilityReason`; owned by the runtime epic.
-- `src/robot_cleaner/contracts/control/commands.py`, `.../results.py`,
-  `.../state.py`, and `.../faults.py` — the actuator command, result, workflow
-  state, physical mode, and fault contracts; owned by the runtime epic.
-- `src/robot_cleaner/runtime/control/controller.py` — `RuntimeController`, the
-  interface that executes an actuator command.
-- `src/robot_cleaner/policy/reference/oracle.py` — `PaneTargetProvider` and the
-  oracle-backed pane target source that supplies geometry before perception
-  exists.
-- `src/robot_cleaner/contracts/control/events.py` — `EventName` for the cleaning
+- `src/robot_cleaner/runtime/features/stability/models.py` —
+  `StabilityAssessment` and `StabilityReason`; owned by the runtime epic.
+- `src/robot_cleaner/runtime/features/command_authorization/models/commands.py`,
+  `.../results.py`, `.../workflow_state.py`, and `.../faults.py` — the actuator
+  command, result, workflow state, physical mode, and fault contracts; owned by
+  the runtime epic.
+- `src/robot_cleaner/runtime/features/command_authorization/controller.py` —
+  `RuntimeController`, the interface that executes an actuator command.
+- `src/robot_cleaner/policy/features/cleaning/oracle_reference.py` —
+  `PaneTargetProvider` and the oracle-backed pane target source that supplies
+  geometry before perception exists.
+- `src/robot_cleaner/runtime/models.py` — `EventName` for the cleaning
   phase, result, and fault events.
 
 ## Generated

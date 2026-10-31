@@ -2,17 +2,18 @@
 
 ## Owned
 
-- `src/robot_cleaner/contracts/control/observations.py`:
+- `src/robot_cleaner/runtime/features/control_loop/models/runtime_snapshot.py`:
   `RuntimeObservation` and `SafetyInputs`.
-- `src/robot_cleaner/contracts/control/policy_observation.py`: the
-  `PolicyObservation` family, `ChannelState`, `SensorCaptureStatus`, and
+- `src/robot_cleaner/runtime/features/control_loop/models/policy_observation.py`:
+  the `PolicyObservation` family, `ChannelState`, `SensorCaptureStatus`, and
   `ObservationChannelReason`.
-- `src/robot_cleaner/runtime/ports/environment.py`: the `RuntimeEnvironment`
-  port.
-- `src/robot_cleaner/runtime/ports/clock.py`: the `SimulationClock` view.
-- `tests/general/contracts/test_policy_observation.py` and
-  `tests/general/simulation/test_observation_binding.py`: the policy
-  observation contract tests.
+- `src/robot_cleaner/runtime/features/control_loop/contract/simulator_backend.py`:
+  the `RuntimeEnvironment` port.
+- `src/robot_cleaner/runtime/features/control_loop/contract/clock.py`: the
+  `SimulationClock` view.
+- `tests/general/runtime/features/control_loop/test_policy_observation.py` and
+  `tests/general/runtime/features/control_loop/test_observation_binding.py`: the
+  policy observation contract tests.
 
 ## Documents
 
@@ -29,8 +30,8 @@
 
 ## Shared
 
-- `src/robot_cleaner/contracts/control/state.py`, `WorkflowState` and
-  `PhysicalMode`, belongs to
+- `src/robot_cleaner/runtime/features/command_authorization/models/workflow_state.py`,
+  `WorkflowState` and `PhysicalMode`, belongs to
   [command authorization](../command-authorization/file-trees.md) and appears
   here only as a field of `RuntimeObservation`.
 - `src/robot_cleaner/simulation/bindings/observation_binding.py` builds one
@@ -40,7 +41,7 @@
 - `src/robot_cleaner/simulation/environment/contracts.py` holds
   `SimulationObservation`, `ActuatorId`, and `SensorId`, the semantic names the
   loop reads. The simulation epic owns them.
-- `src/robot_cleaner/runtime/telemetry/events.py` belongs to the epic; the loop
+- `src/robot_cleaner/runtime/models.py` belongs to the epic; the loop
   emits through it.
 - `src/robot_cleaner/simulation/genesis/runtime/safety_schedule.py` and
   `step_loop.py` live in the Genesis backend and implement the two rates for

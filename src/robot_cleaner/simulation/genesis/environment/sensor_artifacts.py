@@ -9,11 +9,13 @@ from typing import Protocol, cast
 import numpy as np
 from PIL import Image, ImageDraw
 
-from robot_cleaner.contracts.control.policy_observation import CameraCalibration
 from robot_cleaner.evaluation.data.render_corpus import CaptureArtifact
 from robot_cleaner.evaluation.data.robot_sensor_rig import (
     CameraRole,
     RobotMountedCameraCapture,
+)
+from robot_cleaner.runtime.features.control_loop.models.policy_observation import (
+    CameraCalibration,
 )
 from robot_cleaner.simulation.genesis.geometry.openusd import RuntimeEntityProtocol
 

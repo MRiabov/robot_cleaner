@@ -6,7 +6,7 @@ from __future__ import annotations
 from argparse import ArgumentParser
 from pathlib import Path
 
-from robot_cleaner.runtime.telemetry.events import configure_logging
+from robot_cleaner.runtime.infrastructure.telemetry.events import configure_logging
 from robot_cleaner.simulation.assets.distributed_catalog import materialize_o8_catalog
 from robot_cleaner.simulation.assets.store import (
     R2Credentials,

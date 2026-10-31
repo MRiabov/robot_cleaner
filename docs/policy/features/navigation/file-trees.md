@@ -2,7 +2,7 @@
 
 ## Owned
 
-- `src/robot_cleaner/policy/navigation/authorization.py` —
+- `src/robot_cleaner/policy/features/navigation/authorization.py` —
   `DeterministicNavigationGate`, `SiteNavigationWorkflow`,
   `DeterministicOracleSiteGeometryProvider`, and the clock, event-sink,
   sequence, runtime-port, geometry-provider, and motion-executor ports.
@@ -17,7 +17,7 @@
   fixed-seed two-window scenario.
 - `src/robot_cleaner/orchestration/cli/main.py` — the `site-navigation-demo`
   invocation.
-- `tests/general/orchestration/test_site_navigation.py`.
+- `tests/general/policy/features/navigation/test_site_navigation.py`.
 
 ## Documents
 
@@ -30,14 +30,16 @@
 
 ## Shared
 
-- `src/robot_cleaner/contracts/control/commands.py` — `DriveVelocityCommand` and
-  `CommandAuthority`.
-- `src/robot_cleaner/contracts/control/faults.py` — `CommandRejectionReason`.
-- `src/robot_cleaner/contracts/control/state.py` — `WorkflowState`.
-- `src/robot_cleaner/contracts/control/events.py` — `EventName` for the
+- `src/robot_cleaner/runtime/features/command_authorization/models/commands.py`
+  — `DriveVelocityCommand` and `CommandAuthority`.
+- `src/robot_cleaner/runtime/features/command_authorization/models/faults.py` —
+  `CommandRejectionReason`.
+- `src/robot_cleaner/runtime/features/command_authorization/models/workflow_state.py`
+  — `WorkflowState`.
+- `src/robot_cleaner/runtime/models.py` — `EventName` for the
   navigation decision, arrival, and stop events.
-- `src/robot_cleaner/runtime/control/controller.py` — `RuntimeController`, which
-  implements the runtime port this feature calls.
+- `src/robot_cleaner/runtime/features/command_authorization/controller.py` —
+  `RuntimeController`, which implements the runtime port this feature calls.
 - The window approach poses that window order supplies, and the job order it
   drives against.
 

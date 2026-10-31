@@ -45,12 +45,16 @@ NESTED_TEST_TIERS = ("general", "qualification")
 
 
 def _loose_module_problems() -> list[str]:
-    """Require every implementation module to have a named responsibility owner."""
+    """Require every implementation module to have a named responsibility owner.
+
+    An epic root may publish its data models and its named contract, so
+    `models.py` and `contract.py` are the two allowed loose modules.
+    """
     return [
         f"loose architecture module {path.relative_to(REPOSITORY_ROOT).as_posix()}"
         for owner in ARCHITECTURE_ROOTS
         for path in (SOURCE_ROOT / owner).glob("*.py")
-        if path.name != "__init__.py"
+        if path.name not in {"__init__.py", "models.py", "contract.py"}
     ]
 
 

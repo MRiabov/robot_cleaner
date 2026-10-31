@@ -2,8 +2,9 @@
 
 Three rules, all read from the source tree:
 
-- a feature imports only the layers beneath it, and the simulation layer may
-  reach runtime only through its ports;
+- a feature imports only the layers beneath it, and a consumer reaches another
+  epic through that epic's published models and contracts, never its
+  `infrastructure/`;
 - an internal import names a leaf module, never a package that re-exports;
 - a third-party simulator API is imported only inside its backend, and only
   lazily, so a base install that has no simulator extra still imports every
@@ -40,12 +41,20 @@ ALLOWED_LAYERS = {
     "contracts": frozenset({"shared", "contracts", "policy"}),
     "scene": frozenset({"shared", "contracts", "scene"}),
     "evaluation": frozenset(
-        {"shared", "contracts", "scene", "evaluation", "simulation"}
+        {"shared", "contracts", "scene", "evaluation", "runtime", "simulation"}
     ),
     "policy": frozenset(
-        {"shared", "contracts", "scene", "evaluation", "policy", "simulation"}
+        {
+            "shared",
+            "contracts",
+            "scene",
+            "evaluation",
+            "policy",
+            "runtime",
+            "simulation",
+        }
     ),
-    "runtime": frozenset({"shared", "contracts", "scene", "runtime"}),
+    "runtime": frozenset({"shared", "contracts", "scene", "policy", "runtime"}),
     "simulation": frozenset(
         {
             "shared",
@@ -87,12 +96,12 @@ def _layer_problems() -> list[str]:
             relative_path = path.relative_to(REPOSITORY_ROOT)
             if imported_layer not in ALLOWED_LAYERS[importer]:
                 problems.append(f"{relative_path} imports {imported}")
-            elif (
-                importer == "simulation"
-                and imported_layer == "runtime"
-                and not imported.startswith("robot_cleaner.runtime.ports")
+            elif importer in {"policy", "simulation"} and imported.startswith(
+                "robot_cleaner.runtime.infrastructure"
             ):
-                problems.append(f"{relative_path} imports concrete {imported}")
+                problems.append(
+                    f"{relative_path} imports runtime infrastructure {imported}"
+                )
     return problems
 
 

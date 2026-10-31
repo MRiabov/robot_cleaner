@@ -8,7 +8,7 @@ the module it will live in.
 
 ### MOB-009: drive, mast, and water never cross physical modes
 
-`tests/general/simulation/test_safety_authority.py::test_cross_mode_drive_mast_and_water_commands_never_reach_adapter`
+`tests/general/runtime/features/command_authorization/test_safety_authority.py::test_cross_mode_drive_mast_and_water_commands_never_reach_adapter`
 
 #### Setup
 
@@ -33,7 +33,7 @@ proves the authority path and not the machine.
 ### MOB-009 and ARM-011: an actuator precondition refuses before the adapter
 
 Planned, beside the existing authority tests in
-`tests/general/simulation/test_safety_authority.py`.
+`tests/general/runtime/features/command_authorization/test_safety_authority.py`.
 
 #### Setup
 
@@ -57,9 +57,9 @@ one mast-velocity request.
 
 ### AUT-002: the emergency stop preempts every actuator path and workflow state
 
-`tests/general/simulation/test_safety_authority.py::test_e_stop_preempts_every_actuator_path_and_explicit_reset_is_required`
+`tests/general/runtime/features/command_authorization/test_safety_authority.py::test_e_stop_preempts_every_actuator_path_and_explicit_reset_is_required`
 
-`tests/general/simulation/test_safety_authority.py::test_e_stop_preempts_each_workflow_state`
+`tests/general/runtime/features/command_authorization/test_safety_authority.py::test_e_stop_preempts_each_workflow_state`
 
 #### Setup
 
@@ -79,7 +79,7 @@ every starting workflow state.
 
 ### Stale freshness and a lost control source leave the last motion stopped
 
-`tests/general/simulation/test_safety_authority.py::test_authority_and_stale_safety_inputs_fail_closed`
+`tests/general/runtime/features/command_authorization/test_safety_authority.py::test_authority_and_stale_safety_inputs_fail_closed`
 
 #### Setup
 
@@ -98,7 +98,7 @@ actuator command, drive is inactive, and the workflow is `PAUSED`.
 
 ### The stale actuator command never reaches the adapter
 
-`tests/general/orchestration/test_runtime_command_lifecycle.py::test_stale_drive_command_is_rejected_with_a_stable_reason_code`
+`tests/general/runtime/features/command_authorization/test_runtime_command_lifecycle.py::test_stale_drive_command_is_rejected_with_a_stable_reason_code`
 
 #### Setup
 
@@ -118,7 +118,7 @@ is `runtime.command_rejected` with that reason.
 ### A replayed sequence is refused
 
 Planned, beside the existing authority tests in
-`tests/general/simulation/test_safety_authority.py`.
+`tests/general/runtime/features/command_authorization/test_safety_authority.py`.
 
 #### Setup
 
@@ -136,9 +136,9 @@ command, and the last accepted sequence is unchanged.
 
 ### Local control takes the source and a handover stops motion
 
-`tests/general/simulation/test_safety_authority.py::test_local_override_and_remote_lockout_define_control_source_precedence`
+`tests/general/runtime/features/command_authorization/test_safety_authority.py::test_local_override_and_remote_lockout_define_control_source_precedence`
 
-`tests/general/simulation/test_safety_authority.py::test_control_source_handoff_stops_existing_motion`
+`tests/general/runtime/features/command_authorization/test_safety_authority.py::test_control_source_handoff_stops_existing_motion`
 
 #### Setup
 
@@ -160,7 +160,7 @@ after the lockout returns `UNAUTHORIZED_ACTOR`.
 
 ### The accepted lifecycle reaches the persisted event stream
 
-`tests/general/orchestration/test_runtime_command_lifecycle.py::test_cli_demo_writes_structured_event_log`
+`tests/general/runtime/features/command_authorization/test_runtime_command_lifecycle.py::test_cli_demo_writes_structured_event_log`
 
 #### Setup
 

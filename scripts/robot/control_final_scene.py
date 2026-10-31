@@ -9,7 +9,7 @@ from json import dumps
 from math import hypot
 from pathlib import Path
 
-from robot_cleaner.runtime.telemetry.events import configure_logging
+from robot_cleaner.runtime.infrastructure.telemetry.events import configure_logging
 from robot_cleaner.simulation.environment.contracts import SimulationObservation
 from robot_cleaner.simulation.genesis.environment.final_runtime import (
     M8_FINAL_RUNTIME_REVISION,

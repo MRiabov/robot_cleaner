@@ -50,27 +50,31 @@ resume reauthorizes it before the next pass.
 
 ## Consumes
 
-- `StabilityAssessment` from `src/robot_cleaner/contracts/control/stability.py`,
-  published by the runtime epic. Every mast movement and every water transition
-  reads the current assessment; this feature never derives stability itself.
+- `StabilityAssessment` from
+  `src/robot_cleaner/runtime/features/stability/models.py`, published by the
+  runtime epic. Every mast movement and every water transition reads the current
+  assessment; this feature never derives stability itself.
 - `WorkflowState`, `PhysicalMode`, `MastPositionCommand`, `WaterSetCommand`, and
-  the actuator-command results from `src/robot_cleaner/contracts/control/`,
-  published by the runtime epic.
-- `RuntimeController` from `src/robot_cleaner/runtime/control/controller.py`, as
+  the actuator-command results from
+  `src/robot_cleaner/runtime/features/command_authorization/models/`, published
+  by the runtime epic.
+- `RuntimeController` from
+  `src/robot_cleaner/runtime/features/command_authorization/controller.py`, as
   the interface that executes an actuator command and reports its result.
-- `PaneTargetProvider` from `src/robot_cleaner/policy/reference/oracle.py`,
-  which supplies the pane geometry and the bounded start and retraction poses.
+- `PaneTargetProvider` from
+  `src/robot_cleaner/policy/features/cleaning/oracle_reference.py`, which
+  supplies the pane geometry and the bounded start and retraction poses.
 
 ## Owns
 
-- `src/robot_cleaner/policy/cleaning/planning.py` — `VerticalPassPlanner` and
-  the clipped-swath pane-coverage calculation.
-- `src/robot_cleaner/policy/cleaning/safety.py` — the cleaning safety port and
-  its stability-backed implementation.
-- `src/robot_cleaner/orchestration/jobs/pane_cleaning.py` —
+- `src/robot_cleaner/policy/features/cleaning/planning.py` —
+  `VerticalPassPlanner` and the clipped-swath pane-coverage calculation.
+- `src/robot_cleaner/policy/features/cleaning/safety.py` — the cleaning safety
+  port and its stability-backed implementation.
+- `src/robot_cleaner/policy/features/cleaning/pane_cleaning.py` —
   `PaneCleaningWorkflow`, its phases, water control, and its fault outcomes.
-- `src/robot_cleaner/contracts/jobs/cleaning.py` — the pane-local geometry,
-  `PaneTarget`, `MastTargetPose`, `VerticalPass`, and `CleaningPathPlan`.
+- `src/robot_cleaner/policy/features/cleaning/models.py` — the pane-local
+  geometry, `PaneTarget`, `MastTargetPose`, `VerticalPass`, and
+  `CleaningPathPlan`.
 - The `single-pane-demo` and `genesis-single-pane-demo` CLI invocations.
-- The tests in `tests/general/policy/` and
-  `tests/general/orchestration/test_pane_cleaning_workflow.py`.
+- The tests in `tests/general/policy/features/cleaning/`.

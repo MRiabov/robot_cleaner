@@ -4,9 +4,9 @@
 
 | Data model | Module | Consumer |
 | --- | --- | --- |
-| `RuntimeObservation`, `SafetyInputs` | `contracts/control/observations.py` | [command authorization](../command-authorization/README.md) and every simulator backend adapter |
-| `PolicyObservation`, `ObservationIdentity`, `CameraCalibration`, `ObservationChannel`, `SensorChannelCapture`, `MeasuredRobotState` | `contracts/control/policy_observation.py` | the policy epic and the evaluation epic |
-| `ChannelState`, `SensorCaptureStatus`, `ObservationChannelReason` | `contracts/control/policy_observation.py` | the policy epic, for reading a missing or failed channel |
+| `RuntimeObservation`, `SafetyInputs` | `runtime/features/control_loop/models/runtime_snapshot.py` | [command authorization](../command-authorization/README.md) and every simulator backend adapter |
+| `PolicyObservation`, `ObservationIdentity`, `CameraCalibration`, `ObservationChannel`, `SensorChannelCapture`, `MeasuredRobotState` | `runtime/features/control_loop/models/policy_observation.py` | the policy epic and the evaluation epic |
+| `ChannelState`, `SensorCaptureStatus`, `ObservationChannelReason` | `runtime/features/control_loop/models/policy_observation.py` | the policy epic, for reading a missing or failed channel |
 
 The policy imports the policy observation module and links here for the field
 semantics. It does not wrap the policy observation in a second type of its own,
@@ -16,8 +16,8 @@ because a wrapper is where a truth field gets added.
 
 | Function | Module | Consumer |
 | --- | --- | --- |
-| `RuntimeEnvironment`, the five-function port | `runtime/ports/environment.py` | `FakeEnvironment` and the simulator backend adapter |
-| `SimulationClock`, the `now_s` view | `runtime/ports/clock.py` | every scenario and the adapters |
+| `RuntimeEnvironment`, the five-function port | `runtime/features/control_loop/contract/simulator_backend.py` | `FakeEnvironment` and the simulator backend adapter |
+| `SimulationClock`, the `now_s` view | `runtime/features/control_loop/contract/clock.py` | every scenario and the adapters |
 
 The port is the only way the runtime reaches a machine, so an adapter that
 implements it can be swapped without touching the loop. The policy observation
