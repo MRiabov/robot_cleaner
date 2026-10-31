@@ -22,14 +22,14 @@ Five code areas carry it:
 the qualification runner, and the generator all read `ResidentialSceneSpec`,
 so the scene description has one owner and one shape.
 
-The OpenUSD stage is the scene interchange format a renderer, a review run, a
-simulator backend, or another tool loads
+The simulator backend builds physics from the scene manifest, not from the
+OpenUSD stage
+([simulation ADR 07](../ADR.md#07-the-specification-is-the-physics-input-and-the-stage-is-its-render)).
+The OpenUSD stage is the interchange format a renderer, a review run, or another
+tool loads
 ([simulation ADR 04](../ADR.md#04-openusd-stays-as-the-scene-interchange-format)).
-The backend builds physics from that stage, and the stage is generated from the
-scene manifest, so a render and a simulation cannot disagree about geometry
-([simulation ADR 07](../ADR.md#07-the-stage-is-the-physics-input)). The
-terrain height field is the one input built natively from the height map,
-because no USD schema carries a height field.
+The two derivations are compared by a bounds check per semantic id, so a review
+image that differs from the simulated geometry is a defect in the evidence.
 
 The bounded neighbourhood context is a section of this document, not a feature:
 it composes the same exterior grammar at a reduced level of detail and adds no
