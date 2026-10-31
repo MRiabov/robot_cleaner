@@ -16,10 +16,11 @@ envelope, or an action representation that cannot be bounded without changing
 its meaning. A probe that fails this way has done its job; it is not a
 capability result.
 
-The working decision envelope is `400` to `700 ms` per call (owner estimate,
-2026-10-31), which is `1.4` to `2.5` decisions per second. A path whose measured
-`p95` sits above it cannot supply a counted decision; a path below it is not
-required to spend the whole budget.
+The working latency envelope is `400` to `700 ms` per call (owner estimate,
+2026-10-31). It is a latency inside a one-second action chunk, not a decision
+cadence: a path whose measured `p95` exceeds the chunk it feeds cannot supply a
+counted decision without a bounded hold, and a path below it is not required to
+spend the whole budget.
 
 ## Method
 
