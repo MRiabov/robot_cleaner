@@ -33,7 +33,7 @@ scene is `simulation/scene`, the backend and renderer are
 Context and decisions:
 - [Docs conventions](../../docs/docs-conventions.md) - the epics, features, and
   the infrastructure-per-epic rule.
-- [Development plan](../../docs/development-plan.md) - the delivery order this
+- [Development plan](../../docs/development-plan.md) - the build order this
   serves.
 - Supersedes `python-package-hierarchy-refactor.md`:
   keep its inventory, discard its target, which predates epics, features, and

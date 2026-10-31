@@ -717,7 +717,7 @@ In scope:
     `7. Cross-Cutting Definition Of Done` goes to `development-principles.md`;
     `8`-`10` fold into the plan and `todo/`.
   - The milestone-to-stage mapping is stated explicitly in
-    `development-plan.md`: milestones are delivery order, stages are system
+    `development-plan.md`: milestones are build order, stages are system
     structure, and both are needed. A milestone that completes no stage is a
     milestone to delete.
 - `hardware/` is an area of its own. It maps nowhere else: chassis, the

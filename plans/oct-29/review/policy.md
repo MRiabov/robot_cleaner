@@ -10,7 +10,7 @@ for effect.
 | Id | State | Where it landed |
 | --- | --- | --- |
 | POL-1 | Decided (owner, 2026-10-31) | [policy data](../../../docs/policy/data.md#the-data-adequacy-audit) |
-| POL-2 | Decided (owner, 2026-10-31) | [the route](../../../docs/development-plan.md#the-route) |
+| POL-2 | Decided (owner, 2026-10-31) | [the build order](../../../docs/development-plan.md#the-build-order) |
 | POL-3 | Decided, agent default | [policy README](../../../docs/policy/README.md#closes-when) |
 | POL-4 | Decided, agent default | [architecture flow](../../../docs/policy/architecture.md#flow) |
 | POL-5 | Decided (owner, 2026-10-31) | [the paired record](../../../docs/policy/experiments/2026-10-30-paired-prediction-origin-comparison.md) |
@@ -25,7 +25,7 @@ finding's question says so until the owner confirms it.
 ## Findings
 
 - POL-1 — policy/data.md "The data-adequacy audit"
-- POL-2 — development-plan.md "The route"
+- POL-2 — development-plan.md "The build order"
 - POL-3 — policy/README.md "Closes when"
 - POL-4 — policy/architecture.md "Fast responsibility"
 - POL-5 — policy/experiments/2026-10-30-paired-prediction-origin-comparison.md "Method"
@@ -110,13 +110,13 @@ change.
 
 ---
 
-## POL-2 · development-plan.md "The route": none of the seven model replacement steps has a check, and the integrated-policy step has none at all
+## POL-2 · development-plan.md "The build order": none of the seven model replacement steps has a check, and the integrated-policy step has none at all
 
 **The claim.** "Each row is one step in delivery order. The owner column is the
 feature whose `testing.md` holds the check" (`development-plan.md`,
-`## The route`), and "Steps 13 to 17 replace individual belief-state fields and
+`## The build order`), and "Steps 13 to 17 replace individual belief-state fields and
 estimators with model-backed output. Each one is checked by a data-adequacy
-audit of the exact data it consumes" (`### Reading the route`).
+audit of the exact data it consumes" (`### Reading the table`).
 
 **The objection.** The owner column does not point at a testing document for any
 of steps 13–20:
@@ -133,7 +133,7 @@ So the seven-step replacement order has no acceptance, and the step that
 produces the thing `AUT-009` measures — "the integrated model-backed policy" —
 has no named test anywhere. The only check left is the audit of the previous
 finding, which cannot fail on a real defect. A step with no check cannot fail and
-therefore cannot close; the route claims a delivery order it cannot verify.
+therefore cannot close; the table claimed a build order it could not verify.
 
 Step 15 is the sharpest case because the requirement is explicit. `prd.md` P0
 acceptance says "The policy infers the job site edge with no per-job mapping by
@@ -153,7 +153,7 @@ delivered while the policy still reads the job specification.
 - B: keep the steps but give every one of them a named E2E in
   `evaluation/features/qualification/testing.md`, and change the owner column's
   rule to name the owning document rather than a `testing.md`.
-- C: state in `development-plan.md` that the model half of the route has no
+- C: state in `development-plan.md` that the model half of the build order has no
   per-step acceptance and closes only at step 22, and delete the per-step audit
   claim.
 
@@ -165,7 +165,7 @@ close only at the sealed run (C)?
 one integrated policy, each checked by the data-adequacy audit of the samples it
 consumes, and step 20 is the only job-outcome gate. None of the additional
 models is a P0 deliverable: each is a candidate lever that may or may not solve
-the problem. [the route](../../../docs/development-plan.md#the-route) owns it.
+the problem. [the build order](../../../docs/development-plan.md#the-build-order) owns it.
 
 **If answered A.** `docs/policy/features/` gains three feature document sets,
 `development-plan.md` and `docs/policy/README.md` repoint their owner links, and
@@ -256,7 +256,7 @@ lists latency as a strongly weighted deployability metric ("Latency (which is
 strongly used for real-world deployability)"), `prd.md` `ENV-007` requires the
 qualification set to *report* action latency, and the real-model-probes record
 lists "a slow policy whose latency rules it out of any control loop" as one of
-the failures the probe exists to find. Reporting is not gating, and the route
+the failures the probe exists to find. Reporting is not gating, and the build order
 has already committed to step 19 ("Fast embodied action and cleaning
 supervision", P0) before that probe has run. If the probe finds that a fast
 model cannot answer inside the runtime's window, no rule in the plan says what
