@@ -60,10 +60,13 @@ support, updates, and the analytics that let a company see what the robot did.
 - Ireland; two-storey detached, semi-detached, and terraced houses, and low-rise
   commercial glass.
 - Top of the upper glass up to about `5.5 m`: an ordinary two-storey head is
-  about `4.5 m`, and a period two-storey reaches `5.2` to `5.5 m`. Cleaning
-  distance from the wall of about `0.6 m` to `2.5 m`, and a pane at the top of
-  the range needs about `1.4 m` of stand-off because a near-vertical mast cannot
-  stand close to the wall.
+  about `4.5 m`, and a period two-storey reaches `5.2` to `5.5 m`.
+- Lowest counted glass about `0.75 m`, the sill of a ground-floor window with a
+  raised entrance. A garden-level window at about `0.45 m` is out of scope.
+- Cleaning distance from the chassis front to the wall of about `0.6 m` to
+  `2.5 m`. The stand-off is not free at every height: the mast contracts to
+  `1.5 m`, so a `0.75 m` sill needs about `0.9` to `2.4 m` of clearance and the
+  closest clearances are for high panes.
 - Exterior access around the primary elevations, through
   [side access](glossary.md#side-access) of about `0.8 m` clear width as a
   provisional case.
@@ -467,14 +470,16 @@ The product is acceptable for a controlled physical field trial when:
   no per-job mapping?
 - What confidence, localization source, and buffer enforce the inferred job
   site edge without relying on consumer satellite positioning near houses?
-- Does the elevation linkage have to travel to `40` degrees? The working band
-  is `40` to `75` degrees above the ground with mobility at `75`, and the
-  current mechanism reaches `55` to `90`.
 
 ## Resolved questions
 
-- What mast angle applies during mobility? — `75` degrees, and the working band
-  is `40` to `75` above the ground. A redesign toward `90` degrees is refused
-  because the wall-normal effect of an extension falls as `cos θ`
-  ([hardware ADR 07](hardware/ADR.md#07-the-working-elevation-band-is-40-to-75-degrees-above-the-ground),
+- What mast angle applies during mobility? — `75` degrees, inside a working band
+  of `10` to `80` above the ground
+  ([hardware ADR 07](hardware/ADR.md#07-the-working-elevation-band-is-10-to-80-degrees-above-the-ground),
   2026-10-30).
+- Does the elevation linkage have to travel to `40` degrees? — Yes, and to `10`,
+  which is the lowest counted sill at the farthest clearance. A redesign toward
+  `90` degrees is refused because the brush would sit above the pivot and an
+  extension would have no wall-normal effect
+  ([hardware ADR 07](hardware/ADR.md#07-the-working-elevation-band-is-10-to-80-degrees-above-the-ground),
+  2026-10-31).

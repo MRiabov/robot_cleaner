@@ -63,18 +63,20 @@ The earlier CAD draft shows the mast mounted at an angle from the chassis with a
 guidance and actuation linkage near its base. That linkage is the elevation
 mechanism. The lead screw is not the extension system.
 
-The working band is `40°` to `75°` above the ground, and `75°` is the mobility
-pose. The top stops short of vertical because the wall-normal effect of an
-extension falls as `cos θ`: at `90°` the mast cannot press the brush into the
-glass at all, and the tip is at its highest for lateral wind. The bottom is set
-by the machine's own forward stability, which limits the stroke as the mast
-comes down. [The reach study](research/mast-reach-limits/README.md) derives
-the band, the stroke allowed at each angle, and the glass height each pose
-reaches.
+The working band is `10°` to `80°` above the ground, and `75°` is the mobility
+pose. Both ends come from the operating domain. The bottom is the lowest counted
+glass, a `0.75 m` ground-floor sill, seen from the `2.5 m` farthest stand-off.
+The top is the closest stand-off with the full mast, which is `80°`, and it also
+stops short of vertical because an extension presses the brush into the glass by
+`cos θ` — nothing at `90°` — and a vertical mast has no gravity bias against
+lateral wind. [The reach study](research/mast-reach-limits/README.md) derives
+both ends, the stroke allowed at each angle, and the glass reachable at each
+stand-off.
 
 A longer stroke could take the mast toward `90°`, subject to linkage travel,
-load, end stops, and near-singularity behaviour, but it buys only the last
-`0.22 m` of height and gives up contact control. The band stops at `75°`.
+load, end stops, and near-singularity behaviour, but the brush would then sit
+above the pivot and could reach no wall the chassis does not touch first. The
+band stops at `80°`.
 
 The elevation mechanism needs position feedback, limit switches or hard end-stop
 detection, current or load sensing, a linkage sized for the worst-case moment at
@@ -205,6 +207,12 @@ Compliance is not optional. The robot will not know the front elevation
 perfectly, so a compliant mount reduces the risk of striking glass or frame and
 keeps contact through small base and mast error. A rigid mount is the wrong
 default.
+
+The face also has to stay on the glass across the band, which is `73°` of face
+travel: at `10°` the face is `80°` from the glass and at `80°` it is `10°`. A
+fixed mounting angle covers about `20°`, so the head needs a swivel or the band
+narrows to what a fixed mount can hold. Passive compliance absorbs a few degrees
+of positioning error; it does not substitute for the swivel.
 
 Head mass is assembled from parts, not assumed as one number:
 
