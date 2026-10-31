@@ -423,8 +423,8 @@ not a section in a step document.
 `##` lists are closed. An extra `##` is how an unstructured essay returns. The
 docs check parses the headings and fails a file whose `##` set is not the one
 below. `###` and `####` are open unless a file says otherwise. Every document
-may also end with one `## Open questions` section, described under
-[open questions](#open-questions).
+may also end with `## Open questions` and `## Resolved questions`, in that
+order, described under [open and resolved questions](#open-questions).
 
 **`README.md`** — `## What this is`, `## Read next`, `## Consumes`, `## Owns`.
 An epic's README has `## Closes when` and `## Read next`. A container README
@@ -463,8 +463,9 @@ after Verify, in that relative order, at most one each.
 Optional: `## Reads`, `## Loads`, `## Sends`, `## Calls`, `## Parallelism`.
 
 **`ADR.md`** — H1 and intro, then `### NN. <decision>` entries, and optionally
-one `## Open questions` section at the end. Nothing else: an entry that needs a
-section of its own is a decision that is not narrow enough.
+`## Open questions` and `## Resolved questions` at the end, in that order.
+Nothing else: an entry that needs a section of its own is a decision that is not
+narrow enough.
 
 ## Decisions
 
@@ -538,8 +539,9 @@ change.
 
 ### Open questions
 
-A document may end with `## Open questions`. It is the one section that is not a
-statement of what is true: it lists what the owner still has to settle, so the
+A document may end with `## Open questions`. It and
+[the resolved section](#resolved-questions) are the only sections that are not a
+statement of what is true: they list what the owner still has to settle, so the
 work can be read document by document instead of being reconstructed from a
 conversation.
 
@@ -547,13 +549,34 @@ conversation.
   a decision number, a requirement id, or a document.
 - The section belongs where the answer will land. A decision that is not made
   yet goes in the `ADR.md` it will enter; a requirement that is not settled goes
-  in the document that owns it. In an `ADR.md`, `## Open questions` is the only
-  `##` section and it comes after the last entry.
+  in the document that owns it. In an `ADR.md`, `## Open questions` comes after
+  the last entry.
 - It is a list of questions, never a plan, a status, or a placeholder for work
   that has an owner. Work with an owner lives in `todo/`.
-- A question is deleted when it is answered, and the answer becomes an entry or
-  a requirement. An open-questions section that never shrinks is a decision the
-  owner has not been asked to make.
+- An answered question moves to `## Resolved questions` in the same document. It
+  is never edited in place to read as though it was never open, and its answer
+  never lives only here. An open-questions section that never shrinks is a
+  decision the owner has not been asked to make.
+
+### Resolved questions
+
+`## Resolved questions` is the second half of the same record: what the document
+once asked, what settled it, and where the answer lives now. The two sections
+are read as one history.
+
+- A line keeps the question in the words it was asked in, states the answer in
+  one sentence, links the entry or requirement that now owns it, and gives the
+  date it was answered.
+- The answer is not new material. The entry or requirement is the source; the
+  line restates it only far enough to be read where the question was asked.
+- An open-question list is not numbered. A question is named by its words, so
+  moving one leaves the rest where they are; a number would have to be
+  renumbered or would point at a different question after the move.
+- A document with no resolved question does not have the section. It is a record
+  of this document's questions, not a list of decisions in general.
+- The section is never edited to remove an answer that was later overturned. A
+  later entry or requirement supersedes it, and the line links the superseding
+  one the same way.
 
 ## Named identifiers
 

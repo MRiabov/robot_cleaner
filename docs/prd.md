@@ -398,75 +398,83 @@ The product is acceptable for a controlled physical field trial when:
 
 ## Open questions
 
-1. Does the first product have to cover raised-basement upper floors, whose
-   glass tops out at `6.0` to `7.1 m`? A `6.5 m` mast reaches a `5.5 m` head,
-   and the taller case needs about `7.2 m`.
-2. What onboard tank capacity fits less than `10 kg` dry and about `20 kg` wet
-   chassis, excluding the mast?
-3. What tank capacity is useful before its weight and stability cost outweigh
-   the access value? A `10 L` candidate gives about 7 to 10 minutes of water at
-   `1.0` to `1.5 L/min` before duty cycle.
-4. What maximum horizontal offset from the wall must the first prototype
-   support?
-5. What brush force cleans glass without risking the glass, the seal, or the
-   frame?
-6. What mean wind, gust speed, gust rise time, turbulence, direction change, and
-   sensor uncertainty define Dublin non-winter work, especially for
-   street-channelled lateral wind?
-7. What maximum slope applies while driving, positioning, and cleaning?
-8. Which ground materials are in scope: paving, concrete, tarmac, compact
-   gravel, loose gravel, dry grass, wet grass, kerbs, shallow steps, and uneven
-   garden edges?
-9. Is the onboard tank filled only from the company vehicle's purified supply,
-   and what contamination and filtering rules keep it streak-free?
-10. What sub-system mass budget proves or refuses the sub-`10 kg` dry chassis?
-11. What is inside the quoted `5 kg` mast, and what is its centre of mass and
-    its mass at each extension step? Which assumptions produce the `8 kg` case?
-12. What is the complete cleaning-head mass with the `350` to `500 g` brush, the
-    camera and enclosure, the mount, the cabling, the compliance mechanism, the
-    fittings, the local hose, and the retained water?
-13. Should mast extension be pneumatic or an antenna-style telescopic mast with
-    internal cables?
-14. What mass, packaging, actuation, maintenance, and failure trade-offs come
-    with each?
-15. Should the first version actuate the cleaning head, or is water-fed brush
-    pressure with mast motion enough?
-16. What brush type, bristle stiffness, jet arrangement, flow rate, compliance,
-    force sensing, edge behaviour, and repeat-pass strategy are needed for
-    acceptable quality?
-17. What setup time still counts as fast enough for route economics?
-18. What connectivity does remote oversight need on a residential job site?
-19. Which remote actions are allowed: view only, approve a target, pause, drive,
-    move the mast, deploy the outriggers, recover a fault, or request a local
-    check?
-20. What regulatory, insurance, and job site safety requirements apply before
-    paid trials in Ireland?
-21. What jobs per day or time saving makes `$4,000` plus `$2,500` per month
-    compelling?
-22. Does the prototype reuse the existing CAD dimensions and quotes, or are
-    those revalidated against this document?
-23. What should a field trial record to support later autonomy and iteration?
-24. What minimum gate width, continuous path width, path length, corner
-    geometry, vertical clearance, cross-slope, and obstacle protrusion cover the
-    target Irish and UK segment? The `0.8 m` figure is a hypothesis.
-25. Can the attached contracted mast pass a representative side passage without
-    unacceptable overhang or turning sweep, and which job sites need mast
-    detachment?
-26. Does the elevation linkage have to travel to `40` degrees? The working band
-    is `40` to `75` degrees above the ground with mobility at `75`, and the
-    current mechanism reaches `55` to `90`.
-27. Which extension architecture gives the best whole-machine result: a
-    lightweight internal cable, a pneumatic system, a manual carbon-fibre mast,
-    or a hybrid of manual coarse and powered fine?
-28. How much mast mass can be removed through lighter sheaves, synthetic line, a
-    base-mounted winch, lighter locks and guides, without losing stiffness,
-    fatigue life, retraction reliability, or serviceability?
-29. Within `30` to `45` degrees forward-outward, what outrigger angle and
-    extension give enough forward and lateral support without making deployment
-    impractical around walls, cars, paths, and garden obstacles? Must mast yaw
-    be constrained, or rear and side support added?
-30. Which estimated-map and reasoning outputs reliably distinguish the drive,
-    the gates, the public footpath and road, and the neighbouring property with
-    no per-job mapping?
-31. What confidence, localization source, and buffer enforce the inferred job
-    site edge without relying on consumer satellite positioning near houses?
+- Does the first product have to cover raised-basement upper floors, whose
+  glass tops out at `6.0` to `7.1 m`? A `6.5 m` mast reaches a `5.5 m` head,
+  and the taller case needs about `7.2 m`.
+- What onboard tank capacity fits less than `10 kg` dry and about `20 kg` wet
+  chassis, excluding the mast?
+- What tank capacity is useful before its weight and stability cost outweigh
+  the access value? A `10 L` candidate gives about 7 to 10 minutes of water at
+  `1.0` to `1.5 L/min` before duty cycle.
+- What maximum horizontal offset from the wall must the first prototype
+  support?
+- What brush force cleans glass without risking the glass, the seal, or the
+  frame?
+- What mean wind, gust speed, gust rise time, turbulence, direction change, and
+  sensor uncertainty define Dublin non-winter work, especially for
+  street-channelled lateral wind?
+- What maximum slope applies while driving, positioning, and cleaning?
+- Which ground materials are in scope: paving, concrete, tarmac, compact
+  gravel, loose gravel, dry grass, wet grass, kerbs, shallow steps, and uneven
+  garden edges?
+- Is the onboard tank filled only from the company vehicle's purified supply,
+  and what contamination and filtering rules keep it streak-free?
+- What sub-system mass budget proves or refuses the sub-`10 kg` dry chassis?
+- What is inside the quoted `5 kg` mast, and what is its centre of mass and
+  its mass at each extension step? Which assumptions produce the `8 kg` case?
+- What is the complete cleaning-head mass with the `350` to `500 g` brush, the
+  camera and enclosure, the mount, the cabling, the compliance mechanism, the
+  fittings, the local hose, and the retained water?
+- Should mast extension be pneumatic or an antenna-style telescopic mast with
+  internal cables?
+- What mass, packaging, actuation, maintenance, and failure trade-offs come
+  with each?
+- Should the first version actuate the cleaning head, or is water-fed brush
+  pressure with mast motion enough?
+- What brush type, bristle stiffness, jet arrangement, flow rate, compliance,
+  force sensing, edge behaviour, and repeat-pass strategy are needed for
+  acceptable quality?
+- What setup time still counts as fast enough for route economics?
+- What connectivity does remote oversight need on a residential job site?
+- Which remote actions are allowed: view only, approve a target, pause, drive,
+  move the mast, deploy the outriggers, recover a fault, or request a local
+  check?
+- What regulatory, insurance, and job site safety requirements apply before
+  paid trials in Ireland?
+- What jobs per day or time saving makes `$4,000` plus `$2,500` per month
+  compelling?
+- Does the prototype reuse the existing CAD dimensions and quotes, or are
+  those revalidated against this document?
+- What should a field trial record to support later autonomy and iteration?
+- What minimum gate width, continuous path width, path length, corner
+  geometry, vertical clearance, cross-slope, and obstacle protrusion cover the
+  target Irish and UK segment? The `0.8 m` figure is a hypothesis.
+- Can the attached contracted mast pass a representative side passage without
+  unacceptable overhang or turning sweep, and which job sites need mast
+  detachment?
+- Which extension architecture gives the best whole-machine result: a
+  lightweight internal cable, a pneumatic system, a manual carbon-fibre mast,
+  or a hybrid of manual coarse and powered fine?
+- How much mast mass can be removed through lighter sheaves, synthetic line, a
+  base-mounted winch, lighter locks and guides, without losing stiffness,
+  fatigue life, retraction reliability, or serviceability?
+- Within `30` to `45` degrees forward-outward, what outrigger angle and
+  extension give enough forward and lateral support without making deployment
+  impractical around walls, cars, paths, and garden obstacles? Must mast yaw
+  be constrained, or rear and side support added?
+- Which estimated-map and reasoning outputs reliably distinguish the drive,
+  the gates, the public footpath and road, and the neighbouring property with
+  no per-job mapping?
+- What confidence, localization source, and buffer enforce the inferred job
+  site edge without relying on consumer satellite positioning near houses?
+- Does the elevation linkage have to travel to `40` degrees? The working band
+  is `40` to `75` degrees above the ground with mobility at `75`, and the
+  current mechanism reaches `55` to `90`.
+
+## Resolved questions
+
+- What mast angle applies during mobility? — `75` degrees, and the working band
+  is `40` to `75` above the ground. A redesign toward `90` degrees is refused
+  because the wall-normal effect of an extension falls as `cos θ`
+  ([hardware ADR 07](hardware/ADR.md#07-the-working-elevation-band-is-40-to-75-degrees-above-the-ground),
+  2026-10-30).
