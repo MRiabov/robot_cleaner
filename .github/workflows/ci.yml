@@ -39,7 +39,9 @@ jobs:
           echo "python=$python" >> "$GITHUB_OUTPUT"
           echo "full=$full" >> "$GITHUB_OUTPUT"
       - uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
-        with: {version: "0.11.29"}
+        with:
+          version: "0.11.29"
+          cache-suffix: checks
       - name: Install the check tools
         run: uv sync --locked --only-group checks --no-install-project
       - name: Check Markdown
@@ -88,7 +90,12 @@ jobs:
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
-        with: {version: "0.11.29"}
+        with:
+          version: "0.11.29"
+          cache-suffix: tests
+          # Both tiers install the same dependency set. One writer avoids a
+          # second reservation of the same key, which fails the cache save.
+          save-cache: ${{ matrix.tier == 'general' }}
       - name: Install the locked environment
         run: uv sync --locked --extra render
       - name: Restore the testmon baseline
