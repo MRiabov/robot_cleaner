@@ -82,8 +82,8 @@ exemption may only shrink.
 
 `rumdl` is configured in `pyproject.toml`: prose wraps at 80 columns, tables and
 fenced code are exempt, headings are checked but never wrapped, and `plans/` is
-excluded. Its link-target rules are off because link resolution is a
-documentation test.
+excluded. Its link rules stay on, so every relative link and heading anchor in
+governed Markdown resolves.
 
 Do not add Black, Flake8, isort, mypy, Pyright, Pylint, or a second linter for a
 responsibility already covered here.
