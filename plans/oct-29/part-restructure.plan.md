@@ -1,5 +1,7 @@
 # Part restructure plan
 
+Execution order across the plans is in [agenda](agenda.md).
+
 PRs 6-13. Restructures `src/` to the parts and features that
 [docs-cutover.plan.md](docs-cutover.plan.md) writes down, renames the code to the
 [glossary](../../docs/glossary.md), then adds Pyrefly as the last check. The docs
