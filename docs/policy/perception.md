@@ -228,17 +228,17 @@ autonomous-incomplete job.
 
 ## What each responsibility must report
 
-| Responsibility | Prediction origin today | Model-backed responsibility | Required for the claim | First tier | Job outcome that must change |
-| --- | --- | --- | --- | --- | --- |
-| 2D perception | None; oracle-backed pane geometry | The image-space class, region, and degradation judgement | Supporting | P1 | Which pane is attempted; whether a protected scene object stops the approach |
-| 3D detection | Oracle-backed pane surface | The site-frame placement and its uncertainty | Supporting | P1 | Whether the target passes the reach and collision check |
-| Identity | Oracle-backed stable ids | Multi-view association and ambiguity | Supporting | P1 | Which panes are counted, duplicated, or lost |
-| Estimated map and localization | Not built at runtime | The map update and the localization estimate | Supporting | P1 | Every route decision, the job site edge stop, the terminal pose |
-| Terrain and support | Configured scene terrain | Class, slope, and support suitability | Supporting | P1 | Whether the robot reaches the window and whether it may deploy an outrigger |
-| Pane completion and abnormal soiling | Rule-based path and clipped swath | The pane-completion judgement and the bounded region | Required | P0 | Extra pass, pane completion, or review |
-| Wind | Scenario wind only | The disturbance estimate and its uncertainty | Supporting | P1 | Whether mast operation continues, pauses, or retracts |
-| Brush contact | Measured force only | The contact judgement | Supporting | P1 | Whether a pass continues, repeats, or faults |
-| Hose and water | Configured supply mode | The inferred anchor, reach, drag, snag, level, and flow | Supporting | P1 | Whether a pane is attempted, rerouted, or skipped |
+| Responsibility | Prediction origin today | Model-backed responsibility | Required for the claim | Job outcome that must change |
+| --- | --- | --- | --- | --- |
+| 2D perception | None; oracle-backed pane geometry | The image-space class, region, and degradation judgement | Supporting | Which pane is attempted; whether a protected scene object stops the approach |
+| 3D detection | Oracle-backed pane surface | The site-frame placement and its uncertainty | Supporting | Whether the target passes the reach and collision check |
+| Identity | Oracle-backed stable ids | Multi-view association and ambiguity | Supporting | Which panes are counted, duplicated, or lost |
+| Estimated map and localization | Not built at runtime | The map update and the localization estimate | Supporting | Every route decision, the job site edge stop, the terminal pose |
+| Terrain and support | Configured scene terrain | Class, slope, and support suitability | Supporting | Whether the robot reaches the window and whether it may deploy an outrigger |
+| Pane completion and abnormal soiling | Rule-based path and clipped swath | The pane-completion judgement and the bounded region | Required | Extra pass, pane completion, or review |
+| Wind | Scenario wind only | The disturbance estimate and its uncertainty | Supporting | Whether mast operation continues, pauses, or retracts |
+| Brush contact | Measured force only | The contact judgement | Supporting | Whether a pass continues, repeats, or faults |
+| Hose and water | Configured supply mode | The inferred anchor, reach, drag, snag, level, and flow | Supporting | Whether a pane is attempted, rerouted, or skipped |
 
 The cleaning decision is the only row that has to be model-backed before the P2
 bar counts. Its capability result, the downstream decision it changed, and the

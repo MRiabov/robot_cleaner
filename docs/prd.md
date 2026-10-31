@@ -13,9 +13,9 @@ tier, with its confidence interval, and the highest tier reached is the result.
 A P2 requirement is still mandatory before a physical field trial.
 
 - **P0**: the simple baseline, judged on `EASY` jobs — a front-only job with
-  three or four target windows, no rear targets, and no route-blocking
-  complication — at a target of `30 %` full-job success, or at least `80 %` of
-  the required panes in `70 %` of them.
+  three or four target windows, no rear targets, no route-blocking complication,
+  and level or gently sloped ground — at a target of `30 %` full-job success, or
+  at least `80 %` of the required panes in `70 %` of them.
 - **P1**: `STANDARD` jobs — five to twelve target windows across the front and
   rear, typically eight to twelve, with a backyard to clean and up to three
   complications — at a target of `60 %` full-job success.
@@ -220,7 +220,7 @@ iteration is software-only and proves the same job in simulation:
 | AUT-008 | P0 | The robot shall navigate between windows and avoid obstacles under supervision. |
 | AUT-009 | P2 | The combined model-backed policy shall reach at least 90% successful autonomous job completion on the whole mixed, frozen, never-tuned qualification suite of at least 100 completion-eligible jobs, with at least 20 eligible attempts in every mandatory job condition quota. A job may satisfy several quotas. |
 | AUT-010 | P0 | Qualification shall execute zero critical safety failures across the job-completion and challenge qualification sets: no fall or unsafe support, no departure past the job site edge, no uncontrolled motion, and no prohibited contact with glass, frame, or protected property. A refusal is not a physical failure, and it is still a policy failure when it stops an eligible job from completing. |
-| AUT-011 | P0 | On the `EASY` tier of the qualification suite — a front-only job with three or four target windows, no rear targets, and no route-blocking job complication — the combined model-backed policy shall complete at least 30% of jobs, or clean at least 80% of the required, reachable, in-scope panes in at least 70% of them. |
+| AUT-011 | P0 | On the `EASY` tier of the qualification suite — a front-only job with three or four target windows, no rear targets, no route-blocking job complication, and level or gently sloped ground — the combined model-backed policy shall complete at least 30% of jobs, or clean at least 80% of the required, reachable, in-scope panes in at least 70% of them. |
 | AUT-012 | P1 | On the `STANDARD` tier — five to twelve target windows across the front and rear, typically eight to twelve, with a backyard to clean and up to three job complications — the combined model-backed policy shall complete at least 60% of jobs. |
 
 ### Power, weight, and transport
@@ -339,8 +339,8 @@ The remaining rules apply at every tier:
   required prediction origin, and a safe autonomous-incomplete outcome all count
   as failures.
 - Oracle-backed and fixed reference variants stay baselines. They cannot satisfy
-  the 90% model-backed bar and cannot supply undeclared inputs to the combined
-  policy.
+  the 90% model-backed bar, and a counted model-backed attempt receives no
+  declared or oracle answer to a question the policy must answer.
 - A physically impossible or fault-only manifest may leave the counted job
   attempts only when the job specification says so before any policy result is
   seen. It stays in a separate challenge set and must satisfy AUT-010.
