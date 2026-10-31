@@ -10,29 +10,39 @@ Scope: all 229 canonical documents under `docs/`, the 19 feature document sets,
 the router, the glossary, the todo ledgers, and the claims those documents make
 about code, tests, scripts, config, and data.
 
-## Two audits in this directory
+## Three audits in this directory
 
-1. **The architecture audit** — 97 gaps about what the design never addresses:
-   missing systems, interfaces, quality attributes, and decisions, not wrong
-   sentences. Start at [architecture-audit.md](architecture-audit.md) for the
-   coverage chart, [architecture-gaps.md](architecture-gaps.md) for the ranked
-   register, and [architecture-decisions.md](architecture-decisions.md) for the
-   20 decisions that close most of it. The seven `arch-*.md` files are the deep
-   dives.
-2. **The document audit** — 160 findings about what a document claims versus
-   what the tree contains: 70 mechanical bugs and 90 decisions. Start at
-   [bugs.md](bugs.md) and [open-questions.md](open-questions.md); the per-area
-   evidence is the `root.md`, `policy.md`, `runtime.md`, … files.
+The project is a master's thesis, not a product company. The audits are ordered
+by that scope:
 
-If the question is "what did I forget in the large?", read the architecture
-audit. If it is "which sentence is wrong?", read the document audit.
+1. **The thesis audit** — what the thesis argument and evidence need:
+   research questions, related work, a claim-evidence matrix, an experiment
+   matrix, statistics, oracle leakage, validity threats, a chapter map, and a
+   fallback shape. Start at [thesis-audit.md](thesis-audit.md), then
+   [thesis-gaps.md](thesis-gaps.md) and [thesis-plan.md](thesis-plan.md).
+   [thesis-p2-split.md](thesis-p2-split.md) reclassifies the product gaps.
+2. **The architecture audit** — 97 gaps about what a *product* would need:
+   cloud, fleet, identity, safety case, hardware lifecycle. Most are P2 by
+   design. Start at [architecture-audit.md](architecture-audit.md),
+   [architecture-gaps.md](architecture-gaps.md), and
+   [architecture-decisions.md](architecture-decisions.md); read it as future
+   work, not as the thesis backlog.
+3. **The document audit** — 160 findings about what a document claims versus
+   what the tree contains: 70 mechanical bugs and 90 decisions, plus a
+   per-feature readiness table in [feature-inventory.md](feature-inventory.md).
+
+If the question is "what is missing for the thesis?", read the thesis audit.
+If it is "what would a product need?", read the architecture audit. If it is
+"which sentence is wrong?", read the document audit.
+
 
 
 ## Result
 
 **160 findings: 70 mechanical bugs and 90 decisions for the owner.** The
 architecture audit adds **97 gaps: 38 critical, 51 high, 8 medium**, and 20
-decisions that close most of them.
+decisions that close most of them. The thesis audit adds **30 gaps** that
+change a thesis claim or chapter, and three viable thesis shapes.
 
 | Area | Bugs | Open | Report |
 | --- | --- | --- | --- |

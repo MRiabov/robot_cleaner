@@ -1,6 +1,11 @@
 # Architecture gap register
 
-Status (2026-10-31): open. **97 gaps: 38 critical, 51 high, 8 medium**, found by
+Status (2026-10-31): open. **Product scope.** The project is a master's thesis;
+[the P2 split](thesis-p2-split.md) says which of these 97 gaps matter for it,
+and [the thesis audit](thesis-audit.md) is the primary review. This register is
+the future-work reference.
+
+**97 gaps: 38 critical, 51 high, 8 medium**, found by
 seven parallel architectural reviews of the product, autonomy, safety, physical
 machine, data/ML, software platform, and simulation/evidence. This register is
 the index; the evidence, options, and recommendation for each gap are in the

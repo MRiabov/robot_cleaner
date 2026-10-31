@@ -1,6 +1,12 @@
 # Architecture audit: what the design does not cover
 
-Status (2026-10-31): open. This is the architectural companion to
+Status (2026-10-31): open. **Scope note:** this audit assumes the system is a
+product. The project is a master's thesis; read
+[the thesis audit](thesis-audit.md) first, and use this file as the future-work
+reference for the product areas the thesis does not claim.
+[The P2 split](thesis-p2-split.md) reclassifies all 97 gaps.
+
+This is the architectural companion to
 [the document audit](README.md). It does not repeat the 70 mechanical bugs or
 the 90 decisions in [bugs.md](bugs.md) and
 [open-questions.md](open-questions.md); it asks a different question: **what

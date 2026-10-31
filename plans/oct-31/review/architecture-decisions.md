@@ -1,6 +1,10 @@
 # Architecture decision backlog
 
-Status (2026-10-31): open. Twenty decisions that close most of the
+Status (2026-10-31): open. **Product scope.** For the thesis, the actionable set
+is in [the thesis gaps](thesis-gaps.md) and [the thesis plan](thesis-plan.md);
+this backlog is the future-work reference for the product areas.
+
+Twenty decisions that close most of the
 [97-gap register](architecture-gaps.md). They are ordered by dependency, not by
 importance: a decision that others depend on comes first even when it is cheap.
 
