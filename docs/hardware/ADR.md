@@ -109,19 +109,24 @@ Elevation is always quoted to a person as an angle above the ground; the joint
 coordinate and its conversion are owned by
 [hardware definition ADR 05](../simulation/hardware-definition/ADR.md#05-mast-elevation-is-forward-tilt-from-vertical).
 
-**Why:** both ends follow from how a pane is worked, not from taste. A
-ground-floor pane is worked with the mast contracted, and rinse water running
-down the glass cleans the lowest strip, so the bottom is `asin((0.75 + 0.25 −
-0.24) / 1.5)` for a `0.75 m` sill and a `0.25 m` strip. The top is the closest
-permitted clearance with the full mast, `acos(1.125 / 6.5)`, and ten degrees
-short of vertical is also where an extension still has a wall-normal effect and
-the mast still has a gravity bias against lateral wind.
-[The reach study](research/mast-reach-limits/README.md) derives both ends.
+**Why:** both ends follow from how a pane is worked, and the bottom is a
+mechanism trade. A ground-floor pane is worked with the mast contracted, and a
+contracted mast reaches the sill at `asin(0.51 / 1.5)`, about `20` degrees. The
+last ten degrees need a longer elevation stroke and a stronger linkage, so the
+linkage stops at `30`: the brush then reaches about `1.0 m`, and the `0.25 m`
+strip above the sill is best-effort, which is glass the water running down
+cleans anyway. The top is the closest permitted clearance with the full mast,
+`acos(1.125 / 6.5)`, and ten degrees short of vertical is also where an
+extension still has a wall-normal effect and the mast still has a gravity bias
+against lateral wind. [The reach study](research/mast-reach-limits/README.md)
+derives both ends.
 
 **Rejected:** a band up to `90` degrees, where the brush sits above the pivot
-and cannot reach a wall the chassis does not touch first; a band ending at `40`
-degrees, which leaves about `0.2 m` of glass above the runoff strip unbrushed
-on every ground-floor pane.
+and cannot reach a wall the chassis does not touch first; a band ending at `20`
+degrees, which brushes the sill but adds ten degrees of travel below the working
+range; a band ending
+at `40` degrees, which leaves about `0.45 m` above the sill unbrushed, beyond
+the best-effort strip.
 
 2026-10-30
 

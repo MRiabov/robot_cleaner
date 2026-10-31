@@ -32,14 +32,17 @@ height `H` and pivot stand-off `d` is reachable only when
 `1.5 m ≤ √(d² + (H − h0)²) ≤ 6.5 m`. A low pane therefore needs the base
 *further* from the wall, not closer.
 
-Second, **the band's ends follow from two working rules.** The upper storeys are
-worked with the mast extended and the ground floor with it contracted, and rinse
-water running down the glass cleans the last strip above the sill. So the
-steepest angle is the closest clearance with the full mast, and the shallowest
-is the sill height seen from the contracted mast:
+Second, **the band's ends follow from two working rules and one cost trade.**
+The upper storeys are worked with the mast extended and the ground floor with it
+contracted. A contracted mast reaches the sill at `asin(0.51 / 1.5) = 20°`, but
+the elevation linkage stops at `30°`: the last ten degrees need a longer
+elevation stroke and a stronger linkage, which is a mechanism cost the product
+does not need to pay. At `30°` the brush reaches about `1.0 m`, and the `0.25 m`
+strip above the sill is best-effort, so nothing the product promises is lost.
+The top is the closest clearance with the full mast.
 
 - `θ_max = acos((0.6 + 0.525) / 6.5) = 80.0°`
-- `θ_min = asin((0.75 + 0.25 − 0.24) / 1.5) = 30.4°`
+- `θ_min = 30°`, the linkage floor; the sill alone would need `20°`
 
 The rest of this study supplies those four inputs and checks that the machine is
 stable at both ends.
@@ -99,22 +102,27 @@ describes is not settled; it is in the open questions.
 
 ## The Two Ends Of The Band
 
-**The bottom is `30°`.** A ground-floor pane is worked with the mast
-contracted, so the brush is `1.5 m` from the pivot and the angle follows from
-the height it has to touch. The lowest glass the brush must touch is the sill
-plus the strip that runoff covers:
+**The bottom is `30°`.** It is a mechanism choice, not a glass requirement. A
+ground-floor pane is worked with the mast contracted, so the brush is `1.5 m`
+from the pivot, and the floor of the band decides how far down the brush
+reaches:
 
-| Brushed bottom | Angle | Robot stands |
+| Floor | Brush reaches | Glass left above the sill |
 | --- | --- | --- |
-| `0.90 m` (sill plus `0.15 m`) | `26°` | `0.82 m` |
-| `0.95 m` (plus `0.20 m`) | `28°` | `0.80 m` |
-| `1.00 m` (plus `0.25 m`) | `30°` | `0.77 m` |
-| `1.05 m` (plus `0.30 m`) | `33°` | `0.74 m` |
+| `20°` | `0.75 m` | none |
+| `30°` | `0.99 m` | none, inside the `0.25 m` best-effort strip |
+| `40°` | `1.20 m` | about `0.2 m` beyond the strip |
 
-The chosen strip is `0.25 m`, which puts the bottom of the band at `30°` and the
-robot about `0.8 m` from the wall. Below that the brush would be brushing glass
-the water already cleans, and the mast would lie flatter for no gain. The strip
-size is an assumption, not a measurement; it is in the open questions.
+At `30°` the robot stands about `0.8 m` from the wall, and the brush reaches
+`1.0 m`: the `0.25 m` below that is the strip the water running down cleans
+anyway. A floor of `20°` would brush the sill, but it doubles the travel the
+elevation linkage has to cover. A floor of `40°` would leave glass above the
+strip unbrushed. `30°` is the point where the mechanism stays ordinary and the
+product still promises the whole pane.
+
+The strip is an allowance, not a target: the pass aims for the sill, and stops
+higher only when the pose cannot go lower. Its size is an assumption, not a
+measurement; it is in the open questions.
 
 The contracted mast is what makes this tractable. Extending it to reach the same
 sill from `2.5 m` back would flatten the mast to about `10°`, which is a
@@ -217,9 +225,9 @@ the top of the band and not at the bottom.
 
 | Change | Effect |
 | --- | --- |
-| Runoff strip `0.15 m` instead of `0.25 m` | bottom of the band falls to `26°` |
-| Runoff strip `0.30 m` | bottom rises to `33°` |
-| Lowest counted sill `0.9 m` instead of `0.75 m` | bottom rises to `37°` |
+| Lowest counted sill `0.9 m` instead of `0.75 m` | the `30°` floor reaches `0.99 m`, so the gap shrinks to `0.09 m` |
+| Best-effort strip `0.15 m` instead of `0.25 m` | `0.09 m` of glass falls outside it |
+| Best-effort strip `0.30 m` | the whole gap is inside it |
 | Closest clearance `1.0 m` instead of `0.6 m` | top of the band falls to `76°` |
 | Required clearance `0.10 m` | full stroke from `54°` instead of `59°` |
 | Required clearance `0.20 m` | full stroke from `63°` |
@@ -256,8 +264,8 @@ extension in `1 cm` steps and keep the largest one whose
 
 ## Open questions
 
-- Is the runoff strip `0.25 m`? The bottom of the band moves about `2°` per
-  `0.05 m` of strip, so this is the input that sets the low end.
+- Is the best-effort strip `0.25 m`? It does not move the band; it decides how
+  much glass a floor of `30°` may leave and still count the pane complete.
 - Does the head articulate? The band needs `50°` of face travel and a fixed
   mount covers about `20°`. If it does not, the low half of the band is
   unreachable and the band must be narrowed to what the head does.
