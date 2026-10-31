@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "conventions": {
-    "package_spelling": "A src/ package cannot hold a hyphen, so a documented feature name is spelled with underscores under src/ (house_structure), matching the docs own hardware_definition and job_records. Test paths keep the spelling their file-trees.md names.",
+    "package_spelling": "A src/ package cannot hold a hyphen, so a documented feature name is spelled with underscores under src/ (house_structure), matching the docs own hardware_definition and job_records. A test path uses the same spelling, because below its tier it is the source path with src/robot_cleaner/ dropped (owner decision, 2026-10-31).",
     "published_models": "A feature with one published data-model module uses models.py; a feature with several uses a models/ package. A split may gather symbols into one models.py because injectivity is per path and name.",
     "applied_by": "A manual row keeps its applying PR: a serialized name reached through a string is still PR 12, by hand.",
     "rename_scope": "new is the bare replacement for symbol, serialized, and manual rows, and the dotted module for path rows. Whole-name bans carry a replacement; compounds carry a keep under the base glossary rule.",
