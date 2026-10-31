@@ -128,8 +128,9 @@ In scope:
   one-off that produced a picture once, or that nothing invokes and nothing
   documents, is deleted. Git keeps it.
 - Scripts that exist to prove a stage behaves are separated into
-  `scripts/verification/<stage>/`, keyed by the same stage names as
-  the stage's `testing/<stage>.md` mirror. That directory is the canonical
+  `scripts/verification/<epic>/.../<stage>/`, the stage document's own path
+  with its stem as the directory, beside the stage's `testing/<stage>.md`
+  mirror. That directory is the canonical
   verification of that stage: the stage document names its scripts, and
   `docs-check` fails on drift in either direction. A verification script that
   belongs to no stage is either a gate, an evidence run, or dead.
@@ -209,7 +210,7 @@ Acceptance:
 - Running any action needs no tool beyond `uv run`.
 - Every remaining script is named in an owning document, and `docs-check` fails
   a script that is not. No script in `scripts/` is unreferenced.
-- Every `scripts/verification/<stage>/` script appears in
+- Every `scripts/verification/<epic>/.../<stage>/` script appears in
   the stage's `testing/<stage>.md` mirror, and every script that document names
   exists. Both directions fail the check.
 - Most of the bucket is empty on merge, because almost all current verification
