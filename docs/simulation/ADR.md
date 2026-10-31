@@ -212,16 +212,18 @@ claim that is false.
 
 ## Open questions
 
-- Does [05](#05-blender-is-one-optional-renderer-behind-the-render-contract)
-  stand as its own entry? It states the consequence of
-  [01](#01-blender-is-not-the-authoritative-static-renderer), and two entries
-  for one decision is the duplication this file exists to prevent.
-- [03](#03-mujoco-replaces-genesis-as-the-simulator-backend) states the backend
-  choice, URDF as the description source, and renderer freedom. Is that one
-  decision with consequences, or three entries?
+None.
 
 ## Resolved questions
 
+- Does [05](#05-blender-is-one-optional-renderer-behind-the-render-contract)
+  stand as its own entry? *Answered (owner, 2026-10-31):* yes, as-is. The
+  optional renderer is a distinct choice from "Blender is not authoritative",
+  and a later renderer can be swapped without reopening 01.
+- Is [03](#03-mujoco-replaces-genesis-as-the-simulator-backend) one decision
+  with consequences, or three entries? *Answered (owner, 2026-10-31):* one
+  entry, as-is. The backend choice is the decision; URDF as the description
+  source and renderer freedom are consequences of it, not separate choices.
 - Is a review render allowed to come from the OpenUSD stage while physics is
   built from the scene specification? If the two builders drift, a review shows
   geometry the solver never created; does the sidecar parity check prove they
