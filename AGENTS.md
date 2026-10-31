@@ -6,18 +6,14 @@ read, how to verify, and what needs the owner.
 
 ## What we are building
 
-A robot drives up to a house, lifts a mast with a brush, and washes the windows.
-We are building the software that decides which window to do next and then
-drives, reaches, and cleans it, with a person only watching.
+A four-wheeled robot cleans house windows with a mast-mounted brush. We are
+building the model-backed policy that decides which window to clean and then
+drives, reaches, and cleans it, with a person watching rather than driving.
 
-It works if it finishes the job by itself in simulation. The first version has
-to finish three jobs in ten from the easy set: front windows, flat ground. The
-second has to finish six in ten ordinary jobs. The final one finishes nine in
-ten of a mixed set (the three levels are P0, P1 and P2). The highest one reached
-is the result.
-
-There is no physical robot yet. A simulated number is not a claim about the real
-world.
+Completion rate on a frozen simulated suite is the measure: 30% of `EASY` jobs,
+then 60% of `STANDARD`, then 90% of the mixed set. The highest tier reached is
+the result. Nothing here is a physical robot, and a simulated rate is not a
+claim about the real world.
 
 ## Start here
 
