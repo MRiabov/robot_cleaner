@@ -189,6 +189,15 @@ def test_code_mode_flags_segments_and_keeps_qualified_ones(
     }
 
 
+def test_a_repeated_token_still_reports_every_occurrence(
+    tmp_path: Path, fixture_rules: Rules
+) -> None:
+    module = tmp_path / "module.py"
+    module.write_text("site = site\n", encoding="utf-8")
+
+    assert [hit.line for hit in scan_python(module, fixture_rules)] == [1, 1]
+
+
 def test_missing_heading_is_an_error() -> None:
     with pytest.raises(ValueError, match="Don't say"):
         parse_rules("# Glossary\n")
