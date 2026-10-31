@@ -51,7 +51,7 @@ jobs:
       - name: Check package import boundaries
         run: uv run --locked --no-sync python scripts/development/check_import_boundaries.py
       - name: Check the package layout
-        run: uv run --locked --no-sync python scripts/development/check_package_layout.py
+        run: uv run --locked --no-sync python -m scripts.development.structure.check_package_layout
       - name: Check the dependency extras
         run: uv run --locked --no-sync python scripts/development/check_dependency_extras.py
       - name: Check the owner-action ledgers

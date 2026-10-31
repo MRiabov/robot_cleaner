@@ -16367,7 +16367,7 @@
     {
       "source": "tests/environment_generation/test_backyard_access.py",
       "kind": "move",
-      "destination": "tests/simulation/scene/features/backyard/test_backyard_access.py",
+      "destination": "tests/environment_generation/simulation/scene/features/backyard/test_backyard_access.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16376,7 +16376,7 @@
     {
       "source": "tests/environment_generation/test_backyard_access_stage.py",
       "kind": "move",
-      "destination": "tests/simulation/scene/features/backyard/test_backyard_access_stage.py",
+      "destination": "tests/environment_generation/simulation/scene/features/backyard/test_backyard_access_stage.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16385,7 +16385,7 @@
     {
       "source": "tests/environment_generation/test_building_structure_stage.py",
       "kind": "move",
-      "destination": "tests/simulation/scene/features/house-structure/test_building_structure_stage.py",
+      "destination": "tests/environment_generation/simulation/scene/features/house-structure/test_building_structure_stage.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16394,7 +16394,7 @@
     {
       "source": "tests/environment_generation/test_complex_glazing.py",
       "kind": "move",
-      "destination": "tests/simulation/scene/features/glazing/test_complex_glazing.py",
+      "destination": "tests/environment_generation/simulation/scene/features/glazing/test_complex_glazing.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16403,7 +16403,7 @@
     {
       "source": "tests/environment_generation/test_complex_glazing_stage.py",
       "kind": "move",
-      "destination": "tests/simulation/infrastructure/test_complex_glazing_stage.py",
+      "destination": "tests/environment_generation/simulation/infrastructure/test_complex_glazing_stage.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16412,7 +16412,7 @@
     {
       "source": "tests/environment_generation/test_complex_pane_boundaries.py",
       "kind": "move",
-      "destination": "tests/policy/features/cleaning/test_complex_pane_boundaries.py",
+      "destination": "tests/environment_generation/policy/features/cleaning/test_complex_pane_boundaries.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16421,7 +16421,7 @@
     {
       "source": "tests/environment_generation/test_decorative_window_grids.py",
       "kind": "move",
-      "destination": "tests/simulation/scene/features/glazing/test_decorative_window_grids.py",
+      "destination": "tests/environment_generation/simulation/scene/features/glazing/test_decorative_window_grids.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16430,7 +16430,7 @@
     {
       "source": "tests/environment_generation/test_distributed_asset_catalog.py",
       "kind": "move",
-      "destination": "tests/simulation/scene/features/imported-assets/test_distributed_asset_catalog.py",
+      "destination": "tests/environment_generation/simulation/scene/features/imported-assets/test_distributed_asset_catalog.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16439,7 +16439,7 @@
     {
       "source": "tests/environment_generation/test_door_profiles.py",
       "kind": "move",
-      "destination": "tests/simulation/scene/features/openings/test_door_profiles.py",
+      "destination": "tests/environment_generation/simulation/scene/features/openings/test_door_profiles.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16448,7 +16448,7 @@
     {
       "source": "tests/environment_generation/test_environment_capability_manifest.py",
       "kind": "move",
-      "destination": "tests/evaluation/features/qualification/test_environment_capability_manifest.py",
+      "destination": "tests/environment_generation/evaluation/features/qualification/test_environment_capability_manifest.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16457,7 +16457,7 @@
     {
       "source": "tests/environment_generation/test_environment_data_supply.py",
       "kind": "move",
-      "destination": "tests/evaluation/infrastructure/test_environment_data_supply.py",
+      "destination": "tests/environment_generation/evaluation/infrastructure/test_environment_data_supply.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16466,7 +16466,7 @@
     {
       "source": "tests/environment_generation/test_final_scene_analysis.py",
       "kind": "move",
-      "destination": "tests/evaluation/features/qualification/test_final_scene_analysis.py",
+      "destination": "tests/environment_generation/evaluation/features/qualification/test_final_scene_analysis.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16475,7 +16475,7 @@
     {
       "source": "tests/environment_generation/test_front_garden_access.py",
       "kind": "move",
-      "destination": "tests/simulation/scene/features/front-garden/test_front_garden_access.py",
+      "destination": "tests/environment_generation/simulation/scene/features/front-garden/test_front_garden_access.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16484,7 +16484,7 @@
     {
       "source": "tests/environment_generation/test_front_garden_access_stage.py",
       "kind": "move",
-      "destination": "tests/simulation/scene/features/front-garden/test_front_garden_access_stage.py",
+      "destination": "tests/environment_generation/simulation/scene/features/front-garden/test_front_garden_access_stage.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16493,7 +16493,7 @@
     {
       "source": "tests/environment_generation/test_interior_background.py",
       "kind": "move",
-      "destination": "tests/simulation/scene/features/interior-dressing/test_interior_background.py",
+      "destination": "tests/environment_generation/simulation/scene/features/interior-dressing/test_interior_background.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16502,7 +16502,7 @@
     {
       "source": "tests/environment_generation/test_opening_assembly_stage.py",
       "kind": "move",
-      "destination": "tests/simulation/infrastructure/test_opening_assembly_stage.py",
+      "destination": "tests/environment_generation/simulation/infrastructure/test_opening_assembly_stage.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16511,7 +16511,7 @@
     {
       "source": "tests/environment_generation/test_operable_windows.py",
       "kind": "move",
-      "destination": "tests/simulation/scene/features/glazing/test_operable_windows.py",
+      "destination": "tests/environment_generation/simulation/scene/features/glazing/test_operable_windows.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16520,7 +16520,7 @@
     {
       "source": "tests/environment_generation/test_procedural_environment.py",
       "kind": "move",
-      "destination": "tests/simulation/scene/infrastructure/test_procedural_environment.py",
+      "destination": "tests/environment_generation/simulation/scene/infrastructure/test_procedural_environment.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16529,7 +16529,7 @@
     {
       "source": "tests/environment_generation/test_residential_access_plan.py",
       "kind": "move",
-      "destination": "tests/simulation/scene/features/backyard/test_residential_access_plan.py",
+      "destination": "tests/environment_generation/simulation/scene/features/backyard/test_residential_access_plan.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16538,7 +16538,7 @@
     {
       "source": "tests/environment_generation/test_residential_environment_source.py",
       "kind": "move",
-      "destination": "tests/simulation/scene/infrastructure/test_residential_environment_source.py",
+      "destination": "tests/environment_generation/simulation/scene/infrastructure/test_residential_environment_source.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16547,7 +16547,7 @@
     {
       "source": "tests/environment_generation/test_residential_garden_composition.py",
       "kind": "move",
-      "destination": "tests/simulation/scene/features/front-garden/test_residential_garden_composition.py",
+      "destination": "tests/environment_generation/simulation/scene/features/front-garden/test_residential_garden_composition.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16556,7 +16556,7 @@
     {
       "source": "tests/environment_generation/test_residential_neighbourhood_context.py",
       "kind": "move",
-      "destination": "tests/simulation/scene/infrastructure/test_residential_neighbourhood_context.py",
+      "destination": "tests/environment_generation/simulation/scene/infrastructure/test_residential_neighbourhood_context.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16565,7 +16565,7 @@
     {
       "source": "tests/environment_generation/test_residential_site_topology.py",
       "kind": "move",
-      "destination": "tests/simulation/scene/infrastructure/test_residential_site_topology.py",
+      "destination": "tests/environment_generation/simulation/scene/infrastructure/test_residential_site_topology.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16574,7 +16574,7 @@
     {
       "source": "tests/environment_generation/test_residential_truth_binding.py",
       "kind": "move",
-      "destination": "tests/runtime/features/control-loop/test_residential_truth_binding.py",
+      "destination": "tests/environment_generation/runtime/features/control-loop/test_residential_truth_binding.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16583,7 +16583,7 @@
     {
       "source": "tests/environment_generation/test_residential_vegetation.py",
       "kind": "move",
-      "destination": "tests/simulation/scene/features/vegetation/test_residential_vegetation.py",
+      "destination": "tests/environment_generation/simulation/scene/features/vegetation/test_residential_vegetation.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16592,7 +16592,7 @@
     {
       "source": "tests/environment_generation/test_scene_geometry_kernel.py",
       "kind": "move",
-      "destination": "tests/simulation/scene/infrastructure/test_scene_geometry_kernel.py",
+      "destination": "tests/environment_generation/simulation/scene/infrastructure/test_scene_geometry_kernel.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16601,7 +16601,7 @@
     {
       "source": "tests/environment_generation/test_scene_spatial_queries.py",
       "kind": "move",
-      "destination": "tests/simulation/scene/infrastructure/test_scene_spatial_queries.py",
+      "destination": "tests/environment_generation/simulation/scene/infrastructure/test_scene_spatial_queries.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16610,7 +16610,7 @@
     {
       "source": "tests/environment_generation/test_street_base_stage.py",
       "kind": "move",
-      "destination": "tests/simulation/scene/features/street-base/test_street_base_stage.py",
+      "destination": "tests/environment_generation/simulation/scene/features/street-base/test_street_base_stage.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16619,7 +16619,7 @@
     {
       "source": "tests/environment_generation/test_synthesis_corpus.py",
       "kind": "move",
-      "destination": "tests/evaluation/infrastructure/test_synthesis_corpus.py",
+      "destination": "tests/environment_generation/evaluation/infrastructure/test_synthesis_corpus.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16630,8 +16630,8 @@
       "kind": "move",
       "destination": null,
       "candidates": [
-        "tests/evaluation/features/job_records/test_truth_separation.py",
-        "tests/evaluation/features/evidence/test_truth_separation.py"
+        "tests/environment_generation/evaluation/features/job_records/test_truth_separation.py",
+        "tests/environment_generation/evaluation/features/evidence/test_truth_separation.py"
       ],
       "status": "blocked",
       "blocked_by": "evaluation-feature-name",
@@ -16640,7 +16640,7 @@
     {
       "source": "tests/environment_generation/test_vegetation_assets.py",
       "kind": "move",
-      "destination": "tests/simulation/scene/features/imported-assets/test_vegetation_assets.py",
+      "destination": "tests/environment_generation/simulation/scene/features/imported-assets/test_vegetation_assets.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16649,7 +16649,7 @@
     {
       "source": "tests/environment_generation/test_vegetation_stage.py",
       "kind": "move",
-      "destination": "tests/simulation/scene/features/vegetation/test_vegetation_stage.py",
+      "destination": "tests/environment_generation/simulation/scene/features/vegetation/test_vegetation_stage.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16658,7 +16658,7 @@
     {
       "source": "tests/environment_generation/test_window_assemblies.py",
       "kind": "move",
-      "destination": "tests/simulation/scene/features/openings/test_window_assemblies.py",
+      "destination": "tests/environment_generation/simulation/scene/features/openings/test_window_assemblies.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16667,7 +16667,7 @@
     {
       "source": "tests/environment_generation/test_window_soiling.py",
       "kind": "move",
-      "destination": "tests/simulation/scene/features/openings/test_window_soiling.py",
+      "destination": "tests/environment_generation/simulation/scene/features/openings/test_window_soiling.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16676,7 +16676,7 @@
     {
       "source": "tests/general/contracts/test_offline_rendering.py",
       "kind": "move",
-      "destination": "tests/simulation/infrastructure/test_offline_rendering.py",
+      "destination": "tests/general/simulation/infrastructure/test_offline_rendering.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16685,7 +16685,7 @@
     {
       "source": "tests/general/contracts/test_policy_observation.py",
       "kind": "move",
-      "destination": "tests/runtime/features/control-loop/test_policy_observation.py",
+      "destination": "tests/general/runtime/features/control-loop/test_policy_observation.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16694,7 +16694,7 @@
     {
       "source": "tests/general/contracts/test_robot_sensor_rig.py",
       "kind": "move",
-      "destination": "tests/evaluation/infrastructure/test_robot_sensor_rig.py",
+      "destination": "tests/general/evaluation/infrastructure/test_robot_sensor_rig.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16703,7 +16703,7 @@
     {
       "source": "tests/general/evaluation/test_data_adequacy.py",
       "kind": "move",
-      "destination": "tests/evaluation/infrastructure/test_data_adequacy.py",
+      "destination": "tests/general/evaluation/infrastructure/test_data_adequacy.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16712,7 +16712,7 @@
     {
       "source": "tests/general/evaluation/test_final_scene_offline.py",
       "kind": "move",
-      "destination": "tests/simulation/infrastructure/test_final_scene_offline.py",
+      "destination": "tests/general/simulation/infrastructure/test_final_scene_offline.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16721,7 +16721,7 @@
     {
       "source": "tests/general/evaluation/test_offline_render_benchmark.py",
       "kind": "move",
-      "destination": "tests/evaluation/infrastructure/test_offline_render_benchmark.py",
+      "destination": "tests/general/evaluation/infrastructure/test_offline_render_benchmark.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16732,8 +16732,8 @@
       "kind": "move",
       "destination": null,
       "candidates": [
-        "tests/evaluation/features/job_records/test_policy_evidence.py",
-        "tests/evaluation/features/evidence/test_policy_evidence.py"
+        "tests/general/evaluation/features/job_records/test_policy_evidence.py",
+        "tests/general/evaluation/features/evidence/test_policy_evidence.py"
       ],
       "status": "blocked",
       "blocked_by": "evaluation-feature-name",
@@ -16742,7 +16742,7 @@
     {
       "source": "tests/general/evaluation/test_population_catalog.py",
       "kind": "move",
-      "destination": "tests/evaluation/features/qualification/test_population_catalog.py",
+      "destination": "tests/general/evaluation/features/qualification/test_population_catalog.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16751,7 +16751,7 @@
     {
       "source": "tests/general/evaluation/test_probe_data_adequacy.py",
       "kind": "move",
-      "destination": "tests/evaluation/infrastructure/test_probe_data_adequacy.py",
+      "destination": "tests/general/evaluation/infrastructure/test_probe_data_adequacy.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16762,8 +16762,8 @@
       "kind": "move",
       "destination": null,
       "candidates": [
-        "tests/evaluation/features/job_records/test_raw_trace.py",
-        "tests/evaluation/features/evidence/test_raw_trace.py"
+        "tests/general/evaluation/features/job_records/test_raw_trace.py",
+        "tests/general/evaluation/features/evidence/test_raw_trace.py"
       ],
       "status": "blocked",
       "blocked_by": "evaluation-feature-name",
@@ -16772,7 +16772,7 @@
     {
       "source": "tests/general/evaluation/test_render_corpus.py",
       "kind": "move",
-      "destination": "tests/evaluation/infrastructure/test_render_corpus.py",
+      "destination": "tests/general/evaluation/infrastructure/test_render_corpus.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16781,7 +16781,7 @@
     {
       "source": "tests/general/evaluation/test_static_dataset.py",
       "kind": "move",
-      "destination": "tests/simulation/infrastructure/test_static_dataset.py",
+      "destination": "tests/general/simulation/infrastructure/test_static_dataset.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16790,7 +16790,7 @@
     {
       "source": "tests/general/orchestration/test_cli_runtime_assets.py",
       "kind": "move",
-      "destination": "tests/simulation/infrastructure/test_cli_runtime_assets.py",
+      "destination": "tests/general/simulation/infrastructure/test_cli_runtime_assets.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16799,7 +16799,7 @@
     {
       "source": "tests/general/orchestration/test_environment_qualification_command.py",
       "kind": "move",
-      "destination": "tests/evaluation/features/qualification/test_environment_qualification_command.py",
+      "destination": "tests/general/evaluation/features/qualification/test_environment_qualification_command.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16808,7 +16808,7 @@
     {
       "source": "tests/general/orchestration/test_final_scene_qualification_orchestrator.py",
       "kind": "move",
-      "destination": "tests/evaluation/features/qualification/test_final_scene_qualification_orchestrator.py",
+      "destination": "tests/general/evaluation/features/qualification/test_final_scene_qualification_orchestrator.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16819,8 +16819,8 @@
       "kind": "move",
       "destination": null,
       "candidates": [
-        "tests/policy/features/window_order/test_job_workflow.py",
-        "tests/policy/features/job_sequencing/test_job_workflow.py"
+        "tests/general/policy/features/window_order/test_job_workflow.py",
+        "tests/general/policy/features/job_sequencing/test_job_workflow.py"
       ],
       "status": "blocked",
       "blocked_by": "policy-feature-name",
@@ -16829,7 +16829,7 @@
     {
       "source": "tests/general/orchestration/test_pane_cleaning_workflow.py",
       "kind": "move",
-      "destination": "tests/policy/features/cleaning/test_pane_cleaning_workflow.py",
+      "destination": "tests/general/policy/features/cleaning/test_pane_cleaning_workflow.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16840,8 +16840,8 @@
       "kind": "move",
       "destination": null,
       "candidates": [
-        "tests/runtime/features/command_authorization/test_runtime_command_lifecycle.py",
-        "tests/runtime/features/authority/test_runtime_command_lifecycle.py"
+        "tests/general/runtime/features/command_authorization/test_runtime_command_lifecycle.py",
+        "tests/general/runtime/features/authority/test_runtime_command_lifecycle.py"
       ],
       "status": "blocked",
       "blocked_by": "runtime-feature-name",
@@ -16850,7 +16850,7 @@
     {
       "source": "tests/general/orchestration/test_single_pane_scenario.py",
       "kind": "move",
-      "destination": "tests/policy/features/cleaning/test_single_pane_scenario.py",
+      "destination": "tests/general/policy/features/cleaning/test_single_pane_scenario.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16859,7 +16859,7 @@
     {
       "source": "tests/general/orchestration/test_site_navigation.py",
       "kind": "move",
-      "destination": "tests/policy/features/navigation/test_site_navigation.py",
+      "destination": "tests/general/policy/features/navigation/test_site_navigation.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16868,7 +16868,7 @@
     {
       "source": "tests/general/policy/test_complex_glazing_cleaning.py",
       "kind": "move",
-      "destination": "tests/policy/features/cleaning/test_complex_glazing_cleaning.py",
+      "destination": "tests/general/policy/features/cleaning/test_complex_glazing_cleaning.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16877,7 +16877,7 @@
     {
       "source": "tests/general/policy/test_oracle_pane_provider.py",
       "kind": "move",
-      "destination": "tests/policy/features/cleaning/test_oracle_pane_provider.py",
+      "destination": "tests/general/policy/features/cleaning/test_oracle_pane_provider.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16886,7 +16886,7 @@
     {
       "source": "tests/general/policy/test_vertical_pass_planner.py",
       "kind": "move",
-      "destination": "tests/policy/features/cleaning/test_vertical_pass_planner.py",
+      "destination": "tests/general/policy/features/cleaning/test_vertical_pass_planner.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16895,7 +16895,7 @@
     {
       "source": "tests/general/runtime/test_stability_policy.py",
       "kind": "move",
-      "destination": "tests/runtime/features/stability/test_stability_policy.py",
+      "destination": "tests/general/runtime/features/stability/test_stability_policy.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16904,7 +16904,7 @@
     {
       "source": "tests/general/runtime/test_stability_review_artifacts.py",
       "kind": "move",
-      "destination": "tests/runtime/features/stability/test_stability_review_artifacts.py",
+      "destination": "tests/general/runtime/features/stability/test_stability_review_artifacts.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16913,7 +16913,7 @@
     {
       "source": "tests/general/runtime/test_telemetry_logging.py",
       "kind": "move",
-      "destination": "tests/runtime/infrastructure/test_telemetry_logging.py",
+      "destination": "tests/general/runtime/infrastructure/test_telemetry_logging.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16922,7 +16922,7 @@
     {
       "source": "tests/general/scene/test_casement_motion.py",
       "kind": "move",
-      "destination": "tests/simulation/scene/features/glazing/test_casement_motion.py",
+      "destination": "tests/general/simulation/scene/features/glazing/test_casement_motion.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16931,7 +16931,7 @@
     {
       "source": "tests/general/scene/test_residential_region_tree.py",
       "kind": "move",
-      "destination": "tests/simulation/scene/features/front-garden/test_residential_region_tree.py",
+      "destination": "tests/general/simulation/scene/features/front-garden/test_residential_region_tree.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16940,7 +16940,7 @@
     {
       "source": "tests/general/scene/test_scene_aggregate_compiler.py",
       "kind": "move",
-      "destination": "tests/simulation/scene/features/house-structure/test_scene_aggregate_compiler.py",
+      "destination": "tests/general/simulation/scene/features/house-structure/test_scene_aggregate_compiler.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16949,7 +16949,7 @@
     {
       "source": "tests/general/scene/test_scene_anchors.py",
       "kind": "move",
-      "destination": "tests/simulation/scene/infrastructure/test_scene_anchors.py",
+      "destination": "tests/general/simulation/scene/infrastructure/test_scene_anchors.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16960,8 +16960,8 @@
       "kind": "move",
       "destination": null,
       "candidates": [
-        "tests/shared/geometry/primitives/test_scene_surface_queries.py",
-        "tests/kernel/test_scene_surface_queries.py"
+        "tests/general/shared/geometry/primitives/test_scene_surface_queries.py",
+        "tests/general/kernel/test_scene_surface_queries.py"
       ],
       "status": "blocked",
       "blocked_by": "shared-names-root",
@@ -16970,7 +16970,7 @@
     {
       "source": "tests/general/simulation/test_asset_store.py",
       "kind": "move",
-      "destination": "tests/simulation/scene/features/imported-assets/test_asset_store.py",
+      "destination": "tests/general/simulation/scene/features/imported-assets/test_asset_store.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16979,7 +16979,7 @@
     {
       "source": "tests/general/simulation/test_blender_offline_renderer.py",
       "kind": "move",
-      "destination": "tests/simulation/infrastructure/test_blender_offline_renderer.py",
+      "destination": "tests/general/simulation/infrastructure/test_blender_offline_renderer.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16988,7 +16988,7 @@
     {
       "source": "tests/general/simulation/test_blenderkit_catalog.py",
       "kind": "move",
-      "destination": "tests/simulation/infrastructure/test_blenderkit_catalog.py",
+      "destination": "tests/general/simulation/infrastructure/test_blenderkit_catalog.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -16997,7 +16997,7 @@
     {
       "source": "tests/general/simulation/test_distributed_asset_pack.py",
       "kind": "move",
-      "destination": "tests/simulation/infrastructure/test_distributed_asset_pack.py",
+      "destination": "tests/general/simulation/infrastructure/test_distributed_asset_pack.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -17006,7 +17006,7 @@
     {
       "source": "tests/general/simulation/test_dqa_render_batch.py",
       "kind": "move",
-      "destination": "tests/evaluation/infrastructure/test_dqa_render_batch.py",
+      "destination": "tests/general/evaluation/infrastructure/test_dqa_render_batch.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -17015,7 +17015,7 @@
     {
       "source": "tests/general/simulation/test_drive_genesis_robot.py",
       "kind": "move",
-      "destination": "tests/runtime/features/control-loop/test_drive_genesis_robot.py",
+      "destination": "tests/general/runtime/features/control-loop/test_drive_genesis_robot.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -17024,7 +17024,7 @@
     {
       "source": "tests/general/simulation/test_elastic_mast_contract.py",
       "kind": "move",
-      "destination": "tests/simulation/hardware-definition/test_elastic_mast_contract.py",
+      "destination": "tests/general/simulation/hardware-definition/test_elastic_mast_contract.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -17033,7 +17033,7 @@
     {
       "source": "tests/general/simulation/test_environment_corpus_execution.py",
       "kind": "move",
-      "destination": "tests/evaluation/features/qualification/test_environment_corpus_execution.py",
+      "destination": "tests/general/evaluation/features/qualification/test_environment_corpus_execution.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -17042,7 +17042,7 @@
     {
       "source": "tests/general/simulation/test_environment_factory.py",
       "kind": "move",
-      "destination": "tests/simulation/scene/infrastructure/test_environment_factory.py",
+      "destination": "tests/general/simulation/scene/infrastructure/test_environment_factory.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -17051,7 +17051,7 @@
     {
       "source": "tests/general/simulation/test_environment_visual_review_records.py",
       "kind": "move",
-      "destination": "tests/evaluation/features/qualification/test_environment_visual_review_records.py",
+      "destination": "tests/general/evaluation/features/qualification/test_environment_visual_review_records.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -17060,7 +17060,7 @@
     {
       "source": "tests/general/simulation/test_final_scene_assets.py",
       "kind": "move",
-      "destination": "tests/simulation/infrastructure/test_final_scene_assets.py",
+      "destination": "tests/general/simulation/infrastructure/test_final_scene_assets.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -17069,7 +17069,7 @@
     {
       "source": "tests/general/simulation/test_model_review_debug_only.py",
       "kind": "move",
-      "destination": "tests/simulation/scene/infrastructure/test_model_review_debug_only.py",
+      "destination": "tests/general/simulation/scene/infrastructure/test_model_review_debug_only.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -17078,7 +17078,7 @@
     {
       "source": "tests/general/simulation/test_observation_binding.py",
       "kind": "move",
-      "destination": "tests/runtime/features/control-loop/test_observation_binding.py",
+      "destination": "tests/general/runtime/features/control-loop/test_observation_binding.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -17087,7 +17087,7 @@
     {
       "source": "tests/general/simulation/test_polyhaven_catalog.py",
       "kind": "move",
-      "destination": "tests/simulation/infrastructure/test_polyhaven_catalog.py",
+      "destination": "tests/general/simulation/infrastructure/test_polyhaven_catalog.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -17096,7 +17096,7 @@
     {
       "source": "tests/general/simulation/test_residential_terrain_kernel.py",
       "kind": "move",
-      "destination": "tests/simulation/scene/features/terrain/test_residential_terrain_kernel.py",
+      "destination": "tests/general/simulation/scene/features/terrain/test_residential_terrain_kernel.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -17105,7 +17105,7 @@
     {
       "source": "tests/general/simulation/test_residential_texture_catalog.py",
       "kind": "move",
-      "destination": "tests/simulation/scene/features/imported-assets/test_residential_texture_catalog.py",
+      "destination": "tests/general/simulation/scene/features/imported-assets/test_residential_texture_catalog.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -17114,7 +17114,7 @@
     {
       "source": "tests/general/simulation/test_residential_trace_binding.py",
       "kind": "move",
-      "destination": "tests/runtime/features/control-loop/test_residential_trace_binding.py",
+      "destination": "tests/general/runtime/features/control-loop/test_residential_trace_binding.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -17123,7 +17123,7 @@
     {
       "source": "tests/general/simulation/test_runtime_assets.py",
       "kind": "move",
-      "destination": "tests/simulation/scene/features/imported-assets/test_runtime_assets.py",
+      "destination": "tests/general/simulation/scene/features/imported-assets/test_runtime_assets.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -17134,8 +17134,8 @@
       "kind": "move",
       "destination": null,
       "candidates": [
-        "tests/runtime/features/command_authorization/test_safety_authority.py",
-        "tests/runtime/features/authority/test_safety_authority.py"
+        "tests/general/runtime/features/command_authorization/test_safety_authority.py",
+        "tests/general/runtime/features/authority/test_safety_authority.py"
       ],
       "status": "blocked",
       "blocked_by": "runtime-feature-name",
@@ -17144,7 +17144,7 @@
     {
       "source": "tests/general/simulation/test_sensor_sequence.py",
       "kind": "move",
-      "destination": "tests/simulation/infrastructure/test_sensor_sequence.py",
+      "destination": "tests/general/simulation/infrastructure/test_sensor_sequence.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -17155,8 +17155,8 @@
       "kind": "move",
       "destination": null,
       "candidates": [
-        "tests/evaluation/features/job_records/test_separated_episode_storage.py",
-        "tests/evaluation/features/evidence/test_separated_episode_storage.py"
+        "tests/general/evaluation/features/job_records/test_separated_episode_storage.py",
+        "tests/general/evaluation/features/evidence/test_separated_episode_storage.py"
       ],
       "status": "blocked",
       "blocked_by": "evaluation-feature-name",
@@ -17165,7 +17165,7 @@
     {
       "source": "tests/general/simulation/test_validate_dqa_render_acceptance.py",
       "kind": "move",
-      "destination": "tests/evaluation/infrastructure/test_validate_dqa_render_acceptance.py",
+      "destination": "tests/general/evaluation/infrastructure/test_validate_dqa_render_acceptance.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -17226,6 +17226,15 @@
       "rationale": "repository tooling has no epic; tests/general/tooling stays"
     },
     {
+      "source": "tests/general/tooling/test_directory_fanout.py",
+      "kind": "keep",
+      "destination": null,
+      "candidates": null,
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "unit test of the directory fan-out rule; tooling tests stay flat"
+    },
+    {
       "source": "tests/general/tooling/test_docs_images.py",
       "kind": "keep",
       "destination": null,
@@ -17255,7 +17264,7 @@
     {
       "source": "tests/qualification/environment/test_environment_checked_in_evidence.py",
       "kind": "move",
-      "destination": "tests/evaluation/features/qualification/test_environment_checked_in_evidence.py",
+      "destination": "tests/qualification/evaluation/features/qualification/test_environment_checked_in_evidence.py",
       "candidates": null,
       "status": "proposed",
       "blocked_by": null,
@@ -17263,13 +17272,13 @@
     }
   ],
   "test_layout": {
-    "status": "proposed",
+    "status": "decided",
     "notes": [
       "tests/conftest.py does not exist on this base, so it has no destination; a per-tier conftest.py is added beside the first fixture that needs one, at tests/<tier>/conftest.py.",
       "tests/README.md stays: it owns the tier rule, and the path below the tier is the conventions' verticality, tests/<tier>/<epic>/.../features/<feature>/ (owner decision, 2026-10-31).",
       "tests/fixtures/m10/ follows the job-records decision; its directory name is a stage code and is renamed with the move.",
       "Per-epic fixtures live in tests/<tier>/<epic>/fixtures/; a fixture used by one feature lives in that feature directory.",
-      "The destination of every test row is written without the tier prefix because the tests table was derived before the tier-first rule (owner decision, 2026-10-31). Each is re-derived by prefixing the tier its source directory names; no PR in this plan moves a test."
+      "Every test destination starts with its source's tier, tests/<tier>/<epic>/.../features/<feature>/, and move_map.py check fails one that does not."
     ]
   },
   "cross_boundary_models": [

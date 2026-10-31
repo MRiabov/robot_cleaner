@@ -35,7 +35,7 @@ CI, which owns the complete general and environment-generation tiers.
 | `uv run --locked python scripts/development/check_dont_say.py --all-tracked` | no governed Markdown file uses an uncovered term from the Don't say table |
 | `uv run --locked python -m scripts.development.check_glossary` | the Don't say table binds the glossary's own descriptions, its links resolve, and every `In code:` pointer exists |
 | `uv run --locked python scripts/development/check_import_boundaries.py` | a feature imports only the layers beneath it, internal imports name the module that owns the name, and a simulator API is imported only by its backend, lazily |
-| `uv run --locked python scripts/development/check_package_layout.py` | architecture roots, filenames, simulator modules, and the test tree follow their ownership rules |
+| `uv run --locked python -m scripts.development.structure.check_package_layout` | architecture roots, filenames, simulator modules, and the test tree follow their ownership rules |
 | `uv run --locked python scripts/development/check_dependency_extras.py` | the base install pulls no simulator, render, or machine-learning stack, and each heavy dependency lives in its extra |
 | `uv run --locked python scripts/development/check_todo_ledgers.py` | the central todo README is an index with no actions; every feature ledger is indexed, and every action has three cells |
 | `uv run --locked python scripts/development/check_python_file_size.py --all-tracked` | no Python file over its size limit |

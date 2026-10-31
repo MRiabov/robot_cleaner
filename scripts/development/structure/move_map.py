@@ -26,7 +26,7 @@ from typing import TextIO
 SCHEMA_VERSION = 1
 PACKAGE = "robot_cleaner"
 SOURCE_ROOT = Path("src") / PACKAGE
-MAP_PATH = Path("scripts") / "development" / "move-map.json"
+MAP_PATH = Path("scripts") / "development" / "structure" / "move-map.json"
 GLOSSARY_PATH = Path("docs") / "glossary.md"
 CONVENTIONS_PATH = Path("docs") / "docs-conventions.md"
 GENESIS_PREFIX = f"{SOURCE_ROOT.as_posix()}/simulation/genesis/"
@@ -674,6 +674,14 @@ def check_tests(document: dict[str, object], layout: Layout, out: Violations) ->
     for path, count in sorted(claims.items()):
         if count > 1:
             out.add(f"duplicate test destination {path}")
+    for item in entries:
+        source = str(item.get("source"))
+        tier = Path(source).parts[1]
+        for path in [item.get("destination")] + _sequence(item.get("candidates")):
+            if path and Path(str(path)).parts[1:2] != (tier,):
+                out.add(
+                    f"{source}: destination {path} does not start with tests/{tier}/"
+                )
 
 
 def check_decisions(
@@ -752,7 +760,7 @@ def run_check(root: Path, map_path: Path, stream: TextIO) -> int:
 
 def parse_arguments(argv: Sequence[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", type=Path, default=Path(__file__).parents[2])
+    parser.add_argument("--root", type=Path, default=Path(__file__).parents[3])
     commands = parser.add_subparsers(dest="action", required=True)
     commands.add_parser("build", help="print the skeleton from ast")
     check = commands.add_parser("check", help="validate the map")

@@ -43,7 +43,7 @@ repos:
 
       - id: package-layout
         name: Package layout
-        entry: uv run --locked python scripts/development/check_package_layout.py
+        entry: uv run --locked python -m scripts.development.structure.check_package_layout
         language: system
         pass_filenames: false
         always_run: true

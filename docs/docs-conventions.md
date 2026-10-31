@@ -208,8 +208,9 @@ scripts/verification/simulation/scene/features/openings/
 **The test tree keeps the tier first.** A test lives at
 `tests/<tier>/<epic>/.../features/<feature>/`. The tier is the first segment
 because it names the CI job that selects the directory. Below it the path is the
-path of the tested code with its owner root dropped: `src/robot_cleaner/` for
-product code, `scripts/development/` for a repository check. The module
+source path with `src/robot_cleaner/` dropped, segment for segment. A test of a
+repository check sits in `tests/<tier>/tooling/` under the check's own name,
+because `scripts/development/` is not a package. The module
 `src/robot_cleaner/policy/features/cleaning/planning.py` is tested at
 `tests/general/policy/features/cleaning/test_planning.py`, never at
 `tests/general/policy/test_planning.py` and never at
@@ -777,7 +778,7 @@ added with the rule rather than after it.
 | `rumdl check .`, in the CI `quality` job | Markdown outside `plans/` passes `rumdl check` at 80 columns, and every relative link and heading anchor resolves |
 | `pyrefly check`, last in the CI `quality` job | every annotated call fits its annotation; the legacy Genesis adapter and the OpenUSD exporter are exempt by name |
 | `uv run --locked python scripts/development/check_import_boundaries.py` | a feature imports only the layers beneath it, internal imports name the module that owns the name, and a simulator API is imported only by its backend, lazily |
-| `uv run --locked python scripts/development/check_package_layout.py` | architecture roots hold no loose module; no filename encodes a milestone; tests are nested by owner; simulator modules use domain names |
+| `uv run --locked python -m scripts.development.structure.check_package_layout` | architecture roots hold no loose module; no filename encodes a milestone; tests are nested by owner; simulator modules use domain names |
 | `uv run --locked python scripts/development/check_dependency_extras.py` | the base install pulls no simulator, render, or machine-learning stack, and each heavy dependency lives in its extra |
 | `uv run --locked python scripts/development/check_docs_images.py --all-tracked` | a tracked image under `docs/` stays under 500 KB, and all of them together under 10 MB |
 
