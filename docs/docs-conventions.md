@@ -63,7 +63,7 @@ docs/
   README.md                  the router: reading order and canonical references
   docs-conventions.md        this file
   development-principles.md  how a reviewed development task is defined
-  development-plan.md        the delivery route, milestones, and their checks
+  development-plan.md        the build order, milestones, and their checks
   development-context.md     what is true now: proven, assumed, gaps
   glossary.md                the ubiquitous language
   prd.md                     the product requirements
@@ -766,7 +766,7 @@ is gone; remove it", and an entry for something that does not exist fails too.
 
 - The product behaviour and its acceptance: `prd.md`.
 - The words: [glossary.md](glossary.md).
-- The delivery order: `development-plan.md`.
+- The build order: `development-plan.md`.
 - What is true now: `development-context.md`.
 - How a reviewed task is defined: `development-principles.md`.
 

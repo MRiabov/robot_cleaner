@@ -45,7 +45,7 @@ structure is refused. The three exporter-local terrain id sets are deleted.
 **Why:** the exporter modules decided this with frozensets, and two builders
 already disagreed: `garden.rear-ground` was a region of the one terrain on the
 load path and a separate collidable slab on the interactive path. Under
-[simulation ADR 07](../../ADR.md#07-the-specification-is-the-physics-input-and-the-stage-is-its-render)
+[simulation ADR 07](../../../ADR.md#07-the-specification-is-the-physics-input-and-the-stage-is-its-render)
 the specification is the physics input, so a fact the physics builder needs
 cannot live in an exporter, or MuJoCo becomes the third copy.
 

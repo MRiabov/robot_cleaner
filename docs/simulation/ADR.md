@@ -236,7 +236,7 @@ None.
 - Genesis is frozen until the cleaning and navigation reruns pass, but those
   reruns need the articulated robot that does not exist. Do they happen on
   Genesis at all?
-  *Answered (owner, 2026-10-31):* no. M3's robot is proven on MuJoCo, and the
+  *Answered (owner, 2026-10-31):* no. The robot is proven on MuJoCo, and the
   cleaning and navigation reruns are re-proven there; Genesis is deleted once
   the loading stage, the policy observation binding, and those reruns pass.
   [hardware ADR 09](../hardware/ADR.md#09-the-robots-mechanism-evidence-comes-from-the-p0-backend)

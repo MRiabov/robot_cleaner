@@ -94,7 +94,7 @@ and 7.5 to 7.9 GB peak memory. On the same laptop MuJoCo compiled the same
 scenes in 4.4 to 7.4 ms and stepped at 4.5 to 15 times real time with the brush
 in contact, in about 129 MB.
 
-No mechanism or motion check is carried on Genesis: M3's robot is proven on
+No mechanism or motion check is carried on Genesis: the robot is proven on
 MuJoCo, because the placeholder is not evidence and there is nothing to
 re-prove. A Genesis result is a regression reference, never acceptance. The
 motion-backed cleaning and navigation reruns were measured on Genesis and are
@@ -113,7 +113,7 @@ than scaffolding for the next.
    an import-boundary check that refuses a MuJoCo import outside the package,
    and one end-to-end test that starts the backend, resets, steps, and reads a
    measured value. Nothing else moves until this exists.
-2. **The robot mechanism.** M3's mechanism evidence, which Genesis never
+2. **The robot mechanism.** The mechanism evidence, which Genesis never
    produced: the created geometry and motion review (`ROB-005`), wheel-driven
    travel (`ROB-003`, `MOB-017`), mast and outrigger articulation (`ROB-004`,
    `ARM-012`), passive mast compliance against the `0.1127 m` analytic reference
