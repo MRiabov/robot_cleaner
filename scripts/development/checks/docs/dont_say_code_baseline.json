@@ -179,7 +179,7 @@
     "src/robot_cleaner/simulation/genesis/runtime/viewer_schedule.py": 1,
     "src/robot_cleaner/simulation/hardware_definition/brush.py": 1,
     "src/robot_cleaner/simulation/hardware_definition/elastic_mast.py": 50,
-    "src/robot_cleaner/simulation/infrastructure/assets/distributed_catalog.py": 36,
+    "src/robot_cleaner/simulation/infrastructure/assets/distributed_catalog.py": 33,
     "src/robot_cleaner/simulation/infrastructure/assets/store.py": 104,
     "src/robot_cleaner/simulation/infrastructure/bindings/__init__.py": 1,
     "src/robot_cleaner/simulation/infrastructure/bindings/observation_binding.py": 78,
