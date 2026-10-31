@@ -6,10 +6,11 @@ docs conventions](../../../docs-conventions.md#decisions).
 ### 01. One experiment result record carries a discriminated prediction origin
 
 **Decided:** an experiment result record holds a prediction-origin identity
-variant for `MODEL`, `ORACLE`, `DETERMINISTIC`, `REPLAY`, `STUB`, or `HYBRID`
-prediction, discriminated by its type. Fields that belong to one variant cannot
-be populated on another, and a model-backed requirement is checked against the
-variant rather than against a free-text note.
+variant for `MODEL_PROVIDER`, `ORACLE_REFERENCE_POLICY`, `RULE_BASED`,
+`EPISODE_REPLAY`, `STUB`, or `HYBRID` prediction, discriminated by its type.
+Fields that belong to one variant cannot be populated on another, and a
+model-backed requirement is checked against the variant rather than against a
+free-text note.
 
 **Why:** the experiment result record is the only place where "who answered this
 question" is stored, and a single optional string would let an oracle-truth run
@@ -42,6 +43,27 @@ in fact; this entry makes that dependency part of the published contract, and
 evaluator read a versioned stored result. That follows the producer rule, but
 it lets the measured side decide what counts as a stored result and couples
 the evaluator to whatever each producer chooses to write.
+
+2026-10-31
+
+### 03. Serialized names change without an alias
+
+**Decided:** a serialized field, enum value, or reason code takes its glossary
+name in one change. No reader accepts the old key, no alias is written, and an
+old-format stored result stops parsing. Every fixture, lock manifest, and
+derivation revision that depends on the changed keys is regenerated rather than
+migrated.
+
+**Why:** the recorded formats are the project's contract with its future
+readers, and a compatibility layer would keep the old vocabulary alive in every
+reader for the life of the repository. The clean break makes the rename one
+reviewable format change instead of two formats maintained indefinitely. Genesis
+era records are already historical because MuJoCo replaced Genesis as the
+simulator backend
+([simulation ADR 03](../../../simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend)).
+
+**Rejected:** an aliasing reader that accepts both names, which hides the old
+vocabulary in every parser and keeps two schemas to test.
 
 2026-10-31
 

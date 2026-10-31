@@ -47,7 +47,7 @@ calibration, not a pose in the simulator world frame.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `state` | `ChannelState` | whether this channel is usable at this step |
+| `channel_state` | `ChannelState` | whether this channel is usable at this step |
 | `reference` | string or absent | where the captured channel data is kept; present only when available |
 | `captured_at_s` | float or absent | simulation time of the capture; present only when available |
 | `reason_code` | `ObservationChannelReason` or absent | why a failed channel failed |

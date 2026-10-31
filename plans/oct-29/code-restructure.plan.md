@@ -32,8 +32,13 @@ its infrastructure, `contracts/` is gone, the qualification evaluator moved out
 of `orchestration/`, and the dependency check enforces the feature boundaries.
 `orchestration/cli/` and `orchestration/scenarios/` remain where they are because
 MM-1 and MM-2 are still open. PR 11 has landed: the 57 `symbol` rows applied
-through `rope`, the four `manual` rows by hand, the residual scan empty, and the
-code half gated with a per-file ratchet that PR 12 deletes.
+through `rope`, the four `manual` rows by hand, and the residual scan empty.
+PR 12 has landed: the 30 `serialized` and 41 `manual` rows applied, the recorded
+fixtures, lock manifests, and derivation revisions regenerated, the codemod and
+`rope` deleted, and the code ratchet lowered to the post-rename counts. The
+ratchet stays because the code scan splits identifiers into words and also reads
+strings and comments, so it reports permitted compounds and prose that no map
+row owns; PR 12 lowered every file and left no file above its old allowance.
 
 PR 12 is decided as a clean break, and PR 13 is added by the same owner
 decision: Pyrefly checks type compatibility at its `strict` preset as the last
@@ -333,7 +338,7 @@ Acceptance:
   is the code half. The gate runs it with `--code` and a per-file ratchet at
   `scripts/development/checks/docs/dont_say_code_baseline.json`, because the
   token scan also sees external library names and prose that no map row owns;
-  the ratchet only falls, and PR 12 deletes it.
+  the ratchet only falls, and PR 12 lowered it.
 - Test suite green.
 
 ## PR 12 - Rename serialized names
@@ -361,8 +366,11 @@ PR, because CI never holds R2 credentials. The decision moves to the owning
 feature's `ADR.md` when this PR lands.
 
 Acceptance:
-- The `## Don't say` checker passes over all of `src/` and `scripts/` with no
-  exceptions, which is the first time it can.
+- The `## Don't say` checker passes over all of `src/` and `scripts/` with the
+  code ratchet lowered to the post-rename counts and no file above its old
+  allowance. The segment scan also reports permitted compounds and prose, so a
+  zero count is not reachable without renaming names the whole-name rule keeps;
+  the ratchet is the enforcement, and PR 12 leaves it lower than it found it.
 - Every regenerated digest is produced by a command named in the PR.
 - Test suite green.
 

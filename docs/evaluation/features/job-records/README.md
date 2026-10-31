@@ -71,5 +71,5 @@ policy effect unevaluated, and still records how the job ended.
 - `ExperimentResultRecord`, `ExperimentProvenance`, and the invocation,
   capability, policy-effect, and authorization results that answer the five
   questions.
-- `RawTrace`, `RawTraceRecord`, and `TraceIdentity`.
+- `RawTrace`, `RawTraceEntry`, and `TraceIdentity`.
 - the three reader types and their authorized join.
