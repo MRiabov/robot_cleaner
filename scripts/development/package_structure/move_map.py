@@ -26,7 +26,7 @@ from typing import TextIO
 SCHEMA_VERSION = 1
 PACKAGE = "robot_cleaner"
 SOURCE_ROOT = Path("src") / PACKAGE
-MAP_PATH = Path("scripts") / "development" / "structure" / "move-map.json"
+MAP_PATH = Path("scripts") / "development" / "package_structure" / "move-map.json"
 GLOSSARY_PATH = Path("docs") / "glossary.md"
 CONVENTIONS_PATH = Path("docs") / "docs-conventions.md"
 GENESIS_PREFIX = f"{SOURCE_ROOT.as_posix()}/simulation/genesis/"

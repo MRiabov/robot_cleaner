@@ -29,11 +29,11 @@ measured values; it never reads a solver index, a tensor, or a backend class.
 Each backend lives in its own package — `src/robot_cleaner/simulation/genesis/`
 today, `src/robot_cleaner/simulation/mujoco/` when it exists — and that package
 is the only place a simulator API may be imported.
-`scripts/development/check_import_boundaries.py` refuses a Genesis import
-anywhere outside its package, and gains the same rule for MuJoCo with the new
-package. OpenUSD follows the same rule in the other direction: `pxr`
-belongs to `src/robot_cleaner/simulation/openusd/`, which exports and validates
-the OpenUSD stage and imports no simulator API.
+`scripts/development/package_structure/check_import_boundaries.py` refuses a
+simulator import anywhere outside its backend package, and by name, for Genesis
+and MuJoCo. OpenUSD follows the same rule in the other direction: `pxr` belongs
+to `src/robot_cleaner/simulation/openusd/`, which exports and validates the
+OpenUSD stage and imports no simulator API.
 
 **A scene crosses into the backend as checked scene artifacts, never as code.**
 One scene is a scene manifest, an OpenUSD stage, and an OpenUSD stage sidecar,

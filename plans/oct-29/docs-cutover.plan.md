@@ -12,7 +12,7 @@ across 11 `ADR.md` files, each numbering its own entries from `01`, and the
 MuJoCo decision's backlog is in `docs/todo/`. PR 4 is written on
 `docs-cutover-pr4`: the canonical set is re-homed, the journals are deleted, and
 `docs/` is 208 Markdown files with no banned term, no unresolved link, and no
-document over 800 lines. PR 5 is next. At the start `docs/` was 113 files and 29,382 lines
+document over 800 lines. PR 5 adds the gates. At the start `docs/` was 113 files and 29,382 lines
 - 49 development-task journals with 37 distinct status strings, 19 numbered
 decision files, and canonical architecture documents that still describe
 Genesis as the backend in 113/61/35 places. Naming is not stable: milestone
@@ -545,8 +545,8 @@ Out of scope:
 
 Acceptance:
 - The tree matches an explicit inventory recorded in the PR. The automated
-  check arrives in PR 5; PR 2 does not add a script for it, because a gate is a
-  test, not an entry point.
+  check arrives in PR 5; PR 2 does not add a check of its own, because the gate
+  belongs with the tree it guards.
 - The only existing file rewritten is `docs/README.md` (25 lines today), which
   becomes the router. Every other change is additive.
 
@@ -754,55 +754,55 @@ Acceptance:
   evidence blob as its acceptance.
 - Every internal link resolves.
 
-## PR 5 - The gates, and AGENTS.md
+## PR 5 - The gates
 
 Goal: the tree cannot silently drift again.
 
 In scope:
-- The missing structure assertions, added to `tests/general/tooling/` where
-  `test_glossary.py`, `test_todo_ledgers.py`, `test_dependency_boundaries.py`,
-  and `test_package_layout.py` already are: the documented area set, each
-  area's `README.md` and `ADR.md`, the closed `##` set, router reachability, and
-  the Markdown line limit in `test_docs_structure.py`. One module, not a
-  `docs-check` command: the pre-commit hook already runs `tests/general`, so a
-  test needs no second wiring, and a script would. Relative links and heading
-  anchors need no module of their own, because `rumdl` already checks them. The
-  folder fan-out limit is gated by `test_directory_fanout.py`; this PR does not
-  repeat it. The step-to-script bijection waits until the verification tree
-  exists; it has no subject today.
-- Three banned-pattern tests in the same directory and the same shape:
-  `import mujoco` outside the adapter package (the Genesis test retargeted);
-  wall-clock reads (`datetime.now`, `time.time`, `monotonic`, `perf_counter`)
-  outside telemetry, which are zero today in `policy/`, `runtime/`, and `scene/`
-  and must stay zero; and milestone codes used as identifiers, completing the
-  partial `MILESTONE_NAME` rule already in `test_package_layout.py`.
-- Markdown lint and format, with `plans/` excluded. It already runs as
-  `rumdl check .`; it stays as it is and is not folded into the tests, because
-  it checks style and wrapping, not structure. Its `MD051` and `MD057` link
-  rules are enabled, so every relative link and heading anchor resolves without
-  a second checker.
-- `AGENTS.md` reduced to the entry rules, the doc router, the verification
-  command, and the worktree rule. There is no line target — the requirement is
-  that it carries nothing a canonical document owns, because a length is a proxy
-  for that and the proxy is wrong whenever the entry rules genuinely need more
-  room. "Current Delivery Position" moves to `development-context.md`; the
-  canonical-document list becomes the doc router, not a second copy of it; the
-  CI and Genesis performance rules move to the document that owns them or die
-  with the backend.
-- The structure module runs with the general test tier, which is what the
-  pre-commit hook already invokes. It is not an entry point and there is no
-  wrapper command: the CLI is itself a feature, and the gate is a test.
-  `robot-cleaner check` does not exist today and is not created. Older lines in
-  this plan say `docs-check`; that is shorthand for this module.
-  Because developer-loop PR 1 points the pre-commit `pytest` hook at the general
-  tier, the same test runs at pre-commit and in CI; there is no second hook and
-  no duplicated rule.
+- The structure gate, `scripts/development/docs/check_docs_structure.py`: the
+  documented area set, each area's `README.md` and `ADR.md`, a feature's six
+  documents and their closed `##` sets, router reachability, and the line caps.
+  It is a script, not a pytest module, wired through a pre-commit hook and a
+  `quality` step, because a check on the repository is tooling and not product
+  behaviour
+  ([CI and CD](../../docs/general-architecture/ci-cd.md#repository-checks-are-not-product-tests)).
+  Its unit test pins the checker's logic; the script stays the gate.
+- Link resolution stays `rumdl`'s. `MD051` and `MD057` are enabled, so a
+  relative link or heading anchor that does not resolve fails the same hook and
+  job, and no second checker is written.
+- The MuJoCo boundary in `check_import_boundaries.py`, beside the Genesis one:
+  a simulator API is imported only inside its backend, and only lazily.
+- What the gate finds on the merged tree: six documents were unreachable from
+  the router, and `shared/geometry/` had no `README.md`. Both are fixed here,
+  because a gate that lands red is decoration.
+
+Out of scope:
+- A wall-clock ban. Clock reads in telemetry, in a timeout, or in a run name are
+  legitimate, and a source scan of `policy/`, `runtime/`, and `scene/` neither
+  catches the case that matters — a clock value entering a decision — nor keeps
+  its exemptions honest. The consequence belongs to the qualification harness:
+  an attempt whose outcome a wall clock decided records a reason code and is a
+  counted job attempt. That is an owner action in the qualification ledger.
+- Milestone codes in identifiers, reason codes, and stored revision strings.
+  Naming debt at that scale is a rename, and the rename track lands its checker
+  after the rename, not before it. The debt is recorded in
+  [the implementation-naming ledger](../../docs/todo/implementation-naming.md).
+- The folder fan-out limit: `tests/general/tooling/test_directory_fanout.py`
+  already gates it, and this check does not repeat a rule that has its own
+  gate.
+- The step-to-script bijection: the verification tree does not exist yet, so the
+  check has no subject.
+- The `AGENTS.md` reduction in this PR's original scope, which landed with PR 4.
+- Where an earlier step in this plan says `docs-check`, it means the structure
+  and ledger checks together: one script each, under `scripts/development/`.
 
 Acceptance:
-- A missing `README.md`, an over-long file, and a glossary term that is not in
-  `## Domain` each fail their gate at pre-commit and in CI.
-- A broken link or a missing heading anchor fails `rumdl check` in the
-  pre-commit hook and in the CI `quality` job.
+- A document unreachable from the router, a feature missing one of its six
+  files, an undeclared `##` section, a directory without a `README.md`, a
+  decision entry not numbered from `01`, and a document over 1,200 lines each
+  fail the pre-commit hook and the CI `quality` job.
+- `check_docs_structure.py` exits 0 on the merged tree and exits 1 when any of
+  those defects is introduced.
 - `AGENTS.md` restates no canonical document: the delivery position, the
   document list, and the CI and performance rules are links, not copies.
 

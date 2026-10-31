@@ -3,7 +3,10 @@ from pathlib import Path
 
 import pytest
 
-from scripts.development.check_python_file_size import check_files, main
+from scripts.development.package_structure.check_python_file_size import (
+    check_files,
+    main,
+)
 
 
 def write_lines(path: Path, line_count: int) -> None:

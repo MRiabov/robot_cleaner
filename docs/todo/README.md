@@ -13,6 +13,10 @@ work. Each ledger is one table: `Item | Owner action | Blocks`. A row is
 deleted when done, and its durable outcome is recorded in the document that
 owns the behaviour.
 
+Debt that belongs to no single feature, epic, or area gets its own document
+here, in the same table, named for the debt. It is indexed below with the
+ledgers. The decisions behind this convention are in [ADR.md](ADR.md).
+
 ## Ledgers
 
 | Area | Ledger |
@@ -33,3 +37,4 @@ owns the behaviour.
 | Stability | [runtime/features/stability/todo.md](../runtime/features/stability/todo.md) |
 | Job records | [evaluation/features/job-records/todo.md](../evaluation/features/job-records/todo.md) |
 | Qualification | [evaluation/features/qualification/todo.md](../evaluation/features/qualification/todo.md) |
+| Implementation naming | [implementation-naming.md](implementation-naming.md) |

@@ -18,7 +18,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from scripts.development.structure.leftover_test_paths import (
+from scripts.development.package_structure.leftover_test_paths import (
     LEFT_OVER_TEST_DIRECTORIES,
 )
 

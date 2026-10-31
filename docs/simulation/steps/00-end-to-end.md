@@ -79,6 +79,9 @@ no fallback scene behind it.
   which scene objects it contains.
 - [hardware-definition](../hardware-definition/README.md) — the robot that
   loading places into the scene.
+- [assembly tests](testing/01-assembly.md) and
+  [loading tests](testing/02-loading.md) — the integration contract of each
+  build step.
 
 ## What is not here
 

@@ -39,6 +39,8 @@ models are indexed in
 
 ## Read next
 
+- [Geometry](geometry/README.md): the shapes every epic composes from, grouped
+  by family.
 - [Geometry primitives](geometry/primitives/README.md)
 - [The glossary](../glossary.md)
 - [The data-model index](../general-architecture/data-models.md)

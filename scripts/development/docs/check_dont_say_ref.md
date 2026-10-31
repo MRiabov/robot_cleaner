@@ -1,7 +1,7 @@
 # Don't-say checker — worked examples
 
 The ban list is the `## Don't say` table in
-[`docs/glossary.md`](../../docs/glossary.md). This file is the pass/fail
+[`docs/glossary.md`](../../../docs/glossary.md). This file is the pass/fail
 reference for [`check_dont_say.py`](check_dont_say.py), and it is the checker's
 fixture: the test under `tests/general/tooling/` runs every `fail` block and
 asserts a hit, and every `pass` block and asserts none. The examples may use
@@ -143,8 +143,8 @@ the checker skips it when it builds the list.
 ## Running it
 
 ```console
-uv run --locked python scripts/development/check_dont_say.py --all-tracked
-uv run --locked python scripts/development/check_dont_say.py --all-tracked --inline-code
+uv run --locked python scripts/development/docs/check_dont_say.py --all-tracked
+uv run --locked python scripts/development/docs/check_dont_say.py --all-tracked --inline-code
 ```
 
 The prose scan runs in pre-commit and the CI `quality` job.

@@ -12,9 +12,9 @@ uv run --locked pre-commit run --all-files
 
 It runs the formatting and lint checks, the Markdown check, and the repository
 checks: vocabulary, sizes, glossary, import boundaries, package structure,
-dependency extras, and owner-action ledgers. It also runs the general tier. It
-is the check to run before every commit; the pre-commit hook runs the same gate
-on staged files.
+document structure, dependency extras, and owner-action ledgers. It also runs
+the general tier. It is the check to run before every commit; the pre-commit
+hook runs the same gate on staged files.
 
 Focused tests run as:
 
@@ -32,14 +32,15 @@ CI, which owns the complete general and environment-generation tiers.
 | `uv run --locked ruff format --check .` | formatting |
 | `uv run --locked ruff check .` | lint rules, import order, and annotation presence |
 | `uv run --locked rumdl check .` | Markdown format outside `plans/` |
-| `uv run --locked python scripts/development/check_dont_say.py --all-tracked` | no governed Markdown file uses an uncovered term from the Don't say table |
-| `uv run --locked python -m scripts.development.check_glossary` | the Don't say table binds the glossary's own descriptions, its links resolve, and every `In code:` pointer exists |
-| `uv run --locked python scripts/development/check_import_boundaries.py` | a feature imports only the layers beneath it, internal imports name the module that owns the name, and a simulator API is imported only by its backend, lazily |
-| `uv run --locked python -m scripts.development.structure.check_package_layout` | architecture roots, filenames, simulator modules, and the test tree follow their ownership rules |
-| `uv run --locked python scripts/development/check_dependency_extras.py` | the base install pulls no simulator, render, or machine-learning stack, and each heavy dependency lives in its extra |
-| `uv run --locked python scripts/development/check_todo_ledgers.py` | the central todo README is an index with no actions; every feature ledger is indexed, and every action has three cells |
-| `uv run --locked python scripts/development/check_python_file_size.py --all-tracked` | no Python file over its size limit |
-| `uv run --locked python scripts/development/check_docs_images.py --all-tracked` | no documentation image over 500 KB, and all of them under 10 MB |
+| `uv run --locked python scripts/development/docs/check_dont_say.py --all-tracked` | no governed Markdown file uses an uncovered term from the Don't say table |
+| `uv run --locked python -m scripts.development.docs.check_glossary` | the Don't say table binds the glossary's own descriptions, its links resolve, and every `In code:` pointer exists |
+| `uv run --locked python scripts/development/package_structure/check_import_boundaries.py` | a feature imports only the layers beneath it, internal imports name the module that owns the name, and a simulator API is imported only by its backend, lazily |
+| `uv run --locked python -m scripts.development.package_structure.check_package_layout` | architecture roots, filenames, simulator modules, and the test tree follow their ownership rules |
+| `uv run --locked python scripts/development/package_structure/check_dependency_extras.py` | the base install pulls no simulator, render, or machine-learning stack, and each heavy dependency lives in its extra |
+| `uv run --locked python scripts/development/docs/check_todo_ledgers.py` | the central todo README is an index with no actions; every feature ledger is indexed, and every action has three cells |
+| `uv run --locked python scripts/development/docs/check_docs_structure.py` | the area set, each area's documents, a feature's six documents and closed `##` sets, router reachability, and the line caps |
+| `uv run --locked python scripts/development/package_structure/check_python_file_size.py --all-tracked` | no Python file over its size limit |
+| `uv run --locked python scripts/development/docs/check_docs_images.py --all-tracked` | no documentation image over 500 KB, and all of them under 10 MB |
 | `uv run --locked pre-commit run --all-files` | every check above, plus the general tier |
 | `uv run --locked --extra render pytest tests/general -n auto -q --timeout=30` | the simulator-neutral tier |
 | `uv run --locked --extra render pytest tests/environment_generation -n 4 -q --timeout=30` | complete generated scenes build and validate |

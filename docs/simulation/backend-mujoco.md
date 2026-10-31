@@ -108,11 +108,11 @@ The steps that remain are in [the simulation todo](todo.md).
 The order is capability work, because each step produces a working result rather
 than scaffolding for the next.
 
-1. **The package and its import rule.** Add the locked dependency, the backend
-   package with a URDF robot builder and a `ResidentialSceneSpec` scene builder,
-   an import-boundary check that refuses a MuJoCo import outside the package,
-   and one end-to-end test that starts the backend, resets, steps, and reads a
-   measured value. Nothing else moves until this exists.
+1. **The package.** Add the locked dependency, the backend package with a URDF
+   robot builder and a `ResidentialSceneSpec` scene builder, and one end-to-end
+   test that starts the backend, resets, steps, and reads a measured value. The
+   import rule that refuses a MuJoCo import outside this package already exists
+   in `check_import_boundaries.py`. Nothing else moves until this exists.
 2. **The robot mechanism.** The mechanism results, which Genesis never
    produced: the created geometry and motion review (`ROB-005`), wheel-driven
    travel (`ROB-003`, `MOB-017`), mast and outrigger articulation (`ROB-004`,

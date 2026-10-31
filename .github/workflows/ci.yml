@@ -47,25 +47,27 @@ jobs:
       - name: Check Markdown
         run: uv run --locked --no-sync rumdl check .
       - name: Check the glossary
-        run: uv run --locked --no-sync python -m scripts.development.check_glossary
+        run: uv run --locked --no-sync python -m scripts.development.docs.check_glossary
       - name: Check package import boundaries
-        run: uv run --locked --no-sync python scripts/development/check_import_boundaries.py
+        run: uv run --locked --no-sync python scripts/development/package_structure/check_import_boundaries.py
       - name: Check the package layout
-        run: uv run --locked --no-sync python -m scripts.development.structure.check_package_layout
+        run: uv run --locked --no-sync python -m scripts.development.package_structure.check_package_layout
       - name: Check the dependency extras
-        run: uv run --locked --no-sync python scripts/development/check_dependency_extras.py
+        run: uv run --locked --no-sync python scripts/development/package_structure/check_dependency_extras.py
       - name: Check the owner-action ledgers
-        run: uv run --locked --no-sync python scripts/development/check_todo_ledgers.py
+        run: uv run --locked --no-sync python scripts/development/docs/check_todo_ledgers.py
+      - name: Check the documentation structure
+        run: uv run --locked --no-sync python scripts/development/docs/check_docs_structure.py
       - name: Check the Don't say table
-        run: uv run --locked --no-sync python scripts/development/check_dont_say.py --all-tracked
+        run: uv run --locked --no-sync python scripts/development/docs/check_dont_say.py --all-tracked
       - name: Check formatting
         run: uv run --locked --no-sync ruff format --check .
       - name: Lint
         run: uv run --locked --no-sync ruff check .
       - name: Enforce Python file-size limits
-        run: uv run --locked --no-sync python scripts/development/check_python_file_size.py --all-tracked
+        run: uv run --locked --no-sync python scripts/development/package_structure/check_python_file_size.py --all-tracked
       - name: Enforce documentation image-size limits
-        run: uv run --locked --no-sync python scripts/development/check_docs_images.py --all-tracked
+        run: uv run --locked --no-sync python scripts/development/docs/check_docs_images.py --all-tracked
 
   # General keeps a testmon baseline that only complete runs outside pull
   # requests save; pull requests restore the newest main baseline and never

@@ -48,6 +48,8 @@ measurements of a built machine.
   the mast architecture decision.
 - [Stability](stability.md): the movement modes and interlocks, support legs,
   wind, the mass and stability calculation, and self-righting.
+- [Research](research/README.md): the design studies and the numbers they
+  reproduce.
 - [Research: base packaging and mass](research/base-internal-mass-layout/README.md):
   the base arrangement, with its reproducible geometry and drawings.
 - [Research: mast reach limits](research/mast-reach-limits/README.md): the

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from scripts.development.structure.move_map import (
+from scripts.development.package_structure.move_map import (
     SCHEMA_VERSION,
     Layout,
     build_skeleton,
