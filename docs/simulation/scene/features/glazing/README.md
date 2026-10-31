@@ -31,7 +31,7 @@ condition is recorded as data, and the runtime never commands it.
 | --- | --- |
 | `ResidentialPaneSurface`, `PaneCleanability` | [openings](../openings/data-models.md) |
 | house shell profile and apertures | [house structure](../house-structure/README.md) |
-| `OrientedBox` | shared geometry primitives |
+| `OrientedBox` | [shared geometry primitives](../../../../shared/geometry/primitives/README.md) |
 
 ## Owns
 

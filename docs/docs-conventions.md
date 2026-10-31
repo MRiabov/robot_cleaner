@@ -55,7 +55,8 @@ or an agent — does not reconstruct the package layout before editing one
 thing. A [nested epic](glossary.md#nested-epic)
 is an epic inside another epic, and follows the same rules. `shared/` is the
 exception: it is the names every epic uses, with no exit condition and no
-owner.
+owner. It groups its declarations by name family; a group is a directory with a
+`README.md`, not a feature.
 
 ```text
 docs/
@@ -77,6 +78,7 @@ docs/
   runtime/                   epic
   evaluation/                epic
   shared/                    names every epic uses; no behaviour, no owner
+    geometry/primitives/     the shapes every epic composes from
 ```
 
 This is the target tree. Until the content move lands, `docs/README.md` is the
@@ -121,7 +123,7 @@ Each epic's documents:
 | `policy/` | `README.md`, `ADR.md`, `architecture.md`, `data.md`, `perception.md`, `experiments/` |
 | `runtime/` | `README.md`, `ADR.md`, `architecture.md`, `safety-review.md`, `experiments/` |
 | `evaluation/` | `README.md`, `ADR.md`, `architecture.md`, `experiments/` |
-| `shared/` | `README.md` |
+| `shared/` | `README.md`, `geometry/primitives/README.md` |
 
 An epic's document set names only the documents that hold something no feature
 holds. The capability detail of `policy/` lives in its features (`window-order`,
@@ -251,7 +253,7 @@ that epic instead.
 
 | In `shared/` | Published by its producer |
 | --- | --- |
-| `Vec3`, `Bounds3D`, `Transform3D`, `OrientedBox`, `Point2D`, `Polygon2D` | `SceneObject`, `ResidentialSceneSpec` |
+| [geometry primitives](shared/geometry/primitives/README.md) | `SceneObject`, `ResidentialSceneSpec` |
 | `Metres`, `Seconds`, `Radians` and the unit suffixes | `ActuatorCommand`, `PolicyObservation`, `CommandResult` |
 | `Seed`, `StepIndex` | `PhysicalMode`, `WorkflowState`, `CommandRejectionReason`, the four fault-code enums |
 | dimensionless scalars: confidence, probability, budget | anything named after a pane, a front elevation, or a plinth |

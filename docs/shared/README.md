@@ -8,8 +8,8 @@ nothing here has an exit condition.
 A name belongs in `shared/` only if it would make sense in a generic library
 that knows nothing about cleaning robots:
 
-- geometry primitives: a vector, a point, a polygon, bounds, an oriented box, a
-  transform;
+- [geometry primitives](geometry/primitives/README.md): a vector, a point, a
+  polygon, bounds, an oriented box, a transform;
 - the unit suffixes and what they mean;
 - a seed, and the step index;
 - dimensionless scalars: a confidence, a probability, a budget.
@@ -20,14 +20,14 @@ epic to publish it and three to declare the dependency.
 
 | In `shared/` | Published by its producer |
 | --- | --- |
-| `Vec3`, `Bounds3D`, `Transform3D`, `OrientedBox`, `Point2D`, `Polygon2D` | `SceneObject`, `ResidentialSceneSpec` |
+| [geometry primitives](geometry/primitives/README.md) | `SceneObject`, `ResidentialSceneSpec` |
 | `Metres`, `Seconds`, `Radians` and the unit suffixes | `ActuatorCommand`, `PolicyObservation`, `CommandResult` |
 | `Seed`, `StepIndex` | `PhysicalMode`, `WorkflowState`, `CommandRejectionReason`, the fault-code sets |
 | confidence, probability, budget as a dimensionless scalar | anything named after a pane, a front elevation, or a plinth |
 
 ## Rules
 
-- A primitive is a plain typed record, not a data model with behaviour.
+- A `shared/` name carries no behaviour and no exit condition.
 - A `shared/` name is not validated at an interface; the interface validates its
   own record.
 - Wrapping data in a `shared/` type is not a refactor. Moving a name here is a
@@ -39,5 +39,6 @@ models are indexed in
 
 ## Read next
 
+- [Geometry primitives](geometry/primitives/README.md)
 - [The glossary](../glossary.md)
 - [The data-model index](../general-architecture/data-models.md)

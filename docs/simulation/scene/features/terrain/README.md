@@ -29,7 +29,7 @@ move or publish a separate contract.
 | Data model | Producer |
 | --- | --- |
 | `EnvironmentDifficulty` | `src/robot_cleaner/scene/model/residential/environment.py` |
-| `Point2D`, `Polygon2D` | shared geometry primitives |
+| `Point2D`, `Polygon2D` | [shared geometry primitives](../../../../shared/geometry/primitives/README.md) |
 | `SurfaceMaterial` | `src/robot_cleaner/scene/model/materials.py` |
 
 ## Owns
