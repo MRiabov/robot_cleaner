@@ -36,10 +36,10 @@ def test_checked_in_qualification_result_matches_current_inputs() -> None:
     )
     checked_in = (
         _REPOSITORY_ROOT
-        / "docs"
-        / "evaluations"
-        / "milestone-8"
-        / "qh-1-qualification-result.json"
+        / "config"
+        / "procedural-environments"
+        / "qualification"
+        / "m8-qh-1-qualification-result.json"
     )
     result = qualify_scene(scene, manifest, (predicate,), "m8-qh-1-v1")
 

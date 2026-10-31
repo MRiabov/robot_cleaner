@@ -46,5 +46,6 @@ Planned inside the feature, when the job-attempt policy qualification is built:
 
 | Path | Produced by |
 | --- | --- |
-| `config/procedural-environments/` | the checked-in reservation plan, capability manifest, corpus budgets, and per-scene result |
+| `config/procedural-environments/` | the checked-in reservation plan, capability manifest, and scene catalogs |
+| `config/procedural-environments/qualification/` | the corpus and pane coverage reports, performance budget, and per-scene policy qualification result |
 | the run output directory | the corpus, the per-scene results, the policy qualification report, and the job records and episode traces; never committed as a policy qualification result before the run publishes |

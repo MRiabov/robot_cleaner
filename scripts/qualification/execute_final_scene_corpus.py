@@ -52,13 +52,15 @@ def main(arguments: list[str] | None = None) -> int:
         "--budget",
         type=Path,
         default=Path(
-            "config/procedural-environments/m8-final-performance-budget-v1.json"
+            "config/procedural-environments/qualification/m8-final-performance-budget-v1.json"
         ),
     )
     parser.add_argument(
         "--coverage",
         type=Path,
-        default=Path("config/procedural-environments/m8-final-coverage-v1.json"),
+        default=Path(
+            "config/procedural-environments/qualification/m8-final-coverage-v1.json"
+        ),
     )
     add_m8_final_asset_arguments(parser, default_o8_profile=O8CatalogProfile.M8_REVIEW)
     options = parser.parse_args(arguments)
