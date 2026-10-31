@@ -16,6 +16,11 @@ aggregate, the scene objects, and one articulated robot at the resolved spawn,
 and proves that every semantic id in the sidecar resolved to the entity it was
 supposed to resolve to.
 
+The checks run once, against the artifact set, and the parsed records are handed
+on instead of re-read. The stage is hashed and never traversed again: its bytes
+are its identity, and the inventory was validated where the sidecar was parsed
+([general ADR 04](../../general-architecture/ADR.md#04-a-check-has-to-be-able-to-fail)).
+
 One call does both. A separate validation stage was removed because it was a
 gate that no job passed through, and the loader re-derived most of its checks
 anyway ([simulation ADR 08](../ADR.md#08-one-entry-point-validates-and-builds)).
@@ -31,19 +36,21 @@ optional requested spawn candidate id.
 
 ## Pre
 
-- The scene artifacts exist at the locations the registration names.
-- The registration holds at least one scene and the revision sets it supports.
+- The scene artifacts exist at the locations the artifact bundle names.
+- The artifact bundle names at least one scene and the revision set it supports.
 - The caller has not started a backend, created a scene, or written into the
   scene artifacts directory.
 
 ## Reads
 
-- `environment-registration.json`, written by the scene assembly stage.
+- `environment-registration.json`, written by the scene assembly stage: the
+  artifacts, their exact content hashes, and the revision set. It names the
+  files, not the scene, and it does not copy the spawn list.
 - The neutral manifest, the OpenUSD stage, and the OpenUSD stage sidecar, each
   by location and exact content hash.
-- The registered spawn candidate ids and the recorded default.
-- The resolved-stage inventory and the supported revision set the registration
-  records.
+- The spawn candidate ids and the default from the manifest's access plan.
+- The resolved-stage inventory from the sidecar, and the supported revision set
+  the loader owns.
 
 ## Loads
 
@@ -66,10 +73,14 @@ optional requested spawn candidate id.
   resolved-stage inventory and the sidecar carry what validation needs.
 - Re-export, repair, relocate, or pad a missing file. A missing file is a
   refusal.
-- Accept a spawn that the registration does not list, or fall back to the
-  default when the requested id is wrong.
+- Accept a spawn that the manifest's access plan does not list, or fall back to
+  the default when the requested id is wrong.
 - Trust a path over a hash: a file that hashes differently is a different file,
   whatever its name.
+- Traverse the stage to confirm what its own hash and its parsed sidecar already
+  bind, or parse the same file twice in one run.
+- Re-check a field the builder copied from the sidecar. The binding check
+  compares built transforms, bounds, and roles, not the values it just wrote.
 - Create a second terrain, a ground plane, or a per-region ground body.
 - Turn a visual-only scene object into a rigid body, or make a reachable scene
   object visual-only, to make the build cheaper.
@@ -86,26 +97,31 @@ one that receives it to build. `RegisteredEnvironmentFactory` in
 `src/robot_cleaner/simulation/environment/factory.py` returns one
 `EnvironmentFactoryValidation`:
 
-1. `validate` finds the registration by the neutral manifest's digest, compares
-   each artifact reference in the request against the registered one, and calls
-   `FilesystemArtifactVerifier.verify`, which hashes each of the three files,
-   checks the sidecar metadata against the recorded inventory and resolver
-   context, and returns a rejection for every
-   disagreement rather than stopping at the first.
+1. `validate` finds the artifact bundle that names the request's neutral
+   manifest, compares each artifact reference in the request against the bundled
+   one, and calls `FilesystemArtifactVerifier.verify`, which hashes each of the
+   three files, checks the sidecar against its own recorded inventory and
+   resolver context, and returns a rejection for every disagreement rather than
+   stopping at the first. It parses the manifest and the sidecar once and
+   returns them with the validation, so no consumer parses them again.
 2. It compares the request's `EnvironmentRevisionBundle` against the supported
-   set, resolves the requested spawn candidate id against the registration, and
-   uses the default spawn only when the request asks for no candidate.
+   set the loader owns, checks the recorded loader revision against the loader
+   that is running, and resolves the requested spawn candidate id against the
+   manifest's access plan, using the default only when the request asks for no
+   candidate. The spawn list is not copied into a second record, so there is no
+   second copy to disagree with.
 3. Only an accepted validation reaches the builder.
    `load_registered_residential_bundle` in
    `src/robot_cleaner/simulation/genesis/environment/loading.py` is the entry
-   point for the current backend: it re-derives the spawn choices from the
-   neutral manifest, resolves the candidate, imports the OpenUSD stage on the
-   legacy Genesis path, adds the
-   static collidable scene objects to one collision aggregate, creates one
+   point for the current backend: it takes the validated manifest and spawn from
+   the validation, imports the OpenUSD stage on the legacy Genesis path, adds
+   the static collidable scene objects to one collision aggregate, creates one
    native terrain entity from the height map, adds the URDF robot at the
    candidate's job site frame position and quaternion, applies the declared
-   initial joint positions, and checks the mapping set, every mapping path,
-   every entity name, and every entity type against the sidecar.
+   initial joint positions, and checks the mapping set and every mapping path
+   against the sidecar. It then compares each built entity's transform, bounds,
+   and interaction role with what the sidecar declared, which is the part a
+   parse cannot know.
 4. `bind_loaded_residential_runtime` transfers the built scene to the runtime
    adapter as a prebuilt assembly, so the adapter resets and steps it without
    initialising a second scene.
@@ -129,13 +145,12 @@ mapping digest, the build duration, and the claims the run does not make.
   `STAGE_INVENTORY_MISMATCH`; a loader revision the scene was not registered for
   raises `LOADER_REVISION_MISMATCH`; an unknown revision set raises
   `UNSUPPORTED_REVISIONS`.
-- A registration whose spawn choices no longer derive from the manifest raises
-  `SPAWN_SOURCE_MISMATCH`; an unreadable or invalid registration raises
-  `NEUTRAL_MANIFEST_MISMATCH`.
-- A spawn id that the registration does not list raises
-  `LOAD_SPAWN_NOT_ADMITTED`, and one that is listed but not qualified in the
-  manifest raises `LOAD_SPAWN_SOURCE_MISMATCH`; both are refused before the
-  scene is created.
+- An unreadable artifact bundle, or one that does not name the requested
+  manifest, raises `NEUTRAL_MANIFEST_MISMATCH`.
+- A spawn id that the manifest's access plan does not list raises
+  `LOAD_SPAWN_NOT_ADMITTED`; a listed spawn whose recorded frame the builder
+  cannot resolve raises `LOAD_SPAWN_SOURCE_MISMATCH`. Both are refused before
+  the scene is created.
 - A robot revision that disagrees with the manifest raises
   `LOAD_ROBOT_REVISION_MISMATCH`.
 - A missing, extra, or divergent mapping raises
@@ -178,3 +193,5 @@ scene the step is `0.01 s` with three solver substeps and the reset settles for
   and the first step is the first advance of simulation time.
 - The runtime mapping digest is computed once and reused by every report about
   this scene.
+- One load hashes each artifact once, parses the manifest and the sidecar once,
+  and never traverses the stage.

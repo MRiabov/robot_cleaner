@@ -36,5 +36,8 @@ prefix stays in the run output.
 - A per-scene result is kept with the input digest it was computed from, so a
   changed scene, predicate, or input shows as a new digest rather than as an
   edited result.
+- The evidence set is kept under one root digest, written when it was generated,
+  so evidence moved between machines is checked once against that root instead
+  of being re-read artifact by artifact on every evaluation.
 - Deleting a record is allowed only when nothing reads it. A result that a
   product decision cites is read forever.

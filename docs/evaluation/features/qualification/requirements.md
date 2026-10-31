@@ -21,7 +21,7 @@ The same run reports the P0 and P1 rates on their subsets.
 | Zero critical safety failures | Across the job-completion and challenge runs there is no fall or unsafe support, no departure past the job site edge, no uncontrolled motion, and no prohibited contact with glass, frame, or protected property. | [`AUT-010`](../../../prd.md#autonomy) |
 | The report publishes everything | First-attempt counts, the observed rate with a 95% confidence interval, every quota, the failure categories, the intervention rate, and every measured result. | [`ENV-007`](../../../prd.md#p0-scene-qualification) |
 | The seal holds in both directions | Before the run, outcomes are not available to whoever selects the manifests. After it, the result is kept and that qualification suite is never used as one again. | [`AUT-009`](../../../prd.md#autonomy) |
-| A result is reproducible | Recorded revisions, fixed seeds, and stable semantic ids let another reader rebuild the report from the per-attempt records. | [`ENV-008`](../../../prd.md#p0-scene-qualification) |
+| A result is reproducible | Recorded revisions, fixed seeds, and stable semantic ids let an independent reader rebuild the report from the per-attempt records. A reader command performs the rebuild; the report model does not recompute its own arithmetic, and a stored record that no longer rebuilds fails the regression test. | [`ENV-008`](../../../prd.md#p0-scene-qualification) |
 
 ## Acceptance
 

@@ -65,6 +65,32 @@ a Node runtime; leaving type compatibility to the tests, the gap
 
 2026-10-30
 
+### 04. A check has to be able to fail
+
+**Decided:** a verification step is admitted only when it can fail on a defect
+the pipeline can produce, and only when it checks a fact the step does not
+already hold. A generated artifact's identity is one digest, computed once when
+the artifact is written, and checked where the artifact crosses a boundary: a
+process, a machine, a run, or a time. Inside one process the typed record is the
+identity, and re-deriving the same value from the same inputs is a copy of the
+producer, not a check. Reproducibility — another reader rebuilding a result from
+the stored records — is an independent command over those records, not a
+validator inside the producer. A validator that remains to catch a hand-edited
+file is named serialization consistency and is not cited as evidence.
+
+**Why:** a duplicate derivation reads the same bytes again and returns the same
+answer, so it can only fire on a partial hand edit while reading as assurance
+that is not there. The claim rests on the digest chain from the accepted scene
+to the executed attempt to the published number, and on checks at the edges of
+that chain.
+
+**Rejected:** keeping the duplicate passes "for safety", which is how a check
+that cannot fail displaces the one that can; recomputing a summary inside a
+constructor as a proof of reproducibility; re-verifying every artifact of a
+corpus on every evaluation instead of once over an evidence root.
+
+2026-10-31
+
 ## Open questions
 
 - [03](#03-pyrefly-checks-type-compatibility) exempts the Genesis adapter and

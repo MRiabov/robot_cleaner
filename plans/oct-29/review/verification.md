@@ -17,10 +17,35 @@ validation, the qualification evaluator, and the data-adequacy flags.
 
 ## Status
 
-All eight findings are open. Their code-side actions are in
-[the ledger](../../../docs/todo/README.md), tagged `VER-1` to `VER-8`. The
-documents that own the behaviour are named in each finding; none of them has
-been changed yet.
+All eight are decided as of 2026-10-31, and the documents that own each
+behaviour are patched. They are not eight product questions: they are one
+engineering rule applied eight times, and the rule is
+[general ADR 04](../../../docs/general-architecture/ADR.md#04-a-check-has-to-be-able-to-fail).
+A check has to be able to fail on a defect the pipeline can produce; a digest is
+computed once at generation and checked where an artifact crosses a boundary;
+reproducibility is a reader command, not a validator inside the producer.
+
+The code-side actions stay in the ledgers, tagged `VER-1` to `VER-8`. Three
+decisions touch the product claim and are listed under *Owner veto* below.
+
+## Owner veto
+
+These three change what the evidence means or what it costs. Say so if you
+disagree; otherwise they stand as decided.
+
+- **The accepted scene is the executed scene** (`VER-8`). Execution loads the
+  accepted artifact and never regenerates it from the seed, so a change to
+  materialization invalidates the acceptance and the corpus is regenerated. The
+  alternative — regenerating and comparing a subset — cannot detect a geometry,
+  terrain, or material change, which is the one difference that matters.
+- **Reproducibility is a command and a regression test, not a per-evaluation
+  gate** (`VER-5`, `VER-6`). The published number is rebuilt from the stored
+  records when the evidence crosses a boundary or is challenged. The
+  alternative costs a full corpus read on every evaluation and still cannot
+  distinguish drift from a coordinated edit.
+- **The seal is computed, not declared** (`VER-7`). The audit walks the artifact
+  roots and derives view isolation and sealing, so the writer's booleans are
+  deleted rather than trusted.
 
 ## Findings
 
@@ -89,8 +114,14 @@ it. It is not an independent authority over the scene.
 - C: Keep the file, but have the reader return the parsed scene, sidecar, and
   candidate set it already built, so at most one parse happens per process.
 
-**Question for the owner.** Does the registration exist as an artifact, or is
-it a redundant copy of the manifest plus three revision strings?
+**Decided (2026-10-31):** it is the artifact bundle — which files, their exact
+hashes, and the revision set — and it stays; it is not a second description of
+the scene. The copied spawn list and its derivation are deleted, because the
+spawn already lives in the manifest's access plan and the copy created the
+disagreement it then checked for. The reader verifies once, parses the manifest
+and the sidecar once, and returns them, so nothing parses twice. `SPAWN_SOURCE_MISMATCH`
+disappears with the copy; the artifact-bundle checks and
+`LOADER_REVISION_MISMATCH` stay.
 
 ---
 
@@ -141,8 +172,15 @@ cannot tell which strings are checked from which are only written.
 - C: Keep the current shape but mark the unchecked fields as provenance in
   `data-models.md` and the glossary, so a reader knows which ones can fail.
 
-**Question for the owner.** Which revisions are checks, and which are only
-recorded provenance?
+**Decided (2026-10-31):** revisions are provenance; the digest is the check.
+The frozen candidate is identified by the digest of everything it names, and one
+environment digest over the backend, generator, assets, and job specification
+travels with each attempt, so a run whose digest differs from the frozen
+candidate does not count. The loader revision is the one revision that is also a
+check, because the executing loader is code that has to match the artifact, and
+it is wired into the load path so it can fire. The other strings are readable
+provenance attached to the digest; the "invalidates the run" sentence is
+replaced by the digest rule.
 
 ---
 
@@ -192,8 +230,14 @@ bound; this finding adds that the duplicate model checks cannot fail.
 - C: Delete the entry-level re-checks and keep only the stage-versus-sidecar
   facts a parse cannot know: child ownership, prim type, and geometry form.
 
-**Question for the owner.** Once the stage bytes are hash-bound and validated at
-export, what does a second full readback at build prove?
+**Decided (2026-10-31):** nothing the export-time validation and the hash do not
+already prove, so it is deleted. Validation happens once, at export; the bytes
+are bound by digest; loading verifies the hash and does not traverse the stage.
+The entry-level re-checks that repeat `UsdSidecarEntry` go too, because a parsed
+sidecar cannot reach them. What load keeps is the part a parse cannot know: the
+mapping set, and each built entity's transform, bounds, and interaction role
+against what the sidecar declared. That turns the binding check from a
+comparison of copied fields into a check that can fail.
 
 ---
 
@@ -240,8 +284,12 @@ arithmetic.
 - C: Keep the validators but document them as "serialization consistency", not
   as evidence of reproducibility.
 
-**Question for the owner.** Is report reproducibility a constructor invariant, a
-regression test, or a separate reader command?
+**Decided (2026-10-31):** the producer computes the summary once and stores it
+with the input digest; reproducibility is a test over a stored record, and the
+reader command rebuilds one on demand. A validator that remains for a
+hand-edited file is named serialization consistency and is not cited as
+evidence. A constructor recomputation cannot fail for a record the code just
+produced, and a consistent hand edit passes it.
 
 ---
 
@@ -280,8 +328,12 @@ first is better caught by a digest; the second is a stale-report condition that
   (`coverage-specification-bound`, `review-selection-bound`,
   `scene-digest-parity`).
 
-**Question for the owner.** Should "the report can be rebuilt" be a run-time
-gate or a regression property?
+**Decided (2026-10-31):** a regression property plus the digest bindings.
+`coverage-specification-bound`, `review-selection-bound`, and
+`scene-digest-parity` stay, and one `coverage_input_digest` over the
+specification and the ordered scene digests is added. `_coverage_reproduces` and
+`_selection_reproduces` are deleted from the evaluator and become a stored-report
+test, because both compare a report to a function of the report's own fields.
 
 ---
 
@@ -323,8 +375,12 @@ accidental drift from a deliberate one.
 - C: Keep the checks but move them to a separate `--verify-evidence` command
   that runs when evidence is moved between machines, not on every evaluation.
 
-**Question for the owner.** What defect does the second hash pass detect that
-the recorded digest and the generation-time check do not?
+**Decided (2026-10-31):** none, inside the same writable tree; it detects only a
+partial edit, and a coordinated one passes it. One evidence root is written at
+generation, the evaluator verifies that root, and the per-artifact re-hash moves
+to a `--verify-evidence` command that runs when evidence crosses a boundary —
+export, archive, or a move between machines. The 1,000-manifest re-parse leaves
+the evaluation path.
 
 ---
 
@@ -369,8 +425,13 @@ someone wrote a passing one. The fields are not measurements.
 - C: Keep the fields but require them to be set by the reservation command from
   observed state, and make the default `False`.
 
-**Question for the owner.** Does the audit verify view isolation and sealing, or
-does it trust the producer's `True`?
+**Decided (2026-10-31):** it verifies them, from the artifact set. The audit
+walks the policy, training, and evaluator roots and fails when the same unit
+appears in two views, when a reservation holds a result written before its run,
+or when an entry is counted eligible without its job specification saying so.
+`outcomes_sealed`, `selected_without_model_or_policy_outcomes`, and
+`view_isolation_verified` are deleted, because a boolean that defaults to the
+passing value makes the failure it guards unreachable.
 
 ---
 
@@ -423,8 +484,15 @@ subset.
 - C: If a second derivation stays, compare the full manifests and fail on any
   difference, so the check can actually detect a generator or material change.
 
-**Question for the owner.** Does execution consume the accepted manifest, or
-regenerate the scene from the seed?
+**Decided (2026-10-31):** it consumes the accepted manifest. The runtime scene
+is an artifact of its own: materialized once from the accepted manifest by a
+recorded materializer revision, written with its own manifest and digest, and
+loaded from that digest. The per-execution regeneration and the four-field
+comparison are deleted, and the recorded `task_oracle_digest` is used rather than
+recomputed. The property that replaces the subset comparison is that
+materializing the same accepted manifest twice produces the same digest, and it
+is a generation-time test. A scene that shares only a seed with the accepted one
+is not the accepted scene.
 
 ---
 

@@ -23,7 +23,7 @@ coining until a caller needs to store one.
 | 01a generate | seed, `ResidentialGenerationProfile`, frontage grade | `ResidentialSceneSpec` | `residential-scene.json` |
 | 01b validate | `ResidentialSceneSpec` | `SceneValidationReport` | none; a failure is returned, not written |
 | 01c export | `ResidentialSceneSpec` | `UsdStageSidecar` | `o6-backyard-access.usda`, `o6-backyard-access.sidecar.json` |
-| 01d register | scene artifacts and revisions | `EnvironmentArtifactBundle`, `EnvironmentRevisionBundle` | `environment-registration.json` |
+| 01d record the artifacts | scene artifacts and revisions | `EnvironmentArtifactBundle`, `EnvironmentRevisionBundle` | `environment-registration.json` |
 | 02a hash the files | `EnvironmentArtifactBundle` | `EnvironmentFactoryRejection` for every missing or mismatched file | none |
 | 02b check the sidecar | resolved-stage inventory, sidecar | `EnvironmentFactoryRejection` for every disagreement | none |
 | 02c resolve the spawn | requested spawn candidate id or the recorded default | resolved spawn candidate id | none |
@@ -45,7 +45,10 @@ coining until a caller needs to store one.
   declaration, so no two builders can alias a different set.
 - **Hashes bind the scene.** Every file in the scene artifacts is referenced by
   location and exact content hash, and the resolved-stage inventory digest is
-  independent of incidental serialisation metadata.
+  independent of incidental serialisation metadata. The hash is checked where
+  the artifact crosses a boundary, once: inside one process the parsed record is
+  the identity
+  ([general ADR 04](../../general-architecture/ADR.md#04-a-check-has-to-be-able-to-fail)).
 - **The stage is self-contained.** The exported stage authors its geometry and
   materials inline and references no file outside itself, so its own bytes are
   the whole render input. Imported assets are attached through the
@@ -55,9 +58,8 @@ coining until a caller needs to store one.
 - **Roles survive the edge.** An interaction role is never changed by export or
   loading. `KINEMATIC_VISUAL` content stays non-colliding, and content inside
   the task interaction region stays collidable, or the load is refused.
-- **The spawn is read, never chosen.** Loading uses the validated or recorded
-  default spawn candidate and fails on any other id; it never searches for a
-  workable pose.
+- **The spawn is read, never chosen.** Loading uses the manifest's default spawn
+  candidate and fails on any other id; it never searches for a workable pose.
 - **The mapping is computed once.** The runtime mapping digest is computed when
   the scene is loaded, and every later report reuses it rather than hashing the
   binding list again.
