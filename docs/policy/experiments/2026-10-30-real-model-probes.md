@@ -26,8 +26,9 @@ spend the whole budget.
 
 Not run. One candidate robotics model is probed along four paths. The probe asks
 what the same weights require of each path, not which model to choose: the
-policy has one model-backed origin unless a measured failure forces a second one
-([policy ADR 03](../ADR.md#03-one-fine-tuned-model-answers-every-capability)).
+policy is a composition of task models, and within a role one model answers
+unless a measured failure forces a second one
+([policy ADR 03](../ADR.md#03-the-policy-is-a-composition-of-task-models)).
 Four probes are preregistered, one per path:
 
 | Probe | Reads | Returns | What it must establish |

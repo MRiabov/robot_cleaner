@@ -55,13 +55,16 @@ operation. Navigation validates a route against the job site edge and stops
 inside it. Perception is not a feature directory yet; it is described in
 [perception](perception.md) until its code exists.
 
-No model-backed origin has been measured. One fine-tuned policy model is the
-model-backed origin; only the cleaning decision is required for the claim,
-and the other responsibilities in [perception](perception.md) are supporting
-levers that may raise the completion rate. The job outcome each must change, and
-the measurements that would establish it, are in
-[experiments](experiments/README.md). The single-model rule is
-[policy ADR 03](ADR.md#03-one-fine-tuned-model-answers-every-capability).
+No model-backed origin has been measured. The policy is a composition
+([policy ADR 03](ADR.md#03-the-policy-is-a-composition-of-task-models)): a slow
+decision model decides whether and which window to clean, a fast execution
+model drives, approaches, and places the mast to clear an obstruction, and
+task-specific safety models answer wind, support, and slip where a task needs
+one. The safety envelope, the cleaning sweep, and coverage accounting are
+deterministic. The two model roles are required for the claim; the other
+responsibilities in [perception](perception.md) are supporting levers that may
+raise the completion rate, and the job outcome each must change is in
+[perception](perception.md#what-each-responsibility-must-report).
 
 ## Flow
 
@@ -139,11 +142,11 @@ affected.
 
 ### Slow responsibility
 
-The slow responsibility reasons over a longer horizon. It interprets an
-instruction or job note, revises task structure, prioritises targets, allocates
-water and time, compares route and base alternatives, explains an exceptional
-condition to a remote supervisor, and proposes the constraints and subgoals the
-fast path works inside.
+The slow responsibility reasons over a longer horizon. It decides whether and
+which window to clean, interprets an instruction or job note, revises task
+structure, prioritises targets, allocates water and time, compares route and
+base alternatives, explains an exceptional condition to a remote supervisor,
+and proposes the constraints and subgoals the fast path works inside.
 
 It runs on an event or a low fixed rate, and motion never waits on it: a remote
 slow path cannot hold a servo deadline. Its output carries the belief-state and
@@ -158,11 +161,11 @@ to the experiment that selected it.
 ### Fast responsibility
 
 The fast responsibility turns the current policy observation, belief state,
-measured robot values, history, and slow context into one bounded policy
-proposal inside the validity window of its inputs. It owns local navigation and
-obstacle response, target tracking, pane-pose and cleaning-start refinement, the
-record of obstruction, visibility, contact, and pane completion, and the
-short-horizon response to a change in visibility or load.
+measured robot values, history, and slow context into one bounded motion or
+mast proposal inside the validity window of its inputs. It owns driving, local
+navigation and obstacle response, the approach, and the mast clearance that
+lifts or turns the mast past an obstruction. It does not decide whether a window
+is cleaned, and it does not own the cleaning sweep.
 
 Its cadence is the measured rate at which one bounded proposal can be produced
 and accepted inside the validity window of its inputs, and the qualification
@@ -200,6 +203,17 @@ and it may ask to stop, re-observe, skip, review, or clean one more bounded box.
 It never emits mast, contact, water, or brush-coverage actuator commands; the
 mounted executor in [cleaning](features/cleaning/README.md) owns that motion.
 
+### Deterministic layers
+
+The safety envelope, the cleaning sweep, and the coverage and completion
+accounting are deterministic. The envelope turns a model proposal into a bounded
+command or a refusal; the sweep owns contact, motion across the pane, water, and
+retraction; coverage and completion are measured from the executed sweep, not
+judged by a model. A task that has a deterministic answer does not get a model,
+and a refusal to clean a window can come from the slow decision model, the
+safety envelope, or the job specification, at whatever layer first sees the
+reason.
+
 ### The prediction request
 
 A prediction request is the question the policy asks, written independently of
@@ -215,9 +229,9 @@ digest. That is what makes a paired comparison of origins meaningful.
 
 A request names one capability from
 [the capability list](perception.md#what-each-responsibility-must-report). The
-capability says what is being asked, not which model answers: one fine-tuned
-model answers several of them. Exactly one capability is required for the
-claim, the cleaning decision, and the rest are supporting capabilities. The
+capability says what is being asked, not which model answers: the role's model
+answers several of them. Two capabilities are required for the claim, the target
+decision and the execution, and the rest are supporting capabilities. The
 output form is the per-request choice, and a capability does not fix one. An
 input slot is either available with a digest, frame, calibration, and capture
 time, or explicitly missing, occluded, unsupported, or stale. Large inputs
