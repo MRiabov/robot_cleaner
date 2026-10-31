@@ -10,12 +10,12 @@ it does. The loop that consumes these fields is in
 No model-backed origin answers any of these responsibilities today. Pane
 geometry and job site geometry come from oracle-backed sources, the cleaning
 path is a fixed rule, and the belief state is not built at runtime. The rows
-below record what has to exist, not what exists. One policy model is expected to
-answer all of them
-([policy ADR 03](ADR.md#03-one-fine-tuned-model-answers-every-capability)),
-and one row is required for the claim: the cleaning decision. Every other row
-is a supporting capability that may raise the completion rate; none has an
-acceptance gate of its own, and none is a precondition for a tier.
+below record what has to exist, not what exists. The policy is a composition
+([policy ADR 03](ADR.md#03-the-policy-is-a-composition-of-task-models)): the
+target decision and the execution are the required model roles, and the rows
+below feed them. The cleaning sweep is deterministic. Every other row is a
+supporting capability that may raise the completion rate; none has an acceptance
+gate of its own, and none is a precondition for a tier.
 
 ## The rule every estimator follows
 
@@ -230,19 +230,22 @@ autonomous-incomplete job.
 
 | Responsibility | Prediction origin today | Model-backed responsibility | Required for the claim | Job outcome that must change |
 | --- | --- | --- | --- | --- |
+| Target decision | Rule-based window order | Whether and which window to clean | Required | Which window is attempted, skipped, or deferred |
+| Driving and approach | Oracle-backed route and pose | Local navigation, obstacle response, approach, and mast clearance | Required | Whether the robot reaches the pane and clears an obstruction |
 | 2D perception | None; oracle-backed pane geometry | The image-space class, region, and degradation judgement | Supporting | Which pane is attempted; whether a protected scene object stops the approach |
 | 3D detection | Oracle-backed pane surface | The site-frame placement and its uncertainty | Supporting | Whether the target passes the reach and collision check |
 | Identity | Oracle-backed stable ids | Multi-view association and ambiguity | Supporting | Which panes are counted, duplicated, or lost |
 | Estimated map and localization | Not built at runtime | The map update and the localization estimate | Supporting | Every route decision, the job site edge stop, the terminal pose |
 | Terrain and support | Configured scene terrain | Class, slope, and support suitability | Supporting | Whether the robot reaches the window and whether it may deploy an outrigger |
-| Pane completion and abnormal soiling | Rule-based path and clipped swath | The pane-completion judgement and the bounded region | Required | Extra pass, pane completion, or review |
+| Pane completion and abnormal soiling | Rule-based path and clipped swath | The remaining-dirt and streak judgement for a bounded extra pass; coverage and completion are deterministic | Supporting | Extra pass, pane completion, or review |
 | Wind | Scenario wind only | The disturbance estimate and its uncertainty | Supporting | Whether mast operation continues, pauses, or retracts |
 | Brush contact | Measured force only | The contact judgement | Supporting | Whether a pass continues, repeats, or faults |
 | Hose and water | Configured supply mode | The inferred anchor, reach, drag, snag, level, and flow | Supporting | Whether a pane is attempted, rerouted, or skipped |
 
-The cleaning decision is the only row that has to be model-backed before the P2
-bar counts. Its capability result, the downstream decision it changed, and the
-authorization result that followed are recorded on every counted attempt.
+The target decision and the driving row are the only ones that have to be
+model-backed before the P2 bar counts. Its capability result, the downstream
+decision it changed, and the authorization result that followed are recorded on
+every counted attempt.
 
 A supporting row is optional. When a model-backed origin answers it, the same
 three results are required and it is reported as a capability result; when it

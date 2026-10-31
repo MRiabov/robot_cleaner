@@ -172,8 +172,8 @@ results that the repair invalidates.
 
 The audit is per consumer, not per programme. A common-source audit covers what
 every later consumer needs, and each consumer then audits the exact samples it
-will read. The cleaning decision passes first, because it is the only required
-capability. The current model-program audit is recorded in
+will read. The target decision and the execution pass first, because they are
+the required capabilities. The current model-program audit is recorded in
 [the input-audit experiment](experiments/2026-10-30-model-input-audit.md); it
 fails on an empty sample set, and no probe is ready to claim a data basis.
 

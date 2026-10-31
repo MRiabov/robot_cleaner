@@ -59,32 +59,35 @@ contradicts [perception](perception.md) without a measurement.
 
 2026-10-31
 
-### 03. One fine-tuned model answers every capability
+### 03. The policy is a composition of task models
 
-**Decided:** the policy has one model-backed origin. It is a robotics model
-fine-tuned on the generated episode data, and it answers every capability the
-policy asks for. A second model, a separate detector, or a hand-built pipeline
-is added only when a measured failure on the development or validation sets
-cannot be repaired by more data, better labels, or another fine-tuning run, and
-the addition is recorded here before it is built. No separate model is a
-precondition for any tier: every tier is measured with the one model, and a
-second model is an optional lever that must beat it on the measured rate before
-it is kept. Every capability still records which origin answered it, so a run
-shows whether the single model carried it or a fallback did.
+**Decided:** the policy's output is one, but the policy is a composition, not a
+single model. It has three roles: a slow decision model that decides whether and
+which window to clean, a fast execution model that drives, approaches, and
+places the mast to clear an obstruction, and task-specific safety models where a
+task needs one, such as wind or support and slip. Deterministic layers own the
+safety envelope, the cleaning sweep, and the coverage and completion accounting;
+a task that has a deterministic answer does not get a model.
 
-**Why:** a general model improves with data and compute, while a hand-written
-decomposition fixes the answer where it was written. Splitting the policy into
-per-capability models is therefore a cost paid before any measurement, and it
-hides the question this work is about: whether one fine-tuned model can carry
-the cleaning decision. The single model's failure stays visible rather than
-absorbed, because the attempt record names the origin behind every capability.
-Stacking retrieval, tools, and per-capability models around one model is also
-the pattern a simpler agent on the same model has repeatedly beaten, so a
-harness is a means added after a measurement, never a stage on the way.
+Within a role, one model is the starting composition, and a second model in that
+role is added only after a measured failure on the development or validation
+sets cannot be repaired by more data, better labels, or another fine-tuning run,
+with the addition recorded here before it is built. Across roles, the slow and
+fast models are different tasks with different timescales and data, and a wind
+model is not a driving model. Every capability records which origin answered it,
+so a run shows which model carried which part.
 
-**Rejected:** one model per capability from the start; a fixed detector plus a
-planner plus a completion classifier, which is the deterministic baseline the
-model is meant to beat.
+**Why:** the decision and the execution have different requirements. The slow
+model reasons over the job and tolerates latency; the fast model closes a
+driving and clearance loop and cannot. A single generic model would compromise
+both, while one model per perception capability is a cost paid before any
+measurement. A task safety model is a task in its own right, not a second copy
+of the driving model.
+
+**Rejected:** one fine-tuned model for every task; one model per perception
+capability from the start; a fixed detector plus a planner plus a completion
+classifier as the product, which is the deterministic baseline the models are
+meant to beat.
 
 2026-10-31
 

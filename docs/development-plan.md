@@ -130,13 +130,13 @@ is that policy at step 20.
   deliverables. Each is checked by a data-adequacy audit of the samples it
   consumes ([policy data](policy/data.md#the-data-adequacy-audit)), and none has
   a job-outcome acceptance of its own: the outcome gate is step 20. The
-  required model-backed capability is the cleaning decision; the other steps are
-  optional levers, not preconditions for a tier, that may raise the completion
-  rate, and a step that does not raise it
+  required model-backed capabilities are the target decision and the execution;
+  the other steps are optional levers, not preconditions for a tier, that may
+  raise the completion rate, and a step that does not raise it
   is a rejected candidate rather than a failed gate. Steps 18 and 19 may begin
   after steps 11 and 12, in parallel with the estimator work.
-- Step 20 needs the cleaning decision and the declared operating slice, not
-  every row of
+- Step 20 needs the target decision and the execution, and the declared
+  operating slice, not every row of
   [the capability list](policy/perception.md#what-each-responsibility-must-report).
 - Step 21 is a repeated convergence loop, not one change: freeze a candidate,
   measure it on development and validation sets, attribute every failure, repair
