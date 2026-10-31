@@ -26,10 +26,12 @@ policy is not started.
 | Prediction-origin contracts | **Not started.** No prediction-origin contract has been accepted |
 | Model-backed policy | **Not started.** No weight, dataset, or capability has been measured |
 
-The documentation cutover is at its last PR: the structure and link tests, the
-banned-pattern tests, and the `AGENTS.md` cleanup. The code restructure that
-moves the 266 modules into the epic and feature tree has not started. Both run
-before step 1 of [the build order](development-plan.md#the-build-order).
+The documentation cutover has landed: the tree, its links, its size limits, and
+its feature document sets are gated in pre-commit and in CI. The code
+restructure that moves the 266 modules into the epic and feature tree has its
+map landed: 217 of 266 rows are decided, 49 are proposed for the owner's review,
+none is blocked, and no move has started. Both run before step 1 of
+[the build order](development-plan.md#the-build-order).
 
 The consequence is one rule: until the articulated robot moves through contact
 on the P0 simulator backend, no policy result counts as robot execution.
