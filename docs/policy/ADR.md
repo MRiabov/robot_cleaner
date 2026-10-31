@@ -69,6 +69,11 @@ task needs one, such as wind or support and slip. Deterministic layers own the
 safety envelope, the cleaning sweep, and the coverage and completion accounting;
 a task that has a deterministic answer does not get a model.
 
+P0 starts with the two required roles and no separate safety model: the
+deterministic envelope covers wind, support, and slip until a measured case
+shows it cannot. A task safety model is added only then, and only for that
+task.
+
 Within a role, one model is the starting composition, and a second model in that
 role is added only after a measured failure on the development or validation
 sets cannot be repaired by more data, better labels, or another fine-tuning run,
@@ -82,7 +87,9 @@ model reasons over the job and tolerates latency; the fast model closes a
 driving and clearance loop and cannot. A single generic model would compromise
 both, while one model per perception capability is a cost paid before any
 measurement. A task safety model is a task in its own right, not a second copy
-of the driving model.
+of the driving model. The composition is the cheapest hypothesis that can reach
+a tier, not a checklist: a model is added when a measured failure shows that the
+deterministic envelope or the existing model cannot hold the tier.
 
 **Rejected:** one fine-tuned model for every task; one model per perception
 capability from the start; a fixed detector plus a planner plus a completion
