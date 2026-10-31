@@ -4,6 +4,8 @@ The rules that bind every epic and name no single one.
 
 ## Read next
 
+- [File trees](file-trees.md): where every directory, document, and generated
+  output lives.
 - [The stack](stack.md): the language, the tools, and the dependency extras.
 - [Testing](testing.md): the tiers, what each test type proves, and the budgets.
 - [Verification](verification.md): the CLI invocations to run and what they

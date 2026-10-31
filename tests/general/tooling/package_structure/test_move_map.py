@@ -26,7 +26,7 @@ GLOSSARY = """# Glossary
 
 ## Proposed additions
 """
-CONVENTIONS = """# Docs conventions
+FILE_TREES = """# File trees
 
 ### Epics
 
@@ -64,8 +64,9 @@ def row(source: str, module: str, **fields: object) -> dict[str, object]:
 def layout(tmp_path: Path) -> Layout:
     (tmp_path / "docs").mkdir()
     (tmp_path / "docs" / "glossary.md").write_text(GLOSSARY, encoding="utf-8")
-    (tmp_path / "docs" / "docs-conventions.md").write_text(
-        CONVENTIONS, encoding="utf-8"
+    (tmp_path / "docs" / "general-architecture").mkdir()
+    (tmp_path / "docs" / "general-architecture" / "file-trees.md").write_text(
+        FILE_TREES, encoding="utf-8"
     )
     package = tmp_path / SOURCE
     (package / "policy").mkdir(parents=True)

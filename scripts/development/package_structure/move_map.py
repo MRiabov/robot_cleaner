@@ -28,7 +28,7 @@ PACKAGE = "robot_cleaner"
 SOURCE_ROOT = Path("src") / PACKAGE
 MAP_PATH = Path("scripts") / "development" / "package_structure" / "move-map.json"
 GLOSSARY_PATH = Path("docs") / "glossary.md"
-CONVENTIONS_PATH = Path("docs") / "docs-conventions.md"
+FILE_TREES_PATH = Path("docs") / "general-architecture" / "file-trees.md"
 GENESIS_PREFIX = f"{SOURCE_ROOT.as_posix()}/simulation/genesis/"
 GENESIS_KEEP_REASON = "Genesis frozen until MJ-5 deletes it"
 
@@ -106,8 +106,8 @@ class Layout:
         return self.root / GLOSSARY_PATH
 
     @property
-    def conventions(self) -> Path:
-        return self.root / CONVENTIONS_PATH
+    def file_trees(self) -> Path:
+        return self.root / FILE_TREES_PATH
 
     def python_files(self) -> list[Path]:
         return sorted(self.source_root.rglob("*.py"))
@@ -118,7 +118,7 @@ class Layout:
 
 @dataclass(frozen=True)
 class Tree:
-    """The destinations ``docs-conventions.md`` allows."""
+    """The destinations the file trees allow."""
 
     epics: frozenset[str]
     nested_epics: frozenset[str]
@@ -417,8 +417,8 @@ def build_skeleton(layout: Layout) -> dict[str, object]:
     }
 
 
-def conventions_tree(text: str) -> Tree:
-    """Parse the epics table and the nested epic's features from the conventions."""
+def file_trees(text: str) -> Tree:
+    """Parse the epics table and the nested epic's features from the file trees."""
     section = text.split("### Epics", 1)[1].split("###", 1)[0]
     epics: set[str] = set()
     prefixes: set[str] = set()
@@ -444,7 +444,7 @@ def conventions_tree(text: str) -> Tree:
         r"`simulation/scene/features/` holds (.+?)\. A family", text, re.DOTALL
     )
     if nested is None:
-        raise ValueError("the conventions no longer list the scene features")
+        raise ValueError("the file trees no longer list the scene features")
     prefixes.add(f"{NESTED_EPIC}/infrastructure/")
     for name in BACKTICKED.findall(nested.group(1)):
         prefixes.add(f"{NESTED_EPIC}/features/{name.replace('-', '_')}/")
@@ -708,7 +708,7 @@ def check_document(document: dict[str, object], layout: Layout) -> list[str]:
         if isinstance(raw, dict)
     ]
     terms = banned_terms(layout.glossary.read_text(encoding="utf-8"))
-    tree = conventions_tree(layout.conventions.read_text(encoding="utf-8"))
+    tree = file_trees(layout.file_trees.read_text(encoding="utf-8"))
     sources = [row.source for row in rows]
     if sources != sorted(sources):
         out.add("rows are not sorted by source")
