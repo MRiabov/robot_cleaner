@@ -8,14 +8,15 @@ and it is rewritten every batch. The route itself is
 
 ## Where delivery stands
 
-The fixed machine is largely built; the model-backed policy is not
-started; the robot's simulated motion is the open blocker.
+The runtime, the safety layer, the reference planner, and the scene generator
+exist. The robot's simulated motion is the open blocker, and the model-backed
+policy is not started.
 
 | Part | Status |
 | --- | --- |
 | Runtime and actuator command path | Built: workflow state and physical mode are separate, an actuator command is checked for actor, workflow state, physical mode, freshness, and sequence, and a refusal carries a reason code |
 | Safety and stability | Built: drive and mast exclusion, outrigger and support-load preconditions, freshness bounds, parameterised stability with support polygon and overturning moment |
-| Policy, fixed reference | Built as a reference: window order, cleaning passes, and navigation against the job specification, ordered by the policies in `policy/` |
+| Reference policy | Built as a deterministic planner: window order, cleaning path, and navigation against the job specification, in `policy/`. No motion-backed acceptance has passed for any of them |
 | Scene generation | Built: the residential scene specification, one terrain height map, OpenUSD export with a sidecar, imported-asset preparation, and a review harness |
 | Evaluation | Built as contracts: job record, episode trace, record readers, qualification and challenge sets, counted job attempts |
 | The articulated robot | **Not proven.** The simulator robot is still a partial placeholder: wheels are visual only, the support bodies are invisible, the base is moved by direct velocity writes, and the mast is set by assigning its end joints |
