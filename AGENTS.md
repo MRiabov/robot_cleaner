@@ -5,9 +5,9 @@
 The current repository objective is the software-only robotics-policy ladder in
 the [software implementation plan](docs/development-plan.md). It has three
 cumulative tiers: P0, a simple model-backed baseline that completes at least
-`30 %` of easy jobs, or `80 %` of the required panes in `70 %` of them; P1, at
-least `60 %` of jobs with a few more complications; and P2, at least `90 %` of
-the whole mixed, frozen, held-out simulated qualification suite. The P2 tier is
+`30 %` of `EASY` jobs, or `80 %` of the required panes in `70 %` of them; P1, at
+least `60 %` of `STANDARD` jobs; and P2, at least `90 %` of the whole mixed,
+frozen, held-out simulated qualification suite. The P2 tier is
 the product goal, and the highest tier reached is the result.
 
 The tiers validate runtime behavior, deterministic safety and stability,

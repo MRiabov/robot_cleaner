@@ -1389,6 +1389,43 @@ routes to the earliest owner of the data and invalidates what depended on it.
 
 ---
 
+#### Job complication
+
+A named condition of the property that makes a job harder by constraining a
+route, a cleaning base, or a pass. It is derived from the compiled scene and
+recorded in the [job specification](#job-specification); a tag or a requested
+profile name does not create one. The set is closed for P0:
+`VEHICLE_IN_PROPERTY`, `NARROW_PASSAGE`, `RESTRICTED_APPROACH`,
+`GARDEN_OBSTRUCTION`, `LOOSE_DEBRIS`, `OBSTRUCTED_PANE`, `UNEVEN_GROUND`, and
+`OCCUPIED_SITE_CHANGE`. The first three are route-blocking: they can remove a
+route or a cleaning base. The rest constrain a pass or the approach without
+removing a route.
+
+Distinct from: an `EnvironmentDifficulty` setting, which is a generation input
+that varies relief, access, occlusion, clutter, and vehicle proximity, and from
+a [scene object](#scene-object), which is the geometry itself.
+
+---
+
+#### Job tier
+
+The capability tier a job belongs to, derived from its
+[job specification](#job-specification) and never chosen:
+
+- `EASY`: three or four windows on one elevation, no backyard cleaning, and no
+  route-blocking [job complication](#job-complication).
+- `STANDARD`: five to twelve windows across the front and rear, a backyard to
+  clean, and up to three job complications.
+- `HARD`: larger or more obstructed than `STANDARD` — more than twelve windows,
+  more than three complications, or a route that the access plan can only
+  satisfy with a recovery.
+
+The qualification suite is mixed: it holds every tier, and the P2 rate is the
+rate over the whole of it. A window with several panes counts once for the tier
+and once per pane in [job completion](#job-completion).
+
+---
+
 #### Job record
 
 One durable row per [job attempt](#job-attempt): how it ended, why, and whether

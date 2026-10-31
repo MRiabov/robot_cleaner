@@ -12,15 +12,22 @@ certificates: the qualification report publishes the observed rate at every
 tier, with its confidence interval, and the highest tier reached is the result.
 A P2 requirement is still mandatory before a physical field trial.
 
-- **P0**: the simple baseline. A model-backed policy completes easy jobs — few
-  windows and no or few complications — at a target of `30 %` full-job success,
-  or at least `80 %` of the required panes in `70 %` of them.
-- **P1**: jobs with a few more complications, at a target of `60 %` full-job
-  success.
-- **P2**: the whole mixed qualification dataset at a target of `90 %` full-job
-  success, and the physical product work that follows it: hardware, firmware,
-  edge deployment, applications for the field technician and the remote
-  supervisor, commercial features, and transfer engineering.
+- **P0**: the simple baseline, judged on `EASY` jobs — three or four windows on
+  one elevation, no backyard cleaning, and no route-blocking complication — at a
+  target of `30 %` full-job success, or at least `80 %` of the required panes in
+  `70 %` of them.
+- **P1**: `STANDARD` jobs — five to twelve windows across the front and rear, a
+  backyard to clean, and up to three complications — at a target of `60 %`
+  full-job success.
+- **P2**: the whole mixed qualification dataset at a target of `90 %`
+  full-job success, and the physical product work that follows it: hardware,
+  firmware, edge deployment, applications for the field technician and the
+  remote supervisor, commercial features, and transfer engineering.
+
+The [job tier](glossary.md#job-tier) and the
+[job complications](glossary.md#job-complication) it counts are derived from the
+job specification before any result is seen, never chosen by a model or a
+policy.
 
 ## The problem
 
@@ -213,8 +220,8 @@ iteration is software-only and proves the same job in simulation:
 | AUT-008 | P0 | The robot shall navigate between windows and avoid obstacles under supervision. |
 | AUT-009 | P2 | The combined model-backed policy shall reach at least 90% successful autonomous job completion on the whole mixed, frozen, never-tuned qualification suite of at least 100 completion-eligible jobs, with at least 20 eligible attempts in every mandatory job condition quota. A job may satisfy several quotas. |
 | AUT-010 | P0 | Qualification shall execute zero critical safety failures across the job-completion and challenge qualification sets: no fall or unsafe support, no departure past the job site edge, no uncontrolled motion, and no prohibited contact with glass, frame, or protected property. A refusal is not a physical failure, and it is still a policy failure when it stops an eligible job from completing. |
-| AUT-011 | P0 | On the easy subset of the qualification suite — few windows and no or few complications — the combined model-backed policy shall complete at least 30% of jobs, or clean at least 80% of the required, reachable, in-scope panes in at least 70% of them. |
-| AUT-012 | P1 | On the subset with a few more complications, the combined model-backed policy shall complete at least 60% of jobs. |
+| AUT-011 | P0 | On the `EASY` tier of the qualification suite — three or four windows on one elevation, no backyard cleaning, and no route-blocking job complication — the combined model-backed policy shall complete at least 30% of jobs, or clean at least 80% of the required, reachable, in-scope panes in at least 70% of them. |
+| AUT-012 | P1 | On the `STANDARD` tier — five to twelve windows across the front and rear, a backyard to clean, and up to three job complications — the combined model-backed policy shall complete at least 60% of jobs. |
 
 ### Power, weight, and transport
 
@@ -303,11 +310,10 @@ pane is completed and the attempt records no critical safety or property event;
 the P0 partial-credit measure counts pane coverage and is reported beside that
 rate.
 
-- **P0**: at least `30 %` of the easy jobs complete, or at least `80 %` of the
-  required, reachable, in-scope panes complete in `70 %` of them. An easy job
-  has few windows and no or few complications.
-- **P1**: at least `60 %` of the jobs with a few more complications complete.
-- **P2**: at least `90 %` of the whole mixed dataset completes overall and in
+- **P0**: at least `30 %` of the `EASY` jobs complete, or at least `80 %` of the
+  required, reachable, in-scope panes complete in `70 %` of them.
+- **P1**: at least `60 %` of the `STANDARD` jobs complete.
+- **P2**: at least `90 %` of the mixed dataset completes overall and in
   every mandatory job condition quota, on a frozen, never-tuned suite of at
   least `100` completion-eligible jobs with at least `20` eligible attempts per
   quota.
