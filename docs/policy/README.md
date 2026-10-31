@@ -55,6 +55,22 @@ separate terrain model is an optional research lever, not a precondition for any
 tier: the same model may answer it, and a second model is added only if it
 measures better.
 
+## What a tier costs
+
+The tier rate is the acceptance; the composition is the cheapest hypothesis that
+can reach it. Nothing below is built because it appears in the table.
+
+| Tier | Product outcome | Models | Deterministic work | Cloud calls |
+| --- | --- | --- | --- | --- |
+| P0 | `30 %` of `EASY` front-only jobs | target decision, execution | safety envelope, sweep, coverage | one slow call per target, one fast call per `1 s` chunk |
+| P1 | `60 %` of `STANDARD` jobs | the same two; a task safety model only if a measured case fails | the same | the same |
+| P2 | `90 %` of the mixed suite | the same, plus measured additions | the same | the same |
+
+The call counts are a planning estimate, and the probes replace them with
+measured counts and latencies. The two roles are the only fixed model cost. A
+safety model, a second perception model, or another task model is a measured
+addition; if the two-model composition clears the tier, nothing else is built.
+
 ## Read next
 
 - [architecture](architecture.md)

@@ -57,10 +57,11 @@ inside it. Perception is not a feature directory yet; it is described in
 
 No model-backed origin has been measured. The policy is a composition
 ([policy ADR 03](ADR.md#03-the-policy-is-a-composition-of-task-models)): a slow
-decision model decides whether and which window to clean, a fast execution
-model drives, approaches, and places the mast to clear an obstruction, and
-task-specific safety models answer wind, support, and slip where a task needs
-one. The safety envelope, the cleaning sweep, and coverage accounting are
+decision model decides whether and which window to clean, a fast execution model
+drives, approaches, and places the mast to clear an obstruction. Wind, support,
+and slip are answered by the deterministic envelope at P0; a task-specific
+safety model is added only after a measured case shows the envelope cannot hold
+a tier. The safety envelope, the cleaning sweep, and coverage accounting are
 deterministic. The two model roles are required for the claim; the other
 responsibilities in [perception](perception.md) are supporting levers that may
 raise the completion rate, and the job outcome each must change is in
