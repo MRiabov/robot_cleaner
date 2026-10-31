@@ -1,5 +1,7 @@
 # Docs cutover plan
 
+Execution order across the plans is in [agenda](agenda.md).
+
 PRs 1-5. The code restructure that follows the docs is
 [part-restructure.plan.md](part-restructure.plan.md).
 

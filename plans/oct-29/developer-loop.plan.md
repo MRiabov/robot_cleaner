@@ -1,10 +1,20 @@
 # Developer loop plan
 
-Status (2026-10-29): nothing written yet. CI cannot run - zero self-hosted
-runners are registered, 10 of 16 job definitions require a label that does not
-exist, and the last 40 runs contain zero successes. `ubuntu-latest` appears
-nowhere in `.github/workflows/`. The local environment resolves 144 packages for
-a lint run.
+Execution order across the plans is in [agenda](agenda.md).
+
+Status (2026-10-31): PR 1 and PR 3 are partly in the tree. There is one
+workflow on `ubuntu-latest`, `tests/genesis/` and `tests/rendering/` are gone,
+the pre-commit hook runs `tests/general`, and `ci_plan.py` is gone. Left over:
+the Genesis recipes, the `sim` extra, and the dead runner label in
+`.github/actionlint.yaml`, all of which wait for MuJoCo step 6 because Genesis
+is still the runnable reference. PR 2 is superseded: the repository uses `just`
+and pre-commit, and `AGENTS.md` names `just check`.
+
+At the start (2026-10-29): CI could not run - zero self-hosted runners were
+registered, 10 of 16 job definitions required a label that did not exist, and
+the last 40 runs contained zero successes. `ubuntu-latest` appeared nowhere in
+`.github/workflows/`. The local environment resolved 144 packages for a lint
+run.
 
 Context and decisions:
 - [CI and CD](../../docs/general-architecture/ci-cd.md) - to be written by PR 3.
