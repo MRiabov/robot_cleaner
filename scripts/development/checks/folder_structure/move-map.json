@@ -16594,6 +16594,15 @@
       "rationale": "repository tooling has no epic; tests/general/tooling stays"
     },
     {
+      "source": "tests/general/tooling/test_run_checks.py",
+      "kind": "keep",
+      "destination": null,
+      "candidates": null,
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "unit test of scripts/development/checks/run_checks.py"
+    },
+    {
       "source": "tests/qualification/environment/test_environment_checked_in_evidence.py",
       "kind": "move",
       "destination": "tests/qualification/evaluation/features/policy_qualification/test_environment_checked_in_evidence.py",

@@ -13,6 +13,9 @@ repos:
         language: system
         types: [python]
 
+      # The fixers run first and alone: every check below reads the tree, and a
+      # reader racing a writer would check the text the fixer is about to
+      # replace.
       - id: rumdl
         name: rumdl check --fix
         entry: uv run --locked rumdl check --fix
@@ -20,79 +23,12 @@ repos:
         types: [markdown]
         exclude: ^plans/
 
-      - id: dont-say
-        name: Don't say table
-        entry: uv run --locked python scripts/development/checks/docs/check_dont_say.py --all-tracked
-        language: system
-        pass_filenames: false
-        always_run: true
-
-      - id: glossary
-        name: Glossary
-        entry: uv run --locked python -m scripts.development.checks.docs.check_glossary
-        language: system
-        pass_filenames: false
-        always_run: true
-
-      - id: import-boundaries
-        name: Import boundaries
-        entry: uv run --locked python scripts/development/checks/folder_structure/check_import_boundaries.py
-        language: system
-        pass_filenames: false
-        always_run: true
-
-      - id: package-layout
-        name: Package layout
-        entry: uv run --locked python -m scripts.development.checks.folder_structure.check_package_layout
-        language: system
-        pass_filenames: false
-        always_run: true
-
-      - id: directory-fanout
-        name: Directory fan-out
-        entry: uv run --locked python scripts/development/checks/folder_structure/check_directory_fanout.py
-        language: system
-        pass_filenames: false
-        always_run: true
-
-      - id: dependency-extras
-        name: Dependency extras
-        entry: uv run --locked python scripts/development/checks/folder_structure/check_dependency_extras.py
-        language: system
-        pass_filenames: false
-        always_run: true
-
-      - id: todo-ledgers
-        name: Owner-action ledgers
-        entry: uv run --locked python scripts/development/checks/docs/check_todo_ledgers.py
-        language: system
-        pass_filenames: false
-        always_run: true
-
-      - id: docs-structure
-        name: Documentation structure
-        entry: uv run --locked python scripts/development/checks/docs/check_docs_structure.py
-        language: system
-        pass_filenames: false
-        always_run: true
-
-      - id: python-file-size
-        name: Python file-size limits
-        entry: uv run --locked python scripts/development/checks/folder_structure/check_python_file_size.py
-        language: system
-        types: [python]
-        exclude: ^(?:generated|vendor|vendored)/
-
-      - id: docs-image-size
-        name: Documentation image-size limits
-        entry: uv run --locked python scripts/development/checks/docs/check_docs_images.py --all-tracked
-        language: system
-        pass_filenames: false
-        always_run: true
-
-      - id: pytest
-        name: pytest
-        entry: uv run --locked --extra render pytest tests/general
+      # One hook, not ten: the repository checks read the tracked tree and write
+      # nothing, so `run_checks` starts them all at once instead of paying each
+      # run time end to end. pytest is not one of them; the test tiers are CI's.
+      - id: repository-checks
+        name: Repository checks
+        entry: uv run --locked python -m scripts.development.checks.run_checks
         language: system
         pass_filenames: false
         always_run: true

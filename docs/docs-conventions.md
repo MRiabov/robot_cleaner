@@ -660,6 +660,11 @@ added with the rule rather than after it.
 | `uv run --locked python scripts/development/checks/folder_structure/check_dependency_extras.py` | the base install pulls no simulator, render, or machine-learning stack, and each heavy dependency lives in its extra |
 | `uv run --locked python scripts/development/checks/docs/check_docs_images.py --all-tracked` | a tracked image under `docs/` stays under 500 KB, and all of them together under 10 MB |
 
+The pre-commit gate runs the table's repository checks as one job:
+`scripts/development/checks/run_checks.py` holds the list and starts every check
+at once, because each reads the tracked tree and writes nothing. `pytest` is
+not part of that gate; the test tiers are CI's.
+
 A check is a test, a linter, or a script under `scripts/development/` that
 pre-commit, CI, or a documented local invocation runs. It is not part of the
 product CLI: the CLI is a feature of the product, and a documentation rule is

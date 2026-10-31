@@ -12,8 +12,10 @@ uv run --locked pre-commit run --all-files
 
 It runs the formatting and lint checks, the Markdown check, and the repository
 checks: vocabulary, sizes, glossary, import boundaries, package structure,
-document structure, dependency extras, and owner-action ledgers. It also runs
-the general tier. It is the check to run before every commit; the pre-commit
+document structure, dependency extras, and owner-action ledgers. The fixers run
+first, and the repository checks follow as one parallel job, because each reads
+the tracked tree and writes nothing. It does not run a pytest tier: the test
+tiers belong to CI. It is the check to run before every commit; the pre-commit
 hook runs the same gate on staged files.
 
 Focused tests run as:
@@ -36,12 +38,14 @@ CI, which owns the complete general and environment-generation tiers.
 | `uv run --locked python -m scripts.development.checks.docs.check_glossary` | the Don't say table binds the glossary's own descriptions, its links resolve, and every `In code:` pointer exists |
 | `uv run --locked python scripts/development/checks/folder_structure/check_import_boundaries.py` | a feature imports only the layers beneath it, internal imports name the module that owns the name, and a simulator API is imported only by its backend, lazily |
 | `uv run --locked python -m scripts.development.checks.folder_structure.check_package_layout` | architecture roots, filenames, simulator modules, and the test tree follow their ownership rules |
+| `uv run --locked python scripts/development/checks/folder_structure/check_directory_fanout.py` | no directory exceeds its fan-out limit, and a grandfathered directory never grows |
 | `uv run --locked python scripts/development/checks/folder_structure/check_dependency_extras.py` | the base install pulls no simulator, render, or machine-learning stack, and each heavy dependency lives in its extra |
 | `uv run --locked python scripts/development/checks/docs/check_todo_ledgers.py` | the central todo README is an index with no actions; every feature ledger is indexed, and every action has three cells |
 | `uv run --locked python scripts/development/checks/docs/check_docs_structure.py` | the area set, each area's documents, a feature's six documents and closed `##` sets, router reachability, and the line caps |
 | `uv run --locked python scripts/development/checks/folder_structure/check_python_file_size.py --all-tracked` | no Python file over its size limit |
 | `uv run --locked python scripts/development/checks/docs/check_docs_images.py --all-tracked` | no documentation image over 500 KB, and all of them under 10 MB |
-| `uv run --locked pre-commit run --all-files` | every check above, plus the general tier |
+| `uv run --locked python -m scripts.development.checks.run_checks` | the repository checks above, all run at once; naming one runs only it |
+| `uv run --locked pre-commit run --all-files` | the fixers, then that parallel job |
 | `uv run --locked --extra render pytest tests/general -n auto -q --timeout=30` | the simulator-neutral tier |
 | `uv run --locked --extra render pytest tests/environment_generation -n 4 -q --timeout=30` | complete generated scenes build and validate |
 | `pyrefly check` | every annotated call fits its annotation, at the `strict` preset |
