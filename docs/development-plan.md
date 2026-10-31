@@ -116,8 +116,8 @@ policy at step 20.
   drive sessions are on the critical path, and every one is kept, because the
   same recording is the human-expert baseline of step 11.
 - Each of those steps carries a case table in its `testing.md` and an entry
-  point in `scripts/verification/<step>/`, so the review is repeatable rather
-  than a session someone happened to run
+  point in `scripts/verification/<epic>/.../<feature>/`, so the review is
+  repeatable instead of a session someone happened to run
   ([visual acceptance](general-architecture/verification.md#visual-acceptance)).
 - Step 11 has no oracle. A planning bound that knows the best job at a job site
   is intractable, so the comparison is a recorded human expert on one side and
