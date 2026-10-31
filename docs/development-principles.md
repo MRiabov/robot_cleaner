@@ -242,6 +242,10 @@ model provider.
 - Do not duplicate code. Overwrite the existing implementation when changing it.
 - Keep files under 800 lines; 1,200 is a hard failure. A change that adds a
   thousand lines to an existing feature is a design warning, not a triumph.
+- Keep a directory at 10 entries or fewer, counting its files and its immediate
+  child directories. A feature earns its own directory before its parent grows
+  past that. [Docs conventions](docs-conventions.md#size) holds the table, the
+  exemptions, and the rule for a directory that is already over the limit.
 
 ## Tests and evaluation
 

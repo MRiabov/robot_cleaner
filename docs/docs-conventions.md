@@ -688,11 +688,15 @@ a document; name the data model and its fields in a table. Do not say "uses" or
 | warning | 800 lines | every Markdown document |
 | hard failure | 1,200 lines | every Markdown document |
 | exception | no split | `glossary.md`; one ubiquitous-language file, always |
-| folder fan-out | 16 entries | one directory, counting files and child directories, excluding `images/` and the `docs/` root, which the tree below already enumerates |
+| folder fan-out | 10 entries | one directory, counting its files and its immediate child directories, excluding a child named `images/`, the workspace root, and the `docs/` root, which the tree below already enumerates |
+| feature container | 15 entries | `simulation/scene/features/`: its README and one directory per scene content feature are the scene's own map |
+| grandfather | never rises | a folder that is already larger, recorded in `tests/general/tooling/test_directory_fanout.py` with the plan that dissolves it |
 
 A document that exceeds the warning is split by subject, not by section number,
 except the two that are exempt. A folder that exceeds its limit is grouped by a
-real distinction, not by an alphabet.
+real distinction, not by an alphabet. A grandfathered folder does not grow: an
+entry added to it goes into a nested folder first, its recorded size falls when
+the folder shrinks, and the folder leaves the list once it reaches the limit.
 
 ## Writing
 
@@ -756,7 +760,8 @@ added with the rule rather than after it.
 | `uv run --locked python -m scripts.development.check_glossary` | the Don't say table binds the glossary's own descriptions; every in-document link resolves; every `In code:` reference exists |
 | `uv run --locked python scripts/development/check_dont_say.py --all-tracked` | no governed Markdown file uses an uncovered term from the Don't say table |
 | `uv run --locked python scripts/development/check_todo_ledgers.py` | the central todo README is an index with no actions; every feature ledger is indexed, and every action has three cells |
-| `scripts/development/check_docs_structure.py` (planned) | the documented area set, each area's `README.md` and `ADR.md`, the closed `##` set, router reachability, and the size limits |
+| `scripts/development/check_docs_structure.py` (planned) | the documented area set, each area's `README.md` and `ADR.md`, the closed `##` set, router reachability, and the Markdown line limit |
+| `tests/general/tooling/test_directory_fanout.py` | no directory exceeds its fan-out limit, and a grandfathered directory never grows |
 | `rumdl check .`, in the CI `quality` job | Markdown outside `plans/` passes `rumdl check` at 80 columns, and every relative link and heading anchor resolves |
 | `pyrefly check`, last in the CI `quality` job | every annotated call fits its annotation; the legacy Genesis adapter and the OpenUSD exporter are exempt by name |
 | `uv run --locked python scripts/development/check_import_boundaries.py` | a feature imports only the layers beneath it, internal imports name the module that owns the name, and a simulator API is imported only by its backend, lazily |
