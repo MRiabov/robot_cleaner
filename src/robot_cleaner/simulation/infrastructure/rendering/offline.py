@@ -155,7 +155,7 @@ class RenderScenePackage(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    schema_revision: Literal[OFFLINE_RENDER_SCHEMA_REVISION] = (
+    schema_revision: Literal[OFFLINE_RENDER_SCHEMA_REVISION] = (  # pyrefly: ignore[not-a-type] — pyrefly 1.4.0 rejects a constant inside Literal.
         OFFLINE_RENDER_SCHEMA_REVISION
     )
     package_revision: str = Field(min_length=1)
@@ -480,7 +480,7 @@ class OfflineRenderResult(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    schema_revision: Literal[OFFLINE_RENDER_SCHEMA_REVISION] = (
+    schema_revision: Literal[OFFLINE_RENDER_SCHEMA_REVISION] = (  # pyrefly: ignore[not-a-type] — pyrefly 1.4.0 rejects a constant inside Literal.
         OFFLINE_RENDER_SCHEMA_REVISION
     )
     request_id: str = Field(min_length=1)
@@ -569,7 +569,11 @@ def camera_matrix_world(
 ) -> Matrix4:
     """Return camera-to-world using Blender's local minus-Z and plus-Y axes."""
     backward = _unit_vector(
-        tuple(a - b for a, b in zip(position, look_at, strict=True))
+        (
+            position[0] - look_at[0],
+            position[1] - look_at[1],
+            position[2] - look_at[2],
+        )
     )
     right = _unit_vector(_cross(up, backward))
     camera_up = _cross(backward, right)
@@ -622,4 +626,5 @@ def _unit_vector(
     magnitude = sqrt(sum(component * component for component in value))
     if magnitude <= 1e-12:
         raise ValueError("RENDER_CAMERA_DEGENERATE_POSE")
-    return tuple(component / magnitude for component in value)
+    x_m, y_m, z_m = (component / magnitude for component in value)
+    return (x_m, y_m, z_m)

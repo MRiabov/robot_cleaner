@@ -117,7 +117,9 @@ def test_valid_bootstrap_and_bounded_drive_reach_fake_environment() -> None:
     )
 
 
-def test_adapter_drive_rejection_is_audited_and_halts_to_paused() -> None:
+def test_adapter_drive_rejection_is_audited_and_halts_to_paused(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     runtime, environment, clock = make_runtime()
     enable_mobility(runtime)
 
@@ -131,7 +133,7 @@ def test_adapter_drive_rejection_is_audited_and_halts_to_paused() -> None:
             failure_reason="ACTUATOR_LIMIT",
         )
 
-    environment.execute_drive = reject
+    monkeypatch.setattr(environment, "execute_drive", reject)
     result = runtime.execute_drive(drive_command(1, clock.now_s))
 
     assert isinstance(result, CommandResult)
@@ -148,7 +150,9 @@ def test_adapter_drive_rejection_is_audited_and_halts_to_paused() -> None:
     assert result_event.fields["failure_reason"] == "ACTUATOR_LIMIT"
 
 
-def test_adapter_water_rejection_never_marks_water_active() -> None:
+def test_adapter_water_rejection_never_marks_water_active(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     runtime, environment, clock = make_runtime()
     enable_mobility(runtime)
     enter_mast_operation(runtime, clock)
@@ -166,7 +170,7 @@ def test_adapter_water_rejection_never_marks_water_active() -> None:
             failure_reason="ELASTIC_MAST_INVALID_MECHANICS",
         )
 
-    environment.execute_water = reject
+    monkeypatch.setattr(environment, "execute_water", reject)
     result = runtime.execute_water(
         WaterSetCommand(sequence_id=1, issued_at_s=clock.now_s, enabled=True)
     )

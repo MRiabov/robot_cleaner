@@ -102,7 +102,7 @@ def add_scene(spec: mujoco.MjSpec, scene: ResidentialSceneSpec) -> dict[str, int
     for i, o in enumerate(scene.objects):
         g = o.geometry
         role = o.interaction_role
-        rgba = kind_rgba(f"{o.kind.value} {o.semantic_id.upper()}")
+        rgba = kind_rgba(f"{o.scene_object_kind.value} {o.semantic_id.upper()}")
         match g:
             case GablePrismGeometry() | HipRoofGeometry():
                 tri = g.shared_geometry
@@ -421,6 +421,7 @@ def main() -> None:
         on_tick=rec_clean,
     )
     if a.video:
+        assert rec_drive is not None and rec_clean is not None  # built above
         out["drive_video"], out["clean_video"] = rec_drive.close(), rec_clean.close()
     # Who does the brush touch? Re-run 3 s and tally partner geoms of tuft contacts.
     d = mujoco.MjData(m)

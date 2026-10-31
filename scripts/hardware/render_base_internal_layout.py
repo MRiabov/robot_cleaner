@@ -7,11 +7,12 @@ import json
 import math
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, TypedDict
 
 import matplotlib
 import numpy as np
 import trimesh
+import trimesh.visual
 
 matplotlib.use("Agg")
 from matplotlib import pyplot as plt  # noqa: E402
@@ -28,6 +29,21 @@ GROUP_ORDER = (
     "electronics",
     "structure",
 )
+
+
+class ScenarioSummary(TypedDict):
+    """One tank-fill measurement: mass, centre, axle trim, and support margins."""
+
+    tank_fill_fraction: float
+    mast_case: str | None
+    total_mass_kg: float
+    center_of_mass_m: list[float]
+    front_axle_load_fraction: float
+    rear_axle_load_fraction: float
+    front_axle_load_n: float
+    rear_axle_load_n: float
+    static_front_support_margin_nm: float
+    static_lateral_support_margin_nm: float
 
 
 @dataclass(frozen=True)
@@ -108,7 +124,7 @@ def mass_properties(items: list[MassItem]) -> tuple[float, tuple[float, float, f
 
 def scenario_summary(
     layout: dict[str, Any], tank_fill_fraction: float, mast_case: str | None = None
-) -> dict[str, float | list[float] | str | None]:
+) -> ScenarioSummary:
     """Calculate mass, centre of mass, wheel trim and static support margins."""
     items = base_mass_items(layout, tank_fill_fraction)
     if mast_case:
@@ -267,12 +283,15 @@ def export_glb(layout: dict[str, Any], output: Path) -> None:
             continue
         rgba = matplotlib.colors.to_rgba(item["color"])
         alpha = 45 if item.get("render") == "wireframe" else 235
-        mesh.visual.face_colors = [
-            round(rgba[0] * 255),
-            round(rgba[1] * 255),
-            round(rgba[2] * 255),
-            alpha,
-        ]
+        mesh.visual = trimesh.visual.ColorVisuals(
+            mesh=mesh,
+            face_colors=[
+                round(rgba[0] * 255),
+                round(rgba[1] * 255),
+                round(rgba[2] * 255),
+                alpha,
+            ],
+        )
         scene.add_geometry(mesh, node_name=item["id"], geom_name=item["id"])
     scene.export(output, file_type="glb")
 

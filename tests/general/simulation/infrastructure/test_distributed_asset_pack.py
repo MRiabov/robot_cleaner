@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 from shutil import rmtree
-from typing import BinaryIO
+from typing import Any, BinaryIO
 
 from botocore.exceptions import ClientError
 
@@ -46,7 +46,7 @@ class FakeS3Client:
         stream: BinaryIO,
         bucket: str,
         key: str,
-        ExtraArgs: dict[str, object],
+        ExtraArgs: dict[str, Any],
     ) -> None:
         self.upload_count += 1
         self.objects[(bucket, key)] = (

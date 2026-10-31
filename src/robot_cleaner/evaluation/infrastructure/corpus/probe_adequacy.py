@@ -224,7 +224,7 @@ class M10ProbeProgram(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    schema_revision: Literal[M10_DATA_ADEQUACY_REVISION] = M10_DATA_ADEQUACY_REVISION
+    schema_revision: Literal[M10_DATA_ADEQUACY_REVISION] = M10_DATA_ADEQUACY_REVISION  # pyrefly: ignore[not-a-type] — pyrefly 1.4.0 rejects a constant inside Literal.
     program_revision: str = Field(min_length=1)
     software_revision: str = Field(min_length=1)
     source_catalog_digest: str = Field(pattern=SHA256_PATTERN)
@@ -315,7 +315,7 @@ class M10DataAdequacyReport(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    schema_revision: Literal[M10_DATA_ADEQUACY_REVISION] = M10_DATA_ADEQUACY_REVISION
+    schema_revision: Literal[M10_DATA_ADEQUACY_REVISION] = M10_DATA_ADEQUACY_REVISION  # pyrefly: ignore[not-a-type] — pyrefly 1.4.0 rejects a constant inside Literal.
     audit_id: str = Field(min_length=1)
     acceptance_mode: bool
     source_catalog_digest: str = Field(pattern=SHA256_PATTERN)

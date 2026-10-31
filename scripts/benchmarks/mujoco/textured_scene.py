@@ -13,6 +13,7 @@ import sys
 import time
 from collections.abc import Callable
 from pathlib import Path
+from typing import TypedDict
 
 import mujoco
 import numpy as np
@@ -51,6 +52,15 @@ MATERIALS = (
 VEG = MATERIALS[4][0]
 
 
+class BuildCounts(TypedDict, total=False):
+    """Scene inventory produced while texturing, plus the compile cost."""
+
+    textured_geoms: int
+    detail_meshes: int
+    detail_tris: int
+    compile_s: float
+
+
 def material_for(name: str) -> tuple[str, float] | None:
     for keys, ph, tile in MATERIALS:
         if any(k in name for k in keys):
@@ -60,10 +70,11 @@ def material_for(name: str) -> tuple[str, float] | None:
 
 def add_textures(
     spec: mujoco.MjSpec, scene: rs.ResidentialSceneSpec, res: str, detail: int
-) -> dict[str, int]:
+) -> BuildCounts:
     made: dict[str, str] = {}
     kinds = {
-        o.semantic_id: f"{o.kind.value} {o.semantic_id.upper()}" for o in scene.objects
+        o.semantic_id: f"{o.scene_object_kind.value} {o.semantic_id.upper()}"
+        for o in scene.objects
     }
 
     def material(ph: str, tile: float) -> str:
@@ -96,7 +107,7 @@ def add_textures(
             made[key] = key
         return made[key]
 
-    counts = {"textured_geoms": 0, "detail_meshes": 0, "detail_tris": 0}
+    counts: BuildCounts = {"textured_geoms": 0, "detail_meshes": 0, "detail_tris": 0}
     sphere = trimesh.creation.icosphere(subdivisions=detail) if detail else None
     for g in list(spec.geoms):
         kind = kinds.get(g.name)
@@ -141,11 +152,11 @@ def add_textures(
 
 def build(
     res: str, detail: int
-) -> tuple[mujoco.MjModel, mujoco.MjData, np.ndarray, dict[str, float]]:
+) -> tuple[mujoco.MjModel, mujoco.MjData, np.ndarray, BuildCounts]:
     scene = rs.ResidentialSceneGenerator().generate(801, "dublin-operable-windows")
     spec = rs.robot_spec()
     rs.add_scene(spec, scene)
-    counts = add_textures(spec, scene, res, detail) if res != "flat" else {}
+    counts = add_textures(spec, scene, res, detail) if res != "flat" else BuildCounts()
     spec.add_texture(
         name="sky",
         type=mujoco.mjtTexture.mjTEXTURE_SKYBOX,

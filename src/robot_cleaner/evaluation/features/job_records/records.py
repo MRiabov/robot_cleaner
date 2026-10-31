@@ -489,7 +489,7 @@ class ExperimentResultRecord(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    schema_revision: Literal[EVIDENCE_SCHEMA_REVISION] = EVIDENCE_SCHEMA_REVISION
+    schema_revision: Literal[EVIDENCE_SCHEMA_REVISION] = EVIDENCE_SCHEMA_REVISION  # pyrefly: ignore[not-a-type] — pyrefly 1.4.0 rejects a constant inside Literal.
     result_id: str = Field(min_length=1)
     experiment_id: str = Field(min_length=1)
     origin: ExperimentProvenance

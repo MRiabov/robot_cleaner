@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from hashlib import sha256
 from os import getpid
 from pathlib import Path, PurePosixPath
-from typing import BinaryIO, Iterable, Mapping, Protocol, cast
+from typing import BinaryIO, Iterable, Mapping, Protocol, cast, override
 from uuid import uuid4
 
 import boto3
@@ -71,6 +71,7 @@ class AssetProvenance(BaseModel):
     source_revision: str = Field(min_length=1)
     derivation_revision: str = Field(min_length=1)
 
+    @override
     def model_post_init(self, __context: object) -> None:
         if self.license_id not in _ALLOWED_LICENSES:
             raise ValueError("ASSET_STORE_LICENSE_NOT_ALLOWED")
@@ -88,6 +89,7 @@ class AssetObject(BaseModel):
     media_type: str = Field(min_length=1)
     origin: AssetProvenance
 
+    @override
     def model_post_init(self, __context: object) -> None:
         _validate_logical_path(self.logical_path)
 
@@ -102,6 +104,7 @@ class AssetPackManifest(BaseModel):
     logical_root: str
     objects: tuple[AssetObject, ...]
 
+    @override
     def model_post_init(self, __context: object) -> None:
         root = _validate_logical_path(self.logical_root)
         logical_paths = [item.logical_path for item in self.objects]
@@ -291,7 +294,7 @@ def _put_immutable(
     try:
         response = client.head_object(Bucket=bucket, Key=object_key)
     except ClientError as error:
-        code = str(error.response.get("Error", {}).get("Code", ""))
+        code = error.response.get("Error", {}).get("Code", "")
         if code not in {"404", "NoSuchKey", "NotFound"}:
             raise
     else:

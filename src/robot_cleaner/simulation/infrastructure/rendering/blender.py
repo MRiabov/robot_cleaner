@@ -230,7 +230,7 @@ class BlenderOfflineRenderer:
             )
             _validate_result_identity(prepared, request, result)
             _validate_output_paths(request, result)
-        except (OSError, ValueError, ValidationError) as error:
+        except (OSError, ValueError) as error:
             return _failed_result(
                 prepared,
                 request,

@@ -5,7 +5,7 @@ from __future__ import annotations
 from enum import StrEnum
 from hashlib import sha256
 from json import dumps
-from typing import Annotated
+from typing import Annotated, cast
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -171,7 +171,10 @@ class SynthesisCorpusReport(BaseModel):
         ):
             raise ValueError("SYNTHESIS_REPORT_MANIFEST_COUNT_MISMATCH")
         if self.unique_structural_signature_count != len(
-            {result.structural_signature.digest for result in generated}
+            {
+                cast(StructuralDiversitySignature, result.structural_signature).digest
+                for result in generated
+            }
         ):
             raise ValueError("SYNTHESIS_REPORT_SIGNATURE_COUNT_MISMATCH")
         expected_strata = {

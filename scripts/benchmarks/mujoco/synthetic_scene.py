@@ -12,6 +12,7 @@ import json
 import time
 from collections.abc import Callable
 from pathlib import Path
+from typing import TypedDict
 
 import mujoco
 import numpy as np
@@ -24,6 +25,24 @@ EI = 125e9 * np.pi / 64 * (0.050**4 - 0.048**4)  # outer-tube bending stiffness,
 HF_HALF, HF_N, HF_TOP = 20.0, 256, 0.30
 CLEAN_XY = np.array([0.0, 0.0])
 DRIVE_XY = np.array([-14.0, 0.0])
+
+
+class RunResult(TypedDict):
+    """One measured phase: wall-clock cost, contact statistics, and a pose digest."""
+
+    sim_s: float
+    wall_s: float
+    rtf: float
+    steps_per_s: float
+    mean_contacts: float
+    max_contacts: int
+    mean_solver_iters: float
+    brush_mean_compression_mm: float
+    brush_contacts_mean: float
+    base_drift_mm: float
+    base_travel_m: float
+    finite: bool
+    qpos_sha: str
 
 
 def terrain(rng: np.random.Generator) -> np.ndarray:
@@ -48,7 +67,7 @@ def terrain(rng: np.random.Generator) -> np.ndarray:
 def height_at(h: np.ndarray, x: float, y: float) -> float:
     c = (x + HF_HALF) / (2 * HF_HALF) * (HF_N - 1)
     r = (y + HF_HALF) / (2 * HF_HALF) * (HF_N - 1)
-    return float(h[int(round(r)), int(round(c))] * HF_TOP)
+    return float(h[round(r), round(c)] * HF_TOP)
 
 
 def load_robot(mast_segments: int) -> mujoco.MjSpec:
@@ -296,7 +315,10 @@ def set_qpos(
         d.ctrl[m.actuator(name).id] = v
 
 
-def build(args: argparse.Namespace) -> tuple[mujoco.MjModel, dict[str, float]]:
+def build(
+    args: argparse.Namespace,
+) -> tuple[mujoco.MjModel, dict[str, float], np.ndarray]:
+    """Compile the scene and return it with the measured costs and settled pose."""
     rng = np.random.default_rng(args.seed)
     timings: dict[str, float] = {}
     t0 = time.perf_counter()
@@ -345,7 +367,7 @@ def build(args: argparse.Namespace) -> tuple[mujoco.MjModel, dict[str, float]]:
     )  # 5 mm clearance; pressing is commanded
     pivot = pd.xanchor[pm.joint("mast_elevation").id]
     timings["press_rad"] = args.compression / float(np.linalg.norm(hpos - pivot))
-    timings["settled_qpos"] = pd.qpos.copy()
+    settled_qpos = pd.qpos.copy()
     glass = hpos + hx * reach
     glass_quat = pd.xquat[head].copy()
     ground_z = float(pd.qpos[2])
@@ -359,7 +381,7 @@ def build(args: argparse.Namespace) -> tuple[mujoco.MjModel, dict[str, float]]:
     timings["compile_s"] = time.perf_counter() - t0
     timings["ground_z"] = ground_z
     timings["drive_ground_z"] = height_at(h, *DRIVE_XY) + ground_z
-    return m, timings
+    return m, timings, settled_qpos
 
 
 def run(
@@ -375,7 +397,7 @@ def run(
     start_qpos: np.ndarray | None = None,
     press_rad: float = 0.0,
     on_tick: Callable[[mujoco.MjData], None] | None = None,
-) -> dict[str, float]:
+) -> RunResult:
     d = mujoco.MjData(m)
     set_qpos(m, d, xy, z, targets)
     if start_qpos is not None:
@@ -408,7 +430,10 @@ def run(
     base0 = d.qpos[0:3].copy()
     stroke_id = m.actuator(stroke).id if stroke else -1
     s0 = d.ctrl[stroke_id] if stroke else 0.0
-    ncon, iters, comp, brush_con = [], [], [], []
+    ncon: list[int] = []
+    iters: list[int] = []
+    comp: list[float] = []
+    brush_con: list[int] = []
     ticks = int(seconds * control_hz)
     t0 = time.perf_counter()
     for k in range(ticks):
@@ -472,11 +497,11 @@ def main() -> None:
     p.add_argument("--phases", default="drive,clean")
     p.add_argument("--json", action="store_true")
     a = p.parse_args()
-    m, timings = build(a)
+    m, timings, settled_qpos = build(a)
     m.opt.timestep = a.timestep
     out: dict[str, object] = {
         "args": vars(a),
-        "build": {k: v for k, v in timings.items() if k != "settled_qpos"},
+        "build": timings,
         "model": {
             "nq": m.nq,
             "nv": m.nv,
@@ -510,7 +535,7 @@ def main() -> None:
             stroke,
             a.seconds,
             2.0,
-            start_qpos=timings["settled_qpos"],
+            start_qpos=settled_qpos,
             press_rad=timings["press_rad"],
         )
     print(json.dumps(out, indent=None if a.json else 2, default=float))

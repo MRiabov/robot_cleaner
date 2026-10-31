@@ -20,6 +20,7 @@ from robot_cleaner.simulation.genesis.environment.loading import (
     load_registered_residential_bundle,
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import release_genesis_runtime
+from robot_cleaner.simulation.models import ActuatorId
 from robot_cleaner.simulation.scene.infrastructure.registration_source import (
     load_residential_registration_manifest,
 )
@@ -123,10 +124,10 @@ def main() -> None:
             raise RuntimeError("LOAD_DRIVE_TARGETS_NOT_HALTED")
         if mast.status is not CommandResultStatus.SUCCEEDED:
             raise RuntimeError(f"LOAD_MAST_SMOKE_FAILED:{mast.failure_reason}")
-        measured_targets = {
-            "mast.yaw": _MAST_YAW_RAD,
-            "mast.elevation": _MAST_ELEVATION_RAD,
-            "mast.extension": _MAST_EXTENSION_M,
+        measured_targets: dict[ActuatorId, float] = {
+            ActuatorId.MAST_YAW: _MAST_YAW_RAD,
+            ActuatorId.MAST_ELEVATION: _MAST_ELEVATION_RAD,
+            ActuatorId.MAST_EXTENSION: _MAST_EXTENSION_M,
         }
         for semantic_id, target in measured_targets.items():
             if abs(final.joint_positions[semantic_id] - target) > 0.015:

@@ -67,8 +67,8 @@ class UsdStageSidecar(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    schema_revision: Literal[USD_SIDECAR_SCHEMA_REVISION] = USD_SIDECAR_SCHEMA_REVISION
-    stage_inventory_schema_revision: Literal[USD_STAGE_INVENTORY_SCHEMA_REVISION] = (
+    schema_revision: Literal[USD_SIDECAR_SCHEMA_REVISION] = USD_SIDECAR_SCHEMA_REVISION  # pyrefly: ignore[not-a-type] — pyrefly 1.4.0 rejects a constant inside Literal.
+    stage_inventory_schema_revision: Literal[USD_STAGE_INVENTORY_SCHEMA_REVISION] = (  # pyrefly: ignore[not-a-type] — pyrefly 1.4.0 rejects a constant inside Literal.
         USD_STAGE_INVENTORY_SCHEMA_REVISION
     )
     export_revision: str
@@ -108,7 +108,7 @@ class AssetClosure(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    schema_revision: Literal[ASSET_CLOSURE_SCHEMA_REVISION] = (
+    schema_revision: Literal[ASSET_CLOSURE_SCHEMA_REVISION] = (  # pyrefly: ignore[not-a-type] — pyrefly 1.4.0 rejects a constant inside Literal.
         ASSET_CLOSURE_SCHEMA_REVISION
     )
     resolver_context_digest: str = Field(pattern=SHA256_PATTERN)

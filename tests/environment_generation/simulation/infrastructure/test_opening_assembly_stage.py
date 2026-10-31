@@ -10,6 +10,12 @@ from robot_cleaner.simulation.infrastructure.openusd.opening_assemblies import (
 from robot_cleaner.simulation.infrastructure.openusd.openusd_stage import (
     validate_fixture_stage,
 )
+from robot_cleaner.simulation.scene.features.glazing.models import (
+    PolygonPaneGeometry,
+)
+from robot_cleaner.simulation.scene.features.house_structure.models import (
+    BoxGeometry,
+)
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
 )
@@ -62,7 +68,9 @@ def test_o3_review_profile_contains_integrated_bay_frames_and_porch(
     } <= semantic_ids
     by_id = {item.semantic_id: item for item in specification.objects}
     front_pane = by_id["house.bay.front.pane"].geometry
+    assert isinstance(front_pane, (BoxGeometry, PolygonPaneGeometry))
     assert front_pane.yaw_deg == 0.0
     for side in ("west", "east"):
         side_pane = by_id[f"house.bay.side.{side}.pane"].geometry
+        assert isinstance(side_pane, (BoxGeometry, PolygonPaneGeometry))
         assert abs(side_pane.yaw_deg) == pytest.approx(45.0)

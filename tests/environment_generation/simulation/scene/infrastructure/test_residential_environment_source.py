@@ -7,6 +7,7 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from typing import NoReturn
 
 import pytest
 
@@ -32,7 +33,9 @@ _PROFILE_ID = "dublin-raised-basement-terrace"
 
 
 class BuilderMustNotRun:
-    def build(self, request: object, resolved_spawn_candidate_id: str) -> object:
+    def build(
+        self, request: EnvironmentFactoryRequest, resolved_spawn_candidate_id: str
+    ) -> NoReturn:
         del request, resolved_spawn_candidate_id
         raise AssertionError("ENVF-1 validation must not initialize LOAD-1")
 

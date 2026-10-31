@@ -78,7 +78,7 @@ class RawTerminal:
 
     def __init__(self, stream: TextIO) -> None:
         self._stream = stream
-        self._settings: list[object] | None = None
+        self._settings: list[int | list[bytes | int]] | None = None
 
     def __enter__(self) -> RawTerminal:
         if not self._stream.isatty():

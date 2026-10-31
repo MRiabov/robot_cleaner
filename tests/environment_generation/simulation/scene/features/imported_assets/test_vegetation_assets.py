@@ -28,6 +28,9 @@ from robot_cleaner.simulation.infrastructure.openusd.vegetation_assets import (
     _catalog_member_path,
     foliage_placements,
 )
+from robot_cleaner.simulation.scene.features.vegetation.models import (
+    VegetationGeometry,
+)
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
 )
@@ -135,11 +138,13 @@ def test_o7_imported_foliage_keeps_visual_meshes_separate_from_box_proxies(
         for item in scene.objects
         if item.semantic_id == "reference.vegetation.hedge.front"
     )
+    hedge_geometry = hedge.geometry
+    assert isinstance(hedge_geometry, VegetationGeometry)
     placements = foliage_placements(
-        hedge.geometry,
+        hedge_geometry,
         (catalog.assets[1],),
         hedge=True,
-        variation_seed=hedge.geometry.variation_seed,
+        variation_seed=hedge_geometry.variation_seed,
     )
     assert len(placements) == 6
     assert len({placement.center_m[0] for placement in placements}) == 3
@@ -149,11 +154,13 @@ def test_o7_imported_foliage_keeps_visual_meshes_separate_from_box_proxies(
         for item in scene.objects
         if item.semantic_id.startswith("reference.vegetation.shrub.")
     )
+    shrub_geometry = shrub.geometry
+    assert isinstance(shrub_geometry, VegetationGeometry)
     shrub_placements = foliage_placements(
-        shrub.geometry,
+        shrub_geometry,
         (catalog.assets[0],),
         hedge=False,
-        variation_seed=shrub.geometry.variation_seed,
+        variation_seed=shrub_geometry.variation_seed,
     )
     assert len(shrub_placements) == 3
     assert len({placement.yaw_deg % 180 for placement in shrub_placements}) == 3

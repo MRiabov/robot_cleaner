@@ -4,8 +4,9 @@
 from argparse import ArgumentParser
 from hashlib import sha256
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
+import numpy as np
 from PIL import Image
 from pydantic import BaseModel, ConfigDict
 
@@ -51,7 +52,10 @@ def main() -> None:
 
     def capture(environment: GenesisEnvironment, phase: str, view: str) -> None:
         path = output_dir / f"r5e-{phase}.png"
-        Image.fromarray(environment.capture_review_frame(view)).save(path)
+        # Genesis renders an RGB array, but the adapter publishes no types, so it
+        # hands the frame over unannotated.
+        rgb = cast(np.ndarray, environment.capture_review_frame(view))
+        Image.fromarray(rgb).save(path)
         frame_hashes[path.name] = sha256(path.read_bytes()).hexdigest()
         observations[phase] = environment.observe().model_dump(mode="json")
 

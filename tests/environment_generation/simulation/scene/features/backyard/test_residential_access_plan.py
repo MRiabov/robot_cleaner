@@ -197,6 +197,10 @@ def test_spawn_preflight_rejects_unstable_terrain_instead_of_marking_it_passed()
 ):
     scene = ResidentialSceneGenerator().generate(8, "dublin-raised-basement-terrace")
 
+    def rising_terrain(x_m: float, _y_m: float) -> float:
+        """Report a surface no wheel can rest on, seeded by its x coordinate."""
+        return x_m
+
     with pytest.raises(
         ValueError,
         match="O5_FRONTAGE_SPAWN_SAMPLE_EXHAUSTED",
@@ -208,7 +212,7 @@ def test_spawn_preflight_rejects_unstable_terrain_instead_of_marking_it_passed()
             scene.safe_completion_pose,
             scene.approach_poses,
             scene_seed=scene.seed,
-            terrain_height_at=lambda x_m, _y_m: x_m,
+            terrain_height_at=rising_terrain,
         )
 
 

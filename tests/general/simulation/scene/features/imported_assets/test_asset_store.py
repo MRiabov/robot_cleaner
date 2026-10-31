@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from hashlib import sha256
 from pathlib import Path
-from typing import BinaryIO
+from typing import Any, BinaryIO
 
 import pytest
 from botocore.exceptions import ClientError
@@ -44,7 +44,7 @@ class FakeS3Client:
         stream: BinaryIO,
         bucket: str,
         key: str,
-        ExtraArgs: dict[str, object],
+        ExtraArgs: dict[str, Any],
     ) -> None:
         self.upload_count += 1
         self.objects[(bucket, key)] = (

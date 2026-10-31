@@ -11,6 +11,7 @@ from robot_cleaner.evaluation.features.policy_qualification.scene_qualification 
     M8CoverageSpecification,
     M8ExecutionStage,
     M8PerformanceBudget,
+    M8SceneExecutionResult,
 )
 from robot_cleaner.evaluation.infrastructure.corpus.corpus_analysis import (
     analyze_scene,
@@ -33,6 +34,7 @@ from robot_cleaner.simulation.infrastructure.openusd.ordinary_asset_catalog impo
     O8CatalogProfile,
 )
 from robot_cleaner.simulation.scene.infrastructure.corpus.corpus_execution import (
+    M8SceneExecutor,
     M8StageFailure,
     execute_m8_corpus,
 )
@@ -89,6 +91,7 @@ def main(arguments: list[str] | None = None) -> int:
     coverage_copy = options.output_dir / "m8-coverage-specification.json"
     if coverage_copy.resolve() != options.coverage.resolve():
         coverage_copy.write_bytes(options.coverage.read_bytes())
+    execute_scene: M8SceneExecutor
     try:
         prepared = materialize_m8_final_scene_assets(options)
         assets = M8GenesisExecutionAssets(
@@ -104,8 +107,15 @@ def main(arguments: list[str] | None = None) -> int:
     except Exception as error:  # noqa: BLE001 - retain all units after asset failure
         reason = f"M8_ASSET_MATERIALIZATION_FAILED:{type(error).__name__}:{error}"
 
-        def execute_scene(*args: object, **kwargs: object) -> object:
-            del args, kwargs
+        def execute_scene(
+            ordinal: int,
+            unit_id: str,
+            source_scene: ResidentialSceneSpec,
+            task_oracle_digest: str,
+            output_dir: Path,
+            budget: M8PerformanceBudget,
+        ) -> M8SceneExecutionResult:
+            del ordinal, unit_id, source_scene, task_oracle_digest, output_dir, budget
             raise M8StageFailure(M8ExecutionStage.RENDER, reason)
 
     execution = execute_m8_corpus(
@@ -113,7 +123,7 @@ def main(arguments: list[str] | None = None) -> int:
         options.neutral_report.parent,
         options.output_dir,
         budget,
-        execute_scene,  # type: ignore[arg-type]
+        execute_scene,
         count=options.count,
     )
     analyses = []

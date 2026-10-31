@@ -177,9 +177,10 @@ class PreparedTextureSet(BaseModel):
     @property
     def visual_size_m(self) -> tuple[float, float]:
         """Return calibrated tiling size without overwriting source provenance."""
-        return tuple(
+        width_m, height_m = (
             size * self.visual_scale_multiplier for size in self.physical_size_m
         )
+        return (width_m, height_m)
 
 
 class PreparedResidentialTextureCatalog(BaseModel):
@@ -289,6 +290,16 @@ def prepare_polyhaven_residential_textures(
     return catalog
 
 
+def _scaled_physical_size(
+    selection: PolyHavenTextureSelection,
+) -> tuple[float, float]:
+    """Return the calibrated tiling size the normal-map enhancement expects."""
+    width_m, height_m = (
+        size * selection.visual_scale_multiplier for size in selection.physical_size_m
+    )
+    return (width_m, height_m)
+
+
 def _prepare_texture_set(
     selection: PolyHavenTextureSelection,
     resolution: str,
@@ -326,10 +337,7 @@ def _prepare_texture_set(
     _enhance_normal_map(
         normal_path,
         target_dir / f"{TextureChannel.DISPLACEMENT.value}.png",
-        tuple(
-            size * selection.visual_scale_multiplier
-            for size in selection.physical_size_m
-        ),
+        _scaled_physical_size(selection),
         selection.height_scale_m,
     )
     channels = [

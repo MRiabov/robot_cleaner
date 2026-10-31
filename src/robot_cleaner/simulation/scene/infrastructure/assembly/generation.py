@@ -1007,7 +1007,7 @@ class ResidentialSceneGenerator:
             seed, profile.difficulty, topology.house_translation, terrain_case
         )
         objects = _apply_frontage_grade(objects, terrain_profile)
-        objects = ground_vegetation(objects, terrain)
+        objects = list(ground_vegetation(tuple(objects), terrain))
         objects = compile_between_glass_window_grids(objects, profile.profile_id)
         objects, operable_window_states = compile_operable_window_examples(
             objects, profile.profile_id

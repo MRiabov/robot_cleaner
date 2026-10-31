@@ -153,11 +153,12 @@ def test_pause_resume_reauthorizes_water_before_remaining_passes() -> None:
 
     workflow.resume()
 
-    assert workflow.phase is PaneCleaningPhase.ENABLING_WATER
-    assert runtime.workflow_state is WorkflowState.READY_TO_CLEAN
+    # `resume` and `advance` mutate the narrowed members, so compare by value.
+    assert workflow.phase == PaneCleaningPhase.ENABLING_WATER
+    assert runtime.workflow_state == WorkflowState.READY_TO_CLEAN
     workflow.advance()
-    assert workflow.phase is PaneCleaningPhase.CLEANING
-    assert environment.water_enabled is True
+    assert workflow.phase == PaneCleaningPhase.CLEANING
+    assert environment.water_enabled
 
 
 def test_contact_and_low_water_faults_pause_with_water_disabled() -> None:

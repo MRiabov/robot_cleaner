@@ -10,6 +10,7 @@ from subprocess import run
 from sys import executable
 from typing import cast
 
+import numpy as np
 from PIL import Image
 from pydantic import BaseModel, ConfigDict, TypeAdapter
 
@@ -84,7 +85,9 @@ def main() -> None:
 
     def save_frame(phase: str, rgb: object) -> None:
         path = output_dir / f"brush-{phase}.png"
-        Image.fromarray(rgb).save(path)
+        # Genesis hands over an RGB array, but the simulator publishes no types,
+        # so the contact-case callback stays unannotated.
+        Image.fromarray(cast(np.ndarray, rgb)).save(path)
         frames.append(path.name)
 
     try:

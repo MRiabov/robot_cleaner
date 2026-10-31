@@ -1,6 +1,7 @@
 """M9 physical record separation and append-only storage tests."""
 
 from pathlib import Path
+from typing import cast
 
 import pytest
 from pydantic import ValidationError
@@ -131,7 +132,7 @@ def test_type_specific_store_rejects_a_cross_namespace_reference(
     truth_reference = stores.training.append(_training())
 
     with pytest.raises(ValidationError):
-        stores.policy.append(_evaluator())  # type: ignore[arg-type]
+        stores.policy.append(cast(PolicyObservationRecord, _evaluator()))
     with pytest.raises(ValueError, match="REFERENCE_NAMESPACE_MISMATCH"):
         stores.policy.read(truth_reference)
     fabricated = StoredContentReference(

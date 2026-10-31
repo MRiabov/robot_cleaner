@@ -175,15 +175,15 @@ def compile_scene_access(
         )
         if len(approaches) == 2:
             break
-    approaches = tuple(approaches)
-    if len(approaches) != 2:
+    approach_poses = tuple(approaches)
+    if len(approach_poses) != 2:
         raise ValueError("O5_FRONT_ROUTE_REQUIRES_TWO_APPROACHES")
     plan = compile_residential_access_plan(
         objects,
         stay_region,
         no_go_regions,
         safe_pose,
-        approaches,
+        approach_poses,
         scene_seed=scene_seed,
         terrain_height_at=terrain_height_at,
         object_bounds=object_bounds,
@@ -195,7 +195,7 @@ def compile_scene_access(
         for route in plan.routes
         if route.route_id == "route.front.nominal"
     )
-    return resolved_safe_pose, approaches, plan
+    return resolved_safe_pose, approach_poses, plan
 
 
 def compile_residential_access_plan(

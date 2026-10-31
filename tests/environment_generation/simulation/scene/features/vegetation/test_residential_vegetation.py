@@ -67,6 +67,7 @@ def test_o7_root_envelope_changes_fixed_front_approach_position() -> None:
         ):
             first_surfaces.append(surface)
             window_ids.add(surface.window_id)
+    assert scene.topology is not None
     _, without_root_approaches, _ = compile_scene_access(
         without_roots,
         scene.stay_region,

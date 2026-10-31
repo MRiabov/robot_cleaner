@@ -199,12 +199,13 @@ class ElasticMastLoadCase:
 
     @property
     def tip_force_n(self) -> tuple[float, float]:
-        return tuple(
+        contact_force_x, contact_force_y = (
             contact + lateral
             for contact, lateral in zip(
                 self.brush_contact_force_n, self.lateral_tip_force_n, strict=True
             )
         )
+        return (contact_force_x, contact_force_y)
 
 
 class ElasticMastObservation(BaseModel):

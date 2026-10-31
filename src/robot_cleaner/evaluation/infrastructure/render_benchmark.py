@@ -276,23 +276,40 @@ def _vary_pose(
     yaw_deg: float,
     lateral_m: float,
 ) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
-    forward = _unit_vector(tuple(b - a for a, b in zip(position, look_at, strict=True)))
-    right = _unit_vector(_cross(forward, up))
-    shifted_position = tuple(
-        value + right[index] * lateral_m for index, value in enumerate(position)
+    forward = _unit_vector(
+        (
+            look_at[0] - position[0],
+            look_at[1] - position[1],
+            look_at[2] - position[2],
+        )
     )
-    shifted_look = tuple(
-        value + right[index] * lateral_m for index, value in enumerate(look_at)
+    right = _unit_vector(_cross(forward, up))
+    shifted_position = (
+        position[0] + right[0] * lateral_m,
+        position[1] + right[1] * lateral_m,
+        position[2] + right[2] * lateral_m,
+    )
+    shifted_look = (
+        look_at[0] + right[0] * lateral_m,
+        look_at[1] + right[1] * lateral_m,
+        look_at[2] + right[2] * lateral_m,
     )
     if yaw_deg == 0.0:
         return shifted_position, shifted_look
     distance = sqrt(sum((b - a) ** 2 for a, b in zip(position, look_at, strict=True)))
     angle = radians(yaw_deg)
-    yawed = tuple(
-        forward[index] * cos(angle) + right[index] * sin(angle) for index in range(3)
+    yawed = (
+        forward[0] * cos(angle) + right[0] * sin(angle),
+        forward[1] * cos(angle) + right[1] * sin(angle),
+        forward[2] * cos(angle) + right[2] * sin(angle),
     )
-    return shifted_position, tuple(
-        shifted_position[index] + yawed[index] * distance for index in range(3)
+    return (
+        shifted_position,
+        (
+            shifted_position[0] + yawed[0] * distance,
+            shifted_position[1] + yawed[1] * distance,
+            shifted_position[2] + yawed[2] * distance,
+        ),
     )
 
 
@@ -454,9 +471,12 @@ def _lerp(
     second: tuple[float, float, float],
     fraction: float,
 ) -> tuple[float, float, float]:
-    return tuple(
-        left * (1.0 - fraction) + right * fraction
-        for left, right in zip(first, second, strict=True)
+    first_x, first_y, first_z = first
+    second_x, second_y, second_z = second
+    return (
+        first_x * (1.0 - fraction) + second_x * fraction,
+        first_y * (1.0 - fraction) + second_y * fraction,
+        first_z * (1.0 - fraction) + second_z * fraction,
     )
 
 
@@ -476,4 +496,5 @@ def _unit_vector(
     magnitude = sqrt(sum(component * component for component in value))
     if magnitude <= 1e-12:
         raise ValueError("RENDER_BENCHMARK_DEGENERATE_POSE")
-    return tuple(component / magnitude for component in value)
+    x_m, y_m, z_m = (component / magnitude for component in value)
+    return (x_m, y_m, z_m)

@@ -118,13 +118,11 @@ def test_o4_hinged_sections_never_exceed_ninety_degrees_and_move_their_stays(
         for state in hinged
         for hardware_id in state.hardware_ids
     )
+    hinged_geometries = [by_id[state.pane_id].geometry for state in hinged]
     assert all(
-        isinstance(by_id[state.pane_id].geometry, BoxGeometry)
-        and (
-            by_id[state.pane_id].geometry.yaw_deg != 0.0
-            or by_id[state.pane_id].geometry.roll_deg != 0.0
-        )
-        for state in hinged
+        isinstance(geometry, BoxGeometry)
+        and (geometry.yaw_deg != 0.0 or geometry.roll_deg != 0.0)
+        for geometry in hinged_geometries
     )
 
 

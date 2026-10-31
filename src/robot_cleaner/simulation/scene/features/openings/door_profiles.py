@@ -104,7 +104,7 @@ def door_leaf_profile(
     facade: str, *, architecture_style: str = "irish-mixed"
 ) -> DoorLeafProfile:
     """Select distinct entrance, rear-garden and side-door leaf forms."""
-    profile_ids = (
+    profile_ids: dict[str, DoorProfileId] = (
         {
             "front": "paired-upper-lights",
             "rear": "full-light",

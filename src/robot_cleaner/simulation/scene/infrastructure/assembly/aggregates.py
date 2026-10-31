@@ -259,11 +259,13 @@ def compile_aggregate_scene(
 
 
 class _IdentifiedNode(Protocol):
-    semantic_id: str
+    @property
+    def semantic_id(self) -> str: ...
 
 
 class _TreeNode(_IdentifiedNode, Protocol):
-    child_ids: tuple[str, ...]
+    @property
+    def child_ids(self) -> tuple[str, ...]: ...
 
 
 TreeNodeT = TypeVar("TreeNodeT", bound=_TreeNode)

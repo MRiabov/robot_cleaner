@@ -37,8 +37,16 @@ from robot_cleaner.simulation.scene.infrastructure.validation.scene_validator im
 from robot_cleaner.simulation.scene.models import (
     InteractionRole,
     ResidentialSceneSpec,
+    SceneObject,
     SceneObjectKind,
 )
+
+
+def _box_geometry(scene_object: SceneObject) -> BoxGeometry:
+    """Return the oriented box the scene builder must place for this object."""
+    geometry = scene_object.geometry
+    assert isinstance(geometry, BoxGeometry)
+    return geometry
 
 
 def test_same_seed_and_profile_produce_identical_ordered_scene_manifest() -> None:
@@ -236,8 +244,8 @@ def test_raised_reference_uses_a_broad_enclosed_entry_extension() -> None:
     rear_door_pier = by_id["house.entry.extension.lower-room.sidewall.east.rear-pier"]
     door_header = by_id["house.entry.extension.lower-room.sidewall.east.door-header"]
     basement_pane = by_id["house.window.front.lower-ground.pane"]
-    handrails = tuple(
-        by_id[f"house.entry.extension.handrail.{side}.rail"]
+    handrail_geometries = tuple(
+        _box_geometry(by_id[f"house.entry.extension.handrail.{side}.rail"])
         for side in ("west", "east")
     )
     assert lower_room_floor.geometry.world_bounds.minimum.z_m == pytest.approx(0.0)
@@ -267,8 +275,8 @@ def test_raised_reference_uses_a_broad_enclosed_entry_extension() -> None:
     assert not any(
         "adjoining.west.lower-ground" in semantic_id for semantic_id in by_id
     )
-    assert all(handrail.geometry.roll_deg > 30.0 for handrail in handrails)
-    assert all(handrail.geometry.size_y_m > 4.5 for handrail in handrails)
+    assert all(geometry.roll_deg > 30.0 for geometry in handrail_geometries)
+    assert all(geometry.size_y_m > 4.5 for geometry in handrail_geometries)
     assert all(
         f"house.entry.extension.handrail.{side}.post.{post:02d}" in by_id
         for side in ("west", "east")

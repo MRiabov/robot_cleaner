@@ -1,6 +1,7 @@
 """Fast tests for the developer Genesis robot controls."""
 
 from collections.abc import Callable
+from typing import cast
 
 import pytest
 from structlog.testing import capture_logs
@@ -20,6 +21,7 @@ from robot_cleaner.runtime.features.control_loop.models.manual import (
     MastTarget,
     MastVelocityTarget,
 )
+from robot_cleaner.simulation.genesis import GenesisEnvironment
 from robot_cleaner.simulation.infrastructure.fakes.actuators import FakeEnvironment
 from robot_cleaner.simulation.infrastructure.fakes.clock import FakeSimulationClock
 from robot_cleaner.simulation.models import SimulationObservation
@@ -39,9 +41,9 @@ class _FakeViewerEnvironment:
         self.callback: Callable[[ManualInputEvent], None] | None = None
 
     def register_manual_viewer_controls(
-        self, callback: Callable[[ManualInputEvent], None]
+        self, on_event: Callable[[ManualInputEvent], None]
     ) -> None:
-        self.callback = callback
+        self.callback = on_event
 
 
 class _SmokeEnvironment:
@@ -191,32 +193,49 @@ def test_repeated_viewer_hold_is_coalesced_before_release(
 
     applied: list[DriveTarget] = []
     environment = _Environment()
+
+    def mobility_runtime(_environment: object, _seed: int) -> _Runtime:
+        return _Runtime()
+
+    def viewer_keys(_environment: object) -> _Controls:
+        return _Controls()
+
+    def record_drive_target(
+        _runtime: object,
+        _environment: object,
+        _sequence_id: int,
+        target: DriveTarget,
+    ) -> None:
+        applied.append(target)
+
+    def ignore_arguments(*_args: object) -> None:
+        return None
+
+    def ignore_keyword_arguments(**_kwargs: object) -> None:
+        return None
+
+    def no_pause(_seconds: float) -> None:
+        return None
+
     monkeypatch.setattr(
-        "scripts.robot.drive_genesis_robot._mobility_runtime",
-        lambda _environment, _seed: _Runtime(),
+        "scripts.robot.drive_genesis_robot._mobility_runtime", mobility_runtime
+    )
+    monkeypatch.setattr("scripts.robot.drive_genesis_robot.ViewerKeys", viewer_keys)
+    monkeypatch.setattr(
+        "scripts.robot.drive_genesis_robot._require_drive", record_drive_target
+    )
+    monkeypatch.setattr("scripts.robot.drive_genesis_robot._stop", ignore_arguments)
+    monkeypatch.setattr(
+        "scripts.robot.drive_genesis_robot._print_controls", ignore_keyword_arguments
     )
     monkeypatch.setattr(
-        "scripts.robot.drive_genesis_robot.ViewerKeys",
-        lambda _environment: _Controls(),
+        "scripts.robot.drive_genesis_robot._print_status", ignore_arguments
     )
-    monkeypatch.setattr(
-        "scripts.robot.drive_genesis_robot._require_drive",
-        lambda _runtime, _environment, _sequence_id, target: applied.append(target),
-    )
-    monkeypatch.setattr("scripts.robot.drive_genesis_robot._stop", lambda *_args: None)
-    monkeypatch.setattr(
-        "scripts.robot.drive_genesis_robot._print_controls", lambda **_kwargs: None
-    )
-    monkeypatch.setattr(
-        "scripts.robot.drive_genesis_robot._print_status", lambda *_args: None
-    )
-    monkeypatch.setattr(
-        "scripts.robot.drive_genesis_robot.time.sleep", lambda _seconds: None
-    )
+    monkeypatch.setattr("scripts.robot.drive_genesis_robot.time.sleep", no_pause)
 
     with capture_logs() as logs:
-        control_environment(  # type: ignore[arg-type]
-            environment, seed=41, viewer_controls=True
+        control_environment(
+            cast(GenesisEnvironment, environment), seed=41, viewer_controls=True
         )
 
     assert applied == [DriveTarget(linear_mps=0.2), DriveTarget()]
@@ -238,7 +257,7 @@ def test_scripted_manual_smoke_uses_sustained_wasd_and_release_targets() -> None
     environment = _SmokeEnvironment()
 
     result = run_manual_drive_smoke(
-        environment,  # type: ignore[arg-type]
+        cast(GenesisEnvironment, environment),
         seed=41,
         idle_cycles=2,
         straight_cycles=2,
@@ -268,8 +287,10 @@ def test_scripted_manual_smoke_uses_sustained_wasd_and_release_targets() -> None
 
 def test_scripted_manual_smoke_rejects_empty_stages() -> None:
     with pytest.raises(ValueError, match="cycles must be positive"):
-        run_manual_drive_smoke(  # type: ignore[arg-type]
-            _SmokeEnvironment(), seed=41, idle_cycles=0
+        run_manual_drive_smoke(
+            cast(GenesisEnvironment, _SmokeEnvironment()),
+            seed=41,
+            idle_cycles=0,
         )
 
 
@@ -367,11 +388,11 @@ def test_operating_home_and_mobility_hold_are_distinct_explicit_targets() -> Non
 
 def test_mode_switches_stop_drive_and_park_mast_before_mobility() -> None:
     environment = FakeEnvironment(clock=FakeSimulationClock())
-    runtime = _mobility_runtime(environment, seed=41)  # type: ignore[arg-type]
+    # The scripted loop needs only the environment surface the fake provides.
+    genesis_environment = cast(GenesisEnvironment, environment)
+    runtime = _mobility_runtime(genesis_environment, seed=41)
 
-    sequence_id, target = _enter_mast_mode(  # type: ignore[arg-type]
-        runtime, environment, sequence_id=0
-    )
+    sequence_id, target = _enter_mast_mode(runtime, genesis_environment, sequence_id=0)
 
     assert sequence_id == 2
     assert target == MastTarget()
@@ -381,18 +402,16 @@ def test_mode_switches_stop_drive_and_park_mast_before_mobility() -> None:
 
     _require_mast_velocity(
         runtime,
-        environment,  # type: ignore[arg-type]
+        genesis_environment,
         sequence_id=3,
         target=MastVelocityTarget(yaw_radps=-0.3),
     )
     assert environment.received_mast_velocity_commands[-1].yaw_velocity_radps == -0.3
 
-    sequence_id = _enter_mobility_mode(  # type: ignore[arg-type]
-        runtime, environment, sequence_id=3
-    )
+    sequence_id = _enter_mobility_mode(runtime, genesis_environment, sequence_id=3)
 
     assert sequence_id == 4
-    assert runtime.physical_mode is PhysicalMode.MOBILITY
+    assert runtime.physical_mode == PhysicalMode.MOBILITY
     parked = environment.received_mast_commands[-1]
     assert (parked.yaw_rad, parked.elevation_rad, parked.extension_m) == (
         0.0,

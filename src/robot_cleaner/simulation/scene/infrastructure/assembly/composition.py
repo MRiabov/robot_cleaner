@@ -55,7 +55,7 @@ def _compile_generated_objects(objects: list[SceneObject]) -> tuple[SceneObject,
     ]
     if not house_records or not site_records:
         raise ValueError("generated scene must provide house and site aggregate roots")
-    shared_geometry_by_id = {
+    shared_geometry_by_id: dict[str, SceneGeometry] = {
         item.semantic_id: item.geometry.shared_geometry for item in objects
     }
     house = _house_aggregate(house_records, shared_geometry_by_id)

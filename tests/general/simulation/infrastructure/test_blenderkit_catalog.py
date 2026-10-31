@@ -70,7 +70,10 @@ def test_blenderkit_descriptor_rejects_changed_upstream_pin() -> None:
 def test_blenderkit_preparation_requires_executable(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setattr(blenderkit_catalog, "which", lambda _name: None)
+    def missing_executable(_name: str) -> None:
+        return None
+
+    monkeypatch.setattr(blenderkit_catalog, "which", missing_executable)
 
     with pytest.raises(RuntimeError, match="O8_BLENDER_EXECUTABLE_REQUIRED"):
         blenderkit_catalog.prepare_blenderkit_development_overlay(

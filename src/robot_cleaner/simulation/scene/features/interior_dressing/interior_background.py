@@ -620,9 +620,12 @@ def _storey_for_opening(opening: _Opening, profile: HouseShellProfile) -> int:
 
 
 def _bounds_matrix(objects: Iterable[SceneObject]) -> np.ndarray:
+    items = tuple(objects)
     bounds = tuple(
-        world_bounds_array(item.geometry.shared_geometry) for item in objects
+        value
+        for item in items
+        if (value := world_bounds_array(item.geometry.shared_geometry)) is not None
     )
-    if not bounds or any(value is None for value in bounds):
+    if not items or len(bounds) != len(items):
         raise ValueError("M8_INTERIOR_BACKGROUND_BOUNDS_UNAVAILABLE")
     return np.stack(bounds)

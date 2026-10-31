@@ -7,6 +7,7 @@ fail-closed guards that do not require Blender or the distributed asset closure.
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -27,7 +28,7 @@ def _renderer(tmp_path: Path) -> BlenderOfflineRenderer:
 
 
 def _call(tmp_path: Path, **overrides: object) -> Path:
-    kwargs: dict[str, object] = {
+    kwargs: dict[str, Any] = {
         "seed": 811,
         "profile_id": "dublin-street-close",
         "frontage_grade_deg": 3.0,
@@ -39,7 +40,7 @@ def _call(tmp_path: Path, **overrides: object) -> Path:
         "sky_environment_path": tmp_path / "sky.png",
     }
     kwargs.update(overrides)
-    return render_m8_final_scene_offline(**kwargs)  # type: ignore[arg-type]
+    return render_m8_final_scene_offline(**kwargs)
 
 
 def test_flat_frontage_grade_rejected(tmp_path: Path) -> None:

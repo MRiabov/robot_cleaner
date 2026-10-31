@@ -1,6 +1,7 @@
 from copy import deepcopy
 from hashlib import md5, sha256
 from pathlib import Path
+from typing import Any
 from urllib.error import URLError
 
 import pytest
@@ -135,9 +136,13 @@ def test_verified_download_retries_transient_connection_failures(
         "robot_cleaner.simulation.scene.features.imported_assets.textures.urlopen",
         open_with_transient_failures,
     )
+
+    def no_pause(_seconds: float) -> None:
+        return None
+
     monkeypatch.setattr(
         "robot_cleaner.simulation.scene.features.imported_assets.textures.sleep",
-        lambda _: None,
+        no_pause,
     )
     target = tmp_path / "channel.jpg"
     _download_verified(
@@ -155,8 +160,8 @@ def test_verified_download_retries_transient_connection_failures(
 
 def _descriptor_for(
     selection: PolyHavenTextureSelection,
-) -> dict[str, object]:
-    descriptor: dict[str, object] = {}
+) -> dict[str, Any]:
+    descriptor: dict[str, Any] = {}
     api_keys = {
         TextureChannel.DIFFUSE: "Diffuse",
         TextureChannel.ROUGHNESS: "Rough",

@@ -6,6 +6,7 @@ import json
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 from pydantic import ValidationError
@@ -28,11 +29,11 @@ FIXTURE_PATH = (
 )
 
 
-def _payload() -> dict[str, object]:
+def _payload() -> dict[str, Any]:
     return json.loads(build_example_record().canonical_bytes)
 
 
-def _validate(payload: dict[str, object]) -> ExperimentResultRecord:
+def _validate(payload: dict[str, Any]) -> ExperimentResultRecord:
     return ExperimentResultRecord.model_validate_json(
         json.dumps(payload, allow_nan=False, sort_keys=True)
     )
@@ -103,7 +104,7 @@ def test_timeout_preserves_transport_failure_and_unevaluated_stages() -> None:
             },
         }
     )
-    payload["capability"] = {
+    capability: dict[str, Any] = {
         "responsibility_id": "coarse_target_selection",
         "required_origin": "MODEL_BACKED",
         "outcome": "NOT_EVALUATED",
@@ -111,6 +112,7 @@ def test_timeout_preserves_transport_failure_and_unevaluated_stages() -> None:
         "reason_codes": ["PROVIDER_TIMEOUT"],
         "record_references": [],
     }
+    payload["capability"] = capability
     payload["policy_effect"] = {
         "outcome": "NOT_EVALUATED",
         "decision_kind": None,
@@ -158,12 +160,13 @@ def test_provider_output_must_be_digest_bound_in_record_artifacts() -> None:
 
 def test_limited_authorization_requires_a_structured_reason() -> None:
     payload = _payload()
-    payload["authorization"] = {
+    limited_authorization: dict[str, Any] = {
         "outcome": "ACCEPTED_WITH_LIMIT",
         "proposed": payload["authorization"]["proposed"],
         "authorized": payload["authorization"]["proposed"],
         "reason_codes": [],
     }
+    payload["authorization"] = limited_authorization
 
     with pytest.raises(
         ValidationError, match="EVID_AUTHORIZATION_ACCEPTANCE_REASON_INVALID"

@@ -5,6 +5,9 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 from hashlib import sha256
 
+from robot_cleaner.simulation.scene.features.house_structure.models import (
+    BoxGeometry,
+)
 from robot_cleaner.simulation.scene.features.terrain.models import HeightFieldTerrain
 from robot_cleaner.simulation.scene.features.vegetation.models import (
     VegetationForm,
@@ -237,6 +240,7 @@ def _with_vegetation_geometry(
     item: SceneObject, form: VegetationForm, seed: int
 ) -> SceneObject:
     box = item.geometry
+    assert isinstance(box, BoxGeometry), "VEGETATION_GEOMETRY_NOT_BOX"
     return item.model_copy(
         update={
             "geometry": VegetationGeometry(

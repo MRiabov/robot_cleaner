@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from math import asin, atan, atan2, cos, pi, sin
+from typing import cast
 
 from robot_cleaner.shared.geometry.primitives.primitives import Point2D
 
@@ -80,17 +81,20 @@ def terrain_aligned_reset(
             local_offsets, sampled_heights_m, strict=True
         )
     )
-    wheel_gaps_m = tuple(
-        max(
-            0.0,
-            support_intercept_m
-            + forward_gradient * forward_m
-            + lateral_gradient * lateral_m
-            - height_m,
-        )
-        for (forward_m, lateral_m), height_m in zip(
-            local_offsets, sampled_heights_m, strict=True
-        )
+    wheel_gaps_m = cast(
+        tuple[float, float, float, float],
+        tuple(
+            max(
+                0.0,
+                support_intercept_m
+                + forward_gradient * forward_m
+                + lateral_gradient * lateral_m
+                - height_m,
+            )
+            for (forward_m, lateral_m), height_m in zip(
+                local_offsets, sampled_heights_m, strict=True
+            )
+        ),
     )
     root_axis_vertical = cos(roll_rad) * cos(pitch_rad)
     wheel_axis_vertical = cos(pitch_rad) * sin(roll_rad)
