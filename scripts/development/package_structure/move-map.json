@@ -74,40 +74,7 @@
     "contracts/control/stability.py stays whole: its Point2D and Point3D duplicate the navigation Point2D and the documented Point3D primitive. Merging them changes a type, not a path, so no map row does it.",
     "scene/model/geometry.py and scene/model/residential/regions.py define separate ElevationBand classes with the same fields. Only the geometry one moves to terrain; merging them is a type change."
   ],
-  "owner_decisions": [
-    {
-      "id": "evaluation-feature-name",
-      "question": "Name of the evaluation feature that owns job records and traces: docs use job-records, the plan says evidence. The plan's name is also a ## Don't say word, so that candidate fails the banned-segment check if chosen.",
-      "options": [
-        "job-records (docs/docs-conventions.md, docs/evaluation/features/job-records/)",
-        "evidence (code-restructure plan PR 10)"
-      ]
-    },
-    {
-      "id": "policy-feature-name",
-      "question": "Name of the policy feature that owns job ordering: docs use window-order, the plan says job-sequencing.",
-      "options": [
-        "window-order (docs/docs-conventions.md, docs/policy/features/window-order/)",
-        "job-sequencing (code-restructure plan PR 8, PR 10)"
-      ]
-    },
-    {
-      "id": "runtime-feature-name",
-      "question": "Name of the runtime feature that authorizes actuator commands: docs use command-authorization, the plan says authority.",
-      "options": [
-        "command-authorization (docs/docs-conventions.md, docs/runtime/features/command-authorization/)",
-        "authority (code-restructure plan PR 8)"
-      ]
-    },
-    {
-      "id": "shared-names-root",
-      "question": "Root for the geometry primitives: docs use shared/ (docs/docs-conventions.md, docs/shared/), the plan says kernel/ (code-restructure plan PR 7, import-rule table). A doc/plan disagreement about the target tree.",
-      "options": [
-        "shared/geometry/primitives/ (docs/docs-conventions.md)",
-        "kernel/ (code-restructure plan PR 7)"
-      ]
-    }
-  ],
+  "owner_decisions": [],
   "rows": [
     {
       "source": "src/robot_cleaner/__init__.py",
@@ -177,17 +144,14 @@
       "module": "robot_cleaner.contracts.control.commands",
       "line_count": 53,
       "kind": "move",
-      "destination": null,
-      "candidates": [
-        "src/robot_cleaner/runtime/features/command_authorization/models/commands.py",
-        "src/robot_cleaner/runtime/features/authority/models/commands.py"
-      ],
+      "destination": "src/robot_cleaner/runtime/features/command_authorization/models/commands.py",
+      "candidates": null,
       "symbols": null,
       "leftovers": null,
       "epic": "runtime",
-      "feature": null,
+      "feature": "command-authorization",
       "target_tests": null,
-      "target_docs": null,
+      "target_docs": "docs/runtime/features/command-authorization/",
       "renames": [
         {
           "old": "robot_cleaner.contracts.control.commands.CommandAuthority",
@@ -244,8 +208,8 @@
           "applied_by": null
         }
       ],
-      "status": "blocked",
-      "blocked_by": "runtime-feature-name",
+      "status": "decided",
+      "blocked_by": null,
       "reason": null,
       "deleted_by": null,
       "rationale": "command-authorization file-trees.md owns the four actuator command data models",
@@ -346,17 +310,14 @@
       "module": "robot_cleaner.contracts.control.faults",
       "line_count": 60,
       "kind": "move",
-      "destination": null,
-      "candidates": [
-        "src/robot_cleaner/runtime/features/command_authorization/models/faults.py",
-        "src/robot_cleaner/runtime/features/authority/models/faults.py"
-      ],
+      "destination": "src/robot_cleaner/runtime/features/command_authorization/models/faults.py",
+      "candidates": null,
       "symbols": null,
       "leftovers": null,
       "epic": "runtime",
-      "feature": null,
+      "feature": "command-authorization",
       "target_tests": null,
-      "target_docs": null,
+      "target_docs": "docs/runtime/features/command-authorization/",
       "renames": [
         {
           "old": "robot_cleaner.contracts.control.faults.CommandRejectionReason",
@@ -413,8 +374,8 @@
           "applied_by": null
         }
       ],
-      "status": "blocked",
-      "blocked_by": "runtime-feature-name",
+      "status": "decided",
+      "blocked_by": null,
       "reason": null,
       "deleted_by": null,
       "rationale": "command-authorization file-trees.md owns CommandRejectionReason; PR 8 publishes the reason codes from runtime",
@@ -645,17 +606,14 @@
       "module": "robot_cleaner.contracts.control.results",
       "line_count": 38,
       "kind": "move",
-      "destination": null,
-      "candidates": [
-        "src/robot_cleaner/runtime/features/command_authorization/models/results.py",
-        "src/robot_cleaner/runtime/features/authority/models/results.py"
-      ],
+      "destination": "src/robot_cleaner/runtime/features/command_authorization/models/results.py",
+      "candidates": null,
       "symbols": null,
       "leftovers": null,
       "epic": "runtime",
-      "feature": null,
+      "feature": "command-authorization",
       "target_tests": null,
-      "target_docs": null,
+      "target_docs": "docs/runtime/features/command-authorization/",
       "renames": [
         {
           "old": "robot_cleaner.contracts.control.results.ActuatorCommandResult",
@@ -712,8 +670,8 @@
           "applied_by": null
         }
       ],
-      "status": "blocked",
-      "blocked_by": "runtime-feature-name",
+      "status": "decided",
+      "blocked_by": null,
       "reason": null,
       "deleted_by": null,
       "rationale": "command-authorization file-trees.md owns CommandResult and ActuatorCommandResult",
@@ -776,17 +734,14 @@
       "module": "robot_cleaner.contracts.control.state",
       "line_count": 28,
       "kind": "move",
-      "destination": null,
-      "candidates": [
-        "src/robot_cleaner/runtime/features/command_authorization/models/workflow_state.py",
-        "src/robot_cleaner/runtime/features/authority/models/workflow_state.py"
-      ],
+      "destination": "src/robot_cleaner/runtime/features/command_authorization/models/workflow_state.py",
+      "candidates": null,
       "symbols": null,
       "leftovers": null,
       "epic": "runtime",
-      "feature": null,
+      "feature": "command-authorization",
       "target_tests": null,
-      "target_docs": null,
+      "target_docs": "docs/runtime/features/command-authorization/",
       "renames": [
         {
           "old": "robot_cleaner.contracts.control.state",
@@ -807,8 +762,8 @@
           "applied_by": null
         }
       ],
-      "status": "blocked",
-      "blocked_by": "runtime-feature-name",
+      "status": "decided",
+      "blocked_by": null,
       "reason": null,
       "deleted_by": null,
       "rationale": "command-authorization file-trees.md owns WorkflowState and PhysicalMode; state is a banned segment",
@@ -876,20 +831,17 @@
       "module": "robot_cleaner.contracts.jobs.job",
       "line_count": 96,
       "kind": "move",
-      "destination": null,
-      "candidates": [
-        "src/robot_cleaner/policy/features/window_order/models.py",
-        "src/robot_cleaner/policy/features/job_sequencing/models.py"
-      ],
+      "destination": "src/robot_cleaner/policy/features/window_order/models.py",
+      "candidates": null,
       "symbols": null,
       "leftovers": null,
       "epic": "policy",
-      "feature": null,
+      "feature": "window-order",
       "target_tests": null,
-      "target_docs": null,
+      "target_docs": "docs/policy/features/window-order/",
       "renames": [],
-      "status": "blocked",
-      "blocked_by": "policy-feature-name",
+      "status": "decided",
+      "blocked_by": null,
       "reason": null,
       "deleted_by": null,
       "rationale": "window-order file-trees.md owns the job data models; PR 8 publishes them from policy",
@@ -905,86 +857,68 @@
       "symbols": [
         {
           "name": "Point2D",
-          "destination": null,
-          "candidates": [
-            "src/robot_cleaner/shared/geometry/primitives/primitives.py",
-            "src/robot_cleaner/kernel/geometry.py"
-          ],
-          "status": "blocked",
-          "blocked_by": "shared-names-root",
-          "epic": null,
+          "destination": "src/robot_cleaner/shared/geometry/primitives/primitives.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "shared",
           "feature": null,
-          "target_docs": null,
+          "target_docs": "docs/shared/geometry/primitives/",
           "rationale": "plan PR 7 and docs/shared name these primitives; the private helpers implement Polygon2D validation"
         },
         {
           "name": "Polygon2D",
-          "destination": null,
-          "candidates": [
-            "src/robot_cleaner/shared/geometry/primitives/primitives.py",
-            "src/robot_cleaner/kernel/geometry.py"
-          ],
-          "status": "blocked",
-          "blocked_by": "shared-names-root",
-          "epic": null,
+          "destination": "src/robot_cleaner/shared/geometry/primitives/primitives.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "shared",
           "feature": null,
-          "target_docs": null,
+          "target_docs": "docs/shared/geometry/primitives/",
           "rationale": "plan PR 7 and docs/shared name these primitives; the private helpers implement Polygon2D validation"
         },
         {
           "name": "_signed_area",
-          "destination": null,
-          "candidates": [
-            "src/robot_cleaner/shared/geometry/primitives/primitives.py",
-            "src/robot_cleaner/kernel/geometry.py"
-          ],
-          "status": "blocked",
-          "blocked_by": "shared-names-root",
-          "epic": null,
+          "destination": "src/robot_cleaner/shared/geometry/primitives/primitives.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "shared",
           "feature": null,
-          "target_docs": null,
+          "target_docs": "docs/shared/geometry/primitives/",
           "rationale": "plan PR 7 and docs/shared name these primitives; the private helpers implement Polygon2D validation"
         },
         {
           "name": "_edges",
-          "destination": null,
-          "candidates": [
-            "src/robot_cleaner/shared/geometry/primitives/primitives.py",
-            "src/robot_cleaner/kernel/geometry.py"
-          ],
-          "status": "blocked",
-          "blocked_by": "shared-names-root",
-          "epic": null,
+          "destination": "src/robot_cleaner/shared/geometry/primitives/primitives.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "shared",
           "feature": null,
-          "target_docs": null,
+          "target_docs": "docs/shared/geometry/primitives/",
           "rationale": "plan PR 7 and docs/shared name these primitives; the private helpers implement Polygon2D validation"
         },
         {
           "name": "_edges_are_adjacent",
-          "destination": null,
-          "candidates": [
-            "src/robot_cleaner/shared/geometry/primitives/primitives.py",
-            "src/robot_cleaner/kernel/geometry.py"
-          ],
-          "status": "blocked",
-          "blocked_by": "shared-names-root",
-          "epic": null,
+          "destination": "src/robot_cleaner/shared/geometry/primitives/primitives.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "shared",
           "feature": null,
-          "target_docs": null,
+          "target_docs": "docs/shared/geometry/primitives/",
           "rationale": "plan PR 7 and docs/shared name these primitives; the private helpers implement Polygon2D validation"
         },
         {
           "name": "_segments_intersect",
-          "destination": null,
-          "candidates": [
-            "src/robot_cleaner/shared/geometry/primitives/primitives.py",
-            "src/robot_cleaner/kernel/geometry.py"
-          ],
-          "status": "blocked",
-          "blocked_by": "shared-names-root",
-          "epic": null,
+          "destination": "src/robot_cleaner/shared/geometry/primitives/primitives.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "shared",
           "feature": null,
-          "target_docs": null,
+          "target_docs": "docs/shared/geometry/primitives/",
           "rationale": "plan PR 7 and docs/shared name these primitives; the private helpers implement Polygon2D validation"
         },
         {
@@ -1080,7 +1014,7 @@
         "tests/simulation/scene/features/terrain/test_residential_terrain_kernel.py",
         "tests/simulation/scene/infrastructure/test_residential_site_topology.py"
       ],
-      "target_docs": null,
+      "target_docs": "docs/policy/features/navigation/",
       "renames": [
         {
           "old": "robot_cleaner.contracts.jobs.navigation.NavigationPolicyConfig",
@@ -1137,8 +1071,8 @@
           "applied_by": null
         }
       ],
-      "status": "blocked",
-      "blocked_by": "shared-names-root",
+      "status": "decided",
+      "blocked_by": null,
       "reason": null,
       "deleted_by": null,
       "rationale": "top-level symbols belong to different content families",
@@ -2522,17 +2456,14 @@
       "module": "robot_cleaner.evaluation.evidence.policy_evidence",
       "line_count": 630,
       "kind": "move",
-      "destination": null,
-      "candidates": [
-        "src/robot_cleaner/evaluation/features/job_records/records.py",
-        "src/robot_cleaner/evaluation/features/evidence/records.py"
-      ],
+      "destination": "src/robot_cleaner/evaluation/features/job_records/records.py",
+      "candidates": null,
       "symbols": null,
       "leftovers": null,
       "epic": "evaluation",
-      "feature": null,
+      "feature": "job-records",
       "target_tests": null,
-      "target_docs": null,
+      "target_docs": "docs/evaluation/features/job-records/",
       "renames": [
         {
           "old": "robot_cleaner.evaluation.evidence.policy_evidence",
@@ -3021,8 +2952,8 @@
           "applied_by": null
         }
       ],
-      "status": "blocked",
-      "blocked_by": "evaluation-feature-name",
+      "status": "decided",
+      "blocked_by": null,
       "reason": null,
       "deleted_by": null,
       "rationale": "job-records file-trees.md owns the job record, experiment record, and question results",
@@ -3199,17 +3130,14 @@
       "module": "robot_cleaner.evaluation.evidence.trace",
       "line_count": 89,
       "kind": "move",
-      "destination": null,
-      "candidates": [
-        "src/robot_cleaner/evaluation/features/job_records/trace.py",
-        "src/robot_cleaner/evaluation/features/evidence/trace.py"
-      ],
+      "destination": "src/robot_cleaner/evaluation/features/job_records/trace.py",
+      "candidates": null,
       "symbols": null,
       "leftovers": null,
       "epic": "evaluation",
-      "feature": null,
+      "feature": "job-records",
       "target_tests": null,
-      "target_docs": null,
+      "target_docs": "docs/evaluation/features/job-records/",
       "renames": [
         {
           "old": "robot_cleaner.evaluation.evidence.trace",
@@ -3293,8 +3221,8 @@
           "applied_by": null
         }
       ],
-      "status": "blocked",
-      "blocked_by": "evaluation-feature-name",
+      "status": "decided",
+      "blocked_by": null,
       "reason": null,
       "deleted_by": null,
       "rationale": "job-records file-trees.md owns the episode trace records",
@@ -3305,17 +3233,14 @@
       "module": "robot_cleaner.evaluation.evidence.truth",
       "line_count": 95,
       "kind": "move",
-      "destination": null,
-      "candidates": [
-        "src/robot_cleaner/evaluation/features/job_records/truth.py",
-        "src/robot_cleaner/evaluation/features/evidence/truth.py"
-      ],
+      "destination": "src/robot_cleaner/evaluation/features/job_records/truth.py",
+      "candidates": null,
       "symbols": null,
       "leftovers": null,
       "epic": "evaluation",
-      "feature": null,
+      "feature": "job-records",
       "target_tests": null,
-      "target_docs": null,
+      "target_docs": "docs/evaluation/features/job-records/",
       "renames": [
         {
           "old": "robot_cleaner.evaluation.evidence.truth",
@@ -3417,8 +3342,8 @@
           "applied_by": null
         }
       ],
-      "status": "blocked",
-      "blocked_by": "evaluation-feature-name",
+      "status": "decided",
+      "blocked_by": null,
       "reason": null,
       "deleted_by": null,
       "rationale": "job-records file-trees.md owns the three reader records",
@@ -3862,17 +3787,14 @@
       "module": "robot_cleaner.orchestration.jobs.sequencing",
       "line_count": 220,
       "kind": "move",
-      "destination": null,
-      "candidates": [
-        "src/robot_cleaner/policy/features/window_order/sequencing.py",
-        "src/robot_cleaner/policy/features/job_sequencing/sequencing.py"
-      ],
+      "destination": "src/robot_cleaner/policy/features/window_order/sequencing.py",
+      "candidates": null,
       "symbols": null,
       "leftovers": null,
       "epic": "policy",
-      "feature": null,
+      "feature": "window-order",
       "target_tests": null,
-      "target_docs": null,
+      "target_docs": "docs/policy/features/window-order/",
       "renames": [
         {
           "old": "robot_cleaner.orchestration.jobs.sequencing",
@@ -3902,8 +3824,8 @@
           "applied_by": "PR 11"
         }
       ],
-      "status": "blocked",
-      "blocked_by": "policy-feature-name",
+      "status": "decided",
+      "blocked_by": null,
       "reason": null,
       "deleted_by": null,
       "rationale": "window-order file-trees.md owns JobWorkflow; plan PR 10 sends orchestration/jobs to the same feature",
@@ -4763,17 +4685,14 @@
       "module": "robot_cleaner.runtime.control.controller",
       "line_count": 509,
       "kind": "move",
-      "destination": null,
-      "candidates": [
-        "src/robot_cleaner/runtime/features/command_authorization/controller.py",
-        "src/robot_cleaner/runtime/features/authority/controller.py"
-      ],
+      "destination": "src/robot_cleaner/runtime/features/command_authorization/controller.py",
+      "candidates": null,
       "symbols": null,
       "leftovers": null,
       "epic": "runtime",
-      "feature": null,
+      "feature": "command-authorization",
       "target_tests": null,
-      "target_docs": null,
+      "target_docs": "docs/runtime/features/command-authorization/",
       "renames": [
         {
           "old": "robot_cleaner.runtime.control.controller.RuntimeController._mark_observation_changed",
@@ -4839,8 +4758,8 @@
           "applied_by": null
         }
       ],
-      "status": "blocked",
-      "blocked_by": "runtime-feature-name",
+      "status": "decided",
+      "blocked_by": null,
       "reason": null,
       "deleted_by": null,
       "rationale": "command-authorization file-trees.md owns RuntimeController",
@@ -4851,17 +4770,14 @@
       "module": "robot_cleaner.runtime.control.state_machine",
       "line_count": 90,
       "kind": "move",
-      "destination": null,
-      "candidates": [
-        "src/robot_cleaner/runtime/features/command_authorization/transitions.py",
-        "src/robot_cleaner/runtime/features/authority/transitions.py"
-      ],
+      "destination": "src/robot_cleaner/runtime/features/command_authorization/transitions.py",
+      "candidates": null,
       "symbols": null,
       "leftovers": null,
       "epic": "runtime",
-      "feature": null,
+      "feature": "command-authorization",
       "target_tests": null,
-      "target_docs": null,
+      "target_docs": "docs/runtime/features/command-authorization/",
       "renames": [
         {
           "old": "robot_cleaner.runtime.control.state_machine",
@@ -4873,8 +4789,8 @@
           "applied_by": null
         }
       ],
-      "status": "blocked",
-      "blocked_by": "runtime-feature-name",
+      "status": "decided",
+      "blocked_by": null,
       "reason": null,
       "deleted_by": null,
       "rationale": "command-authorization file-trees.md owns the permitted transitions; state_machine is a banned segment",
@@ -4988,17 +4904,14 @@
       "module": "robot_cleaner.runtime.safety.authorization",
       "line_count": 145,
       "kind": "move",
-      "destination": null,
-      "candidates": [
-        "src/robot_cleaner/runtime/features/command_authorization/authorization.py",
-        "src/robot_cleaner/runtime/features/authority/authorization.py"
-      ],
+      "destination": "src/robot_cleaner/runtime/features/command_authorization/authorization.py",
+      "candidates": null,
       "symbols": null,
       "leftovers": null,
       "epic": "runtime",
-      "feature": null,
+      "feature": "command-authorization",
       "target_tests": null,
-      "target_docs": null,
+      "target_docs": "docs/runtime/features/command-authorization/",
       "renames": [
         {
           "old": "robot_cleaner.runtime.safety.authorization.RuntimeSafetyGate.maximum_command_age_s",
@@ -5019,8 +4932,8 @@
           "applied_by": null
         }
       ],
-      "status": "blocked",
-      "blocked_by": "runtime-feature-name",
+      "status": "decided",
+      "blocked_by": null,
       "reason": null,
       "deleted_by": null,
       "rationale": "command-authorization file-trees.md owns RuntimeSafetyGate",
@@ -5507,156 +5420,123 @@
       "symbols": [
         {
           "name": "Vec3",
-          "destination": null,
-          "candidates": [
-            "src/robot_cleaner/shared/geometry/primitives/primitives.py",
-            "src/robot_cleaner/kernel/geometry.py"
-          ],
-          "status": "blocked",
-          "blocked_by": "shared-names-root",
-          "epic": null,
+          "destination": "src/robot_cleaner/shared/geometry/primitives/primitives.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "shared",
           "feature": null,
-          "target_docs": null,
+          "target_docs": "docs/shared/geometry/primitives/",
           "rationale": "plan PR 7 and docs/shared name these primitives; the private helpers implement Transform3D"
         },
         {
           "name": "Transform3D",
-          "destination": null,
-          "candidates": [
-            "src/robot_cleaner/shared/geometry/primitives/primitives.py",
-            "src/robot_cleaner/kernel/geometry.py"
-          ],
-          "status": "blocked",
-          "blocked_by": "shared-names-root",
-          "epic": null,
+          "destination": "src/robot_cleaner/shared/geometry/primitives/primitives.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "shared",
           "feature": null,
-          "target_docs": null,
+          "target_docs": "docs/shared/geometry/primitives/",
           "rationale": "plan PR 7 and docs/shared name these primitives; the private helpers implement Transform3D"
         },
         {
           "name": "Bounds3D",
-          "destination": null,
-          "candidates": [
-            "src/robot_cleaner/shared/geometry/primitives/primitives.py",
-            "src/robot_cleaner/kernel/geometry.py"
-          ],
-          "status": "blocked",
-          "blocked_by": "shared-names-root",
-          "epic": null,
+          "destination": "src/robot_cleaner/shared/geometry/primitives/primitives.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "shared",
           "feature": null,
-          "target_docs": null,
+          "target_docs": "docs/shared/geometry/primitives/",
           "rationale": "plan PR 7 and docs/shared name these primitives; the private helpers implement Transform3D"
         },
         {
           "name": "OrientedBox",
-          "destination": null,
-          "candidates": [
-            "src/robot_cleaner/shared/geometry/primitives/primitives.py",
-            "src/robot_cleaner/kernel/geometry.py"
-          ],
-          "status": "blocked",
-          "blocked_by": "shared-names-root",
-          "epic": null,
+          "destination": "src/robot_cleaner/shared/geometry/primitives/primitives.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "shared",
           "feature": null,
-          "target_docs": null,
+          "target_docs": "docs/shared/geometry/primitives/",
           "rationale": "plan PR 7 and docs/shared name these primitives; the private helpers implement Transform3D"
         },
         {
           "name": "RotationMatrix",
-          "destination": null,
-          "candidates": [
-            "src/robot_cleaner/shared/geometry/primitives/primitives.py",
-            "src/robot_cleaner/kernel/geometry.py"
-          ],
-          "status": "blocked",
-          "blocked_by": "shared-names-root",
-          "epic": null,
+          "destination": "src/robot_cleaner/shared/geometry/primitives/primitives.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "shared",
           "feature": null,
-          "target_docs": null,
+          "target_docs": "docs/shared/geometry/primitives/",
           "rationale": "plan PR 7 and docs/shared name these primitives; the private helpers implement Transform3D"
         },
         {
           "name": "_rotation_matrix",
-          "destination": null,
-          "candidates": [
-            "src/robot_cleaner/shared/geometry/primitives/primitives.py",
-            "src/robot_cleaner/kernel/geometry.py"
-          ],
-          "status": "blocked",
-          "blocked_by": "shared-names-root",
-          "epic": null,
+          "destination": "src/robot_cleaner/shared/geometry/primitives/primitives.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "shared",
           "feature": null,
-          "target_docs": null,
+          "target_docs": "docs/shared/geometry/primitives/",
           "rationale": "plan PR 7 and docs/shared name these primitives; the private helpers implement Transform3D"
         },
         {
           "name": "_apply_rotation",
-          "destination": null,
-          "candidates": [
-            "src/robot_cleaner/shared/geometry/primitives/primitives.py",
-            "src/robot_cleaner/kernel/geometry.py"
-          ],
-          "status": "blocked",
-          "blocked_by": "shared-names-root",
-          "epic": null,
+          "destination": "src/robot_cleaner/shared/geometry/primitives/primitives.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "shared",
           "feature": null,
-          "target_docs": null,
+          "target_docs": "docs/shared/geometry/primitives/",
           "rationale": "plan PR 7 and docs/shared name these primitives; the private helpers implement Transform3D"
         },
         {
           "name": "_multiply_rotation",
-          "destination": null,
-          "candidates": [
-            "src/robot_cleaner/shared/geometry/primitives/primitives.py",
-            "src/robot_cleaner/kernel/geometry.py"
-          ],
-          "status": "blocked",
-          "blocked_by": "shared-names-root",
-          "epic": null,
+          "destination": "src/robot_cleaner/shared/geometry/primitives/primitives.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "shared",
           "feature": null,
-          "target_docs": null,
+          "target_docs": "docs/shared/geometry/primitives/",
           "rationale": "plan PR 7 and docs/shared name these primitives; the private helpers implement Transform3D"
         },
         {
           "name": "_transpose_rotation",
-          "destination": null,
-          "candidates": [
-            "src/robot_cleaner/shared/geometry/primitives/primitives.py",
-            "src/robot_cleaner/kernel/geometry.py"
-          ],
-          "status": "blocked",
-          "blocked_by": "shared-names-root",
-          "epic": null,
+          "destination": "src/robot_cleaner/shared/geometry/primitives/primitives.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "shared",
           "feature": null,
-          "target_docs": null,
+          "target_docs": "docs/shared/geometry/primitives/",
           "rationale": "plan PR 7 and docs/shared name these primitives; the private helpers implement Transform3D"
         },
         {
           "name": "_euler_xyz_from_rotation",
-          "destination": null,
-          "candidates": [
-            "src/robot_cleaner/shared/geometry/primitives/primitives.py",
-            "src/robot_cleaner/kernel/geometry.py"
-          ],
-          "status": "blocked",
-          "blocked_by": "shared-names-root",
-          "epic": null,
+          "destination": "src/robot_cleaner/shared/geometry/primitives/primitives.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "shared",
           "feature": null,
-          "target_docs": null,
+          "target_docs": "docs/shared/geometry/primitives/",
           "rationale": "plan PR 7 and docs/shared name these primitives; the private helpers implement Transform3D"
         },
         {
           "name": "_normalised",
-          "destination": null,
-          "candidates": [
-            "src/robot_cleaner/shared/geometry/primitives/primitives.py",
-            "src/robot_cleaner/kernel/geometry.py"
-          ],
-          "status": "blocked",
-          "blocked_by": "shared-names-root",
-          "epic": null,
+          "destination": "src/robot_cleaner/shared/geometry/primitives/primitives.py",
+          "candidates": null,
+          "status": "decided",
+          "blocked_by": null,
+          "epic": "shared",
           "feature": null,
-          "target_docs": null,
+          "target_docs": "docs/shared/geometry/primitives/",
           "rationale": "plan PR 7 and docs/shared name these primitives; the private helpers implement Transform3D"
         },
         {
@@ -5859,7 +5739,7 @@
         "tests/simulation/scene/infrastructure/test_scene_geometry_kernel.py",
         "tests/simulation/scene/infrastructure/test_scene_spatial_queries.py"
       ],
-      "target_docs": null,
+      "target_docs": "docs/simulation/scene/architecture.md",
       "renames": [
         {
           "old": "robot_cleaner.scene.model.geometry",
@@ -5898,8 +5778,8 @@
           "applied_by": null
         }
       ],
-      "status": "blocked",
-      "blocked_by": "shared-names-root",
+      "status": "decided",
+      "blocked_by": null,
       "reason": null,
       "deleted_by": null,
       "rationale": "top-level symbols belong to different content families",
@@ -11636,17 +11516,14 @@
       "module": "robot_cleaner.simulation.evaluation.episode_storage",
       "line_count": 340,
       "kind": "move",
-      "destination": null,
-      "candidates": [
-        "src/robot_cleaner/evaluation/features/job_records/episode_storage.py",
-        "src/robot_cleaner/evaluation/features/evidence/episode_storage.py"
-      ],
+      "destination": "src/robot_cleaner/evaluation/features/job_records/episode_storage.py",
+      "candidates": null,
       "symbols": null,
       "leftovers": null,
       "epic": "evaluation",
-      "feature": null,
+      "feature": "job-records",
       "target_tests": null,
-      "target_docs": null,
+      "target_docs": "docs/evaluation/features/job-records/",
       "renames": [
         {
           "old": "robot_cleaner.simulation.evaluation.episode_storage.EpisodeStorageLayout",
@@ -11748,8 +11625,8 @@
           "applied_by": null
         }
       ],
-      "status": "blocked",
-      "blocked_by": "evaluation-feature-name",
+      "status": "decided",
+      "blocked_by": null,
       "reason": null,
       "deleted_by": null,
       "rationale": "job-records file-trees.md says moving it to the feature path is the code change; plan PR 9 would instead send it to the scene",

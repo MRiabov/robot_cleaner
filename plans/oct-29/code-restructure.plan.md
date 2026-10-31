@@ -16,19 +16,23 @@ editing anything. That cost is paid on every later change, so it is paid once
 here and paid before the MuJoCo backend and the policy are written, which is why
 the restructure lands ahead of them rather than behind.
 
-Status (2026-10-30, revised): not started. PR 12 is decided as a clean break,
-and PR 13 is added by the same owner decision: Pyrefly checks type compatibility
-at its `strict` preset as the last step of the quality check, which settles the
-type-checker question [docs-cutover](docs-cutover.plan.md) left deferred. The
-glossary has grown into the larger half of the work: the code carries roughly 500
-identifiers the `## Don't say` table forbids (see Measured drift), too many to
-rename by hand inside the move PRs. Renames are therefore their own track, PRs
-11-12, run as a codemod after the moves. PRs 6-10 remain blocked on
-docs-cutover PRs 1-5 - the target structure must exist as documents before any
-module moves, because the whole point is that a document decides the
-destination rather than whoever is moving the file. The taxonomy is settled: the
-scene is `simulation/scene`, the backend and renderer are
-`simulation/infrastructure`, and the AI/ML architecture lives under `policy/`.
+Status (2026-10-31): docs-cutover PRs 1-5 have landed, so the target structure
+exists as documents, and PR 6 landed as #251: the map is at
+`scripts/development/package_structure/move-map.json` behind `move_map.py check`
+and its unit test. The owner resolved the four naming decisions in favour of the
+docs, so no row is blocked; 217 rows are decided and 49 are proposed for the
+owner's review. The moves have not started.
+
+PR 12 is decided as a clean break, and PR 13 is added by the same owner
+decision: Pyrefly checks type compatibility at its `strict` preset as the last
+step of the quality check, which settles the type-checker question
+[docs-cutover](docs-cutover.plan.md) left deferred. The glossary has grown into
+the larger half of the work: the code carries roughly 500 identifiers the
+`## Don't say` table forbids (see Measured drift), too many to rename by hand
+inside the move PRs. Renames are therefore their own track, PRs 11-12, run as a
+codemod after the moves. The taxonomy is settled: the scene is
+`simulation/scene`, the backend and renderer are `simulation/infrastructure`,
+and the AI/ML architecture lives under `policy/`.
 
 Context and decisions:
 - [Docs conventions](../../docs/docs-conventions.md) - the epics, features, and
@@ -72,7 +76,7 @@ Import rules the result must satisfy, from the docs conventions:
 
 | Surface | Cross-epic? | Declaration |
 | --- | --- | --- |
-| `kernel/` | yes | none |
+| `shared/` | yes | none |
 | another epic's `models.py`, `api.py`, `__init__.py` | yes | listed in the importing feature's `README.md` |
 | another epic's `infrastructure/` | never | - |
 | another feature's non-public modules | never | - |
@@ -128,14 +132,22 @@ Acceptance:
 - Every name the Measured drift scan reports appears in the map, with a
   replacement or an explicit `keep` and the glossary entry that permits it.
 
-## PR 7 - Extract `kernel/` and `simulation/scene`
+Decided (2026-10-31, by the owner): where the docs and this plan disagree about a
+name, the docs win. The shared root is `shared/`, which is
+`src/robot_cleaner/shared/geometry/primitives/` in the code; the runtime feature
+is `command-authorization`; the policy feature is `window-order`; and the
+evaluation feature is `job-records`. The plan's `kernel/`, `authority`,
+`job-sequencing`, and `evidence` names are withdrawn, and the map's blocked rows
+are decided on the docs' names.
+
+## PR 7 - Extract `shared/` and `simulation/scene`
 
 Goal: the shared primitives are separated, and the largest single source of
 model leakage stops leaking.
 
 In scope:
 - `Vec3`, `Bounds3D`, `Transform3D`, `OrientedBox`, `Point2D`, `Polygon2D` and the
-  unit conventions into `kernel/`.
+  unit conventions into `shared/geometry/primitives/`.
 - The geometry kernel, assembly, queries, validation, and anchors into
   `simulation/scene/infrastructure/`.
 - Each content family into `simulation/scene/features/<feature>/`, with its own
@@ -163,7 +175,7 @@ living in orchestration.
 In scope:
 - `runtime/features/{control-loop,authority,stability}/` and
   `runtime/infrastructure/`.
-- `policy/features/{job-sequencing,cleaning,navigation}/`, absorbing
+- `policy/features/{window-order,cleaning,navigation}/`, absorbing
   `orchestration/jobs/` and the policy-owned features of `evaluation/`. `policy/` also
   owns the AI/ML architecture and its model providers; perception and proposal
   features are added when their code exists, not as empty directories here.
@@ -239,11 +251,11 @@ In scope:
   and `scenarios/` (930) become the composition root at
   `src/robot_cleaner/cli/` and `src/robot_cleaner/scenarios/`: they are not a
   epic, import epics only through published surfaces, and are imported by
-  nothing. `orchestration/jobs/` (643) goes to `policy/features/job-sequencing/`.
+  nothing. `orchestration/jobs/` (643) goes to `policy/features/window-order/`.
   Anything else that cannot be placed is deleted rather than parked.
 - `contracts/` emptied and removed, its models distributed to their producers.
 - The dependency test rewritten: it stops enforcing a layer ladder and starts
-  enforcing that a feature imports only `kernel/`, its own epic's
+  enforcing that a feature imports only `shared/`, its own epic's
   `infrastructure/`, and the features its `README.md` declares.
 
 Out of scope:
