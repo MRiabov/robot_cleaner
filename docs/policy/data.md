@@ -53,6 +53,11 @@ action it led to, in order, with the history the policy actually receives. An
 actuator-command time that follows its result, or a channel set that mixes
 capture times, makes the sequence unusable rather than merely noisy.
 
+A fine-tuning run reads the observations and the actions they led to from the
+development reservation, together with the training truth for the panes it
+trained on. It never reads the validation, qualification, or challenge
+reservations, and a checkpoint selected on any of them is leakage, not a result.
+
 ## The three readers
 
 A record belongs to exactly one reader: the policy, training, or the evaluator.
@@ -105,8 +110,11 @@ default, and the resolved value is recorded. One seed maps to one scene.
 
 Every measurement record carries the revisions it was produced under: software,
 generator, assets, simulator backend, parameters, prediction origin, weights,
-prompt, and policy. A stochastic test or scenario records its seed and its
-parameters beside its result. A number without those revisions is an anecdote.
+prompt, and policy. A fine-tuned model records its base weights, the fine-tuning
+dataset revision, the training configuration, and the checkpoint digest; a
+checkpoint without those is not a revision. A stochastic test or scenario
+records its seed and its parameters beside its result. A number without those
+revisions is an anecdote.
 
 ## The data-adequacy audit
 
@@ -114,6 +122,24 @@ The audit answers whether the exact data a consumer is about to use can carry
 the claim about to be made. It is not established once at the start of the work:
 it is rerun whenever a schema, renderer, label set, calibration, scene
 distribution, action representation, or observed failure changes.
+
+The audit builds the set it judges; it does not read a declaration of it. For
+one consumer it:
+
+- enumerates samples by iterating a fixed seed range, or an exhaustive grid over
+  the declared condition cells, so the same request produces the same samples;
+- records one row per sample: the seed, the manifest and record revisions, the
+  policy observation or scene record, the training or evaluator label, and the
+  capability the consumer will ask for;
+- filters the rows to the consumer's accepted set — the capability, the
+  operating slice, and the outcomes the consumer may see — and records the
+  filter beside the result; and
+- runs the checks below over the filtered set.
+
+A declared source that cannot be opened at its recorded revision is
+`SOURCE_UNVERIFIABLE`. A sample the filter removed is counted and reported
+against the check it failed; it is never silently dropped, and the audit never
+passes because a list was written to say so.
 
 It checks, where each applies:
 
@@ -137,17 +163,19 @@ It checks, where each applies:
   produced, including conditions no checklist anticipated.
 
 A failed audit returns a structured failure and the earliest source that has to
-change: `SOURCE_COVERAGE_INADEQUATE`, `LABEL_OR_TRUTH_INVALID`,
-`SCHEMA_OR_PLUMBING_INVALID`, `CALIBRATION_OR_FRAME_INVALID`,
-`TEMPORAL_ALIGNMENT_INVALID`, `SPLIT_LEAKAGE`, `DIVERSITY_INADEQUATE`,
-`TASK_EVIDENCE_INADEQUATE`, or `STATISTICAL_POWER_INADEQUATE`. Every failure
-names the source revision and the results that the repair invalidates.
+change: `SOURCE_UNVERIFIABLE`, `SOURCE_COVERAGE_INADEQUATE`,
+`LABEL_OR_TRUTH_INVALID`, `SCHEMA_OR_PLUMBING_INVALID`,
+`CALIBRATION_OR_FRAME_INVALID`, `TEMPORAL_ALIGNMENT_INVALID`, `SPLIT_LEAKAGE`,
+`DIVERSITY_INADEQUATE`, `TASK_EVIDENCE_INADEQUATE`, or
+`STATISTICAL_POWER_INADEQUATE`. Every failure names the source revision and the
+results that the repair invalidates.
 
 The audit is per consumer, not per programme. A common-source audit covers what
 every later consumer needs, and each consumer then audits the exact samples it
-will read. The current model-program audit is recorded in
+will read. The cleaning decision passes first, because it is the only required
+capability. The current model-program audit is recorded in
 [the input-audit experiment](experiments/2026-10-30-model-input-audit.md); it
-fails, and no probe is ready to claim a data basis.
+fails on an empty sample set, and no probe is ready to claim a data basis.
 
 ## When the data is inadequate
 

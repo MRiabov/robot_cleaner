@@ -29,11 +29,22 @@ only when it has requirements and a named acceptance test.
 ## Closes when
 
 At least 90% of the [counted job attempts](../glossary.md#counted-job-attempts)
-on the sealed P0 [qualification suite](../glossary.md#qualification-suite) end
-in [job completion](../glossary.md#job-completion), with no critical safety
-failure executed, and with no routine human driving, target selection, alignment
-confirmation, exception approval, or a confirmation of
-[pane completion](../glossary.md#pane-completion) during an attempt.
+on the sealed P0 [qualification suite](../glossary.md#qualification-suite),
+overall and in every mandatory job condition quota, are
+[successful attempts](../prd.md#p0-software-only-policy-acceptance): every
+required, reachable, in-scope pane completed, no false
+[pane completion](../glossary.md#pane-completion), no critical safety or
+property event, inside the preregistered simulation-time, water, and battery
+budget, and at the required safe in-region terminal pose — with no routine
+human driving, target selection, alignment confirmation, exception approval, or
+a confirmation of pane completion during an attempt.
+
+The required model-backed capability is the cleaning decision: which target,
+which bounded pass, and whether the pane is done. Every other estimator in
+[perception](perception.md) is a supporting lever; the attempt record names the
+origin that answered each, and a supporting estimator may be deterministic or
+oracle-backed on a run. The bar counts only when the cleaning decision is
+model-backed on every counted attempt.
 
 ## Read next
 

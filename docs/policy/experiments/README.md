@@ -18,7 +18,7 @@ The policy has three questions it needs answered, in this order.
 | Question | Record | Status |
 | --- | --- | --- |
 | Can the data the four real-weights probes need carry that claim at all? | [2026-10-30-model-input-audit](2026-10-30-model-input-audit.md) | Run; the audit fails on 24 findings |
-| Does a model-backed answer change a policy decision and a job outcome beside an oracle-backed one? | [2026-10-30-paired-prediction-origin-comparison](2026-10-30-paired-prediction-origin-comparison.md) | Not run |
+| Does a model-backed answer change a policy decision beside an oracle-backed one? | [2026-10-30-paired-prediction-origin-comparison](2026-10-30-paired-prediction-origin-comparison.md) | Not run |
 | What do real weights require of the interface, the data, and the latency budget? | [2026-10-30-real-model-probes](2026-10-30-real-model-probes.md) | Not run |
 
 The first question has to be answered yes before the other two mean anything: a
@@ -29,9 +29,10 @@ model-backed policy reaches the 90% bar, is a
 [evaluation](../../evaluation/README.md); this directory does not hold it.
 
 Every stochastic run records its seed and the revisions it ran under: software,
-scene generator, assets, simulator backend, parameters, prediction origin,
-weights, prompt, and policy. A measurement without them is not repeatable, and a
-result that is not repeatable cannot be compared with the next candidate.
+scene generator, assets, simulator backend, parameters, prediction origin, base
+weights, fine-tuning dataset, checkpoint, prompt, and policy. A measurement
+without them is not repeatable, and a result that is not repeatable cannot be
+compared with the next candidate.
 
 ## Read next
 
