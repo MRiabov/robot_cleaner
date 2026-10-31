@@ -14,7 +14,7 @@ robot, the accepted scene corpus, the dataset, and the policy do not exist.
 
 | # | Work | Delivers | Size | Blocked by |
 | --- | --- | --- | --- | --- |
-| 1 | Docs cutover PR 5 | `docs-check` as a test, the three banned-pattern tests, Markdown lint, `AGENTS.md` under 100 lines | S, one PR | — |
+| 1 | Docs cutover PR 5 | `docs-check` as a test, the three banned-pattern tests, Markdown lint, and an `AGENTS.md` that links instead of restating the documents it names | S, one PR | — |
 | 2 | MuJoCo step 1 | locked dependency, backend package, import rule, one reset/step/read end to end | S–M, one PR | — |
 | 3 | M3-R1, the articulated robot | chassis, four driven wheels, mast yaw and elevation and extension, outriggers, cleaning head with the compliant brush, four camera frames, each measured in motion | L, weeks | 2 |
 | 4 | MuJoCo steps 3–4 | cleaning and navigation rerun on the new backend, then loading and observation binding | M | 3 |

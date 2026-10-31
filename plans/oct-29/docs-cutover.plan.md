@@ -773,11 +773,14 @@ In scope:
   and must stay zero; and milestone codes used as identifiers, completing the
   partial `MILESTONE_NAME` rule already in `test_package_layout.py`.
 - Markdown lint and format, with `plans/` excluded.
-- `AGENTS.md` cut to under 100 lines: entry rules, the doc router, the
-  verification command, the worktree rule. "Current Delivery Position" moves to
-  `development-context.md`; the canonical-document list becomes the doc router,
-  not a second copy of it; the CI and Genesis performance rules move to the
-  document that owns them or die with the backend.
+- `AGENTS.md` reduced to the entry rules, the doc router, the verification
+  command, and the worktree rule. There is no line target — the requirement is
+  that it carries nothing a canonical document owns, because a length is a proxy
+  for that and the proxy is wrong whenever the entry rules genuinely need more
+  room. "Current Delivery Position" moves to `development-context.md`; the
+  canonical-document list becomes the doc router, not a second copy of it; the
+  CI and Genesis performance rules move to the document that owns them or die
+  with the backend.
 - `docs-check` runs with the general test tier. It is not an entry point and
   there is no wrapper command: the CLI is itself a feature, and the gate is a
   test. `robot-cleaner check` does not exist today and is not created.
@@ -789,7 +792,8 @@ Acceptance:
 - A broken link, a missing `README.md`, an over-long file, and a glossary term
   that is not in `## Domain` each fail the general tier, at pre-commit and in
   CI.
-- `AGENTS.md` is under 100 lines.
+- `AGENTS.md` restates no canonical document: the delivery position, the
+  document list, and the CI and performance rules are links, not copies.
 
 ## Order and handoff
 
