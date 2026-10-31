@@ -45,6 +45,9 @@ Context and decisions:
 - [The CPU benchmark](../../docs/simulation/experiments/2026-10-29-mujoco-cpu-benchmark.md) -
   the measurement that justified the choice, including its own failures and
   limits.
+- [The July 2026 abandoned-PR triage](../oct-29/abandoned-pr-triage-2026-07.md) -
+  the cleaning pass was closed unmerged; only its simulator-neutral policy lines
+  are ported, and no earlier cleaning or navigation result is acceptance.
 
 The plan implements those decisions. It does not reopen the backend choice, the
 OpenUSD decision, renderer freedom, the URDF as the single robot description,
@@ -62,12 +65,26 @@ yet written into the build order and this plan must not hide it:
 - **M3 closes behind MJ-0 and MJ-1.** The robot cannot be shown moving on
   Genesis as acceptance evidence, so the mechanism milestone waits for the
   package and the mechanism work.
-- **M5 and M7 re-derive their motion-backed acceptance behind MJ-2.** Cleaning
-  and navigation are re-proven on MuJoCo; the Genesis results are history.
+- **M5 and M7 get their first motion-backed acceptance behind MJ-2.** No
+  motion-backed cleaning or navigation acceptance has passed. The July 2026
+  cleaning pass (`#232`, `#233`) was closed unmerged on the replaced robot, and
+  the in-repo scenario and navigation checks exercise a fake environment. MJ-2
+  is the first acceptance, not a rerun; the July work is a source of
+  simulator-neutral code, not an earlier result.
 - **The slide is a documentation change, not a renumbering.** A note on step 6
   and on the M3/M5/M7 acceptance sentences is enough; renumbering the build
   order would invalidate every reference and would not change the order of
   work.
+
+[The MuJoCo backend](../../docs/simulation/backend-mujoco.md) says the
+"motion-backed cleaning and navigation reruns were measured on Genesis and are
+re-proven on MuJoCo". That sentence is not supported. The cleaning pass was
+closed unmerged, its coverage was runtime-reported, and the navigation evidence
+is a demo path; [the development context](../../docs/development-context.md)
+already says no motion-backed acceptance has passed for either. Correcting that
+sentence, and the "rerun" wording in
+[the simulation todo](../../docs/simulation/todo.md), is part of the docs slide,
+not a new decision.
 
 The thesis path is the scheduling constraint, not the technical one.
 [The thesis plan](review/thesis/thesis-plan.md) keeps the frozen Genesis backend
@@ -82,8 +99,9 @@ In scope:
 
 - The MuJoCo backend package, its robot and scene builders, its semantic
   binding, and its implementation of the existing simulator-neutral contracts.
-- The mechanism re-proof, the cleaning and navigation reruns, the scene loading
-  stage, and the policy observation binding on MuJoCo.
+- The mechanism re-proof, the first motion-backed cleaning and navigation
+  acceptance, the scene loading stage, and the policy observation binding on
+  MuJoCo.
 - The `tests/mujoco/` tier, its CI job, and its measured budgets.
 - Deleting Genesis once the technical gate passes.
 - The canonical documents that become false when each part lands.
@@ -235,7 +253,7 @@ These are real blocks, not notes.
 | --- | --- | --- |
 | Code-restructure PR 13 lands | code restructure | PRs 11-12 rename symbols and serialized names; the backend is written once, in final paths and final names. |
 | Terrain membership is in the scene description | scene epic, terrain feature | MJ-0's scene builder reads the declaration, not the exporter frozensets. Without it the migration ports the benchmark's `0.10` to `0.15 m` lips and the `0.76 m` drive stop. |
-| The build-order slide is written | this plan, docs-only PR | The build order must not read step 6 as a Genesis acceptance while hardware ADR 09 says it is not. |
+| The docs slide is written | this plan, docs-only PR | The build order must not read step 6 as a Genesis acceptance while hardware ADR 09 says it is not, and the backend and todo documents must stop calling cleaning and navigation "reruns". |
 | `p0_robot.urdf` stays canonical | hardware definition | Already true. The migration adds MuJoCo settings at build time; it does not add a second description. |
 | The CI runner can install `mujoco==3.17.0` | infrastructure | The physics tier needs no GPU and no display. Rendering stays out of the gate. |
 
@@ -424,43 +442,70 @@ Acceptance:
 - The PR records the measured compression, contact count, step cost, and memory
   that chose the representation.
 
-## MJ-2a - Pane cleaning on MuJoCo
+## MJ-2a - Pane cleaning on MuJoCo, first motion-backed acceptance
 
-Goal: autonomous pane cleaning runs on MuJoCo and its result is recorded.
+Goal: autonomous pane cleaning runs on the accepted MuJoCo robot and produces
+the first recorded cleaning result.
 
 In scope:
 
-- Re-run `CLN-005` on the package's scene builder. The benchmark found no valid
-  brush pose on seed 811 and real contact on seed 801; use a scene where the
-  pose is valid, and do not claim a cleaning result where the placement is
+- Establish `CLN-005`; this is not a rerun. No motion-backed cleaning acceptance
+  has passed. The July 2026 ground-floor pass (`#233`, which contains `#232`) was
+  closed unmerged, ran on the placeholder robot that M3-R1 replaced, and its own
+  description reports the second floor at 9 of 32 strokes, the wind unplumbed,
+  and a target carrying no soil. Its multi-setup repositioning was documented,
+  not executed across two setups, and its `measured_executed_coverage_ratio` was
+  runtime-reported and was never independently reproduced. The in-repo
+  `run_single_pane_scenario` is a `FakeEnvironment` policy-workflow check that
+  asserts `coverage_ratio == 1.0`; it is not cleaning.
+- Port the simulator-neutral lines the cleaning todo names from
+  `archive/2026-07/pr-233-m5-ground-floor`:
+  `policy/features/cleaning/base_standoff.py`, `mounted_clearance.py`,
+  `window_coverage.py`, and the cleaning contracts. Do not port the Genesis
+  contact tuning. Add the reach-feasibility gate that no earlier attempt
+  contained, so an unreachable window is refused instead of swept.
+- Use a scene where the brush pose is valid. The benchmark's brush-contact probe
+  found real contact on seed 801 and no valid pose on seed 811; neither probe is
+  a cleaning pass. Do not claim a cleaning result where the placement is
   invalid.
 - Use the brush that ships, not the benchmark's stand-in. The benchmark's tuft
   array is not the Genesis brush, so the contact checks are re-expressed and
-  re-proven on the accepted representation.
-- Keep the earlier Genesis result as history; it is a regression reference, not
-  acceptance.
+  re-measured on the accepted representation.
+- Record the result as the first acceptance. The July attempt is history and a
+  source of policy code, not a regression reference.
 
 Out of scope:
 
-- A new cleaning planner, policy weights, and the qualification suite.
+- A new cleaning planner beyond the ported deterministic workflow, policy
+  weights, and the qualification suite.
 
 Acceptance:
 
 - One recorded pane pass on MuJoCo, with the case table, parameters, and output
   under `artifacts/verification/`.
 - The owner reviews the recording.
-- The PR records the step time during contact and the contacts per step.
+- The PR records the step time during contact, the contacts per step, and the
+  measured coverage with the method that produced it. A coverage number the
+  runtime reports about itself is not independent evidence.
 
-## MJ-2b - Job site navigation on MuJoCo
+## MJ-2b - Job site navigation on MuJoCo, first motion-backed acceptance
 
-Goal: job site navigation runs on MuJoCo and its result is recorded.
+Goal: job site navigation runs on the accepted MuJoCo robot and produces the
+first recorded route.
 
 In scope:
 
-- Re-run `MOB-008` on the package's scene builder after the ground is fixed.
-  The benchmark's seed-811 run stopped at `0.76 m` on a ground lip and the
-  follow-up run reared and fell at `1.35 m`; neither is a navigation result.
-- Keep the earlier Genesis result as history.
+- Establish `MOB-008` and `MOB-017`; this is not a rerun. No motion-backed
+  navigation acceptance has passed. The in-repo `run_site_navigation_scenario`
+  is a `FakeEnvironment` demo, and the Genesis executor is an optional demo
+  path, not an accepted result.
+- Drive the navigation workflow through the MuJoCo session with wheel targets
+  and measured body pose. An injected free-base pose or a fake localization
+  update does not satisfy `MOB-008`.
+- Re-run the seed-811 route after the ground is fixed. The benchmark's seed-811
+  run stopped at `0.76 m` on a ground lip and the follow-up run reared and fell
+  at `1.35 m`; neither is a navigation result.
+- Record the result as the first acceptance; the earlier demo is history.
 
 Out of scope:
 
@@ -641,15 +686,18 @@ decisions survive it.
 | Document | Change | PR |
 | --- | --- | --- |
 | [development plan](../../docs/development-plan.md#the-build-order) | Note that step 6 is MuJoCo-only and that M3, M5, and M7 sit behind MJ-0 to MJ-2 | before MJ-0 |
-| [development context](../../docs/development-context.md) | Move the backend from "not started" to the package, then to the mechanism result, then to the migration | MJ-0, MJ-1a, MJ-5 |
-| [MuJoCo backend](../../docs/simulation/backend-mujoco.md) | The package exists; the 26-segment beam is named; the migration order closes | MJ-0, MJ-1b, MJ-5 |
+| [development context](../../docs/development-context.md) | Move the backend from "not started" to the package, then to the mechanism result, then to the migration; record the first cleaning and navigation acceptance | MJ-0, MJ-1a, MJ-2a, MJ-2b, MJ-5 |
+| [MuJoCo backend](../../docs/simulation/backend-mujoco.md) | The package exists; the 26-segment beam is named; the "reruns measured on Genesis" sentence becomes "first motion-backed acceptance"; the migration order closes | MJ-0, MJ-1b, before MJ-2, MJ-5 |
 | [simulation architecture](../../docs/simulation/architecture.md) | The loading flow uses `RegisteredEnvironmentFactory.create` and builds from the specification | MJ-3a |
 | [hardware-definition testing](../../docs/simulation/hardware-definition/testing.md) | The mechanism entry points become runnable on MuJoCo, with their seeds and bounds | MJ-1a, MJ-1b, MJ-1c |
 | [testing](../../docs/general-architecture/testing.md) | The MuJoCo tier, its owning document, and its measured budget | MJ-0, MJ-4 |
 | [CI and CD](../../docs/general-architecture/ci-cd.md) | The MuJoCo job and its install | MJ-4 |
 | [stack](../../docs/general-architecture/stack.md) | The pinned `mujoco==3.17.0` dependency and the extra | MJ-0 |
 | [file trees](../../docs/general-architecture/file-trees.md) | `simulation/mujoco/` and the `tests/mujoco/` tier | MJ-0 |
-| [simulation todo](../../docs/simulation/todo.md) | The package, rerun, CI, and removal rows close; the benchmark-builder row closes with MJ-0 | as each lands |
+| [simulation todo](../../docs/simulation/todo.md) | The package, motion-backed acceptance, CI, and removal rows close; "reruns" becomes "first acceptance"; the benchmark-builder row closes with MJ-0 | as each lands |
+| [cleaning todo](../../docs/policy/features/cleaning/todo.md) | The July 2026 port row closes when the simulator-neutral lines are ported; the reach-feasibility gate is added | MJ-2a |
+| [policy testing](../../docs/policy/features/cleaning/testing.md) | The first motion-backed cleaning acceptance is named with its seed; the fake-environment scenario is not evidence | MJ-2a |
+| [navigation testing](../../docs/policy/features/navigation/testing.md) | The first motion-backed navigation acceptance is named with its seed; the demo path is not evidence | MJ-2b |
 | [terrain todo](../../docs/simulation/scene/features/terrain/todo.md) | The terrain-authority row closes before MJ-0 | before MJ-0 |
 | [experiments](../../docs/simulation/experiments/) | One dated record for the production-scene compile and step measurement | MJ-0, MJ-1b |
 
@@ -660,6 +708,7 @@ decisions survive it.
 | Terrain membership slips and the migration ports the benchmark's ground lips | Treat it as a hard precondition; MJ-0's scene test asserts a ground material is a declared region or an explicit structure. |
 | The brush choice becomes a design project | Time-box it in MJ-1c; the tuft array is the default because the 26-segment beam already measured `6.4 mm`, inside the `0.002` to `0.020 m` requirement. |
 | The 26-segment beam is unstable at `2 ms` on a production scene | The benchmark says it is stable at `2 ms`; if the production scene disagrees, record the experiment and stop for an owner decision. Do not change the substep silently. |
+| The plan treats cleaning and navigation as reruns of accepted results | They are first acceptance. The July 2026 cleaning pass was closed unmerged on the placeholder robot, and the in-repo checks use a fake environment. Port only the named simulator-neutral lines and record the first motion-backed result. |
 | The migration becomes a second scene builder | Extract the benchmark builder into the package and delete the old mapping; one semantic id to one entity, one builder. |
 | Contact tuning becomes per-scene | One versioned parameter set; a second tuning of the same mechanism is refused. |
 | The tier becomes slow or memory-heavy | Set the budget from the CI runner measurement, not the laptop; keep rendering out of the gate; measure setup separately. |
@@ -733,8 +782,9 @@ What the next agent must not break:
   actuators and contact.
 - **No simulator import outside the backend package.** Policy and runtime read
   semantic ids and measured values.
-- **No Genesis acceptance.** A Genesis result is a regression reference and a
-  historical record.
+- **No Genesis acceptance.** A Genesis result is a historical record, not
+  acceptance. Where no accepted result exists, there is nothing to regress; the
+  July 2026 branch is a source of simulator-neutral code, not a reference.
 - **No silent step change.** The `2 ms` substep is a stability bound and the
   `0.01 s` tick is the control rate; changing either is a decision, not a fix.
 - **No second tuning.** One versioned parameter set per mechanism.
@@ -748,8 +798,8 @@ Definition of done:
   entry point, resets settled, steps, and returns measured observations.
 - The robot moves through wheel contact, articulates, bends passively, and
   carries the accepted brush, each with a recorded result.
-- Pane cleaning and job site navigation have been re-run and recorded on
-  MuJoCo.
+- Pane cleaning and job site navigation have their first motion-backed
+  acceptance recorded on MuJoCo; no earlier Genesis pass is cited as a result.
 - The policy observation binding produces a recorded episode from a generated
   scene.
 - The MuJoCo tier runs in CI with a measured budget.
