@@ -28,7 +28,7 @@ from blender_worker_digests import (  # noqa: E402
     _mesh_digest,
 )
 
-OFFLINE_RENDER_SCHEMA_REVISION = "offline-render-v1"
+OFFLINE_RENDER_SCHEMA_REVISION = "offline-render-v2"
 BACKEND_ID = "blender-eevee"
 # Maximum deviation from an integer for an indexed AOV pixel to count as a crisp
 # label. Antialiased boundary pixels land far from an integer and are dropped.
@@ -77,7 +77,7 @@ def _load_config() -> dict[str, object]:
 def _prepare(config: dict[str, object]) -> dict[str, object]:
     package = config["package"]
     prepared = config["prepared"]
-    stage_path = str(package["stage"]["path"])
+    stage_path = str(package["openusd_stage"]["path"])
     started = time.perf_counter()
     process_startup_s = max(0.0, started - float(config["host_invoked_at_s"]))
     _clear_scene()

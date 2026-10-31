@@ -272,7 +272,7 @@ def _benchmark_scene(
     return {
         "scene": scene.model_dump(mode="json"),
         "package": {
-            "presentation_stage": package.stage.model_dump(mode="json"),
+            "presentation_stage": package.openusd_stage.model_dump(mode="json"),
             "sidecar": package.sidecar.model_dump(mode="json"),
             "asset_closure": (
                 package.asset_closure.model_dump(mode="json")

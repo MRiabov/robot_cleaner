@@ -181,9 +181,9 @@ def _assemble_capture_scene(
     grouped: dict[tuple[str, object, bool], list[SceneObject]] = {}
     for item in specification.objects:
         translucent = item.interaction_role is InteractionRole.KINEMATIC_VISUAL
-        grouped.setdefault((item.kind.value, item.material, translucent), []).append(
-            item
-        )
+        grouped.setdefault(
+            (item.scene_object_kind.value, item.material, translucent), []
+        ).append(item)
     for group_index, ((kind, material_name, translucent), items) in enumerate(
         sorted(grouped.items(), key=lambda entry: str(entry[0]))
     ):

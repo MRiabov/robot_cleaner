@@ -75,7 +75,7 @@ def stability_input(
         ),
         wind=wind
         or WindProfile(
-            kind=WindProfileKind.MEAN,
+            wind_profile_kind=WindProfileKind.MEAN,
             observed_at_s=now_s,
             started_at_s=0.0,
             mean_force_n=0.0,
@@ -108,7 +108,7 @@ def test_required_wind_profiles_are_deterministic(
 ) -> None:
     """Mean, ramp, step, repeated, and reversal gusts have reproducible samples."""
     profile = WindProfile(
-        kind=kind,
+        wind_profile_kind=kind,
         observed_at_s=at_s,
         started_at_s=0.0,
         mean_force_n=3.0,
@@ -178,7 +178,7 @@ def test_negative_margin_fails_closed_with_zero_operating_limits() -> None:
     result = StabilityEvaluator(parameters()).evaluate(
         stability_input(
             wind=WindProfile(
-                kind=WindProfileKind.MEAN,
+                wind_profile_kind=WindProfileKind.MEAN,
                 observed_at_s=1.0,
                 started_at_s=0.0,
                 mean_force_n=300.0,
@@ -220,7 +220,7 @@ def test_increasing_adverse_lateral_force_cannot_improve_margin(
     evaluator = StabilityEvaluator(parameters())
     initial = stability_input(
         wind=WindProfile(
-            kind=WindProfileKind.MEAN,
+            wind_profile_kind=WindProfileKind.MEAN,
             observed_at_s=1.0,
             started_at_s=0.0,
             mean_force_n=first_force_n,
@@ -246,7 +246,7 @@ def test_reported_yaw_limit_is_symmetric_under_lateral_wind() -> None:
     evaluator = StabilityEvaluator(parameters())
     inputs = stability_input(
         wind=WindProfile(
-            kind=WindProfileKind.MEAN,
+            wind_profile_kind=WindProfileKind.MEAN,
             observed_at_s=1.0,
             started_at_s=0.0,
             mean_force_n=20.0,
@@ -326,7 +326,7 @@ def test_generated_support_geometry_and_wind_ranges_are_evaluable(
     result = StabilityEvaluator(varied).evaluate(
         stability_input(
             wind=WindProfile(
-                kind=WindProfileKind.MEAN,
+                wind_profile_kind=WindProfileKind.MEAN,
                 observed_at_s=1.0,
                 started_at_s=0.0,
                 mean_force_n=lateral_wind_n,

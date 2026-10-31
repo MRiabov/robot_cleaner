@@ -43,7 +43,7 @@ def test_default_command_runs_all_four_suites_and_reports_missing_evidence(
         "review_closure",
         "population_catalog",
     }
-    artifact_dir = output / payload["qualification_input_digest"]
+    artifact_dir = output / payload["policy_qualification_input_digest"]
     assert {path.name for path in (artifact_dir / "suite-results").glob("*.json")} == {
         f"{item.value}.json" for item in M8SuiteName
     }
@@ -88,9 +88,12 @@ def test_missing_evidence_runs_are_byte_identical_and_selected_suite_still_fails
         "summary.json",
     ):
         assert (
-            tmp_path / "first" / first.qualification_input_digest / relative_path
+            tmp_path / "first" / first.policy_qualification_input_digest / relative_path
         ).read_bytes() == (
-            tmp_path / "second" / second.qualification_input_digest / relative_path
+            tmp_path
+            / "second"
+            / second.policy_qualification_input_digest
+            / relative_path
         ).read_bytes()
 
 

@@ -42,10 +42,16 @@ def test_o6_scene_contains_every_named_backyard_object_family() -> None:
         "rear.utility.hose-source-anchor",
         "garden.water-exclusion.edge.front",
     } <= set(by_id)
-    assert by_id["rear.pergola.post.south-west"].kind is SceneObjectKind.PERGOLA
-    assert by_id["garden.raised-bed.1"].kind is SceneObjectKind.RAISED_BED
-    assert by_id["rear.utility.tap"].kind is SceneObjectKind.WATER_SOURCE
-    assert by_id["rear.greenhouse.glazing.front"].kind is SceneObjectKind.GREENHOUSE
+    assert (
+        by_id["rear.pergola.post.south-west"].scene_object_kind
+        is SceneObjectKind.PERGOLA
+    )
+    assert by_id["garden.raised-bed.1"].scene_object_kind is SceneObjectKind.RAISED_BED
+    assert by_id["rear.utility.tap"].scene_object_kind is SceneObjectKind.WATER_SOURCE
+    assert (
+        by_id["rear.greenhouse.glazing.front"].scene_object_kind
+        is SceneObjectKind.GREENHOUSE
+    )
     assert by_id["rear.greenhouse.glazing.front"].protected
 
 
@@ -243,7 +249,7 @@ def test_o6_party_wall_records_blocked_strip_without_leaving_customer_lot() -> N
         if surface.approach_vector.y_m > 0.5
     }
     assert rear_pane_ids
-    assert rear_pane_ids.isdisjoint(scene.task_truth.target_pane_ids)
+    assert rear_pane_ids.isdisjoint(scene.job_specification.target_pane_ids)
 
 
 def test_o6_access_count_and_gate_protection_are_independent() -> None:

@@ -101,19 +101,23 @@ def test_o5_default_spawn_has_complete_robot_bound_qualification(
         "stabilizer.right": 0.0,
         "camera.elevated.extension": 0.0,
     }
-    assert {item.check for item in candidate.evidence} == set(SpawnAdmissionCheck)
-    assert all(item.passed for item in candidate.evidence)
-    assert {item.method for item in candidate.evidence} == {
+    assert {item.check for item in candidate.spawn_qualification_results} == set(
+        SpawnAdmissionCheck
+    )
+    assert all(item.passed for item in candidate.spawn_qualification_results)
+    assert {item.method for item in candidate.spawn_qualification_results} == {
         SpawnAdmissionMethod.DETERMINISTIC_SCENE_PREFLIGHT
     }
     stability = next(
         item
-        for item in candidate.evidence
+        for item in candidate.spawn_qualification_results
         if item.check is SpawnAdmissionCheck.STABILITY
     )
     assert stability.maximum_height_variation_m is not None
     route = next(
-        item for item in candidate.evidence if item.check is SpawnAdmissionCheck.ROUTE
+        item
+        for item in candidate.spawn_qualification_results
+        if item.check is SpawnAdmissionCheck.ROUTE
     )
     assert route.minimum_clearance_m is not None
     assert route.minimum_clearance_m >= 0.12

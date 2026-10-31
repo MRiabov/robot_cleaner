@@ -1,6 +1,6 @@
 {
-  "qualification_revision": "m8-qh-1-v1",
-  "input_digest": "878ae0d60abd55481d9c6a09a9137e53102bfa733c5fa6c966440f86613f420a",
+  "policy_qualification_revision": "m8-qh-1-v1",
+  "input_digest": "0abaecce043fbae8bfe6ae155f7c75479b196b5c7caa6adfa0d936d663c421f7",
   "results": [
     {
       "predicate_id": "terrain.paving_drive",

@@ -50,7 +50,7 @@ def residential_scene_source_manifest(
         maturity=DataSourceMaturity.IMPLEMENTED_UNACCEPTED,
         capabilities=frozenset(
             {
-                DataCapability.PROVENANCE,
+                DataCapability.SOURCE_ORIGIN,
                 DataCapability.SEMANTIC_LABELS,
                 DataCapability.SPATIAL_TRUTH,
                 DataCapability.TERRAIN_SUPPORT_TRUTH,
@@ -93,7 +93,7 @@ def synthesis_corpus_source_manifest(
         maturity=DataSourceMaturity.IMPLEMENTED_UNACCEPTED,
         capabilities=frozenset(
             {
-                DataCapability.PROVENANCE,
+                DataCapability.SOURCE_ORIGIN,
                 DataCapability.SEMANTIC_LABELS,
                 DataCapability.SPATIAL_TRUTH,
                 DataCapability.TERRAIN_SUPPORT_TRUTH,
@@ -157,9 +157,9 @@ def genesis_render_source_manifest(
         maturity=DataSourceMaturity.IMPLEMENTED_UNACCEPTED,
         capabilities=frozenset(
             {
-                DataCapability.PROVENANCE,
+                DataCapability.SOURCE_ORIGIN,
                 DataCapability.CALIBRATED_OBSERVATION,
-                DataCapability.TRUTH_SEPARATION,
+                DataCapability.RECORD_READER,
                 DataCapability.SEMANTIC_LABELS,
                 DataCapability.SPATIAL_TRUTH,
             }
@@ -187,7 +187,7 @@ def synthesis_spatial_truth_source_manifest(
         "m8.spatial-truth-generator",
         frozenset(
             {
-                DataCapability.PROVENANCE,
+                DataCapability.SOURCE_ORIGIN,
                 DataCapability.SEMANTIC_LABELS,
                 DataCapability.SPATIAL_TRUTH,
             }
@@ -205,7 +205,7 @@ def synthesis_terrain_truth_source_manifest(
         "m8.terrain-truth-generator",
         frozenset(
             {
-                DataCapability.PROVENANCE,
+                DataCapability.SOURCE_ORIGIN,
                 DataCapability.SPATIAL_TRUTH,
                 DataCapability.TERRAIN_SUPPORT_TRUTH,
             }

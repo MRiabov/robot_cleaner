@@ -303,7 +303,7 @@ class SinglePaneStabilityInputProvider:
                 for support in self.parameters.support_points
             ),
             wind=WindProfile(
-                kind=WindProfileKind.MEAN,
+                wind_profile_kind=WindProfileKind.MEAN,
                 observed_at_s=simulation_time_s,
                 started_at_s=simulation_time_s,
                 mean_force_n=0.0,

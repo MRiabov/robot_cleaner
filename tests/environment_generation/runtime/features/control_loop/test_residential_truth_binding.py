@@ -65,7 +65,7 @@ def _source(tmp_path: Path) -> tuple[Path, PolicyObservation, str]:
         revisions=source.revisions,
         requested_spawn_candidate_id=spawn_id,
     ).environment_configuration_digest
-    missing = ObservationChannel(state=ChannelState.MISSING)
+    missing = ObservationChannel(channel_state=ChannelState.MISSING)
     observation = PolicyObservation(
         identity=ObservationIdentity(
             environment_configuration_digest=configuration_digest,
@@ -228,12 +228,14 @@ def test_policy_record_and_evaluator_truth_share_only_the_join_key(
 
     assert policy.join_key == evaluator.join_key == observation_join_key(observation)
     assert evaluator.spawn_qualified
-    assert evaluator.task_truth_reference.endswith("#/task_truth")
-    assert evaluator.expected_outcome_reference.endswith("#/task_truth/target_pane_ids")
+    assert evaluator.task_truth_reference.endswith("#/job_specification")
+    assert evaluator.expected_outcome_reference.endswith(
+        "#/job_specification/target_pane_ids"
+    )
     assert len(evaluator.completion_denominator_id) == 64
     policy_payload = policy.model_dump(mode="json")
     evaluator_payload = evaluator.model_dump(mode="json")
-    assert "task_truth" not in str(policy_payload)
+    assert "job_specification" not in str(policy_payload)
     assert "spawn_qualified" not in policy_payload
     assert "policy_payload_reference" not in evaluator_payload
     assert "localization_reference" not in evaluator_payload

@@ -157,7 +157,7 @@ def test_population_audit_requires_sealed_eligible_stratified_soiling_truth() ->
         reservations=(
             reservation(PopulationSplit.DEVELOPMENT, 20),
             reservation(PopulationSplit.VALIDATION, 100),
-            reservation(PopulationSplit.FUTURE_QUALIFICATION, 100),
+            reservation(PopulationSplit.FUTURE_POLICY_QUALIFICATION, 100),
             reservation(PopulationSplit.CHALLENGE, 20),
         ),
     )

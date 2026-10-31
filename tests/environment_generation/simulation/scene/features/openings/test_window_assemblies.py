@@ -37,7 +37,7 @@ def test_o3_front_window_partitions_opening_with_frames_members_and_cleanable_pa
             "pane.column.1",
         )
     ]
-    assert all(pane.kind is SceneObjectKind.PANE for pane in panes)
+    assert all(pane.scene_object_kind is SceneObjectKind.PANE for pane in panes)
     assert all("cleanable" in pane.tags for pane in panes)
     assert {
         f"{prefix}.frame.west",
@@ -111,7 +111,7 @@ def test_o3_reference_portfolio_contains_multiple_rectangular_topologies() -> No
     topology_tags = {
         tag
         for item in scene.objects
-        if item.kind is SceneObjectKind.PANE
+        if item.scene_object_kind is SceneObjectKind.PANE
         for tag in item.tags
     }
 
@@ -163,8 +163,8 @@ def test_o3_entrance_has_a_frame_threshold_and_non_target_glazing() -> None:
     by_id = {item.semantic_id: item for item in scene.objects}
     prefix = "house.door.front"
 
-    assert by_id[f"{prefix}.threshold"].kind is SceneObjectKind.STEP
-    assert by_id[f"{prefix}.glazing"].kind is SceneObjectKind.PANE
+    assert by_id[f"{prefix}.threshold"].scene_object_kind is SceneObjectKind.STEP
+    assert by_id[f"{prefix}.glazing"].scene_object_kind is SceneObjectKind.PANE
     assert by_id[f"{prefix}.glazing"].reachable is False
     assert {
         f"{prefix}.frame.west",
@@ -182,8 +182,8 @@ def test_o3_rear_and_side_entrances_are_real_apertures_not_door_overlays() -> No
         ("house.door.side.east", "east", "y"),
     ):
         door = by_id[prefix]
-        assert by_id[f"{prefix}.threshold"].kind is SceneObjectKind.STEP
-        assert by_id[f"{prefix}.glazing"].kind is SceneObjectKind.PANE
+        assert by_id[f"{prefix}.threshold"].scene_object_kind is SceneObjectKind.STEP
+        assert by_id[f"{prefix}.glazing"].scene_object_kind is SceneObjectKind.PANE
         assert {
             f"{prefix}.frame.west",
             f"{prefix}.frame.east",
@@ -192,7 +192,8 @@ def test_o3_rear_and_side_entrances_are_real_apertures_not_door_overlays() -> No
         facade_members = [
             item
             for item in scene.objects
-            if item.kind is SceneObjectKind.FACADE and f"{facade}-facade" in item.tags
+            if item.scene_object_kind is SceneObjectKind.ELEVATION_WALL
+            and f"{facade}-facade" in item.tags
         ]
         assert facade_members
         for member in facade_members:
@@ -225,7 +226,7 @@ def test_o3_cleanable_pane_selection_ignores_hand_authored_reachability_flags() 
         update={
             "objects": tuple(
                 item.model_copy(update={"reachable": not bool(item.reachable)})
-                if item.kind is SceneObjectKind.PANE
+                if item.scene_object_kind is SceneObjectKind.PANE
                 else item
                 for item in scene.objects
             )
@@ -253,15 +254,17 @@ def test_o3_pane_truth_owns_exact_site_geometry_and_two_window_approaches() -> N
 
     assert surface.window_id == "house.window.front.left"
     assert surface.facade_id == "house.facade.front"
-    assert surface.boundary.transform.translation == Vec3(
+    assert surface.pane_surface_boundary.transform.translation == Vec3(
         x_m=pane.geometry.center_x_m,
         y_m=pane.geometry.center_y_m,
         z_m=pane.geometry.center_z_m,
     )
-    assert surface.boundary.transform.roll_deg == 90.0
-    assert surface.boundary.outward_normal == Vec3(x_m=0.0, y_m=-1.0, z_m=0.0)
-    assert surface.approach_vector == surface.boundary.outward_normal
-    assert len(scene.task_truth.target_pane_ids) >= 4
+    assert surface.pane_surface_boundary.transform.roll_deg == 90.0
+    assert surface.pane_surface_boundary.outward_normal == Vec3(
+        x_m=0.0, y_m=-1.0, z_m=0.0
+    )
+    assert surface.approach_vector == surface.pane_surface_boundary.outward_normal
+    assert len(scene.job_specification.target_pane_ids) >= 4
     assert len({item.window_id for item in scene.pane_surfaces}) >= 2
     assert len({pose.window_id for pose in scene.approach_poses}) == 2
 

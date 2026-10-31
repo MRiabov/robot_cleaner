@@ -42,9 +42,11 @@ def _observation() -> PolicyObservation:
         robot_from_sensor_quaternion_wxyz=(1.0, 0.0, 0.0, 0.0),
     )
     available = ObservationChannel(
-        state=ChannelState.AVAILABLE, reference="fixture://rgb/3", captured_at_s=1.0
+        channel_state=ChannelState.AVAILABLE,
+        reference="fixture://rgb/3",
+        captured_at_s=1.0,
     )
-    unsupported = ObservationChannel(state=ChannelState.UNSUPPORTED)
+    unsupported = ObservationChannel(channel_state=ChannelState.UNSUPPORTED)
     return PolicyObservation(
         identity=identity,
         calibration=calibration,
@@ -66,10 +68,10 @@ def _observation() -> PolicyObservation:
 
 def test_policy_observation_serializes_calibrated_fixture_channels_only() -> None:
     payload = _observation().model_dump(mode="json")
-    assert payload["schema_revision"] == "m9-policy-observation-v1"
+    assert payload["schema_revision"] == "m9-policy-observation-v2"
     assert payload["rgb"]["reference"] == "fixture://rgb/3"
     assert payload["depth"] == {
-        "state": "UNSUPPORTED",
+        "channel_state": "UNSUPPORTED",
         "reference": None,
         "captured_at_s": None,
         "reason_code": None,
@@ -94,9 +96,9 @@ def test_policy_observation_rejects_truth_injection_and_invalid_channel_payload(
     with pytest.raises(ValidationError):
         PolicyObservation.model_validate(payload)
     with pytest.raises(ValidationError, match="unavailable channel"):
-        ObservationChannel(state=ChannelState.OCCLUDED, reference="forbidden")
+        ObservationChannel(channel_state=ChannelState.OCCLUDED, reference="forbidden")
     with pytest.raises(ValidationError, match="structured reason"):
-        ObservationChannel(state=ChannelState.FAILED)
+        ObservationChannel(channel_state=ChannelState.FAILED)
     with pytest.raises(ValidationError, match="structured reason"):
         SensorChannelCapture(status=SensorCaptureStatus.FAILED)
 
@@ -115,7 +117,7 @@ def test_policy_observation_rejects_cross_frame_or_future_localization() -> None
 def test_policy_observation_rejects_mixed_time_available_channels() -> None:
     payload = _observation().model_dump()
     payload["depth"] = {
-        "state": ChannelState.AVAILABLE,
+        "channel_state": ChannelState.AVAILABLE,
         "reference": "fixture://depth/3",
         "captured_at_s": 0.9,
     }

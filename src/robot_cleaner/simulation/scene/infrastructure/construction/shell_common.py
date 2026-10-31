@@ -217,7 +217,7 @@ def _scene_object(
     """Create one semantic architectural object with an explicit interaction role."""
     return SceneObject(
         semantic_id=semantic_id,
-        kind=kind,
+        scene_object_kind=kind,
         interaction_role=interaction_role,
         geometry=BoxGeometry(
             center_x_m=x_m,

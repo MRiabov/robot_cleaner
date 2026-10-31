@@ -70,14 +70,15 @@ def project_route_obstacles(
     root_hosts = {
         item.parent_id
         for item, _ in object_bounds
-        if item.kind is SceneObjectKind.TREE_ROOT and item.parent_id is not None
+        if item.scene_object_kind is SceneObjectKind.TREE_ROOT
+        and item.parent_id is not None
     }
     obstacles = tuple(
         (item, bounds)
         for item, bounds in object_bounds
         if item.interaction_role is not InteractionRole.KINEMATIC_VISUAL
-        and item.kind in _CHASSIS_ROUTE_OBSTACLE_KINDS
-        and item.kind not in _TRAVERSABLE_ROUTE_KINDS
+        and item.scene_object_kind in _CHASSIS_ROUTE_OBSTACLE_KINDS
+        and item.scene_object_kind not in _TRAVERSABLE_ROUTE_KINDS
         and "traversable" not in item.tags
         # Handles, straps and leaf framing are contained by their gate leaf's
         # footprint. Re-projecting every visual/physical detail as an
@@ -88,7 +89,8 @@ def project_route_obstacles(
         # A root envelope contains its trunk in plan and therefore owns the
         # tree's single route obstacle.
         and not (
-            item.kind is SceneObjectKind.TREE_TRUNK and item.semantic_id in root_hosts
+            item.scene_object_kind is SceneObjectKind.TREE_TRUNK
+            and item.semantic_id in root_hosts
         )
     )
     entry_bounds = tuple(

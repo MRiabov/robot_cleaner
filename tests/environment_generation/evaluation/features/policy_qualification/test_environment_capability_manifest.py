@@ -50,7 +50,7 @@ def test_manifest_schema_serialization_digest_and_compatible_pairs_are_stable() 
         ("asset.imported_mesh", "renderer.debug_overview"),
         ("geometry.box", "renderer.debug_overview"),
     ]
-    assert manifest.compatible_pairs[0].state.value == "UNSUPPORTED"
+    assert manifest.compatible_pairs[0].capability_state.value == "UNSUPPORTED"
 
 
 def test_unknown_capability_ids_are_rejected() -> None:
@@ -130,7 +130,7 @@ def test_unsupported_and_deferred_are_not_pass_in_json_or_summary_counts() -> No
     assert '"DEFERRED"' in deferred.model_dump_json()
     assert '"UNSUPPORTED"' in unsupported.model_dump_json()
     result = PolicyQualificationResult(
-        qualification_revision="qh-1-v1",
+        policy_qualification_revision="qh-1-v1",
         input_digest="b" * 64,
         results=(deferred, unsupported),
         summary=PolicyQualificationSummary(
@@ -183,7 +183,7 @@ def test_input_and_artifact_digests_change_for_all_qualification_inputs() -> Non
     )
     index = ArtifactIndex(
         schema_version=1,
-        qualification_input_digest=first,
+        policy_qualification_input_digest=first,
         artifacts=(
             ArtifactEntry(
                 artifact_id="qualification.result",

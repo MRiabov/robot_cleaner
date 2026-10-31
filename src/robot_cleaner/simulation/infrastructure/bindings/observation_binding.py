@@ -47,7 +47,7 @@ class ObservationChannels(BaseModel):
     @classmethod
     def missing(cls) -> "ObservationChannels":
         """Represent a configured sensor for which capture produced no payload."""
-        missing = ObservationChannel(state=ChannelState.MISSING)
+        missing = ObservationChannel(channel_state=ChannelState.MISSING)
         return cls(rgb=missing, depth=missing, semantic=missing, normal=missing)
 
     @classmethod
@@ -91,7 +91,7 @@ class PolicySensorFrame(BaseModel):
                 self.channels.semantic,
                 self.channels.normal,
             )
-            if channel.state is ChannelState.AVAILABLE
+            if channel.channel_state is ChannelState.AVAILABLE
         }
         if available_times and available_times != {self.identity.simulation_time_s}:
             raise ValueError("OBS_SENSOR_FRAME_CHANNEL_TIME_MISMATCH")
@@ -175,15 +175,15 @@ def _resolve_channel(
             raise ValueError("OBS_CHANNEL_CAPTURE_FROM_FUTURE")
         if capture.captured_at_s < observation_time_s:
             return ObservationChannel(
-                state=ChannelState.STALE,
+                channel_state=ChannelState.STALE,
                 reason_code=ObservationChannelReason.CAPTURE_STALE,
             )
         return ObservationChannel(
-            state=ChannelState.AVAILABLE,
+            channel_state=ChannelState.AVAILABLE,
             reference=capture.reference,
             captured_at_s=capture.captured_at_s,
         )
     return ObservationChannel(
-        state=ChannelState(capture.status.value),
+        channel_state=ChannelState(capture.status.value),
         reason_code=capture.reason_code,
     )

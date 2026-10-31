@@ -70,23 +70,23 @@ class StoredTraceEntryReference(BaseModel):
 
     trace_id_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     sequence_id: int = Field(ge=0)
-    record_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    entry_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
 
     @property
     def uri(self) -> str:
         return (
             "artifact:m9-raw-trace:sha256:"
             f"{self.trace_id_sha256}#sequence={self.sequence_id}:"
-            f"sha256={self.record_sha256}"
+            f"sha256={self.entry_sha256}"
         )
 
 
 class _TraceLineEnvelope(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    record: RawTraceEntry
-    record_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
-    previous_record_sha256: str | None = Field(
+    entry: RawTraceEntry
+    entry_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    previous_entry_sha256: str | None = Field(
         default=None,
         pattern=r"^[0-9a-f]{64}$",
     )
@@ -228,9 +228,9 @@ class RawTraceStore:
                 )
                 payload = _canonical_model_bytes(
                     _TraceLineEnvelope(
-                        record=validated,
-                        record_sha256=record_digest,
-                        previous_record_sha256=previous_digest,
+                        entry=validated,
+                        entry_sha256=record_digest,
+                        previous_entry_sha256=previous_digest,
                     )
                 )
                 with (directory / "records.jsonl").open("ab", buffering=0) as stream:
@@ -242,7 +242,7 @@ class RawTraceStore:
         return StoredTraceEntryReference(
             trace_id_sha256=trace_digest,
             sequence_id=validated.sequence_id,
-            record_sha256=record_digest,
+            entry_sha256=record_digest,
         )
 
     def episode_replay(self, trace_id: str) -> RawTrace:
@@ -299,14 +299,14 @@ class RawTraceStore:
             records: list[RawTraceEntry] = []
             for envelope in envelopes:
                 actual_digest = sha256(
-                    _canonical_model_bytes(envelope.record)
+                    _canonical_model_bytes(envelope.entry)
                 ).hexdigest()
                 if (
-                    envelope.record_sha256 != actual_digest
-                    or envelope.previous_record_sha256 != previous_digest
+                    envelope.entry_sha256 != actual_digest
+                    or envelope.previous_entry_sha256 != previous_digest
                 ):
                     raise ValueError("M9_TRACE_HASH_CHAIN_MISMATCH")
-                records.append(envelope.record)
+                records.append(envelope.entry)
                 previous_digest = actual_digest
             return tuple(records)
         except (OSError, ValueError) as error:

@@ -60,7 +60,7 @@ class SceneObjectKind(StrEnum):
     """Stable semantic categories for procedurally composed residential context."""
 
     HOUSE = "HOUSE"
-    FACADE = "FACADE"
+    ELEVATION_WALL = "ELEVATION_WALL"
     ROOF = "ROOF"
     ROOF_RIDGE = "ROOF_RIDGE"
     ROOF_FASCIA = "ROOF_FASCIA"
@@ -181,7 +181,7 @@ class SceneObject(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     semantic_id: Annotated[str, Field(min_length=1)]
-    kind: SceneObjectKind
+    scene_object_kind: SceneObjectKind
     interaction_role: InteractionRole
     geometry: Annotated[
         BoxGeometry
@@ -220,7 +220,7 @@ class ResidentialSceneSpec(BaseModel):
     no_go_regions: tuple[Polygon2D, ...]
     safe_completion_pose: Point2D
     approach_poses: tuple[WindowApproachPose, ...]
-    task_truth: ResidentialTaskTruth
+    job_specification: ResidentialTaskTruth
     pane_surfaces: tuple[ResidentialPaneSurface, ...]
     pane_soiling: tuple[ResidentialPaneSoiling, ...] = ()
     operable_window_states: tuple[OperableWindowState, ...] = ()
@@ -249,9 +249,9 @@ class ResidentialSceneSpec(BaseModel):
             raise ValueError("O3_PANE_SURFACE_DUPLICATE")
         if set(pane_surface_ids) - known_ids:
             raise ValueError("O3_PANE_SURFACE_UNKNOWN_PANE")
-        if set(self.task_truth.target_pane_ids) - known_ids:
+        if set(self.job_specification.target_pane_ids) - known_ids:
             raise ValueError("task truth references an unknown target pane")
-        if set(self.task_truth.target_pane_ids) - set(pane_surface_ids):
+        if set(self.job_specification.target_pane_ids) - set(pane_surface_ids):
             raise ValueError("TASK_TARGET_MISSING_PANE_SURFACE")
         soiled_pane_ids = [item.pane_id for item in self.pane_soiling]
         soiling_visual_ids = [
@@ -276,7 +276,8 @@ class ResidentialSceneSpec(BaseModel):
             raise ValueError("PANE_SOILING_WINDOW_MISMATCH")
         objects_by_id = {item.semantic_id: item for item in self.objects}
         if any(
-            objects_by_id[visual_id].kind is not SceneObjectKind.PANE_SOILING
+            objects_by_id[visual_id].scene_object_kind
+            is not SceneObjectKind.PANE_SOILING
             or objects_by_id[visual_id].parent_id != item.pane_id
             for item in self.pane_soiling
             for visual_id in item.visual_object_ids
@@ -294,7 +295,7 @@ class ResidentialSceneSpec(BaseModel):
         }
         if hardware_ids - known_ids:
             raise ValueError("O4_OPERABLE_STATE_UNKNOWN_HARDWARE")
-        if set(operating_pane_ids) & set(self.task_truth.target_pane_ids):
+        if set(operating_pane_ids) & set(self.job_specification.target_pane_ids):
             raise ValueError("O4_OPEN_PANE_CANNOT_BE_CLEANING_TARGET")
         operating_gate_ids = [state.gate_id for state in self.operable_gate_states]
         if len(operating_gate_ids) != len(set(operating_gate_ids)):
@@ -310,7 +311,7 @@ class ResidentialSceneSpec(BaseModel):
             raise ValueError("O5_OPERABLE_GATE_STATE_UNKNOWN_MEMBER")
         if any(
             set(event.affected_object_ids) - known_ids
-            for event in self.task_truth.dynamic_site_changes
+            for event in self.job_specification.dynamic_site_changes
         ):
             raise ValueError("dynamic task truth references an unknown object")
         return self

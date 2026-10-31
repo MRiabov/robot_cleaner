@@ -4,7 +4,7 @@
   "source_resolution": "1k",
   "assets": [
     {
-      "provider": "OPENGAMEART",
+      "upstream_source": "OPENGAMEART",
       "family": "BUSH",
       "source_id": "free-hedges",
       "source_uri": "https://opengameart.org/content/free-hedges",
@@ -26,7 +26,7 @@
       "texture_max_px": 512
     },
     {
-      "provider": "OPENGAMEART",
+      "upstream_source": "OPENGAMEART",
       "family": "HEDGE",
       "source_id": "free-hedges",
       "source_uri": "https://opengameart.org/content/free-hedges",
@@ -48,7 +48,7 @@
       "texture_max_px": 512
     },
     {
-      "provider": "POLYHAVEN",
+      "upstream_source": "POLYHAVEN",
       "family": "VINE",
       "source_id": "shrub_04",
       "source_uri": "https://polyhaven.com/a/shrub_04",

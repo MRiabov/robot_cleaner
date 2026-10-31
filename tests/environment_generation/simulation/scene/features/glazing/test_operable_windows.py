@@ -54,9 +54,9 @@ def test_o4_open_sections_substitute_closed_panes_and_keep_real_hardware(
             == 1
         )
         pane = by_id[state.pane_id]
-        assert pane.kind is SceneObjectKind.PANE
+        assert pane.scene_object_kind is SceneObjectKind.PANE
         assert {"open-state", "operable-leaf", "do-not-clean"} <= set(pane.tags)
-        assert state.pane_id not in operable_scene.task_truth.target_pane_ids
+        assert state.pane_id not in operable_scene.job_specification.target_pane_ids
         assert state.pane_id not in {
             surface.pane_id for surface in operable_scene.pane_surfaces
         }

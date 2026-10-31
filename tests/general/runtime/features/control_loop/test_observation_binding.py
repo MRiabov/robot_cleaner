@@ -80,7 +80,7 @@ def test_binding_carries_exact_source_mapping_and_measured_state_without_pose() 
     )
 
     payload = observation.model_dump(mode="json")
-    assert payload["schema_revision"] == "m9-policy-observation-v1"
+    assert payload["schema_revision"] == "m9-policy-observation-v2"
     assert payload["identity"] == {
         "environment_configuration_digest": "a" * 64,
         "stage_inventory_digest": "b" * 64,
@@ -98,7 +98,7 @@ def test_binding_carries_exact_source_mapping_and_measured_state_without_pose() 
         "joint_positions": {"mast.yaw": 0.15},
         "contacts": {"stabilizer.left.contact": True},
     }
-    assert payload["rgb"]["state"] == "MISSING"
+    assert payload["rgb"]["channel_state"] == "MISSING"
     assert "chassis_position_m" not in str(payload)
     assert "chassis_quaternion_wxyz" not in str(payload)
     assert "joint_limits" not in str(payload)
@@ -148,14 +148,14 @@ def test_capture_results_preserve_every_failure_state_and_derive_staleness() -> 
         ),
     )
 
-    assert channels.rgb.state is ChannelState.AVAILABLE
-    assert channels.depth.state is ChannelState.STALE
+    assert channels.rgb.channel_state is ChannelState.AVAILABLE
+    assert channels.depth.channel_state is ChannelState.STALE
     assert channels.depth.reference is None
     assert channels.depth.captured_at_s is None
     assert channels.depth.reason_code is ObservationChannelReason.CAPTURE_STALE
-    assert channels.semantic.state is ChannelState.OCCLUDED
+    assert channels.semantic.channel_state is ChannelState.OCCLUDED
     assert channels.semantic.reason_code is ObservationChannelReason.VIEW_OCCLUDED
-    assert channels.normal.state is ChannelState.FAILED
+    assert channels.normal.channel_state is ChannelState.FAILED
     assert channels.normal.reason_code is ObservationChannelReason.CAPTURE_FAILED
 
 
@@ -167,8 +167,8 @@ def test_capture_results_distinguish_missing_unsupported_and_future() -> None:
         semantic=SensorChannelCapture(status=SensorCaptureStatus.MISSING),
         normal=SensorChannelCapture(status=SensorCaptureStatus.UNSUPPORTED),
     )
-    assert channels.rgb.state is ChannelState.MISSING
-    assert channels.depth.state is ChannelState.UNSUPPORTED
+    assert channels.rgb.channel_state is ChannelState.MISSING
+    assert channels.depth.channel_state is ChannelState.UNSUPPORTED
 
     with pytest.raises(ValueError, match="CAPTURE_FROM_FUTURE"):
         ObservationChannels.from_capture_results(
@@ -202,8 +202,8 @@ def test_synchronized_sensor_frame_binds_exact_runtime_state_without_pose() -> N
     payload = observation.model_dump(mode="json")
     assert payload["rgb"]["reference"] == "artifact:rgb:7"
     assert payload["depth"]["reference"] == "artifact:depth:7"
-    assert payload["semantic"]["state"] == "UNSUPPORTED"
-    assert payload["normal"]["state"] == "UNSUPPORTED"
+    assert payload["semantic"]["channel_state"] == "UNSUPPORTED"
+    assert payload["normal"]["channel_state"] == "UNSUPPORTED"
     assert payload["measured_robot_state"]["joint_positions"] == {"mast.yaw": 0.15}
     assert "chassis_position_m" not in str(payload)
 

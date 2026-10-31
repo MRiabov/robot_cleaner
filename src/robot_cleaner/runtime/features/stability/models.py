@@ -109,7 +109,7 @@ class WindProfile(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    kind: WindProfileKind
+    wind_profile_kind: WindProfileKind
     observed_at_s: Annotated[float, Field(ge=0.0)]
     started_at_s: Annotated[float, Field(ge=0.0)]
     mean_force_n: Annotated[float, Field(ge=0.0)]

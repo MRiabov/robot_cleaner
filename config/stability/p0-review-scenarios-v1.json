@@ -21,7 +21,7 @@
           {"support_id": "front_right", "load_n": 100.0}
         ],
         "wind": {
-          "kind": "mean",
+          "wind_profile_kind": "mean",
           "observed_at_s": 1.0,
           "started_at_s": 0.0,
           "mean_force_n": 20.0,
@@ -53,7 +53,7 @@
           {"support_id": "front_right", "load_n": 100.0}
         ],
         "wind": {
-          "kind": "step",
+          "wind_profile_kind": "step",
           "observed_at_s": 1.0,
           "started_at_s": 0.0,
           "mean_force_n": 80.0,
@@ -85,7 +85,7 @@
           {"support_id": "front_right", "load_n": 100.0}
         ],
         "wind": {
-          "kind": "mean",
+          "wind_profile_kind": "mean",
           "observed_at_s": 1.0,
           "started_at_s": 0.0,
           "mean_force_n": 20.0,

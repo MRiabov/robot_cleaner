@@ -33,7 +33,7 @@ def compile_o3_pane_surfaces(
     surfaces = (
         _compile_rectangular_surface(item)
         for item in objects
-        if item.kind is SceneObjectKind.PANE
+        if item.scene_object_kind is SceneObjectKind.PANE
         and item.semantic_id.startswith("house.window.")
         and "cleanable" in item.tags
         and "complex-glazing" not in item.tags
@@ -51,7 +51,7 @@ def invalid_o3_window_partitions(
         {
             item.semantic_id.split(".pane", maxsplit=1)[0]
             for item in objects
-            if item.kind is SceneObjectKind.PANE
+            if item.scene_object_kind is SceneObjectKind.PANE
             and item.semantic_id.startswith("house.window.")
             and "cleanable" in item.tags
             and "complex-glazing" not in item.tags
@@ -72,7 +72,7 @@ def _window_partition_matches(
     panes = tuple(
         item
         for item in objects
-        if item.kind is SceneObjectKind.PANE
+        if item.scene_object_kind is SceneObjectKind.PANE
         and item.semantic_id.startswith(f"{window_id}.pane")
     )
     edges = tuple(
@@ -176,7 +176,7 @@ def _compile_rectangular_surface(pane: SceneObject) -> ResidentialPaneSurface:
         pane_id=pane.semantic_id,
         window_id=pane.semantic_id.split(".pane", maxsplit=1)[0],
         facade_id=f"house.facade.{facade}",
-        boundary=boundary,
+        pane_surface_boundary=boundary,
         approach_vector=outward_normal,
         cleanability=PaneCleanability.CLEANABLE,
     )

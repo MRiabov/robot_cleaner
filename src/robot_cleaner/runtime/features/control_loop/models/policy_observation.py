@@ -86,24 +86,24 @@ class CameraCalibration(BaseModel):
 class ObservationChannel(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    state: ChannelState
+    channel_state: ChannelState
     reference: str | None = Field(default=None, min_length=1)
     captured_at_s: float | None = Field(default=None, ge=0.0)
     reason_code: ObservationChannelReason | None = None
 
     @model_validator(mode="after")
     def require_reference_only_for_available(self) -> "ObservationChannel":
-        if self.state is ChannelState.AVAILABLE:
+        if self.channel_state is ChannelState.AVAILABLE:
             if self.reference is None or self.captured_at_s is None:
                 raise ValueError("available channel requires reference and timestamp")
             if self.reason_code is not None:
                 raise ValueError("available channel must not retain a failure reason")
         elif self.reference is not None or self.captured_at_s is not None:
             raise ValueError("unavailable channel must not retain payload reference")
-        if self.state is ChannelState.FAILED and self.reason_code is None:
+        if self.channel_state is ChannelState.FAILED and self.reason_code is None:
             raise ValueError("failed channel requires a structured reason")
         if (
-            self.state is ChannelState.FAILED
+            self.channel_state is ChannelState.FAILED
             and self.reason_code not in _FAILURE_REASONS
         ):
             raise ValueError("failed channel requires a failure reason code")
@@ -155,7 +155,7 @@ class PolicyObservation(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    schema_revision: Literal["m9-policy-observation-v1"] = "m9-policy-observation-v1"
+    schema_revision: Literal["m9-policy-observation-v2"] = "m9-policy-observation-v2"
     identity: ObservationIdentity
     calibration: CameraCalibration
     localization: LocalizationEstimate
@@ -174,7 +174,7 @@ class PolicyObservation(BaseModel):
         available_times = {
             channel.captured_at_s
             for channel in (self.rgb, self.depth, self.semantic, self.normal)
-            if channel.state is ChannelState.AVAILABLE
+            if channel.channel_state is ChannelState.AVAILABLE
         }
         if available_times and available_times != {self.identity.simulation_time_s}:
             raise ValueError(

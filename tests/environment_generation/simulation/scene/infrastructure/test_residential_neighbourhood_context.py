@@ -87,13 +87,13 @@ def test_reviewed_street_profiles_build_bounded_kinematic_context(
         item.interaction_role is InteractionRole.KINEMATIC_VISUAL for item in context
     )
     assert all(item.owner in {"neighbour", "public"} for item in context)
-    assert all(item.kind is not SceneObjectKind.PANE for item in context)
+    assert all(item.scene_object_kind is not SceneObjectKind.PANE for item in context)
     assert any(item.semantic_id.startswith(feature_prefix) for item in context)
     property_roots = tuple(
         item
         for item in context
         if item.semantic_id.endswith(".house.main")
-        and item.kind is SceneObjectKind.NEIGHBOUR_HOUSE
+        and item.scene_object_kind is SceneObjectKind.NEIGHBOUR_HOUSE
     )
     expected_property_count = 10 if "public-green" in scene.coverage_tags else 20
     assert len(property_roots) == expected_property_count
@@ -143,8 +143,12 @@ def test_context_lod_has_complete_primary_shells_without_adjoining_fragments() -
     context = tuple(item for item in scene.objects if "street-context" in item.tags)
 
     assert not any(".house.adjoining." in item.semantic_id for item in context)
-    assert any(item.kind is SceneObjectKind.WINDOW_FRAME for item in context)
-    assert any(item.kind is SceneObjectKind.WINDOW_SILL for item in context)
+    assert any(
+        item.scene_object_kind is SceneObjectKind.WINDOW_FRAME for item in context
+    )
+    assert any(
+        item.scene_object_kind is SceneObjectKind.WINDOW_SILL for item in context
+    )
     for side in ("west", "east"):
         prefix = f"context.property.customer-row.{side}.1"
         wall = next(
@@ -305,9 +309,9 @@ def test_visual_context_uses_full_bounds_at_task_envelope(
 def test_context_vehicles_never_become_task_dynamic_changes() -> None:
     scene = ResidentialSceneGenerator().generate(40, "tralee-bungalow-estate")
 
-    assert scene.task_truth.dynamic_site_changes
+    assert scene.job_specification.dynamic_site_changes
     assert all(
         not semantic_id.startswith("context.")
-        for event in scene.task_truth.dynamic_site_changes
+        for event in scene.job_specification.dynamic_site_changes
         for semantic_id in event.affected_object_ids
     )

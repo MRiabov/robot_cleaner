@@ -304,7 +304,7 @@ def stability_demo(
                 for support in parameters.support_points
             ),
             wind=WindProfile(
-                kind=WindProfileKind.MEAN,
+                wind_profile_kind=WindProfileKind.MEAN,
                 observed_at_s=now_s,
                 started_at_s=now_s,
                 mean_force_n=wind_force_n,

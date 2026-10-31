@@ -49,7 +49,7 @@ class ControllerCaptureAction(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    command: ControllerCaptureCommand
+    actuator_command: ControllerCaptureCommand
     post_command_steps: int = Field(default=1, ge=1, le=10_000)
 
 
@@ -60,8 +60,8 @@ class ControllerSensorFrame(BaseModel):
 
     sequence_id: int = Field(ge=0)
     simulation_time_s: float = Field(ge=0.0)
-    observation: JsonArtifactReference
-    command: JsonArtifactReference | None = None
+    runtime_state_snapshot: JsonArtifactReference
+    actuator_command: JsonArtifactReference | None = None
     command_result: JsonArtifactReference | None = None
     faults: JsonArtifactReference
     captures: tuple[RobotMountedCameraCapture, ...]
@@ -69,7 +69,7 @@ class ControllerSensorFrame(BaseModel):
 
     @model_validator(mode="after")
     def require_aligned_complete_frame(self) -> "ControllerSensorFrame":
-        if (self.command is None) != (self.command_result is None):
+        if (self.actuator_command is None) != (self.command_result is None):
             raise ValueError("SENSOR_SEQUENCE_COMMAND_RESULT_ALIGNMENT")
         roles = tuple(capture.role for capture in self.captures)
         if set(roles) != set(CameraRole) or len(roles) != len(CameraRole):
@@ -139,7 +139,7 @@ def execute_capture_action(
     action: ControllerCaptureAction,
 ) -> tuple[EnvironmentCommandResult, SimulationObservation]:
     """Execute through accepted adapters and return the post-step observation."""
-    actuator_command: EnvironmentCommand = action.command
+    actuator_command: EnvironmentCommand = action.actuator_command
     if isinstance(actuator_command, DriveVelocityCommand):
         result = environment.execute_drive(actuator_command)
     elif isinstance(actuator_command, MastPositionCommand):

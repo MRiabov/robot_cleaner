@@ -152,27 +152,27 @@ def test_registry_fails_unreviewed_and_stale_visible_units_and_digest_changes() 
 
     assert ReviewRegistry(
         registry_revision="v1", units=(unit,), records=()
-    ).qualification_failures() == ("UNREVIEWED:fixture.box",)
+    ).policy_qualification_failures() == ("UNREVIEWED:fixture.box",)
     assert (
         ReviewRegistry(
             registry_revision="v1", units=(unit,), records=(record,)
-        ).qualification_failures()
+        ).policy_qualification_failures()
         == ()
     )
     changed = unit.model_copy(update={"model_digest": "c" * 64})
     assert ReviewRegistry(
         registry_revision="v1", units=(changed,), records=(record,)
-    ).qualification_failures() == ("STALE:fixture.box",)
+    ).policy_qualification_failures() == ("STALE:fixture.box",)
     debug_only = unit.model_copy(update={"renderer_revision": "bounds-diagram-v1"})
     assert ReviewRegistry(
         registry_revision="v1", units=(debug_only,), records=(record,)
-    ).qualification_failures() == ("DEBUG_ONLY_EVIDENCE:fixture.box",)
+    ).policy_qualification_failures() == ("DEBUG_ONLY_EVIDENCE:fixture.box",)
     reconstructed_bounds = unit.model_copy(
         update={"renderer_revision": "reconstructed-bounds-debug-v1"}
     )
     assert ReviewRegistry(
         registry_revision="v1", units=(reconstructed_bounds,), records=(record,)
-    ).qualification_failures() == ("DEBUG_ONLY_EVIDENCE:fixture.box",)
+    ).policy_qualification_failures() == ("DEBUG_ONLY_EVIDENCE:fixture.box",)
     assert ReviewRegistry(
         registry_revision="v1", units=(unit,), records=(record,)
     ).visible_semantic_failures(("fixture.box", "scene.new-visible-object")) == (

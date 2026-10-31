@@ -65,7 +65,7 @@ def _store() -> AssetStoreConfig:
 
 def _provenance() -> AssetProvenance:
     return AssetProvenance(
-        provider="poly_haven",
+        upstream_source="poly_haven",
         asset_id="tree_small_02",
         license_id="CC0-1.0",
         source_uri="https://polyhaven.com/a/tree_small_02",
@@ -199,7 +199,7 @@ def test_fetch_rejects_corrupt_download_without_installing_it(tmp_path: Path) ->
 def test_manifest_rejects_escaping_paths_and_non_cc0_marketplace_assets() -> None:
     with pytest.raises(ValidationError, match="LICENSE_NOT_ALLOWED"):
         AssetProvenance(
-            provider="blenderkit",
+            upstream_source="blenderkit",
             asset_id="car",
             license_id="ROYALTY-FREE",
             source_uri="https://example.test/car",
@@ -217,7 +217,7 @@ def test_manifest_rejects_escaping_paths_and_non_cc0_marketplace_assets() -> Non
                 "sha256": sha256(b"").hexdigest(),
                 "size_bytes": 0,
                 "media_type": "model/gltf-binary",
-                "provenance": _provenance().model_dump(),
+                "origin": _provenance().model_dump(),
             },
         ),
     }
@@ -243,7 +243,7 @@ def test_manifest_requires_nonempty_objects_under_its_logical_root() -> None:
                 "sha256": sha256(b"").hexdigest(),
                 "size_bytes": 0,
                 "media_type": "model/gltf-binary",
-                "provenance": _provenance().model_dump(),
+                "origin": _provenance().model_dump(),
             },
         ),
     }

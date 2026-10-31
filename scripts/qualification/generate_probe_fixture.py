@@ -36,7 +36,7 @@ def _digest(label: str) -> str:
 def _artifact(artifact_id: str, kind: ArtifactKind) -> ArtifactIdentity:
     return ArtifactIdentity(
         artifact_id=artifact_id,
-        kind=kind,
+        artifact_kind=kind,
         revision="m10-evid1-example-v1",
         sha256=_digest(artifact_id),
         storage_reference=f"artifact://m10-evid1/{artifact_id}",
@@ -46,8 +46,8 @@ def _artifact(artifact_id: str, kind: ArtifactKind) -> ArtifactIdentity:
 def _evidence(evidence_id: str, kind: EvidenceKind) -> EvidenceReference:
     return EvidenceReference(
         evidence_id=evidence_id,
-        kind=kind,
-        record_digest=_digest(evidence_id),
+        record_kind=kind,
+        reference_digest=_digest(evidence_id),
         storage_reference=f"evidence://m10-evid1/{evidence_id}",
     )
 
@@ -62,7 +62,7 @@ def build_example_record() -> ExperimentResultRecord:
         sorted(
             (
                 _artifact("artifact.policy-decision.001", ArtifactKind.POLICY_DECISION),
-                _artifact("artifact.proposal.001", ArtifactKind.PROPOSAL),
+                _artifact("artifact.proposal.001", ArtifactKind.POLICY_PROPOSAL),
                 _artifact("artifact.job-event.001", ArtifactKind.JOB_EVENT),
                 provider_output,
             ),
@@ -70,9 +70,9 @@ def build_example_record() -> ExperimentResultRecord:
         )
     )
     return ExperimentResultRecord(
-        record_id="m10.evid1.example.model-boundary-rejection",
+        result_id="m10.evid1.example.model-boundary-rejection",
         experiment_id="m10.evid1.example",
-        provenance=ExperimentProvenance(
+        origin=ExperimentProvenance(
             software_revision="example-software-revision",
             scenario_revision="example-scenario-revision",
             parameter_revision="example-parameter-revision",
@@ -86,7 +86,7 @@ def build_example_record() -> ExperimentResultRecord:
             request_digest=_digest("request.001"),
             invocation_id="invocation.001",
             invocation_digest=_digest("invocation.001"),
-            provider=ModelProviderIdentity(
+            model_provider=ModelProviderIdentity(
                 provider_id="example-model-worker",
                 model_revision="example-model-revision",
                 weights_digest=_digest("example-model-weights"),
@@ -111,7 +111,9 @@ def build_example_record() -> ExperimentResultRecord:
                 ),
             ),
             reason_codes=("WRONG_TARGET",),
-            evidence=(_evidence("evidence.capability.001", EvidenceKind.CAPABILITY),),
+            record_references=(
+                _evidence("evidence.capability.001", EvidenceKind.CAPABILITY),
+            ),
         ),
         policy_effect=PolicyDecisionEffect(
             outcome=PolicyEffectOutcome.CHANGED,

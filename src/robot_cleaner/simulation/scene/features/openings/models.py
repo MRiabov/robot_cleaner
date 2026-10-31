@@ -91,25 +91,25 @@ class ResidentialPaneSurface(BaseModel):
     pane_id: Annotated[str, Field(min_length=1)]
     window_id: Annotated[str, Field(min_length=1)]
     facade_id: Annotated[str, Field(min_length=1)]
-    boundary: PaneSurfaceBoundary
+    pane_surface_boundary: PaneSurfaceBoundary
     approach_vector: Vec3
     cleanability: PaneCleanability
 
     @model_validator(mode="after")
     def validate_surface_frame(self) -> "ResidentialPaneSurface":
         """Require coherent identity and an outward unit approach direction."""
-        if self.boundary.pane_id != self.pane_id:
+        if self.pane_surface_boundary.pane_id != self.pane_id:
             raise ValueError("O3_PANE_BOUNDARY_ID_MISMATCH")
-        normal_length = _length(self.boundary.outward_normal)
+        normal_length = _length(self.pane_surface_boundary.outward_normal)
         approach_length = _length(self.approach_vector)
         if not isclose(normal_length, 1.0, abs_tol=1.0e-6):
             raise ValueError("O3_PANE_NORMAL_NOT_UNIT")
         if not isclose(approach_length, 1.0, abs_tol=1.0e-6):
             raise ValueError("O3_PANE_APPROACH_NOT_UNIT")
         dot = (
-            self.boundary.outward_normal.x_m * self.approach_vector.x_m
-            + self.boundary.outward_normal.y_m * self.approach_vector.y_m
-            + self.boundary.outward_normal.z_m * self.approach_vector.z_m
+            self.pane_surface_boundary.outward_normal.x_m * self.approach_vector.x_m
+            + self.pane_surface_boundary.outward_normal.y_m * self.approach_vector.y_m
+            + self.pane_surface_boundary.outward_normal.z_m * self.approach_vector.z_m
         )
         if dot < 1.0 - 1.0e-6:
             raise ValueError("O3_PANE_APPROACH_REVERSED")

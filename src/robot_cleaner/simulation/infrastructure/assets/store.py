@@ -64,7 +64,7 @@ class AssetProvenance(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    provider: str = Field(pattern=r"^[a-z][a-z0-9_.-]*$")
+    upstream_source: str = Field(pattern=r"^[a-z][a-z0-9_.-]*$")
     asset_id: str = Field(pattern=r"^[a-z][a-z0-9_.-]*$")
     license_id: str
     source_uri: str = Field(min_length=1)
@@ -86,7 +86,7 @@ class AssetObject(BaseModel):
     sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     size_bytes: int = Field(ge=0)
     media_type: str = Field(min_length=1)
-    provenance: AssetProvenance
+    origin: AssetProvenance
 
     def model_post_init(self, __context: object) -> None:
         _validate_logical_path(self.logical_path)
@@ -356,7 +356,7 @@ def _publish_file(
         sha256=digest,
         size_bytes=size_bytes,
         media_type=media_type,
-        provenance=provenance,
+        origin=provenance,
     )
 
 

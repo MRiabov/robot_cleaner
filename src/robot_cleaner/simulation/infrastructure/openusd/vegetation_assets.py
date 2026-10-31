@@ -63,7 +63,7 @@ class O7ImportedSourceSelection(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    provider: Literal["POLYHAVEN", "OPENGAMEART"]
+    upstream_source: Literal["POLYHAVEN", "OPENGAMEART"]
     family: O7VegetationAssetFamily
     source_id: str = Field(pattern=r"^[A-Za-z0-9_.-]+$")
     source_uri: str
@@ -80,7 +80,7 @@ class O7ImportedSourceSelection(BaseModel):
     def validate_source_closure(self) -> "O7ImportedSourceSelection":
         if not self.source_uri.startswith("https://"):
             raise ValueError("O7_VEGETATION_SOURCE_URI_INVALID")
-        if self.provider == "POLYHAVEN":
+        if self.upstream_source == "POLYHAVEN":
             if (
                 not self.source_node_selectors
                 or len(self.source_node_selectors)
@@ -138,7 +138,7 @@ class O7VegetationCatalogAsset(BaseModel):
 
     family: O7VegetationAssetFamily
     variant_id: str = Field(pattern=r"^[a-z0-9_.-]+$")
-    provider: Literal["POLYHAVEN", "OPENGAMEART"]
+    upstream_source: Literal["POLYHAVEN", "OPENGAMEART"]
     source_id: str
     source_uri: str
     source_node_name: str
@@ -197,7 +197,7 @@ def prepare_o7_vegetation_catalog(
     try:
         for selection in manifest.assets:
             candidates: list[tuple[str, Path]] = []
-            if selection.provider == "POLYHAVEN":
+            if selection.upstream_source == "POLYHAVEN":
                 descriptor = _validated_descriptor(
                     selection, manifest.source_resolution
                 )
@@ -223,7 +223,7 @@ def prepare_o7_vegetation_catalog(
                     _assemble_selected_glb(gltf_path, assembled, source_node_selector)
                     candidates.append((source_node_selector, assembled))
                 entry: dict[str, object] = {
-                    "provider": selection.provider,
+                    "upstream_source": selection.upstream_source,
                     "family": selection.family.value,
                     "source_id": selection.source_id,
                     "source_page": selection.source_uri,
@@ -255,7 +255,7 @@ def prepare_o7_vegetation_catalog(
                     )
                     candidates.append((member.variant_name, assembled))
                 entry = {
-                    "provider": selection.provider,
+                    "upstream_source": selection.upstream_source,
                     "family": selection.family.value,
                     "source_id": selection.source_id,
                     "source_page": selection.source_uri,
@@ -276,7 +276,7 @@ def prepare_o7_vegetation_catalog(
                         license_id="CC0-1.0",
                         source_uri=selection.source_uri,
                         source_revision=(
-                            f"{manifest.catalog_revision}:{selection.provider}:"
+                            f"{manifest.catalog_revision}:{selection.upstream_source}:"
                             f"{selection.source_id}:{source_node_name}"
                         ),
                         target_triangles=selection.target_triangles_per_variant,
@@ -290,7 +290,7 @@ def prepare_o7_vegetation_catalog(
                     O7VegetationCatalogAsset(
                         family=selection.family,
                         variant_id=variant_id,
-                        provider=selection.provider,
+                        upstream_source=selection.upstream_source,
                         source_id=selection.source_id,
                         source_uri=selection.source_uri,
                         source_node_name=source_node_name,

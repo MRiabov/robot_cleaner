@@ -223,11 +223,15 @@ def structural_diversity_signature(
             {
                 "geometry_type": type(item.geometry).__name__,
                 "geometry": _quantize_mapping(geometry),
-                "kind": item.kind.value,
+                "scene_object_kind": item.scene_object_kind.value,
                 "material": item.material.value if item.material is not None else None,
                 "interaction_role": item.interaction_role.value,
-                "parent_kind": parent.kind.value if parent is not None else None,
-                "owner_kind": owner.kind.value if owner is not None else None,
+                "parent_kind": parent.scene_object_kind.value
+                if parent is not None
+                else None,
+                "owner_kind": owner.scene_object_kind.value
+                if owner is not None
+                else None,
                 "protected": item.protected,
                 "reachable": item.reachable,
                 "tags": sorted(item.tags),
@@ -265,22 +269,24 @@ def structural_diversity_signature(
             "heights": terrain_heights,
         },
         "task": {
-            "eligible_pane_count": scene.task_truth.eligible_pane_count,
-            "required_pane_count": scene.task_truth.required_pane_count,
-            "expected_manual_pane_count": (scene.task_truth.expected_manual_pane_count),
-            "water_supply_mode": scene.task_truth.water_supply_mode.value,
+            "eligible_pane_count": scene.job_specification.eligible_pane_count,
+            "required_pane_count": scene.job_specification.required_pane_count,
+            "expected_manual_pane_count": (
+                scene.job_specification.expected_manual_pane_count
+            ),
+            "water_supply_mode": scene.job_specification.water_supply_mode.value,
             "dynamic_site_changes": sorted(
                 (
                     {
                         "trigger_time": _quantize_m(event.trigger_time_s),
                         "affected_kinds": sorted(
-                            objects_by_id[item_id].kind.value
+                            objects_by_id[item_id].scene_object_kind.value
                             for item_id in event.affected_object_ids
                         ),
                         "invalidates": sorted(event.invalidates),
                         "expected_response": event.expected_response.value,
                     }
-                    for event in scene.task_truth.dynamic_site_changes
+                    for event in scene.job_specification.dynamic_site_changes
                 ),
                 key=_canonical,
             ),
@@ -298,10 +304,10 @@ def _approach_window_kinds(
     kinds: dict[str, str] = {}
     for pose in scene.approach_poses:
         if item := objects_by_id.get(pose.window_id):
-            kinds[pose.window_id] = item.kind.value
+            kinds[pose.window_id] = item.scene_object_kind.value
             continue
         owned_pane_kinds = {
-            objects_by_id[surface.pane_id].kind.value
+            objects_by_id[surface.pane_id].scene_object_kind.value
             for surface in scene.pane_surfaces
             if surface.window_id == pose.window_id and surface.pane_id in objects_by_id
         }

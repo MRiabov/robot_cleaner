@@ -52,8 +52,11 @@ def test_o5_scene_contains_complete_recognizable_front_access_assemblies() -> No
         "access.driveway-gate.post.west",
         "access.driveway-gate.leaf.west.bar.01",
     } <= set(tralee_by_id)
-    assert by_id["garden.lawn.front"].kind is SceneObjectKind.LAWN
-    assert by_id["access.entrance.railing.west.top"].kind is SceneObjectKind.RAILING
+    assert by_id["garden.lawn.front"].scene_object_kind is SceneObjectKind.LAWN
+    assert (
+        by_id["access.entrance.railing.west.top"].scene_object_kind
+        is SceneObjectKind.RAILING
+    )
     assert by_id["garden.lightwell.floor"].protected
     for gate_id in ("access.front-gate", "access.side-gate"):
         gate = by_id[gate_id].geometry.world_bounds
@@ -64,7 +67,7 @@ def test_o5_scene_contains_complete_recognizable_front_access_assemblies() -> No
         )
         assert handle.minimum.z_m > gate.minimum.z_m + 0.20
         assert all(strap.minimum.z_m > gate.minimum.z_m + 0.20 for strap in straps)
-    if by_id["boundary.front-wall"].kind is SceneObjectKind.WALL:
+    if by_id["boundary.front-wall"].scene_object_kind is SceneObjectKind.WALL:
         assert "boundary.front-wall.coping" in by_id
     else:
         assert "boundary.front-wall.coping" not in by_id
@@ -441,5 +444,6 @@ def test_o5_full_bounds_validation_rejects_a_floating_out_of_region_planter() ->
     assert not report.valid
     assert SceneValidationReason.INVALID_GARDEN_PLACEMENT in report.reasons
     assert any(
-        "garden.planter.front.west" in item.involved_ids for item in report.evidence
+        "garden.planter.front.west" in item.involved_ids
+        for item in report.validation_results
     )

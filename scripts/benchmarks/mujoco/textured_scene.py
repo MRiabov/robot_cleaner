@@ -41,7 +41,11 @@ MATERIALS = (
         "concrete_pavers_02",
         1.5,
     ),
-    (("FACADE", "HOUSE", "WALL", "PIER", "LINTEL", "REVEAL"), "red_brick_03", 1.5),
+    (
+        ("ELEVATION_WALL", "HOUSE", "WALL", "PIER", "LINTEL", "REVEAL"),
+        "red_brick_03",
+        1.5,
+    ),
     (("FENCE", "GATE", "BOUNDARY"), "wood_plank_wall", 1.5),
 )
 VEG = MATERIALS[4][0]

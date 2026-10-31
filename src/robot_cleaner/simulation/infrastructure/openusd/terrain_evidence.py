@@ -148,14 +148,14 @@ def collect_o1_terrain_evidence(
         sorted(
             item.semantic_id
             for item in objects.values()
-            if item.owner == "public" and item.kind in _GROUND_KINDS
+            if item.owner == "public" and item.scene_object_kind in _GROUND_KINDS
         )
     )
     customer_ground_ids = tuple(
         sorted(
             item.semantic_id
             for item in objects.values()
-            if item.owner == "customer" and item.kind in _GROUND_KINDS
+            if item.owner == "customer" and item.scene_object_kind in _GROUND_KINDS
         )
     )
     foundation = _foundation_support_bounds(objects)

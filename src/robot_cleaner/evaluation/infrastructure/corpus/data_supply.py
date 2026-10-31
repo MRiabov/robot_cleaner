@@ -63,9 +63,9 @@ def downstream_common_data_requirements() -> tuple[ConsumerDataRequirement, ...]
                 "m9.population-catalog",
             ),
             capabilities=(
-                DataCapability.PROVENANCE,
+                DataCapability.SOURCE_ORIGIN,
                 DataCapability.CALIBRATED_OBSERVATION,
-                DataCapability.TRUTH_SEPARATION,
+                DataCapability.RECORD_READER,
                 DataCapability.FAULT_RECOVERY,
             ),
             views=(DataView.POLICY, DataView.TRAINING, DataView.EVALUATOR),
@@ -75,7 +75,7 @@ def downstream_common_data_requirements() -> tuple[ConsumerDataRequirement, ...]
             owner="M11-REF-1",
             sources=("m8.scene-generator", "m11.reference-episode-generator"),
             capabilities=(
-                DataCapability.PROVENANCE,
+                DataCapability.SOURCE_ORIGIN,
                 DataCapability.TEMPORAL_SEQUENCE,
                 DataCapability.DYNAMIC_EVENTS,
                 DataCapability.FAULT_RECOVERY,
@@ -94,9 +94,9 @@ def downstream_common_data_requirements() -> tuple[ConsumerDataRequirement, ...]
                 "m11.reference-episode-generator",
             ),
             capabilities=(
-                DataCapability.PROVENANCE,
+                DataCapability.SOURCE_ORIGIN,
                 DataCapability.CALIBRATED_OBSERVATION,
-                DataCapability.TRUTH_SEPARATION,
+                DataCapability.RECORD_READER,
                 DataCapability.VISIBILITY_MISSINGNESS,
             ),
             views=(DataView.POLICY, DataView.TRAINING, DataView.EVALUATOR),
@@ -107,7 +107,7 @@ def downstream_common_data_requirements() -> tuple[ConsumerDataRequirement, ...]
             owner="M13-DATA-1",
             sources=("m8.render-truth-generator", "m13.perception-dataset-exporter"),
             capabilities=(
-                DataCapability.PROVENANCE,
+                DataCapability.SOURCE_ORIGIN,
                 DataCapability.CALIBRATED_OBSERVATION,
                 DataCapability.SEMANTIC_LABELS,
                 DataCapability.VISIBILITY_MISSINGNESS,
@@ -132,7 +132,7 @@ def downstream_common_data_requirements() -> tuple[ConsumerDataRequirement, ...]
             owner="M8-spatial-truth",
             sources=("m8.render-truth-generator", "m8.spatial-truth-generator"),
             capabilities=(
-                DataCapability.PROVENANCE,
+                DataCapability.SOURCE_ORIGIN,
                 DataCapability.CALIBRATED_OBSERVATION,
                 DataCapability.SPATIAL_TRUTH,
                 DataCapability.SEMANTIC_LABELS,
@@ -147,7 +147,7 @@ def downstream_common_data_requirements() -> tuple[ConsumerDataRequirement, ...]
             owner="M8-dynamic-truth",
             sources=("m8.dynamic-scene-generator", "m11.reference-episode-generator"),
             capabilities=(
-                DataCapability.PROVENANCE,
+                DataCapability.SOURCE_ORIGIN,
                 DataCapability.CALIBRATED_OBSERVATION,
                 DataCapability.SPATIAL_TRUTH,
                 DataCapability.TEMPORAL_SEQUENCE,
@@ -162,7 +162,7 @@ def downstream_common_data_requirements() -> tuple[ConsumerDataRequirement, ...]
             owner="M8-terrain-truth",
             sources=("m8.scene-generator", "m8.terrain-truth-generator"),
             capabilities=(
-                DataCapability.PROVENANCE,
+                DataCapability.SOURCE_ORIGIN,
                 DataCapability.SPATIAL_TRUTH,
                 DataCapability.TERRAIN_SUPPORT_TRUTH,
                 DataCapability.NEGATIVE_UNSAFE_EXAMPLES,
@@ -179,7 +179,7 @@ def downstream_common_data_requirements() -> tuple[ConsumerDataRequirement, ...]
                 "m11.reference-episode-generator",
             ),
             capabilities=(
-                DataCapability.PROVENANCE,
+                DataCapability.SOURCE_ORIGIN,
                 DataCapability.TEMPORAL_SEQUENCE,
                 DataCapability.OBSERVATION_ACTION_ALIGNMENT,
                 DataCapability.CONTACT_RESOURCE_STATE,
@@ -195,7 +195,7 @@ def downstream_common_data_requirements() -> tuple[ConsumerDataRequirement, ...]
             owner="M18-slow-context-data",
             sources=("m8.dynamic-scene-generator", "m18.instruction-episode-generator"),
             capabilities=(
-                DataCapability.PROVENANCE,
+                DataCapability.SOURCE_ORIGIN,
                 DataCapability.CALIBRATED_OBSERVATION,
                 DataCapability.INSTRUCTION_CONTEXT,
                 DataCapability.FAULT_RECOVERY,
@@ -216,7 +216,7 @@ def downstream_common_data_requirements() -> tuple[ConsumerDataRequirement, ...]
             owner="M19-TRAJ-1",
             sources=("m19.trajectory-generator",),
             capabilities=(
-                DataCapability.PROVENANCE,
+                DataCapability.SOURCE_ORIGIN,
                 DataCapability.CALIBRATED_OBSERVATION,
                 DataCapability.TEMPORAL_SEQUENCE,
                 DataCapability.OBSERVATION_ACTION_ALIGNMENT,
@@ -245,7 +245,7 @@ def downstream_common_data_requirements() -> tuple[ConsumerDataRequirement, ...]
             owner="M20-integrated-data",
             sources=("m20.integrated-episode-generator",),
             capabilities=(
-                DataCapability.PROVENANCE,
+                DataCapability.SOURCE_ORIGIN,
                 DataCapability.CALIBRATED_OBSERVATION,
                 DataCapability.TEMPORAL_SEQUENCE,
                 DataCapability.OBSERVATION_ACTION_ALIGNMENT,
@@ -263,7 +263,7 @@ def downstream_common_data_requirements() -> tuple[ConsumerDataRequirement, ...]
             owner="M21-EVAL-1",
             sources=("m21.validation-suite-generator",),
             capabilities=(
-                DataCapability.PROVENANCE,
+                DataCapability.SOURCE_ORIGIN,
                 DataCapability.TASK_DENOMINATOR,
                 DataCapability.FAULT_RECOVERY,
             ),
@@ -278,12 +278,15 @@ def downstream_common_data_requirements() -> tuple[ConsumerDataRequirement, ...]
             owner="M22-PQUAL-1",
             sources=("m22.qualification-suite-generator",),
             capabilities=(
-                DataCapability.PROVENANCE,
+                DataCapability.SOURCE_ORIGIN,
                 DataCapability.TASK_DENOMINATOR,
                 DataCapability.FAULT_RECOVERY,
                 DataCapability.SEALED_OUTCOMES,
             ),
-            splits=(PopulationSplit.FUTURE_QUALIFICATION, PopulationSplit.CHALLENGE),
+            splits=(
+                PopulationSplit.FUTURE_POLICY_QUALIFICATION,
+                PopulationSplit.CHALLENGE,
+            ),
             views=(DataView.POLICY, DataView.EVALUATOR),
             strata=tuple(ENV_011_MANDATORY_STRATA),
             minimum_units=100,

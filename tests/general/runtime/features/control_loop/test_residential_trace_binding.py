@@ -20,7 +20,7 @@ from robot_cleaner.simulation.infrastructure.bindings.trace_binding import (
 
 
 def _observation(sequence_id: int, time_s: float) -> PolicyObservation:
-    missing = ObservationChannel(state=ChannelState.MISSING)
+    missing = ObservationChannel(channel_state=ChannelState.MISSING)
     return PolicyObservation(
         identity=ObservationIdentity(
             environment_configuration_digest="a" * 64,

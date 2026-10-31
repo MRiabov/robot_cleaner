@@ -54,5 +54,5 @@ class SceneValidationReport(BaseModel):
 
     valid: bool
     reasons: tuple[SceneValidationReason, ...] = ()
-    evidence: tuple[SceneValidationEvidence, ...] = ()
+    validation_results: tuple[SceneValidationEvidence, ...] = ()
     promoted_visual_ids: tuple[str, ...] = ()

@@ -98,7 +98,7 @@ def execute_m8_genesis_scene(
     if (
         materialized.seed != source_scene.seed
         or materialized.profile_id != source_scene.profile_id
-        or materialized.task_truth != source_scene.task_truth
+        or materialized.job_specification != source_scene.job_specification
         or tuple(item.semantic_id for item in materialized.objects)
         != tuple(item.semantic_id for item in source_scene.objects)
     ):

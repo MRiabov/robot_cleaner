@@ -50,7 +50,7 @@ def export_o1_street_base_stage(
     selected = {
         item.semantic_id: item
         for item in specification.objects
-        if item.kind in O1_STREET_BASE_KINDS
+        if item.scene_object_kind in O1_STREET_BASE_KINDS
         or item.semantic_id == "house.foundation.plinth"
         or item.semantic_id.startswith("site.grade.")
     }

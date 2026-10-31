@@ -67,7 +67,7 @@ def capture_controller_sensor_sequence(
                 environment,
                 observation,
                 output_dir,
-                command=action.command,
+                command=action.actuator_command,
                 result=result,
             )
         )
@@ -144,8 +144,8 @@ def _capture_frame(
     return ControllerSensorFrame(
         sequence_id=observation.sequence_id,
         simulation_time_s=observation.simulation_time_s,
-        observation=observation_ref,
-        command=command_ref,
+        runtime_state_snapshot=observation_ref,
+        actuator_command=command_ref,
         command_result=result_ref,
         faults=faults_ref,
         captures=captures,

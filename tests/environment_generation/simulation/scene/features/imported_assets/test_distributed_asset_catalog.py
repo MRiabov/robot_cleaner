@@ -331,9 +331,9 @@ def test_o8_dense_clutter_changes_obstacles_without_blocking_nominal_access() ->
         "asset-family:hose-reel",
         "adjacent-support:rear.extension",
     )
-    assert by_id["clutter.2"].kind.value == "CLUTTER"
+    assert by_id["clutter.2"].scene_object_kind.value == "CLUTTER"
     assert by_id["clutter.2"].interaction_role.value == "DYNAMIC_RIGID"
-    assert by_id["clutter.3"].kind.value == "BICYCLE"
+    assert by_id["clutter.3"].scene_object_kind.value == "BICYCLE"
     assert by_id["clutter.3"].interaction_role.value == "DYNAMIC_RIGID"
     assert all(
         by_id[f"clutter.{index}"].interaction_role.value == "DYNAMIC_RIGID"

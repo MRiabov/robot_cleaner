@@ -56,7 +56,7 @@ def test_capture_action_uses_controller_then_simulator_owned_steps() -> None:
 
     result, observation = execute_capture_action(
         environment,  # type: ignore[arg-type]
-        ControllerCaptureAction(command=command, post_command_steps=4),
+        ControllerCaptureAction(actuator_command=command, post_command_steps=4),
     )
 
     assert result.command_sequence_id == command.sequence_id

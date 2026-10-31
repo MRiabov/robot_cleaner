@@ -163,7 +163,7 @@ def _revision_rejections(
         "generator_revision": scene.generator_revision,
         "asset_catalog_revision": scene.asset_catalog_revision,
         "robot_revision": scene.access_plan.robot_revision,
-        "task_revision": scene.task_truth.task_revision,
+        "task_revision": scene.job_specification.task_revision,
     }
     mismatches = tuple(
         field

@@ -60,8 +60,8 @@ def test_canonical_record_round_trips_with_stable_digest() -> None:
 
 def test_oracle_cannot_satisfy_model_backed_responsibility() -> None:
     payload = _payload()
-    payload["invocation"]["provider"] = {
-        "kind": "ORACLE",
+    payload["invocation"]["model_provider"] = {
+        "provider_kind": "ORACLE_REFERENCE_POLICY",
         "provider_id": "example-oracle",
         "oracle_revision": "oracle-v1",
         "truth_query_revision": "truth-query-v1",
@@ -73,8 +73,8 @@ def test_oracle_cannot_satisfy_model_backed_responsibility() -> None:
 
 def test_hybrid_requires_explicit_model_ownership() -> None:
     payload = _payload()
-    payload["invocation"]["provider"] = {
-        "kind": "HYBRID",
+    payload["invocation"]["model_provider"] = {
+        "provider_kind": "HYBRID",
         "provider_id": "example-hybrid",
         "responsibility_map_revision": "hybrid-map-v1",
         "component_invocation_ids": ["component.deterministic", "component.model"],
@@ -84,7 +84,7 @@ def test_hybrid_requires_explicit_model_ownership() -> None:
     with pytest.raises(ValidationError, match="EVID_MODEL_ORIGIN_MISMATCH"):
         _validate(payload)
 
-    payload["invocation"]["provider"]["model_owned_responsibility_ids"] = [
+    payload["invocation"]["model_provider"]["model_owned_responsibility_ids"] = [
         "coarse_target_selection"
     ]
     assert _validate(payload).capability.outcome is CapabilityOutcome.FAIL
@@ -109,7 +109,7 @@ def test_timeout_preserves_transport_failure_and_unevaluated_stages() -> None:
         "outcome": "NOT_EVALUATED",
         "metrics": [],
         "reason_codes": ["PROVIDER_TIMEOUT"],
-        "evidence": [],
+        "record_references": [],
     }
     payload["policy_effect"] = {
         "outcome": "NOT_EVALUATED",
@@ -149,7 +149,7 @@ def test_provider_output_must_be_digest_bound_in_record_artifacts() -> None:
     payload["artifacts"] = [
         artifact
         for artifact in payload["artifacts"]
-        if artifact["kind"] != "PROVIDER_OUTPUT"
+        if artifact["artifact_kind"] != "PROVIDER_OUTPUT"
     ]
 
     with pytest.raises(ValidationError, match="EVID_INVOCATION_OUTPUT_NOT_PERSISTED"):

@@ -231,8 +231,9 @@ def _mark_operable_assembly_non_target(
     objects: list[SceneObject], window_id: str
 ) -> None:
     for index, item in enumerate(objects):
-        if item.kind is not SceneObjectKind.PANE or not item.semantic_id.startswith(
-            f"{window_id}.pane"
+        if (
+            item.scene_object_kind is not SceneObjectKind.PANE
+            or not item.semantic_id.startswith(f"{window_id}.pane")
         ):
             continue
         tags = tuple(tag for tag in item.tags if tag != "cleanable")

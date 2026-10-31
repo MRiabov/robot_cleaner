@@ -279,7 +279,7 @@ class BlenderOfflineRenderer:
 
 def _verify_package_files(package: RenderScenePackage) -> None:
     artifacts = (
-        package.stage,
+        package.openusd_stage,
         package.sidecar,
         package.lighting.environment_map,
         *(package.source_artifacts),

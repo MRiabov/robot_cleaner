@@ -49,11 +49,11 @@ def build_vegetation_objects(
         form = _form_for(item)
         if form is None:
             result.append(item)
-            if item.kind is SceneObjectKind.PLANTER:
+            if item.scene_object_kind is SceneObjectKind.PLANTER:
                 result.append(_planter_plant(item, seed))
             continue
         result.append(_with_vegetation_geometry(item, form, seed))
-        if item.kind is SceneObjectKind.TREE_TRUNK:
+        if item.scene_object_kind is SceneObjectKind.TREE_TRUNK:
             result.extend(_tree_task_members(item, seed))
     return tuple(result)
 
@@ -108,7 +108,7 @@ def ground_vegetation(
         if tree_root is not None:
             delta_z_m = shifts[tree_root]
         elif (
-            item.kind in {SceneObjectKind.HEDGE, SceneObjectKind.SHRUB}
+            item.scene_object_kind in {SceneObjectKind.HEDGE, SceneObjectKind.SHRUB}
             and "wall-mounted" not in item.tags
         ):
             delta_z_m = (
@@ -177,7 +177,7 @@ def _wall_cap_hedges(objects: list[SceneObject], seed: int) -> tuple[SceneObject
     candidates = tuple(
         item
         for item in objects
-        if item.kind is SceneObjectKind.WALL
+        if item.scene_object_kind is SceneObjectKind.WALL
         and item.semantic_id in {"boundary.front-wall", "reference.boundary.low-wall"}
         and item.geometry.size_z_m <= 1.15
     )
@@ -218,7 +218,7 @@ def tree_assembly_lifts(
         )
         - item.geometry.world_bounds.minimum.z_m
         for item in objects
-        if item.kind is SceneObjectKind.TREE_TRUNK
+        if item.scene_object_kind is SceneObjectKind.TREE_TRUNK
     }
 
 
@@ -228,9 +228,9 @@ def tree_assembly_id(semantic_id: str, lifts: dict[str, float]) -> str | None:
 
 
 def _form_for(item: SceneObject) -> VegetationForm | None:
-    if item.kind is SceneObjectKind.SHRUB and "topiary" in item.tags:
+    if item.scene_object_kind is SceneObjectKind.SHRUB and "topiary" in item.tags:
         return VegetationForm.TOPIARY
-    return _VEGETATION_FORMS.get(item.kind)
+    return _VEGETATION_FORMS.get(item.scene_object_kind)
 
 
 def _with_vegetation_geometry(
@@ -460,7 +460,7 @@ def _vegetation_object(
 ) -> SceneObject:
     return SceneObject(
         semantic_id=semantic_id,
-        kind=kind,
+        scene_object_kind=kind,
         interaction_role=role,
         geometry=VegetationGeometry(
             center_x_m=x_m,

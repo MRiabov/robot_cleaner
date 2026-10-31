@@ -191,7 +191,8 @@ def genesis_review_uv_resolver(
             return None
         texture_set = catalog.for_material(material)
         if (
-            item.kind in {SceneObjectKind.FACADE, SceneObjectKind.GABLE}
+            item.scene_object_kind
+            in {SceneObjectKind.ELEVATION_WALL, SceneObjectKind.GABLE}
             and material in _JOINED_FACADE_MATERIALS
         ):
             return _joined_facade_uv_mapping(specification.seed, item, texture_set)
