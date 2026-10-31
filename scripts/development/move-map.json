@@ -1202,6 +1202,15 @@
           "applied_by": null
         },
         {
+          "old": "robot_cleaner.contracts.rendering.offline.ArtifactIdentity.content_record",
+          "new": "robot_cleaner.contracts.rendering.offline.content_digest",
+          "tag": "symbol",
+          "glossary": "record",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 11"
+        },
+        {
           "old": "robot_cleaner.contracts.rendering.offline.RenderArtifact",
           "new": null,
           "tag": "symbol",
@@ -1254,6 +1263,15 @@
           "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
           "blocked_by": null,
           "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.contracts.rendering.offline.RenderMaterial.content_record",
+          "new": "robot_cleaner.contracts.rendering.offline.content_digest",
+          "tag": "symbol",
+          "glossary": "record",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 11"
         },
         {
           "old": "robot_cleaner.contracts.rendering.offline.RenderMaterial.surface_material",
@@ -2697,6 +2715,15 @@
           "applied_by": "PR 12"
         },
         {
+          "old": "robot_cleaner.evaluation.evidence.policy_evidence.EvidenceReference.record_digest",
+          "new": "robot_cleaner.evaluation.evidence.policy_evidence.reference_digest",
+          "tag": "serialized",
+          "glossary": "record",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 12"
+        },
+        {
           "old": "robot_cleaner.evaluation.evidence.policy_evidence.ExperimentProvenance",
           "new": null,
           "tag": "symbol",
@@ -2706,10 +2733,28 @@
           "applied_by": null
         },
         {
+          "old": "robot_cleaner.evaluation.evidence.policy_evidence.ExperimentResultRecord",
+          "new": null,
+          "tag": "symbol",
+          "glossary": "experiment result record",
+          "keep": "glossary term",
+          "blocked_by": null,
+          "applied_by": "PR 11"
+        },
+        {
           "old": "robot_cleaner.evaluation.evidence.policy_evidence.ExperimentResultRecord.provenance",
           "new": "origin",
           "tag": "manual",
           "glossary": "where it came from",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 12"
+        },
+        {
+          "old": "robot_cleaner.evaluation.evidence.policy_evidence.ExperimentResultRecord.record_id",
+          "new": "robot_cleaner.evaluation.evidence.policy_evidence.result_id",
+          "tag": "serialized",
+          "glossary": "record",
           "keep": null,
           "blocked_by": null,
           "applied_by": "PR 12"
@@ -3176,6 +3221,15 @@
           "applied_by": null
         },
         {
+          "old": "robot_cleaner.evaluation.evidence.trace.RawTraceRecord",
+          "new": "robot_cleaner.evaluation.evidence.trace.RawTraceEntry",
+          "tag": "symbol",
+          "glossary": "record",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 11"
+        },
+        {
           "old": "robot_cleaner.evaluation.evidence.trace.RawTraceRecord.command_reference",
           "new": null,
           "tag": "serialized",
@@ -3273,6 +3327,15 @@
           "applied_by": null
         },
         {
+          "old": "robot_cleaner.evaluation.evidence.truth.EvaluatorTruthRecord",
+          "new": "robot_cleaner.evaluation.evidence.truth.EvaluatorTruth",
+          "tag": "symbol",
+          "glossary": "record",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 11"
+        },
+        {
           "old": "robot_cleaner.evaluation.evidence.truth.EvaluatorTruthRecord.completion_denominator_id",
           "new": null,
           "tag": "serialized",
@@ -3325,6 +3388,15 @@
           "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
           "blocked_by": null,
           "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.evaluation.evidence.truth.TrainingTruthRecord",
+          "new": "robot_cleaner.evaluation.evidence.truth.TrainingTruth",
+          "tag": "symbol",
+          "glossary": "record",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 11"
         },
         {
           "old": "robot_cleaner.evaluation.evidence.truth.TrainingTruthRecord.exact_site_from_sensor_quaternion_wxyz",
@@ -3418,6 +3490,15 @@
           "applied_by": null
         },
         {
+          "old": "robot_cleaner.evaluation.evidence.visual_review.VisualReviewRecord",
+          "new": "robot_cleaner.evaluation.evidence.visual_review.VisualReview",
+          "tag": "symbol",
+          "glossary": "record",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 11"
+        },
+        {
           "old": "robot_cleaner.evaluation.evidence.visual_review.VisualReviewRecord.artifact_digests",
           "new": null,
           "tag": "serialized",
@@ -3434,6 +3515,15 @@
           "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
           "blocked_by": null,
           "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.evaluation.evidence.visual_review.VisualReviewRecord.validate_complete_record",
+          "new": "robot_cleaner.evaluation.evidence.visual_review.require_complete",
+          "tag": "symbol",
+          "glossary": "record",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 11"
         }
       ],
       "status": "proposed",
@@ -3604,6 +3694,15 @@
           "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
           "blocked_by": null,
           "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.orchestration.cli.main.record_m8_fixture_review",
+          "new": "robot_cleaner.orchestration.cli.main.write_m8_fixture_review",
+          "tag": "symbol",
+          "glossary": "record",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 11"
         },
         {
           "old": "robot_cleaner.orchestration.cli.main.residential_environment_demo",
@@ -3783,6 +3882,15 @@
           "keep": null,
           "blocked_by": "policy-feature-name",
           "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.orchestration.jobs.sequencing.JobWorkflow.record_result",
+          "new": "robot_cleaner.orchestration.jobs.sequencing.persist_result",
+          "tag": "symbol",
+          "glossary": "record",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 11"
         },
         {
           "old": "robot_cleaner.orchestration.jobs.sequencing.JobWorkflow.replay",
@@ -4116,6 +4224,15 @@
           "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
           "blocked_by": null,
           "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.orchestration.scenarios.site_navigation.GenesisNavigationMotionExecutor._record_contacts",
+          "new": "robot_cleaner.orchestration.scenarios.site_navigation._capture_contacts",
+          "tag": "symbol",
+          "glossary": "record",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 11"
         },
         {
           "old": "robot_cleaner.orchestration.scenarios.site_navigation.GenesisNavigationMotionExecutor.environment",
@@ -4702,6 +4819,15 @@
           "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
           "blocked_by": null,
           "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.runtime.control.controller.RuntimeController.record_run_seed",
+          "new": "robot_cleaner.runtime.control.controller.persist_run_seed",
+          "tag": "symbol",
+          "glossary": "record",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 11"
         },
         {
           "old": "robot_cleaner.runtime.control.controller.RuntimeController.workflow_state",
@@ -8350,6 +8476,24 @@
           "keep": "glossary term",
           "blocked_by": null,
           "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.simulation.bindings.truth_binding.residential_evaluator_truth_record",
+          "new": "robot_cleaner.simulation.bindings.truth_binding.residential_evaluator_truth",
+          "tag": "symbol",
+          "glossary": "record",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 11"
+        },
+        {
+          "old": "robot_cleaner.simulation.bindings.truth_binding.residential_training_truth_record",
+          "new": "robot_cleaner.simulation.bindings.truth_binding.residential_training_truth",
+          "tag": "symbol",
+          "glossary": "record",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 11"
         }
       ],
       "status": "decided",
@@ -11532,6 +11676,33 @@
           "applied_by": "PR 11"
         },
         {
+          "old": "robot_cleaner.simulation.evaluation.episode_storage.StoredRecordReference",
+          "new": "robot_cleaner.simulation.evaluation.episode_storage.StoredContentReference",
+          "tag": "symbol",
+          "glossary": "record",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 11"
+        },
+        {
+          "old": "robot_cleaner.simulation.evaluation.episode_storage.StoredTraceRecordReference",
+          "new": "robot_cleaner.simulation.evaluation.episode_storage.StoredTraceEntryReference",
+          "tag": "symbol",
+          "glossary": "record",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 11"
+        },
+        {
+          "old": "robot_cleaner.simulation.evaluation.episode_storage.StoredTraceRecordReference.record_sha256",
+          "new": "robot_cleaner.simulation.evaluation.episode_storage.entry_sha256",
+          "tag": "serialized",
+          "glossary": "record",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 12"
+        },
+        {
           "old": "robot_cleaner.simulation.evaluation.episode_storage._ImmutableRecordStore",
           "new": null,
           "tag": "symbol",
@@ -11539,6 +11710,33 @@
           "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
           "blocked_by": null,
           "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.simulation.evaluation.episode_storage._TraceLineEnvelope.previous_record_sha256",
+          "new": "robot_cleaner.simulation.evaluation.episode_storage.previous_entry_sha256",
+          "tag": "serialized",
+          "glossary": "record",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 12"
+        },
+        {
+          "old": "robot_cleaner.simulation.evaluation.episode_storage._TraceLineEnvelope.record",
+          "new": "robot_cleaner.simulation.evaluation.episode_storage.entry",
+          "tag": "serialized",
+          "glossary": "record",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 12"
+        },
+        {
+          "old": "robot_cleaner.simulation.evaluation.episode_storage._TraceLineEnvelope.record_sha256",
+          "new": "robot_cleaner.simulation.evaluation.episode_storage.entry_sha256",
+          "tag": "serialized",
+          "glossary": "record",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 12"
         },
         {
           "old": "robot_cleaner.simulation.evaluation.episode_storage._canonical_model_bytes",
@@ -11591,6 +11789,15 @@
           "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
           "blocked_by": null,
           "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.simulation.evaluation.model_review.write_fixture_review_record",
+          "new": "robot_cleaner.simulation.evaluation.model_review.write_fixture_review",
+          "tag": "symbol",
+          "glossary": "record",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 11"
         }
       ],
       "status": "proposed",
@@ -13972,7 +14179,17 @@
       "feature": null,
       "target_tests": null,
       "target_docs": null,
-      "renames": [],
+      "renames": [
+        {
+          "old": "robot_cleaner.simulation.genesis.robot.cleaning.runtime.GenesisRuntimeBrush.record_rest_depth",
+          "new": "robot_cleaner.simulation.genesis.robot.cleaning.runtime.persist_rest_depth",
+          "tag": "symbol",
+          "glossary": "record",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 11"
+        }
+      ],
       "status": "decided",
       "blocked_by": null,
       "reason": "Genesis frozen until MJ-5 deletes it",
@@ -14200,6 +14417,15 @@
           "keep": "Genesis frozen until MJ-5 deletes it",
           "blocked_by": null,
           "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.simulation.genesis.robot.manipulation.elastic_review._evaluation_record",
+          "new": "robot_cleaner.simulation.genesis.robot.manipulation.elastic_review._evaluation_result",
+          "tag": "symbol",
+          "glossary": "record",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 11"
         }
       ],
       "status": "decided",
@@ -14600,6 +14826,15 @@
           "keep": "Genesis frozen until MJ-5 deletes it",
           "blocked_by": null,
           "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.simulation.genesis.runtime.adapter.GenesisEnvironment._record_brush_rest_depth",
+          "new": "robot_cleaner.simulation.genesis.runtime.adapter._capture_brush_rest_depth",
+          "tag": "symbol",
+          "glossary": "record",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 11"
         }
       ],
       "status": "decided",
@@ -14652,6 +14887,15 @@
           "keep": "Genesis frozen until MJ-5 deletes it",
           "blocked_by": null,
           "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.simulation.genesis.runtime.benchmarking.GenesisStepProfiler.record",
+          "new": "robot_cleaner.simulation.genesis.runtime.benchmarking.sample",
+          "tag": "symbol",
+          "glossary": "record",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 11"
         }
       ],
       "status": "decided",
@@ -14745,6 +14989,24 @@
           "applied_by": null
         },
         {
+          "old": "robot_cleaner.simulation.genesis.runtime.lifecycle._AtlasCameraRecord",
+          "new": "robot_cleaner.simulation.genesis.runtime.lifecycle._AtlasCameraEntry",
+          "tag": "symbol",
+          "glossary": "record",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 11"
+        },
+        {
+          "old": "robot_cleaner.simulation.genesis.runtime.lifecycle._AtlasEntityRecord",
+          "new": "robot_cleaner.simulation.genesis.runtime.lifecycle._AtlasEntityEntry",
+          "tag": "symbol",
+          "glossary": "record",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 11"
+        },
+        {
           "old": "robot_cleaner.simulation.genesis.runtime.lifecycle._AtlasSlot.fixed_world_frame",
           "new": null,
           "tag": "symbol",
@@ -14761,6 +15023,24 @@
           "keep": "Genesis frozen until MJ-5 deletes it",
           "blocked_by": null,
           "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.simulation.genesis.runtime.lifecycle._record_render_time",
+          "new": "robot_cleaner.simulation.genesis.runtime.lifecycle._capture_render_time",
+          "tag": "symbol",
+          "glossary": "record",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 11"
+        },
+        {
+          "old": "robot_cleaner.simulation.genesis.runtime.lifecycle._record_reset_time",
+          "new": "robot_cleaner.simulation.genesis.runtime.lifecycle._capture_reset_time",
+          "tag": "symbol",
+          "glossary": "record",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 11"
         }
       ],
       "status": "decided",
@@ -15117,6 +15397,15 @@
           "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
           "blocked_by": null,
           "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.simulation.openusd.blenderkit_catalog._acquisition_record",
+          "new": "robot_cleaner.simulation.openusd.blenderkit_catalog._acquisition_note",
+          "tag": "symbol",
+          "glossary": "record",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 11"
         },
         {
           "old": "robot_cleaner.simulation.openusd.blenderkit_catalog.prepare_blenderkit_development_overlay",
@@ -15546,6 +15835,24 @@
           "applied_by": null
         },
         {
+          "old": "robot_cleaner.simulation.openusd.stage._prim_inventory_record",
+          "new": "robot_cleaner.simulation.openusd.stage._prim_inventory",
+          "tag": "symbol",
+          "glossary": "record",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 11"
+        },
+        {
+          "old": "robot_cleaner.simulation.openusd.stage._prim_inventory_record.record",
+          "new": "robot_cleaner.simulation.openusd.stage.entry",
+          "tag": "symbol",
+          "glossary": "record",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 11"
+        },
+        {
           "old": "robot_cleaner.simulation.openusd.stage._stage_inventory_digest",
           "new": null,
           "tag": "symbol",
@@ -15837,6 +16144,15 @@
           "keep": null,
           "blocked_by": null,
           "applied_by": "PR 12"
+        },
+        {
+          "old": "robot_cleaner.simulation.openusd.vegetation_assets.prepare_o7_vegetation_catalog.record",
+          "new": "robot_cleaner.simulation.openusd.vegetation_assets.entry",
+          "tag": "symbol",
+          "glossary": "record",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 11"
         }
       ],
       "status": "decided",
@@ -16874,6 +17190,15 @@
       "rationale": "repository tooling has no epic; tests/general/tooling stays"
     },
     {
+      "source": "tests/general/tooling/test_check_dont_say.py",
+      "kind": "keep",
+      "destination": null,
+      "candidates": null,
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "unit test of scripts/development/check_dont_say.py; tooling tests stay flat"
+    },
+    {
       "source": "tests/general/tooling/test_check_python_file_size.py",
       "kind": "keep",
       "destination": null,
@@ -16901,43 +17226,7 @@
       "rationale": "repository tooling has no epic; tests/general/tooling stays"
     },
     {
-      "source": "tests/general/tooling/test_dependency_boundaries.py",
-      "kind": "keep",
-      "destination": null,
-      "candidates": null,
-      "status": "decided",
-      "blocked_by": null,
-      "rationale": "repository tooling has no epic; tests/general/tooling stays"
-    },
-    {
-      "source": "tests/general/tooling/test_dependency_extras.py",
-      "kind": "keep",
-      "destination": null,
-      "candidates": null,
-      "status": "decided",
-      "blocked_by": null,
-      "rationale": "repository tooling has no epic; tests/general/tooling stays"
-    },
-    {
       "source": "tests/general/tooling/test_docs_images.py",
-      "kind": "keep",
-      "destination": null,
-      "candidates": null,
-      "status": "decided",
-      "blocked_by": null,
-      "rationale": "repository tooling has no epic; tests/general/tooling stays"
-    },
-    {
-      "source": "tests/general/tooling/test_genesis_import_boundary.py",
-      "kind": "keep",
-      "destination": null,
-      "candidates": null,
-      "status": "decided",
-      "blocked_by": null,
-      "rationale": "repository tooling has no epic; tests/general/tooling stays"
-    },
-    {
-      "source": "tests/general/tooling/test_glossary.py",
       "kind": "keep",
       "destination": null,
       "candidates": null,
@@ -16955,34 +17244,7 @@
       "rationale": "repository tooling has no epic; tests/general/tooling stays"
     },
     {
-      "source": "tests/general/tooling/test_package_layout.py",
-      "kind": "keep",
-      "destination": null,
-      "candidates": null,
-      "status": "decided",
-      "blocked_by": null,
-      "rationale": "repository tooling has no epic; tests/general/tooling stays"
-    },
-    {
       "source": "tests/general/tooling/test_pytest_duration_reporting.py",
-      "kind": "keep",
-      "destination": null,
-      "candidates": null,
-      "status": "decided",
-      "blocked_by": null,
-      "rationale": "repository tooling has no epic; tests/general/tooling stays"
-    },
-    {
-      "source": "tests/general/tooling/test_simulation_module_names.py",
-      "kind": "keep",
-      "destination": null,
-      "candidates": null,
-      "status": "decided",
-      "blocked_by": null,
-      "rationale": "repository tooling has no epic; tests/general/tooling stays"
-    },
-    {
-      "source": "tests/general/tooling/test_todo_ledgers.py",
       "kind": "keep",
       "destination": null,
       "candidates": null,

@@ -10,13 +10,13 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from robot_cleaner.contracts.control.policy_observation import ChannelState
 from robot_cleaner.evaluation.data.data_adequacy import (
     DataSourceCatalog,
     DataSourceManifest,
     DataSourceMaturity,
     DataView,
 )
-from robot_cleaner.contracts.control.policy_observation import ChannelState
 from robot_cleaner.evaluation.data.population import PopulationSplit
 
 M10_DATA_ADEQUACY_REVISION = "m10-dqa10-v1"
