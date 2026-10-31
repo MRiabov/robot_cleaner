@@ -5,8 +5,9 @@ Three rules, all read from the source tree:
 - a feature imports only the layers beneath it, and the simulation layer may
   reach runtime only through its ports;
 - an internal import names a leaf module, never a package that re-exports;
-- the third-party Genesis API is imported only inside the Genesis backend, and
-  only lazily so a base install still imports every module.
+- a third-party simulator API is imported only inside its backend, and only
+  lazily, so a base install that has no simulator extra still imports every
+  module.
 
 Standard library only, like the other checks under `scripts/development/`.
 """
@@ -18,7 +19,10 @@ from pathlib import Path
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 SOURCE_ROOT = REPOSITORY_ROOT / "src" / "robot_cleaner"
-GENESIS_BOUNDARY = SOURCE_ROOT / "simulation" / "genesis"
+SIMULATOR_BACKENDS = {
+    "genesis": SOURCE_ROOT / "simulation" / "genesis",
+    "mujoco": SOURCE_ROOT / "simulation" / "mujoco",
+}
 LAYERS = frozenset(
     {
         "contracts",
@@ -92,70 +96,79 @@ def _leaf_import_problems() -> list[str]:
     ]
 
 
-def _imports_third_party_genesis_at_module_scope(tree: ast.Module) -> bool:
+def _names_api(name: object, backend: str) -> bool:
+    """Whether a dotted import name resolves to the third-party *backend* API."""
+    if not isinstance(name, str):
+        return False
+    return name == backend or name.startswith(f"{backend}.")
+
+
+def _imports_api_at_module_scope(tree: ast.Module, backend: str) -> bool:
     for node in tree.body:
         if isinstance(node, ast.Import) and any(
-            alias.name == "genesis" or alias.name.startswith("genesis.")
-            for alias in node.names
+            _names_api(alias.name, backend) for alias in node.names
         ):
             return True
-        if isinstance(node, ast.ImportFrom) and node.module is not None:
-            if node.module == "genesis" or node.module.startswith("genesis."):
-                return True
+        if isinstance(node, ast.ImportFrom) and _names_api(node.module, backend):
+            return True
     return False
 
 
-def _imports_third_party_genesis(tree: ast.AST) -> bool:
+def _imports_api(tree: ast.AST, backend: str) -> bool:
     for node in ast.walk(tree):
         if isinstance(node, ast.Import) and any(
-            alias.name == "genesis" or alias.name.startswith("genesis.")
-            for alias in node.names
+            _names_api(alias.name, backend) for alias in node.names
         ):
             return True
-        if isinstance(node, ast.ImportFrom) and node.module is not None:
-            if node.module == "genesis" or node.module.startswith("genesis."):
-                return True
+        if isinstance(node, ast.ImportFrom) and _names_api(node.module, backend):
+            return True
         if (
             isinstance(node, ast.Call)
             and isinstance(node.func, ast.Name)
             and node.func.id == "import_module"
             and node.args
             and isinstance(node.args[0], ast.Constant)
-            and node.args[0].value == "genesis"
+            and _names_api(node.args[0].value, backend)
         ):
             return True
     return False
 
 
-def _genesis_boundary_problems() -> list[str]:
-    """Only the Genesis backend may import the third-party Genesis API."""
-    return [
-        f"{path.relative_to(SOURCE_ROOT)} imports the Genesis API outside "
-        "src/robot_cleaner/simulation/genesis"
-        for path in SOURCE_ROOT.rglob("*.py")
-        if not path.is_relative_to(GENESIS_BOUNDARY)
-        and _imports_third_party_genesis(ast.parse(path.read_text(encoding="utf-8")))
-    ]
+def _simulator_boundary_problems() -> list[str]:
+    """Each backend is the only place its own third-party API may be imported."""
+    problems: list[str] = []
+    for path in sorted(SOURCE_ROOT.rglob("*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for backend, boundary in SIMULATOR_BACKENDS.items():
+            if path.is_relative_to(boundary) or not _imports_api(tree, backend):
+                continue
+            problems.append(
+                f"{path.relative_to(SOURCE_ROOT)} imports the {backend} API "
+                f"outside {boundary.relative_to(REPOSITORY_ROOT).as_posix()}"
+            )
+    return problems
 
 
-def _genesis_laziness_problems() -> list[str]:
-    """A base install without the sim extra still imports every module."""
-    return [
-        f"{path.relative_to(SOURCE_ROOT)} imports Genesis at module scope; "
-        "a base install has no sim extra"
-        for path in SOURCE_ROOT.rglob("*.py")
-        if _imports_third_party_genesis_at_module_scope(
-            ast.parse(path.read_text(encoding="utf-8"))
-        )
-    ]
+def _simulator_laziness_problems() -> list[str]:
+    """A base install without a simulator extra still imports every module."""
+    problems: list[str] = []
+    for path in sorted(SOURCE_ROOT.rglob("*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for backend in SIMULATOR_BACKENDS:
+            if _imports_api_at_module_scope(tree, backend):
+                problems.append(
+                    f"{path.relative_to(SOURCE_ROOT)} imports {backend} at "
+                    "module scope; a base install has no sim extra"
+                )
+    return problems
 
 
 def main() -> int:
     problems = (
         _layer_problems()
         + _leaf_import_problems()
-        + _genesis_boundary_problems()
-        + _genesis_laziness_problems()
+        + _simulator_boundary_problems()
+        + _simulator_laziness_problems()
     )
     for problem in problems:
         print(f"ERROR: {problem}")
