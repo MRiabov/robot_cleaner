@@ -30,7 +30,7 @@ document by document is how a review of this tree is meant to run.
 3. [Glossary](glossary.md): the ubiquitous language and the Don't say table.
 4. [Product requirements](prd.md): the problem, the parties, and the observable
    outcome.
-5. [The development plan](development-plan.md): the delivery order and the check
+5. [The development plan](development-plan.md): the build order and the check
    that closes each step.
 6. The epic for the work at hand: [simulation](simulation/README.md),
    [policy](policy/README.md), [runtime](runtime/README.md), or
@@ -44,7 +44,7 @@ document by document is how a review of this tree is meant to run.
 | How a reviewed change is defined and reviewed | [Development principles](development-principles.md) |
 | Document structure, headings, line caps, and the doc checks | [Docs conventions](docs-conventions.md) |
 | Product behaviour, parties, priorities, and acceptance | [Product requirements](prd.md) |
-| Delivery order and the check for each step | [The development plan](development-plan.md) |
+| Build order and the check for each step | [The development plan](development-plan.md) |
 | What is proven now, what is assumed, and what blocks | [Development context](development-context.md) |
 | Language, libraries, and tool choices | [The stack](general-architecture/stack.md) |
 | Test tiers and what a test proves | [Testing](general-architecture/testing.md) |

@@ -1,8 +1,9 @@
 # Qualification testing
 
 The integration and end-to-end tests for the qualification suite, the quotas,
-the counted job attempts, and the seal. Unit tests live beside the code. There
-is no `scripts/verification/qualification/` entry point yet.
+the counted job attempts, and the seal. Unit tests live beside the code. The
+manual acceptance is the owner reading the published report, and it has no entry
+point yet.
 
 ## Integration
 

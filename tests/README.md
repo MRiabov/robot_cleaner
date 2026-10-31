@@ -29,9 +29,10 @@ The Genesis and rendering test tiers, their markers, fixtures, and
 process-scoped scene catalog were deleted when
 [simulation ADR 03](../docs/simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend)
 replaced Genesis with MuJoCo. The mechanism claims those tests made are recorded
-in [the mechanism test inventory](../docs/mechanism-test-inventory.md); that
-inventory is the checklist a future simulator tier must satisfy, and it is not
-evidence that anything is currently verified.
+in
+[the mechanism acceptance](../docs/simulation/hardware-definition/testing.md);
+that document is the checklist a future simulator tier must satisfy, and it is
+not evidence that anything is currently verified.
 
 ## Rules for adding tests
 

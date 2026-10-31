@@ -6,7 +6,7 @@ and it is rewritten every batch. The route itself is
 [the development plan](development-plan.md), and open work is in the owning
 `todo.md`, indexed by [the todo ledger](todo/README.md).
 
-## Where delivery stands
+## Where the work stands
 
 The runtime, the safety layer, the reference planner, and the scene generator
 exist. The robot's simulated motion is the open blocker, and the model-backed

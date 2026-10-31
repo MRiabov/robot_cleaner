@@ -8,9 +8,9 @@ steps below are **build order**, while the epics and features under
 structure**. Both are needed, and a step that closes no part of the system is a
 step to delete.
 
-Acceptance lives where it is executed: each feature's `testing.md` names its
-end-to-end and integration tests. This document names the owning feature and
-links to its check; it never restates the check.
+Software tests live in a feature's `testing.md` and its manual acceptance in
+its `verification.md`. This document names the owning document and the kind of
+check that closes each step; it never restates the check.
 
 ## The outcome
 
@@ -75,10 +75,11 @@ physical readiness and no real cleaning quality.
 Each row is one step in build order. The link names the document that owns
 the step: a feature's `README.md`, or an architecture document where the step is
 a capability rather than a feature. The owner column names the epic that
-delivers it. The acceptance test for a feature step is the `testing.md` beside
-its `README.md`, not a second link in this table. A step whose development is on
-the integrated policy has no acceptance of its own; its only acceptance is that
-policy at step 20.
+delivers it. A feature's software tests are in its `testing.md` and its manual
+acceptance in its `verification.md`; the "Verified by" column says which one, or
+which measurement, closes the step. A step whose development is on the
+integrated policy has no acceptance of its own; its only acceptance is that
+policy at step 14.
 
 | # | What it delivers | Verified by | Priority | Owner |
 | --- | --- | --- | --- | --- |
@@ -134,8 +135,9 @@ policy at step 20.
 - P0 may use deterministic or scene-declared inputs for the perception, map,
   terrain, and reasoning responsibilities that become models at P1, but a
   counted attempt never receives an answer to a question the policy must answer.
-- Steps 8 to 10 are not delivered until they are recorded. Their `testing.md`
-  entries are planned, and a planned test is a promise, not a result.
+- Steps 8 to 10 are not delivered until they are recorded. Their software tests
+  are planned and their manual acceptance has never been run, and a planned test
+  is a promise, not a result.
 
 ### Before step 1
 

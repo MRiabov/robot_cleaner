@@ -152,7 +152,7 @@ degrees where the machine is `6 cm` from tipping.
 
 ### 09. The robot's mechanism evidence comes from the P0 backend
 
-**Decided:** M3's articulated robot, its wheel-driven travel, mast and outrigger
+**Decided:** the articulated robot, its wheel-driven travel, mast and outrigger
 articulation, mast compliance, and compliant brush are proven on the P0 backend,
 MuJoCo. Genesis is never a mechanism acceptance backend. Its scripts are a
 frozen reference and are deleted with it, and the acceptance entry points are
@@ -168,9 +168,9 @@ writing the free base. Writing that binding in Genesis is new feature work on a
 package that already cannot produce acceptance evidence, and there is no
 mechanism result to re-prove, because the placeholder never produced one.
 
-**Rejected:** doing M3-R1 on Genesis and labelling its output a regression
-reference, which leaves M3 open until MuJoCo anyway and adds feature work to a
-frozen package.
+**Rejected:** doing the robot remediation on Genesis and labelling its output a
+regression reference, which leaves the robot open until MuJoCo anyway and adds
+feature work to a frozen package.
 
 2026-10-31
 

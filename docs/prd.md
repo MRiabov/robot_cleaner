@@ -2,7 +2,7 @@
 
 This is the one product requirements document. It states the problem, the
 parties, what the product must do, and what counts as done. It names no module
-and no file path. The delivery order is
+and no file path. The build order is
 [the development plan](development-plan.md), and the words are
 [the glossary](glossary.md).
 

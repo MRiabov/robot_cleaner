@@ -382,5 +382,5 @@ A change is done when all of these hold:
 - The tree and the document set: [docs-conventions.md](docs-conventions.md).
 - The words: [glossary.md](glossary.md).
 - The product: `prd.md`.
-- The delivery order: `development-plan.md`.
+- The build order: `development-plan.md`.
 - What is true now: `development-context.md`.
