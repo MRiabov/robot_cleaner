@@ -2192,6 +2192,10 @@ sim = [
 ]
 
 [package.dev-dependencies]
+checks = [
+    { name = "ruff" },
+    { name = "rumdl" },
+]
 dev = [
     { name = "boto3" },
     { name = "hypothesis" },
@@ -2237,6 +2241,10 @@ requires-dist = [
 provides-extras = ["ml", "render", "sim"]
 
 [package.metadata.requires-dev]
+checks = [
+    { name = "ruff", specifier = ">=0.15.21" },
+    { name = "rumdl", specifier = "==0.2.78" },
+]
 dev = [
     { name = "boto3", specifier = ">=1.42.0" },
     { name = "hypothesis", specifier = ">=6.156.5" },
