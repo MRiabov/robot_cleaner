@@ -6,15 +6,21 @@ and no file path. The delivery order is
 [the development plan](development-plan.md), and the words are
 [the glossary](glossary.md).
 
-Priority marks the development order, not how important the requirement is. A P2
-requirement is still mandatory before a physical field trial.
+Priority marks the capability tier a requirement first serves, and the delivery
+order follows it. The tiers are cumulative and their rates are targets, not
+certificates: the qualification report publishes the observed rate at every
+tier, with its confidence interval, and the highest tier reached is the result.
+A P2 requirement is still mandatory before a physical field trial.
 
-- **P0**: the software-only robotics policy slice and its qualification.
-- **P1**: the robotics policy capability that follows the first autonomous
-  slice.
-- **P2**: physical product work: hardware, firmware, edge deployment,
-  applications for the field technician and the remote supervisor, commercial
-  features, and transfer engineering.
+- **P0**: the simple baseline. A model-backed policy completes easy jobs — few
+  windows and no or few complications — at a target of `30 %` full-job success,
+  or at least `80 %` of the required panes in `70 %` of them.
+- **P1**: jobs with a few more complications, at a target of `60 %` full-job
+  success.
+- **P2**: the whole mixed qualification dataset at a target of `90 %` full-job
+  success, and the physical product work that follows it: hardware, firmware,
+  edge deployment, applications for the field technician and the remote
+  supervisor, commercial features, and transfer engineering.
 
 ## The problem
 
@@ -205,8 +211,10 @@ iteration is software-only and proves the same job in simulation:
 | AUT-006 | P0 | A policy proposal below its confidence threshold shall stop, skip, request intervention, or fall back to manual. |
 | AUT-007 | P0 | The robot shall find reachable windows and panes and produce a cleaning order inside the validated operating domain. |
 | AUT-008 | P0 | The robot shall navigate between windows and avoid obstacles under supervision. |
-| AUT-009 | P0 | The combined model-backed policy shall reach at least 90% successful autonomous job completion on a frozen, never-tuned qualification suite of at least 100 completion-eligible jobs, with at least 20 eligible attempts in every mandatory job condition quota. A job may satisfy several quotas. |
+| AUT-009 | P2 | The combined model-backed policy shall reach at least 90% successful autonomous job completion on the whole mixed, frozen, never-tuned qualification suite of at least 100 completion-eligible jobs, with at least 20 eligible attempts in every mandatory job condition quota. A job may satisfy several quotas. |
 | AUT-010 | P0 | Qualification shall execute zero critical safety failures across the job-completion and challenge qualification sets: no fall or unsafe support, no departure past the job site edge, no uncontrolled motion, and no prohibited contact with glass, frame, or protected property. A refusal is not a physical failure, and it is still a policy failure when it stops an eligible job from completing. |
+| AUT-011 | P0 | On the easy subset of the qualification suite — few windows and no or few complications — the combined model-backed policy shall complete at least 30% of jobs, or clean at least 80% of the required, reachable, in-scope panes in at least 70% of them. |
+| AUT-012 | P1 | On the subset with a few more complications, the combined model-backed policy shall complete at least 60% of jobs. |
 
 ### Power, weight, and transport
 
@@ -286,14 +294,29 @@ calibrated dynamics, or physical readiness.
 
 ## Acceptance
 
-### P0 software-only policy acceptance
+### The software-only policy acceptance ladder
 
-- The software completes a representative autonomous job in the P0 simulator
+The policy is accepted at the highest tier it reaches. A tier is a target, not a
+certificate: a run below P2 is a PoC result, reported with its confidence
+interval. A job counts as solved only when every required, reachable, in-scope
+pane is completed and the attempt records no critical safety or property event;
+the P0 partial-credit measure counts pane coverage and is reported beside that
+rate.
+
+- **P0**: at least `30 %` of the easy jobs complete, or at least `80 %` of the
+  required, reachable, in-scope panes complete in `70 %` of them. An easy job
+  has few windows and no or few complications.
+- **P1**: at least `60 %` of the jobs with a few more complications complete.
+- **P2**: at least `90 %` of the whole mixed dataset completes overall and in
+  every mandatory job condition quota, on a frozen, never-tuned suite of at
+  least `100` completion-eligible jobs with at least `20` eligible attempts per
+  quota.
+
+The remaining rules apply at every tier:
+
+- The software completes a representative autonomous job in the simulation
   backend under human supervision, with no routine driving, target selection, or
   per-pane confirmation.
-- The combined model-backed policy passes AUT-009: at least 90% observed
-  successful autonomous job completion overall and in every mandatory job
-  condition quota, on a frozen, never-tuned qualification suite.
 - A successful attempt completes every required, reachable, in-scope pane for
   that job; records no false pane completion and no critical safety or property
   event; stays inside the preregistered simulation-time, water, and battery
@@ -314,10 +337,10 @@ calibrated dynamics, or physical readiness.
 - A physically impossible or fault-only manifest may leave the counted job
   attempts only when the job specification says so before any policy result is
   seen. It stays in a separate challenge set and must satisfy AUT-010.
-- The qualification report publishes first-attempt counts, observed rates, 95%
-  confidence intervals, every mandatory job condition quota, the failure
-  categories, the intervention rate, and every measured result. Aggregation may
-  not hide a failing quota.
+- The qualification report publishes first-attempt counts, the observed rate at
+  every tier, 95% confidence intervals, every mandatory job condition quota, the
+  failure categories, the intervention rate, and every measured result.
+  Aggregation may not hide a failing quota.
 - A failed sealed qualification is a kept result: it cannot be tuned or retried
   in place. Its jobs become regression data, repair returns to the earliest
   owning epic, and the next candidate is evaluated on a fresh, preregistered,

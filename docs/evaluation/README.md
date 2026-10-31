@@ -10,12 +10,12 @@ owns the earliest cause, and the repair happens there.
 
 ## Closes when
 
-One sealed qualification run, over every counted job attempt in a frozen
-qualification suite that was never tuned against, publishes a result that meets
-[`AUT-009`](../prd.md#autonomy) and [`AUT-010`](../prd.md#autonomy): at least
-90% successful autonomous job completion overall and in every mandatory job
-condition quota, with zero critical safety failures across the job-completion
-and challenge qualification sets.
+One sealed qualification run, over every counted job attempt in a frozen mixed
+qualification suite that was never tuned against, publishes a result at the P2
+tier: at least 90% successful autonomous job completion overall and in every
+mandatory job condition quota, with zero critical safety failures across the
+job-completion and challenge qualification sets. The same report gives the P0
+and P1 rates on their subsets.
 
 The exit condition is the result, not the number of runs. A sealed run that
 misses it is a kept result that closes nothing, becomes regression data, and is

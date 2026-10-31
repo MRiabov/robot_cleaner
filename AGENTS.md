@@ -2,18 +2,19 @@
 
 ## Mission
 
-The current repository objective is the P0 software-only robotics-policy
-milestone defined in the
-[software implementation plan](docs/development-plan.md). The
-required outcome is at least 90% successful autonomous job completion by the
-combined paper-faithful model-backed policy on the frozen held-out simulated
-qualification suite, under passive human supervision and without routine human
-driving, target selection, alignment confirmation, exception approval, or
-per-pane completion confirmation.
+The current repository objective is the software-only robotics-policy ladder in
+the [software implementation plan](docs/development-plan.md). It has three
+cumulative tiers: P0, a simple model-backed baseline that completes at least
+`30 %` of easy jobs, or `80 %` of the required panes in `70 %` of them; P1, at
+least `60 %` of jobs with a few more complications; and P2, at least `90 %` of
+the whole mixed, frozen, held-out simulated qualification suite. The P2 tier is
+the product goal, and the highest tier reached is the result.
 
-P0 validates runtime behavior, deterministic safety and stability, simulation
-integration, autonomous policy, and business-relevant job execution. It does not
-claim physical readiness or real-world cleaning quality.
+The tiers validate runtime behavior, deterministic safety and stability,
+simulation integration, autonomous policy, and business-relevant job execution
+under passive human supervision, without routine driving, target selection,
+alignment confirmation, exception approval, or per-pane completion confirmation.
+They do not claim physical readiness or real-world cleaning quality.
 
 ## Current Delivery Position
 
@@ -46,7 +47,7 @@ claim physical readiness or real-world cleaning quality.
   M5's deterministic cleaning policy and M7's boundary/navigation contracts
   remain useful references, but their final acceptance is suspended until
   `M3-R1` and their motion-backed reruns pass. None of these is evidence that a
-  model-backed policy has met the P0 autonomy gate.
+  model-backed policy has met the P2 autonomy gate.
 - Milestone 8 is in recovery. Its
   [delivery tracker](docs/simulation/scene/README.md) is
   authoritative: no 3D object batch is accepted, and earlier schematic review

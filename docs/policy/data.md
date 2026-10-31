@@ -8,10 +8,11 @@ any of it carries a claim. The closed loop that consumes it is in
 
 ## Where the data comes from
 
-P0 data is generated. A scene is created from a [scene
+The data is generated. A scene is created from a [scene
 manifest](../glossary.md#scene-manifest) with a fixed seed, and every record
-below belongs to that scene and that manifest revision. Nothing in P0 comes from
-a physical job site; a field capture is P2 work with its own privacy decision.
+below belongs to that scene and that manifest revision. Nothing comes from a
+physical job site; a field capture is product work with its own privacy
+decision.
 
 A generated scene contributes:
 

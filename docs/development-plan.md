@@ -1,11 +1,11 @@
 # The development plan
 
-The route to the P0 outcome: what is delivered, in what order, and the check
-that closes each step. [The product requirements](prd.md) say what the product
-must do; this document says in what order the work gets there. The two are
-different axes: the numbered steps below are **delivery order**, while the epics
-and features under `simulation/`, `policy/`, `runtime/`, and `evaluation/` are
-**system structure**. Both are needed, and a step that closes no part of the
+The route to the acceptance ladder: what is delivered, in what order, and the
+check that closes each step. [The product requirements](prd.md) say what the
+product must do; this document says in what order the work gets there. The two
+are different axes: the numbered steps below are **delivery order**, while the
+epics and features under `simulation/`, `policy/`, `runtime/`, and `evaluation/`
+are **system structure**. Both are needed, and a step that closes no part of the
 system is a step to delete.
 
 Acceptance lives where it is executed: each feature's `testing.md` names its
@@ -14,15 +14,22 @@ links to its check; it never restates the check.
 
 ## The outcome
 
-At least 90% successful autonomous
-[job completion](glossary.md#job-completion) by the combined model-backed policy
-on the frozen, never-tuned P0 qualification suite, under passive human
-supervision, with no routine driving, target selection, alignment confirmation,
-exception approval, or per-pane confirmation.
+The software-only policy is accepted on a three-tier ladder, and the highest
+tier reached is the result:
 
-P0 is software only. It validates the policy, the runtime, the safety and
-stability limits, the simulation, and business-relevant job execution in
-simulation. It claims no physical readiness and no real cleaning quality.
+- **P0**, the simple baseline: at least `30 %` of easy jobs complete, or at
+  least `80 %` of the required panes in `70 %` of them.
+- **P1**: at least `60 %` of jobs with a few more complications.
+- **P2**, the product goal: at least `90 %` successful autonomous
+  [job completion](glossary.md#job-completion) by the combined model-backed
+  policy on the whole mixed, frozen, never-tuned qualification suite, under
+  passive human supervision, with no routine driving, target selection,
+  alignment confirmation, exception approval, or per-pane confirmation.
+
+P0 and P1 are software only, and P2 is the same policy measured on the mixed
+set. They validate the policy, the runtime, the safety and stability limits, the
+simulation, and business-relevant job execution in simulation. They claim no
+physical readiness and no real cleaning quality.
 
 ## How work proceeds
 
@@ -83,16 +90,16 @@ is that policy at step 20.
 | 10 | [Policy contracts and record types](policy/architecture.md) | P0 | policy |
 | 11 | [The oracle reference policy and its closed loop](policy/architecture.md) | P0 | policy |
 | 12 | [The first measured prediction comparisons](policy/experiments/README.md) | P0 | policy |
-| 13 | [2D perception](policy/perception.md) | P0 | policy |
-| 14 | [3D detection and persistent scene identity](policy/perception.md) | P0 | policy |
-| 15 | [The estimated map, localization, and belief state](policy/perception.md) | P0 | policy |
-| 16 | [Terrain and support estimation](policy/perception.md) | P0 | policy |
-| 17 | [Job completion, wind, brush contact, hose, and water estimation](policy/features/cleaning/testing.md) | P0 | policy |
-| 18 | [Slow reasoning over the job site](policy/architecture.md) | P0 | policy |
-| 19 | [Fast embodied action and cleaning supervision](policy/features/navigation/testing.md) | P0 | policy |
-| 20 | [The integrated model-backed policy](evaluation/features/qualification/testing.md) | P0 | policy |
-| 21 | [Reliability evaluation and repair](evaluation/features/qualification/testing.md) | P0 | evaluation |
-| 22 | [The sealed 90% qualification and the paper result](evaluation/features/qualification/testing.md) | P0 | evaluation |
+| 13 | [2D perception](policy/perception.md) | P1 | policy |
+| 14 | [3D detection and persistent scene identity](policy/perception.md) | P1 | policy |
+| 15 | [The estimated map, localization, and belief state](policy/perception.md) | P1 | policy |
+| 16 | [Terrain and support estimation](policy/perception.md) | P1 | policy |
+| 17 | [Job completion, wind, brush contact, hose, and water estimation](policy/features/cleaning/testing.md) | P1 | policy |
+| 18 | [Slow reasoning over the job site](policy/architecture.md) | P1 | policy |
+| 19 | [Fast embodied action and cleaning supervision](policy/features/navigation/testing.md) | P1 | policy |
+| 20 | [The integrated model-backed policy](evaluation/features/qualification/testing.md) | P2 | policy |
+| 21 | [Reliability evaluation and repair](evaluation/features/qualification/testing.md) | P2 | evaluation |
+| 22 | [The sealed 90% qualification and the paper result](evaluation/features/qualification/testing.md) | P2 | evaluation |
 | 23 | Narrow-passage mobility, uncertain ground, contact anomalies, and job-completion estimation | P1 | policy, runtime |
 | 24 | A bench prototype and transfer calibration | P2 | hardware |
 | 25 | A supervised mobile prototype on a real job site | P2 | hardware |
@@ -101,7 +108,10 @@ is that policy at step 20.
 ### Reading the route
 
 - Steps 1 to 9 are the fixed machine: runtime, safety, the robot, the
-  scene, and the handoff to the policy. They can be read as one block.
+  scene, and the handoff to the policy. They can be read as one block. The
+  priority column is the tier a step first serves: steps 1 to 12 build the
+  machine, the contracts, and the baseline P0 measures; steps 13 to 19 are the
+  P1 levers; steps 20 to 22 are the P2 qualification.
 - Steps 5 to 7 need the robot of step 3 to move for their acceptance. When the
   simulator backend changes, their motion-dependent acceptance is re-proved on
   the new backend; earlier measurements stay as history and do not satisfy the

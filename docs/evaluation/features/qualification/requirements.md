@@ -2,9 +2,10 @@
 
 ## Outcome
 
-One frozen qualification suite, run once against one candidate, produces a
-result that either meets the 90% bar and the safety bar or does not, and that
+One frozen mixed qualification suite, run once against one candidate, produces
+a result that either meets the P2 bar and the safety bar or does not, and that
 cannot be improved by choosing, dropping, retrying, or relabelling an attempt.
+The same run reports the P0 and P1 rates on their subsets.
 
 ## Requirements
 
