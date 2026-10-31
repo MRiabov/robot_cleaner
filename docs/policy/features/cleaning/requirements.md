@@ -17,7 +17,7 @@ person confirming the target, the alignment, or the pass.
 | [CLN-006](../../../prd.md#cleaning) | The robot supports rinse only, scrub and rinse, and an extra-dirty pass. |
 | [CLN-007](../../../prd.md#cleaning) | The robot estimates water use per job and warns when the water cannot cover the next pass. |
 | [CLN-008](../../../prd.md#cleaning) | The robot detects remaining dirt or streaking and may request one bounded extra-clean region per pane, with at most two extra passes. |
-| [CLN-009](../../../prd.md#cleaning) | The pass covers the pane down to about `0.25 m` above the sill. Rinse water running down the glass cleans the strip below, and the strip is excluded from the pane-coverage ratio. |
+| [CLN-009](../../../prd.md#cleaning) | The pass aims for the sill. The lowest `0.25 m` is best-effort: rinse water running down the glass cleans it, so a pose that cannot reach it still completes the pane. |
 | [CLN-001](../../../prd.md#cleaning), [CLN-002](../../../prd.md#cleaning) | Purified water reaches the head from the vehicle supply when available, and the onboard tank covers limited work where the hose cannot. |
 
 The executor must hold:
@@ -37,9 +37,9 @@ The executor must hold:
    inside the cleanable pane, at most 25% of its area, one active at a time, at
    most two extra passes for the same region, with the interruption point and
    the scrub pattern chosen by software.
-7. For [CLN-009](../../../prd.md#cleaning): the pane-coverage path stops about
-   `0.25 m` above the sill, and the strip below it is not counted as covered
-   glass.
+7. For [CLN-009](../../../prd.md#cleaning): the pane-coverage path aims for the
+   sill and stops where the pose allows. The lowest `0.25 m` may be left, is
+   recorded, and is not a failure.
 
 ## Acceptance
 

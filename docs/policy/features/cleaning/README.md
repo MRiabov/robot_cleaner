@@ -22,8 +22,8 @@ bounded region; it never streams the cleaning motion
 The plan is a serpentine of vertical passes clipped to the pane, with an
 optional closed edge and rinse path. Pane coverage is calculated from the
 clipped brush swaths, not from the commanded path, so a pass that leaves the
-pane contributes nothing. The lowest `0.25 m` is excluded: rinse water running
-down the glass cleans it, and it is not counted as covered glass
+pane contributes nothing. The lowest `0.25 m` is best-effort: the pass aims for
+the sill, and a pose that cannot reach it still completes the pane
 ([CLN-009](../../../prd.md#cleaning)).
 
 A [second pass](../../../glossary.md#second-pass) is requested per pane, never

@@ -63,8 +63,8 @@ support, updates, and the analytics that let a company see what the robot did.
   about `4.5 m`, and a period two-storey reaches `5.2` to `5.5 m`.
 - Lowest counted glass about `0.75 m`, the sill of a ground-floor window with a
   raised entrance. A garden-level window at about `0.45 m` is out of scope.
-- The lowest `0.25 m` of a pane is not brushed: rinse water running down the
-  glass cleans it.
+- The lowest `0.25 m` of a pane is best-effort: rinse water running down the
+  glass cleans it, so a pose that cannot reach it still completes the pane.
 - Cleaning distance from the chassis front to the wall of about `0.6 m` to
   `2.5 m`. The stand-off is not free at every height: a ground-floor pane is
   worked with the mast contracted, so the robot stands about `0.8 m` from the
@@ -170,7 +170,7 @@ iteration is software-only and proves the same job in simulation:
 | CLN-005 | P0 | The robot shall execute a repeatable cleaning pass over a rectangular pane chosen by the policy and accepted by safety and stability, with no routine human confirmation. Once mast operation is authorized, software shall own the alignment, contact, motion across the pane, water, interruption, and retraction; a model-backed policy proposal may contribute target, anomaly, visibility, contact, or pane-completion judgement and shall not own the physical motion. |
 | CLN-006 | P2 | The robot shall support rinse only, scrub and rinse, and an extra-dirty pass. |
 | CLN-007 | P2 | The robot shall estimate water use per job and warn when the water cannot cover the next pass. |
-| CLN-009 | P0 | The robot shall not be required to brush the lowest about `0.25 m` of a pane. Rinse water running down the glass cleans that strip, and the cleaning pass and the counted pane coverage exclude it. The strip size is a design assumption until a trial measures it. |
+| CLN-009 | P0 | The robot shall brush the pane down to about `0.25 m` above the sill. The strip below is best-effort: rinse water running down the glass cleans it, so a pose that cannot reach it still completes the pane. The strip size is a design assumption until a trial measures it. |
 | CLN-008 | P1 | The robot shall detect remaining dirt or a sign of streaking, including localised adhered contamination such as bird droppings. A model-backed policy proposal may request more cleaning, or an extra scrub, for one pane-local box and a repeat count of one or two, with no routine human approval. The box shall lie wholly inside the cleanable pane area and cover no more than 25% of it; one box may be active, and the same region gets at most two extra passes in a pane attempt. Software shall choose the safe interruption point and the versioned scrub pattern with its force, speed, and water. A refused or exhausted request becomes a review or an autonomous-incomplete outcome. P0 validates the decision and the execution contract in simulation, not real dirt removal or streak-free glass. |
 
 ### Supervision
