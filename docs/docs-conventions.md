@@ -757,8 +757,8 @@ added with the rule rather than after it.
 | `tests/general/tooling/test_glossary.py` | the Don't say table binds the glossary's own descriptions; every in-document link resolves; every `In code:` reference exists |
 | `just dont-say` | no governed Markdown file uses an uncovered term from the Don't say table |
 | `tests/general/tooling/test_todo_ledgers.py` | the central todo README is an index with no actions; every feature ledger is indexed, and every action has three cells |
-| `tests/general/tooling/test_docs_structure.py` (planned) | the documented area set, each area's `README.md` and `ADR.md`, the closed `##` set, router reachability, and the size limits |
-| `tests/general/tooling/test_docs_links.py` (planned) | every relative link and every heading anchor in `docs/` resolves |
+| `scripts/development/check_docs_structure.py` (planned) | the documented area set, each area's `README.md` and `ADR.md`, the closed `##` set, router reachability, and the size limits |
+| `scripts/development/check_docs_links.py` (planned) | every relative link and every heading anchor in `docs/` resolves |
 | `rumdl check .`, in the CI `quality` job | Markdown outside `plans/` passes `rumdl check` at 80 columns |
 | `pyrefly check`, last in the CI `quality` job | every annotated call fits its annotation; the legacy Genesis adapter and the OpenUSD exporter are exempt by name |
 | `tests/general/tooling/test_dependency_boundaries.py` | a feature imports only `shared/` and the features it declares |

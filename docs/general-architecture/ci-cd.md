@@ -13,7 +13,7 @@ documents, and P0 has no deployed target.
 
 1. Plan the tiers from the changed paths.
 2. `rumdl check .` for Markdown.
-3. The glossary test.
+3. The glossary check.
 4. The Don't say scan over governed Markdown.
 5. `ruff format --check .` and `ruff check .`.
 6. The Python file-size check.
@@ -33,6 +33,26 @@ and run with a 30-second per-phase timeout. The general tier saves its testmon
 database only on a push outside a pull request; a pull request restores the
 newest `main` baseline and never writes one, so a partial or failing branch
 cannot corrupt it. A cold or missing database runs the complete tier.
+
+## Repository checks are not product tests
+
+A check on the repository itself is tooling, not product behaviour. The
+glossary, the document tree, links, file sizes, import rules, and package
+structure are checked by programs under `scripts/development/`, run by a
+`just` recipe and a CI step. They are not pytest tests under `tests/`.
+
+Pytest proves product behaviour: runtime, policy, evaluation, simulation, and
+their failure paths. A test that only reads documents or source structure
+makes the check depend on the test runner, hides it in a tier that may be
+skipped, and gives a documentation rule the same weight as a product
+guarantee. A new repository check starts as a script.
+
+A unit test of a tooling script is the exception. It may live under
+`tests/general/tooling/` when it pins the script's logic, and the script
+remains the gate. A check that reads the repository is not such a unit test.
+Existing repository checks under `tests/general/tooling/` move to
+`scripts/development/` when they are next touched; they are not precedents for
+a new check.
 
 ## Planning the run
 
