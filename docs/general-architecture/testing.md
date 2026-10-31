@@ -1,8 +1,9 @@
 # Testing
 
 How the repository is tested, which tier owns which test, and what a passing
-test proves. Tools are in [the stack](stack.md); the commands that run each
-check are in [verification](verification.md).
+test proves. These tests run in CI; what a person has to see before a
+behaviour is accepted is the feature's own `verification.md` and the commands
+in [verification](verification.md), and the tools are in [the stack](stack.md).
 
 ## Tiers
 

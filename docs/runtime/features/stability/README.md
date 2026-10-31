@@ -14,6 +14,7 @@ N·m, so a refusal names the limiting support edge rather than a vague doubt.
 - [Data models](data-models.md)
 - [ADR](ADR.md)
 - [Testing](testing.md)
+- [Verification](verification.md)
 - [File trees](file-trees.md)
 
 ## Consumes

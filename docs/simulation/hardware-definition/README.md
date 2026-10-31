@@ -20,6 +20,7 @@ production CAD parity, calibrated dynamics, or sim-to-real transfer.
 - [data-models](data-models.md)
 - [ADR](ADR.md)
 - [testing](testing.md)
+- [Verification](verification.md)
 - [file-trees](file-trees.md)
 
 ## Consumes

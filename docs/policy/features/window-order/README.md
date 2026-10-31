@@ -25,6 +25,7 @@ counted job attempts.
 - [data-models](data-models.md)
 - [ADR](ADR.md)
 - [testing](testing.md)
+- [Verification](verification.md)
 - [file-trees](file-trees.md)
 - [policy architecture](../../architecture.md) for how the job fits the closed
   loop
