@@ -285,14 +285,17 @@ latency budget (A), dropped from P0 in favour of a deterministic fast path (B),
 or explicitly declared outside what P0 measures (C)?
 
 **Answered (agent default, 2026-10-31, not owner-verified):** A, re-expressed.
-Inference runs asynchronously while the simulation keeps stepping, so latency
-becomes a decision rate; the qualification record reports that rate with the
-`p95` latency of the origin behind it, and no delay is injected into the
-simulation. The planning envelope is `400` to `700 ms` per decision for
-commercial cloud inference (owner estimate, 2026-10-31), or `1.4` to `2.5`
-decisions per second, so the fast responsibility is a decision layer rather than
-a control loop. [architecture flow](../../../docs/policy/architecture.md#flow)
-owns it; owner confirmation is still outstanding.
+Inference runs asynchronously and the model answers with an action chunk — π0.5
+emits 50 steps, about 1 s — whose next chunk is generated while the current one
+executes, so latency is absorbed at a chunk boundary rather than setting a
+decision rate. In simulation the run waits at that boundary, so the trajectory
+is unchanged and the wall time is capped at about 1.4 to 2.5 times real time. The
+record carries the wall-clock latency, the simulated time it spanned, the chunk
+length, and the continuity. The planning envelope is `400` to `700 ms` per call
+(owner estimate, 2026-10-31); a call that outlives its chunk produces a bounded
+hold or stop, not a stretched decision.
+[architecture flow](../../../docs/policy/architecture.md#flow) owns it; owner
+confirmation is still outstanding.
 
 **If answered A.** `policy/architecture.md`, `development-plan.md` step 19, and
 `evaluation/features/qualification/testing.md` gain the budget and the injection

@@ -170,15 +170,28 @@ record reports that rate with the p95 latency of the origin behind it. The rate
 is measured, not assumed: a policy proposal that outlives its inputs is refused
 rather than shortened silently.
 
-The planning envelope is `400` to `700 ms` per decision for commercial cloud
-inference, about `1.4` to `2.5` decisions per second (owner estimate,
-2026-10-31; the probes replace it with a measured `p95`). At the `100 Hz`
-control tick that is `40` to `70` ticks per decision, and at `0.2` to `0.5 m/s`
-the chassis moves `8` to `35 cm` while one decision is in flight. Fast is
-therefore relative to the slow responsibility, not to the servo loop: the
-deterministic executor owns every tick between decisions, and a proposal is a
-bounded pass, a stop, a re-observe, or a skip rather than a per-tick actuator
-command.
+The reference shape is a commercial VLA that answers with an action chunk
+rather than a single action: π0.5 emits `50` steps, about `1 s`
+([π0.5](https://www.physicalintelligence.company/blog/pi05)), and real-time
+chunking generates the next chunk while the current one executes, freezing the
+actions that are guaranteed to run and inpainting the rest
+([RTC](https://arxiv.org/abs/2506.07339)). A `400` to `700 ms` cloud call is
+therefore a latency inside a one-second chunk, not a `1.4` to `2.5 Hz` decision
+rate.
+
+In simulation the run paces to the chunk: it steps one chunk of simulated time
+and waits at the boundary for the next proposal if the call has not returned.
+The simulated trajectory is unchanged, and only the wall time grows. A chunk per
+`0.4` to `0.7 s` of inference is therefore a wall-clock ceiling of about `1.4`
+to `2.5` times real time, however fast the physics runs. On a robot the same
+chunk streams, the next proposal is aligned to the state at its start, and a
+call that outlives its chunk produces a bounded hold or stop inside the
+validated envelope, not a stretched decision.
+
+The record carries the wall-clock latency, the simulated time it spanned, the
+chunk length, the overlap, and the measured continuity. Wall-clock latency is
+never injected into simulation time. The envelope is an owner estimate,
+2026-10-31, and the probes replace it with a measured distribution.
 
 During mounted cleaning the fast responsibility stops at records and
 bounded-goal policy proposals. It may report an obstruction, a contact loss, a
