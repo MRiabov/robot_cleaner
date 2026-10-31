@@ -4,7 +4,7 @@ from math import atan2, degrees, hypot
 
 from robot_cleaner.simulation.scene.infrastructure.construction.shell_common import (
     HouseShellProfile,
-    _object,
+    _scene_object,
 )
 from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
 from robot_cleaner.simulation.scene.models import SceneObject, SceneObjectKind
@@ -44,7 +44,7 @@ def _add_raised_entry_extension(
     # of a real extension instead of a facade fragment suspended from stairs.
     objects.extend(
         (
-            _object(
+            _scene_object(
                 "house.entry.extension.lower-room.floor",
                 SceneObjectKind.EXTENSION,
                 door_centre_x_m,
@@ -61,7 +61,7 @@ def _add_raised_entry_extension(
                     "structural-floor",
                 ),
             ),
-            _object(
+            _scene_object(
                 "house.entry.extension.lower-room.front-wall",
                 SceneObjectKind.WALL,
                 door_centre_x_m,
@@ -87,7 +87,7 @@ def _add_raised_entry_extension(
         tread_y_m = stair_front_y_m + (index + 0.5) * run_m
         objects.extend(
             (
-                _object(
+                _scene_object(
                     f"house.entry.extension.tread.{number:02d}",
                     SceneObjectKind.STEP,
                     door_centre_x_m,
@@ -100,7 +100,7 @@ def _add_raised_entry_extension(
                     parent_id="house.main",
                     tags=("raised-entry-extension", "entrance-stair", "tread"),
                 ),
-                _object(
+                _scene_object(
                     f"house.entry.extension.riser.{number:02d}",
                     SceneObjectKind.STEP,
                     door_centre_x_m,
@@ -128,7 +128,7 @@ def _add_raised_entry_extension(
                 continue
             wall_height_m = top_z_m + parapet_height_m
             objects.append(
-                _object(
+                _scene_object(
                     f"house.entry.extension.sidewall.{side}.{number:02d}",
                     SceneObjectKind.WALL,
                     door_centre_x_m
@@ -152,7 +152,7 @@ def _add_raised_entry_extension(
     landing_depth_m = 1.20
     landing_y_m = profile.front_y_m - landing_depth_m / 2.0
     objects.append(
-        _object(
+        _scene_object(
             "house.entry.extension.landing",
             SceneObjectKind.STEP,
             door_centre_x_m,
@@ -184,7 +184,7 @@ def _add_raised_entry_extension(
     for side, direction in (("west", -1.0), ("east", 1.0)):
         rail_x_m = door_centre_x_m + direction * rail_x_offset_m
         objects.append(
-            _object(
+            _scene_object(
                 f"house.entry.extension.handrail.{side}.rail",
                 SceneObjectKind.RAILING,
                 rail_x_m,
@@ -208,7 +208,7 @@ def _add_raised_entry_extension(
         for post_number, tread_number in enumerate((1, 5, 9, 14), start=1):
             tread_top_z_m = tread_number * rise_m
             objects.append(
-                _object(
+                _scene_object(
                     f"house.entry.extension.handrail.{side}.post.{post_number:02d}",
                     SceneObjectKind.RAILING,
                     rail_x_m,
@@ -240,7 +240,7 @@ def _add_raised_entry_extension(
     header_top_z_m = entrance_z_m
     objects.extend(
         (
-            _object(
+            _scene_object(
                 "house.entry.extension.lower-room.sidewall.east.front-pier",
                 SceneObjectKind.WALL,
                 east_wall_x_m,
@@ -257,7 +257,7 @@ def _add_raised_entry_extension(
                     "door-pier",
                 ),
             ),
-            _object(
+            _scene_object(
                 "house.entry.extension.lower-room.sidewall.east.rear-pier",
                 SceneObjectKind.WALL,
                 east_wall_x_m,
@@ -274,7 +274,7 @@ def _add_raised_entry_extension(
                     "door-pier",
                 ),
             ),
-            _object(
+            _scene_object(
                 "house.entry.extension.lower-room.sidewall.east.door-header",
                 SceneObjectKind.WALL,
                 east_wall_x_m,
@@ -291,7 +291,7 @@ def _add_raised_entry_extension(
                     "door-header",
                 ),
             ),
-            _object(
+            _scene_object(
                 "house.entry.extension.parapet.east",
                 SceneObjectKind.WALL,
                 east_wall_x_m,
@@ -309,7 +309,7 @@ def _add_raised_entry_extension(
                     "east",
                 ),
             ),
-            _object(
+            _scene_object(
                 "house.entry.extension.door.lower-side",
                 SceneObjectKind.DOOR,
                 east_wall_x_m + sidewall_thickness_m / 2.0 + 0.02,
@@ -337,7 +337,7 @@ def _add_porch(
     """Add a shallow porch canopy and columns that can occlude an approach."""
     objects.extend(
         (
-            _object(
+            _scene_object(
                 "house.porch.canopy",
                 SceneObjectKind.PORCH,
                 door_centre_x_m,
@@ -350,7 +350,7 @@ def _add_porch(
                 parent_id="house.main",
                 tags=("porch-canopy",),
             ),
-            _object(
+            _scene_object(
                 "house.porch.column.west",
                 SceneObjectKind.PORCH,
                 door_centre_x_m - 0.47,
@@ -363,7 +363,7 @@ def _add_porch(
                 parent_id="house.main",
                 tags=("porch-column",),
             ),
-            _object(
+            _scene_object(
                 "house.porch.column.east",
                 SceneObjectKind.PORCH,
                 door_centre_x_m + 0.47,

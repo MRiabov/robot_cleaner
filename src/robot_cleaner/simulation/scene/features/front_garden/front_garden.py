@@ -5,7 +5,9 @@ from __future__ import annotations
 from math import atan2, degrees, hypot
 
 from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
-from robot_cleaner.simulation.scene.infrastructure.construction.objects import _object
+from robot_cleaner.simulation.scene.infrastructure.construction.objects import (
+    _scene_object,
+)
 from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
 from robot_cleaner.simulation.scene.infrastructure.topology import (
     ResidentialSiteTopology,
@@ -58,7 +60,7 @@ def build_front_garden_objects(
     lawn_rear_m = max(lawn_front_m + 0.8, foundation.world_bounds.minimum.y_m - 0.35)
     if lawn_right_m - lawn_left_m > 0.5:
         result.append(
-            _object(
+            _scene_object(
                 "garden.lawn.front",
                 SceneObjectKind.LAWN,
                 InteractionRole.STATIC_COLLIDABLE,
@@ -140,7 +142,7 @@ def _bed_edging(bed: BoxGeometry) -> tuple[SceneObject, ...]:
         ),
     )
     return tuple(
-        _object(
+        _scene_object(
             f"garden.bed.edging.{side}",
             SceneObjectKind.WALL,
             InteractionRole.STATIC_COLLIDABLE,
@@ -186,7 +188,7 @@ def _gate_assembly(
     result: list[SceneObject] = []
     for index, offset_m in enumerate(post_offsets, start=1):
         result.append(
-            _object(
+            _scene_object(
                 f"{semantic_id}.post.{index}",
                 SceneObjectKind.WALL,
                 InteractionRole.STATIC_COLLIDABLE,
@@ -203,7 +205,7 @@ def _gate_assembly(
             )
         )
     result.append(
-        _object(
+        _scene_object(
             f"{semantic_id}.handle",
             SceneObjectKind.GATE,
             InteractionRole.STATIC_COLLIDABLE,
@@ -221,7 +223,7 @@ def _gate_assembly(
     )
     for index, height_fraction in enumerate((0.25, 0.75), start=1):
         result.append(
-            _object(
+            _scene_object(
                 f"{semantic_id}.hinge-strap.{index}",
                 SceneObjectKind.GATE,
                 InteractionRole.STATIC_COLLIDABLE,
@@ -256,7 +258,7 @@ def _driveway_gate_assembly(leaves: tuple[SceneObject, ...]) -> tuple[SceneObjec
     west = _box_geometry(west_object)
     leaf_height_m = _gate_leaf_height_m(west_object)
     result: list[SceneObject] = [
-        _object(
+        _scene_object(
             "access.driveway-gate.post.west",
             SceneObjectKind.WALL,
             InteractionRole.STATIC_COLLIDABLE,
@@ -286,7 +288,7 @@ def _driveway_gate_assembly(leaves: tuple[SceneObject, ...]) -> tuple[SceneObjec
         )
         latch_direction = 1.0 if side == "west" else -1.0
         result.append(
-            _object(
+            _scene_object(
                 f"access.driveway-gate.latch.{side}",
                 SceneObjectKind.GATE,
                 InteractionRole.STATIC_COLLIDABLE,
@@ -321,7 +323,7 @@ def _gate_leaf_details(
     frame_material = SurfaceMaterial.METAL if open_bar_leaf else SurfaceMaterial.TIMBER
     for side, direction in (("west", -1.0), ("east", 1.0)):
         members.append(
-            _object(
+            _scene_object(
                 f"{semantic_id}.frame.stile.{side}",
                 SceneObjectKind.GATE,
                 InteractionRole.STATIC_COLLIDABLE,
@@ -339,7 +341,7 @@ def _gate_leaf_details(
         )
     for position, direction in (("bottom", -1.0), ("middle", 0.0), ("top", 1.0)):
         members.append(
-            _object(
+            _scene_object(
                 f"{semantic_id}.frame.rail.{position}",
                 SceneObjectKind.GATE,
                 InteractionRole.STATIC_COLLIDABLE,
@@ -364,7 +366,7 @@ def _gate_leaf_details(
             if pattern == "graduated-vertical":
                 bar_height_m -= 0.14 * abs(2.0 * fraction - 1.0)
             members.append(
-                _object(
+                _scene_object(
                     f"{semantic_id}.bar.{index + 1:02d}",
                     SceneObjectKind.GATE,
                     InteractionRole.STATIC_COLLIDABLE,
@@ -387,7 +389,7 @@ def _gate_leaf_details(
             brace_pitch_deg = degrees(atan2(brace_rise_m, brace_run_m))
             for side, direction in (("west", -1.0), ("east", 1.0)):
                 members.append(
-                    _object(
+                    _scene_object(
                         f"{semantic_id}.brace.{side}",
                         SceneObjectKind.GATE,
                         InteractionRole.STATIC_COLLIDABLE,
@@ -408,7 +410,7 @@ def _gate_leaf_details(
         board_count = max(3, round(gate.size_x_m / 0.16))
         for index in range(1, board_count):
             members.append(
-                _object(
+                _scene_object(
                     f"{semantic_id}.board-joint.{index:02d}",
                     SceneObjectKind.GATE,
                     InteractionRole.STATIC_COLLIDABLE,
@@ -433,7 +435,7 @@ def _path_and_entrance_assembly(
     landing_depth_m = min(0.75, max(path.size_y_m * 0.18, 0.35))
     landing_y_m = foundation.world_bounds.minimum.y_m - landing_depth_m / 2.0
     result: list[SceneObject] = [
-        _object(
+        _scene_object(
             "access.entrance.landing",
             SceneObjectKind.PATIO,
             InteractionRole.STATIC_COLLIDABLE,
@@ -452,7 +454,7 @@ def _path_and_entrance_assembly(
         x_m = path.center_x_m + direction * 0.72
         result.extend(
             (
-                _object(
+                _scene_object(
                     f"access.entrance.railing.{side}.post.front",
                     SceneObjectKind.RAILING,
                     InteractionRole.STATIC_COLLIDABLE,
@@ -466,7 +468,7 @@ def _path_and_entrance_assembly(
                     "customer",
                     tags=("entrance-railing", side),
                 ),
-                _object(
+                _scene_object(
                     f"access.entrance.railing.{side}.post.rear",
                     SceneObjectKind.RAILING,
                     InteractionRole.STATIC_COLLIDABLE,
@@ -480,7 +482,7 @@ def _path_and_entrance_assembly(
                     "customer",
                     tags=("entrance-railing", side),
                 ),
-                _object(
+                _scene_object(
                     f"access.entrance.railing.{side}.top",
                     SceneObjectKind.RAILING,
                     InteractionRole.STATIC_COLLIDABLE,
@@ -500,7 +502,7 @@ def _path_and_entrance_assembly(
     paver_length_m = path.size_y_m / paver_count
     for index in range(paver_count):
         result.append(
-            _object(
+            _scene_object(
                 f"access.entrance-path.paver.{index + 1}",
                 SceneObjectKind.PATH,
                 InteractionRole.STATIC_COLLIDABLE,
@@ -543,7 +545,7 @@ def _front_boundary_details(
             continue
         geometry = boundary.geometry
         result.append(
-            _object(
+            _scene_object(
                 f"{semantic_id}.coping",
                 SceneObjectKind.WALL,
                 InteractionRole.STATIC_COLLIDABLE,
@@ -565,7 +567,7 @@ def _front_boundary_details(
         if railing_height_m <= 0.20:
             raise ValueError("O5_FRONT_RAILING_GATE_HEIGHT_INVALID")
         result.append(
-            _object(
+            _scene_object(
                 f"{semantic_id}.railing.top",
                 SceneObjectKind.RAILING,
                 InteractionRole.STATIC_COLLIDABLE,
@@ -586,7 +588,7 @@ def _front_boundary_details(
         for index in range(bar_count):
             fraction = (index + 0.5) / bar_count
             result.append(
-                _object(
+                _scene_object(
                     f"{semantic_id}.railing.bar.{index + 1:02d}",
                     SceneObjectKind.RAILING,
                     InteractionRole.STATIC_COLLIDABLE,
@@ -607,7 +609,7 @@ def _front_boundary_details(
 
 def _planters(path: BoxGeometry, seed: int) -> tuple[SceneObject, ...]:
     return tuple(
-        _object(
+        _scene_object(
             f"garden.planter.front.{side}",
             SceneObjectKind.PLANTER,
             InteractionRole.STATIC_COLLIDABLE,
@@ -632,7 +634,7 @@ def _lightwell_assembly(foundation: BoxGeometry, seed: int) -> tuple[SceneObject
     width_m = 1.25 + (seed % 2) * 0.25
     depth_m = 0.65
     result: list[SceneObject] = [
-        _object(
+        _scene_object(
             "garden.lightwell.floor",
             SceneObjectKind.PATIO,
             InteractionRole.STATIC_COLLIDABLE,
@@ -654,7 +656,7 @@ def _lightwell_assembly(foundation: BoxGeometry, seed: int) -> tuple[SceneObject
         ("front", centre_x_m, centre_y_m - depth_m / 2.0, width_m, 0.12),
     ):
         result.append(
-            _object(
+            _scene_object(
                 f"garden.lightwell.wall.{side}",
                 SceneObjectKind.WALL,
                 InteractionRole.STATIC_COLLIDABLE,
@@ -673,7 +675,7 @@ def _lightwell_assembly(foundation: BoxGeometry, seed: int) -> tuple[SceneObject
         )
     for index in range(6):
         result.append(
-            _object(
+            _scene_object(
                 f"garden.lightwell.grate.{index + 1}",
                 SceneObjectKind.RAILING,
                 InteractionRole.STATIC_COLLIDABLE,

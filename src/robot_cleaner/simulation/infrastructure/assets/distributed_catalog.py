@@ -55,7 +55,7 @@ def publish_o8_catalog(
                 AssetFileSource(
                     source_path=catalog_path,
                     logical_path=f"{root}/{family.value}.catalog.json",
-                    provenance=provenance,
+                    origin=provenance,
                 )
             )
             runtime_manifest = (
@@ -74,7 +74,7 @@ def publish_o8_catalog(
                     logical_path=(
                         f"{root}/prepared/{family.value}/{runtime_manifest.name}"
                     ),
-                    provenance=provenance,
+                    origin=provenance,
                 )
             )
             sources.extend(
@@ -128,7 +128,7 @@ def _runtime_sources(
         AssetFileSource(
             source_path=path,
             logical_path=f"{root}/prepared/{family.value}/{path.name}",
-            provenance=provenance,
+            origin=provenance,
         )
         for path in sorted(paths, key=lambda item: item.name)
     )

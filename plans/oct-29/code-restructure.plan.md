@@ -31,7 +31,9 @@ Genesis field names. PR 10 has landed: `evaluation/` holds its two features and
 its infrastructure, `contracts/` is gone, the qualification evaluator moved out
 of `orchestration/`, and the dependency check enforces the feature boundaries.
 `orchestration/cli/` and `orchestration/scenarios/` remain where they are because
-MM-1 and MM-2 are still open.
+MM-1 and MM-2 are still open. PR 11 has landed: the 57 `symbol` rows applied
+through `rope`, the four `manual` rows by hand, the residual scan empty, and the
+code half gated with a per-file ratchet that PR 12 deletes.
 
 PR 12 is decided as a clean break, and PR 13 is added by the same owner
 decision: Pyrefly checks type compatibility at its `strict` preset as the last
@@ -328,7 +330,10 @@ Acceptance:
   rename changed behaviour.
 - The `## Don't say` checker passes over `src/` and `scripts/` for every name
   not tagged `serialized`. Docs cutover PR 5 enforces it over documents; this
-  is the code half.
+  is the code half. The gate runs it with `--code` and a per-file ratchet at
+  `scripts/development/checks/docs/dont_say_code_baseline.json`, because the
+  token scan also sees external library names and prose that no map row owns;
+  the ratchet only falls, and PR 12 deletes it.
 - Test suite green.
 
 ## PR 12 - Rename serialized names

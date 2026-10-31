@@ -12,8 +12,8 @@ from robot_cleaner.simulation.scene.features.backyard.access_geometry import (
 from robot_cleaner.simulation.scene.features.backyard.access_models import (
     AccessRouteMode,
     AccessRouteReason,
-    SpawnQualificationCheck,
-    SpawnQualificationMethod,
+    SpawnAdmissionCheck,
+    SpawnAdmissionMethod,
 )
 from robot_cleaner.simulation.scene.features.backyard.access_plan import (
     compile_residential_access_plan,
@@ -101,21 +101,19 @@ def test_o5_default_spawn_has_complete_robot_bound_qualification(
         "stabilizer.right": 0.0,
         "camera.elevated.extension": 0.0,
     }
-    assert {item.check for item in candidate.evidence} == set(SpawnQualificationCheck)
+    assert {item.check for item in candidate.evidence} == set(SpawnAdmissionCheck)
     assert all(item.passed for item in candidate.evidence)
     assert {item.method for item in candidate.evidence} == {
-        SpawnQualificationMethod.DETERMINISTIC_SCENE_PREFLIGHT
+        SpawnAdmissionMethod.DETERMINISTIC_SCENE_PREFLIGHT
     }
     stability = next(
         item
         for item in candidate.evidence
-        if item.check is SpawnQualificationCheck.STABILITY
+        if item.check is SpawnAdmissionCheck.STABILITY
     )
     assert stability.maximum_height_variation_m is not None
     route = next(
-        item
-        for item in candidate.evidence
-        if item.check is SpawnQualificationCheck.ROUTE
+        item for item in candidate.evidence if item.check is SpawnAdmissionCheck.ROUTE
     )
     assert route.minimum_clearance_m is not None
     assert route.minimum_clearance_m >= 0.12

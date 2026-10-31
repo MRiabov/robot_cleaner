@@ -178,7 +178,9 @@ def compose_offline_render_package(
     asset_closure = _asset_closure_identity(asset_closure_path)
     lighting = RenderLighting(
         lighting_id="irish-overcast-review-v1",
-        environment_map=_artifact("lighting.environment", sky_environment_path),
+        environment_map=_artifact_identity(
+            "lighting.environment", sky_environment_path
+        ),
         environment_strength=0.72,
         environment_rotation_deg=0.0,
         sun_rotation_deg=(28.0, -20.0, -35.0),
@@ -190,8 +192,8 @@ def compose_offline_render_package(
     )
     package_data = {
         "package_revision": OPENUSD_PRESENTATION_REVISION,
-        "stage": _artifact("presentation.stage", stage_path),
-        "sidecar": _artifact("source.sidecar", source_sidecar_path),
+        "stage": _artifact_identity("presentation.stage", stage_path),
+        "sidecar": _artifact_identity("source.sidecar", source_sidecar_path),
         "asset_closure": asset_closure,
         "source_artifacts": source_artifacts,
         "presentation_layers": (),
@@ -237,7 +239,7 @@ def _presentation_materials(
                 ),
                 textures=(
                     {
-                        RenderTextureChannel(channel.channel.value): _artifact(
+                        RenderTextureChannel(channel.channel.value): _artifact_identity(
                             f"material.{_material_key(material)}."
                             f"{channel.channel.value}",
                             channel.path,
@@ -436,7 +438,7 @@ def _source_artifacts(source_stage_path: Path) -> tuple[ArtifactIdentity, ...]:
         Path(str(asset)).resolve() for asset in assets if Path(str(asset)).is_file()
     )
     return tuple(
-        _artifact(f"source.{index:04d}", path)
+        _artifact_identity(f"source.{index:04d}", path)
         for index, path in enumerate(sorted(paths, key=lambda item: str(item)))
     )
 
@@ -450,7 +452,7 @@ def _asset_closure_identity(path: Path | None) -> ArtifactIdentity | None:
         member = Path(entry.resolved_location)
         if not member.is_file() or _sha256(member) != entry.sha256:
             raise ValueError(f"RENDER_PACKAGE_ASSET_MISMATCH:{entry.artifact_id}")
-    return _artifact("source.asset-closure", resolved)
+    return _artifact_identity("source.asset-closure", resolved)
 
 
 def _verify_texture_catalog(catalog: PreparedResidentialTextureCatalog) -> None:
@@ -470,7 +472,7 @@ def _retains_authored_material(prim: Usd.Prim) -> bool:
     )
 
 
-def _artifact(artifact_id: str, path: Path) -> ArtifactIdentity:
+def _artifact_identity(artifact_id: str, path: Path) -> ArtifactIdentity:
     resolved = path.resolve()
     if not resolved.is_file():
         raise ValueError(f"RENDER_PACKAGE_ARTIFACT_MISSING:{artifact_id}")

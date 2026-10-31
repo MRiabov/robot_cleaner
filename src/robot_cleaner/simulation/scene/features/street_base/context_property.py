@@ -11,7 +11,9 @@ from robot_cleaner.simulation.scene.features.glazing.models import PolygonPaneGe
 from robot_cleaner.simulation.scene.features.house_structure.shell import (
     build_house_shell,
 )
-from robot_cleaner.simulation.scene.infrastructure.construction.objects import _object
+from robot_cleaner.simulation.scene.infrastructure.construction.objects import (
+    _scene_object,
+)
 from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
 from robot_cleaner.simulation.scene.infrastructure.topology import StreetContextVariant
 from robot_cleaner.simulation.scene.models import (
@@ -126,7 +128,7 @@ def build_context_property(
         item.geometry.world_bounds.maximum.z_m for item in facade_members
     )
     adapted.append(
-        _object(
+        _scene_object(
             f"{semantic_id}.exterior-wall-lod",
             SceneObjectKind.NEIGHBOUR_HOUSE,
             InteractionRole.KINEMATIC_VISUAL,
@@ -255,7 +257,7 @@ def _append_lot_lod(
     drive_x_m = center_x_m + (lot_width_m * 0.28) * (1.0 if drive_on_east else -1.0)
     adapted.extend(
         (
-            _object(
+            _scene_object(
                 lot_id,
                 SceneObjectKind.LAWN,
                 InteractionRole.KINEMATIC_VISUAL,
@@ -269,7 +271,7 @@ def _append_lot_lod(
                 "neighbour",
                 tags=(*common_tags, "simplified-lot-lod"),
             ),
-            _object(
+            _scene_object(
                 f"{semantic_id}.drive",
                 SceneObjectKind.DRIVEWAY,
                 InteractionRole.KINEMATIC_VISUAL,
@@ -285,7 +287,7 @@ def _append_lot_lod(
                 tags=(*common_tags, "simplified-drive-lod"),
             ),
             *(
-                _object(
+                _scene_object(
                     f"{semantic_id}.boundary.{side}",
                     SceneObjectKind.WALL,
                     InteractionRole.KINEMATIC_VISUAL,

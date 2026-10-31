@@ -139,18 +139,18 @@ def execute_capture_action(
     action: ControllerCaptureAction,
 ) -> tuple[EnvironmentCommandResult, SimulationObservation]:
     """Execute through accepted adapters and return the post-step observation."""
-    command: EnvironmentCommand = action.command
-    if isinstance(command, DriveVelocityCommand):
-        result = environment.execute_drive(command)
-    elif isinstance(command, MastPositionCommand):
-        result = environment.execute_mast(command)
+    actuator_command: EnvironmentCommand = action.command
+    if isinstance(actuator_command, DriveVelocityCommand):
+        result = environment.execute_drive(actuator_command)
+    elif isinstance(actuator_command, MastPositionCommand):
+        result = environment.execute_mast(actuator_command)
     else:
-        result = environment.execute_water(command)
+        result = environment.execute_water(actuator_command)
     if action.post_command_steps:
         observation = environment.step(action.post_command_steps)
     else:
         observation = environment.observe()
-    if result.command_sequence_id != command.sequence_id:
+    if result.command_sequence_id != actuator_command.sequence_id:
         raise RuntimeError("SENSOR_SEQUENCE_COMMAND_RESULT_ID_MISMATCH")
     if result.completed_at_s > observation.simulation_time_s:
         raise RuntimeError("SENSOR_SEQUENCE_RESULT_FROM_FUTURE")

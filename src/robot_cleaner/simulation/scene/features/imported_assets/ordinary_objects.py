@@ -2,7 +2,7 @@
 
 from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
 from robot_cleaner.simulation.scene.infrastructure.construction.objects import (
-    _object,
+    _scene_object,
 )
 from robot_cleaner.simulation.scene.models import (
     InteractionRole,
@@ -75,7 +75,7 @@ _O8_CLUTTER_COUNTS = (1, 2, 4, 8)
 def build_o8_ordinary_objects(clutter_level: int) -> tuple[SceneObject, ...]:
     """Return the bounded ordinary-object selections for one clutter level."""
     return tuple(
-        _object(
+        _scene_object(
             f"clutter.{index + 1}",
             kind,
             role,
@@ -158,7 +158,7 @@ def build_o8_frontage_objects(
     )
     count = min(3 + clutter_level, len(specifications))
     return tuple(
-        _object(
+        _scene_object(
             semantic_id,
             kind,
             InteractionRole.DYNAMIC_RIGID,

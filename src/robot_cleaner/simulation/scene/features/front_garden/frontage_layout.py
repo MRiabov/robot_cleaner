@@ -4,7 +4,9 @@ from dataclasses import dataclass
 from enum import StrEnum
 from random import Random
 
-from robot_cleaner.simulation.scene.infrastructure.construction.objects import _object
+from robot_cleaner.simulation.scene.infrastructure.construction.objects import (
+    _scene_object,
+)
 from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
 from robot_cleaner.simulation.scene.infrastructure.topology import (
     ResidentialSiteTopology,
@@ -214,7 +216,7 @@ def build_front_boundary_layout(
         if end_x_m - start_x_m <= 0.12:
             continue
         add(
-            _object(
+            _scene_object(
                 semantic_id,
                 SceneObjectKind.WALL,
                 InteractionRole.STATIC_COLLIDABLE,
@@ -271,7 +273,7 @@ def build_front_boundary_layout(
         if end_y_m - start_y_m <= 0.18:
             continue
         add(
-            _object(
+            _scene_object(
                 semantic_id,
                 SceneObjectKind.WALL,
                 InteractionRole.STATIC_COLLIDABLE,
@@ -329,7 +331,7 @@ def build_front_boundary_layout(
         if end_y_m - start_y_m <= 0.18:
             continue
         add(
-            _object(
+            _scene_object(
                 semantic_id,
                 SceneObjectKind.WALL,
                 InteractionRole.STATIC_COLLIDABLE,
@@ -351,7 +353,7 @@ def build_front_boundary_layout(
             )
         )
     add(
-        _object(
+        _scene_object(
             "access.front-gate",
             SceneObjectKind.GATE,
             InteractionRole.STATIC_COLLIDABLE,
@@ -402,7 +404,7 @@ def build_front_boundary_layout(
         )
     front_gate_path_start_y_m = lot_front_local_y_m + 0.18
     add(
-        _object(
+        _scene_object(
             "terrain.front-gate-path",
             SceneObjectKind.PATH,
             InteractionRole.STATIC_COLLIDABLE,
@@ -418,7 +420,7 @@ def build_front_boundary_layout(
         )
     )
     add(
-        _object(
+        _scene_object(
             "vehicle.customer",
             SceneObjectKind.VEHICLE,
             InteractionRole.STATIC_COLLIDABLE,
@@ -466,7 +468,7 @@ def _append_driveway_gate(
         ("east", leaf_max_x_m - leaf_width_m / 2.0, "hinge:east"),
     ):
         objects.append(
-            _object(
+            _scene_object(
                 f"access.driveway-gate.leaf.{side}",
                 SceneObjectKind.GATE,
                 InteractionRole.STATIC_COLLIDABLE,

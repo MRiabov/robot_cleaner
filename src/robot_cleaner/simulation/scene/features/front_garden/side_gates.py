@@ -5,7 +5,9 @@ from __future__ import annotations
 from random import Random
 
 from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
-from robot_cleaner.simulation.scene.infrastructure.construction.objects import _object
+from robot_cleaner.simulation.scene.infrastructure.construction.objects import (
+    _scene_object,
+)
 from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
 from robot_cleaner.simulation.scene.infrastructure.topology import (
     ResidentialSiteTopology,
@@ -55,7 +57,7 @@ def build_side_gate_objects(
     y_m = passage_bounds.minimum.y_m + random.uniform(0.35, 0.85)
     height_m = round(random.uniform(1.78, 2.05), 2)
     result = [
-        _object(
+        _scene_object(
             gate_id,
             SceneObjectKind.GATE,
             InteractionRole.STATIC_COLLIDABLE,
@@ -85,7 +87,7 @@ def build_side_gate_objects(
     infill_max_x_m = x_m - width_m / 2.0 if on_west else opening_max_x_m
     if infill_max_x_m - infill_min_x_m > 0.18:
         result.append(
-            _object(
+            _scene_object(
                 f"{gate_id}.fixed-panel",
                 SceneObjectKind.FENCE,
                 InteractionRole.STATIC_COLLIDABLE,

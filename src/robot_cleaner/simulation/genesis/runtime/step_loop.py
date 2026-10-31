@@ -62,12 +62,12 @@ class GenesisStepLoop:
         started_ns = profiler.mark() if profiler is not None else 0
         self._mechanisms.prepare_step()
         if profiler is not None:
-            profiler.record(MECHANISM_PREPARATION_STAGE, started_ns)
+            profiler.sample(MECHANISM_PREPARATION_STAGE, started_ns)
 
         started_ns = profiler.mark() if profiler is not None else 0
         should_update_viewer = self._viewer_update_scheduler.resolve(update_visualizer)
         if profiler is not None:
-            profiler.record(VIEWER_SCHEDULING_STAGE, started_ns)
+            profiler.sample(VIEWER_SCHEDULING_STAGE, started_ns)
             profiler.viewer_update_count += int(should_update_viewer)
 
         started_ns = profiler.mark() if profiler is not None else 0
@@ -78,18 +78,18 @@ class GenesisStepLoop:
             self._scene.step(update_visualizer=False, refresh_visualizer=False)
             scene_stage = GENESIS_STEP_STAGE
         if profiler is not None:
-            profiler.record(scene_stage, started_ns)
+            profiler.sample(scene_stage, started_ns)
 
         started_ns = profiler.mark() if profiler is not None else 0
         self.clock.advanced()
         self._sequence_id += 1
         if profiler is not None:
-            profiler.record(STEP_BOOKKEEPING_STAGE, started_ns)
+            profiler.sample(STEP_BOOKKEEPING_STAGE, started_ns)
 
         started_ns = profiler.mark() if profiler is not None else 0
         should_sample_safety = self._safety_sample_scheduler.take_sample()
         if profiler is not None:
-            profiler.record(SAFETY_SCHEDULING_STAGE, started_ns)
+            profiler.sample(SAFETY_SCHEDULING_STAGE, started_ns)
             profiler.step_count += 1
         if not should_sample_safety:
             return
@@ -100,7 +100,7 @@ class GenesisStepLoop:
         )
         self._mechanism_observation_cache = mechanism_observation
         if profiler is not None:
-            profiler.record(SAFETY_STATE_TRANSFER_STAGE, started_ns)
+            profiler.sample(SAFETY_STATE_TRANSFER_STAGE, started_ns)
             profiler.safety_sample_count += 1
 
         started_ns = profiler.mark() if profiler is not None else 0
@@ -109,7 +109,7 @@ class GenesisStepLoop:
             sample_period_s=self._safety_sample_scheduler.sample_period_s,
         )
         if profiler is not None:
-            profiler.record(SAFETY_RECONCILIATION_STAGE, started_ns)
+            profiler.sample(SAFETY_RECONCILIATION_STAGE, started_ns)
 
     def _mechanism_observation(self) -> GenesisMechanismObservation:
         if self._mechanism_observation_cache is None:

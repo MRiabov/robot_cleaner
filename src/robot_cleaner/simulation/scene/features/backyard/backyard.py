@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from robot_cleaner.shared.geometry.primitives.primitives import Point2D, Polygon2D
 from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
-from robot_cleaner.simulation.scene.infrastructure.construction.objects import _object
+from robot_cleaner.simulation.scene.infrastructure.construction.objects import (
+    _scene_object,
+)
 from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
 from robot_cleaner.simulation.scene.infrastructure.topology import (
     ResidentialSiteTopology,
@@ -68,7 +70,7 @@ def _rear_boundary(
     for index in range(panel_count):
         panel_width_m = max(bay_width_m - post_width_m, 0.40)
         objects.append(
-            _object(
+            _scene_object(
                 f"boundary.rear.fence.panel.{index + 1}",
                 SceneObjectKind.FENCE,
                 InteractionRole.STATIC_COLLIDABLE,
@@ -97,7 +99,7 @@ def _rear_boundary(
             lot_max_x_m - post_width_m / 2.0,
         )
         objects.append(
-            _object(
+            _scene_object(
                 f"boundary.rear.fence.post.{index + 1}",
                 SceneObjectKind.FENCE,
                 InteractionRole.STATIC_COLLIDABLE,
@@ -201,7 +203,7 @@ def _side_passage_on_side(
     natural_width_m = _usable_passage_width(corridor_width_m)
     usable_width_m = min(natural_width_m, 1.25) if seed % 4 == 1 else natural_width_m
     result: list[SceneObject] = [
-        _object(
+        _scene_object(
             f"access.side-passage{suffix}",
             SceneObjectKind.PATH,
             InteractionRole.STATIC_COLLIDABLE,
@@ -233,7 +235,7 @@ def _side_passage_on_side(
             else house.world_bounds.maximum.x_m + protrusion_depth_m / 2.0
         )
         result.append(
-            _object(
+            _scene_object(
                 f"access.side-passage{suffix}.protrusion",
                 SceneObjectKind.UTILITY,
                 InteractionRole.STATIC_COLLIDABLE,
@@ -256,7 +258,7 @@ def _side_passage_on_side(
         )
     if apply_seeded_obstacle and seed % 6 == 5:
         result.append(
-            _object(
+            _scene_object(
                 f"access.side-passage{suffix}.split-level-step",
                 SceneObjectKind.STEP,
                 InteractionRole.STATIC_COLLIDABLE,
@@ -280,7 +282,7 @@ def _deck_or_patio(deck: BoxGeometry, seed: int) -> tuple[SceneObject, ...]:
         slat_count = 9
         for index in range(slat_count):
             result.append(
-                _object(
+                _scene_object(
                     f"garden.deck.board.{index + 1}",
                     SceneObjectKind.PATIO,
                     InteractionRole.STATIC_COLLIDABLE,
@@ -303,7 +305,7 @@ def _deck_or_patio(deck: BoxGeometry, seed: int) -> tuple[SceneObject, ...]:
             column = index % 3
             row = index // 3
             result.append(
-                _object(
+                _scene_object(
                     f"garden.deck.paving-slab.{index + 1}",
                     SceneObjectKind.PATIO,
                     InteractionRole.STATIC_COLLIDABLE,
@@ -320,7 +322,7 @@ def _deck_or_patio(deck: BoxGeometry, seed: int) -> tuple[SceneObject, ...]:
                 )
             )
     result.append(
-        _object(
+        _scene_object(
             "garden.deck.access-step",
             SceneObjectKind.STEP,
             InteractionRole.STATIC_COLLIDABLE,
@@ -351,7 +353,7 @@ def _shed_assembly(shed: BoxGeometry) -> tuple[SceneObject, ...]:
         ("east", shed.world_bounds.maximum.x_m, shed.center_y_m, 0.09, depth_m),
     ):
         result.append(
-            _object(
+            _scene_object(
                 f"rear.shed.wall.{side}",
                 SceneObjectKind.SHED,
                 InteractionRole.STATIC_COLLIDABLE,
@@ -368,7 +370,7 @@ def _shed_assembly(shed: BoxGeometry) -> tuple[SceneObject, ...]:
             )
         )
     result.append(
-        _object(
+        _scene_object(
             "rear.shed.door",
             SceneObjectKind.DOOR,
             InteractionRole.STATIC_COLLIDABLE,
@@ -386,7 +388,7 @@ def _shed_assembly(shed: BoxGeometry) -> tuple[SceneObject, ...]:
     )
     for side, direction in (("west", -1.0), ("east", 1.0)):
         result.append(
-            _object(
+            _scene_object(
                 f"rear.shed.roof.{side}",
                 SceneObjectKind.ROOF,
                 InteractionRole.STATIC_COLLIDABLE,
@@ -435,7 +437,7 @@ def _greenhouse_assembly(greenhouse: BoxGeometry) -> tuple[SceneObject, ...]:
     )
     for name, x_m, y_m in corners:
         result.append(
-            _object(
+            _scene_object(
                 f"rear.greenhouse.frame.post.{name}",
                 SceneObjectKind.GREENHOUSE,
                 InteractionRole.STATIC_COLLIDABLE,
@@ -483,7 +485,7 @@ def _greenhouse_assembly(greenhouse: BoxGeometry) -> tuple[SceneObject, ...]:
         ),
     ):
         result.append(
-            _object(
+            _scene_object(
                 f"rear.greenhouse.glazing.{side}",
                 SceneObjectKind.GREENHOUSE,
                 InteractionRole.STATIC_COLLIDABLE,
@@ -503,7 +505,7 @@ def _greenhouse_assembly(greenhouse: BoxGeometry) -> tuple[SceneObject, ...]:
         )
     for side, direction in (("west", -1.0), ("east", 1.0)):
         result.append(
-            _object(
+            _scene_object(
                 f"rear.greenhouse.roof.{side}",
                 SceneObjectKind.GREENHOUSE,
                 InteractionRole.STATIC_COLLIDABLE,
@@ -538,7 +540,7 @@ def _pergola(rear_ground: BoxGeometry, seed: int) -> tuple[SceneObject, ...]:
         ("north-east", 1.0, 1.0),
     ):
         result.append(
-            _object(
+            _scene_object(
                 f"rear.pergola.post.{name}",
                 SceneObjectKind.PERGOLA,
                 InteractionRole.STATIC_COLLIDABLE,
@@ -556,7 +558,7 @@ def _pergola(rear_ground: BoxGeometry, seed: int) -> tuple[SceneObject, ...]:
         )
     for index in range(5):
         result.append(
-            _object(
+            _scene_object(
                 f"rear.pergola.rafter.{index + 1}",
                 SceneObjectKind.PERGOLA,
                 InteractionRole.STATIC_COLLIDABLE,
@@ -582,7 +584,7 @@ def _raised_beds(rear_ground: BoxGeometry, seed: int) -> tuple[SceneObject, ...]
         centre_y_m = rear_ground.world_bounds.maximum.y_m - 0.65
         width_m = 1.45 + ((seed + index) % 2) * 0.25
         result.append(
-            _object(
+            _scene_object(
                 f"garden.raised-bed.{index + 1}",
                 SceneObjectKind.RAISED_BED,
                 InteractionRole.STATIC_COLLIDABLE,
@@ -605,7 +607,7 @@ def _raised_beds(rear_ground: BoxGeometry, seed: int) -> tuple[SceneObject, ...]
             ("rear", centre_x_m, centre_y_m + 0.45, width_m, 0.1),
         ):
             result.append(
-                _object(
+                _scene_object(
                     f"garden.raised-bed.{index + 1}.wall.{side}",
                     SceneObjectKind.RAISED_BED,
                     InteractionRole.STATIC_COLLIDABLE,
@@ -632,7 +634,7 @@ def _clothesline(rear_ground: BoxGeometry) -> tuple[SceneObject, ...]:
     result: list[SceneObject] = []
     for side, x_m in (("west", x_west_m), ("east", x_east_m)):
         result.append(
-            _object(
+            _scene_object(
                 f"rear.clothesline.post.{side}",
                 SceneObjectKind.CLOTHESLINE,
                 InteractionRole.STATIC_COLLIDABLE,
@@ -650,7 +652,7 @@ def _clothesline(rear_ground: BoxGeometry) -> tuple[SceneObject, ...]:
         )
     for index in range(3):
         result.append(
-            _object(
+            _scene_object(
                 f"rear.clothesline.line.{index + 1}",
                 SceneObjectKind.CLOTHESLINE,
                 InteractionRole.STATIC_COLLIDABLE,
@@ -673,7 +675,7 @@ def _storage_and_compost(
     rear_ground: BoxGeometry, seed: int
 ) -> tuple[SceneObject, ...]:
     return (
-        _object(
+        _scene_object(
             "rear.storage-box",
             SceneObjectKind.STORAGE,
             InteractionRole.STATIC_COLLIDABLE,
@@ -688,7 +690,7 @@ def _storage_and_compost(
             protected=True,
             tags=("rear-storage", f"seed-variant:{seed % 3}"),
         ),
-        _object(
+        _scene_object(
             "rear.compost-bin",
             SceneObjectKind.COMPOST,
             InteractionRole.STATIC_COLLIDABLE,
@@ -708,7 +710,7 @@ def _storage_and_compost(
 
 def _utility_assembly(utility: BoxGeometry) -> tuple[SceneObject, ...]:
     return (
-        _object(
+        _scene_object(
             "rear.utility.meter-face",
             SceneObjectKind.UTILITY,
             InteractionRole.STATIC_COLLIDABLE,
@@ -724,7 +726,7 @@ def _utility_assembly(utility: BoxGeometry) -> tuple[SceneObject, ...]:
             protected=True,
             tags=("utility-meter", "fixed-fixture"),
         ),
-        _object(
+        _scene_object(
             "rear.utility.tap",
             SceneObjectKind.WATER_SOURCE,
             InteractionRole.STATIC_COLLIDABLE,
@@ -740,7 +742,7 @@ def _utility_assembly(utility: BoxGeometry) -> tuple[SceneObject, ...]:
             protected=True,
             tags=("water-source", "tap", "hose-anchor"),
         ),
-        _object(
+        _scene_object(
             "rear.utility.hose-source-anchor",
             SceneObjectKind.WATER_SOURCE,
             InteractionRole.STATIC_COLLIDABLE,
@@ -792,7 +794,7 @@ def _water_exclusion(water: BoxGeometry) -> tuple[SceneObject, ...]:
         ),
     ):
         result.append(
-            _object(
+            _scene_object(
                 f"garden.water-exclusion.edge.{side}",
                 SceneObjectKind.WALL,
                 InteractionRole.STATIC_COLLIDABLE,

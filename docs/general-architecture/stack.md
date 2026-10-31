@@ -43,6 +43,12 @@ Heavy capabilities are extras, and a checkout installs only what it imports:
 | `render` | `usd-core==25.11`, `pymeshlab==2025.7.post1`, `rtree==1.4.1`, `openimageio>=3.0` | the OpenUSD exporter, the asset preparation, the optional Blender worker |
 | `ml` | `torch==2.13.0` (CPU wheel index), `huggingface-hub>=1.23.0` | model-backed work; nothing in `src/` imports it yet |
 
+`rope==1.15.0` is a temporary `dev` dependency for code restructure PR 11's
+one-off symbol codemod. Rope resolves a reference to its definition by
+inference, so renaming one class's attribute leaves a same-named attribute on
+another class alone. The pin is exact because the codemod's result has to be
+reproducible; PR 12 deletes the dependency with the codemod.
+
 `numpy>=2.4.0` is a direct dependency: it carries the structure-of-arrays
 bounds, collision, terrain, image, and batch-evaluation kernels. Pydantic is the
 interface type, never the hot-loop representation.

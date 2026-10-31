@@ -17,7 +17,7 @@ from robot_cleaner.simulation.scene.features.glazing.operable_window_models impo
 )
 from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
 from robot_cleaner.simulation.scene.infrastructure.construction.shell_common import (
-    _object,
+    _scene_object,
 )
 from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
 from robot_cleaner.simulation.scene.models import SceneObject, SceneObjectKind
@@ -275,7 +275,7 @@ def _replace_with_open_leaf(
         semantic_id = f"{source.semantic_id}.{suffix}"
         hardware_ids.append(semantic_id)
         objects.append(
-            _object(
+            _scene_object(
                 semantic_id,
                 SceneObjectKind.WINDOW_FRAME,
                 geometry.center_x_m,
@@ -321,7 +321,7 @@ def _closed_sash_rebate(
         ("east", closed_leaf.center_x_m + closed_leaf.size_x_m / 2.0),
     ):
         members.append(
-            _object(
+            _scene_object(
                 f"{pane_id}.closed-rebate.{edge}",
                 SceneObjectKind.WINDOW_FRAME,
                 center_x_m,
@@ -341,7 +341,7 @@ def _closed_sash_rebate(
         ("top", closed_leaf.center_z_m + closed_leaf.size_z_m / 2.0),
     ):
         members.append(
-            _object(
+            _scene_object(
                 f"{pane_id}.closed-rebate.{edge}",
                 SceneObjectKind.WINDOW_FRAME,
                 closed_leaf.center_x_m,
@@ -410,7 +410,7 @@ def _sash_member(
     leaf: BoxGeometry,
     style_tag: str,
 ) -> SceneObject:
-    return _object(
+    return _scene_object(
         semantic_id,
         SceneObjectKind.WINDOW_FRAME,
         center.x_m,

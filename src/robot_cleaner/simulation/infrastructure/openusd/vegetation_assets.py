@@ -222,7 +222,7 @@ def prepare_o7_vegetation_catalog(
                     )
                     _assemble_selected_glb(gltf_path, assembled, source_node_selector)
                     candidates.append((source_node_selector, assembled))
-                record: dict[str, object] = {
+                entry: dict[str, object] = {
                     "provider": selection.provider,
                     "family": selection.family.value,
                     "source_id": selection.source_id,
@@ -254,7 +254,7 @@ def prepare_o7_vegetation_catalog(
                         assembled,
                     )
                     candidates.append((member.variant_name, assembled))
-                record = {
+                entry = {
                     "provider": selection.provider,
                     "family": selection.family.value,
                     "source_id": selection.source_id,
@@ -297,7 +297,7 @@ def prepare_o7_vegetation_catalog(
                         prepared=prepared,
                     )
                 )
-            records.append(record)
+            records.append(entry)
         retained_parent = output_dir / "review-sources"
         retained_parent.mkdir(parents=True, exist_ok=True)
         retained_source_root = Path(

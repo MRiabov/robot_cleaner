@@ -6,7 +6,9 @@ from robot_cleaner.shared.geometry.primitives.primitives import Point2D
 from robot_cleaner.simulation.scene.features.openings.door_profiles import (
     extension_door_leaf_arrangement,
 )
-from robot_cleaner.simulation.scene.infrastructure.construction.objects import _object
+from robot_cleaner.simulation.scene.infrastructure.construction.objects import (
+    _scene_object,
+)
 from robot_cleaner.simulation.scene.infrastructure.construction.profiles import (
     ExtensionDoorSpec,
     ExtensionWallSpec,
@@ -231,7 +233,7 @@ def _append_extension_wall(
         outward_offset_m: float = 0.0,
     ) -> None:
         objects.append(
-            _object(
+            _scene_object(
                 identifier,
                 kind,
                 InteractionRole.STATIC_COLLIDABLE,

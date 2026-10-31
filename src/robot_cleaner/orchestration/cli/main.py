@@ -127,7 +127,7 @@ from robot_cleaner.simulation.scene.infrastructure.construction.generation_profi
 )
 from robot_cleaner.simulation.scene.infrastructure.review.data_model_review import (
     render_m8_model_review,
-    write_fixture_review_record,
+    write_fixture_review,
 )
 from robot_cleaner.simulation.scene.infrastructure.review.procedural_review import (
     write_coverage_report,
@@ -176,12 +176,12 @@ def demo(
     clock = FakeSimulationClock()
     environment = FakeEnvironment(clock=clock, seed=seed)
     runtime = RuntimeController(
-        environment=environment,
+        simulator_backend=environment,
         clock=clock,
         safety_inputs=SafetyInputs(observed_at_s=clock.now_s),
     )
 
-    runtime.record_run_seed(seed)
+    runtime.persist_run_seed(seed)
     runtime.boot_complete()
     runtime.enable_manual()
     runtime.enter_mobility()
@@ -232,11 +232,11 @@ def genesis_demo(
     try:
         environment.reset(seed)
         runtime = RuntimeController(
-            environment=environment,
+            simulator_backend=environment,
             clock=environment.clock,
             safety_inputs=SafetyInputs(observed_at_s=environment.clock.now_s),
         )
-        runtime.record_run_seed(seed)
+        runtime.persist_run_seed(seed)
         runtime.boot_complete()
         runtime.enable_manual()
         runtime.enter_mobility()
@@ -389,7 +389,7 @@ def job_demo(
     pane = workflow.next_pane(simulation_time_s + 1.0)
     while pane is not None:
         simulation_time_s += 2.0
-        workflow.record_result(
+        workflow.persist_result(
             pane.pane_id,
             PaneJobStatus.COMPLETE,
             simulation_time_s,
@@ -952,7 +952,7 @@ def render_m8_o8_imported_development(
 
 
 @app.command("record-m8-fixture-review")
-def record_m8_fixture_review(
+def write_m8_fixture_review(
     model_id: str = typer.Argument(help="Previously rendered fixture review unit."),
     artifact_dir: Path = typer.Option(
         Path("artifacts/reviews/contact-sheets"),
@@ -965,7 +965,7 @@ def record_m8_fixture_review(
 ) -> None:
     """Record a completed inspection of a canonical fixture portfolio."""
     unit = render_m8_model_review(model_id, artifact_dir / model_id)
-    record = write_fixture_review_record(
+    record = write_fixture_review(
         unit,
         artifact_dir / model_id,
         record_dir / f"fixture-{model_id}.json",

@@ -860,7 +860,7 @@ def _render_sample(
     for pass_id in request["passes"]:
         if pass_id == "rgb":
             artifacts.append(
-                _artifact(
+                _artifact_identity(
                     pass_id,
                     target / "rgb.png",
                     "image/png",
@@ -880,7 +880,7 @@ def _render_sample(
         )
         shape = (height, width, 3) if pass_id == "normal" else (height, width)
         artifacts.append(
-            _artifact(
+            _artifact_identity(
                 pass_id,
                 path,
                 "image/x-exr",
@@ -1032,7 +1032,7 @@ def _subtree(root: bpy.types.Object) -> tuple[bpy.types.Object, ...]:
     return tuple(result)
 
 
-def _artifact(
+def _artifact_identity(
     pass_id: str,
     path: Path,
     media_type: str,

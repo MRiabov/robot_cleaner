@@ -137,16 +137,18 @@ def genesis_render_source_manifest(
         raise ValueError("DQA_RENDER_SOURCE_UNIT_UNKNOWN")
     generator_revision, renderer_revision = next(iter(revisions))
     unit_ids = frozenset(capture.unit_id for capture in captures)
-    strata: dict[str, set[str]] = {}
+    job_condition_quotas: dict[str, set[str]] = {}
     for capture in captures:
         result = neutral_by_id[capture.unit_id]
         for stratum in result.derived_strata:
-            strata.setdefault(stratum, set()).add(capture.unit_id)
+            job_condition_quotas.setdefault(stratum, set()).add(capture.unit_id)
         labels = set(capture.visible_semantic_labels)
         if "PANE" in labels:
-            strata.setdefault("window-pane", set()).add(capture.unit_id)
+            job_condition_quotas.setdefault("window-pane", set()).add(capture.unit_id)
         if "TERRAIN" in labels:
-            strata.setdefault("terrain-surface", set()).add(capture.unit_id)
+            job_condition_quotas.setdefault("terrain-surface", set()).add(
+                capture.unit_id
+            )
     return DataSourceManifest(
         source_id="m8.render-truth-generator",
         earliest_owner="M8-ENV-012",
@@ -166,7 +168,8 @@ def genesis_render_source_manifest(
         views=frozenset({DataView.TRAINING}),
         unit_ids=unit_ids,
         stratum_unit_ids={
-            stratum: frozenset(ids) for stratum, ids in sorted(strata.items())
+            stratum: frozenset(ids)
+            for stratum, ids in sorted(job_condition_quotas.items())
         },
         repeatable_generation=True,
         generator_revision=f"{generator_revision}+{renderer_revision}",

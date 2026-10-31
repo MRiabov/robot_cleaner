@@ -77,7 +77,7 @@ class SceneValidator:
         """Return stable failures for references, pane ownership, task, and visual roles."""
         identifiers = {item.semantic_id for item in scene.objects}
         reasons: list[SceneValidationReason] = []
-        evidence: list[SceneValidationEvidence] = []
+        validation_results: list[SceneValidationEvidence] = []
 
         def reject(
             reason: SceneValidationReason,
@@ -85,7 +85,7 @@ class SceneValidator:
             **numeric_values: float,
         ) -> None:
             reasons.append(reason)
-            evidence.append(
+            validation_results.append(
                 SceneValidationEvidence(
                     reason=reason,
                     involved_ids=tuple(sorted(involved_ids)),
@@ -173,7 +173,7 @@ class SceneValidator:
         return SceneValidationReport(
             valid=not reasons,
             reasons=tuple(sorted(set(reasons), key=str)),
-            evidence=tuple(evidence),
+            evidence=tuple(validation_results),
         )
 
     def _validate_vegetation(self, scene: ResidentialSceneSpec, reject: object) -> None:

@@ -16,7 +16,7 @@ from robot_cleaner.evaluation.features.policy_qualification.manifest_reservation
 from robot_cleaner.evaluation.features.policy_qualification.procedural_qualification import (
     ArtifactEntry,
     ArtifactIndex,
-    QualificationStatus,
+    PolicyQualificationStatus,
 )
 from robot_cleaner.evaluation.features.policy_qualification.scene_qualification import (
     M8CorpusExecutionReport,
@@ -70,7 +70,7 @@ class M8SuiteResult(BaseModel):
 
     suite: M8SuiteName
     checks: tuple[M8SuiteCheck, ...] = Field(min_length=1)
-    status: QualificationStatus
+    status: PolicyQualificationStatus
 
 
 class M8EvaluationReport(BaseModel):
@@ -172,7 +172,7 @@ def evaluate_procedural_environments(
     ).hexdigest()
     incomplete = bool(missing)
     failed = bool(invalid) or any(
-        item.status is not QualificationStatus.PASS for item in suite_results
+        item.status is not PolicyQualificationStatus.PASS for item in suite_results
     )
     status = (
         "M8_INCOMPLETE" if incomplete else "QUALIFICATION_FAILED" if failed else "PASS"
@@ -231,7 +231,7 @@ def _neutral_suite(
             "execution report references the exact neutral report digest",
         ),
     )
-    return _suite(M8SuiteName.NEUTRAL_PROPERTY, checks)
+    return _qualification_suite(M8SuiteName.NEUTRAL_PROPERTY, checks)
 
 
 def _reference_suite(
@@ -310,7 +310,7 @@ def _reference_suite(
             "review decisions reference the exact evaluated render manifests",
         ),
     )
-    return _suite(M8SuiteName.REFERENCE_CLOSURE, checks)
+    return _qualification_suite(M8SuiteName.REFERENCE_CLOSURE, checks)
 
 
 def _coverage_reproduces(
@@ -380,7 +380,7 @@ def _genesis_suite(
             "render, overview, and registration artifact bytes match the report",
         ),
     )
-    return _suite(M8SuiteName.GENESIS_QUALIFICATION, checks)
+    return _qualification_suite(M8SuiteName.GENESIS_QUALIFICATION, checks)
 
 
 def _business_suite(
@@ -449,7 +449,7 @@ def _business_suite(
             "ENV-012 and ENV-011 IDs and structural fingerprints are disjoint",
         ),
     )
-    return _suite(M8SuiteName.BUSINESS_JOB, checks)
+    return _qualification_suite(M8SuiteName.BUSINESS_JOB, checks)
 
 
 def _check(check_id: str, passed: bool, detail: str) -> M8SuiteCheck:
@@ -508,14 +508,16 @@ def _contained_path(root: Path, relative_path: str) -> Path | None:
     return candidate if candidate.is_relative_to(root) else None
 
 
-def _suite(suite: M8SuiteName, checks: tuple[M8SuiteCheck, ...]) -> M8SuiteResult:
+def _qualification_suite(
+    suite: M8SuiteName, checks: tuple[M8SuiteCheck, ...]
+) -> M8SuiteResult:
     return M8SuiteResult(
         suite=suite,
         checks=checks,
         status=(
-            QualificationStatus.PASS
+            PolicyQualificationStatus.PASS
             if all(item.passed for item in checks)
-            else QualificationStatus.FAIL
+            else PolicyQualificationStatus.FAIL
         ),
     )
 

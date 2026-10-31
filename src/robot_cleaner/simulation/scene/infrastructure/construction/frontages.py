@@ -411,7 +411,7 @@ def build_frontage_context(
         "narrow-planted-garden",
     }:
         objects.append(
-            _object(
+            _scene_object(
                 "reference.garden.lawn",
                 SceneObjectKind.LAWN,
                 8.6,
@@ -428,7 +428,7 @@ def build_frontage_context(
         )
     if features & {"gravel-forecourt", "tiny-gravel-strip"}:
         objects.append(
-            _object(
+            _scene_object(
                 "reference.terrain.gravel",
                 SceneObjectKind.GRAVEL,
                 8.7,
@@ -444,7 +444,7 @@ def build_frontage_context(
         )
     if "arched-entry" in features:
         objects.append(
-            _object(
+            _scene_object(
                 "reference.entry.arched-transom",
                 SceneObjectKind.CANOPY,
                 5.75,
@@ -460,7 +460,7 @@ def build_frontage_context(
         )
     if "full-width-extension" in features:
         objects.append(
-            _object(
+            _scene_object(
                 "reference.extension.full-width",
                 SceneObjectKind.EXTENSION,
                 6.0,
@@ -476,7 +476,7 @@ def build_frontage_context(
         )
     if "drive-slope" in features:
         objects.append(
-            _object(
+            _scene_object(
                 "reference.terrain.sloped-drive",
                 SceneObjectKind.DRIVEWAY,
                 3.25,
@@ -492,7 +492,7 @@ def build_frontage_context(
         )
     if "person-exclusion" in features:
         objects.append(
-            _object(
+            _scene_object(
                 "reference.transient.person-exclusion",
                 SceneObjectKind.WATER_EXCLUSION,
                 8.6,
@@ -508,7 +508,7 @@ def build_frontage_context(
         )
     if features & {"service-clutter", "facade-base-clutter", "garden-objects"}:
         objects.append(
-            _object(
+            _scene_object(
                 "reference.clutter.service",
                 SceneObjectKind.CLUTTER,
                 10.0,
@@ -525,7 +525,7 @@ def build_frontage_context(
 
     if features & {"low-wall", "masonry-boundary", "divider-wall", "raised-planter"}:
         objects.append(
-            _object(
+            _scene_object(
                 "reference.boundary.low-wall",
                 SceneObjectKind.WALL,
                 8.9,
@@ -540,7 +540,7 @@ def build_frontage_context(
         )
     if "high-wall" in features:
         objects.append(
-            _object(
+            _scene_object(
                 "reference.boundary.high-wall",
                 SceneObjectKind.WALL,
                 6.0,
@@ -557,7 +557,7 @@ def build_frontage_context(
         objects.extend(_railings("reference.boundary.railing", tag_prefix))
     if "picket-fence" in features:
         objects.append(
-            _object(
+            _scene_object(
                 "reference.boundary.picket",
                 SceneObjectKind.FENCE,
                 6.0,
@@ -577,7 +577,7 @@ def build_frontage_context(
             else SurfaceMaterial.METAL
         )
         objects.append(
-            _object(
+            _scene_object(
                 "reference.access.narrow-gate",
                 SceneObjectKind.GATE,
                 6.0,
@@ -592,7 +592,7 @@ def build_frontage_context(
         )
     if "wide-gate" in features:
         objects.append(
-            _object(
+            _scene_object(
                 "reference.access.wide-gate",
                 SceneObjectKind.GATE,
                 4.2,
@@ -632,7 +632,7 @@ def build_frontage_context(
         objects.extend(_vehicles(recipe, tag_prefix))
     if "bicycle" in features:
         objects.append(
-            _object(
+            _scene_object(
                 "reference.clutter.bicycle",
                 SceneObjectKind.BICYCLE,
                 7.1,
@@ -648,7 +648,7 @@ def build_frontage_context(
         )
     if "bin" in features:
         objects.append(
-            _object(
+            _scene_object(
                 "reference.clutter.bin",
                 SceneObjectKind.BIN,
                 4.7,
@@ -664,7 +664,7 @@ def build_frontage_context(
         )
     if features & {"street-pole", "person-exclusion"}:
         objects.append(
-            _object(
+            _scene_object(
                 "reference.street.pole",
                 SceneObjectKind.UTILITY,
                 11.1,
@@ -680,7 +680,7 @@ def build_frontage_context(
         )
     if "overhead-wire" in features:
         objects.append(
-            _object(
+            _scene_object(
                 "reference.utility.overhead-wire",
                 SceneObjectKind.OVERHEAD_WIRE,
                 6.0,
@@ -696,7 +696,7 @@ def build_frontage_context(
         )
     if features & {"side-passage", "side-drive", "dual-drive"}:
         objects.append(
-            _object(
+            _scene_object(
                 "reference.access.side-drive",
                 SceneObjectKind.DRIVEWAY,
                 1.55,
@@ -726,7 +726,7 @@ def build_frontage_context(
         objects.extend(_corner_context(recipe, tag_prefix, topology))
     if features & {"internal-fence", "partitioned-hedge-garden", "subdivided-lawn"}:
         objects.append(
-            _object(
+            _scene_object(
                 "reference.garden.internal-fence",
                 SceneObjectKind.FENCE,
                 8.25,
@@ -746,7 +746,7 @@ def build_frontage_context(
         "soft-ground-gaps",
     }:
         objects.append(
-            _object(
+            _scene_object(
                 "reference.garden.raised-bed",
                 SceneObjectKind.PLANTER,
                 9.3,
@@ -762,7 +762,7 @@ def build_frontage_context(
         )
     if "unknown-region" in features:
         objects.append(
-            _object(
+            _scene_object(
                 "reference.unknown.occluded",
                 SceneObjectKind.CLUTTER,
                 9.4,
@@ -781,7 +781,7 @@ def build_frontage_context(
 
 def _railings(prefix: str, tags: tuple[str, ...]) -> tuple[SceneObject, ...]:
     return tuple(
-        _object(
+        _scene_object(
             f"{prefix}.{index + 1}",
             SceneObjectKind.RAILING,
             1.2 + index * 1.35,
@@ -801,7 +801,7 @@ def _railings(prefix: str, tags: tuple[str, ...]) -> tuple[SceneObject, ...]:
 def _hedges(recipe: FrontageRecipe, tags: tuple[str, ...]) -> tuple[SceneObject, ...]:
     height = 1.85 if "wraparound-hedge" in recipe.features else 1.25
     return (
-        _object(
+        _scene_object(
             "reference.vegetation.hedge.front",
             SceneObjectKind.HEDGE,
             8.6,
@@ -814,7 +814,7 @@ def _hedges(recipe: FrontageRecipe, tags: tuple[str, ...]) -> tuple[SceneObject,
             protected=True,
             tags=tags + ("hedge", "visibility-occlusion"),
         ),
-        _object(
+        _scene_object(
             "reference.vegetation.hedge.side",
             SceneObjectKind.HEDGE,
             10.8,
@@ -835,7 +835,7 @@ def _shrubs(
 ) -> tuple[SceneObject, ...]:
     count = 9 if "dense-topiary" in recipe.features else 4
     return tuple(
-        _object(
+        _scene_object(
             f"reference.vegetation.shrub.{index + 1}",
             SceneObjectKind.SHRUB,
             7.1 + (index % 3) * 1.05,
@@ -855,7 +855,7 @@ def _shrubs(
 
 def _tree(recipe: FrontageRecipe, tags: tuple[str, ...]) -> tuple[SceneObject, ...]:
     return (
-        _object(
+        _scene_object(
             "reference.tree.trunk",
             SceneObjectKind.TREE_TRUNK,
             9.7,
@@ -868,7 +868,7 @@ def _tree(recipe: FrontageRecipe, tags: tuple[str, ...]) -> tuple[SceneObject, .
             protected=True,
             tags=tags + ("tree", "root-exclusion"),
         ),
-        _object(
+        _scene_object(
             "reference.tree.canopy",
             SceneObjectKind.TREE_CANOPY,
             9.7,
@@ -886,7 +886,7 @@ def _tree(recipe: FrontageRecipe, tags: tuple[str, ...]) -> tuple[SceneObject, .
 
 def _vehicles(recipe: FrontageRecipe, tags: tuple[str, ...]) -> tuple[SceneObject, ...]:
     near_facade = "near-facade-vehicle" in recipe.features
-    primary = _object(
+    primary = _scene_object(
         "reference.vehicle.primary",
         SceneObjectKind.VEHICLE,
         3.3,
@@ -904,7 +904,7 @@ def _vehicles(recipe: FrontageRecipe, tags: tuple[str, ...]) -> tuple[SceneObjec
         return (primary,)
     return (
         primary,
-        _object(
+        _scene_object(
             "reference.vehicle.secondary",
             SceneObjectKind.VEHICLE,
             8.5,
@@ -924,7 +924,7 @@ def _stairs_and_retaining(
     recipe: FrontageRecipe, tags: tuple[str, ...]
 ) -> tuple[SceneObject, ...]:
     steps = tuple(
-        _object(
+        _scene_object(
             f"reference.access.step.{index + 1}",
             SceneObjectKind.STEP,
             5.8,
@@ -938,7 +938,7 @@ def _stairs_and_retaining(
         )
         for index in range(4)
     )
-    retaining = _object(
+    retaining = _scene_object(
         "reference.retaining-wall",
         SceneObjectKind.WALL,
         8.7,
@@ -956,7 +956,7 @@ def _stairs_and_retaining(
 def _glazing(recipe: FrontageRecipe, tags: tuple[str, ...]) -> tuple[SceneObject, ...]:
     count = 5 if "multiple-glazed-extensions" in recipe.features else 3
     return tuple(
-        _object(
+        _scene_object(
             f"reference.extension.glazing.pane.{index + 1}",
             SceneObjectKind.PANE,
             3.2 + index * 1.15,
@@ -980,7 +980,7 @@ def _corner_context(
     topology: ResidentialSiteTopology,
 ) -> tuple[SceneObject, ...]:
     segments = tuple(
-        _object(
+        _scene_object(
             f"reference.boundary.curved.{index + 1}",
             SceneObjectKind.WALL,
             8.8 + index * 0.9,
@@ -1009,7 +1009,7 @@ def _corner_context(
         topology.lot_origin.y_m - public_realm_width_m - topology.road_width_m
     )
     road_max_y_m = topology.lot_origin.y_m + topology.lot_depth_m
-    road = _object(
+    road = _scene_object(
         "reference.street.side-road",
         SceneObjectKind.ROAD,
         road_min_x_m + topology.road_width_m / 2.0,
@@ -1026,7 +1026,7 @@ def _corner_context(
     return (*segments, road)
 
 
-def _object(
+def _scene_object(
     semantic_id: str,
     kind: SceneObjectKind,
     x_m: float,

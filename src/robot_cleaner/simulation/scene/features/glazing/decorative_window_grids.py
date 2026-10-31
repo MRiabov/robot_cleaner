@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
 from robot_cleaner.simulation.scene.infrastructure.construction.shell_common import (
-    _object,
+    _scene_object,
 )
 from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
 from robot_cleaner.simulation.scene.models import (
@@ -91,7 +91,7 @@ def _grid_member(
     visual_plane_y_m = (
         geometry.center_y_m - geometry.size_y_m / 2.0 - _BAR_DEPTH_M / 2.0 - 0.001
     )
-    return _object(
+    return _scene_object(
         f"{pane.semantic_id}.decorative-grid.{suffix}",
         SceneObjectKind.WINDOW_FRAME,
         center_x_m,

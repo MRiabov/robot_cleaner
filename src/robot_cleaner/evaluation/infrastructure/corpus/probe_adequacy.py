@@ -367,7 +367,7 @@ def audit_m10_probe_data(
     """Audit exact probe samples against accepted DQA-9 source identities."""
     sources = {source.source_id: source for source in source_catalog.sources}
     failures: list[ProbeAuditFailure] = []
-    coverage: list[ProbeCoverage] = []
+    probe_coverage: list[ProbeCoverage] = []
     for requirement, dataset in zip(m10_probe_requirements(), program.datasets):
         probe_failures = _audit_probe(
             requirement,
@@ -416,7 +416,7 @@ def audit_m10_probe_data(
             and sources[source_id].maturity is DataSourceMaturity.ACCEPTED
         )
         ordered_failures = _sort_failures(probe_failures)
-        coverage.append(
+        probe_coverage.append(
             ProbeCoverage(
                 requirement_id=requirement.requirement_id,
                 probe=requirement.probe,
@@ -439,7 +439,7 @@ def audit_m10_probe_data(
         program_digest=program.digest,
         legacy_disposition=program.legacy_examples.disposition,
         legacy_inadequacy_codes=program.legacy_examples.inadequacy_codes,
-        coverage=tuple(coverage),
+        coverage=tuple(probe_coverage),
         failures=_sort_failures(failures),
     )
 

@@ -463,11 +463,11 @@ def _run_drive_cycles(
 
 def _mobility_runtime(environment: GenesisEnvironment, seed: int) -> RuntimeController:
     runtime = RuntimeController(
-        environment=environment,
+        simulator_backend=environment,
         clock=environment.clock,
         safety_inputs=SafetyInputs(observed_at_s=environment.clock.now_s),
     )
-    runtime.record_run_seed(seed)
+    runtime.persist_run_seed(seed)
     runtime.boot_complete()
     runtime.enable_manual()
     runtime.enter_mobility()

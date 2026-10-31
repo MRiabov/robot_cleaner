@@ -101,50 +101,52 @@ def generate_synthesis_corpus(
 
 def derive_synthesis_strata(scene: ResidentialSceneSpec) -> tuple[str, ...]:
     """Derive only strata evidenced by compiled topology, geometry, and materials."""
-    strata: set[str] = set()
+    job_condition_quotas: set[str] = set()
     topology = scene.topology
     if topology is not None:
-        strata.add(f"settlement:{topology.settlement_family.value.lower()}")
-        strata.add("settlement-property-form")
+        job_condition_quotas.add(
+            f"settlement:{topology.settlement_family.value.lower()}"
+        )
+        job_condition_quotas.add("settlement-property-form")
         if topology.gate_variant == "SIDE":
-            strata.add("side-access")
+            job_condition_quotas.add("side-access")
         if topology.gate_variant in {"FRONT", "WIDE"}:
-            strata.add("front-access")
+            job_condition_quotas.add("front-access")
     materials = {item.material for item in scene.objects if item.material is not None}
     if materials & {SurfaceMaterial.CONCRETE, SurfaceMaterial.TARMAC}:
-        strata.add("concrete-asphalt")
+        job_condition_quotas.add("concrete-asphalt")
     if SurfaceMaterial.GRASS in materials:
-        strata.add("grass")
+        job_condition_quotas.add("grass")
     if materials & {
         SurfaceMaterial.STONE,
         SurfaceMaterial.GRAVEL_LOOSE,
         SurfaceMaterial.MUD_RISK,
     }:
-        strata.add("rock-irregular-obstructed-terrain")
+        job_condition_quotas.add("rock-irregular-obstructed-terrain")
     grade = abs(scene.terrain_profile.frontage_grade_deg)
     if 1.0 <= grade <= 5.0:
-        strata.add("positive-grade-1-through-5-degrees")
+        job_condition_quotas.add("positive-grade-1-through-5-degrees")
     elif 5.0 < grade <= 15.0:
-        strata.add("positive-grade-over-5-through-15-degrees")
+        job_condition_quotas.add("positive-grade-over-5-through-15-degrees")
     elif 15.0 < grade <= 30.0:
-        strata.add("positive-grade-over-15-through-30-degrees")
+        job_condition_quotas.add("positive-grade-over-15-through-30-degrees")
         if grade >= 27.0:
-            strata.add("positive-grade-27-through-30-degrees")
+            job_condition_quotas.add("positive-grade-27-through-30-degrees")
     if grade > 5.0 or any(item.kind is SceneObjectKind.STEP for item in scene.objects):
-        strata.add("raised-or-terraced-frontage")
+        job_condition_quotas.add("raised-or-terraced-frontage")
     pane_centres = [
         item.geometry.center_z_m
         for item in scene.objects
         if item.kind is SceneObjectKind.PANE
     ]
     if pane_centres and max(pane_centres) - min(pane_centres) >= 1.0:
-        strata.add("target-height")
+        job_condition_quotas.add("target-height")
     if scene.task_truth.water_supply_mode.value == "HOSE_CONNECTED":
-        strata.add("hose-connected")
+        job_condition_quotas.add("hose-connected")
     else:
-        strata.add("tank-reserve")
+        job_condition_quotas.add("tank-reserve")
     if scene.task_truth.dynamic_site_changes:
-        strata.add("solvable-dynamic-site-change")
+        job_condition_quotas.add("solvable-dynamic-site-change")
     garden = scene.garden
     if garden is not None:
         traversable_regions = tuple(
@@ -154,7 +156,7 @@ def derive_synthesis_strata(scene: ResidentialSceneSpec) -> tuple[str, ...]:
             _polygon_minimum_span(region.polygon) for region in traversable_regions
         ]
         if traversable_widths and min(traversable_widths) <= 1.0:
-            strata.add("narrow-access")
+            job_condition_quotas.add("narrow-access")
         houses = tuple(
             item for item in scene.objects if item.kind is SceneObjectKind.HOUSE
         )
@@ -165,13 +167,13 @@ def derive_synthesis_strata(scene: ResidentialSceneSpec) -> tuple[str, ...]:
                 > max(bounds.maximum.y_m for bounds in house_bounds)
                 for region in traversable_regions
             ):
-                strata.add("rear-access")
+                job_condition_quotas.add("rear-access")
             if any(
                 _region_runs_beside_house(region.polygon, house_bounds)
                 for region in traversable_regions
             ):
-                strata.add("side-access")
-    return tuple(sorted(strata))
+                job_condition_quotas.add("side-access")
+    return tuple(sorted(job_condition_quotas))
 
 
 def _polygon_minimum_span(polygon: Polygon2D) -> float:

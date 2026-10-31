@@ -326,17 +326,17 @@ def audit_consumer_data_supply(
     _require_unique(requirements, "requirement_id", "DQA_REQUIREMENT_DUPLICATE")
     _require_unique(sources, "source_id", "DQA_SOURCE_DUPLICATE")
     sources_by_id = {source.source_id: source for source in sources}
-    coverage: list[RequirementCoverage] = []
+    requirement_coverage: list[RequirementCoverage] = []
     failures: list[DataAdequacyFailure] = []
     for requirement in requirements:
         entry, entry_failures = _audit_requirement(requirement, sources_by_id)
-        coverage.append(entry)
+        requirement_coverage.append(entry)
         failures.extend(entry_failures)
     return DataAdequacyReport(
         audit_id=audit_id,
         fixture_only=fixture_only,
         failures=tuple(failures),
-        coverage=tuple(coverage),
+        coverage=tuple(requirement_coverage),
     )
 
 

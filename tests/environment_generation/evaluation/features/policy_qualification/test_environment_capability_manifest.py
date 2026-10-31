@@ -11,11 +11,11 @@ from robot_cleaner.evaluation.features.policy_qualification.procedural_qualifica
     CoveragePredicate,
     CoveragePredicateResult,
     DeferredApproval,
-    QualificationResult,
-    QualificationStatus,
-    QualificationSummary,
+    PolicyQualificationResult,
+    PolicyQualificationStatus,
+    PolicyQualificationSummary,
     evaluate_coverage_predicate,
-    qualification_input_digest,
+    policy_qualification_input_digest,
 )
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
@@ -93,8 +93,8 @@ def test_removing_compiled_scene_evidence_fails_even_when_the_requested_tag_rema
     failing = evaluate_coverage_predicate(without_evidence, _manifest(), predicate)
 
     assert "drive" in without_evidence.coverage_tags
-    assert passing.status is QualificationStatus.PASS
-    assert failing.status is QualificationStatus.FAIL
+    assert passing.status is PolicyQualificationStatus.PASS
+    assert failing.status is PolicyQualificationStatus.FAIL
     assert failing.matching_semantic_ids == ()
 
 
@@ -102,7 +102,7 @@ def test_unsupported_and_deferred_are_not_pass_in_json_or_summary_counts() -> No
     deferred = CoveragePredicateResult(
         predicate_id="review.deferred",
         capability_id="renderer.debug_overview",
-        status=QualificationStatus.DEFERRED,
+        status=PolicyQualificationStatus.DEFERRED,
         seed=1,
         generator_revision="generator-v1",
         asset_catalog_revision="assets-v1",
@@ -117,7 +117,7 @@ def test_unsupported_and_deferred_are_not_pass_in_json_or_summary_counts() -> No
     unsupported = CoveragePredicateResult(
         predicate_id="asset.imported",
         capability_id="asset.imported_mesh",
-        status=QualificationStatus.UNSUPPORTED,
+        status=PolicyQualificationStatus.UNSUPPORTED,
         seed=1,
         generator_revision="generator-v1",
         asset_catalog_revision="assets-v1",
@@ -125,15 +125,15 @@ def test_unsupported_and_deferred_are_not_pass_in_json_or_summary_counts() -> No
         detail="not delivered in the current capability revision",
     )
 
-    assert deferred.status is not QualificationStatus.PASS
-    assert unsupported.status is not QualificationStatus.PASS
+    assert deferred.status is not PolicyQualificationStatus.PASS
+    assert unsupported.status is not PolicyQualificationStatus.PASS
     assert '"DEFERRED"' in deferred.model_dump_json()
     assert '"UNSUPPORTED"' in unsupported.model_dump_json()
-    result = QualificationResult(
+    result = PolicyQualificationResult(
         qualification_revision="qh-1-v1",
         input_digest="b" * 64,
         results=(deferred, unsupported),
-        summary=QualificationSummary(
+        summary=PolicyQualificationSummary(
             passed=0,
             failed=0,
             unsupported=1,
@@ -157,26 +157,28 @@ def test_input_and_artifact_digests_change_for_all_qualification_inputs() -> Non
         capability_id="terrain.paving_drive",
         required_kinds=(SceneObjectKind.DRIVEWAY,),
     )
-    first = qualification_input_digest(scene, _manifest(), (predicate,), "qh-1-v1")
-    second = qualification_input_digest(
+    first = policy_qualification_input_digest(
+        scene, _manifest(), (predicate,), "qh-1-v1"
+    )
+    second = policy_qualification_input_digest(
         scene.model_copy(update={"generator_revision": "generator-v2"}),
         _manifest(),
         (predicate,),
         "qh-1-v1",
     )
-    manifest_changed = qualification_input_digest(
+    manifest_changed = policy_qualification_input_digest(
         scene,
         _manifest().model_copy(update={"capability_revision": "capabilities-v2"}),
         (predicate,),
         "qh-1-v1",
     )
-    predicate_changed = qualification_input_digest(
+    predicate_changed = policy_qualification_input_digest(
         scene,
         _manifest(),
         (predicate.model_copy(update={"require_approach_pose": True}),),
         "qh-1-v1",
     )
-    revision_changed = qualification_input_digest(
+    revision_changed = policy_qualification_input_digest(
         scene, _manifest(), (predicate,), "qh-1-v2"
     )
     index = ArtifactIndex(

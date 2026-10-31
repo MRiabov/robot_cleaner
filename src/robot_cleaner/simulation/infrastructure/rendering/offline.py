@@ -79,7 +79,7 @@ class ArtifactIdentity(BaseModel):
     path: Path
     sha256: str = Field(pattern=SHA256_PATTERN)
 
-    def content_record(self) -> dict[str, str]:
+    def content_digest(self) -> dict[str, str]:
         """Return the location-independent record used by package identities."""
         return {"artifact_id": self.artifact_id, "sha256": self.sha256}
 
@@ -106,7 +106,7 @@ class RenderLighting(BaseModel):
         return canonical_digest(
             {
                 **self.model_dump(mode="json", exclude={"environment_map"}),
-                "environment_map": self.environment_map.content_record(),
+                "environment_map": self.environment_map.content_digest(),
             }
         )
 
@@ -137,12 +137,12 @@ class RenderMaterial(BaseModel):
             raise ValueError("RENDER_MATERIAL_TEXTURE_SET_INCOMPLETE")
         return self
 
-    def content_record(self) -> dict[str, object]:
+    def content_digest(self) -> dict[str, object]:
         """Return the location-independent material identity."""
         return {
             **self.model_dump(mode="json", exclude={"textures"}),
             "textures": {
-                channel.value: artifact.content_record()
+                channel.value: artifact.content_digest()
                 for channel, artifact in sorted(
                     self.textures.items(), key=lambda item: item[0].value
                 )
@@ -224,23 +224,23 @@ class RenderScenePackage(BaseModel):
             {
                 "schema_revision": self.schema_revision,
                 "package_revision": self.package_revision,
-                "stage": self.stage.content_record(),
-                "sidecar": self.sidecar.content_record(),
+                "stage": self.stage.content_digest(),
+                "sidecar": self.sidecar.content_digest(),
                 "asset_closure": (
-                    self.asset_closure.content_record()
+                    self.asset_closure.content_digest()
                     if self.asset_closure is not None
                     else None
                 ),
                 "source_artifacts": [
-                    item.content_record() for item in self.source_artifacts
+                    item.content_digest() for item in self.source_artifacts
                 ],
                 "presentation_layers": [
-                    item.content_record() for item in self.presentation_layers
+                    item.content_digest() for item in self.presentation_layers
                 ],
                 "semantic_ids": self.semantic_ids,
                 "semantic_prim_paths": self.semantic_prim_paths,
                 "semantic_bounds_m": self.semantic_bounds_m,
-                "materials": [item.content_record() for item in self.materials],
+                "materials": [item.content_digest() for item in self.materials],
                 "semantic_materials": self.semantic_materials,
                 "render_profile": self.render_profile,
                 "lighting_digest": self.lighting.digest,
@@ -568,8 +568,10 @@ def camera_matrix_world(
     up: tuple[float, float, float],
 ) -> Matrix4:
     """Return camera-to-world using Blender's local minus-Z and plus-Y axes."""
-    backward = _normalize(tuple(a - b for a, b in zip(position, look_at, strict=True)))
-    right = _normalize(_cross(up, backward))
+    backward = _unit_vector(
+        tuple(a - b for a, b in zip(position, look_at, strict=True))
+    )
+    right = _unit_vector(_cross(up, backward))
     camera_up = _cross(backward, right)
     return (
         right[0],
@@ -614,7 +616,7 @@ def _cross(
     )
 
 
-def _normalize(
+def _unit_vector(
     value: tuple[float, float, float],
 ) -> tuple[float, float, float]:
     magnitude = sqrt(sum(component * component for component in value))

@@ -627,6 +627,49 @@ def rename_rows(document: dict[str, object]) -> Iterator[dict[str, object]]:
                     yield rename
 
 
+def rename_entries(
+    document: dict[str, object],
+) -> Iterator[tuple[str, tuple[str, ...], str, dict[str, object]]]:
+    """Yield each rename's module, old scope, old name, and row."""
+    for raw in _sequence(document.get("rows")):
+        if not isinstance(raw, dict):
+            continue
+        module = dotted_module(str(raw["source"]))
+        for rename in _sequence(raw.get("renames")):
+            if not isinstance(rename, dict):
+                continue
+            old = str(rename.get("old"))
+            suffix = old.removeprefix(f"{module}.").split(".")
+            yield module, tuple(suffix[:-1]), suffix[-1], rename
+
+
+def applied_name_map(
+    document: dict[str, object],
+) -> dict[tuple[str, tuple[str, ...], str], str]:
+    """Return where PR 11 moved each definition, keyed by its old qualified path."""
+    applied: dict[tuple[str, tuple[str, ...], str], str] = {}
+    for module, scope, name, rename in rename_entries(document):
+        if rename.get("applied_by") != "PR 11" or rename.get("new") is None:
+            continue
+        applied[(module, scope, name)] = str(rename["new"]).rsplit(".", 1)[-1]
+    return applied
+
+
+def current_qualified_name(
+    module: str,
+    scope: tuple[str, ...],
+    name: str,
+    applied: dict[tuple[str, tuple[str, ...], str], str],
+) -> str:
+    """Return the name a row's definition carries after PR 11 has run."""
+    renamed_scope = [
+        applied.get((module, tuple(scope[:index]), segment), segment)
+        for index, segment in enumerate(scope)
+    ]
+    renamed_name = applied.get((module, scope, name), name)
+    return ".".join((module, *renamed_scope, renamed_name))
+
+
 def check_renames(
     document: dict[str, object], layout: Layout, terms: frozenset[str], out: Violations
 ) -> None:
@@ -646,7 +689,12 @@ def check_renames(
     for old, count in sorted(seen.items()):
         if count > 1:
             out.add(f"{old}: rename row appears {count} times")
-    for qualified in sorted(drift_definitions(layout, terms).keys() - seen.keys()):
+    applied = applied_name_map(document)
+    current = {
+        current_qualified_name(module, scope, name, applied)
+        for module, scope, name, _ in rename_entries(document)
+    }
+    for qualified in sorted(drift_definitions(layout, terms).keys() - current):
         out.add(f"{qualified}: drift name has no rename row")
     for path in layout.python_files():
         relative = layout.relative(path)

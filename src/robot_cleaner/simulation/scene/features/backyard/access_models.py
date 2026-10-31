@@ -17,7 +17,7 @@ class InitialRobotMode(StrEnum):
     CHASSIS_TRAVEL = "CHASSIS_TRAVEL"
 
 
-class SpawnQualificationCheck(StrEnum):
+class SpawnAdmissionCheck(StrEnum):
     """Required deterministic evidence classes for an O5 spawn candidate."""
 
     ROBOT_REVISION = "ROBOT_REVISION"
@@ -30,7 +30,7 @@ class SpawnQualificationCheck(StrEnum):
     RETREAT = "RETREAT"
 
 
-class SpawnQualificationMethod(StrEnum):
+class SpawnAdmissionMethod(StrEnum):
     """Evidence boundary used to prevent preflight from claiming rigid proof."""
 
     DETERMINISTIC_SCENE_PREFLIGHT = "DETERMINISTIC_SCENE_PREFLIGHT"
@@ -120,8 +120,8 @@ class SpawnQualificationEvidence(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    check: SpawnQualificationCheck
-    method: SpawnQualificationMethod
+    check: SpawnAdmissionCheck
+    method: SpawnAdmissionMethod
     passed: bool
     involved_ids: tuple[Annotated[str, Field(min_length=1)], ...]
     minimum_clearance_m: Annotated[float | None, Field(ge=0.0)] = None
@@ -150,11 +150,11 @@ class RobotSpawnCandidate(BaseModel):
     rejection_reason: SpawnRejectionReason | None = None
 
     @model_validator(mode="after")
-    def validate_qualification(self) -> RobotSpawnCandidate:
+    def validate_admission(self) -> RobotSpawnCandidate:
         checks = tuple(item.check for item in self.evidence)
         if len(checks) != len(set(checks)):
             raise ValueError("O5_SPAWN_DUPLICATE_CHECK")
-        required = set(SpawnQualificationCheck)
+        required = set(SpawnAdmissionCheck)
         if set(checks) != required:
             raise ValueError("O5_SPAWN_INCOMPLETE_QUALIFICATION")
         all_passed = all(item.passed for item in self.evidence)

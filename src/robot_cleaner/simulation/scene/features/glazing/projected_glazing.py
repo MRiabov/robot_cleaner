@@ -8,7 +8,7 @@ from robot_cleaner.simulation.scene.features.house_structure.roofs import (
 from robot_cleaner.simulation.scene.infrastructure.construction.shell_common import (
     HouseShellProfile,
     _eaves_world_z_m,
-    _object,
+    _scene_object,
 )
 from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
 from robot_cleaner.simulation.scene.models import SceneObject, SceneObjectKind
@@ -85,7 +85,7 @@ def _add_canted_bay_plane(
         ):
             continue
         objects.append(
-            _object(
+            _scene_object(
                 f"{prefix}.{plane_id}.wall.band.{band_index}",
                 SceneObjectKind.BAY,
                 centre_x_m,
@@ -110,7 +110,7 @@ def _add_canted_bay_plane(
             + delta_y_m / span_m * lateral_sign * (span_m - pier_width_m) / 2.0
         )
         objects.append(
-            _object(
+            _scene_object(
                 f"{prefix}.{plane_id}.wall.pier.{edge}",
                 SceneObjectKind.BAY,
                 edge_x_m,
@@ -135,7 +135,7 @@ def _add_canted_bay_plane(
             else f"{prefix}.{plane_id}.{row_id}.pane"
         )
         objects.append(
-            _object(
+            _scene_object(
                 pane_id,
                 SceneObjectKind.PANE,
                 pane_x_m,
@@ -177,7 +177,7 @@ def _add_canted_bay_plane(
                 / 2.0
             )
             objects.append(
-                _object(
+                _scene_object(
                     f"{prefix}.{plane_id}.{row_id}.frame.{side}",
                     SceneObjectKind.WINDOW_FRAME,
                     frame_x_m + outward_xy[0] * 0.105,
@@ -198,7 +198,7 @@ def _add_canted_bay_plane(
             ("head", floor_z_m + bottom_m + height_m),
         ):
             objects.append(
-                _object(
+                _scene_object(
                     f"{prefix}.{plane_id}.{row_id}.frame.{rail}",
                     SceneObjectKind.WINDOW_FRAME,
                     pane_x_m,
@@ -216,7 +216,7 @@ def _add_canted_bay_plane(
             )
         if add_centre_mullion:
             objects.append(
-                _object(
+                _scene_object(
                     f"{prefix}.{plane_id}.{row_id}.frame.mullion",
                     SceneObjectKind.WINDOW_FRAME,
                     pane_x_m,
@@ -276,7 +276,7 @@ def _add_canted_bay(
 
     objects.extend(
         (
-            _object(
+            _scene_object(
                 f"{prefix}.foundation",
                 SceneObjectKind.BAY,
                 bay_x_m,
@@ -289,7 +289,7 @@ def _add_canted_bay(
                 parent_id="house.main",
                 tags=("canted-bay", "foundation", "ground-supported"),
             ),
-            _object(
+            _scene_object(
                 f"{prefix}.roof",
                 SceneObjectKind.ROOF,
                 bay_x_m,
@@ -354,7 +354,7 @@ def _add_canted_bay(
         delta_x_m = end_xy_m[0] - start_xy_m[0]
         delta_y_m = end_xy_m[1] - start_xy_m[1]
         objects.append(
-            _object(
+            _scene_object(
                 f"{prefix}.roof.edge.{edge_id}",
                 SceneObjectKind.ROOF,
                 (start_xy_m[0] + end_xy_m[0]) / 2.0,
@@ -410,7 +410,7 @@ def _add_canted_bay(
     )
     for joint_id, vertex_xy_m, outward_xy in corner_posts:
         objects.append(
-            _object(
+            _scene_object(
                 f"{prefix}.joint.{joint_id}",
                 SceneObjectKind.BAY,
                 vertex_xy_m[0] + outward_xy[0] * 0.105,
@@ -442,7 +442,7 @@ def _add_rear_conservatory(
     pane_center_z_m = base_z_m + pane_height_m / 2.0
     objects.extend(
         (
-            _object(
+            _scene_object(
                 "house.conservatory.foundation",
                 SceneObjectKind.EXTENSION,
                 centre_x_m,
@@ -456,7 +456,7 @@ def _add_rear_conservatory(
                 protected=True,
                 tags=("conservatory", "foundation", "ground-supported"),
             ),
-            _object(
+            _scene_object(
                 "house.conservatory.base-rail.outer",
                 SceneObjectKind.WINDOW_SILL,
                 centre_x_m,
@@ -474,7 +474,7 @@ def _add_rear_conservatory(
     )
     for index, offset_x_m in enumerate((-1.0, 0.0, 1.0), start=1):
         objects.append(
-            _object(
+            _scene_object(
                 f"house.conservatory.rear.pane.{index}",
                 SceneObjectKind.PANE,
                 centre_x_m + offset_x_m,
@@ -491,7 +491,7 @@ def _add_rear_conservatory(
         )
     for index, offset_x_m in enumerate((-1.45, -0.5, 0.5, 1.45), start=1):
         objects.append(
-            _object(
+            _scene_object(
                 f"house.conservatory.rear.mullion.{index}",
                 SceneObjectKind.WINDOW_FRAME,
                 centre_x_m + offset_x_m,
@@ -509,7 +509,7 @@ def _add_rear_conservatory(
     for side, direction in (("west", -1.0), ("east", 1.0)):
         objects.extend(
             (
-                _object(
+                _scene_object(
                     f"house.conservatory.side.{side}.pane",
                     SceneObjectKind.PANE,
                     centre_x_m + direction * 1.48,
@@ -528,7 +528,7 @@ def _add_rear_conservatory(
                         "non-target",
                     ),
                 ),
-                _object(
+                _scene_object(
                     f"house.conservatory.corner-post.{side}",
                     SceneObjectKind.WINDOW_FRAME,
                     centre_x_m + direction * 1.48,
@@ -546,7 +546,7 @@ def _add_rear_conservatory(
         )
     for index, offset_x_m in enumerate((-0.73, 0.73), start=1):
         objects.append(
-            _object(
+            _scene_object(
                 f"house.conservatory.roof.pane.{index}",
                 SceneObjectKind.PANE,
                 centre_x_m + offset_x_m,
@@ -578,7 +578,7 @@ def _add_bow_bay(
     bay_y_m = profile.front_y_m - 0.78
     bottom_z_m = profile.entrance_floor_z_m + 0.88
     objects.append(
-        _object(
+        _scene_object(
             "house.bow-bay.foundation",
             SceneObjectKind.BAY,
             bay_x_m,
@@ -599,7 +599,7 @@ def _add_bow_bay(
     )
     for name, offset_x_m, offset_y_m, yaw_deg in facets:
         objects.append(
-            _object(
+            _scene_object(
                 f"house.bow-bay.pane.{name}",
                 SceneObjectKind.PANE,
                 bay_x_m + offset_x_m,
@@ -626,7 +626,7 @@ def _add_bow_bay(
         ("east", 1.02, 0.37),
     ):
         objects.append(
-            _object(
+            _scene_object(
                 f"house.bow-bay.mullion.{name}",
                 SceneObjectKind.WINDOW_FRAME,
                 bay_x_m + offset_x_m,
@@ -652,7 +652,7 @@ def _add_corner_oriel(
     centre_z_m = profile.entrance_floor_z_m + 3.05
     objects.extend(
         (
-            _object(
+            _scene_object(
                 "house.corner-oriel.front.pane",
                 SceneObjectKind.PANE,
                 right_x_m + 0.38,
@@ -666,7 +666,7 @@ def _add_corner_oriel(
                 reachable=False,
                 tags=("corner-oriel", "front-glazing", "complex-glazing", "non-target"),
             ),
-            _object(
+            _scene_object(
                 "house.corner-oriel.side.pane",
                 SceneObjectKind.PANE,
                 right_x_m + 0.84,
@@ -680,7 +680,7 @@ def _add_corner_oriel(
                 reachable=False,
                 tags=("corner-oriel", "side-glazing", "complex-glazing", "non-target"),
             ),
-            _object(
+            _scene_object(
                 "house.corner-oriel.corner.pane",
                 SceneObjectKind.PANE,
                 right_x_m + 0.62,
@@ -712,7 +712,7 @@ def _add_dormer_and_clerestory_glazing(
     dormer_z_m = _eaves_world_z_m(profile) + min(0.95, rise_m * 0.54)
     objects.extend(
         (
-            _object(
+            _scene_object(
                 "house.dormer.pane",
                 SceneObjectKind.PANE,
                 centre_x_m - profile.width_m * 0.23,
@@ -726,7 +726,7 @@ def _add_dormer_and_clerestory_glazing(
                 reachable=False,
                 tags=("dormer", "complex-glazing", "non-target"),
             ),
-            _object(
+            _scene_object(
                 "house.dormer.canopy",
                 SceneObjectKind.ROOF,
                 centre_x_m - profile.width_m * 0.23,
@@ -756,7 +756,7 @@ def _add_dormer_and_clerestory_glazing(
     clerestory_y_m = profile.front_y_m + profile.depth_m * 0.30
     clerestory_z_m = _eaves_world_z_m(profile) - 0.58
     objects.append(
-        _object(
+        _scene_object(
             "house.clerestory.pane",
             SceneObjectKind.PANE,
             clerestory_x_m,
@@ -778,7 +778,7 @@ def _add_dormer_and_clerestory_glazing(
         ("top", clerestory_y_m, clerestory_z_m + 0.27, 1.34, 0.08),
     ):
         objects.append(
-            _object(
+            _scene_object(
                 f"house.clerestory.frame.surround.{side}",
                 SceneObjectKind.WINDOW_FRAME,
                 clerestory_x_m + 0.035,

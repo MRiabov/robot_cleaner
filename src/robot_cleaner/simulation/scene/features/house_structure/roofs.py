@@ -11,7 +11,7 @@ from robot_cleaner.simulation.scene.infrastructure.construction.shell_common imp
     HouseShellProfile,
     _chimney_roof_surface_z_m,
     _eaves_world_z_m,
-    _object,
+    _scene_object,
 )
 from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
 from robot_cleaner.simulation.scene.models import (
@@ -33,7 +33,7 @@ def _add_roof(
         roof_thickness_m = 0.2
         roof_z_m = _eaves_world_z_m(profile) + roof_thickness_m / 2.0
         objects.append(
-            _object(
+            _scene_object(
                 "house.roof.west",
                 SceneObjectKind.ROOF,
                 centre_x_m,
@@ -98,7 +98,7 @@ def _add_flat_roof_fascia(
         ),
     ):
         objects.append(
-            _object(
+            _scene_object(
                 f"house.roof.fascia.{side}",
                 SceneObjectKind.ROOF_FASCIA,
                 x_m,
@@ -260,7 +260,7 @@ def _add_picture_surround(
         ("top", x_m, z_m + top_z_m + 0.04, width_m, 0.08),
     ):
         objects.append(
-            _object(
+            _scene_object(
                 f"{prefix}.frame.surround.{side}",
                 SceneObjectKind.WINDOW_FRAME,
                 member_x_m,
@@ -308,7 +308,7 @@ def _add_hip_roof(
         )
     )
     objects.append(
-        _object(
+        _scene_object(
             "house.roof.ridge",
             SceneObjectKind.ROOF_RIDGE,
             centre_x_m,
@@ -349,7 +349,7 @@ def _add_gable_roof(
     ) / 2.0 + roof_thickness_m * cos(pitch_rad) / 2.0
     for side, direction in (("west", -1.0), ("east", 1.0)):
         objects.append(
-            _object(
+            _scene_object(
                 f"house.roof.{side}",
                 SceneObjectKind.ROOF,
                 centre_x_m + direction * outer_run_m / 2.0,
@@ -390,7 +390,7 @@ def _add_gable_roof(
             )
         )
     objects.append(
-        _object(
+        _scene_object(
             "house.roof.ridge",
             SceneObjectKind.ROOF_RIDGE,
             centre_x_m,
@@ -411,7 +411,7 @@ def _add_gable_roof(
     ):
         for side, direction in (("west", -1.0), ("east", 1.0)):
             objects.append(
-                _object(
+                _scene_object(
                     f"house.roof.fascia.{end}.{side}",
                     SceneObjectKind.ROOF_FASCIA,
                     centre_x_m + direction * outer_run_m / 2.0,
@@ -428,7 +428,7 @@ def _add_gable_roof(
                 )
             )
         objects.append(
-            _object(
+            _scene_object(
                 f"house.roof.soffit.{end}",
                 SceneObjectKind.ROOF_SOFFIT,
                 centre_x_m,
@@ -455,7 +455,7 @@ def _add_eaves_and_chimney(
     rear_y_m = profile.front_y_m + profile.depth_m
     objects.extend(
         (
-            _object(
+            _scene_object(
                 "house.gutter.front",
                 SceneObjectKind.GUTTER,
                 centre_x_m,
@@ -469,7 +469,7 @@ def _add_eaves_and_chimney(
                 protected=True,
                 tags=("drainage", "front-eaves"),
             ),
-            _object(
+            _scene_object(
                 "house.gutter.rear",
                 SceneObjectKind.GUTTER,
                 centre_x_m,
@@ -483,7 +483,7 @@ def _add_eaves_and_chimney(
                 protected=True,
                 tags=("drainage", "rear-eaves"),
             ),
-            _object(
+            _scene_object(
                 "house.downpipe.front.west",
                 SceneObjectKind.DOWNPIPE,
                 left_x_m + 0.18,
@@ -497,7 +497,7 @@ def _add_eaves_and_chimney(
                 protected=True,
                 tags=("drainage", "projecting-facade-fixture"),
             ),
-            _object(
+            _scene_object(
                 "house.downpipe.front.east",
                 SceneObjectKind.DOWNPIPE,
                 centre_x_m + (centre_x_m - left_x_m) - 0.18,
@@ -511,7 +511,7 @@ def _add_eaves_and_chimney(
                 protected=True,
                 tags=("drainage", "projecting-facade-fixture"),
             ),
-            _object(
+            _scene_object(
                 "house.downpipe.rear.west",
                 SceneObjectKind.DOWNPIPE,
                 left_x_m + 0.18,
@@ -525,7 +525,7 @@ def _add_eaves_and_chimney(
                 protected=True,
                 tags=("drainage", "rear-facade-fixture"),
             ),
-            _object(
+            _scene_object(
                 "house.downpipe.rear.east",
                 SceneObjectKind.DOWNPIPE,
                 centre_x_m + (centre_x_m - left_x_m) - 0.18,
@@ -543,7 +543,7 @@ def _add_eaves_and_chimney(
     )
     chimney_base_z_m = _chimney_roof_surface_z_m(profile) - 0.18
     objects.append(
-        _object(
+        _scene_object(
             "house.chimney.main",
             SceneObjectKind.CHIMNEY,
             centre_x_m - profile.width_m * 0.17,
@@ -559,7 +559,7 @@ def _add_eaves_and_chimney(
         )
     )
     objects.append(
-        _object(
+        _scene_object(
             "house.chimney.main.pot",
             SceneObjectKind.CHIMNEY,
             centre_x_m - profile.width_m * 0.17,

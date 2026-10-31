@@ -46,7 +46,7 @@ class ElasticMastReviewManifest(BaseModel):
     suite_numeric_acceptance_pass: bool
 
 
-def _evaluation_record(result: ElasticMastEvaluation) -> dict[str, object]:
+def _evaluation_result(result: ElasticMastEvaluation) -> dict[str, object]:
     return {
         "accepted": result.accepted,
         "extension_m": result.extension_m,
@@ -86,11 +86,11 @@ def render_elastic_mast_review(
         result = GenesisElasticMastEvaluator(selected).evaluate(
             extension_m=extension, load_case=load_case
         )
-        evaluations[name] = _evaluation_record(result)
+        evaluations[name] = _evaluation_result(result)
     full = GenesisElasticMastEvaluator(selected, frame_handler=save_frame).evaluate(
         extension_m=selected.maximum_extension_m, load_case=load_case
     )
-    evaluations["full"] = _evaluation_record(full)
+    evaluations["full"] = _evaluation_result(full)
     rejected = validate_load(selected, (0.0, selected.maximum_validated_load_n + 0.01))
     assert rejected is not None
     manifest = ElasticMastReviewManifest(

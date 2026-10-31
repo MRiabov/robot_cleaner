@@ -305,7 +305,7 @@ class ReviewUnit(BaseModel):
         return self
 
 
-class VisualReviewRecord(BaseModel):
+class VisualReview(BaseModel):
     """One inspectable, digest-bound visual approval or failure record."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
@@ -321,7 +321,7 @@ class VisualReviewRecord(BaseModel):
     ]
 
     @model_validator(mode="after")
-    def validate_complete_record(self) -> "VisualReviewRecord":
+    def require_complete(self) -> "VisualReview":
         """Forbid incomplete or physically meaningful unresolved approvals."""
         criteria = tuple(item.criterion for item in self.checks)
         if set(criteria) != set(ReviewCriterion) or len(criteria) != len(set(criteria)):
@@ -359,7 +359,7 @@ class ReviewRegistry(BaseModel):
 
     registry_revision: Annotated[str, Field(min_length=1)]
     units: tuple[ReviewUnit, ...]
-    records: tuple[VisualReviewRecord, ...]
+    records: tuple[VisualReview, ...]
 
     @property
     def digest(self) -> str:

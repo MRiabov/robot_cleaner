@@ -25,8 +25,8 @@ from robot_cleaner.shared.geometry.primitives.primitives import Point2D
 from robot_cleaner.simulation.infrastructure.bindings.truth_binding import (
     observation_join_key,
     policy_observation_record,
-    residential_evaluator_truth_record,
-    residential_training_truth_record,
+    residential_evaluator_truth,
+    residential_training_truth,
 )
 from robot_cleaner.simulation.infrastructure.openusd.residential_source import (
     write_development_residential_source,
@@ -220,7 +220,7 @@ def test_policy_record_and_evaluator_truth_share_only_the_join_key(
         policy_payload_reference="artifact:policy-observation:sha256:payload",
         localization_reference="artifact:localization:sha256:estimate",
     )
-    evaluator = residential_evaluator_truth_record(
+    evaluator = residential_evaluator_truth(
         registration_path,
         policy.join_key,
         spawn_id,
@@ -246,13 +246,13 @@ def test_evaluator_truth_rejects_cross_environment_or_unknown_spawn(
     key = observation_join_key(observation)
 
     with pytest.raises(ValueError, match="ENVIRONMENT_CONFIGURATION_MISMATCH"):
-        residential_evaluator_truth_record(
+        residential_evaluator_truth(
             registration_path,
             key.model_copy(update={"environment_configuration_digest": "f" * 64}),
             spawn_id,
         )
     with pytest.raises(ValueError, match="RESOLVED_SPAWN_UNKNOWN"):
-        residential_evaluator_truth_record(
+        residential_evaluator_truth(
             registration_path,
             key,
             "spawn.fabricated",
@@ -277,7 +277,7 @@ def test_training_truth_binds_verified_sensor_pose_and_opaque_semantic_digest(
         simulation_time_s=manifest.simulation_time_s,
     )
 
-    truth = residential_training_truth_record(
+    truth = residential_training_truth(
         registration_path,
         manifest_path,
         role,
@@ -335,7 +335,7 @@ def test_training_truth_rejects_identity_or_semantic_byte_mismatch(
     )
 
     with pytest.raises(ValueError, match="TRUTH_CAPTURE_JOIN_KEY_MISMATCH"):
-        residential_training_truth_record(
+        residential_training_truth(
             registration_path,
             manifest_path,
             role,
@@ -345,7 +345,7 @@ def test_training_truth_rejects_identity_or_semantic_byte_mismatch(
     semantic_path = manifest_path.parent / capture.semantic.relative_path
     semantic_path.write_bytes(b"tampered")
     with pytest.raises(ValueError, match="TRUTH_SEMANTIC_ARTIFACT_DIGEST_MISMATCH"):
-        residential_training_truth_record(
+        residential_training_truth(
             registration_path,
             manifest_path,
             role,

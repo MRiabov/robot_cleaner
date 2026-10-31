@@ -1,7 +1,7 @@
 """Bind policy-safe OBS-1 frames to append-only TRACE-1 raw records."""
 
 from robot_cleaner.evaluation.features.job_records.trace import (
-    RawTraceRecord,
+    RawTraceEntry,
     TraceIdentity,
 )
 from robot_cleaner.runtime.features.control_loop.models.policy_observation import (
@@ -17,11 +17,11 @@ def policy_observation_trace_record(
     command_result_reference: str | None = None,
     faults_reference: str | None = None,
     dynamic_events_reference: str | None = None,
-) -> RawTraceRecord:
+) -> RawTraceEntry:
     """Preserve OBS provenance and aligned payload references without truth."""
     identity = observation.identity
     calibration = observation.calibration
-    return RawTraceRecord(
+    return RawTraceEntry(
         identity=TraceIdentity(
             environment_configuration_digest=(
                 identity.environment_configuration_digest

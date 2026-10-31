@@ -13,8 +13,8 @@ from robot_cleaner.simulation.scene.features.openings.openings import (
 from robot_cleaner.simulation.scene.infrastructure.construction.shell_common import (
     HouseShellProfile,
     _FacadePlane,
-    _object,
     _Opening,
+    _scene_object,
 )
 from robot_cleaner.simulation.scene.infrastructure.geometry import world_bounds_array
 from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
@@ -52,13 +52,13 @@ def build_interior_background(
     members: list[SceneObject] = []
     _add_room_closures(members, profile)
     for index, opening in enumerate(opening_tuple):
-        _add_curtain(members, planes[opening.facade], opening, seed, index)
+        _add_curtain(members, planes[opening.elevation], opening, seed, index)
     for storey, _level in enumerate(profile.levels):
         for facade in ("front", "rear"):
             storey_openings = tuple(
                 opening
                 for opening in opening_tuple
-                if opening.facade == facade
+                if opening.elevation == facade
                 and _storey_for_opening(opening, profile) == storey
             )
             if storey_openings:
@@ -288,7 +288,7 @@ def _add_curtain(
         INTERIOR_BACKGROUND_TAG,
         "interior-curtain",
         f"curtain-state:{state}",
-        f"facade:{opening.facade}",
+        f"facade:{opening.elevation}",
         f"opening:{opening.semantic_stem}",
     )
     members.append(
@@ -594,7 +594,7 @@ def _interior_object(
     material: SurfaceMaterial,
     tags: tuple[str, ...],
 ) -> SceneObject:
-    return _object(
+    return _scene_object(
         semantic_id,
         kind,
         x_m,

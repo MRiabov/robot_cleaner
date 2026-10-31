@@ -38,7 +38,7 @@ class GenesisStepProfiler:
     def mark() -> int:
         return perf_counter_ns()
 
-    def record(self, stage: str, started_ns: int) -> None:
+    def sample(self, stage: str, started_ns: int) -> None:
         self._samples_ns.setdefault(stage, []).append(perf_counter_ns() - started_ns)
 
     def snapshot(self) -> GenesisStepProfile:

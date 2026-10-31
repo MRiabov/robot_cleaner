@@ -34,7 +34,7 @@ CI, which owns the complete general and environment-generation tiers.
 | `uv run --locked ruff format --check .` | formatting |
 | `uv run --locked ruff check .` | lint rules, import order, and annotation presence |
 | `uv run --locked rumdl check .` | Markdown format outside `plans/` |
-| `uv run --locked python scripts/development/checks/docs/check_dont_say.py --all-tracked` | no governed Markdown file uses an uncovered term from the Don't say table |
+| `uv run --locked python scripts/development/checks/docs/check_dont_say.py --all-tracked --code --baseline scripts/development/checks/docs/dont_say_code_baseline.json` | no governed Markdown file uses an uncovered term from the Don't say table, and no Python file exceeds its allowed count of code findings; a file that improved must lower the count |
 | `uv run --locked python -m scripts.development.checks.docs.check_glossary` | the Don't say table binds the glossary's own descriptions, its links resolve, and every `In code:` pointer exists |
 | `uv run --locked python scripts/development/checks/folder_structure/check_import_boundaries.py` | a feature imports only `shared/`, its own epic, and another epic's modules or features its `README.md` declares; another epic's `infrastructure/` never crosses; internal imports name the module that owns the name; a simulator API is imported only by its backend, lazily |
 | `uv run --locked python -m scripts.development.checks.folder_structure.check_package_layout` | architecture roots, filenames, simulator modules, and the test tree follow their ownership rules |
@@ -52,6 +52,11 @@ CI, which owns the complete general and environment-generation tiers.
 
 `pyrefly` runs last in the quality job, so a text or size failure is reported
 before a type failure.
+
+The Don't say code half runs with a ratchet while code restructure PR 12 still
+owns the serialized names. Each file's allowed count only falls; a finding above
+it fails, and a stale allowance fails until it is lowered. PR 12 deletes the
+file when the serialized names carry their glossary replacements.
 
 ## What a check has to prove
 

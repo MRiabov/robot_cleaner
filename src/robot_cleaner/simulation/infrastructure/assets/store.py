@@ -121,11 +121,11 @@ class AssetPackManifest(BaseModel):
 
 @dataclass(frozen=True)
 class AssetFileSource:
-    """One local file plus its checkout path and file-specific provenance."""
+    """One local file plus its checkout path and where the file came from."""
 
     source_path: Path
     logical_path: str
-    provenance: AssetProvenance
+    origin: AssetProvenance
 
 
 def load_store_config(path: Path) -> AssetStoreConfig:
@@ -163,7 +163,7 @@ def publish_tree(
             AssetFileSource(
                 source_path=path,
                 logical_path=f"{prefix}/{path.relative_to(root).as_posix()}",
-                provenance=provenance,
+                origin=provenance,
             )
             for path in files
         ),
@@ -199,7 +199,7 @@ def publish_files(
             store=store,
             source=item.source_path,
             logical_path=logical_path,
-            provenance=item.provenance,
+            provenance=item.origin,
         )
         for item, logical_path in zip(selected, logical_paths, strict=True)
     )

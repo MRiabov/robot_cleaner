@@ -46,7 +46,7 @@ def _image_digest(image: bpy.types.Image) -> str:
 
 
 def _material_digest(material: bpy.types.Material) -> str:
-    record: dict[str, object] = {
+    digest_input: dict[str, object] = {
         "material_id": material.get("offline_render_material_id"),
         "diffuse": tuple(material.diffuse_color),
         "metallic": material.metallic,
@@ -74,8 +74,8 @@ def _material_digest(material: bpy.types.Material) -> str:
                     _image_digest(image) if image is not None else None,
                 )
             )
-        record["nodes"] = sorted(nodes, key=repr)
-        record["links"] = sorted(
+        digest_input["nodes"] = sorted(nodes, key=repr)
+        digest_input["links"] = sorted(
             (
                 link.from_node.bl_idname,
                 link.from_socket.name,
@@ -85,7 +85,7 @@ def _material_digest(material: bpy.types.Material) -> str:
             for link in material.node_tree.links
         )
     return hashlib.sha256(
-        json.dumps(record, sort_keys=True, separators=(",", ":")).encode()
+        json.dumps(digest_input, sort_keys=True, separators=(",", ":")).encode()
     ).hexdigest()
 
 

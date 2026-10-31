@@ -102,11 +102,11 @@ def run_single_pane_scenario(seed: int) -> SinglePaneScenarioRun:
     clock = FakeSimulationClock()
     environment = FakeEnvironment(clock=clock, seed=seed, command_duration_s=0.01)
     runtime = RuntimeController(
-        environment=environment,
+        simulator_backend=environment,
         clock=clock,
         safety_inputs=SafetyInputs(observed_at_s=clock.now_s),
     )
-    runtime.record_run_seed(seed)
+    runtime.persist_run_seed(seed)
     _prepare_for_stabilized_autonomy(runtime, clock)
     workflow = PaneCleaningWorkflow(
         runtime=runtime,
@@ -162,11 +162,11 @@ def run_single_pane_genesis_scenario(seed: int) -> SinglePaneScenarioRun:
         environment.reset(seed)
         reset_duration_s = perf_counter() - reset_started_at
         runtime = RuntimeController(
-            environment=environment,
+            simulator_backend=environment,
             clock=environment.clock,
             safety_inputs=SafetyInputs(observed_at_s=environment.clock.now_s),
         )
-        runtime.record_run_seed(seed)
+        runtime.persist_run_seed(seed)
         _prepare_for_stabilized_autonomy(runtime, environment.clock)
         provider = DeterministicOraclePaneProvider(
             _genesis_target(brush_parameters),

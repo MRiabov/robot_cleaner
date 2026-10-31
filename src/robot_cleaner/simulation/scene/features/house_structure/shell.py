@@ -45,8 +45,8 @@ from robot_cleaner.simulation.scene.infrastructure.construction.shell_common imp
     HouseShellProfile,
     _eaves_world_z_m,
     _FacadePlane,
-    _object,
     _Opening,
+    _scene_object,
 )
 from robot_cleaner.simulation.scene.infrastructure.geometry import world_bounds_array
 from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
@@ -142,7 +142,7 @@ def build_neighbour_shell(
     depth_m = 6.4
     eaves_z_m = 4.4
     roof_pitch_deg = 31.0
-    wall = _object(
+    wall = _scene_object(
         semantic_id,
         SceneObjectKind.NEIGHBOUR_HOUSE,
         centre_x_m,
@@ -158,7 +158,7 @@ def build_neighbour_shell(
     )
     roof_rise_m = width_m * 0.55 / 2.0
     roofs = tuple(
-        _object(
+        _scene_object(
             f"{semantic_id}.roof.{side}",
             SceneObjectKind.ROOF,
             centre_x_m + direction * width_m / 4.0,
@@ -403,7 +403,7 @@ def _build(profile: HouseShellProfile, seed: int) -> tuple[SceneObject, ...]:
     # aperture-aware facade members so an entrance never sits in front of a
     # hidden solid wall.
     add(
-        _object(
+        _scene_object(
             "house.main",
             SceneObjectKind.HOUSE,
             centre_x_m,
@@ -417,7 +417,7 @@ def _build(profile: HouseShellProfile, seed: int) -> tuple[SceneObject, ...]:
         )
     )
     add(
-        _object(
+        _scene_object(
             "house.foundation.plinth",
             SceneObjectKind.HOUSE,
             centre_x_m,
@@ -476,7 +476,7 @@ def _build(profile: HouseShellProfile, seed: int) -> tuple[SceneObject, ...]:
         lower_front_windows = tuple(
             opening
             for opening in openings
-            if opening.facade == "front"
+            if opening.elevation == "front"
             and not opening.is_door
             and opening.bottom_v_m < 2.5
         )
@@ -490,7 +490,7 @@ def _build(profile: HouseShellProfile, seed: int) -> tuple[SceneObject, ...]:
             bay_backing_opening_stems.update(
                 opening.semantic_stem
                 for opening in openings
-                if opening.facade == "front"
+                if opening.elevation == "front"
                 and not opening.is_door
                 and abs(opening.centre_u_m - backing_opening.centre_u_m) <= 1.0e-9
             )
@@ -502,7 +502,7 @@ def _build(profile: HouseShellProfile, seed: int) -> tuple[SceneObject, ...]:
         contained_u_m = contained_x_m - centre_x_m
         openings = tuple(
             replace(opening, centre_u_m=contained_u_m)
-            if opening.facade == "front"
+            if opening.elevation == "front"
             and not opening.is_door
             and abs(opening.centre_u_m - backing_opening.centre_u_m) <= 1.0e-9
             else opening
@@ -518,9 +518,13 @@ def _build(profile: HouseShellProfile, seed: int) -> tuple[SceneObject, ...]:
         ),
         seed,
     )
-    openings = tuple(item for item in opening_inventory if item.facade == "front")
-    rear_openings = tuple(item for item in opening_inventory if item.facade == "rear")
-    east_openings = tuple(item for item in opening_inventory if item.facade == "east")
+    openings = tuple(item for item in opening_inventory if item.elevation == "front")
+    rear_openings = tuple(
+        item for item in opening_inventory if item.elevation == "rear"
+    )
+    east_openings = tuple(
+        item for item in opening_inventory if item.elevation == "east"
+    )
     _add_x_aperture_wall(
         objects,
         profile,
@@ -547,7 +551,7 @@ def _build(profile: HouseShellProfile, seed: int) -> tuple[SceneObject, ...]:
     )
     if profile.settlement_attachment == "detached":
         add(
-            _object(
+            _scene_object(
                 "house.wall.west",
                 SceneObjectKind.FACADE,
                 left_x_m,
@@ -575,7 +579,7 @@ def _build(profile: HouseShellProfile, seed: int) -> tuple[SceneObject, ...]:
             continue
         _add_opening_geometry(
             objects,
-            planes[opening.facade],
+            planes[opening.elevation],
             opening,
             wall_thickness_m,
             window_subdivision_style=profile.window_subdivision_style,
@@ -597,7 +601,7 @@ def _build(profile: HouseShellProfile, seed: int) -> tuple[SceneObject, ...]:
             lower_front_windows = tuple(
                 opening
                 for opening in openings
-                if opening.facade == "front"
+                if opening.elevation == "front"
                 and not opening.is_door
                 and opening.bottom_v_m < 2.5
             )
@@ -749,7 +753,7 @@ def _add_adjoining_settlement_shell(
 
     objects.extend(
         (
-            _object(
+            _scene_object(
                 "house.party-wall.west",
                 SceneObjectKind.FACADE,
                 subject_left_x_m,
@@ -762,7 +766,7 @@ def _add_adjoining_settlement_shell(
                 parent_id="house.main",
                 tags=("structural-wall", "west", "shared-party-wall"),
             ),
-            _object(
+            _scene_object(
                 "house.adjoining.west.outer-wall",
                 SceneObjectKind.NEIGHBOUR_HOUSE,
                 subject_left_x_m - adjoining_width_m,
@@ -779,7 +783,7 @@ def _add_adjoining_settlement_shell(
         )
     )
     front_plane = _FacadePlane(
-        facade="adjoining-west-front",
+        elevation="adjoining-west-front",
         origin_x_m=adjoining_centre_x_m,
         origin_y_m=profile.front_y_m,
         floor_z_m=profile.base_floor_z_m,
@@ -790,7 +794,7 @@ def _add_adjoining_settlement_shell(
         span_m=adjoining_width_m,
     )
     rear_plane = _FacadePlane(
-        facade="adjoining-west-rear",
+        elevation="adjoining-west-rear",
         origin_x_m=adjoining_centre_x_m,
         origin_y_m=profile.front_y_m + profile.depth_m,
         floor_z_m=profile.base_floor_z_m,
@@ -800,8 +804,8 @@ def _add_adjoining_settlement_shell(
         outward_y=1.0,
         span_m=adjoining_width_m,
     )
-    front_openings = _adjoining_front_openings(profile, front_plane.facade)
-    rear_openings = _adjoining_rear_openings(profile, rear_plane.facade)
+    front_openings = _adjoining_front_openings(profile, front_plane.elevation)
+    rear_openings = _adjoining_rear_openings(profile, rear_plane.elevation)
     for plane, openings in (
         (front_plane, front_openings),
         (rear_plane, rear_openings),
@@ -829,7 +833,7 @@ def _add_adjoining_settlement_shell(
             )
     for side, direction in (("west", -1.0), ("east", 1.0)):
         objects.append(
-            _object(
+            _scene_object(
                 f"house.adjoining.west.roof.{side}",
                 SceneObjectKind.ROOF,
                 adjoining_centre_x_m + direction * adjoining_width_m / 4.0,
@@ -893,7 +897,7 @@ def _adjoining_front_openings(
                 level.name, _level_window_sill_m(profile, level.name)
             ),
             1.35,
-            facade=facade,
+            elevation=facade,
         )
         for level in profile.levels
         for side, direction in (("left", -1.0), ("right", 1.0))
@@ -907,7 +911,7 @@ def _adjoining_front_openings(
                 profile.level_bottom_v_m(profile.entrance_level),
                 2.1,
                 is_door=True,
-                facade=facade,
+                elevation=facade,
             )
         )
     return tuple(openings)
@@ -926,7 +930,7 @@ def _adjoining_rear_openings(
                 level.name, _level_window_sill_m(profile, level.name)
             ),
             1.35,
-            facade=facade,
+            elevation=facade,
         )
         for level in profile.levels
         for side, direction in (("left", -1.0), ("right", 1.0))

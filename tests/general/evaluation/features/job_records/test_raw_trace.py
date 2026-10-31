@@ -5,7 +5,7 @@ from pydantic import ValidationError
 
 from robot_cleaner.evaluation.features.job_records.trace import (
     RawTrace,
-    RawTraceRecord,
+    RawTraceEntry,
     TraceIdentity,
     replay_raw_trace,
 )
@@ -13,8 +13,8 @@ from robot_cleaner.evaluation.features.job_records.trace import (
 
 def _record(
     sequence_id: int, time_s: float, *, frame_id: str = "site.local"
-) -> RawTraceRecord:
-    return RawTraceRecord(
+) -> RawTraceEntry:
+    return RawTraceEntry(
         identity=TraceIdentity(
             environment_configuration_digest="a" * 64,
             stage_inventory_digest="b" * 64,
@@ -55,7 +55,7 @@ def test_replay_preserves_all_raw_records_and_canonical_digest() -> None:
     ),
 )
 def test_trace_rejects_repairable_alignment_failures(
-    records: tuple[RawTraceRecord, RawTraceRecord], reason: str
+    records: tuple[RawTraceEntry, RawTraceEntry], reason: str
 ) -> None:
     with pytest.raises(ValidationError, match=reason):
         RawTrace(trace_id="fixture-episode", records=records)
@@ -65,7 +65,7 @@ def test_trace_rejects_unpaired_command_or_unobservable_record() -> None:
     payload = _record(1, 0.1).model_dump()
     payload["command_result_reference"] = None
     with pytest.raises(ValidationError, match="COMMAND_RESULT_ALIGNMENT"):
-        RawTraceRecord.model_validate(payload)
+        RawTraceEntry.model_validate(payload)
     payload = _record(1, 0.1).model_dump()
     for field in (
         "observation_reference",
@@ -76,4 +76,4 @@ def test_trace_rejects_unpaired_command_or_unobservable_record() -> None:
     ):
         payload[field] = None
     with pytest.raises(ValidationError, match="UNOBSERVABLE_RECORD"):
-        RawTraceRecord.model_validate(payload)
+        RawTraceEntry.model_validate(payload)
