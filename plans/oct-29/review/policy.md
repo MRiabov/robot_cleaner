@@ -18,6 +18,9 @@ for effect.
 | POL-7 | Open | the bound is restated in [cleaning ADR](../../../docs/policy/features/cleaning/ADR.md#open-questions) |
 | POL-8 | Open | no re-entry cap in the job workflow yet |
 
+The six decisions above are agent defaults recorded on 2026-10-31. They are not
+owner-verified, and each finding's question says so until the owner confirms it.
+
 ## Findings
 
 - POL-1 — policy/data.md "The data-adequacy audit"
@@ -93,6 +96,13 @@ been measured.
 disk (A), verify a digest-bearing catalogue (B), or stop being described as a
 gate (C)?
 
+**Answered (agent default, 2026-10-31, not owner-verified):** A. The audit
+builds samples from a fixed seed range or an exhaustive condition grid, filters
+them to the consumer's accepted set, and fails `SOURCE_UNVERIFIABLE` when a
+declared source cannot be opened at the recorded revision.
+[policy data](../../../docs/policy/data.md#the-data-adequacy-audit) owns it;
+owner confirmation is still outstanding.
+
 **If answered A.** `policy/data.md` gains the discovery rule, the two empty
 fixtures are replaced by a scan over real records, the input-audit experiment is
 re-run and re-dated, and `development-context.md` gap 5 is corrected in the same
@@ -151,6 +161,12 @@ delivered while the policy still reads the job specification.
 single shared E2E each in evaluation (B), or an explicit admission that they
 close only at the sealed run (C)?
 
+**Answered (agent default, 2026-10-31, not owner-verified):** C. Steps 13 to 19
+are research increments on one integrated policy, each checked by the
+data-adequacy audit of the samples it consumes, and step 20 is the only
+job-outcome gate. [the route](../../../docs/development-plan.md#the-route) owns
+it; owner confirmation is still outstanding.
+
 **If answered A.** `docs/policy/features/` gains three feature document sets,
 `development-plan.md` and `docs/policy/README.md` repoint their owner links, and
 step 15's check must fail when `SiteGeometry` comes from anywhere but an
@@ -202,6 +218,13 @@ sentences is authoritative.
 
 **Question for the owner.** Should `Closes when` restate the requirement in full
 (A), link to it (B), or add an explicit model-backed-origin floor (C)?
+
+**Answered (agent default, 2026-10-31, not owner-verified):** C. `Closes when`
+states the P0 acceptance bullet and adds that the cleaning decision must be
+model-backed on every counted attempt, with every other estimator allowed to be
+a supporting lever.
+[policy README](../../../docs/policy/README.md#closes-when) owns it; owner
+confirmation is still outstanding.
 
 **If answered A.** Only `docs/policy/README.md` changes, and the epic README
 becomes a faithful restatement of `AUT-009`, `AUT-010`, and the acceptance
@@ -261,6 +284,13 @@ fast/slow pair, unless latency is injected or gated.
 latency budget (A), dropped from P0 in favour of a deterministic fast path (B),
 or explicitly declared outside what P0 measures (C)?
 
+**Answered (agent default, 2026-10-31, not owner-verified):** A, re-expressed.
+Inference runs asynchronously while the simulation keeps stepping, so latency
+becomes a decision rate; the qualification record reports that rate with the
+`p95` latency of the origin behind it, and no delay is injected into the
+simulation. [architecture flow](../../../docs/policy/architecture.md#flow) owns
+it; owner confirmation is still outstanding.
+
 **If answered A.** `policy/architecture.md`, `development-plan.md` step 19, and
 `evaluation/features/qualification/testing.md` gain the budget and the injection
 rule; `policy/experiments/2026-10-30-real-model-probes.md` becomes the record
@@ -304,6 +334,12 @@ is a measurement.
 
 **Question for the owner.** Which of A, B, or C should the paired comparison
 use to obtain a job outcome for the candidate origin?
+
+**Answered (agent default, 2026-10-31, not owner-verified):** B. The record
+answers whether the answer changed a decision the runtime would have accepted,
+and drops the job-outcome result; that claim moves to the qualification suite.
+[the paired record](../../../docs/policy/experiments/2026-10-30-paired-prediction-origin-comparison.md)
+owns it; owner confirmation is still outstanding.
 
 **If answered A.** This record gains the rollout procedure and its digests;
 `policy/architecture.md` gains the "branch from one revision" requirement; the
@@ -368,6 +404,14 @@ evaluation document.
 (A), grow to eight task types (B), or drop three responsibilities from
 model-backed (C)?
 
+**Answered (agent default, 2026-10-31, not owner-verified):** A. A request names
+a capability from [perception](../../../docs/policy/perception.md), not one of
+five task types, and one fine-tuned model answers every capability until a
+measured failure forces a second.
+[policy ADR 02](../../../docs/policy/ADR.md#02-a-request-names-a-capability-not-a-task)
+and [03](../../../docs/policy/ADR.md#03-one-fine-tuned-model-answers-every-capability)
+own it; owner confirmation is still outstanding.
+
 **If answered A.** Policy ADR 01 is narrowed to the envelope and the digest
 rule, `perception.md`'s rows become the capability list, the input-audit
 experiment's four probes become one-per-capability, and `PredictionRequest`
@@ -430,6 +474,9 @@ whole pane again". That is a product decision, not an implementation detail.
 **Question for the owner.** Is the two-pass budget per pane or per region, and
 does the owner accept 25% as the product number or want it derived (C)?
 
+**Still open (owner, 2026-10-31).** The bound is restated in the cleaning ADR's
+open questions; neither the scope nor the number is decided.
+
 **If answered A.** `prd.md` `CLN-008`, the cleaning requirements, ADR 01,
 `perception.md`, and `testing.md` all read "two extra passes in a pane attempt",
 and the generator's region sizes are re-tuned to that budget.
@@ -477,6 +524,9 @@ test that could fail.
 
 **Question for the owner.** Should re-entry be capped (A), budgeted in the job
 record (B), or removed in favour of the in-attempt box (C)?
+
+**Still open (owner, 2026-10-31).** No re-entry cap exists in the job workflow
+yet.
 
 **If answered A.** `window-order/requirements.md`, its data model invariants,
 `JobWorkflow`, and `window-order/testing.md` gain the one-re-entry rule and a

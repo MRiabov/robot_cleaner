@@ -174,6 +174,29 @@ frozen package.
 
 2026-10-31
 
+### 10. The wind envelope is stated and reach trades against it
+
+**Decided:** the machine works at full extension up to `6 m/s` mean wind and
+`9 m/s` gust at the machine. Between `6` and `10 m/s` mean it works shorter:
+permitted extension and mast speed fall as the measured or forecast wind rises.
+Above `10 m/s` mean it refuses the job. The P0 unsafe wind case becomes `12 m/s`
+mean with `18 m/s` gusts, replacing the `340 N` storm case, which is about
+`40 m/s`.
+
+**Why:** the only P0 wind case was a storm the product excludes and thirteen
+times the machine's lateral limit, so no claimed weather could fail it and the
+two-leg decision had never been bounded by a real case. Dublin's annual mean is
+about `5.3 m/s` at `10 m`, with gusts near `12.9 m/s`, and suburban shelter cuts
+that by `30` to `50 %`. The mast force is about `0.209·v²`, so `6 m/s` mean is
+`7.5 N`, a `9 m/s` gust is `17 N`, and the recorded `20 N` nominal case is about
+`9.8 m/s`.
+
+**Rejected:** raising the limit to the machine's `11 m/s` lateral bound, which
+leaves no margin for gust, slope, or tank state; keeping the `340 N` case, which
+cannot fail.
+
+2026-10-31
+
 ## Open questions
 
 - Is `0.15 m` the right centre-of-mass clearance? `0.10 m` opens full stroke

@@ -356,7 +356,7 @@ and the neutrality is false.
 - `RuntimeReviewEvidence` (`simulation/genesis/environment/review/contracts.py`)
   rejects every evidence kind except `GENESIS_CAMERA`
   (`P3_NON_RUNTIME_REVIEW_EVIDENCE`). Under
-  [simulation ADR 03](docs/simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend),
+  [simulation ADR 03](../../../docs/simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend),
   Genesis is frozen and MuJoCo is the P0 backend. When scenes are reviewed
   through MuJoCo there is no admissible evidence kind, so `ENV-010` cannot be
   recorded at all. Calling these contracts renderer-neutral when the enum has

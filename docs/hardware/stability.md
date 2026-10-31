@@ -64,7 +64,10 @@ lost.
 
 The operating assumption is Dublin non-winter weather. That is a commercial
 starting point, not a stability limit: mean and gust thresholds stay unmeasured
-until a prototype is instrumented.
+until a prototype is instrumented. The P0 design envelope is full extension to
+`6 m/s` mean and `9 m/s` gust at the machine, reduced reach between `6` and
+`10 m/s`, and refusal above `10 m/s`
+([ADR 10](ADR.md#10-the-wind-envelope-is-stated-and-reach-trades-against-it)).
 
 ## Wind and gust
 

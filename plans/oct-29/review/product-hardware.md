@@ -15,10 +15,10 @@ with the inputs. Order is the order I would refuse to merge in.
 
 | Id | State | Where it landed |
 | --- | --- | --- |
-| HW-1 | Decision recorded; code and config pending | [hardware definition ADR 05](../../../docs/simulation/hardware-definition/ADR.md#05-mast-elevation-is-forward-tilt-from-vertical), [hardware ADR 07](../../../docs/hardware/ADR.md#07-the-working-elevation-band-is-30-to-80-degrees-above-the-ground) |
+| HW-1 | Decided (owner, 2026-10-31); code and config pending | [hardware definition ADR 05](../../../docs/simulation/hardware-definition/ADR.md#05-mast-elevation-is-forward-tilt-from-vertical), [hardware ADR 07](../../../docs/hardware/ADR.md#07-the-working-elevation-band-is-30-to-80-degrees-above-the-ground) |
 | HW-2 | Deferred to P2 (owner, 2026-10-31) | simulate the packaging study; `PHY-001`/`PHY-002` stay targets |
-| HW-3 | Reach target decided; per-pane exclusion pending | [the reach study](../../../docs/hardware/research/mast-reach-limits/README.md) |
-| HW-4 | Open | an operating wind envelope is researched, not yet in the config |
+| HW-3 | Decided (owner, 2026-10-31); per-pane exclusion pending | [the reach study](../../../docs/hardware/research/mast-reach-limits/README.md), [hardware ADR 07](../../../docs/hardware/ADR.md#07-the-working-elevation-band-is-30-to-80-degrees-above-the-ground) |
+| HW-4 | Decided (owner, 2026-10-31); scenario config pending | [hardware ADR 10](../../../docs/hardware/ADR.md#10-the-wind-envelope-is-stated-and-reach-trades-against-it) |
 | HW-5 | Open | tank sizing |
 | HW-6 | Open | water, battery, and slope budgets |
 | HW-7 | Open | access width and the narrow-access profile |
@@ -91,6 +91,13 @@ it as `JOINT_LIMIT` (`adapter.py:740-752`).
 canonical: from horizontal (A), from vertical with a documented conversion (B),
 or a machine fixed near 90° (C)?
 
+**Answered (owner, 2026-10-31):** B. The joint stays tilt from vertical, with a
+named conversion at the adapter and gate boundary and a test that the contract
+angle maps to the angle above the ground.
+[hardware definition ADR 05](../../../docs/simulation/hardware-definition/ADR.md#05-mast-elevation-is-forward-tilt-from-vertical)
+and [hardware ADR 07](../../../docs/hardware/ADR.md#07-the-working-elevation-band-is-30-to-80-degrees-above-the-ground)
+own it; the code and config change is a ledger action.
+
 **If answered A.** Change `data-models.md`, the URDF joint limits,
 `commands.py:38`, `p0-feasibility-v1.json`, `mechanism.md#elevation` and the
 study's `elevation_deg`, and add one contract test on the mapping.
@@ -146,6 +153,11 @@ half full, `31.8 kg` full, and `37.5 kg` with the retracted `5 kg` mast and head
 **Question for the owner.** Which mass is the requirement: the study's
 `22/32 kg` (A), `<10/20 kg` with a funded reduction gate (B), or a dated split
 (C)?
+
+**Answered (owner, 2026-10-31):** B. `PHY-001` and `PHY-002` stay as product
+targets, mass reduction is a P2 gate before a physical build, and P0 simulates
+the packaging study at `21.8 kg` dry with a centre of mass `83` to `89 mm` above
+the ground. The simulated mass and centre of mass are a ledger action.
 
 **If answered A.** Update `prd.md` `PHY-001`/`PHY-002`, the mass table and prose
 in `hardware/architecture.md`, the P2 acceptance bullet, and
@@ -208,6 +220,13 @@ a `0..5 m` semantic coordinate with a `6.5 m` full reach, and the config repeats
 **Question for the owner.** Is the first product's ceiling a `5.5 m` sill at
 `7.2 m` reach (A), an ordinary two-storey pane near `4.7 m` (B), or `6.5 m`
 reach with per-pane reach exclusion (C)?
+
+**Answered (owner, 2026-10-31):** C, with the target restated. The target is a
+`5.5 m` head and a `0.75 m` sill, which the `6.5 m` mast covers with about `1 m`
+of margin; a raised-basement upper storey is out of scope and is excluded per
+pane by the reach check. [the reach study](../../../docs/hardware/research/mast-reach-limits/README.md)
+and [hardware ADR 07](../../../docs/hardware/ADR.md#07-the-working-elevation-band-is-30-to-80-degrees-above-the-ground)
+own the target; the per-pane exclusion is a ledger action.
 
 **If answered A.** Change `ARM-005`, the operating domain, the mast stages in
 `data-models.md`, `mechanism.md#extension`, and the elastic-mast reference; if
@@ -272,6 +291,13 @@ is an artefact of the model, not a support result.
 **Question for the owner.** Which wind is the operating limit, and is it met with
 two legs (A), with added support (B), or by trading reach against wind (C)?
 
+**Answered (owner, 2026-10-31):** A and C together. Full extension works to
+`6 m/s` mean and `9 m/s` gust at the machine, reach falls between `6` and
+`10 m/s`, and the machine refuses above `10 m/s`; the unsafe P0 case becomes
+`12 m/s` mean with `18 m/s` gusts instead of the `340 N` storm.
+[hardware ADR 10](../../../docs/hardware/ADR.md#10-the-wind-envelope-is-stated-and-reach-trades-against-it)
+owns it; the scenario config is a ledger action.
+
 **If answered A.** Add the wind limits to `prd.md`, replace the `20 N`/`340 N`
 pair in `p0-review-scenarios-v1.json`, state the derivation in
 `stability.md#wind-and-gust`, and close question 6.
@@ -315,6 +341,8 @@ around is outside every document.
 **Question for the owner.** Is the reserve one elevation (A), a small buffer with
 a refill workflow (B), or a hose-first product where the tank is not a work
 source (C)?
+
+**Still open (owner, 2026-10-31).** Tank sizing is a bench question.
 
 **If answered A.** Change `CLN-002`, the water section of
 `hardware/architecture.md`, `PHY-002`, the tank model in `layout-v0.json`, and
@@ -363,6 +391,9 @@ and `water exhaustion` cannot occur as a failure category.
 
 **Question for the owner.** Does P0 measure water and energy (A), defer them to
 P2 (B), or check only declared per-job budgets (C)?
+
+**Still open (owner, 2026-10-31).** The water, battery, and slope budgets are
+not decided.
 
 **If answered A.** Add the water and energy contracts to the runtime, wire
 `tank_fill_fraction` to consumption, add the slope and wind limits to the
@@ -413,6 +444,9 @@ baseline case and not an exception".
 **Question for the owner.** Is `0.8 m` a driving envelope only (A), a measured
 target with redesigned legs (B), or out of scope (C)?
 
+**Still open (owner, 2026-10-31).** Access width and the narrow-access profile
+are not decided.
+
 **If answered A.** Change `MOB-011`, `MOB-012`, `PHY-009`, the narrow-passage
 section of `hardware/architecture.md`, and add "mast operation unavailable inside
 the narrow envelope" to the stability modes.
@@ -460,6 +494,10 @@ BOM; nothing records the difference.
 
 **Question for the owner.** Does the MVP business case get a human baseline (A),
 a BOM-validation point (B), or drop the subscription claim (C)?
+
+**Answered (owner, 2026-10-31):** deferred. The business case is outside P0 and
+outside the thesis; the product claim stays unvalidated and no P0 gate depends
+on it.
 
 **If answered A.** Add the baseline to `ENV-007`, the P0 acceptance report, and
 the MVP business question in `prd.md`.
