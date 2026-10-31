@@ -98,7 +98,7 @@ named nothing, it is deleted. The map is under Internal, delivery code.
 
 **An actuator command is rejected; everything else is refused.** A check that
 stops one returns a `CommandRejectionReason`. Anything a check will not accept
-is refused: scene artifacts at the scene admission stage, a policy proposal, an
+is refused: scene artifacts at the scene loading stage, a policy proposal, an
 input. Both mean the check said no; use the verb that matches the check, and
 never a bare "blocked" or "failed".
 
@@ -620,21 +620,16 @@ neighbourhood context, and the OpenUSD stage.
 
 ---
 
-#### Scene admission stage
-
-Checks the [scene artifacts](#scene-artifacts) before a backend may load it:
-manifest, OpenUSD stage, OpenUSD stage sidecar, asset closure, and revisions.
-Mismatched or stale scene artifacts are refused, never repaired or padded with a
-fallback.
-
----
-
 #### Scene loading stage
 
-Builds an admitted scene in a simulator backend: the OpenUSD stage, the native
-terrain, the collision aggregate, the articulated robot, and the initial joint,
-mast, and outrigger positions, with a semantic-to-entity mapping the runtime and
-the episode trace can both use.
+Verifies that the [scene artifacts](#scene-artifacts) are the scene that was
+registered — manifest, OpenUSD stage, OpenUSD stage sidecar, asset closure, and
+revisions — and then builds the scene in a simulator backend: the OpenUSD stage,
+the native terrain, the collision aggregate, the articulated robot, and the
+initial joint, mast, and outrigger positions, with a semantic-to-entity mapping
+the runtime and the episode trace can both use. Mismatched or stale scene
+artifacts are refused before a backend starts, never repaired or padded with a
+fallback.
 
 ---
 
@@ -1568,7 +1563,7 @@ label of the same shape is a delivery code under the same rule.
 | `O7` | vegetation | named |
 | `O8` | imported assets | named |
 | `O9` | neighbourhood context | named |
-| `ENVF-1` | scene admission stage | named |
+| `ENVF-1` | scene admission stage | retired |
 | `LOAD-1` | scene loading stage | named |
 | `OBS-1` | policy observation | named |
 | `TRUTH-1` | record reader | named |

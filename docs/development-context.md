@@ -45,7 +45,7 @@ These claims are backed by a test or a measurement in this repository.
 - The scene generator produces one height map and one ground entity per scene,
   a house-to-road grade inside `1.5 m`, and an OpenUSD stage whose sidecar maps
   every semantic id to a prim.
-- A scene is admitted before a backend may load it: a mismatched manifest,
+- A scene is validated before a backend may load it: a mismatched manifest,
   OpenUSD stage, sidecar, or asset closure is refused rather than repaired.
 - The qualification accounting keeps one outcome per counted job attempt, and a
   failed or missing attempt cannot be dropped.

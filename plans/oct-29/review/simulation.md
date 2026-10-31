@@ -16,7 +16,10 @@ mechanism, the file and line of the mechanism (or of its absence) is named.
   route is the recorded fallback if the bounds check proves insufficient.
   [simulation ADR 07](../../../docs/simulation/ADR.md#07-the-specification-is-the-physics-input-and-the-stage-is-its-render)
   owns it. The MuJoCo benchmark already builds generated scenes this way.
-- **SIM-2** — open: admission still gates no load.
+- **SIM-2** — decided (owner, 2026-10-31): one entry point validates and builds;
+  the admission stage and the factory protocol are removed, and the checks stay
+  with loading. [simulation ADR 08](../../../docs/simulation/ADR.md#08-one-entry-point-validates-and-builds)
+  owns it.
 - **SIM-4** — now a review-honesty prerequisite for SIM-1: an object physics
   uses that the stage does not carry is a review defect, and the O7 and O8
   runtime assets do not live in it today.

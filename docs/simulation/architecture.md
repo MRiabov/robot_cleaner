@@ -1,7 +1,7 @@
 # Simulation architecture
 
 How a scene becomes a running job: the contracts a backend implements, the
-split that keeps the simulator out of policy and runtime code, the three stages
+split that keeps the simulator out of policy and runtime code, the two stages
 a scene passes through, and what happens when one of them refuses.
 
 ## Context
@@ -69,18 +69,21 @@ review image that claims something about created geometry must be a camera
 render of that geometry; a diagram, a projected bound, or a separately drawn
 illustration is a debug aid and approves nothing.
 
-**A scene passes through three stages.** They are separate because each one can
+**A scene passes through two stages.** They are separate because each one can
 refuse on its own, and because a failure at one of them must not be repaired by
 the next:
 
 1. the [scene assembly stage](steps/01-assembly.md) turns a manifest and a seed
    into a validated `ResidentialSceneSpec` and exports its OpenUSD stage,
    sidecar, asset closure, and registration;
-2. the [scene admission stage](steps/02-admission.md) checks those artifacts and
-   the requested spawn before a backend may start;
-3. the [scene loading stage](steps/03-loading.md) builds the admitted scene, the
-   terrain, and the robot in the backend, and returns the semantic-to-runtime
-   mapping the policy observation binding and the episode trace both use.
+2. the [scene loading stage](steps/02-loading.md) verifies that the artifacts
+   are the scene that was registered, then builds the scene, the terrain, and
+   the robot in the backend, and returns the semantic-to-runtime mapping the
+   policy observation binding and the episode trace both use.
+
+Verification lives inside loading rather than in a stage of its own: a separate
+validation stage ran on no job, and the loader re-derived its checks anyway
+([simulation ADR 08](ADR.md#08-one-entry-point-validates-and-builds)).
 
 The content of a scene — terrain, house, openings, garden, neighbourhood, and
 imported assets — belongs to the [scene nested epic](scene/README.md). The robot
@@ -108,7 +111,7 @@ belongs to [hardware-definition](hardware-definition/README.md).
 5. `load_registered_residential_bundle` in
    `src/robot_cleaner/simulation/genesis/environment/loading.py` builds the
    OpenUSD stage, one native terrain from the height map, the collision
-   aggregate, and one articulated robot at the admitted spawn, then applies the
+   aggregate, and one articulated robot at the validated spawn, then applies the
    declared initial actuator positions and zero velocities.
 6. The load result carries one `ResidentialRuntimeBinding` per semantic id, plus
    the digests of the terrain, the initial runtime state snapshot, the runtime

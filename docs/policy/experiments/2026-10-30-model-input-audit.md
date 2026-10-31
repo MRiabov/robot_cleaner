@@ -10,7 +10,7 @@ and for alignment and cleaning supervision.
 ## Hypothesis
 
 Before this audit, the assumption was that the scene and policy-observation work
-already merged could supply a usable probe sample: an admitted scene, a policy
+already merged could supply a usable probe sample: an validated scene, a policy
 observation, separate training and evaluator records, and a replayable episode.
 The audit was expected to accept some probes and refuse the rest.
 

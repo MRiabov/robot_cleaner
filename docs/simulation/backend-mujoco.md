@@ -61,7 +61,7 @@ together with
 
 ## What it owns
 
-- **Reset.** The scene is created once, reset to the admitted spawn and the
+- **Reset.** The scene is created once, reset to the validated spawn and the
   declared initial joint, mast, and outrigger values, and then settled. A
   settled reset is part of the contract, not a convenience: the scene loading
   stage hands over a scene whose measured planar and angular speeds are inside

@@ -17,7 +17,7 @@ A generated scene contributes:
 
 - The scene manifest, the [OpenUSD stage](../glossary.md#openusd-stage), the
   [sidecar](../glossary.md#openusd-stage-sidecar), and the asset closure, each
-  by location and content hash, admitted together before a backend may load
+  by location and content hash, validated together before a backend may load
   them.
 - One [terrain height map](../glossary.md#terrain-height-map) and the job site
   topology above it.

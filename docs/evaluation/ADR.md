@@ -10,7 +10,7 @@ docs conventions](../docs-conventions.md#decisions).
 `exact_site_from_sensor_quaternion_wxyz`, composed from the job site frame
 through the robot frame to the sensor frame as
 `T_site_robot · T_robot_sensor`. Quaternions are unit-length WXYZ, and the
-admitted spawn record, which stores XYZW, is converted once, explicitly. The
+validated spawn record, which stores XYZW, is converted once, explicitly. The
 `m9-training-truth-v1` schema revision replaces the earlier `sensor_from_site`
 fields without aliases.
 

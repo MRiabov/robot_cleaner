@@ -15,7 +15,7 @@ Five code areas carry it:
 | neutral scene description | `src/robot_cleaner/scene/` | the published description: geometry primitives, materials, the scene manifest, pane surfaces, queries |
 | generator | `src/robot_cleaner/simulation/environment/residential/` | profile selection, job site topology, terrain, structure, gardens, vegetation, assets, job specification |
 | exporter | `src/robot_cleaner/simulation/openusd/` | scene manifest to OpenUSD stage, sidecar, asset closure |
-| admission | `src/robot_cleaner/simulation/environment/factory.py` | verifies the four scene artifacts before a backend may build |
+| validation and loading | `src/robot_cleaner/simulation/environment/factory.py` and the backend package | verifies the four scene artifacts, then builds the scene and returns the semantic-to-runtime mapping |
 | review | `src/robot_cleaner/simulation/genesis/environment/review/` | cameras, diagnostic passes, and verdicts bound to a digest; the verdict contracts are renderer-neutral |
 
 `src/robot_cleaner/scene/` is published rather than internal: evaluation,
@@ -66,7 +66,7 @@ content family of its own.
     order.
 12. **Admission.** The scene artifacts are verified against the manifest and the
     recorded revisions.
-13. **Loading.** The backend builds the admitted scene and returns a
+13. **Loading.** The backend builds the validated scene and returns a
     semantic-to-entity mapping.
 14. **Review.** Real cameras render the created geometry; a fresh reader records
     the verdicts.
@@ -104,7 +104,7 @@ against a different asset closure is a different scene.
 
 Admission checks the manifest, OpenUSD stage, sidecar, asset closure, and
 revisions, and refuses a mismatch instead of repairing it or falling back.
-Loading builds the admitted scene in the backend, creates exactly one ground
+Loading builds the validated scene in the backend, creates exactly one ground
 entity from the height map, and returns the mapping the runtime and the episode
 trace both use. Missing or extra prims, a stale reference, an unsupported
 feature, a sidecar that disagrees, or a transform, bound, material, visibility,
@@ -141,7 +141,7 @@ candidate.
 Nothing is repaired: a missing member is not replaced by a simpler one, a
 shallow grade is not flattened into a ramp, an unsupported window form is not
 reduced to a rectangle, and a failed unit of a corpus stays at its ordinal in
-the report. A scene that cannot be admitted is never presented to the policy as
+the report. A scene that cannot be validated is never presented to the policy as
 valid.
 
 A review is of created geometry. A diagram, a projected bound, a floor plan, or
