@@ -1,11 +1,20 @@
-# Part restructure plan
+# Code restructure plan
 
 Execution order across the plans is in [agenda](agenda.md).
 
-PRs 6-13. Restructures `src/` to the parts and features that
+PRs 6-13. Restructures `src/` to the epics and features that
 [docs-cutover.plan.md](docs-cutover.plan.md) writes down, renames the code to the
 [glossary](../../docs/glossary.md), then adds Pyrefly as the last check. The docs
 are the authority; this plan is the code moving to them.
+
+**Why this is worth eight PRs, and why it comes before the backend.** The payoff
+is the context one change needs, not tidiness. A feature's code, tests, and
+documents share one path suffix, so a change to one feature starts from one
+directory and stops at its boundary; without that, every change reads across the
+package and every reader — a person or an agent — re-derives the layout before
+editing anything. That cost is paid on every later change, so it is paid once
+here and paid before the MuJoCo backend and the policy are written, which is why
+the restructure lands ahead of them rather than behind.
 
 Status (2026-10-30, revised): not started. PR 12 is decided as a clean break,
 and PR 13 is added by the same owner decision: Pyrefly checks type compatibility
@@ -64,7 +73,7 @@ Import rules the result must satisfy, from the docs conventions:
 | Surface | Cross-epic? | Declaration |
 | --- | --- | --- |
 | `kernel/` | yes | none |
-| another part's `models.py`, `api.py`, `__init__.py` | yes | listed in the importing feature's `README.md` |
+| another epic's `models.py`, `api.py`, `__init__.py` | yes | listed in the importing feature's `README.md` |
 | another epic's `infrastructure/` | never | - |
 | another feature's non-public modules | never | - |
 
@@ -147,7 +156,7 @@ In scope:
 - `runtime/features/{control-loop,authority,stability}/` and
   `runtime/infrastructure/`.
 - `policy/features/{job-sequencing,cleaning,navigation}/`, absorbing
-  `orchestration/jobs/` and the policy parts of `evaluation/`. `policy/` also
+  `orchestration/jobs/` and the policy-owned features of `evaluation/`. `policy/` also
   owns the AI/ML architecture and its model providers; perception and proposal
   features are added when their code exists, not as empty directories here.
 - `CommandResult`, `ActuatorCommandResult`, the stability models, and the reason
@@ -160,12 +169,12 @@ Out of scope:
 
 Acceptance:
 - `policy` imports nothing from `runtime/infrastructure/`.
-- No feature in either part imports another feature's non-public modules.
+- No feature in either epic imports another feature's non-public modules.
 - Test suite green with import-path edits only.
 
 ## PR 9 - Split `simulation/`
 
-Goal: the backend machinery and the simulation's scene sub-part stop sharing one
+Goal: the backend machinery and the simulation's scene nested epic stop sharing one
 name.
 
 In scope:
@@ -221,12 +230,12 @@ In scope:
 - `orchestration/qualification/` (594 lines) goes to evaluation. `cli/` (1,064)
   and `scenarios/` (930) become the composition root at
   `src/robot_cleaner/cli/` and `src/robot_cleaner/scenarios/`: they are not a
-  part, import parts only through published surfaces, and are imported by
+  epic, import epics only through published surfaces, and are imported by
   nothing. `orchestration/jobs/` (643) goes to `policy/features/job-sequencing/`.
   Anything else that cannot be placed is deleted rather than parked.
 - `contracts/` emptied and removed, its models distributed to their producers.
 - The dependency test rewritten: it stops enforcing a layer ladder and starts
-  enforcing that a feature imports only `kernel/`, its own part's
+  enforcing that a feature imports only `kernel/`, its own epic's
   `infrastructure/`, and the features its `README.md` declares.
 
 Out of scope:
@@ -234,7 +243,7 @@ Out of scope:
 
 Acceptance:
 - `rg 'robot_cleaner.contracts' src tests` returns nothing.
-- The new dependency test fails when a feature imports another part's
+- The new dependency test fails when a feature imports another epic's
   `infrastructure/`, and when it imports an undeclared feature.
 - Test suite green.
 
@@ -263,8 +272,8 @@ In scope:
   and is not used.
 - The glossary's `In code:` notes updated to the new names, which
   `test_in_code_references_exist` then holds.
-- May be split per part (scene, runtime/policy, simulation, evaluation), one
-  PR each, in the move order; each starts once that part's move has merged.
+- May be split per epic (scene, runtime/policy, simulation, evaluation), one
+  PR each, in the move order; each starts once that epic's move has merged.
 
 Out of scope:
 - Pydantic field names, enum values, and reason codes (PR 12).

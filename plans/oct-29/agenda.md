@@ -13,7 +13,7 @@ slice, the dataset, and the policy do not exist.
 | # | Work | Delivers | Size | Blocked by |
 | --- | --- | --- | --- | --- |
 | 1 | Docs cutover PR 5 | structure and link tests, the three banned-pattern tests, an `AGENTS.md` that links instead of restating | S, one PR | — |
-| 2 | Code restructure PR 6–13 | the 266 modules move into the epic and feature tree; PR 6 is the move map and moves nothing; PR 13 adds pyrefly last | M–L, eight PRs | 1 |
+| 2 | Code restructure PR 6–13 | the 266 modules move into the epic and feature tree, so one feature is one directory to read; PR 6 is the move map and moves nothing; PR 13 adds pyrefly last | M–L, eight PRs | 1 |
 | 3 | MuJoCo step 1 | the locked dependency, the backend package, the import rule, one reset/step/read | S–M, one PR | 2 |
 | 4 | The articulated robot | chassis, four driven wheels, mast yaw and elevation and extension, outriggers, cleaning head with the compliant brush, four camera frames, each measured in motion | L, weeks | 3 |
 | 5 | Cleaning and navigation, first motion-backed run | the pane sweep and the site route are partly coded, but no motion-backed test has ever passed; the closed work it came from is reference, not a result | L, and it has already failed once | 4 |

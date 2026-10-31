@@ -49,7 +49,10 @@ The tree mirrors the application. An [epic](glossary.md#epic) is a lasting
 slice of the application that closes when its
 [exit condition](glossary.md#exit-condition) holds. A
 [feature](glossary.md#feature) is a vertical slice of an epic: its code, tests,
-and documents share one path suffix. A [nested epic](glossary.md#nested-epic)
+and documents share one path suffix. The shared suffix is the point. A change
+starts from one feature path and stops at its boundary, so a reader — a person
+or an agent — does not reconstruct the package layout before editing one
+thing. A [nested epic](glossary.md#nested-epic)
 is an epic inside another epic, and follows the same rules. `shared/` is the
 exception: it is the names every epic uses, with no exit condition and no
 owner.
