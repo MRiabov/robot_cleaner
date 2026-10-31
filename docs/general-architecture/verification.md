@@ -57,6 +57,35 @@ Neither is a validator inside the report model.
 A check that cannot fail is deleted rather than kept "for safety", because it
 occupies the place where a real check belongs.
 
+## Visual acceptance
+
+A claim about what the robot does is accepted only when the owner has seen it
+and either accepted it or named a correction. A green test is not that
+acceptance. A test can show that a joint moved; it cannot show that the job was
+done, and the owner is the only reader who can say the behaviour is right.
+
+The evidence is a reproducible scenario, not a session someone happened to run:
+
+- a script in `scripts/verification/<step>/` sets the case, its parameters, and
+  its seed, then drives or scripts the behaviour and writes the artifact;
+- the artifact is a recording or a frame set plus a one-screen summary of the
+  cases, their parameters, and the observable each case expects;
+- the cases cover the nominal behaviour and the edges that are hard to provoke
+  by hand, because the scenario sets them instead of waiting for them: wind at
+  the envelope, a slope at the limit, an obstruction at the clearance, a refusal
+  at each reason code;
+- the owner's verdict is kept with the artifact: accepted, or a correction that
+  names the case.
+
+The checklist is the case table the run writes, and it lives in the step's
+`testing/<step>.md` mirror, so a case cannot exist only in a recording.
+
+Driving exists today as `scripts/robot/drive_genesis_robot.py`, with
+`capture_keyboard_evidence.py` for the OS-level evidence and
+`render_stability_review.py` for a pose set. They are the precedent for the
+entry points: interactive control, a captured artifact, and an owner review.
+They move to `scripts/verification/<step>/` when that directory exists.
+
 ## What a local pass does not mean
 
 - It does not mean the change is correct. A focused test proves its assertion

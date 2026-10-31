@@ -85,13 +85,13 @@ policy at step 20.
 | 1 | [Contracts and record types](policy/architecture.md): the command, observation, job specification, episode trace, and job record | Tests | P0 | policy |
 | 2 | [The basic scene set](simulation/scene/README.md): flat ground and a simple house front with basic windows | The scene validator and one load | P0 | simulation |
 | 3 | [The data handoff](simulation/steps/io-contracts.md): scene to observation, episode trace, and job record | One recorded episode end to end | P0 | simulation |
-| 4 | [Robot runtime and actuator command lifecycle](runtime/features/command-authorization/README.md) | The owner driving the basic scene | P0 | runtime |
-| 5 | [Safety enforcement and supervision](runtime/features/command-authorization/README.md) | The owner driving the edges | P0 | runtime |
-| 6 | [The articulated robot and its motion](simulation/hardware-definition/README.md) | The owner driving it | P0 | simulation |
-| 7 | [Stability and wind safety](runtime/features/stability/README.md) | The owner provoking the edges | P0 | runtime |
-| 8 | [Autonomous pane cleaning](policy/features/cleaning/README.md) | A recorded pass, iterated | P0 | policy |
-| 9 | [Multi-window job execution](policy/features/window-order/README.md) | A recording | P0 | policy |
-| 10 | [Navigation inside the job site edge](policy/features/navigation/README.md) | A recording | P0 | policy |
+| 4 | [Robot runtime and actuator command lifecycle](runtime/features/command-authorization/README.md) | The drive script and the owner watching | P0 | runtime |
+| 5 | [Safety enforcement and supervision](runtime/features/command-authorization/README.md) | Scripted edge cases and the owner watching | P0 | runtime |
+| 6 | [The articulated robot and its motion](simulation/hardware-definition/README.md) | The drive script and the owner watching | P0 | simulation |
+| 7 | [Stability and wind safety](runtime/features/stability/README.md) | Scripted wind and slope cases and the owner watching | P0 | runtime |
+| 8 | [Autonomous pane cleaning](policy/features/cleaning/README.md) | A recorded pass, iterated with the owner | P0 | policy |
+| 9 | [Multi-window job execution](policy/features/window-order/README.md) | A recording the owner reviews | P0 | policy |
+| 10 | [Navigation inside the job site edge](policy/features/navigation/README.md) | A recording the owner reviews | P0 | policy |
 | 11 | [The baseline comparison](policy/experiments/README.md): the rule-based reference on one side, a recorded human expert on the other | The recordings | P0 | evaluation |
 | 12 | [Real-model probes](policy/experiments/README.md): latency, input, and output limits against the contracts | Measurement | P0 | policy |
 | 13 | [The frozen EASY suite](evaluation/features/qualification/README.md): front elevation, three or four panes, level ground, approach | Frozen manifests and a determinism test | P0 | simulation, evaluation |
@@ -115,6 +115,10 @@ policy at step 20.
   steps are handed over with a recording, not with a green suite. The owner's
   drive sessions are on the critical path, and every one is kept, because the
   same recording is the human-expert baseline of step 11.
+- Each of those steps carries a case table in its `testing.md` and an entry
+  point in `scripts/verification/<step>/`, so the review is repeatable rather
+  than a session someone happened to run
+  ([visual acceptance](general-architecture/verification.md#visual-acceptance)).
 - Step 11 has no oracle. A planning bound that knows the best job at a job site
   is intractable, so the comparison is a recorded human expert on one side and
   the rule-based reference on the other. An oracle-truth bound is still used per
