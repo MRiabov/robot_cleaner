@@ -11,6 +11,10 @@ described in the finding.
 
 Order is the order I would refuse to merge in.
 
+## Status
+
+All eight findings are open. None has been decided, implemented, or deferred.
+
 ## Findings
 
 - RT-1 — runtime/architecture.md `## Failure behaviour`

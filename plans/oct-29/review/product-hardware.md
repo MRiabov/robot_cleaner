@@ -11,6 +11,19 @@ claims to be computed was checked against `config/stability/`,
 Three findings were reproduced by running code; those are marked **Reproduced**
 with the inputs. Order is the order I would refuse to merge in.
 
+## Status
+
+| Id | State | Where it landed |
+| --- | --- | --- |
+| HW-1 | Decision recorded; code and config pending | [hardware definition ADR 05](../../../docs/simulation/hardware-definition/ADR.md#05-mast-elevation-is-forward-tilt-from-vertical), [hardware ADR 07](../../../docs/hardware/ADR.md#07-the-working-elevation-band-is-30-to-80-degrees-above-the-ground) |
+| HW-2 | Deferred to P2 (owner, 2026-10-31) | simulate the packaging study; `PHY-001`/`PHY-002` stay targets |
+| HW-3 | Reach target decided; per-pane exclusion pending | [the reach study](../../../docs/hardware/research/mast-reach-limits/README.md) |
+| HW-4 | Open | an operating wind envelope is researched, not yet in the config |
+| HW-5 | Open | tank sizing |
+| HW-6 | Open | water, battery, and slope budgets |
+| HW-7 | Open | access width and the narrow-access profile |
+| HW-8 | Deferred (out of P0 and the thesis) | product claim, no P0 gate |
+
 ## Findings
 
 - HW-1 — prd.md + hardware/mechanism.md + config

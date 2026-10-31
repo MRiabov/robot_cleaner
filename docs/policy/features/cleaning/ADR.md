@@ -51,6 +51,8 @@ resume as a continuation of the interrupted pass.
   field technician unable to rinse by hand, while `OPR-002` promises a manual
   cleaning start and stop. Does manual water return, and in which workflow
   state?
-- Is `25 %` of the pane and one or two repeats the right bound on a re-clean
-  request (`CLN-008`), or is it a number to derive from brush width and water
-  budget?
+- `CLN-008` bounds one re-clean request by two numbers: the box may cover at
+  most `25 %` of the cleanable pane, and the same region gets at most two extra
+  passes. Is area the right bound at all, or is the repeat count alone enough?
+  If area stays, should `25 %` be derived from brush width and water budget
+  rather than stated?
