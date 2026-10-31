@@ -49,6 +49,13 @@ default. And the instrument must not be owned by the thing it measures: the
 three readers are that separation, and a qualification suite and a seal under
 `policy/` would sit inside the boundary they exist to keep.
 
+Keeping the instrument here does not move any epic's acceptance out of it.
+Scene, runtime, and policy still prove their own behaviour with their own tests
+and manual cases; evaluation records the attempt, attributes the failure from
+the evidence the owner recorded, and routes the repair. What it adds is the
+common denominator, the counting rule, and the seal: the three things a measured
+epic cannot decide for itself.
+
 ## Flow
 
 1. **Reserve the manifests.** Manifests are drawn from fixed seeds and split
