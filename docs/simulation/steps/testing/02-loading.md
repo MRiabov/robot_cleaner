@@ -17,8 +17,8 @@ real scene and therefore belongs to the environment-generation tier.
 #### Setup
 
 A registered residential source, then one changed file per case: the OpenUSD
-stage, the asset closure, one closure member, the sidecar's inventory claim, and
-the declared loader revision. The builder is a fake that fails if it is called.
+stage, the sidecar's inventory claim, and the declared loader revision. The
+builder is a fake that fails if it is called.
 
 #### Exercise
 
@@ -28,8 +28,8 @@ Validate the request with each mutation in turn.
 
 `tests/general/simulation/test_environment_factory.py` — each case returns the
 matching reason, such as `STAGE_ARTIFACT_MISMATCH`,
-`ASSET_CLOSURE_MISMATCH`, `STAGE_INVENTORY_MISMATCH`, or
-`LOADER_REVISION_MISMATCH`, and the builder is never called.
+`STAGE_INVENTORY_MISMATCH`, or `LOADER_REVISION_MISMATCH`, and the builder is
+never called.
 
 #### Fail
 

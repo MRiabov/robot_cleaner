@@ -63,10 +63,9 @@ failure with the semantic ids and numeric values involved.
 
 `write_development_residential_source` in
 `src/robot_cleaner/simulation/openusd/residential_source.py` writes the neutral
-manifest, exports the OpenUSD stage and its sidecar through
-`export_o6_backyard_access_stage`, writes the asset closure through
-`write_asset_closure`, and assembles the `EnvironmentArtifactBundle` and
-`EnvironmentRevisionBundle` that name every file by exact hash.
+manifest, exports the self-contained OpenUSD stage and its sidecar through
+`export_o6_backyard_access_stage`, and assembles the `EnvironmentArtifactBundle`
+and `EnvironmentRevisionBundle` that name every file by exact hash.
 `write_residential_registration_manifest` in
 `src/robot_cleaner/simulation/environment/residential/source.py` writes the
 registration that loading reads.
@@ -78,7 +77,6 @@ registration that loading reads.
 | `residential-scene.json` | the `ResidentialSceneSpec` as JSON | `write_development_residential_source` |
 | `o6-backyard-access.usda` | OpenUSD stage | `export_o6_backyard_access_stage` |
 | `o6-backyard-access.sidecar.json` | `UsdStageSidecar` | `export_o6_backyard_access_stage` |
-| `asset-closure.json` | `AssetClosure` | `write_asset_closure` |
 | `environment-registration.json` | scene artifacts and revisions | `write_residential_registration_manifest` |
 
 Every record is written once and never edited afterwards. A change to the scene

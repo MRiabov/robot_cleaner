@@ -38,8 +38,8 @@ the epic does not close on a corrected subset.
 ## Read next
 
 - [Architecture](architecture.md): the generator, the composition rules, the
-  manifest, the four scene artifacts, loading and its validation, and the review
-  rule.
+  manifest, the three scene artifacts, loading and its validation, and the
+  review rule.
 - [Features](features/README.md): the ten content families, their requirements,
   data models, decisions, checks, and files.
 - [Decisions](ADR.md): the choices this nested epic owns.

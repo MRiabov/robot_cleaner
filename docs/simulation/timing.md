@@ -13,11 +13,11 @@ do anything. A job attempt is measured in simulation seconds, and every
 step-scoped record carries the step index and the simulation timestamp it was
 taken at.
 
-The residential scene currently steps at `0.01 s` with three solver substeps and
-settles for `1.5 s` after reset
-(`src/robot_cleaner/simulation/genesis/environment/residential_physics.py`). The
-MuJoCo step is at most `2 ms`
-([simulation ADR 03](ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend)).
+The mechanism and safety tick is `0.01 s`, with physics substeps inside it. The
+legacy Genesis scene takes three substeps and settles for `1.5 s` after reset
+(`src/robot_cleaner/simulation/genesis/environment/residential_physics.py`); the
+MuJoCo substep is at most `2 ms`, so its tick takes five
+([simulation ADR 09](ADR.md#09-the-control-tick-is-fixed-and-physics-substeps-under-it)).
 
 Everything that has to expire, settle, or complete is expressed in those units:
 
@@ -36,12 +36,15 @@ break that is a defect, and the fix is not a wall-clock delay.
 
 There are two rates, and they never borrow each other's authority.
 
-**The mechanism and safety rate is fixed.** At every physics step the loop
-applies the actuator targets that changed, advances the solver, and collects the
-minimum coherent measurement that same-step control or safety needs. In the
-residential Genesis scene that is `100 Hz`; on MuJoCo it is whatever the `2 ms`
-ceiling gives. Safety reads measured values at this rate and refuses with a
-reason code, so a safety decision is never older than one step.
+**The mechanism and safety rate is fixed at `100 Hz`.** At every `0.01 s` tick
+the loop applies the actuator targets that changed, advances the solver through
+its substeps, and collects the minimum coherent measurement that same-tick
+control or safety needs. Safety reads measured values at this rate and refuses
+with a reason code, so a safety decision is never older than one tick. The
+`2 ms` physics substep is a solver-stability bound, not a control rate: deriving
+the loop from it would make control run at `500 Hz` for no control or safety
+reason
+([simulation ADR 09](ADR.md#09-the-control-tick-is-fixed-and-physics-substeps-under-it)).
 
 **Everything else is slower and event-driven.** Policy proposals, window order,
 job records, diagnostics, renders, frame encoding, and storage run between steps
@@ -52,12 +55,11 @@ applied to.
 
 **Presentation sits on the slow side, at its own cadence.** The integrated
 viewer publishes the visual presentation at `30 Hz` while physics stays at
-`100 Hz`: exactly 30 of
-every 100 physics ticks update the presentation, and keyboard press and release
-edges reach the control queue independently of that cadence. Wall-clock pacing
-exists only to make the viewer usable and changes no simulated result. Offscreen
-camera renders follow the same rule and are scheduled on a fixed subset of ticks
-rather than every tick.
+`100 Hz`: exactly 30 of every 100 mechanism ticks update the presentation, and
+keyboard press and release edges reach the control queue independently of that
+cadence. Wall-clock pacing exists only to make the viewer usable and changes no
+simulated result. Offscreen camera renders follow the same rule and are
+scheduled on a fixed subset of ticks rather than every tick.
 
 ## Freshness across rates
 
@@ -97,8 +99,10 @@ exists to inspect the mast, and the safety inputs that decide motion are
 measured at the mechanism rate. A run that has to measure the mast must select
 `production`, or its numbers are a development diagnostic.
 
-The two profile names stay part of the contract when MuJoCo takes over; their
-cadence is re-derived from the MuJoCo step and recorded with the measurement.
+The two profile names stay part of the contract when MuJoCo takes over. The
+mechanism rate stays at `100 Hz` in both profiles; only the substep count
+changes with the backend, and the measured per-tick cost is recorded with each
+result.
 
 ## Hot-loop rules
 

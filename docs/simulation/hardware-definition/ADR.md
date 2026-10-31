@@ -71,7 +71,7 @@ could not mesh a hollow stepped tube.
 Superseded in part 2026-10-29 by
 [simulation ADR 03](../ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend):
 the hinges become MuJoCo passive joint stiffness and damping, with a physics
-step of at most 2 ms.
+substep of at most 2 ms under the `0.01 s` control tick.
 
 2026-07-16
 

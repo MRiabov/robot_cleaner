@@ -21,7 +21,7 @@ started; the robot's simulated motion is the open blocker.
 | The articulated robot | **Not proven.** The simulator robot is still a partial placeholder: wheels are visual only, the support bodies are invisible, the base is moved by direct velocity writes, and the mast is set by assigning its end joints |
 | MuJoCo backend | **Not started.** The decision is recorded, the benchmark is done, and the package does not exist yet |
 | Scene content | **Not accepted.** No batch of 3D scene objects has passed its review, and earlier schematic reviews are not scene measurements |
-| Policy-ready data handoff | **In progress, nothing accepted.** Admission, policy observation binding, record separation, and raw episode recording exist as contracts behind the runtime contract |
+| Policy-ready data handoff | **In progress, nothing accepted.** Scene validation, policy observation binding, record separation, and raw episode recording exist as contracts behind the runtime contract |
 | Prediction-origin contracts | **Not started.** No ledger item of the policy execution route is accepted |
 | Model-backed policy | **Not started.** No weight, dataset, or capability has been measured |
 
@@ -46,7 +46,7 @@ These claims are backed by a test or a measurement in this repository.
   a house-to-road grade inside `1.5 m`, and an OpenUSD stage whose sidecar maps
   every semantic id to a prim.
 - A scene is validated before a backend may load it: a mismatched manifest,
-  OpenUSD stage, sidecar, or asset closure is refused rather than repaired.
+  OpenUSD stage, or sidecar is refused rather than repaired.
 - The qualification accounting keeps one outcome per counted job attempt, and a
   failed or missing attempt cannot be dropped.
 

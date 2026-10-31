@@ -53,11 +53,15 @@ Building from the stage instead is the recorded fallback in
 [simulation ADR 07](ADR.md#07-the-specification-is-the-physics-input-and-the-stage-is-its-render);
 it would require the exporter to author `UsdPhysics` and `mjcPhysics`.
 
-**The physics step is at most 2 ms.** The benchmark measured 4.5 to 15 times
-real time with the brush in contact at 2, 3.3, and 5 ms steps, and the
-26-segment reduced beam diverged at 3.3 ms. The 2 ms ceiling comes from that,
-together with
+**The physics substep is at most 2 ms, under a `0.01 s` control tick.** The
+benchmark measured 4.5 to 15 times real time with the brush in contact at 2,
+3.3, and 5 ms steps, and the 26-segment reduced beam diverged at 3.3 ms. The
+`2 ms` ceiling comes from that, together with
 [hardware-definition ADR 03](hardware-definition/ADR.md#03-the-mast-bends-as-a-passive-reduced-rigid-beam).
+It bounds the substep, not the mechanism and safety rate: the backend takes five
+substeps inside each `0.01 s` tick, so control, safety, and presentation keep
+the rates [timing](timing.md) defines
+([simulation ADR 09](ADR.md#09-the-control-tick-is-fixed-and-physics-substeps-under-it)).
 
 ## What it owns
 
@@ -90,11 +94,14 @@ and 7.5 to 7.9 GB peak memory. On the same laptop MuJoCo compiled the same
 scenes in 4.4 to 7.4 ms and stepped at 4.5 to 15 times real time with the brush
 in contact, in about 129 MB.
 
-Every mechanism and motion check it once carried is re-proven on MuJoCo; a
-Genesis result is a regression reference, never acceptance. Genesis is deleted
-once the motion-backed reruns, the scene loading stage, and the policy
-observation binding pass on MuJoCo. The steps that remain are in
-[the ledger](../todo/README.md).
+No mechanism or motion check is carried on Genesis: M3's robot is proven on
+MuJoCo, because the placeholder is not evidence and there is nothing to
+re-prove. A Genesis result is a regression reference, never acceptance. The
+motion-backed cleaning and navigation reruns were measured on Genesis and are
+re-proven on MuJoCo. Genesis is deleted once the scene loading stage, the policy
+observation binding, and those reruns pass on MuJoCo
+([hardware ADR 09](../hardware/ADR.md#09-the-robots-mechanism-evidence-comes-from-the-p0-backend)).
+The steps that remain are in [the ledger](../todo/README.md).
 
 ## Migration order
 
@@ -106,12 +113,12 @@ than scaffolding for the next.
    an import-boundary check that refuses a MuJoCo import outside the package,
    and one end-to-end test that starts the backend, resets, steps, and reads a
    measured value. Nothing else moves until this exists.
-2. **The robot mechanism, re-proven.** The created geometry and motion review
-   (`ROB-005`), wheel-driven travel (`ROB-003`, `MOB-017`), mast and outrigger
-   articulation (`ROB-004`, `ARM-012`), passive mast compliance against the
-   `0.1127 m` analytic reference (`ARM-013`), and the compliant brush
-   (`ROB-006`). The brush measurement decides between a tuft array and a flex
-   body.
+2. **The robot mechanism.** M3's mechanism evidence, which Genesis never
+   produced: the created geometry and motion review (`ROB-005`), wheel-driven
+   travel (`ROB-003`, `MOB-017`), mast and outrigger articulation (`ROB-004`,
+   `ARM-012`), passive mast compliance against the `0.1127 m` analytic reference
+   (`ARM-013`), and the compliant brush (`ROB-006`). The brush measurement
+   decides between a tuft array and a flex body.
 3. **The motion-backed reruns.** Autonomous pane cleaning (`CLN-005`) and job
    site navigation (`MOB-008`) rerun on MuJoCo, with earlier results kept as
    history.

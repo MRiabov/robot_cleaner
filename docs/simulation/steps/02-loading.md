@@ -39,16 +39,20 @@ optional requested spawn candidate id.
 ## Reads
 
 - `environment-registration.json`, written by the scene assembly stage.
-- The neutral manifest, the OpenUSD stage, the OpenUSD stage sidecar, and the
-  asset closure, each by location and exact content hash.
+- The neutral manifest, the OpenUSD stage, and the OpenUSD stage sidecar, each
+  by location and exact content hash.
 - The registered spawn candidate ids and the recorded default.
-- The closed asset inventory and the resolver context the registration records.
+- The resolved-stage inventory and the supported revision set the registration
+  records.
 
 ## Loads
 
-- The OpenUSD stage through the role-aware loader, as one scene built once.
+- The scene from the specification, built once: the terrain, the collidable
+  aggregate, the scene objects, and the robot. The legacy Genesis loader builds
+  the same scene from the OpenUSD stage
+  ([simulation ADR 07](../ADR.md#07-the-specification-is-the-physics-input-and-the-stage-is-its-render)).
 - One native terrain entity from the scene's single terrain height map, with
-  every terrain-bound semantic aliased to it.
+  every scene object the specification declares a terrain region aliased to it.
 - One collision aggregate for the static collidable scene objects, with one
   member link and one geometry per semantic id.
 - The canonical URDF robot, followed by the declared initial joint positions and
@@ -84,9 +88,9 @@ one that receives it to build. `RegisteredEnvironmentFactory` in
 
 1. `validate` finds the registration by the neutral manifest's digest, compares
    each artifact reference in the request against the registered one, and calls
-   `FilesystemArtifactVerifier.verify`, which hashes each of the four files,
-   checks the sidecar metadata and the asset closure against the recorded
-   inventory and resolver context, and returns a rejection for every
+   `FilesystemArtifactVerifier.verify`, which hashes each of the three files,
+   checks the sidecar metadata against the recorded inventory and resolver
+   context, and returns a rejection for every
    disagreement rather than stopping at the first.
 2. It compares the request's `EnvironmentRevisionBundle` against the supported
    set, resolves the requested spawn candidate id against the registration, and
@@ -95,7 +99,8 @@ one that receives it to build. `RegisteredEnvironmentFactory` in
    `load_registered_residential_bundle` in
    `src/robot_cleaner/simulation/genesis/environment/loading.py` is the entry
    point for the current backend: it re-derives the spawn choices from the
-   neutral manifest, resolves the candidate, imports the OpenUSD stage, adds the
+   neutral manifest, resolves the candidate, imports the OpenUSD stage on the
+   legacy Genesis path, adds the
    static collidable scene objects to one collision aggregate, creates one
    native terrain entity from the height map, adds the URDF robot at the
    candidate's job site frame position and quaternion, applies the declared
@@ -118,9 +123,8 @@ mapping digest, the build duration, and the claims the run does not make.
 
 ## Fail
 
-- A missing or mismatched artifact raises `STAGE_ARTIFACT_MISMATCH`,
-  `STAGE_INVENTORY_MISMATCH`, or `ASSET_CLOSURE_MISMATCH`, one per disagreeing
-  file, before a backend starts.
+- A missing or mismatched artifact raises `STAGE_ARTIFACT_MISMATCH` or
+  `STAGE_INVENTORY_MISMATCH`, one per disagreeing file, before a backend starts.
 - A sidecar claim that disagrees with the resolved-stage inventory raises
   `STAGE_INVENTORY_MISMATCH`; a loader revision the scene was not registered for
   raises `LOADER_REVISION_MISMATCH`; an unknown revision set raises

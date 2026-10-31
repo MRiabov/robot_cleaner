@@ -30,7 +30,6 @@ prepared runtime GLB, never a source mesh.
 | Data model | Producer |
 | --- | --- |
 | `SurfaceMaterial`, `InteractionRole` | `src/robot_cleaner/scene/model/` |
-| `AssetClosure`, `AssetClosureEntry` | `src/robot_cleaner/simulation/evaluation/artifact_contracts.py` |
 | `RuntimeRenderProfile` | `src/robot_cleaner/evaluation/evidence/visual_rendering.py` |
 
 ## Owns
@@ -41,4 +40,4 @@ prepared runtime GLB, never a source mesh.
 - the collision declaration of every family;
 - the catalog profile split that keeps development fixtures out of accepted
   scenes;
-- the lock manifest and the asset closure a scene is validated against.
+- the lock manifest that pins every prepared file a scene consumes.

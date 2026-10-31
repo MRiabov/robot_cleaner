@@ -1,7 +1,7 @@
 # Simulation: architecture and backend
 
-Scope: the simulation epic's architecture, backend choice, timing, the three
-stage documents, the hardware-definition feature, and the MuJoCo benchmark.
+Scope: the simulation epic's architecture, backend choice, timing, the stage
+documents, the hardware-definition feature, and the MuJoCo benchmark.
 Scene content, materials, and the content grammar are out of scope except where
 the backend contract depends on them.
 
@@ -20,10 +20,24 @@ mechanism, the file and line of the mechanism (or of its absence) is named.
   the admission stage and the factory protocol are removed, and the checks stay
   with loading. [simulation ADR 08](../../../docs/simulation/ADR.md#08-one-entry-point-validates-and-builds)
   owns it.
-- **SIM-4** — now a review-honesty prerequisite for SIM-1: an object physics
-  uses that the stage does not carry is a review defect, and the O7 and O8
-  runtime assets do not live in it today.
-- **SIM-3, SIM-5, SIM-6** — open.
+- **SIM-3** — decided (owner, 2026-10-31): the mechanism and safety tick stays
+  at `0.01 s` and physics substeps under it at no more than `2 ms`; the solver
+  bound is not a control rate.
+  [simulation ADR 09](../../../docs/simulation/ADR.md#09-the-control-tick-is-fixed-and-physics-substeps-under-it)
+  owns it.
+- **SIM-4** — decided (owner, 2026-10-31): a scene is three artifacts, the
+  stage is self-contained, and the asset-store lock manifest is the asset
+  authority. [simulation ADR 10](../../../docs/simulation/ADR.md#10-a-scene-is-three-artifacts-and-the-stage-is-self-contained)
+  owns it. Attaching the O7 and O8 assets to the specification is a code action
+  in [the ledger](../../../docs/todo/README.md).
+- **SIM-5** — decided (owner, 2026-10-31): the scene object declares its
+  terrain-region membership, and no exporter constant does.
+  [terrain ADR 03](../../../docs/simulation/scene/features/terrain/ADR.md#03-the-scene-declares-which-objects-are-regions-of-the-height-map)
+  owns it.
+- **SIM-6** — decided (owner, 2026-10-31): M3's mechanism evidence comes from
+  the P0 backend, and Genesis is never a mechanism acceptance backend.
+  [hardware ADR 09](../../../docs/hardware/ADR.md#09-the-robots-mechanism-evidence-comes-from-the-p0-backend)
+  owns it.
 
 ## Findings
 

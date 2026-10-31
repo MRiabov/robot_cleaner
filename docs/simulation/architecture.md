@@ -36,11 +36,12 @@ belongs to `src/robot_cleaner/simulation/openusd/`, which exports and validates
 the OpenUSD stage and imports no simulator API.
 
 **A scene crosses into the backend as checked scene artifacts, never as code.**
-One scene is a scene manifest, an OpenUSD stage, an OpenUSD stage sidecar, and
-an asset closure, each referenced by location and exact content hash. The four
-travel together, so one OpenUSD stage can never resolve a different asset on
-another machine, and a reader cannot fetch one without the others. The data
-models are in [io-contracts](steps/io-contracts.md).
+One scene is a scene manifest, an OpenUSD stage, and an OpenUSD stage sidecar,
+each referenced by location and exact content hash. The three travel together,
+so a reader cannot fetch one without the others, and the stage is
+self-contained, so it resolves no file on another machine. The data models are
+in
+[io-contracts](steps/io-contracts.md).
 
 **A semantic id names the thing, and only the backend resolves it.** Every scene
 object, actuator, sensor, and fault carries an id that we chose and that stays
@@ -74,8 +75,8 @@ refuse on its own, and because a failure at one of them must not be repaired by
 the next:
 
 1. the [scene assembly stage](steps/01-assembly.md) turns a manifest and a seed
-   into a validated `ResidentialSceneSpec` and exports its OpenUSD stage,
-   sidecar, asset closure, and registration;
+   into a validated `ResidentialSceneSpec` and exports its self-contained
+   OpenUSD stage, its sidecar, and the registration;
 2. the [scene loading stage](steps/02-loading.md) verifies that the artifacts
    are the scene that was registered, then builds the scene, the terrain, and
    the robot in the backend, and returns the semantic-to-runtime mapping the
@@ -102,17 +103,20 @@ belongs to [hardware-definition](hardware-definition/README.md).
    or a scene object outside its lot, each with a reason code.
 3. `write_development_residential_source` in
    `src/robot_cleaner/simulation/openusd/residential_source.py` exports the
-   OpenUSD stage and sidecar, writes the asset closure, and writes the
-   registration that carries the hash of every file in the scene artifacts.
-4. `RegisteredEnvironmentFactory.validate` admits the request: the registered
+   self-contained OpenUSD stage and its sidecar, and writes the registration
+   that carries the hash of every file in the scene artifacts.
+4. `RegisteredEnvironmentFactory.validate` checks the request: the registered
    manifest, the hash of every file in the scene artifacts, the resolved-stage
-   inventory, the sidecar, the asset closure, the supported revisions, and one
-   qualified spawn. Nothing is written to disk here.
+   inventory, the sidecar, the supported revisions, and one qualified spawn.
+   Nothing is written to disk here.
 5. `load_registered_residential_bundle` in
-   `src/robot_cleaner/simulation/genesis/environment/loading.py` builds the
-   OpenUSD stage, one native terrain from the height map, the collision
-   aggregate, and one articulated robot at the validated spawn, then applies the
-   declared initial actuator positions and zero velocities.
+   `src/robot_cleaner/simulation/genesis/environment/loading.py` builds one
+   native terrain from the height map, the collision aggregate, and one
+   articulated robot at the validated spawn, then applies the declared initial
+   actuator positions and zero velocities. The P0 backend builds that scene from
+   the specification; the legacy Genesis path builds it from the OpenUSD stage
+   and is replaced
+   ([simulation ADR 07](ADR.md#07-the-specification-is-the-physics-input-and-the-stage-is-its-render)).
 6. The load result carries one `ResidentialRuntimeBinding` per semantic id, plus
    the digests of the terrain, the initial runtime state snapshot, the runtime
    mapping, and the sensor rig.
@@ -127,10 +131,9 @@ belongs to [hardware-definition](hardware-definition/README.md).
 
 - A scene that fails validation is refused with a reason code and is never
   written as artifacts; an invalid scene is not repaired on the way out.
-- Admission refuses an unregistered manifest, a hash mismatch, a stale
-  resolved-stage inventory, a sidecar disagreement, an unresolved asset closure,
-  an unsupported revision, and an unqualified spawn. A backend is not started
-  for any of them.
+- Loading refuses an unregistered manifest, a hash mismatch, a stale
+  resolved-stage inventory, a sidecar disagreement, an unsupported revision, and
+  an unqualified spawn. A backend is not started for any of them.
 - Loading refuses a missing, extra, duplicated, or wrong-type runtime entity,
   and destroys the partially built scene before it propagates the reason, so an
   incomplete scene can never be handed to the runtime.

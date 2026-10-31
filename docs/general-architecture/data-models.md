@@ -73,7 +73,7 @@ The index answers "who owns this name". The owning document holds the fields.
 | Data model | Purpose | Owner |
 | --- | --- | --- |
 | `ResidentialSceneSpec` | one scene, fully described | [scene](../simulation/scene/architecture.md) |
-| `EnvironmentArtifactBundle`, `ArtifactReference` | the four scene records, by location and hash | [simulation](../simulation/steps/io-contracts.md) |
+| `EnvironmentArtifactBundle`, `ArtifactReference` | the three scene records, by location and hash | [simulation](../simulation/steps/io-contracts.md) |
 | `UsdStageSidecar` | semantic id to prim and runtime entity | [simulation](../simulation/architecture.md) |
 | `InteractionRole` | how a scene object takes part in physics | [scene](../simulation/scene/architecture.md) |
 | `SimulationFault` | a simulator-reported fault | [simulation](../simulation/architecture.md) |

@@ -69,13 +69,6 @@ Invariants: the source page matches the upstream id; the catalogue covers every
 declared material exactly once; the prepared pixel size stays inside the profile
 ceiling; the source size is never overwritten by the calibrated size.
 
-### `AssetClosure` and `AssetClosureEntry`
-
-The closed dependency set of one OpenUSD stage: a resolver-context digest and
-one entry per reached file with its `artifact_id`, authored reference, resolved
-location, and hash. A reference maps to exactly one file, and a member that no
-reference reaches is not in the closure.
-
 ## Enums
 
 `CollisionRepresentation` — `runtime_mesh`, `bounded_proxy`, `none`.
@@ -97,4 +90,6 @@ planter-pot, garden-gloves.
 - One prepared file, one hash, one owner in the catalogue.
 - A family is selected by profile, never by an ambient setting.
 - A collision declaration follows the interaction role, never the family name.
-- The closure is written once per OpenUSD stage and travels with it.
+- A scene carries no asset list: every prepared file a scene consumes is pinned
+  by the lock manifest, and a stage that would reference an external file is an
+  exporter defect.
