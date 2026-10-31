@@ -62,7 +62,7 @@ document by document is how a review of this tree is meant to run.
 | Mass, wind, and stability of the physical machine | [Hardware stability](hardware/stability.md) |
 | Simulator contracts, the backend contract, and the scene stages | [Simulation](simulation/architecture.md) |
 | The MuJoCo backend and what it builds from | [MuJoCo backend](simulation/backend-mujoco.md) |
-| Simulation time, the loop rates, and the hot-loop rules | [Simulation timing](simulation/timing.md) |
+| Simulation time, the loop rates, and the hot-loop rules | [Simulation timing](simulation/simulation-loop/timing.md) |
 | The assembled scene, its content, and the review rule | [Scene](simulation/scene/README.md) |
 | The URDF, the mechanism description, and the mechanism checks | [Hardware definition](simulation/hardware-definition/README.md) |
 | The closed-loop policy, its proposals, feedback, and replanning | [Policy](policy/architecture.md) |

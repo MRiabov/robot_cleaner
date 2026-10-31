@@ -87,9 +87,10 @@ qualification suite: the three things a measured epic cannot decide for itself.
    authorization throughout; a model-backed policy proposal is an input to it.
    [The evaluation harness](../glossary.md#evaluation-harness) is the external
    initiator: it calls
-   [the simulation loop](../simulation/simulation-loop.md) once per manifest
-   with the frozen candidate, and records the returned episode trace and job
-   record. The loop is the system under test; the harness owns the setup.
+   [the simulation loop](../simulation/simulation-loop/README.md) once per
+   manifest with the frozen candidate, and records the returned episode trace
+   and job record. The loop is the system under test; the harness owns the
+   setup.
 4. **Write the job record.** The episode trace is append-only and hash-chained,
    aligned on simulation time, and it replays to the same digests. The
    job record is one accounting row for the attempt: the outcome, the reason

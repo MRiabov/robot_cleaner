@@ -21,7 +21,7 @@ implements: `reset`, `observe`, `step`, `execute_drive`, `execute_mast`,
 contracts from `src/robot_cleaner/contracts/control/`, and nothing else. The
 backend owns reset, stepping, and simulation time; policy and runtime code must
 not assume that wall-clock time has advanced, and the split between the two
-rates is in [timing](timing.md).
+rates is in [timing](simulation-loop/timing.md).
 
 **Policy and runtime never import a simulator.** A module that decides what to
 clean, or whether an actuator command may run, reads semantic identifiers and
@@ -126,7 +126,7 @@ belongs to [hardware-definition](hardware-definition/README.md).
 8. The policy observation binding turns a measured runtime state snapshot into a
    `PolicyObservation` with the source identity attached, and the episode trace
    keeps raw step-scoped entries for episode replay.
-9. The [simulation loop](simulation-loop.md) drives steps 7 and 8 for one
+9. The [simulation loop](simulation-loop/README.md) drives steps 7 and 8 for one
    episode: it repeats the policy observation binding, the policy cycle,
    authorization, execution, and recording until the episode ends, then writes
    the episode trace and job record.

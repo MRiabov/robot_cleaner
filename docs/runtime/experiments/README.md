@@ -7,8 +7,8 @@ runtime sees?
 The mechanism rate is fixed: physics and controller preparation run on every
 step, which is 100 Hz in this scene. The simulator-only elastic-mast diagnostic
 is the only read that is sampled slower, following the run's execution profile
-([simulation timing](../../simulation/timing.md)). The measurement below is what
-justifies that split, and the decision behind it is
+([simulation timing](../../simulation/simulation-loop/timing.md)). The
+measurement below is what justifies that split, and the decision behind it is
 [control loop ADR 01](../features/control-loop/ADR.md#01-one-fixed-mechanism-rate-and-a-declared-rate-for-simulator-only-diagnostics).
 
 **The measurement.** One fresh-process run per configuration, on one Latitude

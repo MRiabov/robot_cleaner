@@ -12,8 +12,8 @@ that disagrees with it is wrong.
 | 02 scene loading stage | verify the scene artifacts, the revisions, and the spawn, then build the scene and the robot, and return the semantic-to-runtime mapping | `EnvironmentFactoryRequest` | `EnvironmentFactoryValidation`, `ResidentialLoadResult`, `EnvironmentSession` |
 
 The sequence ends at `EnvironmentSession`. The simulation loop is not a step and
-has no contract row here; [the simulation loop](../simulation-loop.md) consumes
-the session and writes the episode trace and job record.
+has no contract row here; [the simulation loop](../simulation-loop/README.md)
+consumes the session and writes the episode trace and job record.
 
 The scene assembly stage has no single request data model: its input is the
 seed, the `ResidentialGenerationProfile`, and the optional frontage grade that

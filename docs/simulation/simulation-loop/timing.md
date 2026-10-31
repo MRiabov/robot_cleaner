@@ -17,7 +17,7 @@ The mechanism and safety tick is `0.01 s`, with physics substeps inside it. The
 legacy Genesis scene takes three substeps and settles for `1.5 s` after reset
 (`src/robot_cleaner/simulation/genesis/environment/residential_physics.py`); the
 MuJoCo substep is at most `2 ms`, so its tick takes five
-([simulation ADR 09](ADR.md#09-the-control-tick-is-fixed-and-physics-substeps-under-it)).
+([simulation ADR 09](../ADR.md#09-the-control-tick-is-fixed-and-physics-substeps-under-it)).
 
 Everything that has to expire, settle, or complete is expressed in those units:
 
@@ -44,7 +44,7 @@ with a reason code, so a safety decision is never older than one tick. The
 `2 ms` physics substep is a solver-stability bound, not a control rate: deriving
 the loop from it would make control run at `500 Hz` for no control or safety
 reason
-([simulation ADR 09](ADR.md#09-the-control-tick-is-fixed-and-physics-substeps-under-it)).
+([simulation ADR 09](../ADR.md#09-the-control-tick-is-fixed-and-physics-substeps-under-it)).
 
 **Everything else is slower and event-driven.** Policy proposals, window order,
 job records, diagnostics, renders, frame encoding, and storage run between steps

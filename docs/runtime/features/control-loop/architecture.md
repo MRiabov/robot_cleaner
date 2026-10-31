@@ -56,10 +56,10 @@ The rates:
 The simulator-only elastic-mast diagnostic follows the run's execution profile:
 sampled below the mechanism rate in `development`, at it in `production`. The
 profile table, the presentation rate, and what may run inside a step are
-[simulation timing](../../../simulation/timing.md)'s. What this feature requires
-from it is that the profile is selected explicitly and never inferred from an
-ambient variable, so a policy qualification run cannot silently inherit the
-development cadence.
+[simulation timing](../../../simulation/simulation-loop/timing.md)'s. What this
+feature requires from it is that the profile is selected explicitly and never
+inferred from an ambient variable, so a policy qualification run cannot silently
+inherit the development cadence.
 
 ## Failure behaviour
 

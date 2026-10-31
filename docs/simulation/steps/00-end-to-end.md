@@ -74,7 +74,8 @@ no fallback scene behind it.
 - [the step contracts](io-contracts.md) — the data model on each edge.
 - [simulation architecture](../architecture.md) — the contracts these steps sit
   inside.
-- [timing](../timing.md) — simulation time, reset settlement, and the two rates.
+- [timing](../simulation-loop/timing.md) — simulation time, reset settlement,
+  and the two rates.
 - [scene](../../simulation/scene/README.md) — what the content of a scene is and
   which scene objects it contains.
 - [hardware-definition](../hardware-definition/README.md) — the robot that
@@ -97,5 +98,5 @@ no fallback scene behind it.
 - **Rendering.** A render is a consumer of the OpenUSD stage, not part of the
   build, and no render step is required for a scene to load.
 - **The simulation loop.** The sequence ends at the live `EnvironmentSession`.
-  [The simulation loop](../simulation-loop.md) consumes it and records the
-  episode; a step transforms stored data, and the loop is a control cycle.
+  [The simulation loop](../simulation-loop/README.md) consumes it and records
+  the episode; a step transforms stored data, and the loop is a control cycle.
