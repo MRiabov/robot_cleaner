@@ -11,7 +11,7 @@
   `NavigationPolicyConfig`, `NavigationRejectionReason`,
   `NavigationAuthorization`, and the polygon and segment checks.
 - `src/robot_cleaner/orchestration/scenarios/site_navigation.py` — the
-  fixed-seed two-window scenario and its manifest.
+  fixed-seed two-window scenario.
 - `src/robot_cleaner/orchestration/cli/main.py` — the `site-navigation-demo`
   invocation.
 - `tests/general/orchestration/test_site_navigation.py`.
@@ -45,7 +45,6 @@
   directory.
 - `job-events.jsonl` and `job-summary.json` — the job record files the same
   scenario writes beside it.
-- `scenario-manifest.json` — the seed, the geometry revision, the policy
-  configuration, and the scenario revision.
 
-None is committed. The manifest is what makes a run reproducible.
+None of these is committed. The fixed seed and the invocation's arguments
+reproduce the run.
