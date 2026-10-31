@@ -26,7 +26,7 @@ import re
 import subprocess
 import tokenize
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 DONT_SAY_HEADING = "## Don't say"
@@ -82,6 +82,7 @@ class Phrase:
     """
 
     text: str
+    words: tuple[str, ...]
     pattern: re.Pattern[str]
     first_word: str | None
     ban: Ban | None = None
@@ -116,6 +117,11 @@ class Rules:
     ban_index: PhraseIndex
     cover_index: PhraseIndex
     table_lines: frozenset[int] = frozenset()
+    # Code tokens repeat (`self`, `str`, `None`); 214k of them hold 20k distinct
+    # strings, so the match is computed once per string and reused.
+    code_memo: dict[str, tuple[tuple[int, int, Ban], ...]] = field(
+        default_factory=dict, compare=False, repr=False
+    )
 
 
 @dataclass(frozen=True)
@@ -219,7 +225,10 @@ def _index(phrases: Sequence[tuple[str, Ban | None]]) -> PhraseIndex:
     always: list[Phrase] = []
     by_first_word: dict[str, list[Phrase]] = {}
     for phrase, ban in phrases:
-        compiled = Phrase(phrase, _prose_pattern(phrase), _first_word(phrase), ban)
+        words = tuple(phrase.split())
+        compiled = Phrase(
+            phrase, words, _prose_pattern(phrase), _first_word(phrase), ban
+        )
         if compiled.first_word is None:
             always.append(compiled)
         else:
@@ -365,33 +374,56 @@ def _segments(text: str) -> list[tuple[str, int, int]]:
     return segments
 
 
-def _segment_spans(
-    segments: Sequence[tuple[str, int, int]], phrase: str
-) -> list[tuple[int, int]]:
-    words = phrase.split()
-    spans: list[tuple[int, int]] = []
-    for index in range(len(segments) - len(words) + 1):
-        window = segments[index : index + len(words)]
-        if all(segment[0] == word for segment, word in zip(window, words)):
-            spans.append((window[0][1], window[-1][2]))
-    return spans
+def _segment_matches(
+    segments: Sequence[tuple[str, int, int]], index: PhraseIndex
+) -> list[tuple[int, int, Phrase]]:
+    """Return the phrase spans inside one identifier's segments.
+
+    The phrase's first word is the lookup key, so a segment costs one dict
+    lookup and a tuple comparison, not a window per phrase: a token used to be
+    matched against all 254 phrases.
+    """
+    words = tuple(segment[0] for segment in segments)
+    matches: list[tuple[int, int, Phrase]] = []
+    for position, word in enumerate(words):
+        for phrase in index.by_first_word.get(word, ()):
+            end = position + len(phrase.words)
+            if words[position:end] == phrase.words:
+                matches.append((segments[position][1], segments[end - 1][2], phrase))
+    return matches
+
+
+def _code_hits(text: str, rules: Rules) -> tuple[tuple[int, int, Ban], ...]:
+    """Return the ban spans in one code token that no permitted phrase covers.
+
+    The result is memoized on the token string, which is what makes the code
+    scan quick: the phrase table is fixed for one run, so the same identifier
+    or string always answers the same.
+    """
+    cached = rules.code_memo.get(text)
+    if cached is not None:
+        return cached
+    segments = _segments(text)
+    covered = [
+        (start, end) for start, end, _ in _segment_matches(segments, rules.cover_index)
+    ]
+    uncovered: list[tuple[int, int, Ban]] = []
+    for start, end, phrase in _segment_matches(segments, rules.ban_index):
+        ban = phrase.ban
+        assert ban is not None  # the ban index is built from the bans
+        if not _covered(start, covered):
+            uncovered.append((start, end, ban))
+    result = tuple(uncovered)
+    rules.code_memo[text] = result
+    return result
 
 
 def _scan_code_spans(text: str, rules: Rules) -> tuple[Occurrence, ...]:
     found: list[Occurrence] = []
     for span in _CODE_SPAN.finditer(text):
-        segments = _segments(span.group(1))
-        covered = [
-            item
-            for phrase in rules.permitted
-            for item in _segment_spans(segments, phrase)
-        ]
         offset = span.start(1)
-        for ban in rules.bans:
-            for start, end in _segment_spans(segments, ban.phrase):
-                if _covered(start, covered):
-                    continue
-                found.append(Occurrence(offset + start, offset + end, ban))
+        for start, end, ban in _code_hits(span.group(1), rules):
+            found.append(Occurrence(offset + start, offset + end, ban))
     return tuple(sorted(found, key=lambda item: item.start))
 
 
@@ -474,18 +506,9 @@ def scan_python(path: Path, rules: Rules) -> tuple[Hit, ...]:
     for token in tokens:
         if token.type not in (tokenize.NAME, tokenize.STRING, tokenize.COMMENT):
             continue
-        segments = _segments(token.string)
-        covered = [
-            item
-            for phrase in rules.permitted
-            for item in _segment_spans(segments, phrase)
-        ]
-        for ban in rules.bans:
-            for start, end in _segment_spans(segments, ban.phrase):
-                if _covered(start, covered):
-                    continue
-                line = token.start[0] + token.string.count("\n", 0, start)
-                hits.append(Hit(path, line, ban, token.line.strip()))
+        for start, _, ban in _code_hits(token.string, rules):
+            line = token.start[0] + token.string.count("\n", 0, start)
+            hits.append(Hit(path, line, ban, token.line.strip()))
     return tuple(hits)
 
 
