@@ -108,8 +108,8 @@ test-environment-generation:
 # Run every currently implemented test tier locally.
 test: test-general test-environment-generation
 
-# Run the fast local formatting, lint, and vocabulary check.
-check: lint dont-say
+# Run the fast local formatting, lint, vocabulary, and size checks.
+check: lint dont-say file-size image-size
 
 # Synchronize dependencies and run the complete required gate used by CI.
 ci: setup lint dont-say file-size image-size test
