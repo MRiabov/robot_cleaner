@@ -31,6 +31,11 @@ to the same digests.
 | `sequence_id`, `simulation_time_s` | monotonic step index and simulation time, never wall-clock time |
 | `observation_reference`, `command_reference`, `command_result_reference`, `faults_reference`, `dynamic_events_reference` | content references to what happened at that step |
 
+The record is `RawTrace`, one entry is `RawTraceRecord`, and its scene binding
+is `TraceIdentity`. The feature publishes all three through
+[the contract](contract.md), because the producer imports them rather than
+defining them ([ADR 02](ADR.md#02-the-evaluator-owns-the-evidence-format)).
+
 ### Experiment record
 
 One experiment, written once, answering the five questions about one

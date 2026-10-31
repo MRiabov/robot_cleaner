@@ -26,6 +26,7 @@ Planned, when the code moves to this feature's path suffix:
 | [README](README.md) | what the feature is and the five questions |
 | [Requirements](requirements.md) | the outcome, rules, and acceptance |
 | [Data models](data-models.md) | the fields, enum values, and invariants |
+| [Contract](contract.md) | which models another epic may import |
 | [Storage](storage.md) | where each record is written and how long it is kept |
 | [Testing](testing.md) | the integration tests |
 | [ADR](ADR.md) | the decisions this feature owns |

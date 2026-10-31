@@ -20,10 +20,10 @@ runtime, the scene, and [qualification](../qualification/README.md).
 
 `architecture.md` is not separate because
 [the epic architecture](../../architecture.md) holds the flow from attempt to
-result, and `storage.md` holds where each record is written. `contract.md` is
-not separate because the feature publishes data models and no functions; which
-models are published is stated in [data models](data-models.md). `behaviour.md`
-is not applicable: nothing here is visible to a person or moves the machine.
+result, and `storage.md` holds where each record is written. `contract.md` holds
+the published evidence models, including the episode trace that the simulation
+handoff writes. `behaviour.md` is not applicable: nothing here is visible to a
+person or moves the machine.
 
 ### The five questions
 
@@ -45,6 +45,7 @@ policy effect unevaluated, and still records how the job ended.
 
 - [Requirements](requirements.md)
 - [Data models](data-models.md)
+- [Contract](contract.md)
 - [Storage](storage.md)
 - [Testing](testing.md)
 - [File trees](file-trees.md)

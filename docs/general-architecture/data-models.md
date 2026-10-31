@@ -2,14 +2,18 @@
 
 The conventions that bind every data model, and the index of what each epic
 publishes. A data model's shape is owned by the feature that produces it, in
-that feature's `data-models.md`; this document owns only the rules and the
+that feature's `data-models.md`; an evidence record is the exception and belongs
+to the evaluator that reads it. This document owns only the rules and the
 index.
 
 ## The rules
 
 - **The producer owns the data model; the consumer states what it needs.** A
   feature documents what it produces. A consumer links to that document and
-  never copies the fields. A data model with two explanations has none.
+  never copies the fields. A data model with two explanations has none. An
+  evidence record is the one exception: the evaluator publishes it, because the
+  producer that is measured must not decide what its own evidence looks like
+  ([evaluation ADR 02](../evaluation/features/job-records/ADR.md#02-the-evaluator-owns-the-evidence-format)).
 - **One producer.** If two features build the same record, one of them is wrong.
 - **The narrowest published interface.** Import another epic's `__init__.py`,
   its `models.py`, or a named `contract.py`. A feature's other modules are
@@ -83,6 +87,7 @@ The index answers "who owns this name". The owning document holds the fields.
 | Data model | Purpose | Owner |
 | --- | --- | --- |
 | `JobEvaluation` | one attempt's outcome and whether it counts | [job records](../evaluation/features/job-records/data-models.md) |
+| `RawTrace`, `RawTraceRecord`, `TraceIdentity` | the episode trace the simulation handoff writes | [job records](../evaluation/features/job-records/data-models.md) |
 | `ExperimentResultRecord`, `ExperimentProvenance` | one experiment and where it came from | [job records](../evaluation/features/job-records/data-models.md) |
 | `CapabilityAssessment`, `PolicyDecisionEffect`, `AuthorizationEvaluation`, `JobOutcome` | the five questions one experiment answers | [job records](../evaluation/features/job-records/data-models.md) |
 | `QualificationResult`, `QualificationSummary` | one qualification run | [qualification](../evaluation/features/qualification/data-models.md) |

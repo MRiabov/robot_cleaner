@@ -30,7 +30,12 @@ Three readers keep the answer away from the policy
 what it is given at one step. Training reads paired inputs and answers. The
 evaluator reads the job specification, the expected outcome, the counted job
 attempts, and every per-attempt record. The separation is physical: three
-records, three roots, three serializers, joined only by an authorized key.
+records, three roots, three serializers, joined only by an authorized key. The
+evidence records are imported by the producers that write them, not defined by
+those producers. The simulation handoff already writes the episode trace this
+way, and
+[job records ADR 02](features/job-records/ADR.md#02-the-evaluator-owns-the-evidence-format)
+owns the decision.
 
 The evaluator's inputs are the frozen set of manifests and their job
 specifications, the candidate revisions under test, the policy observations, the

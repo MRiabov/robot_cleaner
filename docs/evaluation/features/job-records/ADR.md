@@ -20,17 +20,49 @@ which makes the invalid combinations representable.
 
 2026-10-30
 
+### 02. The evaluator owns the evidence format
+
+**Decided:** the episode trace, the job record, and the experiment record are
+this feature's evidence contract. A producer imports that contract and fills in
+the record; it does not define the shape itself. The simulation handoff writes
+the trace from the events the runtime produces, and it uses the published
+models. The reader separation is unchanged.
+
+**Why:** the record is the evaluator's input, and a producer that defines its
+own evidence can shape what the evidence shows. The
+[data-model conventions](../../../general-architecture/data-models.md#the-rules)
+give the shape to the producer; an evidence record is the exception, because the
+consumer is the one that has to be able to measure the producer. The simulation
+handoff already imports `robot_cleaner.evaluation.evidence.trace`, so the
+dependency exists in fact; this entry makes that dependency a published surface,
+and [the file trees](file-trees.md) move the model to it.
+
+**Rejected:** moving the trace to the runtime and simulation and letting the
+evaluator read a versioned record. That follows the producer rule, but it lets
+the measured side decide what counts as evidence and couples the evaluator to
+whatever each producer chooses to write.
+
+2026-10-31
+
 ## Open questions
 
 - [01](#01-one-experiment-record-carries-a-discriminated-prediction-origin) is
   one record per attempt. A combined policy uses several origins in one attempt:
   is one record enough to attribute a job outcome, or is a record per origin
   needed?
+
+## Resolved questions
+
 - The episode trace is built by the simulation handoff from
   `robot_cleaner.evaluation.evidence.trace`, so the producer imports the
-  consumer's record, and the model is absent from
+  consumer's record, and the model was absent from
   [the data-model index](../../../general-architecture/data-models.md). Does the
   trace belong to the runtime and simulation that write it, with evaluation
   reading a versioned record, or does it stay here as a published contract
   because the reader must survive a backend change? The answer moves the model,
   the store, and the index.
+  *Answered (owner, 2026-10-31):* it stays here as a published contract. The
+  evaluator owns the evidence format because the measured side must not shape
+  its own evidence ([02](#02-the-evaluator-owns-the-evidence-format)); the model
+  moves to this feature's published surface, the store moves with it, and the
+  index lists it.
