@@ -40,12 +40,20 @@ Heavy capabilities are extras, and a checkout installs only what it imports:
 | --- | --- | --- |
 | none | runtime, contracts, policy, evaluation, command-line interface | every ordinary test |
 | `sim` | `genesis-world==1.2.2`, the frozen reference backend | the legacy Genesis adapter and its invocations |
-| `render` | `usd-core==25.11`, `pymeshlab==2025.7.post1`, `rtree==1.4.1`, `openimageio>=3.0` | the OpenUSD exporter, the asset preparation, the optional Blender worker |
-| `ml` | `torch==2.13.0` (CPU wheel index), `huggingface-hub>=1.23.0` | model-backed work; nothing in `src/` imports it yet |
+| `render` | `usd-core==26.11`, `pymeshlab==2025.7.post1`, `rtree==1.4.1`, `openimageio>=3.2.2` | the OpenUSD exporter, the asset preparation, the optional Blender worker |
+| `ml` | `torch==2.15.0` (CPU wheel index), `huggingface-hub>=2.4.0` | model-backed work; nothing in `src/` imports it yet |
 
-`numpy>=2.4.0` is a direct dependency: it carries the structure-of-arrays
+`numpy>=2.5.4` is a direct dependency: it carries the structure-of-arrays
 bounds, collision, terrain, image, and batch-evaluation kernels. Pydantic is the
 interface type, never the hot-loop representation.
+
+A dependency refresh raises every direct requirement to its current release and
+runs `uv lock --upgrade`, so the lock moves with the floors. Two requirements
+stay held by the frozen Genesis reference: `pygltflib==1.16.0`, which
+`genesis-world` pins exactly, and `pillow` below 12, which `moviepy` caps and
+`genesis-world` pulls. Both move when the adapter leaves with the MuJoCo
+cutover; nothing else waits for it. An exactly pinned heavy package is bumped by
+editing its pin, because `uv lock --upgrade` never crosses an exact requirement.
 
 `mujoco==3.17.0` becomes the P0 physics backend when the MuJoCo package lands
 ([simulation ADR 03](../simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend)).
@@ -75,7 +83,7 @@ directly, so removing Genesis cannot break the OpenUSD importer.
 | `ruff format` | formatting |
 | `ruff check` | linting, import order, annotation presence |
 | `pyrefly check` (`1.4.0`) | type compatibility across `src/`, `tests/`, and `scripts/`, at the `strict` preset |
-| `rumdl` (`0.2.78`) | Markdown format and lint |
+| `rumdl` (`0.3.2`) | Markdown format and lint |
 
 Ruff enforces that a function is annotated, not that the annotation is correct;
 Pyrefly checks the compatibility

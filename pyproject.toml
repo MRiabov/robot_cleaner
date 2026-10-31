@@ -5,30 +5,33 @@ description = "P0 simulator-neutral runtime foundations for a window-cleaning ro
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "fast-simplification==0.1.13",
-    "numpy>=2.4.0",
+    "fast-simplification==0.2.0",
+    "numpy>=2.5.4",
+    # Held below 12 by moviepy, which the frozen Genesis reference pulls. It
+    # moves to the current release when that adapter is removed.
     "pillow>=11.3.0",
-    "pydantic>=2.13.4",
-    "pydantic-settings>=2.14.2",
+    "pydantic>=2.14.2",
+    "pydantic-settings>=2.16.2",
     "rich>=15.0.0",
-    "scipy==1.18.0",
+    "scipy==1.18.1",
     "structlog>=26.1.0",
-    "trimesh==4.12.2",
-    "typer>=0.26.8",
+    "trimesh==5.2.0",
+    "typer>=0.27.3",
 ]
 
 [project.optional-dependencies]
 ml = [
-    "huggingface-hub>=1.23.0",
-    "torch==2.13.0",
+    "huggingface-hub>=2.4.0",
+    "torch==2.15.0",
 ]
 render = [
-    "openimageio>=3.0",
+    "openimageio>=3.2.2",
     "pymeshlab==2025.7.post1",
     "rtree==1.4.1",
-    "usd-core==25.11",
+    "usd-core==26.11",
 ]
 sim = [
+    # Frozen reference: it leaves with the MuJoCo cutover, not with a bump.
     "genesis-world==1.2.2",
 ]
 
@@ -48,25 +51,26 @@ explicit = true
 
 [dependency-groups]
 checks = [
-    "ruff>=0.15.21",
-    "rumdl==0.2.78",
+    "ruff>=0.17.3",
+    "rumdl==0.3.2",
 ]
 developer-compute = [
-    "boto3>=1.42.0",
-    "pydantic>=2.13.4",
-    "pydantic-settings>=2.14.2",
+    "boto3>=1.43.123",
+    "pydantic>=2.14.2",
+    "pydantic-settings>=2.16.2",
     "structlog>=26.1.0",
 ]
 dev = [
     { include-group = "checks" },
-    "boto3>=1.42.0",
-    "hypothesis>=6.156.5",
-    "lightning-sdk==2026.7.9.post0",
-    "matplotlib==3.11.0",
-    "pre-commit>=4.6.0",
+    "boto3>=1.43.123",
+    "hypothesis>=6.170.14",
+    "lightning-sdk==2026.10.27",
+    "matplotlib==3.11.2",
+    "pre-commit>=4.7.0",
+    # Pinned exactly by genesis-world, so it moves with that adapter, not before.
     "pygltflib==1.16.0",
     "pyrefly==1.4.0",
-    "pytest>=9.1.1",
+    "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "pytest-testmon==2.2.0",
     "pytest-timeout>=2.4.0",
