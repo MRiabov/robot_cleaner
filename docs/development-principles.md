@@ -284,7 +284,8 @@ Every task that trains, adapts, or evaluates a learned policy names:
 - the training, adaptation, or checkpoint method;
 - the inference compute and latency;
 - the actual non-learned baseline;
-- the oracle reference policy upper bound;
+- the recorded human expert, or an oracle-truth bound where a capability can be
+  isolated;
 - the ablations;
 - the downstream policy effect.
 

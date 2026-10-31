@@ -59,9 +59,11 @@ physical readiness and no real cleaning quality.
     what the weights observe and own, what software does around it, and which
     job outcome changes. A prediction that only endorses a fixed answer does not
     count.
-11. **Progress is measured against a real baseline and an oracle-truth bound.**
-    Model-backed work must improve an outcome the product cares about, at
-    acceptable latency and cost.
+11. **Progress is measured against a real baseline.** Model-backed work must
+    improve an outcome the product cares about, at acceptable latency and cost.
+    At job level the comparison is a recorded human expert. An oracle-truth
+    bound is used only where a capability can be isolated and its inputs
+    supplied.
 12. **Reliability work continues to closure.** Every failed attempt is
     attributed to its earliest owner — scene, data, perception, estimated map,
     estimator, reasoning, action, policy, runtime, safety, or evaluation — and
@@ -78,84 +80,57 @@ its `README.md`, not a second link in this table. A step whose development is on
 the integrated policy has no acceptance of its own; its only acceptance is that
 policy at step 20.
 
-| # | What it delivers | Priority | Owner |
-| --- | --- | --- | --- |
-| 1 | [Robot runtime and actuator command lifecycle](runtime/features/command-authorization/README.md) | P0 | runtime |
-| 2 | [Safety enforcement and supervision](runtime/features/command-authorization/README.md) | P0 | runtime |
-| 3 | [The articulated robot and its motion](simulation/hardware-definition/README.md) | P0 | simulation |
-| 4 | [Stability and wind safety](runtime/features/stability/README.md) | P0 | runtime |
-| 5 | [Autonomous pane cleaning](policy/features/cleaning/README.md) | P0 | policy |
-| 6 | [Multi-window job execution](policy/features/window-order/README.md) | P0 | policy |
-| 7 | [Navigation inside the job site edge](policy/features/navigation/README.md) | P0 | policy |
-| 8 | [Procedural residential scene generation](simulation/scene/README.md) | P0 | simulation |
-| 9 | [Policy-ready simulation and data handoff](simulation/steps/io-contracts.md) | P0 | simulation |
-| 10 | [Policy contracts and record types](policy/architecture.md) | P0 | policy |
-| 11 | [The oracle reference policy and its closed loop](policy/architecture.md) | P0 | policy |
-| 12 | [The first measured prediction comparisons](policy/experiments/README.md) | P0 | policy |
-| 13 | [2D perception](policy/perception.md) | P1 | policy |
-| 14 | [3D detection and persistent scene identity](policy/perception.md) | P1 | policy |
-| 15 | [The estimated map, localization, and belief state](policy/perception.md) | P1 | policy |
-| 16 | [Terrain and support estimation](policy/perception.md) | P1 | policy |
-| 17 | [Job completion, wind, brush contact, hose, and water estimation](policy/features/cleaning/README.md) | P1 | policy |
-| 18 | [Slow reasoning over the job site](policy/architecture.md) | P1 | policy |
-| 19 | [Fast embodied action and cleaning supervision](policy/features/navigation/README.md) | P1 | policy |
-| 20 | [The integrated model-backed policy](evaluation/features/qualification/README.md) | P0 | policy |
-| 21 | [Reliability evaluation and repair](evaluation/features/qualification/README.md) | P2 | evaluation |
-| 22 | [The sealed 90% qualification and the paper result](evaluation/features/qualification/README.md) | P2 | evaluation |
-| 23 | Narrow-passage mobility, uncertain ground, contact anomalies, and job-completion estimation | P1 | policy, runtime |
-| 24 | A bench prototype and transfer calibration | P2 | hardware |
-| 25 | A supervised mobile prototype on a real job site | P2 | hardware |
-| 26 | An autonomous field trial and a commercial pilot | P2 | hardware |
+| # | What it delivers | Verified by | Priority | Owner |
+| --- | --- | --- | --- | --- |
+| 1 | [Contracts and record types](policy/architecture.md): the command, observation, job specification, episode trace, and job record | Tests | P0 | policy |
+| 2 | [The basic scene set](simulation/scene/README.md): flat ground and a simple house front with basic windows | The scene validator and one load | P0 | simulation |
+| 3 | [The data handoff](simulation/steps/io-contracts.md): scene to observation, episode trace, and job record | One recorded episode end to end | P0 | simulation |
+| 4 | [Robot runtime and actuator command lifecycle](runtime/features/command-authorization/README.md) | The owner driving the basic scene | P0 | runtime |
+| 5 | [Safety enforcement and supervision](runtime/features/command-authorization/README.md) | The owner driving the edges | P0 | runtime |
+| 6 | [The articulated robot and its motion](simulation/hardware-definition/README.md) | The owner driving it | P0 | simulation |
+| 7 | [Stability and wind safety](runtime/features/stability/README.md) | The owner provoking the edges | P0 | runtime |
+| 8 | [Autonomous pane cleaning](policy/features/cleaning/README.md) | A recorded pass, iterated | P0 | policy |
+| 9 | [Multi-window job execution](policy/features/window-order/README.md) | A recording | P0 | policy |
+| 10 | [Navigation inside the job site edge](policy/features/navigation/README.md) | A recording | P0 | policy |
+| 11 | [The baseline comparison](policy/experiments/README.md): the rule-based reference on one side, a recorded human expert on the other | The recordings | P0 | evaluation |
+| 12 | [Real-model probes](policy/experiments/README.md): latency, input, and output limits against the contracts | Measurement | P0 | policy |
+| 13 | [The frozen EASY suite](evaluation/features/qualification/README.md): front elevation, three or four panes, level ground, approach | Frozen manifests and a determinism test | P0 | simulation, evaluation |
+| 14 | [The two policy roles](policy/architecture.md): the target decision and the execution, measured at the P0 gate | The rate on the frozen suite | P0 | policy |
+| 15 | [P1 scene breadth](simulation/scene/README.md): rear elevation, backyard, up to three complications | Review and the rate | P1 | simulation |
+| 16 | [P1 perception and estimation](policy/perception.md): the levers from 2D to terrain | The data audit and the rate | P1 | policy |
+| 17 | [The P1 gate](evaluation/features/qualification/README.md): 60% of `STANDARD` | The rate on the frozen suite | P1 | evaluation |
+| 18 | [Reliability loop and the sealed qualification](evaluation/features/qualification/README.md): 90% of the mixed suite | The sealed rate | P2 | evaluation |
+| 19 | Narrow-passage mobility, uncertain ground, contact anomalies, and job-completion estimation | The owner driving, and the rate | P1 | policy, runtime |
+| 20 | A bench prototype and transfer calibration | A bench measurement | P2 | hardware |
+| 21 | A supervised mobile prototype on a real job site | A supervisor | P2 | hardware |
+| 22 | An autonomous field trial and a commercial pilot | A field trial | P2 | hardware |
 
 ### Reading the table
 
-- Steps 1 to 9 are the fixed machine: runtime, safety, the robot, the
-  scene, and the handoff to the policy. They can be read as one block. The
-  priority column is the tier at which a step's stated scope is first required.
-  Steps 1 to 12 build the machine, the contracts, and the P0 baseline; steps 13
-  to 19 are the P1 levers, with one exception: the target decision and the
-  execution are required from P0, and they are the minimal-scope parts of steps
-  18 and 19, whose stated scope is the full version. Step 20 is the only
-  job-outcome gate and it is measured at every tier — P0 on `EASY`, P1 on
-  `STANDARD`, P2 on the mixed suite — so it is listed at P0 and re-measured
-  later. Steps 21 and 22 are P2. P0 may use deterministic or scene-declared
-  inputs for the perception, map, terrain, and reasoning responsibilities that
-  become models at P1, but a counted attempt never receives an answer to a
-  question the policy must answer.
-- Steps 5 to 7 need the robot of step 3 to move for their acceptance, and none
-  of them has passed it. The closed M5 and M7 work left their motion-backed
-  tests marked planned, and the code it left is a partial planner and contact
-  model, not a working pass. So a new backend is where the measurement is first
-  made, not where an existing one is repeated; there is no earlier result to
-  keep as history.
-- Step 8 is the largest content effort and runs as a sequence of scene-object
-  families, each added to one integrated scene. Its order is in
-  [the scene architecture](simulation/scene/architecture.md), and its open
-  actions are in [the scene todo](simulation/scene/todo.md). P0 uses only the
-  front-elevation slice: the front elevation with three or four panes, the front
-  ground, and the approach. The backyard, the neighbours, the interior, the
-  vegetation, the imported assets, and the complications are `STANDARD` and
-  later. The terrain region membership is a known defect inside the P0 slice,
-  not a precondition someone else has met.
-- Steps 10 to 12 establish the policy contract, the oracle-backed reference
-  loop, and the first paired comparisons. A comparison-only output cannot
-  control the robot.
-- Steps 13 to 19 are research increments on one integrated policy, not seven
-  deliverables. Each is checked by a data-adequacy audit of the samples it
-  consumes ([policy data](policy/data.md#the-data-adequacy-audit)), and none has
-  a job-outcome acceptance of its own: the outcome gate is step 20. The
-  required model-backed capabilities are the target decision and the execution;
-  the other steps are optional levers, not preconditions for a tier, that may
-  raise the completion rate, and a step that does not raise it
-  is a rejected candidate rather than a failed gate. Steps 18 and 19 may begin
-  after steps 11 and 12, in parallel with the estimator work.
-- Step 20 needs the target decision and the execution, and the declared
-  operating slice, not every row of
-  [the capability list](policy/perception.md#what-each-responsibility-must-report).
-- Step 21 is a repeated convergence loop, not one change: freeze a candidate,
-  measure it on development and validation sets, attribute every failure, repair
-  at the owning epic, and repeat until readiness. Step 22 is the single sealed
-  attempt on data no one has tuned against.
+- Steps 1 to 3 are the foundation, and nothing above them is verified without
+  them. Runtime and policy cannot be tested until a scene exists and a run can
+  be recorded; before that, a green test only exercises a fake.
+- Steps 4 to 10 are the machine, and a person driving the robot verifies them. A
+  test can show that a joint moved; it cannot show that a job was done, so these
+  steps are handed over with a recording, not with a green suite. The owner's
+  drive sessions are on the critical path, and every one is kept, because the
+  same recording is the human-expert baseline of step 11.
+- Step 11 has no oracle. A planning bound that knows the best job at a job site
+  is intractable, so the comparison is a recorded human expert on one side and
+  the rule-based reference on the other. An oracle-truth bound is still used per
+  capability, where a capability can be isolated and its inputs supplied.
+- Steps 12 to 14 are the measurement: the probes, the frozen `EASY` suite, and
+  the two required roles. Step 13 freezes the suite before step 14 runs, and the
+  same suite reports every tier: P0 on `EASY`, P1 on `STANDARD`, P2 on the mixed
+  set.
+- Steps 15 to 17 are the P1 breadth and levers, and step 18 is the P2 gate. A
+  lever that does not raise the rate is a rejected candidate, not a failed gate;
+  the required capabilities stay the target decision and the execution.
+- P0 may use deterministic or scene-declared inputs for the perception, map,
+  terrain, and reasoning responsibilities that become models at P1, but a
+  counted attempt never receives an answer to a question the policy must answer.
+- Steps 8 to 10 are not delivered until they are recorded. Their `testing.md`
+  entries are planned, and a planned test is a promise, not a result.
 
 ### Before step 1
 
@@ -171,8 +146,8 @@ Two tracks run before step 1, and neither is a step.
 
 ### Rules that hold for every step
 
-- **A scene that cannot be qualified cannot carry a policy result.** Step 8
-  supplies the job specification, the counted job attempts, and the scene
+- **A scene that cannot be qualified cannot carry a policy result.** Steps 2 and
+  13 supply the job specification, the counted job attempts, and the scene
   conditions every later measurement is reported against.
 - **The mounted cleaning motion stays software.** A model-backed policy proposal
   may choose a target, detect an anomaly, or judge pane completion; it never
@@ -181,7 +156,8 @@ Two tracks run before step 1, and neither is a step.
 - **A model-backed step names its whole work package:** the business hypothesis,
   the responsibility it owns, the weights and licence, the data and splits, the
   adaptation method, the inference compute and latency, the actual fixed
-  baseline, the oracle-truth bound, the ablations, and the effect on the job.
+  baseline, the human-expert comparison, an oracle-truth bound where a
+  capability can be isolated, the ablations, and the effect on the job.
 - **A result below the bar is kept.** It becomes regression data, repair returns
   to the earliest owner, and the next attempt uses a fresh, preregistered
   qualification suite. Nothing is rerun, dropped, relabelled, or replaced to
@@ -198,7 +174,7 @@ Two tracks run before step 1, and neither is a step.
 ## Settled questions
 
 - The simulator backend is MuJoCo, with Genesis frozen until the cleaning and
-  navigation reruns pass
+  navigation acceptance passes on MuJoCo
   ([simulation ADR 03](simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend)).
 - OpenUSD stays as the scene interchange format
   ([simulation ADR 04](simulation/ADR.md#04-openusd-stays-as-the-scene-interchange-format)).
