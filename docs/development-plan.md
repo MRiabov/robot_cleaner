@@ -49,8 +49,8 @@ physical readiness and no real cleaning quality.
    scenario.
 7. **Record from the first runnable job.** Every attempt leaves an episode trace
    and a job record, so a failure can be replayed and attributed.
-8. **P0 stays inside P0.** Firmware, board packaging, applications for people,
-   platform services, and transfer engineering are P2.
+8. **The tiers keep their scope.** Firmware, board packaging, applications for
+   people, platform services, and transfer engineering are P2.
 9. **Data adequacy is a repeated check.** If observations, labels, calibration,
    scene diversity, trajectories, or the job specification cannot carry the
    claim about to be made, downstream work stops, the earliest owning source is

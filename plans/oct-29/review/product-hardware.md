@@ -352,7 +352,7 @@ the per-pane water estimate in the scenario data.
 
 ## HW-6 · prd.md `AUT-002` + the acceptance ladder: the water, battery and slope budgets in the agreed bar are constants that no requirement or code provides
 
-**The claim.** P0 acceptance requires an attempt to "stay inside the preregistered
+**The claim.** The acceptance ladder requires an attempt to "stay inside the preregistered
 simulation-time, water, and battery budget"; `ENV-007` requires water exhaustion
 and action-latency as published inputs; `AUT-002` (P0) requires detecting "low
 battery"; `PHY-008` (P2) requires stability to account for tank fill.
