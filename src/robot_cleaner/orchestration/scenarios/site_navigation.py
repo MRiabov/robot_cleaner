@@ -54,23 +54,10 @@ _WHEEL_CONTACT_SENSORS = (
 )
 
 
-class SiteNavigationScenarioManifest(BaseModel):
-    """Reproducibility metadata for the deterministic M7 acceptance scenario."""
-
-    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
-
-    scenario_id: str = "site-navigation-two-window-v1"
-    seed: int
-    physics_seed: int | None = None
-    geometry_revision: str
-    policy: NavigationPolicyConfig
-
-
 @dataclass(frozen=True)
 class SiteNavigationScenarioRun:
-    """Separated navigation/job event streams and final job evidence."""
+    """Separated navigation and job event streams and the final job result."""
 
-    manifest: SiteNavigationScenarioManifest
     navigation_events_jsonl: str
     job_events_jsonl: str
     summary: JobSummary
@@ -313,11 +300,6 @@ def run_site_navigation_scenario(seed: int = 23) -> SiteNavigationScenarioRun:
             "safe completion pose was rejected by the M7 navigation gate"
         )
     return SiteNavigationScenarioRun(
-        manifest=SiteNavigationScenarioManifest(
-            seed=seed,
-            geometry_revision=geometry.geometry_revision,
-            policy=policy,
-        ),
         navigation_events_jsonl="".join(
             event.model_dump_json() + "\n" for event in runtime.event_log.events
         ),
@@ -390,13 +372,6 @@ def run_site_navigation_genesis_scenario(
         if executor.chassis_contact_observed:
             raise RuntimeError("GENESIS_NAVIGATION_CHASSIS_CONTACT")
         return SiteNavigationScenarioRun(
-            manifest=SiteNavigationScenarioManifest(
-                scenario_id="site-navigation-two-window-genesis-v1",
-                seed=seed,
-                physics_seed=_M7_PHYSICS_SEED,
-                geometry_revision=geometry_provider.site_geometry().geometry_revision,
-                policy=policy,
-            ),
             navigation_events_jsonl="".join(
                 event.model_dump_json() + "\n" for event in runtime.event_log.events
             ),

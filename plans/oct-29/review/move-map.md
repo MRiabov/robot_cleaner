@@ -12,7 +12,8 @@ Checked against the root `README.md`, `docs/docs-conventions.md`,
 ## Status
 
 The five demo rows and three fakes rows are `proposed` for the owner's review.
-PR 9 and PR 10 hold them. No code has moved.
+PR 9 and PR 10 hold them. MM-4 is decided and applied by the stacked pull
+request. No code has moved.
 
 ## Findings
 
@@ -88,11 +89,13 @@ Neither carries a schema version, a digest, or the simulator backend and code
 revisions the file-trees' reproducibility claim needs. The writers in
 `cli/main.py` duplicate the written-file layout as well.
 
-Decision needed: delete the manifests with the demos, or give them one shared
-header plus a per-scenario payload, owned by the policy epic and documented
-once.
+Decided (owner, 2026-10-31): delete both manifests. A demo log is not a
+reproducibility record; the event stream and the fixed arguments in the
+invocation are enough, and the file-trees stop claiming otherwise. The stacked
+pull request removes the two data models, their writers, and the assertions
+that held them.
 
 ## What this review does not decide
 
-The destination of the two demos, and whether the manifests survive. Those are
-owner decisions; the map marks the rows `proposed` and PR 10 holds them.
+The destination of the two demos. That is an owner decision; the map marks the
+rows `proposed` and PR 10 holds them.

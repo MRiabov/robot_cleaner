@@ -57,29 +57,10 @@ from robot_cleaner.simulation.robot.brush import BrushCapabilityMode, BrushParam
 logger = structlog.get_logger(__name__)
 
 
-class SinglePaneScenarioManifest(BaseModel):
-    """Replay metadata retained with the M5 evaluation artifact."""
-
-    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
-
-    scenario_id: str = "single-pane-flat-v1"
-    seed: int = Field(ge=0)
-    pane_geometry_revision: str = "single-pane-geometry-v1"
-    planner_revision: str = "vertical-pass-edge-rinse-v1"
-    safety_parameter_revision: str
-    pane_id: str
-    width_m: float = Field(gt=0.0)
-    height_m: float = Field(gt=0.0)
-    brush_width_m: float = Field(gt=0.0)
-    overlap_ratio: float = Field(ge=0.0, lt=1.0)
-    edge_or_rinse_pass_enabled: bool
-
-
 @dataclass(frozen=True)
 class SinglePaneScenarioRun:
-    """The replayable fake-environment result and deterministic event stream."""
+    """The fake-environment result and its deterministic event stream."""
 
-    manifest: SinglePaneScenarioManifest
     result: PaneCleaningResult
     events: tuple[RuntimeEvent, ...]
     motion_evidence: "SinglePaneMotionEvidence | None" = None
@@ -101,32 +82,11 @@ class SinglePaneMotionEvidence(BaseModel):
     final_extension_m: float
 
 
-def single_pane_manifest(
-    seed: int,
-    safety_parameter_revision: str,
-    planner: VerticalPassPlanner,
-    scenario_id: str = "single-pane-flat-v1",
-) -> SinglePaneScenarioManifest:
-    """Describe the fixed rectangular target and M4 parameter revision for replay."""
-    target = _target()
-    return SinglePaneScenarioManifest(
-        scenario_id=scenario_id,
-        seed=seed,
-        safety_parameter_revision=safety_parameter_revision,
-        pane_id=target.geometry.pane_id,
-        width_m=target.geometry.width_m,
-        height_m=target.geometry.height_m,
-        brush_width_m=planner.brush_width_m,
-        overlap_ratio=planner.overlap_ratio,
-        edge_or_rinse_pass_enabled=planner.include_edge_or_rinse_pass,
-    )
-
-
 def run_single_pane_scenario(seed: int) -> SinglePaneScenarioRun:
     """Complete one pane using only simulation time and M4's stability gate."""
     parameters = load_stability_parameters(stability_parameter_path())
     planner = _planner()
-    manifest = single_pane_manifest(seed, parameters.revision, planner)
+    target = _target()
     clock = FakeSimulationClock()
     environment = FakeEnvironment(clock=clock, seed=seed, command_duration_s=0.01)
     runtime = RuntimeController(
@@ -138,14 +98,14 @@ def run_single_pane_scenario(seed: int) -> SinglePaneScenarioRun:
     _prepare_for_stabilized_autonomy(runtime, clock)
     workflow = PaneCleaningWorkflow(
         runtime=runtime,
-        pane_provider=DeterministicOraclePaneProvider(_target()),
+        pane_provider=DeterministicOraclePaneProvider(target),
         safety_gate=M4CleaningSafetyGate(
             evaluator=StabilityEvaluator(parameters),
             input_provider=SinglePaneStabilityInputProvider(parameters),
         ),
         planner=planner,
     )
-    workflow.start(manifest.pane_id)
+    workflow.start(target.geometry.pane_id)
     for _ in range(20):
         if workflow.phase is PaneCleaningPhase.COMPLETED:
             break
@@ -155,7 +115,6 @@ def run_single_pane_scenario(seed: int) -> SinglePaneScenarioRun:
             "single-pane scenario did not complete within its step bound"
         )
     return SinglePaneScenarioRun(
-        manifest=manifest,
         result=workflow.result(),
         events=tuple(runtime.event_log.events),
     )
@@ -166,12 +125,7 @@ def run_single_pane_genesis_scenario(seed: int) -> SinglePaneScenarioRun:
     total_started_at = perf_counter()
     parameters = load_stability_parameters(stability_parameter_path())
     planner = _planner()
-    manifest = single_pane_manifest(
-        seed,
-        parameters.revision,
-        planner,
-        scenario_id="single-pane-genesis-v1",
-    )
+    pane_id = _target().geometry.pane_id
     brush_parameters = BrushParameters(seed=seed)
     pane_x = pane_front_x(brush_parameters) + brush_parameters.pane_thickness_m / 2
     pane_base_z = head_origin(brush_parameters.rest_elevation_rad)[1] - 0.5
@@ -217,7 +171,7 @@ def run_single_pane_genesis_scenario(seed: int) -> SinglePaneScenarioRun:
             ),
             planner=planner,
         )
-        workflow.start(manifest.pane_id)
+        workflow.start(pane_id)
         compressions = [environment.observe_brush_compression()]
         workflow_started_at = perf_counter()
         for _ in range(20):
@@ -278,7 +232,6 @@ def run_single_pane_genesis_scenario(seed: int) -> SinglePaneScenarioRun:
             recorded_frame_count=0,
         )
         return SinglePaneScenarioRun(
-            manifest=manifest,
             result=workflow.result(),
             events=tuple(runtime.event_log.events),
             motion_evidence=SinglePaneMotionEvidence(

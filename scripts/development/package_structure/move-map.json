@@ -4292,15 +4292,6 @@
           "applied_by": null
         },
         {
-          "old": "robot_cleaner.orchestration.scenarios.site_navigation.SiteNavigationScenarioManifest",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
           "old": "robot_cleaner.orchestration.scenarios.site_navigation.SiteNavigationScenarioRun",
           "new": null,
           "tag": "symbol",

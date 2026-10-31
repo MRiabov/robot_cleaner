@@ -1,4 +1,4 @@
-"""Executable fixed-seed evidence for the initial M5 scenario artifact."""
+"""Executable fixed-seed check for the single-pane scenario."""
 
 import xml.etree.ElementTree as element_tree
 from pathlib import Path
@@ -18,11 +18,8 @@ def test_single_pane_scenario_is_replayable_and_records_completion_evidence() ->
     first = run_single_pane_scenario(seed=17)
     second = run_single_pane_scenario(seed=17)
 
-    assert first.manifest == second.manifest
     assert first.result == second.result
     assert first.result.coverage_ratio == 1.0
-    assert first.manifest.safety_parameter_revision == "p0-feasibility-v1"
-    assert first.manifest.edge_or_rinse_pass_enabled is True
     assert first.result.edge_or_rinse_completed is True
     assert first.events == second.events
     assert first.events[-1].event_name is EventName.CLEANING_RESULT
@@ -48,10 +45,6 @@ def test_single_pane_demo_writes_a_jsonl_event_artifact(tmp_path: Path) -> None:
     assert result.exit_code == 0
     assert "coverage" in result.stdout
     assert '"event_name":"cleaning.result"' in events_path.read_text(encoding="utf-8")
-    assert (tmp_path / "single-pane-events.manifest.json").is_file()
-    assert '"safety_parameter_revision": "p0-feasibility-v1"' in (
-        tmp_path / "single-pane-events.manifest.json"
-    ).read_text(encoding="utf-8")
 
 
 def test_genesis_single_pane_asset_preserves_the_oracle_rectangle_dimensions() -> None:
