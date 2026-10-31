@@ -66,9 +66,11 @@ fine-tuned on the generated episode data, and it answers every capability the
 policy asks for. A second model, a separate detector, or a hand-built pipeline
 is added only when a measured failure on the development or validation sets
 cannot be repaired by more data, better labels, or another fine-tuning run, and
-the addition is recorded here before it is built. Every capability still records
-which origin answered it, so a run shows whether the single model carried it or
-a fallback did.
+the addition is recorded here before it is built. No separate model is a
+precondition for any tier: every tier is measured with the one model, and a
+second model is an optional lever that must beat it on the measured rate before
+it is kept. Every capability still records which origin answered it, so a run
+shows whether the single model carried it or a fallback did.
 
 **Why:** a general model improves with data and compute, while a hand-written
 decomposition fixes the answer where it was written. Splitting the policy into
@@ -76,6 +78,9 @@ per-capability models is therefore a cost paid before any measurement, and it
 hides the question this work is about: whether one fine-tuned model can carry
 the cleaning decision. The single model's failure stays visible rather than
 absorbed, because the attempt record names the origin behind every capability.
+Stacking retrieval, tools, and per-capability models around one model is also
+the pattern a simpler agent on the same model has repeatedly beaten, so a
+harness is a means added after a measurement, never a stage on the way.
 
 **Rejected:** one model per capability from the start; a fixed detector plus a
 planner plus a completion classifier, which is the deterministic baseline the

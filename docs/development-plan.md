@@ -130,7 +130,8 @@ is that policy at step 20.
   consumes ([policy data](policy/data.md#the-data-adequacy-audit)), and none has
   a job-outcome acceptance of its own: the outcome gate is step 20. The
   required model-backed capability is the cleaning decision; the other steps are
-  levers that may raise the completion rate, and a step that does not raise it
+  optional levers, not preconditions for a tier, that may raise the completion
+  rate, and a step that does not raise it
   is a rejected candidate rather than a failed gate. Steps 18 and 19 may begin
   after steps 11 and 12, in parallel with the estimator work.
 - Step 20 needs the cleaning decision and the declared operating slice, not
