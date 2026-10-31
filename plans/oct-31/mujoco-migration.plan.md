@@ -48,6 +48,10 @@ Context and decisions:
 - [The July 2026 abandoned-PR triage](../oct-29/abandoned-pr-triage-2026-07.md) -
   the cleaning pass was closed unmerged; only its simulator-neutral policy lines
   are ported, and no earlier cleaning or navigation result is acceptance.
+- [The code critique](review/code/code-audit.md) - the software seams that must
+  be repaired before the backend is built: the two backend ports, the validation
+  handoff, the load identity, the neutral loop, terrain membership, the fake
+  scenarios, and the qualification corpus.
 
 The plan implements those decisions. It does not reopen the backend choice, the
 OpenUSD decision, renderer freedom, the URDF as the single robot description,

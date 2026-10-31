@@ -10,39 +10,48 @@ Scope: all 229 canonical documents under `docs/`, the 19 feature document sets,
 the router, the glossary, the todo ledgers, and the claims those documents make
 about code, tests, scripts, config, and data.
 
-## Three audits in this directory
+## Three audits and a code critique in this directory
 
-The project is a master's thesis, not a product company. The audits are ordered
+The project is a master's thesis, not a product company. The reviews are ordered
 by that scope:
 
-1. **The thesis audit** — what the thesis argument and evidence need:
-   research questions, related work, a claim-evidence matrix, an experiment
-   matrix, statistics, oracle leakage, validity threats, a chapter map, and a
-   fallback shape. Start at [thesis-audit.md](thesis/thesis-audit.md), then
-   [thesis-gaps.md](thesis/thesis-gaps.md) and [thesis-plan.md](thesis/thesis-plan.md).
-   [thesis-p2-split.md](thesis/thesis-p2-split.md) reclassifies the product gaps.
+1. **The thesis audit** — what the thesis argument and evidence need: research
+   questions, related work, a claim-evidence matrix, an experiment matrix,
+   statistics, oracle leakage, validity threats, a chapter map, and a fallback
+   shape. Start at [thesis-audit.md](thesis/thesis-audit.md), then
+   [thesis-gaps.md](thesis/thesis-gaps.md) and
+   [thesis-plan.md](thesis/thesis-plan.md).
+   [thesis-p2-split.md](thesis/thesis-p2-split.md) reclassifies the product
+   gaps.
 2. **The architecture audit** — 97 gaps about what a *product* would need:
    cloud, fleet, identity, safety case, hardware lifecycle. Most are P2 by
    design. Start at [architecture-audit.md](architecture/architecture-audit.md),
    [architecture-gaps.md](architecture/architecture-gaps.md), and
-   [architecture-decisions.md](architecture/architecture-decisions.md); read it as future
-   work, not as the thesis backlog.
+   [architecture-decisions.md](architecture/architecture-decisions.md); read it
+   as future work, not as the thesis backlog.
 3. **The document audit** — 160 findings about what a document claims versus
    what the tree contains: 70 mechanical bugs and 90 decisions, plus a
-   per-feature readiness table in [feature-inventory.md](document/epics/feature-inventory.md).
+   per-feature readiness table in
+   [feature-inventory.md](document/epics/feature-inventory.md).
+4. **The code critique** — 22 software findings about the seams the MuJoCo
+   migration must cross: the two backend ports, the factory path, the neutral
+   loop, the scene specification, the fake cleaning and navigation scenarios,
+   the Genesis-only qualification corpus, and the import-boundary gap. Start at
+   [code-audit.md](code/code-audit.md). It is read-only and is the input to
+   [the MuJoCo plan](../mujoco-migration.plan.md).
 
 If the question is "what is missing for the thesis?", read the thesis audit.
 If it is "what would a product need?", read the architecture audit. If it is
 "which sentence is wrong?", read the document audit.
-
-
 
 ## Result
 
 **160 findings: 70 mechanical bugs and 90 decisions for the owner.** The
 architecture audit adds **97 gaps: 38 critical, 51 high, 8 medium**, and 20
 decisions that close most of them. The thesis audit adds **30 gaps** that
-change a thesis claim or chapter, and three viable thesis shapes.
+change a thesis claim or chapter, and three viable thesis shapes. The code
+critique adds **22 software findings: 8 blockers and 14 high**, separate from
+the document and product gaps.
 
 | Area | Bugs | Open | Report |
 | --- | --- | --- | --- |
@@ -67,8 +76,8 @@ The two working files are:
 
 The per-feature completeness view — requirement rows against acceptance
 scenarios, test headings against requirement ids, ledger rows, and optional
-documents — is in [feature-inventory.md](document/epics/feature-inventory.md). That file is the
-short answer to "which feature is not ready to accept".
+documents — is in [feature-inventory.md](document/epics/feature-inventory.md).
+That file is the short answer to "which feature is not ready to accept".
 
 ## Read this first
 
@@ -77,9 +86,10 @@ may claim:
 
 1. **A checked-in qualification test fails.** The result file the test reads was
    deleted by the docs cutover, no CI job runs `tests/qualification`, and the
-   storage document still points at it. `pytest
-   tests/qualification/environment/test_environment_checked_in_evidence.py`
-   fails with `FileNotFoundError` ([EVAL-1](document/epics/evaluation.md#eval-1--the-checked-in-per-scene-result-is-gone-and-its-test-fails)).
+   storage document still points at it.
+   `pytest tests/qualification/environment/test_environment_checked_in_evidence.py`
+   fails with `FileNotFoundError`
+   ([EVAL-1](document/epics/evaluation.md#eval-1--the-checked-in-per-scene-result-is-gone-and-its-test-fails)).
 2. **The reach study places the tank at the wrong centre of mass.** The
    published snippet keeps the tank at `X=0` while the packaging study puts it
    at `X=+185 mm`; the full-stroke angle moves from about 60° to 65°, and the
@@ -91,13 +101,15 @@ may claim:
    ([HDL-1](document/areas/hardware.md#hdl-1--the-elevation-field-still-means-two-different-angles)).
 4. **The plan measures the product in a way the one-run rule forbids.** It
    freezes an EASY suite at step 13, gates P0 at 14, then reports P1/P2 from the
-   same suite at 17-18 ([ROOT-6](document/areas/root.md#root-6--the-plan-freezes-an-easy-suite-reruns-it-per-tier-and-violates-the-one-run-rule)).
+   same suite at 17-18
+   ([ROOT-6](document/areas/root.md#root-6--the-plan-freezes-an-easy-suite-reruns-it-per-tier-and-violates-the-one-run-rule)).
 5. **`development-context.md` claims counted job attempts are built** while both
    evaluation ledgers say the field and the producer do not exist
    ([ROOT-3](document/areas/root.md#root-3--development-context-claims-counted-job-attempts-are-built-the-ledgers-say-they-have-no-producer)).
 6. **The data-adequacy audit is a hand-written declaration, not a sample scan,**
    and the experiment record turns an empty catalogue into a finding about the
-   scene work ([POL-2](document/epics/policy.md#pol-2--the-audit-rule-says-it-builds-samples-but-the-checked-in-audit-trusts-a-declaration)).
+   scene work
+   ([POL-2](document/epics/policy.md#pol-2--the-audit-rule-says-it-builds-samples-but-the-checked-in-audit-trusts-a-declaration)).
 7. **The pyrefly gate does not exist** in `pyproject.toml`, pre-commit, or CI,
    although four documents describe it as running
    ([GA-1](document/areas/general-architecture.md#ga-1--the-pyrefly-gate-is-described-as-running-and-is-absent-from-the-build-unpinned-and-failing)).
@@ -154,5 +166,5 @@ that was never written.
 2. Answer [the open questions](open-questions.md) in listed order. `ROOT-1`,
    `ROOT-6`, and `X-3` decide what the product measure and the job record mean;
    the rest of the list is downstream of those three.
-3. Regenerate [the feature inventory](document/epics/feature-inventory.md) after the fixes and
-   use it as the acceptance checklist per feature.
+3. Regenerate [the feature inventory](document/epics/feature-inventory.md) after
+   the fixes and use it as the acceptance checklist per feature.
