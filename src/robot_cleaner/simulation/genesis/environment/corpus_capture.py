@@ -22,17 +22,7 @@ from robot_cleaner.evaluation.data.synthesis_corpus import (
     SynthesisSceneResult,
     scene_manifest_digest,
 )
-from robot_cleaner.scene.model.geometry import (
-    ExtrudedPolygon,
-    OrientedBox,
-    TriangleMeshGeometry,
-    world_vertices,
-)
-from robot_cleaner.scene.model.residential.environment import (
-    InteractionRole,
-    ResidentialSceneSpec,
-    SceneObject,
-)
+from robot_cleaner.shared.geometry.primitives.primitives import OrientedBox
 from robot_cleaner.simulation.genesis.environment.procedural import _color
 from robot_cleaner.simulation.genesis.runtime.adapter import get_genesis_module
 from robot_cleaner.simulation.genesis.runtime.lifecycle import (
@@ -40,6 +30,16 @@ from robot_cleaner.simulation.genesis.runtime.lifecycle import (
     GenesisSceneSession,
     build_genesis_scene,
     create_genesis_scene,
+)
+from robot_cleaner.simulation.scene.infrastructure.geometry import (
+    ExtrudedPolygon,
+    TriangleMeshGeometry,
+    world_vertices,
+)
+from robot_cleaner.simulation.scene.models import (
+    InteractionRole,
+    ResidentialSceneSpec,
+    SceneObject,
 )
 
 _CAMERA_POSITION_M = (19.0, -17.0, 16.0)

@@ -13,13 +13,7 @@ from typing import Any, cast
 import numpy as np
 from PIL import Image, ImageDraw
 
-from robot_cleaner.scene.model.geometry import Bounds3D, Vec3
-from robot_cleaner.scene.model.materials import SurfaceMaterial
-from robot_cleaner.scene.model.residential.environment import (
-    BoxGeometry,
-    ResidentialSceneSpec,
-)
-from robot_cleaner.scene.model.residential.operable_windows import WindowOperatingStyle
+from robot_cleaner.shared.geometry.primitives.primitives import Bounds3D, Vec3
 from robot_cleaner.simulation.environment.residential.generation.architecture.operable_windows import (
     operable_motion_frame_geometries,
 )
@@ -45,6 +39,12 @@ from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_sce
 from robot_cleaner.simulation.openusd.complex_glazing import (
     export_o4_complex_glazing_stage,
 )
+from robot_cleaner.simulation.scene.features.glazing.operable_window_models import (
+    WindowOperatingStyle,
+)
+from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
+from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
 O4_RUNTIME_REVIEW_REVISION = "m8-o4-runtime-review-v6"
 O4_MOTION_REVIEW_REVISION = "m8-o4-motion-review-v2"

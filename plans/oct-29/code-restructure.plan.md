@@ -20,9 +20,11 @@ Status (2026-10-31): docs-cutover PRs 1-5 have landed, so the target structure
 exists as documents, and PR 6 landed as #251: the map is at
 `scripts/development/checks/folder_structure/move-map.json` behind `move_map.py check`
 and its unit test. The owner resolved the four naming decisions in favour of the
-docs, so no row is blocked; 209 rows are decided and 57 are proposed for the
+docs, so no row is blocked; 209 rows were decided and 57 were proposed for the
 owner's review, eight of them added by the demo-code review in
-[the move map review](review/move-map.md). The moves have not started.
+[the move map review](review/move-map.md). PR 7 has landed: the shared geometry
+primitives and `simulation/scene` exist, its rows are applied, and the remaining
+moves are PRs 8-10.
 
 PR 12 is decided as a clean break, and PR 13 is added by the same owner
 decision: Pyrefly checks type compatibility at its `strict` preset as the last

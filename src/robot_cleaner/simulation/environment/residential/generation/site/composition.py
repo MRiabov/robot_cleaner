@@ -1,18 +1,20 @@
 """Aggregate compilation and composition-evidence helpers."""
 
-from robot_cleaner.contracts.jobs.navigation import Point2D
-from robot_cleaner.scene.model.geometry import SceneGeometry, Vec3
-from robot_cleaner.scene.model.residential.aggregates import (
+from robot_cleaner.shared.geometry.primitives.primitives import Point2D, Vec3
+from robot_cleaner.simulation.scene.features.front_garden.aggregates import (
     GardenAggregateInput,
     GardenRegion,
+)
+from robot_cleaner.simulation.scene.features.house_structure.aggregates import (
     HouseAggregateInput,
     HouseStructuralMember,
-    ResidentialAggregateInput,
+)
+from robot_cleaner.simulation.scene.features.openings.aggregates import (
     WindowAssemblyInput,
     WindowMember,
-    compile_scene_objects,
 )
-from robot_cleaner.scene.model.residential.anchors import (
+from robot_cleaner.simulation.scene.features.terrain.models import HeightFieldTerrain
+from robot_cleaner.simulation.scene.infrastructure.anchors import (
     AnchorConnection,
     AnchorConnectionKind,
     DoorThresholdAnchor,
@@ -23,14 +25,18 @@ from robot_cleaner.scene.model.residential.anchors import (
     StepAnchor,
     TerrainSupportAnchor,
 )
-from robot_cleaner.scene.model.residential.environment import (
+from robot_cleaner.simulation.scene.infrastructure.assembly.aggregates import (
+    ResidentialAggregateInput,
+    compile_scene_objects,
+)
+from robot_cleaner.simulation.scene.infrastructure.assembly.composition_models import (
     AdjacencyExpectation,
     ClearanceExpectation,
-    HeightFieldTerrain,
     SceneCompositionEvidence,
-    SceneObject,
     SupportExpectation,
 )
+from robot_cleaner.simulation.scene.infrastructure.geometry import SceneGeometry
+from robot_cleaner.simulation.scene.models import SceneObject
 
 
 def _compile_generated_objects(objects: list[SceneObject]) -> tuple[SceneObject, ...]:

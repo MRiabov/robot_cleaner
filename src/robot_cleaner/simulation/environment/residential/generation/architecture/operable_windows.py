@@ -2,28 +2,25 @@
 
 from __future__ import annotations
 
-from robot_cleaner.scene.geometry.operable_windows import (
+from robot_cleaner.shared.geometry.primitives.primitives import Vec3
+from robot_cleaner.simulation.environment.residential.generation.architecture.common import (
+    _object,
+)
+from robot_cleaner.simulation.scene.features.glazing.motion_geometry import (
     CasementMotionGeometry,
     TopHungMotionGeometry,
     derive_casement_motion_geometry,
     derive_top_hung_motion_geometry,
     derive_vertical_sash_motion_geometry,
 )
-from robot_cleaner.scene.model.geometry import Vec3
-from robot_cleaner.scene.model.materials import SurfaceMaterial
-from robot_cleaner.scene.model.residential.environment import (
-    BoxGeometry,
-    SceneObject,
-    SceneObjectKind,
-)
-from robot_cleaner.scene.model.residential.operable_windows import (
+from robot_cleaner.simulation.scene.features.glazing.operable_window_models import (
     OperableWindowState,
     WindowHingeEdge,
     WindowOperatingStyle,
 )
-from robot_cleaner.simulation.environment.residential.generation.architecture.common import (
-    _object,
-)
+from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
+from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.models import SceneObject, SceneObjectKind
 
 OPERABLE_WINDOW_PROFILE_IDS = frozenset({"dublin-operable-windows"})
 _FRONT_SASH_PROJECTION_M = 0.17

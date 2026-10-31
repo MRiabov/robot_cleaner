@@ -2,7 +2,9 @@
 
 from typing import Protocol
 
-from robot_cleaner.scene.model.residential.access import RobotInitialState
+from robot_cleaner.simulation.scene.features.backyard.access_models import (
+    RobotInitialState,
+)
 
 _MAST_EXTENSION_JOINTS = (
     "mast_extension",

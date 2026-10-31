@@ -25,6 +25,7 @@ SIMULATOR_BACKENDS = {
 }
 LAYERS = frozenset(
     {
+        "shared",
         "contracts",
         "scene",
         "evaluation",
@@ -35,13 +36,26 @@ LAYERS = frozenset(
     }
 )
 ALLOWED_LAYERS = {
-    "contracts": frozenset({"contracts"}),
-    "scene": frozenset({"contracts", "scene"}),
-    "evaluation": frozenset({"contracts", "scene", "evaluation"}),
-    "policy": frozenset({"contracts", "scene", "evaluation", "policy"}),
-    "runtime": frozenset({"contracts", "scene", "runtime"}),
+    "shared": frozenset({"shared"}),
+    "contracts": frozenset({"shared", "contracts", "policy"}),
+    "scene": frozenset({"shared", "contracts", "scene"}),
+    "evaluation": frozenset(
+        {"shared", "contracts", "scene", "evaluation", "simulation"}
+    ),
+    "policy": frozenset(
+        {"shared", "contracts", "scene", "evaluation", "policy", "simulation"}
+    ),
+    "runtime": frozenset({"shared", "contracts", "scene", "runtime"}),
     "simulation": frozenset(
-        {"contracts", "scene", "evaluation", "simulation", "runtime"}
+        {
+            "shared",
+            "contracts",
+            "scene",
+            "evaluation",
+            "policy",
+            "simulation",
+            "runtime",
+        }
     ),
     "orchestration": LAYERS,
 }

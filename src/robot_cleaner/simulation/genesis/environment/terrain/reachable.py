@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from robot_cleaner.scene.model.residential.environment import ResidentialSceneSpec
+from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
 # Objects whose footprints anchor terrain samples the robot works against.  This
 # mirrors the level-support set bound in

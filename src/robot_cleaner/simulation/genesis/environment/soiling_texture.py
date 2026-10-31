@@ -7,11 +7,11 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from robot_cleaner.scene.model.residential.environment import ResidentialSceneSpec
-from robot_cleaner.scene.model.residential.openings import PaneSoilingClass
 from robot_cleaner.simulation.environment.residential.generation.site.soiling import (
     FILM_INSTANCE_COUNT,
 )
+from robot_cleaner.simulation.scene.features.openings.models import PaneSoilingClass
+from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
 SOILING_OPACITY_PATH = (
     Path(__file__).resolve().parents[5]

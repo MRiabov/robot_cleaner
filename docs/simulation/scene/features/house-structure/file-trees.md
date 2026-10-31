@@ -12,11 +12,14 @@
   — the house shell profile, front elevation planes, and apertures.
 - `src/robot_cleaner/simulation/environment/residential/generation/site/extensions.py`
   — extension walls, heights, and the shared finished floor.
-- `src/robot_cleaner/scene/model/residential/environment.py` — `BoxGeometry`,
-  `GablePrismGeometry`, `HipRoofGeometry`, `SceneObject`.
-- `src/robot_cleaner/scene/model/residential/aggregates.py` — the house
-  aggregate and its compiler.
-- `src/robot_cleaner/scene/model/residential/topology.py` — the job site
+- `src/robot_cleaner/simulation/scene/features/house_structure/models.py` —
+  `BoxGeometry`, `GablePrismGeometry`, `HipRoofGeometry`.
+- `src/robot_cleaner/simulation/scene/models.py` — `SceneObject`.
+- `src/robot_cleaner/simulation/scene/features/house_structure/aggregates.py` —
+  the house aggregate.
+- `src/robot_cleaner/simulation/scene/infrastructure/assembly/aggregates.py` —
+  the aggregate compiler.
+- `src/robot_cleaner/simulation/scene/infrastructure/topology.py` — the job site
   topology.
 - `src/robot_cleaner/simulation/openusd/building_structure.py` — the structural
   OpenUSD layer.
@@ -28,8 +31,9 @@
 
 ## Shared
 
-- `src/robot_cleaner/scene/queries/spatial.py` for overlap and clearance.
-- `src/robot_cleaner/scene/model/residential/anchors.py` for foundation,
+- `src/robot_cleaner/simulation/scene/infrastructure/queries/spatial.py` for
+  overlap and clearance.
+- `src/robot_cleaner/simulation/scene/infrastructure/anchors.py` for foundation,
   opening, and extension joins.
 - The composition and validation order in
   [scene architecture](../../architecture.md).

@@ -19,7 +19,6 @@ from robot_cleaner.evaluation.evidence.visual_review import (
     m8_final_camera_fov,
     m8_final_camera_poses,
 )
-from robot_cleaner.scene.model.residential.environment import ResidentialSceneSpec
 from robot_cleaner.simulation.environment.residential.textures import (
     PreparedResidentialTextureCatalog,
     prepared_catalog_digest,
@@ -68,6 +67,7 @@ from robot_cleaner.simulation.openusd.vegetation import (
 from robot_cleaner.simulation.openusd.vegetation_assets import (
     load_o7_vegetation_catalog,
 )
+from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
 M8_FINAL_RENDER_REVISION = "m8-final-o1-o9-genesis-review-v3"
 

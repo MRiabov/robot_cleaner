@@ -12,17 +12,16 @@ from robot_cleaner.contracts.control.commands import (
 from robot_cleaner.contracts.control.events import EventName
 from robot_cleaner.contracts.control.faults import CommandRejectionReason
 from robot_cleaner.contracts.control.state import WorkflowState
-from robot_cleaner.contracts.jobs.navigation import (
+from robot_cleaner.policy.features.navigation.models import (
     LocalizationEstimate,
     NavigationAuthorization,
     NavigationPolicyConfig,
     NavigationRejectionReason,
-    Point2D,
-    Polygon2D,
     SiteGeometry,
     Trajectory2D,
     WindowApproachPose,
 )
+from robot_cleaner.shared.geometry.primitives.primitives import Point2D, Polygon2D
 
 
 class NavigationClock(Protocol):

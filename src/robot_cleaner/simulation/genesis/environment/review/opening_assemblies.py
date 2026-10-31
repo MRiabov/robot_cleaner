@@ -12,14 +12,7 @@ from typing import Any, cast
 import numpy as np
 from PIL import Image, ImageDraw
 
-from robot_cleaner.scene.model.geometry import Bounds3D, Vec3
-from robot_cleaner.scene.model.materials import SurfaceMaterial
-from robot_cleaner.scene.model.residential.environment import (
-    BoxGeometry,
-    ResidentialSceneSpec,
-    SceneObject,
-)
-from robot_cleaner.scene.model.residential.openings import PaneSoilingClass
+from robot_cleaner.shared.geometry.primitives.primitives import Bounds3D, Vec3
 from robot_cleaner.simulation.environment.residential.generation.site.generation import (
     ResidentialSceneGenerator,
 )
@@ -55,6 +48,10 @@ from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_sce
 from robot_cleaner.simulation.openusd.opening_assemblies import (
     export_o3_doors_windows_stage,
 )
+from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
+from robot_cleaner.simulation.scene.features.openings.models import PaneSoilingClass
+from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.models import ResidentialSceneSpec, SceneObject
 
 O3_RUNTIME_REVIEW_REVISION = "m8-o3-runtime-review-v3"
 O3_CAMERA_REVISION = "m8-o3-assembly-cameras-v3"

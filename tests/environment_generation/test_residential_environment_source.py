@@ -10,7 +10,6 @@ from pathlib import Path
 
 import pytest
 
-from robot_cleaner.scene.model.residential.environment import ResidentialSceneSpec
 from robot_cleaner.simulation.environment.factory import (
     EnvironmentFactoryRejectionCode,
     EnvironmentFactoryRequest,
@@ -27,6 +26,7 @@ from robot_cleaner.simulation.environment.residential.source import (
 from robot_cleaner.simulation.openusd.residential_source import (
     write_development_residential_source,
 )
+from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
 _PROFILE_ID = "dublin-raised-basement-terrace"
 

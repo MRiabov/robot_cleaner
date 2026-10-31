@@ -3,14 +3,14 @@
 from dataclasses import dataclass
 from typing import Literal
 
-from robot_cleaner.scene.model.residential.environment import (
-    EnvironmentDifficulty,
-    ResidentialGenerationProfile,
-)
-from robot_cleaner.scene.model.residential.topology import StreetContextVariant
 from robot_cleaner.simulation.environment.residential.generation.frontages import (
     reference_grammar_profiles,
 )
+from robot_cleaner.simulation.scene.infrastructure.construction.generation_profile import (
+    EnvironmentDifficulty,
+    ResidentialGenerationProfile,
+)
+from robot_cleaner.simulation.scene.infrastructure.topology import StreetContextVariant
 
 
 @dataclass(frozen=True)

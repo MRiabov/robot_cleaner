@@ -12,14 +12,7 @@ from typing import Mapping
 from pxr import Usd, UsdGeom
 from pydantic import BaseModel, ConfigDict, Field
 
-from robot_cleaner.scene.model.geometry import (
-    ExtrudedPolygon,
-    OrientedBox,
-    SceneGeometry,
-    TriangleMeshGeometry,
-    TriangleMeshReference,
-)
-from robot_cleaner.scene.model.residential.environment import InteractionRole
+from robot_cleaner.shared.geometry.primitives.primitives import OrientedBox
 from robot_cleaner.simulation.evaluation.artifact_contracts import (
     UsdSidecarEntry,
     UsdStageSidecar,
@@ -27,6 +20,13 @@ from robot_cleaner.simulation.evaluation.artifact_contracts import (
 from robot_cleaner.simulation.genesis.geometry.fixture import (
     p1_fixture_geometry,
 )
+from robot_cleaner.simulation.scene.infrastructure.geometry import (
+    ExtrudedPolygon,
+    SceneGeometry,
+    TriangleMeshGeometry,
+    TriangleMeshReference,
+)
+from robot_cleaner.simulation.scene.models import InteractionRole
 
 USD_EXPORT_REVISION = "m8-openusd-export-v2"
 

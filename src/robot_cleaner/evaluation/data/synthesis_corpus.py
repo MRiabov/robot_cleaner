@@ -10,10 +10,7 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from robot_cleaner.evaluation.data.population import PopulationSplit
-from robot_cleaner.scene.model.residential.environment import (
-    ResidentialSceneSpec,
-    SceneObject,
-)
+from robot_cleaner.simulation.scene.models import ResidentialSceneSpec, SceneObject
 
 STRUCTURAL_SIGNATURE_REVISION = "m8-structural-diversity-v1"
 HORIZONTAL_QUANTIZATION_M = 0.10

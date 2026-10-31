@@ -8,7 +8,6 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from robot_cleaner.scene.model.residential.environment import ResidentialSceneSpec
 from robot_cleaner.simulation.environment.factory import (
     ArtifactReference,
     EnvironmentArtifactBundle,
@@ -18,6 +17,7 @@ from robot_cleaner.simulation.environment.factory import (
     FilesystemArtifactVerifier,
     RegisteredEnvironmentArtifacts,
 )
+from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
 ENVIRONMENT_REGISTRATION_SCHEMA_REVISION = "m9-residential-source-registration-v1"
 ENVIRONMENT_REGISTRATION_CLAIM_BOUNDARY = "ARTIFACT_AND_SPAWN_ADMISSION_ONLY"

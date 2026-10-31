@@ -5,25 +5,29 @@ from random import Random
 import numpy as np
 import pytest
 
-from robot_cleaner.scene.model.geometry import (
+from robot_cleaner.shared.geometry.primitives.primitives import (
     Bounds3D,
-    ExtrudedPolygon,
-    HeightFieldReference,
     OrientedBox,
-    SceneGeometry,
     Transform3D,
-    TriangleMeshGeometry,
-    TriangleMeshReference,
     Vec3,
-)
-from robot_cleaner.scene.queries import spatial as spatial_queries
-from robot_cleaner.scene.queries.spatial import (
-    QueryClassification,
-    SpatialEntry,
-    SpatialIndex,
 )
 from robot_cleaner.simulation.environment.residential.generation.site import (
     ResidentialSceneGenerator,
+)
+from robot_cleaner.simulation.scene.infrastructure.geometry import (
+    ExtrudedPolygon,
+    HeightFieldReference,
+    SceneGeometry,
+    TriangleMeshGeometry,
+    TriangleMeshReference,
+)
+from robot_cleaner.simulation.scene.infrastructure.queries import (
+    spatial as spatial_queries,
+)
+from robot_cleaner.simulation.scene.infrastructure.queries.spatial import (
+    QueryClassification,
+    SpatialEntry,
+    SpatialIndex,
 )
 
 

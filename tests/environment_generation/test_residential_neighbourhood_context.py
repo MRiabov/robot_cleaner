@@ -4,18 +4,17 @@ from __future__ import annotations
 
 import pytest
 
-from robot_cleaner.scene.model.residential.environment import (
-    BoxGeometry,
-    InteractionRole,
-    SceneObjectKind,
-    SceneValidationReason,
-)
-from robot_cleaner.scene.model.residential.topology import StreetContextVariant
 from robot_cleaner.simulation.environment.residential.generation.site import (
     FIXED_PROFILES,
     ResidentialSceneGenerator,
     SceneValidator,
 )
+from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
+from robot_cleaner.simulation.scene.infrastructure.topology import StreetContextVariant
+from robot_cleaner.simulation.scene.infrastructure.validation.models import (
+    SceneValidationReason,
+)
+from robot_cleaner.simulation.scene.models import InteractionRole, SceneObjectKind
 
 _STREET_PROFILES: tuple[tuple[str, StreetContextVariant, str], ...] = (
     ("dublin-street-close", StreetContextVariant.DUBLIN_CLOSE, "context.close-end"),

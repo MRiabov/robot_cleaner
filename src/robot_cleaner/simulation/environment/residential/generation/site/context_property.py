@@ -7,19 +7,19 @@ from hashlib import sha256
 from random import Random
 from typing import Protocol
 
-from robot_cleaner.scene.model.residential.environment import (
-    InteractionRole,
-    PolygonPaneGeometry,
-    SceneObject,
-    SceneObjectKind,
-    SurfaceMaterial,
-)
-from robot_cleaner.scene.model.residential.topology import StreetContextVariant
 from robot_cleaner.simulation.environment.residential.generation.architecture.shell import (
     build_house_shell,
 )
 from robot_cleaner.simulation.environment.residential.generation.site.objects import (
     _object,
+)
+from robot_cleaner.simulation.scene.features.glazing.models import PolygonPaneGeometry
+from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.topology import StreetContextVariant
+from robot_cleaner.simulation.scene.models import (
+    InteractionRole,
+    SceneObject,
+    SceneObjectKind,
 )
 
 

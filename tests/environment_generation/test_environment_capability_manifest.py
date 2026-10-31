@@ -17,13 +17,11 @@ from robot_cleaner.evaluation.evidence.procedural_qualification import (
     evaluate_coverage_predicate,
     qualification_input_digest,
 )
-from robot_cleaner.scene.model.residential.environment import (
-    SceneObjectKind,
-    SurfaceMaterial,
-)
 from robot_cleaner.simulation.environment.residential.generation.site import (
     ResidentialSceneGenerator,
 )
+from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.models import SceneObjectKind
 
 
 def _manifest() -> CapabilityManifest:

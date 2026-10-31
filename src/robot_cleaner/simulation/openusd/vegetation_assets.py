@@ -18,7 +18,6 @@ import trimesh
 from PIL import Image
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from robot_cleaner.scene.model.residential.environment import BoxGeometry
 from robot_cleaner.simulation.openusd.assets import (
     PreparedRuntimeAsset,
     RuntimeAssetRequest,
@@ -28,6 +27,7 @@ from robot_cleaner.simulation.openusd.polyhaven_catalog import (
     _api_descriptor,
     _download_verified,
 )
+from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
 
 O7_VEGETATION_CATALOG_FILENAME = "o7-vegetation-catalog.json"
 

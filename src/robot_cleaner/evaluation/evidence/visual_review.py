@@ -9,7 +9,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from robot_cleaner.scene.model.residential.environment import ResidentialSceneSpec
+from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
 ISOLATED_VIEW_IDS = (
     "front",

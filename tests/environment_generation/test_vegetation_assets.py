@@ -4,7 +4,6 @@ from pathlib import Path
 
 from pxr import Usd, UsdGeom
 
-from robot_cleaner.scene.model.residential.environment import InteractionRole
 from robot_cleaner.simulation.environment.residential.generation.site import (
     ResidentialSceneGenerator,
 )
@@ -30,6 +29,7 @@ from robot_cleaner.simulation.openusd.vegetation_assets import (
     _catalog_member_path,
     foliage_placements,
 )
+from robot_cleaner.simulation.scene.models import InteractionRole
 
 _SOURCE_MANIFEST = Path(
     "config/procedural-environments/m8-o7-imported-vegetation-v2.json"

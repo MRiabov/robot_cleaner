@@ -2,7 +2,7 @@
 
 from robot_cleaner.contracts.jobs.cleaning import ExteriorMemberInterval, PaneGeometry
 from robot_cleaner.policy.cleaning.planning import VerticalPassPlanner
-from robot_cleaner.scene.geometry.operable_windows import (
+from robot_cleaner.policy.features.cleaning.complex_glazing import (
     PanePartitionOutcome,
     plan_exterior_member_safe_paths,
 )

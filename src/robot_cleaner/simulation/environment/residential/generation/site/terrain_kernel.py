@@ -2,8 +2,10 @@
 
 import numpy as np
 
-from robot_cleaner.contracts.jobs.navigation import Point2D
-from robot_cleaner.scene.model.residential.environment import EnvironmentDifficulty
+from robot_cleaner.shared.geometry.primitives.primitives import Point2D
+from robot_cleaner.simulation.scene.infrastructure.construction.generation_profile import (
+    EnvironmentDifficulty,
+)
 
 TERRAIN_ORIGIN_M = -25.0
 TERRAIN_HORIZONTAL_SCALE_M = 0.5

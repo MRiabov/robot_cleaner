@@ -13,21 +13,12 @@ from robot_cleaner.contracts.control.manual import (
     MOBILITY_HOLD_EXTENSION_M,
     MOBILITY_HOLD_YAW_RAD,
 )
-from robot_cleaner.contracts.jobs.navigation import (
+from robot_cleaner.policy.features.navigation.models import WindowApproachPose
+from robot_cleaner.shared.geometry.primitives.primitives import (
+    Bounds3D,
     Point2D,
     Polygon2D,
-    WindowApproachPose,
-)
-from robot_cleaner.scene.model.geometry import Bounds3D, Vec3
-from robot_cleaner.scene.model.residential.access import (
-    InitialRobotMode,
-    ResidentialAccessRoute,
-    RobotInitialState,
-)
-from robot_cleaner.scene.model.residential.environment import (
-    BoxGeometry,
-    InteractionRole,
-    SceneObject,
+    Vec3,
 )
 from robot_cleaner.simulation.environment.residential.generation.site.access_geometry import (
     point_in_polygon,
@@ -44,6 +35,13 @@ from robot_cleaner.simulation.environment.residential.generation.site.spawn_pose
     terrain_aligned_reset,
     wheel_support_points,
 )
+from robot_cleaner.simulation.scene.features.backyard.access_models import (
+    InitialRobotMode,
+    ResidentialAccessRoute,
+    RobotInitialState,
+)
+from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
+from robot_cleaner.simulation.scene.models import InteractionRole, SceneObject
 
 SPAWN_SAMPLER_REVISION = "m8-o5-frontage-spawn-v3"
 # Keep the random stream stable across sampler acceptance bug fixes. The

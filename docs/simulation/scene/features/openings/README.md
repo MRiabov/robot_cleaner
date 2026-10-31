@@ -29,8 +29,8 @@ physical divider creates two panes.
 | Data model | Producer |
 | --- | --- |
 | house shell and aperture planes | [house structure](../house-structure/README.md) |
-| `SurfaceMaterial` | `src/robot_cleaner/scene/model/materials.py` |
-| `PaneSurfaceBoundary` | `src/robot_cleaner/scene/model/surfaces.py` |
+| `SurfaceMaterial` | `src/robot_cleaner/simulation/scene/infrastructure/materials.py` |
+| `PaneSurfaceBoundary` | `src/robot_cleaner/simulation/scene/features/openings/surfaces.py` |
 
 ## Owns
 

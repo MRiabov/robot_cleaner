@@ -4,14 +4,6 @@ from pathlib import Path
 
 import pytest
 
-from robot_cleaner.scene.model.geometry import TriangleMeshGeometry
-from robot_cleaner.scene.model.residential.environment import (
-    ResidentialSceneSpec,
-    SceneObject,
-    SceneObjectKind,
-    SurfaceMaterial,
-)
-from robot_cleaner.scene.model.residential.regions import ResidentialRegion
 from robot_cleaner.simulation.environment.residential.generation.architecture import (
     HouseLevel,
     HouseShellProfile,
@@ -34,6 +26,16 @@ from robot_cleaner.simulation.openusd.building_structure import (
     export_o2_house_structural_stage,
 )
 from robot_cleaner.simulation.openusd.stage import validate_fixture_stage
+from robot_cleaner.simulation.scene.features.front_garden.regions import (
+    ResidentialRegion,
+)
+from robot_cleaner.simulation.scene.infrastructure.geometry import TriangleMeshGeometry
+from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.models import (
+    ResidentialSceneSpec,
+    SceneObject,
+    SceneObjectKind,
+)
 
 
 def test_o2_structural_stage_contains_actual_grounded_house_shell(

@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from typing import Literal
 
-from robot_cleaner.scene.model.residential.environment import SurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
 
 DoorPartRole = Literal["solid", "glazing"]
 DoorProfileId = Literal["paired-upper-lights", "full-light", "narrow-side-light"]

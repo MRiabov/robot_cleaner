@@ -8,12 +8,12 @@
   — operating sections, moving frames, and hardware.
 - `src/robot_cleaner/simulation/environment/residential/generation/architecture/features.py`
   — bays, corner windows, dormers, clerestories, and conservatory glazing.
-- `src/robot_cleaner/scene/model/residential/operable_windows.py` —
-  `OperableWindowState`, `WindowOperatingStyle`, `WindowHingeEdge`.
-- `src/robot_cleaner/scene/model/residential/environment.py` —
+- `src/robot_cleaner/simulation/scene/features/glazing/operable_window_models.py`
+  — `OperableWindowState`, `WindowOperatingStyle`, `WindowHingeEdge`.
+- `src/robot_cleaner/simulation/scene/features/glazing/models.py` —
   `PolygonPaneGeometry`.
-- `src/robot_cleaner/scene/geometry/operable_windows.py` — motion frame
-  geometry.
+- `src/robot_cleaner/simulation/scene/features/glazing/motion_geometry.py` —
+  motion frame geometry.
 - `src/robot_cleaner/simulation/openusd/complex_glazing.py` — the glazing
   OpenUSD layer.
 
@@ -24,8 +24,8 @@
 
 ## Shared
 
-- `src/robot_cleaner/scene/model/residential/openings.py` for the pane surface
-  contract.
+- `src/robot_cleaner/simulation/scene/features/openings/models.py` for the pane
+  surface contract.
 - `src/robot_cleaner/simulation/environment/residential/generation/architecture/common.py`
   for apertures and front elevation planes.
 - The composition order in [scene architecture](../../architecture.md).

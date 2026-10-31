@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from math import cos, radians, sin
 
-from robot_cleaner.scene.model.residential.environment import BoxGeometry, SceneObject
-from robot_cleaner.scene.model.residential.operable_gates import (
+from robot_cleaner.simulation.scene.features.front_garden.operable_gate_models import (
     GateHingeEdge,
     OperableGateState,
 )
+from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
+from robot_cleaner.simulation.scene.models import SceneObject
 
 _SIDE_GATE_MAXIMUM_OPENING_DEG = 90.0
 _SIDE_GATE_OPENING_DEG = 78.0

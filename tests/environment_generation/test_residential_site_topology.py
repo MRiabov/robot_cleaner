@@ -4,19 +4,18 @@ from __future__ import annotations
 
 import pytest
 
-from robot_cleaner.contracts.jobs.navigation import Point2D, Polygon2D
-from robot_cleaner.scene.model.residential.environment import (
-    ResidentialSceneSpec,
-    SceneObjectKind,
-)
-from robot_cleaner.scene.model.residential.garden import GardenConnectionType
-from robot_cleaner.scene.model.residential.topology import (
-    SettlementFamily,
-    sample_residential_topology,
-)
+from robot_cleaner.shared.geometry.primitives.primitives import Point2D, Polygon2D
 from robot_cleaner.simulation.environment.residential.generation.site import (
     ResidentialSceneGenerator,
 )
+from robot_cleaner.simulation.scene.features.front_garden.garden_models import (
+    GardenConnectionType,
+)
+from robot_cleaner.simulation.scene.infrastructure.topology import (
+    SettlementFamily,
+    sample_residential_topology,
+)
+from robot_cleaner.simulation.scene.models import ResidentialSceneSpec, SceneObjectKind
 
 _FAMILY_PROFILES: tuple[tuple[SettlementFamily, str], ...] = (
     (SettlementFamily.TERRACE, "dublin-raised-basement-terrace"),

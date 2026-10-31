@@ -7,13 +7,13 @@ from typing import Any, Sequence
 
 import numpy as np
 
-from robot_cleaner.scene.model.residential.environment import (
-    BoxGeometry,
+from robot_cleaner.simulation.genesis.runtime.adapter import get_genesis_module
+from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
+from robot_cleaner.simulation.scene.features.terrain.models import (
     HeightFieldTerrain,
     ResidentialTerrainProfile,
-    SceneObject,
 )
-from robot_cleaner.simulation.genesis.runtime.adapter import get_genesis_module
+from robot_cleaner.simulation.scene.models import SceneObject
 
 # v11 removes the hidden central flat-patch override. Non-flat terrain cases
 # now retain their selected Genesis family across the active residential lot;

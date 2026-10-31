@@ -16,15 +16,15 @@ from robot_cleaner.evaluation.evidence.visual_review import (
     ReviewUnit,
     VisualReviewRecord,
 )
-from robot_cleaner.scene.model.geometry import (
-    GEOMETRY_KERNEL_REVISION,
-    Bounds3D,
-    world_bounds,
-)
-from robot_cleaner.scene.model.residential.environment import ResidentialSceneSpec
+from robot_cleaner.shared.geometry.primitives.primitives import Bounds3D
 from robot_cleaner.simulation.environment.residential.generation.site.generation import (
     ResidentialSceneGenerator,
 )
+from robot_cleaner.simulation.scene.infrastructure.geometry import (
+    GEOMETRY_KERNEL_REVISION,
+    world_bounds,
+)
+from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
 RENDERER_REVISION = "m8-bounds-diagram-debug-v1"
 CAMERA_REVISION = "m8-canonical-cameras-v1"

@@ -11,11 +11,6 @@ from typing import cast
 import numpy as np
 from PIL import Image, ImageDraw
 
-from robot_cleaner.scene.model.residential.environment import (
-    InteractionRole,
-    ResidentialSceneSpec,
-    SceneObject,
-)
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
     O1_RUNTIME_VIEW_IDS,
     O1ReviewScene,
@@ -37,6 +32,11 @@ from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_sce
 from robot_cleaner.simulation.openusd.front_garden_access import (
     O5_TERRAIN_BOUND_SURFACE_IDS,
     export_o5_front_garden_access_stage,
+)
+from robot_cleaner.simulation.scene.models import (
+    InteractionRole,
+    ResidentialSceneSpec,
+    SceneObject,
 )
 
 O5_RUNTIME_REVIEW_REVISION = "m8-o5-runtime-review-v10"

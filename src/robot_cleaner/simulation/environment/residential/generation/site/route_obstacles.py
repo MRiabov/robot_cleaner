@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
-from robot_cleaner.contracts.jobs.navigation import Point2D, Polygon2D
-from robot_cleaner.scene.model.geometry import Bounds3D, Vec3
-from robot_cleaner.scene.model.residential.environment import (
+from robot_cleaner.shared.geometry.primitives.primitives import (
+    Bounds3D,
+    Point2D,
+    Polygon2D,
+    Vec3,
+)
+from robot_cleaner.simulation.scene.models import (
     InteractionRole,
     SceneObject,
     SceneObjectKind,

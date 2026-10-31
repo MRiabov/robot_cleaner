@@ -35,7 +35,6 @@ from robot_cleaner.evaluation.evidence.visual_review import (
     m8_final_camera_fov,
     m8_final_camera_poses,
 )
-from robot_cleaner.scene.model.residential.environment import ResidentialSceneSpec
 from robot_cleaner.simulation.environment.residential.textures import (
     PreparedResidentialTextureCatalog,
     prepared_catalog_digest,
@@ -51,6 +50,7 @@ from robot_cleaner.simulation.openusd.presentation import (
     compose_offline_render_package,
 )
 from robot_cleaner.simulation.rendering.blender import BlenderOfflineRenderer
+from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
 M8_FINAL_OFFLINE_RENDER_REVISION = "m8-final-o1-o9-blender-offline-v1"
 DEFAULT_RESOLUTION = (1280, 720)

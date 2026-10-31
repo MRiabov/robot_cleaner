@@ -13,10 +13,6 @@ import numpy as np
 from PIL import Image
 from pxr import Usd, UsdGeom
 
-from robot_cleaner.scene.model.residential.environment import (
-    InteractionRole,
-    ResidentialTerrainProfile,
-)
 from robot_cleaner.simulation.genesis.geometry.static_aggregate import (
     STATIC_COLLIDABLE_AGGREGATE_NAME,
     STATIC_COLLIDABLE_AGGREGATE_PRIM_PATH,
@@ -44,6 +40,10 @@ from robot_cleaner.simulation.openusd.stage import (
     UsdStageSidecar,
     validate_fixture_stage,
 )
+from robot_cleaner.simulation.scene.features.terrain.models import (
+    ResidentialTerrainProfile,
+)
+from robot_cleaner.simulation.scene.models import InteractionRole
 
 
 class RuntimeEntityProtocol(Protocol):

@@ -22,15 +22,17 @@ sys.path.insert(0, str(HERE))
 
 import synthetic_scene as bench  # noqa: E402
 
-from robot_cleaner.scene.model.residential.environment import (  # noqa: E402
+from robot_cleaner.simulation.environment.residential.generation.site import (  # noqa: E402
+    ResidentialSceneGenerator,
+)
+from robot_cleaner.simulation.scene.features.house_structure.models import (  # noqa: E402
     BoxGeometry,
     GablePrismGeometry,
     HipRoofGeometry,
+)
+from robot_cleaner.simulation.scene.models import (  # noqa: E402
     InteractionRole,
     ResidentialSceneSpec,
-)
-from robot_cleaner.simulation.environment.residential.generation.site import (  # noqa: E402
-    ResidentialSceneGenerator,
 )
 
 # Bitmasks: robot(1) hits static+dynamic; static(2) hits robot+dynamic; dynamic(4) hits all.

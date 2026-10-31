@@ -13,13 +13,6 @@ from typing import Any, Protocol, cast
 import numpy as np
 from PIL import Image, ImageDraw
 
-from robot_cleaner.scene.model.residential.environment import (
-    HeightFieldTerrain,
-    InteractionRole,
-    ResidentialSceneSpec,
-    ResidentialTerrainProfile,
-    SceneObject,
-)
 from robot_cleaner.simulation.environment.residential.generation.site.generation import (
     ResidentialSceneGenerator,
 )
@@ -55,6 +48,15 @@ from robot_cleaner.simulation.openusd.street_base import (
 )
 from robot_cleaner.simulation.openusd.terrain_evidence import (
     collect_o1_terrain_evidence,
+)
+from robot_cleaner.simulation.scene.features.terrain.models import (
+    HeightFieldTerrain,
+    ResidentialTerrainProfile,
+)
+from robot_cleaner.simulation.scene.models import (
+    InteractionRole,
+    ResidentialSceneSpec,
+    SceneObject,
 )
 
 O1_RUNTIME_REVIEW_REVISION = "m8-o1-runtime-review-v9"

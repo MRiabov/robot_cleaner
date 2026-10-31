@@ -1,12 +1,9 @@
 """Reference-derived decorative glazing grids remain visual scene detail."""
 
-from robot_cleaner.scene.model.residential.environment import (
-    InteractionRole,
-    SceneObjectKind,
-)
 from robot_cleaner.simulation.environment.residential.generation.site import (
     ResidentialSceneGenerator,
 )
+from robot_cleaner.simulation.scene.models import InteractionRole, SceneObjectKind
 
 
 def test_o4_georgian_grids_are_between_glass_visual_members() -> None:

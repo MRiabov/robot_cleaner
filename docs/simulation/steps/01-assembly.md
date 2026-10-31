@@ -108,8 +108,8 @@ of a file in the old one.
   `INVALID_VEGETATION_ASSEMBLY`.
 
 The full set is `SceneValidationReason` in
-`src/robot_cleaner/scene/model/residential/environment.py`. A failed assembly
-writes no scene artifacts.
+`src/robot_cleaner/simulation/scene/infrastructure/validation/models.py`. A
+failed assembly writes no scene artifacts.
 
 ## Out
 

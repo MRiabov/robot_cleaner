@@ -6,18 +6,6 @@ from dataclasses import dataclass
 from hashlib import sha256
 from random import Random
 
-from robot_cleaner.scene.model.residential.environment import (
-    InteractionRole,
-    SceneObject,
-    SceneObjectKind,
-    SurfaceMaterial,
-    VegetationForm,
-    VegetationGeometry,
-)
-from robot_cleaner.scene.model.residential.topology import (
-    ResidentialSiteTopology,
-    StreetContextVariant,
-)
 from robot_cleaner.simulation.environment.residential.generation.architecture.shell import (
     build_neighbour_shell,
 )
@@ -27,6 +15,20 @@ from robot_cleaner.simulation.environment.residential.generation.site.context_pr
 )
 from robot_cleaner.simulation.environment.residential.generation.site.objects import (
     _object,
+)
+from robot_cleaner.simulation.scene.features.vegetation.models import (
+    VegetationForm,
+    VegetationGeometry,
+)
+from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.topology import (
+    ResidentialSiteTopology,
+    StreetContextVariant,
+)
+from robot_cleaner.simulation.scene.models import (
+    InteractionRole,
+    SceneObject,
+    SceneObjectKind,
 )
 
 

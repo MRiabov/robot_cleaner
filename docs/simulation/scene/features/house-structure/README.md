@@ -32,7 +32,7 @@ requirements and data models describe the assembly.
 | --- | --- |
 | `HeightFieldTerrain`, `ResidentialTerrainProfile` | [terrain](../terrain/data-models.md) |
 | `ResidentialPaneSurface` | [openings](../openings/data-models.md) |
-| `ResidentialAnchor`, `AnchorConnection` | `src/robot_cleaner/scene/model/residential/anchors.py` |
+| `ResidentialAnchor`, `AnchorConnection` | `src/robot_cleaner/simulation/scene/infrastructure/anchors.py` |
 
 ## Owns
 

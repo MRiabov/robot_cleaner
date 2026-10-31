@@ -2,10 +2,6 @@
 
 from pathlib import Path
 
-from robot_cleaner.scene.model.residential.environment import (
-    ResidentialSceneSpec,
-    SceneObjectKind,
-)
 from robot_cleaner.simulation.genesis.environment.review.outdoor_portfolio import (
     CameraPose,
     render_outdoor_portfolio,
@@ -20,6 +16,7 @@ from robot_cleaner.simulation.openusd.vegetation import (
     load_o7_runtime_textures,
     o7_proxy_semantic_ids,
 )
+from robot_cleaner.simulation.scene.models import ResidentialSceneSpec, SceneObjectKind
 
 O7_RUNTIME_REVIEW_REVISION = "m8-o7-runtime-review-v2"
 O7_RUNTIME_VIEW_IDS = (

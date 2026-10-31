@@ -18,12 +18,12 @@ from pydantic import BaseModel, ConfigDict, Field
 from scipy.spatial import cKDTree
 
 from robot_cleaner.evaluation.evidence.visual_rendering import RuntimeRenderProfile
-from robot_cleaner.scene.model.residential.environment import InteractionRole
 from robot_cleaner.simulation.evaluation.artifact_contracts import (
     AssetClosure,
     AssetClosureEntry,
     write_asset_closure,
 )
+from robot_cleaner.simulation.scene.models import InteractionRole
 
 ASSET_PREPARATION_REVISION = "m8-runtime-asset-preparation-v3"
 ASSET_CATALOG_REVISION = "m8-runtime-asset-catalog-v1"

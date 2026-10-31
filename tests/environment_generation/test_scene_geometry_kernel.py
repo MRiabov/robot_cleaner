@@ -5,27 +5,29 @@ from math import sqrt
 import numpy as np
 import pytest
 
-from robot_cleaner.scene.model.geometry import (
+from robot_cleaner.shared.geometry.primitives.primitives import (
     Bounds3D,
-    ElevationBand,
-    ExtrudedPolygon,
-    GeometryValidationReason,
     OrientedBox,
     Transform3D,
-    TriangleMeshGeometry,
-    TriangleMeshReference,
     Vec3,
-    world_bounds,
-    world_bounds_array,
-)
-from robot_cleaner.scene.model.residential.environment import (
-    BoxGeometry,
-    GablePrismGeometry,
-    HipRoofGeometry,
-    PolygonPaneGeometry,
 )
 from robot_cleaner.simulation.environment.residential.generation.site import (
     ResidentialSceneGenerator,
+)
+from robot_cleaner.simulation.scene.features.glazing.models import PolygonPaneGeometry
+from robot_cleaner.simulation.scene.features.house_structure.models import (
+    BoxGeometry,
+    GablePrismGeometry,
+    HipRoofGeometry,
+)
+from robot_cleaner.simulation.scene.features.terrain.models import ElevationBand
+from robot_cleaner.simulation.scene.infrastructure.geometry import (
+    ExtrudedPolygon,
+    GeometryValidationReason,
+    TriangleMeshGeometry,
+    TriangleMeshReference,
+    world_bounds,
+    world_bounds_array,
 )
 
 

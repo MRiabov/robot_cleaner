@@ -13,7 +13,8 @@ from robot_cleaner.contracts.control.policy_observation import (
     SensorCaptureStatus,
     SensorChannelCapture,
 )
-from robot_cleaner.contracts.jobs.navigation import LocalizationEstimate, Point2D
+from robot_cleaner.policy.features.navigation.models import LocalizationEstimate
+from robot_cleaner.shared.geometry.primitives.primitives import Point2D
 
 
 def _observation() -> PolicyObservation:

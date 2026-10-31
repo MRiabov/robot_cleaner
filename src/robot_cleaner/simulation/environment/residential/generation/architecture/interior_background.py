@@ -7,13 +7,6 @@ from random import Random
 
 import numpy as np
 
-from robot_cleaner.scene.model.geometry import world_bounds_array
-from robot_cleaner.scene.model.materials import SurfaceMaterial
-from robot_cleaner.scene.model.residential.environment import (
-    InteractionRole,
-    SceneObject,
-    SceneObjectKind,
-)
 from robot_cleaner.simulation.environment.residential.generation.architecture.common import (
     HouseShellProfile,
     _FacadePlane,
@@ -22,6 +15,13 @@ from robot_cleaner.simulation.environment.residential.generation.architecture.co
 )
 from robot_cleaner.simulation.environment.residential.generation.architecture.openings import (
     _facade_member,
+)
+from robot_cleaner.simulation.scene.infrastructure.geometry import world_bounds_array
+from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.models import (
+    InteractionRole,
+    SceneObject,
+    SceneObjectKind,
 )
 
 INTERIOR_BACKGROUND_REVISION = "m8-interior-background-v1"

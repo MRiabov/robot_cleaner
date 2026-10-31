@@ -3,11 +3,6 @@
 from dataclasses import replace
 from random import Random
 
-from robot_cleaner.scene.model.residential.environment import (
-    SceneObject,
-    SceneObjectKind,
-    SurfaceMaterial,
-)
 from robot_cleaner.simulation.environment.residential.generation.architecture.common import (
     HouseShellProfile,
     _FacadePlane,
@@ -22,6 +17,8 @@ from robot_cleaner.simulation.environment.residential.generation.architecture.wi
     rectangular_window_grid,
     window_grid_weights,
 )
+from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.models import SceneObject, SceneObjectKind
 
 _DOOR_PRIVACY_GLAZING_PROBABILITY = 0.85
 _BATHROOM_PRIVACY_GLAZING_PROBABILITY = 0.90

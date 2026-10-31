@@ -12,10 +12,11 @@
   — pane surfaces, partition checks, and front-elevation ownership.
 - `src/robot_cleaner/simulation/environment/residential/generation/site/soiling.py`
   — seeded pane soiling.
-- `src/robot_cleaner/scene/model/residential/openings.py` —
+- `src/robot_cleaner/simulation/scene/features/openings/models.py` —
   `ResidentialPaneSurface`, `ResidentialPaneSoiling`, `PaneCleanability`,
   `PaneSoilingClass`, `PaneSoilingRegion`.
-- `src/robot_cleaner/scene/model/surfaces.py` — `PaneSurfaceBoundary`.
+- `src/robot_cleaner/simulation/scene/features/openings/surfaces.py` —
+  `PaneSurfaceBoundary`.
 - `src/robot_cleaner/simulation/openusd/opening_assemblies.py` — the opening
   OpenUSD layer.
 
@@ -28,8 +29,9 @@
 
 - `src/robot_cleaner/simulation/environment/residential/generation/architecture/common.py`
   for the front elevation planes and apertures.
-- `src/robot_cleaner/scene/model/geometry.py` for `Vec3`, `Transform3D`, and
-  bounds.
+- The
+  [shared geometry primitives](../../../../shared/geometry/primitives/README.md)
+  for `Vec3`, `Transform3D`, and bounds.
 - The composition order in [scene architecture](../../architecture.md).
 
 ## Generated

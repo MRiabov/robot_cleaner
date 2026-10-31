@@ -2,14 +2,6 @@
 
 import pytest
 
-from robot_cleaner.scene.model.residential.environment import (
-    BoxGeometry,
-    GablePrismGeometry,
-    PolygonPaneGeometry,
-    SceneObject,
-    SceneObjectKind,
-    SurfaceMaterial,
-)
 from robot_cleaner.simulation.environment.residential.generation.architecture import (
     HouseLevel,
     HouseShellProfile,
@@ -21,6 +13,13 @@ from robot_cleaner.simulation.environment.residential.generation.architecture.fe
 from robot_cleaner.simulation.environment.residential.generation.site import (
     ResidentialSceneGenerator,
 )
+from robot_cleaner.simulation.scene.features.glazing.models import PolygonPaneGeometry
+from robot_cleaner.simulation.scene.features.house_structure.models import (
+    BoxGeometry,
+    GablePrismGeometry,
+)
+from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.models import SceneObject, SceneObjectKind
 
 
 def test_o4_wide_bungalow_expands_to_four_separate_front_apertures() -> None:

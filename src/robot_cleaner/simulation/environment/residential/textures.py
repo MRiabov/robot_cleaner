@@ -18,7 +18,7 @@ from PIL import Image
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from robot_cleaner.evaluation.evidence.visual_rendering import RuntimeRenderProfile
-from robot_cleaner.scene.model.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
 
 _API_ROOT = "https://api.polyhaven.com/files"
 _DOWNLOAD_ROOT = "https://dl.polyhaven.org/"

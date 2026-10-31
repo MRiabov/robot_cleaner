@@ -9,10 +9,6 @@ from dataclasses import dataclass
 from math import hypot
 from pathlib import Path
 
-from robot_cleaner.scene.model.residential.environment import (
-    InteractionRole,
-    ResidentialSceneSpec,
-)
 from robot_cleaner.simulation.environment.residential.source import (
     load_residential_registration_manifest,
 )
@@ -29,6 +25,7 @@ from robot_cleaner.simulation.openusd.stage import UsdStageSidecar
 from robot_cleaner.simulation.openusd.street_base import (
     O1_TERRAIN_BOUND_SURFACE_IDS,
 )
+from robot_cleaner.simulation.scene.models import InteractionRole, ResidentialSceneSpec
 
 _MAXIMUM_PLANAR_SPEED_M_S = 0.02
 _MAXIMUM_ANGULAR_SPEED_RAD_S = 0.05

@@ -35,9 +35,10 @@
 
 ## Shared
 
-- `src/robot_cleaner/scene/model/residential/environment.py` for
+- `src/robot_cleaner/simulation/scene/models.py` for
   `InteractionRole`.
-- `src/robot_cleaner/scene/model/materials.py` for `SurfaceMaterial`.
+- `src/robot_cleaner/simulation/scene/infrastructure/materials.py` for
+  `SurfaceMaterial`.
 - `src/robot_cleaner/evaluation/evidence/visual_rendering.py` for
   `RuntimeRenderProfile`.
 

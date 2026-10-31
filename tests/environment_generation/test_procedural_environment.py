@@ -6,19 +6,6 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from robot_cleaner.scene.model.residential.environment import (
-    BoxGeometry,
-    EnvironmentDifficulty,
-    GablePrismGeometry,
-    InteractionRole,
-    ResidentialGenerationProfile,
-    ResidentialSceneSpec,
-    SceneObjectKind,
-)
-from robot_cleaner.scene.model.residential.topology import (
-    sample_residential_topology,
-    settlement_family_for_form,
-)
 from robot_cleaner.simulation.environment.residential.generation.frontages import (
     REFERENCE_FRONTAGES,
 )
@@ -30,6 +17,23 @@ from robot_cleaner.simulation.environment.residential.generation.site import (
 from robot_cleaner.simulation.evaluation.procedural_review import (
     render_scene_overview,
     write_coverage_report,
+)
+from robot_cleaner.simulation.scene.features.house_structure.models import (
+    BoxGeometry,
+    GablePrismGeometry,
+)
+from robot_cleaner.simulation.scene.infrastructure.construction.generation_profile import (
+    EnvironmentDifficulty,
+    ResidentialGenerationProfile,
+)
+from robot_cleaner.simulation.scene.infrastructure.topology import (
+    sample_residential_topology,
+    settlement_family_for_form,
+)
+from robot_cleaner.simulation.scene.models import (
+    InteractionRole,
+    ResidentialSceneSpec,
+    SceneObjectKind,
 )
 
 

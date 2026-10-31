@@ -10,8 +10,8 @@
   — the continued street, footpath, verge, and street furniture.
 - `src/robot_cleaner/simulation/openusd/street_base.py` — the street OpenUSD
   layer.
-- `src/robot_cleaner/scene/model/residential/topology.py` — street widths and
-  the drive variant.
+- `src/robot_cleaner/simulation/scene/infrastructure/topology.py` — street
+  widths and the drive variant.
 
 ## Documents
 
@@ -22,8 +22,8 @@
 
 - `src/robot_cleaner/simulation/environment/residential/generation/site/access.py`
   for the frontage access outcomes.
-- `src/robot_cleaner/scene/model/residential/anchors.py` for the entrance and
-  foundation anchors.
+- `src/robot_cleaner/simulation/scene/infrastructure/anchors.py` for the
+  entrance and foundation anchors.
 - The neighbourhood section of [scene architecture](../../architecture.md).
 
 ## Generated

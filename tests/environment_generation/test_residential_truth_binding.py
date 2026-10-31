@@ -13,7 +13,6 @@ from robot_cleaner.contracts.control.policy_observation import (
     ObservationIdentity,
     PolicyObservation,
 )
-from robot_cleaner.contracts.jobs.navigation import LocalizationEstimate, Point2D
 from robot_cleaner.evaluation.data.render_corpus import CaptureArtifact
 from robot_cleaner.evaluation.data.robot_sensor_rig import (
     CameraRole,
@@ -21,7 +20,8 @@ from robot_cleaner.evaluation.data.robot_sensor_rig import (
     RobotMountedSensorCaptureManifest,
 )
 from robot_cleaner.evaluation.evidence.truth import ObservationJoinKey
-from robot_cleaner.scene.model.residential.environment import ResidentialSceneSpec
+from robot_cleaner.policy.features.navigation.models import LocalizationEstimate
+from robot_cleaner.shared.geometry.primitives.primitives import Point2D
 from robot_cleaner.simulation.bindings.truth_binding import (
     observation_join_key,
     policy_observation_record,
@@ -39,6 +39,7 @@ from robot_cleaner.simulation.evaluation.artifact_contracts import UsdStageSidec
 from robot_cleaner.simulation.openusd.residential_source import (
     write_development_residential_source,
 )
+from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
 
 def _source(tmp_path: Path) -> tuple[Path, PolicyObservation, str]:

@@ -3,18 +3,7 @@
 from math import atan2, copysign, cos, degrees, radians, tan
 from random import Random
 
-from robot_cleaner.contracts.jobs.navigation import Point2D
-from robot_cleaner.scene.model.residential.environment import (
-    BoxGeometry,
-    EnvironmentDifficulty,
-    HeightFieldTerrain,
-    ResidentialTerrainProfile,
-    SceneObject,
-    SceneObjectKind,
-)
-from robot_cleaner.scene.model.residential.topology import (
-    ResidentialSiteTopology,
-)
+from robot_cleaner.shared.geometry.primitives.primitives import Point2D
 from robot_cleaner.simulation.environment.residential.generation.architecture.shell import (
     house_front_structural_boundary_y_m,
 )
@@ -28,6 +17,18 @@ from robot_cleaner.simulation.environment.residential.generation.site.terrain_ke
     TERRAIN_VERTICAL_SCALE_M,
     terrain_height_samples,
 )
+from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
+from robot_cleaner.simulation.scene.features.terrain.models import (
+    HeightFieldTerrain,
+    ResidentialTerrainProfile,
+)
+from robot_cleaner.simulation.scene.infrastructure.construction.generation_profile import (
+    EnvironmentDifficulty,
+)
+from robot_cleaner.simulation.scene.infrastructure.topology import (
+    ResidentialSiteTopology,
+)
+from robot_cleaner.simulation.scene.models import SceneObject, SceneObjectKind
 
 
 def _generate_terrain(

@@ -3,33 +3,7 @@
 from collections.abc import Callable
 from random import Random
 
-from robot_cleaner.contracts.jobs.navigation import Point2D
-from robot_cleaner.scene.model.geometry import Vec3
-from robot_cleaner.scene.model.residential.environment import (
-    BoxGeometry,
-    DynamicSiteChange,
-    DynamicSiteResponse,
-    HeightFieldTerrain,
-    InteractionRole,
-    ResidentialGenerationProfile,
-    ResidentialSceneSpec,
-    ResidentialTaskTruth,
-    ResidentialTerrainProfile,
-    SceneObject,
-    SceneObjectKind,
-    SurfaceMaterial,
-    WaterSupplyMode,
-)
-from robot_cleaner.scene.model.residential.garden import (
-    select_garden_variants,
-)
-from robot_cleaner.scene.model.residential.openings import ResidentialPaneSurface
-from robot_cleaner.scene.model.residential.topology import (
-    ResidentialSiteTopology,
-    sample_residential_topology,
-    settlement_family_for_form,
-)
-from robot_cleaner.scene.queries.surfaces import SurfaceQueryEngine
+from robot_cleaner.shared.geometry.primitives.primitives import Point2D, Vec3
 from robot_cleaner.simulation.environment.residential.generation.architecture.decorative_window_grids import (
     compile_between_glass_window_grids,
 )
@@ -120,6 +94,39 @@ from robot_cleaner.simulation.environment.residential.generation.site.validation
 from robot_cleaner.simulation.environment.residential.generation.site.vegetation import (
     build_vegetation_objects,
     ground_vegetation,
+)
+from robot_cleaner.simulation.scene.features.front_garden.garden_models import (
+    select_garden_variants,
+)
+from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
+from robot_cleaner.simulation.scene.features.openings.models import (
+    ResidentialPaneSurface,
+)
+from robot_cleaner.simulation.scene.features.terrain.models import (
+    HeightFieldTerrain,
+    ResidentialTerrainProfile,
+)
+from robot_cleaner.simulation.scene.infrastructure.construction.generation_profile import (
+    ResidentialGenerationProfile,
+)
+from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.queries.surfaces import (
+    SurfaceQueryEngine,
+)
+from robot_cleaner.simulation.scene.infrastructure.topology import (
+    ResidentialSiteTopology,
+    sample_residential_topology,
+    settlement_family_for_form,
+)
+from robot_cleaner.simulation.scene.models import (
+    DynamicSiteChange,
+    DynamicSiteResponse,
+    InteractionRole,
+    ResidentialSceneSpec,
+    ResidentialTaskTruth,
+    SceneObject,
+    SceneObjectKind,
+    WaterSupplyMode,
 )
 
 GENERATOR_REVISION = "p0-residential-grammar-v13"

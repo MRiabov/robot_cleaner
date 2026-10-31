@@ -18,8 +18,8 @@ from robot_cleaner.evaluation.evidence.environment_qualification import (
     M8PerformanceBudget,
     M8SceneExecutionResult,
 )
-from robot_cleaner.scene.model.residential.environment import ResidentialSceneSpec
 from robot_cleaner.simulation.evaluation.corpus_analysis import audit_task_oracle
+from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
 M8SceneExecutor = Callable[
     [int, str, ResidentialSceneSpec, str, Path, M8PerformanceBudget],

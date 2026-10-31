@@ -2,19 +2,14 @@
 
 from math import cos, radians
 
-from robot_cleaner.contracts.jobs.navigation import Point2D, Polygon2D
-from robot_cleaner.scene.model.residential.environment import (
-    BoxGeometry,
-    SceneObject,
-    SurfaceMaterial,
-)
-from robot_cleaner.scene.model.residential.garden import (
+from robot_cleaner.shared.geometry.primitives.primitives import Point2D, Polygon2D
+from robot_cleaner.simulation.scene.features.front_garden.garden_models import (
     GardenConnectionType,
     GardenContentCategory,
     GardenPlacement,
     ResidentialGardenComposition,
 )
-from robot_cleaner.scene.model.residential.regions import (
+from robot_cleaner.simulation.scene.features.front_garden.regions import (
     DeliberateRegionConnection,
     ElevationBand,
     RegionUse,
@@ -22,9 +17,12 @@ from robot_cleaner.scene.model.residential.regions import (
     ResidentialRegionTree,
     compile_region_tree,
 )
-from robot_cleaner.scene.model.residential.topology import (
+from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
+from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.topology import (
     ResidentialSiteTopology,
 )
+from robot_cleaner.simulation.scene.models import SceneObject
 
 
 def _garden_composition(

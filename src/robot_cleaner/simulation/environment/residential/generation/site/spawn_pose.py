@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from math import asin, atan, atan2, cos, pi, sin
 
-from robot_cleaner.contracts.jobs.navigation import Point2D
+from robot_cleaner.shared.geometry.primitives.primitives import Point2D
 
 CHASSIS_WIDTH_M = 0.74
 CHASSIS_LENGTH_M = 0.92

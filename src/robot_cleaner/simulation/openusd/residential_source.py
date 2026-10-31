@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from robot_cleaner.scene.model.residential.environment import ResidentialSceneSpec
 from robot_cleaner.simulation.environment.factory import (
     EnvironmentArtifactBundle,
     EnvironmentRevisionBundle,
@@ -23,6 +22,7 @@ from robot_cleaner.simulation.evaluation.artifact_contracts import (
 from robot_cleaner.simulation.openusd.backyard_access import (
     export_o6_backyard_access_stage,
 )
+from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
 RESIDENTIAL_SOURCE_MANIFEST_NAME = "residential-scene.json"
 RESIDENTIAL_SOURCE_STAGE_NAME = "o6-backyard-access.usda"

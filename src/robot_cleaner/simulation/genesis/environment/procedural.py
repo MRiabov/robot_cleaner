@@ -9,16 +9,6 @@ from typing import Any, Protocol, TypeGuard, cast
 import numpy as np
 from PIL import Image, ImageOps
 
-from robot_cleaner.scene.model.geometry import world_vertices
-from robot_cleaner.scene.model.residential.environment import (
-    BoxGeometry,
-    GablePrismGeometry,
-    InteractionRole,
-    PolygonPaneGeometry,
-    ResidentialSceneSpec,
-    SceneObject,
-    SurfaceMaterial,
-)
 from robot_cleaner.simulation.environment.residential.generation.site.validation import (
     SceneValidator,
 )
@@ -31,6 +21,18 @@ from robot_cleaner.simulation.genesis.runtime.lifecycle import (
     create_genesis_scene,
 )
 from robot_cleaner.simulation.genesis.runtime.protocols import GenesisSceneProtocol
+from robot_cleaner.simulation.scene.features.glazing.models import PolygonPaneGeometry
+from robot_cleaner.simulation.scene.features.house_structure.models import (
+    BoxGeometry,
+    GablePrismGeometry,
+)
+from robot_cleaner.simulation.scene.infrastructure.geometry import world_vertices
+from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.models import (
+    InteractionRole,
+    ResidentialSceneSpec,
+    SceneObject,
+)
 
 _SKY_DOME_TEXTURE = (
     Path(__file__).resolve().parents[5]

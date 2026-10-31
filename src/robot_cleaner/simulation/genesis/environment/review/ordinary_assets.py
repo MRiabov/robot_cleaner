@@ -4,8 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from robot_cleaner.scene.model.geometry import Bounds3D, Vec3
-from robot_cleaner.scene.model.residential.environment import ResidentialSceneSpec
+from robot_cleaner.shared.geometry.primitives.primitives import Bounds3D, Vec3
 from robot_cleaner.simulation.evaluation.artifact_contracts import UsdStageSidecar
 from robot_cleaner.simulation.genesis.environment.review.outdoor_portfolio import (
     CameraPose,
@@ -28,6 +27,7 @@ from robot_cleaner.simulation.openusd.ordinary_asset_catalog import (
     load_o8_asset_catalog,
 )
 from robot_cleaner.simulation.openusd.stage import stage_geometry_bounds
+from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
 O8_LOCAL_FIXTURE_REVIEW_REVISION = "m8-o8-local-fixture-review-v2"
 O8_IMPORTED_DEVELOPMENT_REVIEW_REVISION = "m8-o8-imported-development-review-v2"

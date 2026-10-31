@@ -4,11 +4,6 @@ from __future__ import annotations
 
 import pytest
 
-from robot_cleaner.scene.model.residential.environment import (
-    SceneObjectKind,
-    SceneValidationReason,
-    SurfaceMaterial,
-)
 from robot_cleaner.simulation.environment.residential.generation.site import (
     ResidentialSceneGenerator,
     SceneValidator,
@@ -16,6 +11,11 @@ from robot_cleaner.simulation.environment.residential.generation.site import (
 from robot_cleaner.simulation.environment.residential.generation.site.operable_gates import (
     operable_gate_motion_frame_geometries,
 )
+from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.validation.models import (
+    SceneValidationReason,
+)
+from robot_cleaner.simulation.scene.models import SceneObjectKind
 
 
 def test_o5_scene_contains_complete_recognizable_front_access_assemblies() -> None:

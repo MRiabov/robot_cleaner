@@ -1,6 +1,8 @@
 """Compatibility constraints between reference features and sampled site topology."""
 
-from robot_cleaner.scene.model.residential.topology import ResidentialSiteTopology
+from robot_cleaner.simulation.scene.infrastructure.topology import (
+    ResidentialSiteTopology,
+)
 
 
 def constrain_frontage_topology(

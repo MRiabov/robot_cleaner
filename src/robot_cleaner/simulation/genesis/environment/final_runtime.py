@@ -9,11 +9,6 @@ from typing import Any, Protocol, cast
 
 import numpy as np
 
-from robot_cleaner.scene.model.residential.access import RobotSpawnCandidate
-from robot_cleaner.scene.model.residential.environment import (
-    InteractionRole,
-    ResidentialSceneSpec,
-)
 from robot_cleaner.simulation.environment.residential.textures import (
     PreparedResidentialTextureCatalog,
 )
@@ -79,6 +74,10 @@ from robot_cleaner.simulation.openusd.vegetation import (
 from robot_cleaner.simulation.openusd.vegetation_assets import (
     load_o7_vegetation_catalog,
 )
+from robot_cleaner.simulation.scene.features.backyard.access_models import (
+    RobotSpawnCandidate,
+)
+from robot_cleaner.simulation.scene.models import InteractionRole, ResidentialSceneSpec
 
 M8_FINAL_RUNTIME_REVISION = "m8-final-o1-o9-manual-runtime-v2"
 _TERRAIN_SDF_RESOLUTION = 16

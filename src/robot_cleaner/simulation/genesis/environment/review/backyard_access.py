@@ -11,7 +11,6 @@ from typing import cast
 import numpy as np
 from PIL import Image, ImageDraw
 
-from robot_cleaner.scene.model.residential.environment import ResidentialSceneSpec
 from robot_cleaner.simulation.genesis.environment.review.front_garden_access import (
     _surface_colour,
 )
@@ -31,6 +30,7 @@ from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_sce
 from robot_cleaner.simulation.openusd.backyard_access import (
     export_o6_backyard_access_stage,
 )
+from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
 O6_RUNTIME_REVIEW_REVISION = "m8-o6-runtime-review-v3"
 O6_RUNTIME_VIEW_IDS = (

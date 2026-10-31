@@ -43,9 +43,6 @@ from robot_cleaner.runtime.safety.stability import (
     load_stability_parameters,
 )
 from robot_cleaner.runtime.telemetry.events import configure_logging
-from robot_cleaner.scene.model.residential.environment import (
-    ResidentialGenerationProfile,
-)
 from robot_cleaner.simulation.adapters.clock import FakeSimulationClock
 from robot_cleaner.simulation.adapters.fake import FakeEnvironment
 from robot_cleaner.simulation.environment.residential.generation.site.generation import (
@@ -124,6 +121,9 @@ from robot_cleaner.simulation.openusd.assets import (
 )
 from robot_cleaner.simulation.openusd.stage import (
     export_fixture_stage,
+)
+from robot_cleaner.simulation.scene.infrastructure.construction.generation_profile import (
+    ResidentialGenerationProfile,
 )
 
 app = typer.Typer(no_args_is_help=True)
