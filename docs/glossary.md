@@ -28,11 +28,11 @@ Two consequences shape everything below:
   these concepts uses the word here, or adds it here first.
 - **A term enters because the domain uses it**, not because it feels important.
   The residential vocabulary is anchored to the
-  [Dublin and Tralee typology research](reference/README.md); the cleaning and
-  machine vocabulary is anchored to how window cleaners and mechanics speak.
-  What we invented to describe our own machinery is an Internal term, and saying
-  so is not a demotion: it is what stops the cleaner's language and our
-  language from wearing each other's clothes.
+  [Dublin and Tralee typology research](simulation/scene/reference/README.md);
+  the cleaning and machine vocabulary is anchored to how window cleaners and
+  mechanics speak. What we invented to describe our own machinery is an Internal
+  term, and saying so is not a demotion: it is what stops the cleaner's language
+  and our language from wearing each other's clothes.
 
 ## The rule
 

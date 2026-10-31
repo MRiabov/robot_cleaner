@@ -1,9 +1,13 @@
-# Reference
+# Scene reference
 
-The external sources this repository's vocabulary and the range of scene
-conditions answer to: the Dublin and Tralee residential typology. It is
-background, never a requirement
+The external sources the residential scene vocabulary and the range of scene
+conditions answer to: the Dublin and Tralee typology. It is background, never a
+requirement
 ([reference ADR 01](ADR.md#01-a-reference-set-never-becomes-an-acceptance-criterion)).
+
+It lives under the scene epic because every set describes residential scene
+content. The glossary and the product requirements link to it, but the scene
+owns it.
 
 ## What this is
 
@@ -18,12 +22,12 @@ It owns three things and nothing else:
 | It owns | Where it goes |
 | --- | --- |
 | the configuration a set shows | the set itself, under `procedural-environments/` |
-| the term for it | [the glossary](../glossary.md), defined once |
-| the requirement drawn from it | [the product requirements](../prd.md), or the owning scene feature's `requirements.md` |
+| the term for it | [the glossary](../../../glossary.md), defined once |
+| the requirement drawn from it | [the product requirements](../../../prd.md), or the owning scene feature's `requirements.md` |
 
 An image is not a measurement, and a reference set is never cited as what
 acceptance means. The internal mass study for the chassis lives with
-[the hardware area](../hardware/research/base-internal-mass-layout/README.md),
+[the hardware area](../../../hardware/research/base-internal-mass-layout/README.md),
 because its question is a hardware question.
 
 External media carries its own terms. Check the source and licence note in each
@@ -33,4 +37,7 @@ catalogue mirror, a signed URL, or a credential.
 ## Read next
 
 - [The typology sets](procedural-environments/README.md)
+- [Scene](../README.md): the content these sets inform
+- [Scene features](../features/README.md): the features that draw requirements
+  from these sets
 - [Decisions](ADR.md)

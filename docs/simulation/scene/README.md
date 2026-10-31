@@ -68,4 +68,6 @@ for `10 GiB`, which is separate from the ordinary CI budget.
   review rule.
 - [Features](features/README.md): the ten content families, their requirements,
   data models, decisions, checks, and files.
+- [Reference](reference/README.md): the Dublin and Tralee typology research the
+  content answers to; background, never a requirement.
 - [Decisions](ADR.md): the choices this nested epic owns.

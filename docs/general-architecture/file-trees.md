@@ -28,7 +28,6 @@ docs/
   general-architecture/      rules that bind every epic
   infrastructure/            shared machinery: compute, assets, rendering
   hardware/                  the physical machine
-  reference/                 Dublin and Tralee typology research
   paper/                     the LaTeX paper and its figures
   todo/                      the ledger convention and its index
   simulation/                epic
@@ -75,7 +74,9 @@ content features. `simulation/scene/features/` holds `terrain`, `street-base`,
 `house-structure`, `openings`, `glazing`, `vegetation`, `front-garden`,
 `backyard`, `interior-dressing`, and `imported-assets`. A family that fails the
 nesting test is a section in `simulation/scene/architecture.md`, not a
-directory.
+directory. `simulation/scene/reference/` holds the Dublin and Tralee typology
+research the content answers to; it is background, not a feature, and a
+reference set never becomes an acceptance criterion.
 
 `simulation/hardware-definition/` owns the URDF, the mechanism descriptions,
 and the mechanism checks; the URDF is the simulation's description of the
@@ -115,14 +116,13 @@ data models, or file paths.
 
 ## Shared
 
-Six directories have no package and must not have one:
+Five directories have no package and must not have one:
 
 | Directory | What it holds |
 | --- | --- |
 | `general-architecture/` | rules that are true for every feature and name no single feature |
 | `infrastructure/` | shared machinery: compute, assets, rendering |
 | `hardware/` | the physical machine: chassis, water system, power, stability |
-| `reference/` | the Dublin and Tralee typology research; source material, not requirements |
 | `paper/` | the manuscript, its LaTeX source, and its figures |
 | `todo/` | the ledger convention and the index of feature ledgers |
 
@@ -133,8 +133,7 @@ The list is short on purpose. Adding a directory needs a reason, not a heading.
 `verification.md`, and `ci-cd.md`. `infrastructure/` holds `README.md`,
 `ADR.md`, `compute.md`, `assets.md`, and `rendering.md`. `hardware/` holds
 `README.md`, `ADR.md`, `architecture.md`, `mechanism.md`, `stability.md`,
-`images/`, and `research/base-internal-mass-layout/`. `reference/` holds
-`README.md`, `ADR.md`, and `procedural-environments/`. `todo/` holds
+`images/`, and `research/base-internal-mass-layout/`. `todo/` holds
 `README.md` and `ADR.md`; the feature actions live beside their features.
 `paper/` holds `README.md`, the LaTeX source, and `figures/`, the directory its
 LaTeX source names.

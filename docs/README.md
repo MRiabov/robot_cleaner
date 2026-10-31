@@ -73,7 +73,7 @@ document by document is how a review of this tree is meant to run.
 | The policy qualification suite, its quotas, and the one-run rule | [Policy qualification](evaluation/features/policy-qualification/README.md) |
 | The job record and the experiment result record | [Job records](evaluation/features/job-records/README.md) |
 | The names every epic uses | [Shared](shared/README.md) |
-| Dublin and Tralee typology, as background | [Reference](reference/README.md) |
+| Dublin and Tralee typology, as background | [Scene reference](simulation/scene/reference/README.md) |
 | The ledger convention and the index of owner actions | [Todo](todo/README.md) |
 | The manuscript and its figures | [The paper](paper/README.md) |
 | Work in flight; ephemeral, never the spec | [Plans](../plans/README.md) |

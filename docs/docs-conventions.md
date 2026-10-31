@@ -47,7 +47,8 @@ There is exactly one `glossary.md` in the repository. A second copy is a fork,
 not a glossary.
 
 A definition taken from an external source keeps its source. The typology
-research in `reference/` is one such source: background, not a requirement.
+research in `simulation/scene/reference/` is one such source: background, not a
+requirement.
 
 ## The tree
 
@@ -342,8 +343,8 @@ are open unless a file says otherwise. Every document may also end with
 `## Owns`. A feature is the only directory whose README is closed: an epic's
 README carries `## Closes when` and `## Read next`, a container's README carries
 `## Read next`, and a cross-cutting area's README is an index of the area, so
-its section list follows the area's content, including the research and
-reference subtrees under it.
+its section list follows the area's content, including the research
+subtree under it.
 
 **`requirements.md`** — `## Outcome`, `## Requirements`, `## Acceptance`,
 `## Out of scope`.

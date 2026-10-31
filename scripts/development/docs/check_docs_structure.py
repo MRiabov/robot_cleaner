@@ -44,12 +44,11 @@ CROSS_CUTTING = (
     "general-architecture",
     "infrastructure",
     "hardware",
-    "reference",
     "paper",
     "todo",
 )
 DECIDING_AREAS = frozenset(
-    {"general-architecture", "infrastructure", "hardware", "reference", "todo"}
+    {"general-architecture", "infrastructure", "hardware", "todo"}
 )
 DECIDING_EPICS = frozenset({"simulation", "policy", "runtime", "evaluation"})
 EXIT_CONDITION = "Closes when"

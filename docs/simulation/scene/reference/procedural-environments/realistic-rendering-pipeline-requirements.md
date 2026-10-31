@@ -3,7 +3,7 @@
 This is background: a research checklist, not a requirement. The
 requirement derived from it is in the owning scene feature's
 `requirements.md`, and a term it uses is defined in
-[the glossary](../../glossary.md).
+[the glossary](../../../../glossary.md).
 
 ## Purpose And Scope
 
@@ -28,7 +28,7 @@ in a simulator-neutral scene specification; only the simulator backend adapter
 constructs the simulator backend's rendered appearances and texture resources.
 
 The scene uses the generated OpenUSD delivery interface from
-[scene ADR 01](../../simulation/scene/ADR.md#01-scenes-are-built-from-generated-families-and-imported-assets).
+[scene ADR 01](../../ADR.md#01-scenes-are-built-from-generated-families-and-imported-assets).
 The typed neutral scene, visual catalog, asset catalog, collision/cleanability
 truth, and task oracle truth remain authoritative. After validation, Scene
 exports the composed scene geometry, references, parity-approved instances,
@@ -40,7 +40,7 @@ reverse-imported, and The scene defines no custom USD schema.
 ## Asset Acquisition And Distribution
 
 Asset sourcing follows
-[imported-assets ADR 01](../../simulation/scene/features/imported-assets/ADR.md#01-imported-assets-are-curated-cc0-prepared-once-stored-in-r2).
+[imported-assets ADR 01](../../features/imported-assets/ADR.md#01-imported-assets-are-curated-cc0-prepared-once-stored-in-r2).
 The scene optimizes for a small coherent investor-review portfolio rather than a
 large asset count: `15-30` mesh families, `16-24` residential material families,
 and three scene-lighting families in the first pack, with a `1 GiB` compressed
@@ -124,7 +124,7 @@ derived-pack ceiling.
   source/output triangle counts, scale/origin corrections, and visual review
   notes.
 - [ ] Enforce the
-      [imported-assets ADR 01](../../simulation/scene/features/imported-assets/ADR.md#01-imported-assets-are-curated-cc0-prepared-once-stored-in-r2)
+      [imported-assets ADR 01](../../features/imported-assets/ADR.md#01-imported-assets-are-curated-cc0-prepared-once-stored-in-r2)
       initial runtime triangle ceilings: rendered-and- collidable
       active-property cars/vans `12k`, bicycles `5k`, large props `3k`, small
       clutter `1k`, and trees/large vegetation `8k`; distant visual-only

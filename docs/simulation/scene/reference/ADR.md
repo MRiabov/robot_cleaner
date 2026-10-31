@@ -1,13 +1,13 @@
-# Reference decisions
+# Scene reference decisions
 
-Numbered decisions owned by `reference/`. The entry format is in
-[the docs conventions](../docs-conventions.md#decisions).
+Numbered decisions owned by the scene's reference area. The entry format is in
+[the docs conventions](../../../docs-conventions.md#decisions).
 
 ### 01. A reference set never becomes an acceptance criterion
 
 **Decided:** a typology reference set is background. A term it uses is defined
-in [the glossary](../glossary.md); a requirement it suggests is written in
-[the product requirements](../prd.md) or in the owning scene feature's
+in [the glossary](../../../glossary.md); a requirement it suggests is written in
+[the product requirements](../../../prd.md) or in the owning scene feature's
 `requirements.md`; a measurement it supports is recorded in an experiment. The
 set itself is never cited as what acceptance means.
 

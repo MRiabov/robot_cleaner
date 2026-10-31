@@ -3,7 +3,7 @@
 This is background: a research checklist, not a requirement. The
 requirement derived from it is in the owning scene feature's
 `requirements.md`, and a term it uses is defined in
-[the glossary](../../../glossary.md).
+[the glossary](../../../../../glossary.md).
 
 ## Purpose And Use
 
@@ -464,3 +464,10 @@ frontage, a multi-glazed bungalow, a hedge-partitioned bungalow, and a
 topiary-dense pedestrian-gate job site. Generated scenes need not reproduce
 these screenshots exactly; they must exercise the decomposed morphology and
 constraints through the neutral scene grammar.
+
+## Read next
+
+- [The typology sets](../README.md)
+- [Front garden](../../../features/front-garden/README.md)
+- [House structure](../../../features/house-structure/README.md)
+- [Openings](../../../features/openings/README.md)

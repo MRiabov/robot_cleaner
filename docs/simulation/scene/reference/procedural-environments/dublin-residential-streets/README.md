@@ -3,7 +3,7 @@
 This is background: a research checklist, not a requirement. The
 requirement derived from it is in the owning scene feature's
 `requirements.md`, and a term it uses is defined in
-[the glossary](../../../glossary.md).
+[the glossary](../../../../../glossary.md).
 
 ## Purpose And Use
 
@@ -221,3 +221,9 @@ Observed checklist:
 - [ ] Representative Dublin neighbourhood regression scenes link these observed
       axes to compiled capabilities, tests and independently reviewed 3D scene
       artifacts; the source screenshots themselves are not acceptance proof.
+
+## Read next
+
+- [The typology sets](../README.md)
+- [Street base](../../../features/street-base/README.md)
+- [Terrain](../../../features/terrain/README.md)

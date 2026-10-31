@@ -14,7 +14,6 @@ CROSS_CUTTING = (
     "general-architecture",
     "infrastructure",
     "hardware",
-    "reference",
     "paper",
     "todo",
 )
@@ -217,7 +216,7 @@ def test_an_unreachable_document_fails(tmp_path: Path) -> None:
 
 def test_a_document_over_the_hard_line_limit_fails(tmp_path: Path) -> None:
     docs = build_docs(tmp_path)
-    write(docs / "reference" / "long.md", "x\n" * (FAILURE_LINES + 1))
+    write(docs / "paper" / "long.md", "x\n" * (FAILURE_LINES + 1))
 
     assert any(
         f"the limit is {FAILURE_LINES}" in message
@@ -236,7 +235,7 @@ def test_a_long_document_warns_without_failing(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     docs = build_docs(tmp_path)
-    write(docs / "reference" / "long.md", "x\n" * (WARNING_LINES + 1))
+    write(docs / "paper" / "long.md", "x\n" * (WARNING_LINES + 1))
     link_all(docs)
 
     assert main(["--docs-root", str(docs)]) == 0

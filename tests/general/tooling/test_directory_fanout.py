@@ -88,7 +88,7 @@ GRANDFATHERED: tuple[GrandfatheredDirectory, ...] = (
         reason="Genesis is frozen and deleted by MJ-5, so it is not restructured",
     ),
     GrandfatheredDirectory(
-        path="docs/reference/procedural-environments/dublin-residential-frontages",
+        path="docs/simulation/scene/reference/procedural-environments/dublin-residential-frontages",
         entries=16,
         reason="reference photographs sit beside their README; an images/ child would clear it",
     ),
@@ -98,7 +98,7 @@ GRANDFATHERED: tuple[GrandfatheredDirectory, ...] = (
         reason="Genesis is frozen and deleted by MJ-5, so it is not restructured",
     ),
     GrandfatheredDirectory(
-        path="docs/reference/procedural-environments/tralee-residential-frontages",
+        path="docs/simulation/scene/reference/procedural-environments/tralee-residential-frontages",
         entries=14,
         reason="reference photographs sit beside their README; an images/ child would clear it",
     ),
@@ -113,12 +113,12 @@ GRANDFATHERED: tuple[GrandfatheredDirectory, ...] = (
         reason="developer-loop PR 2 deletes most of scripts/ and re-homes the rest",
     ),
     GrandfatheredDirectory(
-        path="docs/reference/procedural-environments/dublin-residential-streets",
+        path="docs/simulation/scene/reference/procedural-environments/dublin-residential-streets",
         entries=12,
         reason="reference photographs sit beside their README; an images/ child would clear it",
     ),
     GrandfatheredDirectory(
-        path="docs/reference/procedural-environments/tralee-residential-streets",
+        path="docs/simulation/scene/reference/procedural-environments/tralee-residential-streets",
         entries=12,
         reason="reference photographs sit beside their README; an images/ child would clear it",
     ),
