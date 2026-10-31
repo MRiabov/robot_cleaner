@@ -14,8 +14,8 @@ below record what has to exist, not what exists. One policy model is expected to
 answer all of them
 ([policy ADR 03](ADR.md#03-one-fine-tuned-model-answers-every-capability)),
 and one row is required for the claim: the cleaning decision. Every other row
-is a supporting capability that may raise the completion rate, and none has an
-acceptance gate of its own.
+is a supporting capability that may raise the completion rate; none has an
+acceptance gate of its own, and none is a precondition for a tier.
 
 ## The rule every estimator follows
 

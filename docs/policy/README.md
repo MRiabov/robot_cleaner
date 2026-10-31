@@ -60,8 +60,10 @@ fine-tuned model answers whatever that smaller problem needs. The simplification
 is in the problem and the scene: a P0 scene needs the front elevation and its
 windows, the approach, and the front ground, while the backyard, vehicles, loose
 debris, and steep terrain are not built for P0 because no P0 job can reach them.
-Non-complex terrain is a P0 capability, answered from measured support; a
-separate terrain model is a P1 candidate, like the other extra models.
+Non-complex terrain is a P0 capability, answered from measured support. A
+separate terrain model is an optional research lever, not a precondition for any
+tier: the same model may answer it, and a second model is added only if it
+measures better.
 
 ## Read next
 
