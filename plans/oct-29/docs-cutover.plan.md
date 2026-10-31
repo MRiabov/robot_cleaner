@@ -767,7 +767,8 @@ In scope:
   anchors in `test_docs_links.py`. Two modules, not a `docs-check` command: the
   pre-commit hook already runs `tests/general`, so a test needs no second
   wiring, and a script would. The step-to-script bijection waits until
-  the verification tree exists; it has no subject today.
+  the verification tree exists; it has no subject today. The folder fan-out
+  limit is already gated by `test_directory_fanout.py`; PR 5 does not repeat it.
 - Three banned-pattern tests in the same directory and the same shape:
   `import mujoco` outside the adapter package (the Genesis test retargeted);
   wall-clock reads (`datetime.now`, `time.time`, `monotonic`, `perf_counter`)

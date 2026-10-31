@@ -680,11 +680,15 @@ a document; name the data model and its fields in a table. Do not say "uses" or
 | warning | 800 lines | every Markdown document |
 | hard failure | 1,200 lines | every Markdown document |
 | exception | no split | `glossary.md`; one ubiquitous-language file, always |
-| folder fan-out | 16 entries | one directory, counting files and child directories, excluding `images/` and the `docs/` root, which the tree below already enumerates |
+| folder fan-out | 10 entries | one directory, counting its files and its immediate child directories, excluding a child named `images/`, the workspace root, and the `docs/` root, which the tree below already enumerates |
+| feature container | 15 entries | `simulation/scene/features/`: its README and one directory per scene content feature are the scene's own map |
+| grandfather | never rises | a folder that is already larger, recorded in `tests/general/tooling/structure/test_directory_fanout.py` with the plan that dissolves it |
 
 A document that exceeds the warning is split by subject, not by section number,
 except the two that are exempt. A folder that exceeds its limit is grouped by a
-real distinction, not by an alphabet.
+real distinction, not by an alphabet. A grandfathered folder does not grow: an
+entry added to it goes into a nested folder first, its recorded size falls when
+the folder shrinks, and the record is deleted once the folder reaches the limit.
 
 ## Writing
 
@@ -747,7 +751,8 @@ added with the rule rather than after it.
 | --- | --- |
 | `tests/general/tooling/test_glossary.py` | the Don't say table binds the glossary's own descriptions; every in-document link resolves; every `In code:` reference exists |
 | `tests/general/tooling/test_todo_ledgers.py` | the central todo README is an index with no actions; every feature ledger is indexed, and every action has three cells |
-| `tests/general/tooling/test_docs_structure.py` | the documented area set, each area's `README.md` and `ADR.md`, the closed `##` set, router reachability, and the size limits |
+| `tests/general/tooling/test_docs_structure.py` | the documented area set, each area's `README.md` and `ADR.md`, the closed `##` set, router reachability, and the Markdown line limit |
+| `tests/general/tooling/structure/test_directory_fanout.py` | no directory exceeds its fan-out limit, and a grandfathered directory never grows |
 | `tests/general/tooling/test_docs_links.py` | every relative link and every heading anchor in `docs/` resolves |
 | `rumdl check .`, in the CI `quality` job | Markdown outside `plans/` passes `rumdl check` at 80 columns |
 | `pyrefly check`, last in the CI `quality` job | every annotated call fits its annotation; the legacy Genesis adapter and the OpenUSD exporter are exempt by name |
