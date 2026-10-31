@@ -1312,12 +1312,15 @@ be improved by dropping a result.
 
 #### Job condition quota
 
-The least number of [job attempts](#job-attempt) a
-[qualification suite](#qualification-suite) must hold for each way a job can be
-harder or easier — property form, access side, target height, ground material,
-terrain, frontage grade, access width, water supply, or dynamic change — so a
-result cannot be carried by the easy jobs. A quota is declared with the
-qualification suite, before any result is seen.
+A named group of [job attempts](#job-attempt) that share one condition which
+can make a job harder or easier — property form, access side, target height,
+ground material, terrain, frontage grade, access width, water supply, or
+dynamic change — together with the least number of attempts a
+[qualification suite](#qualification-suite) must hold in that group, so a
+result cannot be carried by the easy jobs. The group is named by its condition
+(`narrow-access`), never by a number, and its minimum is declared with the
+qualification suite before any result is seen. "The quota" without a named
+condition is ambiguous.
 
 `In code:` `ENV_012_STRATUM_MINIMA`, `mandatory_stratum_counts`,
 `derive_synthesis_strata()`.

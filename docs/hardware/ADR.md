@@ -152,10 +152,6 @@ degrees where the machine is `6 cm` from tipping.
 
 ## Open questions
 
-- Is the target the top of the glass at `5.5 m`, or must the first product cover
-  raised-basement upper floors at `6.0` to `7.1 m`? The second needs about
-  `7.2 m` of reach
-  ([07](#07-the-working-elevation-band-is-30-to-80-degrees-above-the-ground)).
 - Is `0.15 m` the right centre-of-mass clearance? `0.10 m` opens full stroke
   from `54` degrees and `0.20 m` pushes it to `63`
   ([08](#08-full-stroke-is-available-only-at-the-top-of-the-band)).
@@ -175,3 +171,16 @@ degrees where the machine is `6 cm` from tipping.
   (`PHY-001`). Does the requirement move, or the design?
 - Is self-righting in P0 or P1 scope at all, or is it a P2 recovery capability
   the simulation only has to leave room for?
+
+## Resolved questions
+
+- Is the target the top of the glass at `5.5 m`, or must the first product cover
+  raised-basement upper floors at `6.0` to `7.1 m`? The second needs about
+  `7.2 m` of reach
+  ([07](#07-the-working-elevation-band-is-30-to-80-degrees-above-the-ground)).
+  *Answered (study, 2026-10-30):* the target is a `5.5 m` head and a `0.75 m`
+  sill, which the `6.5 m` mast covers with about `1 m` of margin; a
+  raised-basement upper storey is out of scope and is excluded per pane by the
+  job specification's reach check
+  ([the reach study](research/mast-reach-limits/README.md),
+  [07](#07-the-working-elevation-band-is-30-to-80-degrees-above-the-ground)).

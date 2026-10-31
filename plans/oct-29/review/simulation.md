@@ -9,6 +9,10 @@ Each finding below was checked against `src/robot_cleaner/simulation/`,
 `src/robot_cleaner/scene/`, and `scripts/environment/`. Where a document claims a
 mechanism, the file and line of the mechanism (or of its absence) is named.
 
+## Status
+
+All six findings are open. None has been decided, implemented, or deferred.
+
 ## Findings
 
 - SIM-1 — simulation/ADR 03 and backend-mujoco.md "What it builds from"

@@ -404,9 +404,6 @@ The product is acceptable for a controlled physical field trial when:
 
 ## Open questions
 
-- Does the first product have to cover raised-basement upper floors, whose
-  glass tops out at `6.0` to `7.1 m`? A `6.5 m` mast reaches a `5.5 m` head,
-  and the taller case needs about `7.2 m`.
 - What onboard tank capacity fits less than `10 kg` dry and about `20 kg` wet
   chassis, excluding the mast?
 - What tank capacity is useful before its weight and stability cost outweigh
@@ -486,3 +483,12 @@ The product is acceptable for a controlled physical field trial when:
   an extension would have no wall-normal effect
   ([hardware ADR 07](hardware/ADR.md#07-the-working-elevation-band-is-30-to-80-degrees-above-the-ground),
   2026-10-31).
+- Does the first product have to cover raised-basement upper floors, whose
+  glass tops out at `6.0` to `7.1 m`? A `6.5 m` mast reaches a `5.5 m` head,
+  and the taller case needs about `7.2 m`. — No. The target is a `5.5 m` head
+  and a `0.75 m` sill, which the `6.5 m` mast covers with about `1 m` of
+  margin, and a raised-basement upper storey is excluded per pane by the reach
+  check
+  ([the reach study](hardware/research/mast-reach-limits/README.md),
+  [hardware ADR 07](hardware/ADR.md#07-the-working-elevation-band-is-30-to-80-degrees-above-the-ground),
+  2026-10-30).

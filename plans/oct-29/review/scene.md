@@ -21,6 +21,11 @@ reproducible from a clean worktree:
 - `sample_frontage_grade_deg()` over the four seed blocks in
   `config/procedural-environments/m8-population-plan-v1.json`.
 
+## Status
+
+All eight findings are open. In SC-2 the failing seed is a reproduced
+generator defect and the clean-control minimum is still a design question.
+
 ## Findings
 
 - SC-1 — scene/prd.md ENV-011 (with `m8-population-plan-v1.json`)

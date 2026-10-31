@@ -567,6 +567,11 @@ are read as one history.
 - A line keeps the question in the words it was asked in, states the answer in
   one sentence, links the entry or requirement that now owns it, and gives the
   date it was answered.
+- A line names what settled it: `(owner, <date>)` when the owner decided,
+  `(study, <date>)` when a recorded derivation or measurement did, and
+  `(agent default, <date>, not owner-verified)` when an agent proposed it. Only
+  an owner or study answer moves a question to this section; an agent default
+  stays in `## Open questions` with that marker until the owner confirms it.
 - The answer is not new material. The entry or requirement is the source; the
   line restates it only far enough to be read where the question was asked.
 - An open-question list is not numbered. A question is named by its words, so
