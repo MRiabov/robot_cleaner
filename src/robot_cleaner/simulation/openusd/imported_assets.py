@@ -9,13 +9,6 @@ from pathlib import Path
 
 from pxr import Usd, UsdGeom
 
-from robot_cleaner.scene.model.residential.environment import (
-    BoxGeometry,
-    InteractionRole,
-    ResidentialSceneSpec,
-    SceneObject,
-    SceneObjectKind,
-)
 from robot_cleaner.simulation.openusd.ordinary_asset_catalog import (
     LOCAL_FIXTURE_PROFILES,
     O8AssetFamily,
@@ -32,6 +25,13 @@ from robot_cleaner.simulation.openusd.stage import (
     validate_fixture_stage,
 )
 from robot_cleaner.simulation.openusd.vegetation import export_o7_vegetation_stage
+from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
+from robot_cleaner.simulation.scene.models import (
+    InteractionRole,
+    ResidentialSceneSpec,
+    SceneObject,
+    SceneObjectKind,
+)
 
 O8_ASSET_CATALOG_REVISION = "m8-o8-imported-assets-v4"
 O8_DYNAMIC_SPAWN_CLEARANCE_MINIMUM_M = 0.005

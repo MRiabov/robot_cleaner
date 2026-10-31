@@ -14,13 +14,7 @@ import numpy as np
 from PIL import Image
 from pydantic import BaseModel, ConfigDict, Field
 
-from robot_cleaner.scene.model.geometry import (
-    Bounds3D,
-    OrientedBox,
-    SceneGeometry,
-    world_bounds,
-)
-from robot_cleaner.scene.model.residential.environment import InteractionRole
+from robot_cleaner.shared.geometry.primitives.primitives import Bounds3D, OrientedBox
 from robot_cleaner.simulation.genesis.geometry.fixture import (
     p1_fixture_geometry,
     p1_fixture_geometry_digest,
@@ -44,6 +38,11 @@ from robot_cleaner.simulation.openusd.stage import (
     export_fixture_stage,
     stage_geometry_bounds,
 )
+from robot_cleaner.simulation.scene.infrastructure.geometry import (
+    SceneGeometry,
+    world_bounds,
+)
+from robot_cleaner.simulation.scene.models import InteractionRole
 
 P2_PARITY_REVISION = "m8-p2-parity-v1"
 P2_AABB_TOLERANCE_M = 1.0e-6

@@ -1,0 +1,1 @@
+"""The vegetation content family."""

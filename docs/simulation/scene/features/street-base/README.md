@@ -28,7 +28,7 @@ terrain height map or an explicit member joined to it.
 | --- | --- |
 | `HeightFieldTerrain` | [terrain](../terrain/data-models.md) |
 | `ResidentialSiteTopology` | [house structure](../house-structure/data-models.md) |
-| `ResidentialAnchor`, `AnchorConnection` | `src/robot_cleaner/scene/model/residential/anchors.py` |
+| `ResidentialAnchor`, `AnchorConnection` | `src/robot_cleaner/simulation/scene/infrastructure/anchors.py` |
 
 ## Owns
 

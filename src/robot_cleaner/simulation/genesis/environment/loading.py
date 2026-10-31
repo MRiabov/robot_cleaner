@@ -13,13 +13,6 @@ from robot_cleaner.evaluation.data.robot_sensor_rig import (
     CameraRole,
     RobotMountedSensorRig,
 )
-from robot_cleaner.scene.model.residential.access import (
-    RobotSpawnCandidate,
-)
-from robot_cleaner.scene.model.residential.environment import (
-    InteractionRole,
-    ResidentialSceneSpec,
-)
 from robot_cleaner.simulation.bindings.observation_binding import (
     ObservationBindingContext,
 )
@@ -60,6 +53,10 @@ from robot_cleaner.simulation.openusd.backyard_access import (
     O6_TERRAIN_BOUND_SURFACE_IDS,
 )
 from robot_cleaner.simulation.openusd.stage import UsdStageSidecar
+from robot_cleaner.simulation.scene.features.backyard.access_models import (
+    RobotSpawnCandidate,
+)
+from robot_cleaner.simulation.scene.models import InteractionRole, ResidentialSceneSpec
 
 _TERRAIN_SDF_RESOLUTION = 16
 _RIGID_SDF_RESOLUTION = 16

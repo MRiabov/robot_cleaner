@@ -4,7 +4,9 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from robot_cleaner.scene.model.residential.openings import ResidentialPaneSoiling
+from robot_cleaner.simulation.scene.features.openings.models import (
+    ResidentialPaneSoiling,
+)
 
 
 class ObservationJoinKey(BaseModel):

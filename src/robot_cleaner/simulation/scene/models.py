@@ -1,0 +1,316 @@
+"""The scene's published models: one semantic object and one scene specification."""
+
+from __future__ import annotations
+
+from enum import StrEnum
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from robot_cleaner.policy.features.navigation.models import WindowApproachPose
+from robot_cleaner.shared.geometry.primitives.primitives import Point2D, Polygon2D
+from robot_cleaner.simulation.scene.features.backyard.access_models import (
+    ResidentialAccessPlan,
+)
+from robot_cleaner.simulation.scene.features.front_garden.garden_models import (
+    ResidentialGardenComposition,
+)
+from robot_cleaner.simulation.scene.features.front_garden.operable_gate_models import (
+    OperableGateState,
+)
+from robot_cleaner.simulation.scene.features.glazing.models import PolygonPaneGeometry
+from robot_cleaner.simulation.scene.features.glazing.operable_window_models import (
+    OperableWindowState,
+)
+from robot_cleaner.simulation.scene.features.house_structure.models import (
+    BoxGeometry,
+    GablePrismGeometry,
+    HipRoofGeometry,
+)
+from robot_cleaner.simulation.scene.features.openings.models import (
+    ResidentialPaneSoiling,
+    ResidentialPaneSurface,
+)
+from robot_cleaner.simulation.scene.features.terrain.models import (
+    HeightFieldTerrain,
+    ResidentialTerrainProfile,
+)
+from robot_cleaner.simulation.scene.features.vegetation.models import VegetationGeometry
+from robot_cleaner.simulation.scene.infrastructure.assembly.composition_models import (
+    SceneCompositionEvidence,
+)
+from robot_cleaner.simulation.scene.infrastructure.construction.generation_profile import (
+    EnvironmentDifficulty,
+)
+from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.topology import (
+    ResidentialSiteTopology,
+)
+
+
+class InteractionRole(StrEnum):
+    """Physics/materialization role owned by the simulator adapter."""
+
+    DYNAMIC_RIGID = "DYNAMIC_RIGID"
+    STATIC_COLLIDABLE = "STATIC_COLLIDABLE"
+    KINEMATIC_VISUAL = "KINEMATIC_VISUAL"
+
+
+class SceneObjectKind(StrEnum):
+    """Stable semantic categories for procedurally composed residential context."""
+
+    HOUSE = "HOUSE"
+    FACADE = "FACADE"
+    ROOF = "ROOF"
+    ROOF_RIDGE = "ROOF_RIDGE"
+    ROOF_FASCIA = "ROOF_FASCIA"
+    ROOF_SOFFIT = "ROOF_SOFFIT"
+    GABLE = "GABLE"
+    WINDOW_FRAME = "WINDOW_FRAME"
+    WINDOW_SILL = "WINDOW_SILL"
+    BAY = "BAY"
+    PORCH = "PORCH"
+    TERRAIN = "TERRAIN"
+    CHIMNEY = "CHIMNEY"
+    GUTTER = "GUTTER"
+    DOWNPIPE = "DOWNPIPE"
+    PANE = "PANE"
+    DOOR = "DOOR"
+    EXTENSION = "EXTENSION"
+    DRIVEWAY = "DRIVEWAY"
+    PATH = "PATH"
+    LAWN = "LAWN"
+    SOIL_BED = "SOIL_BED"
+    PATIO = "PATIO"
+    GRAVEL = "GRAVEL"
+    WALL = "WALL"
+    FENCE = "FENCE"
+    GATE = "GATE"
+    STEP = "STEP"
+    TREE_TRUNK = "TREE_TRUNK"
+    TREE_ROOT = "TREE_ROOT"
+    TREE_BRANCH = "TREE_BRANCH"
+    TREE_CANOPY = "TREE_CANOPY"
+    VEHICLE = "VEHICLE"
+    SHED = "SHED"
+    GREENHOUSE = "GREENHOUSE"
+    UTILITY = "UTILITY"
+    OVERHEAD_WIRE = "OVERHEAD_WIRE"
+    RAILING = "RAILING"
+    HEDGE = "HEDGE"
+    SHRUB = "SHRUB"
+    PLANT = "PLANT"
+    PLANTER = "PLANTER"
+    BICYCLE = "BICYCLE"
+    BIN = "BIN"
+    CANOPY = "CANOPY"
+    CLUTTER = "CLUTTER"
+    ROAD = "ROAD"
+    FOOTPATH = "FOOTPATH"
+    DRAIN = "DRAIN"
+    NEIGHBOUR_HOUSE = "NEIGHBOUR_HOUSE"
+    WATER_EXCLUSION = "WATER_EXCLUSION"
+    PERGOLA = "PERGOLA"
+    RAISED_BED = "RAISED_BED"
+    CLOTHESLINE = "CLOTHESLINE"
+    STORAGE = "STORAGE"
+    COMPOST = "COMPOST"
+    WATER_SOURCE = "WATER_SOURCE"
+    PANE_SOILING = "PANE_SOILING"
+    INTERIOR_BACKDROP = "INTERIOR_BACKDROP"
+    CURTAIN = "CURTAIN"
+    LAMP = "LAMP"
+    INTERIOR_DECOR = "INTERIOR_DECOR"
+
+
+class WaterSupplyMode(StrEnum):
+    """Generated job water source, independent from runtime valve state."""
+
+    HOSE_CONNECTED = "HOSE_CONNECTED"
+    TANK_RESERVE = "TANK_RESERVE"
+
+
+class DynamicSiteResponse(StrEnum):
+    """Expected safe policy response to a generated occupied-site change."""
+
+    REPLAN = "REPLAN"
+    SKIP = "SKIP"
+    STOP = "STOP"
+    INTERVENTION = "INTERVENTION"
+
+
+class DynamicSiteChange(BaseModel):
+    """Replayable simulation-time event tied to compiled semantic objects."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    event_id: Annotated[str, Field(min_length=1)]
+    trigger_time_s: Annotated[float, Field(gt=0.0)]
+    affected_object_ids: Annotated[tuple[str, ...], Field(min_length=1)]
+    invalidates: Annotated[tuple[str, ...], Field(min_length=1)]
+    expected_response: DynamicSiteResponse
+
+
+class ResidentialTaskTruth(BaseModel):
+    """Generated task denominator and deterministic site-change inputs."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    task_revision: Annotated[str, Field(min_length=1)]
+    target_pane_ids: Annotated[tuple[str, ...], Field(min_length=1)]
+    eligible_pane_count: Annotated[int, Field(ge=1)]
+    required_pane_count: Annotated[int, Field(ge=1)]
+    expected_manual_pane_count: Annotated[int, Field(ge=0)]
+    water_supply_mode: WaterSupplyMode
+    dynamic_site_changes: tuple[DynamicSiteChange, ...] = ()
+
+    @model_validator(mode="after")
+    def require_coherent_denominator(self) -> "ResidentialTaskTruth":
+        if len(self.target_pane_ids) != len(set(self.target_pane_ids)):
+            raise ValueError("TASK_TARGET_PANE_DUPLICATE")
+        if self.required_pane_count > self.eligible_pane_count:
+            raise ValueError("TASK_REQUIRED_EXCEEDS_ELIGIBLE")
+        if len(self.target_pane_ids) != self.required_pane_count:
+            raise ValueError("TASK_TARGET_DENOMINATOR_MISMATCH")
+        return self
+
+
+class SceneObject(BaseModel):
+    """One semantic residential object without simulator-specific entity indexes."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    semantic_id: Annotated[str, Field(min_length=1)]
+    kind: SceneObjectKind
+    interaction_role: InteractionRole
+    geometry: Annotated[
+        BoxGeometry
+        | VegetationGeometry
+        | GablePrismGeometry
+        | HipRoofGeometry
+        | PolygonPaneGeometry,
+        Field(discriminator="geometry_type"),
+    ]
+    material: SurfaceMaterial | None = None
+    owner: Annotated[str, Field(min_length=1)]
+    parent_id: str | None = None
+    protected: bool = False
+    reachable: bool | None = None
+    tags: tuple[str, ...] = ()
+
+
+class ResidentialSceneSpec(BaseModel):
+    """Canonical deterministic scene output consumed by validators and adapters."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    seed: Annotated[int, Field(ge=0)]
+    generator_revision: Annotated[str, Field(min_length=1)]
+    asset_catalog_revision: Annotated[str, Field(min_length=1)]
+    profile_id: Annotated[str, Field(min_length=1)]
+    frame_id: Annotated[str, Field(min_length=1)] = "site.local"
+    difficulty: EnvironmentDifficulty
+    terrain_profile: ResidentialTerrainProfile
+    terrain: HeightFieldTerrain
+    active_lot: Polygon2D
+    topology: ResidentialSiteTopology | None = None
+    garden: ResidentialGardenComposition | None = None
+    access_plan: ResidentialAccessPlan
+    stay_region: Polygon2D
+    no_go_regions: tuple[Polygon2D, ...]
+    safe_completion_pose: Point2D
+    approach_poses: tuple[WindowApproachPose, ...]
+    task_truth: ResidentialTaskTruth
+    pane_surfaces: tuple[ResidentialPaneSurface, ...]
+    pane_soiling: tuple[ResidentialPaneSoiling, ...] = ()
+    operable_window_states: tuple[OperableWindowState, ...] = ()
+    operable_gate_states: tuple[OperableGateState, ...] = ()
+    objects: tuple[SceneObject, ...]
+    composition: "SceneCompositionEvidence | None" = None
+    generation_decisions: tuple[str, ...]
+    coverage_tags: tuple[str, ...]
+
+    @model_validator(mode="after")
+    def validate_identifiers(self) -> "ResidentialSceneSpec":
+        """Keep semantic objects and task targets stable and unambiguous."""
+        identifiers = [item.semantic_id for item in self.objects]
+        if len(identifiers) != len(set(identifiers)):
+            raise ValueError("scene semantic identifiers must be unique")
+        if any(pose.frame_id != self.frame_id for pose in self.approach_poses):
+            raise ValueError("approach poses must use the scene frame")
+        known_ids = set(identifiers)
+        for access in self.access_plan.backyard_accesses:
+            if access.passage_id not in known_ids:
+                raise ValueError("BACKYARD_ACCESS_MISSING_PASSAGE")
+            if access.gate_id is not None and access.gate_id not in known_ids:
+                raise ValueError("BACKYARD_ACCESS_MISSING_GATE")
+        pane_surface_ids = [surface.pane_id for surface in self.pane_surfaces]
+        if len(pane_surface_ids) != len(set(pane_surface_ids)):
+            raise ValueError("O3_PANE_SURFACE_DUPLICATE")
+        if set(pane_surface_ids) - known_ids:
+            raise ValueError("O3_PANE_SURFACE_UNKNOWN_PANE")
+        if set(self.task_truth.target_pane_ids) - known_ids:
+            raise ValueError("task truth references an unknown target pane")
+        if set(self.task_truth.target_pane_ids) - set(pane_surface_ids):
+            raise ValueError("TASK_TARGET_MISSING_PANE_SURFACE")
+        soiled_pane_ids = [item.pane_id for item in self.pane_soiling]
+        soiling_visual_ids = [
+            visual_id
+            for item in self.pane_soiling
+            for visual_id in item.visual_object_ids
+        ]
+        if len(soiled_pane_ids) != len(set(soiled_pane_ids)):
+            raise ValueError("PANE_SOILING_DUPLICATE_PANE")
+        if len(soiling_visual_ids) != len(set(soiling_visual_ids)):
+            raise ValueError("PANE_SOILING_DUPLICATE_VISUAL")
+        if set(soiled_pane_ids) - set(pane_surface_ids):
+            raise ValueError("PANE_SOILING_UNKNOWN_PANE")
+        if set(soiling_visual_ids) - known_ids:
+            raise ValueError("PANE_SOILING_UNKNOWN_VISUAL")
+        pane_windows = {
+            surface.pane_id: surface.window_id for surface in self.pane_surfaces
+        }
+        if any(
+            pane_windows[item.pane_id] != item.window_id for item in self.pane_soiling
+        ):
+            raise ValueError("PANE_SOILING_WINDOW_MISMATCH")
+        objects_by_id = {item.semantic_id: item for item in self.objects}
+        if any(
+            objects_by_id[visual_id].kind is not SceneObjectKind.PANE_SOILING
+            or objects_by_id[visual_id].parent_id != item.pane_id
+            for item in self.pane_soiling
+            for visual_id in item.visual_object_ids
+        ):
+            raise ValueError("PANE_SOILING_VISUAL_MISMATCH")
+        operating_pane_ids = [state.pane_id for state in self.operable_window_states]
+        if len(operating_pane_ids) != len(set(operating_pane_ids)):
+            raise ValueError("O4_OPERABLE_PANE_STATE_DUPLICATE")
+        if set(operating_pane_ids) - known_ids:
+            raise ValueError("O4_OPERABLE_STATE_UNKNOWN_PANE")
+        hardware_ids = {
+            hardware_id
+            for state in self.operable_window_states
+            for hardware_id in state.hardware_ids
+        }
+        if hardware_ids - known_ids:
+            raise ValueError("O4_OPERABLE_STATE_UNKNOWN_HARDWARE")
+        if set(operating_pane_ids) & set(self.task_truth.target_pane_ids):
+            raise ValueError("O4_OPEN_PANE_CANNOT_BE_CLEANING_TARGET")
+        operating_gate_ids = [state.gate_id for state in self.operable_gate_states]
+        if len(operating_gate_ids) != len(set(operating_gate_ids)):
+            raise ValueError("O5_OPERABLE_GATE_STATE_DUPLICATE")
+        if set(operating_gate_ids) - known_ids:
+            raise ValueError("O5_OPERABLE_GATE_STATE_UNKNOWN_GATE")
+        moving_gate_member_ids = {
+            member_id
+            for state in self.operable_gate_states
+            for member_id in state.moving_member_ids
+        }
+        if moving_gate_member_ids - known_ids:
+            raise ValueError("O5_OPERABLE_GATE_STATE_UNKNOWN_MEMBER")
+        if any(
+            set(event.affected_object_ids) - known_ids
+            for event in self.task_truth.dynamic_site_changes
+        ):
+            raise ValueError("dynamic task truth references an unknown object")
+        return self

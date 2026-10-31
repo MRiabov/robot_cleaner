@@ -9,7 +9,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from robot_cleaner.scene.model.residential.environment import InteractionRole
+from robot_cleaner.simulation.scene.models import InteractionRole
 
 SHA256_PATTERN = r"^[0-9a-f]{64}$"
 USD_SIDECAR_SCHEMA_REVISION = "m8-usd-sidecar-v1"

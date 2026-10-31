@@ -32,7 +32,7 @@ backyard its job site makes impossible to enter.
 | `ResidentialAccessRoute`, `AccessRouteMode` | [front garden](../front-garden/README.md) |
 | `ResidentialRegionTree` | [front garden](../front-garden/data-models.md) |
 | `HeightFieldTerrain` | [terrain](../terrain/data-models.md) |
-| `DoorThresholdAnchor` | `src/robot_cleaner/scene/model/residential/anchors.py` |
+| `DoorThresholdAnchor` | `src/robot_cleaner/simulation/scene/infrastructure/anchors.py` |
 
 ## Owns
 

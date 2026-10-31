@@ -12,12 +12,6 @@ from typing import Protocol, cast
 import numpy as np
 from PIL import Image, ImageDraw
 
-from robot_cleaner.scene.model.materials import SurfaceMaterial
-from robot_cleaner.scene.model.residential.environment import (
-    InteractionRole,
-    ResidentialSceneSpec,
-    SceneObject,
-)
 from robot_cleaner.simulation.environment.residential.generation.architecture.interior_background import (
     INTERIOR_BACKGROUND_TAG,
     interior_background_summary,
@@ -50,6 +44,12 @@ from robot_cleaner.simulation.openusd.building_structure import (
     export_o2_house_structural_stage,
 )
 from robot_cleaner.simulation.openusd.street_base import O1_TERRAIN_BOUND_SURFACE_IDS
+from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.models import (
+    InteractionRole,
+    ResidentialSceneSpec,
+    SceneObject,
+)
 
 O2_RUNTIME_REVIEW_REVISION = "m8-o2-runtime-review-v12"
 O2_RUNTIME_VIEW_IDS = (

@@ -4,8 +4,9 @@
 
 - `src/robot_cleaner/simulation/environment/residential/generation/architecture/interior_background.py`
   — room shells, curtains, lamps, furniture, and the validator.
-- `src/robot_cleaner/scene/model/residential/environment.py` — the
-  `INTERIOR_BACKDROP`, `CURTAIN`, `LAMP`, and `INTERIOR_DECOR` kinds and the
+- `src/robot_cleaner/simulation/scene/models.py` — the `INTERIOR_BACKDROP`,
+  `CURTAIN`, `LAMP`, and `INTERIOR_DECOR` kinds.
+- `src/robot_cleaner/simulation/scene/infrastructure/validation/models.py` — the
   `INVALID_INTERIOR_BACKGROUND` reason.
 - `src/robot_cleaner/simulation/genesis/environment/review/building_structure.py`
   — the review check that every interior member is kinematic.
@@ -19,7 +20,8 @@
 
 - `src/robot_cleaner/simulation/environment/residential/generation/architecture/common.py`
   for the house shell profile, levels, and apertures.
-- `src/robot_cleaner/scene/model/materials.py` for the interior materials.
+- `src/robot_cleaner/simulation/scene/infrastructure/materials.py` for the
+  interior materials.
 - The composition order in [scene architecture](../../architecture.md).
 
 ## Generated

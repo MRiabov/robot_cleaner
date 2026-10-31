@@ -6,10 +6,13 @@
   `DeterministicNavigationGate`, `SiteNavigationWorkflow`,
   `DeterministicOracleSiteGeometryProvider`, and the clock, event-sink,
   sequence, runtime-port, geometry-provider, and motion-executor ports.
-- `src/robot_cleaner/contracts/jobs/navigation.py` — `Point2D`, `Polygon2D`,
+- The
+  [shared geometry primitives](../../../shared/geometry/primitives/README.md) —
+  `Point2D`, `Polygon2D`, and the polygon and segment checks.
+- `src/robot_cleaner/policy/features/navigation/models.py` —
   `LocalizationEstimate`, `WindowApproachPose`, `Trajectory2D`, `SiteGeometry`,
-  `NavigationPolicyConfig`, `NavigationRejectionReason`,
-  `NavigationAuthorization`, and the polygon and segment checks.
+  `NavigationPolicyConfig`, `NavigationRejectionReason`, and
+  `NavigationAuthorization`.
 - `src/robot_cleaner/orchestration/scenarios/site_navigation.py` — the
   fixed-seed two-window scenario.
 - `src/robot_cleaner/orchestration/cli/main.py` — the `site-navigation-demo`

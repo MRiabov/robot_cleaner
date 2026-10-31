@@ -2,11 +2,6 @@
 
 from math import atan2, degrees, hypot, radians, tan
 
-from robot_cleaner.scene.model.residential.environment import (
-    SceneObject,
-    SceneObjectKind,
-    SurfaceMaterial,
-)
 from robot_cleaner.simulation.environment.residential.generation.architecture.common import (
     HouseShellProfile,
     _eaves_world_z_m,
@@ -15,6 +10,8 @@ from robot_cleaner.simulation.environment.residential.generation.architecture.co
 from robot_cleaner.simulation.environment.residential.generation.architecture.roofs import (
     _add_picture_surround,
 )
+from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.models import SceneObject, SceneObjectKind
 
 _CANTED_BAY_CONTAINMENT_MARGIN_M = 0.68
 

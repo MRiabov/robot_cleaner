@@ -4,12 +4,12 @@ from dataclasses import dataclass
 from math import radians, tan
 from typing import Literal
 
-from robot_cleaner.scene.model.residential.environment import (
-    BoxGeometry,
+from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
+from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.models import (
     InteractionRole,
     SceneObject,
     SceneObjectKind,
-    SurfaceMaterial,
 )
 
 

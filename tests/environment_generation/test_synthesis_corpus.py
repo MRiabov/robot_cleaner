@@ -19,7 +19,6 @@ from robot_cleaner.evaluation.data.synthesis_corpus import (
     scene_manifest_digest,
     structural_diversity_signature,
 )
-from robot_cleaner.scene.model.residential.environment import ResidentialSceneSpec
 from robot_cleaner.simulation.environment.residential.generation.site import (
     ResidentialSceneGenerator,
 )
@@ -34,6 +33,7 @@ from robot_cleaner.simulation.evaluation.data_supply import (
     synthesis_spatial_truth_source_manifest,
     synthesis_terrain_truth_source_manifest,
 )
+from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
 
 def _plan(count: int = 2) -> SynthesisPlan:

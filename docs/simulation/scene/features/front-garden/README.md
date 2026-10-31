@@ -31,7 +31,7 @@ command.
 | Data model | Producer |
 | --- | --- |
 | `ResidentialSiteTopology` | [house structure](../house-structure/data-models.md) |
-| `DoorThresholdAnchor`, `GateAnchor`, `StepAnchor`, `PathAnchor` | `src/robot_cleaner/scene/model/residential/anchors.py` |
+| `DoorThresholdAnchor`, `GateAnchor`, `StepAnchor`, `PathAnchor` | `src/robot_cleaner/simulation/scene/infrastructure/anchors.py` |
 | `HeightFieldTerrain` | [terrain](../terrain/data-models.md) |
 
 ## Owns

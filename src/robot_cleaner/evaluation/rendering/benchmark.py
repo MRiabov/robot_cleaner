@@ -24,7 +24,7 @@ from robot_cleaner.evaluation.evidence.visual_review import (
     m8_final_camera_fov,
     m8_final_camera_poses,
 )
-from robot_cleaner.scene.model.residential.environment import (
+from robot_cleaner.simulation.scene.models import (
     ResidentialSceneSpec,
     SceneObject,
     SceneObjectKind,

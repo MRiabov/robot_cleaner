@@ -4,7 +4,6 @@ from pathlib import Path
 
 from pxr import Usd, UsdGeom
 
-from robot_cleaner.scene.model.residential.environment import InteractionRole
 from robot_cleaner.simulation.environment.residential.generation.site import (
     ResidentialSceneGenerator,
 )
@@ -13,6 +12,7 @@ from robot_cleaner.simulation.openusd.vegetation import (
     export_o7_tree_model_stage,
     export_o7_vegetation_stage,
 )
+from robot_cleaner.simulation.scene.models import InteractionRole
 
 
 def test_o7_stage_keeps_distinct_tree_members_and_visual_only_context(

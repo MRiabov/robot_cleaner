@@ -45,7 +45,7 @@ Planned tests: `tests/general/simulation/test_robot_description.py`,
 | --- | --- |
 | `src/robot_cleaner/simulation/environment/contracts.py` — `ActuatorId`, `SensorId`, `SimulationFaultCode`, `SimulationObservation`, `SimulationFault` | the [simulation epic](../architecture.md) |
 | `src/robot_cleaner/contracts/control/` — `DriveVelocityCommand`, `MastPositionCommand`, `ActuatorCommandResult` | the runtime epic |
-| `src/robot_cleaner/scene/model/residential/access.py` — `RobotSpawnCandidate`, the initial robot values | the [scene nested epic](../scene/README.md) |
+| `src/robot_cleaner/simulation/scene/features/backyard/access_models.py` — `RobotSpawnCandidate`, the initial robot values | the [scene nested epic](../scene/README.md) |
 | `src/robot_cleaner/evaluation/data/robot_sensor_rig.py` — `CameraRole`, `RobotMountedCameraSpec`, `RobotMountedSensorRig` | the evaluation epic |
 
 ## Generated

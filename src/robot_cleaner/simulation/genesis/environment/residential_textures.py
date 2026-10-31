@@ -7,12 +7,6 @@ from typing import Any
 import numpy as np
 from PIL import Image
 
-from robot_cleaner.scene.model.materials import SurfaceMaterial
-from robot_cleaner.scene.model.residential.environment import (
-    ResidentialSceneSpec,
-    SceneObject,
-    SceneObjectKind,
-)
 from robot_cleaner.simulation.environment.residential.textures import (
     PreparedResidentialTextureCatalog,
     PreparedTextureSet,
@@ -23,6 +17,12 @@ from robot_cleaner.simulation.genesis.environment.review.terrain_material import
     o1_terrain_material_masks,
 )
 from robot_cleaner.simulation.genesis.geometry.openusd import ReviewUvMapping
+from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.models import (
+    ResidentialSceneSpec,
+    SceneObject,
+    SceneObjectKind,
+)
 
 _HALF_TURN_ONLY_MATERIALS = frozenset(
     {

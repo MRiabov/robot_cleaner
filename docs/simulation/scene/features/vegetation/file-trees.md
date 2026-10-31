@@ -5,9 +5,9 @@
 - `src/robot_cleaner/simulation/environment/residential/generation/site/vegetation.py`
   — tree assemblies, support placement, hedge runs, hedge caps, and planter
   plants.
-- `src/robot_cleaner/scene/geometry/vegetation.py` — the procedural vegetation
-  meshes.
-- `src/robot_cleaner/scene/model/residential/environment.py` —
+- `src/robot_cleaner/simulation/scene/features/vegetation/vegetation_mesh.py` —
+  the procedural vegetation meshes.
+- `src/robot_cleaner/simulation/scene/features/vegetation/models.py` —
   `VegetationGeometry` and `VegetationForm`.
 - `src/robot_cleaner/simulation/openusd/vegetation.py` — the vegetation OpenUSD
   layer.
@@ -21,9 +21,10 @@
 
 ## Shared
 
-- `src/robot_cleaner/scene/model/residential/garden.py` for planting placement
-  and support material.
-- `src/robot_cleaner/scene/queries/spatial.py` for clearance and overlap.
+- `src/robot_cleaner/simulation/scene/features/front_garden/garden_models.py`
+  for planting placement and support material.
+- `src/robot_cleaner/simulation/scene/infrastructure/queries/spatial.py` for
+  clearance and overlap.
 - `src/robot_cleaner/simulation/environment/residential/generation/site/terrain.py`
   for the ground datum a member is grounded on.
 

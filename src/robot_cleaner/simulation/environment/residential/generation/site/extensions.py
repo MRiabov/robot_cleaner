@@ -2,13 +2,7 @@
 
 from collections.abc import Callable
 
-from robot_cleaner.contracts.jobs.navigation import Point2D
-from robot_cleaner.scene.model.residential.environment import (
-    InteractionRole,
-    SceneObject,
-    SceneObjectKind,
-    SurfaceMaterial,
-)
+from robot_cleaner.shared.geometry.primitives.primitives import Point2D
 from robot_cleaner.simulation.environment.residential.generation.architecture.door_profiles import (
     extension_door_leaf_arrangement,
 )
@@ -19,6 +13,12 @@ from robot_cleaner.simulation.environment.residential.generation.site.profiles i
     ExtensionDoorSpec,
     ExtensionWallSpec,
     ExtensionWindowSpec,
+)
+from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.models import (
+    InteractionRole,
+    SceneObject,
+    SceneObjectKind,
 )
 
 _DEFAULT_EXTENSION_WALL_HEIGHT_M = 3.0

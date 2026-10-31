@@ -22,14 +22,11 @@ from robot_cleaner.evaluation.evidence.environment_qualification import (
     M8VisualReviewSubmission,
     canonical_digest,
 )
-from robot_cleaner.scene.model.residential.environment import (
-    ResidentialSceneSpec,
-    SceneObjectKind,
-)
-from robot_cleaner.scene.model.residential.openings import PaneCleanability
 from robot_cleaner.simulation.environment.residential.synthesis import (
     derive_synthesis_strata,
 )
+from robot_cleaner.simulation.scene.features.openings.models import PaneCleanability
+from robot_cleaner.simulation.scene.models import ResidentialSceneSpec, SceneObjectKind
 
 
 def audit_task_oracle(unit_id: str, scene: ResidentialSceneSpec) -> M8TaskOracleAudit:

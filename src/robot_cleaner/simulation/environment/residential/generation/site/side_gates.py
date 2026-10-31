@@ -4,19 +4,19 @@ from __future__ import annotations
 
 from random import Random
 
-from robot_cleaner.scene.model.residential.environment import (
-    BoxGeometry,
-    InteractionRole,
-    SceneObject,
-    SceneObjectKind,
-    SurfaceMaterial,
+from robot_cleaner.simulation.environment.residential.generation.site.objects import (
+    _object,
 )
-from robot_cleaner.scene.model.residential.topology import (
+from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
+from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.topology import (
     ResidentialSiteTopology,
     SettlementFamily,
 )
-from robot_cleaner.simulation.environment.residential.generation.site.objects import (
-    _object,
+from robot_cleaner.simulation.scene.models import (
+    InteractionRole,
+    SceneObject,
+    SceneObjectKind,
 )
 
 

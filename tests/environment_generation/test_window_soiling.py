@@ -3,17 +3,6 @@
 import pytest
 from pydantic import ValidationError
 
-from robot_cleaner.scene.model.residential.environment import (
-    BoxGeometry,
-    InteractionRole,
-    PolygonPaneGeometry,
-    SceneObjectKind,
-)
-from robot_cleaner.scene.model.residential.openings import (
-    PaneSoilingClass,
-    PaneSoilingRegion,
-    ResidentialPaneSoiling,
-)
 from robot_cleaner.simulation.environment.residential.generation.site import (
     ResidentialSceneGenerator,
 )
@@ -22,6 +11,14 @@ from robot_cleaner.simulation.environment.residential.generation.site.soiling im
     removed_soiling_visual_ids,
     soiling_instance_ids,
 )
+from robot_cleaner.simulation.scene.features.glazing.models import PolygonPaneGeometry
+from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
+from robot_cleaner.simulation.scene.features.openings.models import (
+    PaneSoilingClass,
+    PaneSoilingRegion,
+    ResidentialPaneSoiling,
+)
+from robot_cleaner.simulation.scene.models import InteractionRole, SceneObjectKind
 
 
 def test_scene_contains_clean_windows_and_four_distinct_dirty_window_strata() -> None:

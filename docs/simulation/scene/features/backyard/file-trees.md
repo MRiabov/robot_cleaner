@@ -5,8 +5,8 @@
 - `src/robot_cleaner/simulation/environment/residential/generation/site/backyard.py`
   — side passages, decks, outbuildings, raised beds, clotheslines, storage,
   utilities, the rear lot edge, and water exclusions.
-- `src/robot_cleaner/scene/model/residential/access.py` — `BackyardAccessPoint`,
-  `ResidentialAccessRoute`, and `ResidentialAccessPlan`.
+- `src/robot_cleaner/simulation/scene/features/backyard/access_models.py` —
+  `BackyardAccessPoint`, `ResidentialAccessRoute`, and `ResidentialAccessPlan`.
 - `src/robot_cleaner/simulation/environment/residential/generation/site/access_plan.py`
   — route compilation and the recovery outcomes.
 - `src/robot_cleaner/simulation/environment/residential/generation/site/side_gates.py`
@@ -21,10 +21,12 @@
 
 ## Shared
 
-- `src/robot_cleaner/scene/model/residential/regions.py` for the region tree.
-- `src/robot_cleaner/scene/model/residential/anchors.py` for the rear-door
-  threshold join.
-- `src/robot_cleaner/scene/queries/spatial.py` for clearance and support.
+- `src/robot_cleaner/simulation/scene/features/front_garden/regions.py` for the
+  region tree.
+- `src/robot_cleaner/simulation/scene/infrastructure/anchors.py` for the
+  rear-door threshold join.
+- `src/robot_cleaner/simulation/scene/infrastructure/queries/spatial.py` for
+  clearance and support.
 
 ## Generated
 

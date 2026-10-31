@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import pytest
 
-from robot_cleaner.scene.model.materials import SurfaceMaterial
-from robot_cleaner.scene.model.residential.garden import (
-    GardenConnectionType,
-    select_garden_variants,
-)
 from robot_cleaner.simulation.environment.residential.generation.site import (
     ResidentialSceneGenerator,
 )
+from robot_cleaner.simulation.scene.features.front_garden.garden_models import (
+    GardenConnectionType,
+    select_garden_variants,
+)
+from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
 
 
 def test_garden_material_and_content_axes_have_nonconstant_pairwise_evidence() -> None:

@@ -13,11 +13,12 @@
   — side-panel motion compilation.
 - `src/robot_cleaner/simulation/environment/residential/generation/site/garden.py`
   — garden composition and material selection.
-- `src/robot_cleaner/scene/model/residential/regions.py` — the region tree.
-- `src/robot_cleaner/scene/model/residential/garden.py` — placements and the
-  composition.
-- `src/robot_cleaner/scene/model/residential/operable_gates.py` —
-  `OperableGateState` and `GateHingeEdge`.
+- `src/robot_cleaner/simulation/scene/features/front_garden/regions.py` — the
+  region tree.
+- `src/robot_cleaner/simulation/scene/features/front_garden/garden_models.py` —
+  placements and the composition.
+- `src/robot_cleaner/simulation/scene/features/front_garden/operable_gate_models.py`
+  — `OperableGateState` and `GateHingeEdge`.
 - `src/robot_cleaner/simulation/openusd/front_garden_access.py` — the front
   garden OpenUSD layer.
 
@@ -28,11 +29,12 @@
 
 ## Shared
 
-- `src/robot_cleaner/scene/model/residential/anchors.py` for the door, opening,
-  path, and step joins.
-- `src/robot_cleaner/scene/model/residential/access.py` for spawn and route
-  truth.
-- `src/robot_cleaner/scene/queries/spatial.py` for clearance.
+- `src/robot_cleaner/simulation/scene/infrastructure/anchors.py` for the door,
+  opening, path, and step joins.
+- `src/robot_cleaner/simulation/scene/features/backyard/access_models.py` for
+  spawn and route truth.
+- `src/robot_cleaner/simulation/scene/infrastructure/queries/spatial.py` for
+  clearance.
 
 ## Generated
 

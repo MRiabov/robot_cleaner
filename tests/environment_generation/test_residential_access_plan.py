@@ -4,17 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from robot_cleaner.contracts.jobs.navigation import Point2D, Polygon2D
-from robot_cleaner.scene.model.residential.access import (
-    AccessRouteMode,
-    AccessRouteReason,
-    SpawnQualificationCheck,
-    SpawnQualificationMethod,
-)
-from robot_cleaner.scene.model.residential.environment import (
-    ResidentialSceneSpec,
-    SceneObject,
-)
+from robot_cleaner.shared.geometry.primitives.primitives import Point2D, Polygon2D
 from robot_cleaner.simulation.environment.residential.generation.site import (
     ResidentialSceneGenerator,
 )
@@ -34,6 +24,13 @@ from robot_cleaner.simulation.environment.residential.generation.site.route_obst
 from robot_cleaner.simulation.environment.residential.generation.site.spawn_pose import (
     terrain_aligned_reset,
 )
+from robot_cleaner.simulation.scene.features.backyard.access_models import (
+    AccessRouteMode,
+    AccessRouteReason,
+    SpawnQualificationCheck,
+    SpawnQualificationMethod,
+)
+from robot_cleaner.simulation.scene.models import ResidentialSceneSpec, SceneObject
 
 
 def test_entry_extension_projects_as_one_conservative_route_obstacle() -> None:

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from math import hypot
 
-from robot_cleaner.contracts.jobs.navigation import Point2D, Polygon2D
+from robot_cleaner.shared.geometry.primitives.primitives import Point2D, Polygon2D
 
 _GEOMETRY_CACHE_LIMIT = 4096
 _polygon_bounds_cache: dict[

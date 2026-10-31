@@ -4,16 +4,17 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from robot_cleaner.scene.model.geometry import OrientedBox, Transform3D, Vec3
-from robot_cleaner.scene.model.residential.environment import (
-    BoxGeometry,
-    ResidentialSceneSpec,
-    SceneObjectKind,
+from robot_cleaner.shared.geometry.primitives.primitives import (
+    OrientedBox,
+    Transform3D,
+    Vec3,
 )
 from robot_cleaner.simulation.openusd.stage import (
     UsdStageSidecar,
     export_geometry_stage,
 )
+from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
+from robot_cleaner.simulation.scene.models import ResidentialSceneSpec, SceneObjectKind
 
 O1_STREET_BASE_KINDS = frozenset(
     {

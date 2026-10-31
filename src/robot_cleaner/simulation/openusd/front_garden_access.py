@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from robot_cleaner.scene.model.residential.environment import ResidentialSceneSpec
 from robot_cleaner.simulation.openusd.complex_glazing import (
     export_o4_complex_glazing_stage,
 )
@@ -15,6 +14,7 @@ from robot_cleaner.simulation.openusd.stage import (
 from robot_cleaner.simulation.openusd.street_base import (
     O1_TERRAIN_BOUND_SURFACE_IDS,
 )
+from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
 O5_TERRAIN_BOUND_SURFACE_IDS = O1_TERRAIN_BOUND_SURFACE_IDS | frozenset(
     {

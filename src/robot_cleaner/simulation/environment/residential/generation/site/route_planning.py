@@ -5,7 +5,7 @@ from __future__ import annotations
 from heapq import heappop, heappush
 from math import hypot, sqrt
 
-from robot_cleaner.contracts.jobs.navigation import Point2D, Polygon2D
+from robot_cleaner.shared.geometry.primitives.primitives import Point2D, Polygon2D
 from robot_cleaner.simulation.environment.residential.generation.site.access_geometry import (
     point_in_polygon,
     polygon_bounds,

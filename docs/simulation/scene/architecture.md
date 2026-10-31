@@ -8,19 +8,20 @@ It is placed inside `simulation/` because a scene only exists to be simulated,
 and it sits below the simulator-backend edge because nothing here imports a
 simulator API.
 
-Five code areas carry it:
+Six code areas carry it:
 
 | Area | Path | Role |
 | --- | --- | --- |
-| neutral scene description | `src/robot_cleaner/scene/` | the published description: geometry primitives, materials, the scene manifest, pane surfaces, queries |
+| neutral scene description | `src/robot_cleaner/simulation/scene/` | the published description: materials, the scene manifest, pane surfaces, queries |
+| shared geometry | `src/robot_cleaner/shared/geometry/primitives/` | the primitives every epic composes from |
 | generator | `src/robot_cleaner/simulation/environment/residential/` | profile selection, job site topology, terrain, structure, gardens, vegetation, assets, job specification |
 | exporter | `src/robot_cleaner/simulation/openusd/` | scene manifest to OpenUSD stage and sidecar |
 | validation and loading | `src/robot_cleaner/simulation/environment/factory.py` and the backend package | verifies the three scene artifacts, then builds the scene and returns the semantic-to-runtime mapping |
 | review | `src/robot_cleaner/simulation/genesis/environment/review/` | cameras, diagnostic passes, and verdicts bound to a digest; the verdict contracts are renderer-neutral |
 
-`src/robot_cleaner/scene/` is published rather than internal: evaluation, the
-policy qualification runner, and the generator all read `ResidentialSceneSpec`,
-so the scene description has one owner and one shape.
+`src/robot_cleaner/simulation/scene/` is published rather than internal:
+evaluation, the policy qualification runner, and the generator all read
+`ResidentialSceneSpec`, so the scene description has one owner and one shape.
 
 The simulator backend builds physics from the scene manifest, not from the
 OpenUSD stage

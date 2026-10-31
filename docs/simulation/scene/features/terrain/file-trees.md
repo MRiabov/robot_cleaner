@@ -6,10 +6,10 @@
   — profile selection, frontage datums, grade transitions, terrain objects.
 - `src/robot_cleaner/simulation/environment/residential/generation/site/terrain_kernel.py`
   — the contiguous numeric lattice and its material relief.
-- `src/robot_cleaner/scene/model/residential/environment.py` —
-  `HeightFieldTerrain` and `ResidentialTerrainProfile`.
-- `src/robot_cleaner/scene/model/geometry.py` — `ElevationBand`.
-- `src/robot_cleaner/scene/queries/surfaces.py` — support and clearance answers.
+- `src/robot_cleaner/simulation/scene/features/terrain/models.py` —
+  `HeightFieldTerrain`, `ResidentialTerrainProfile`, and `ElevationBand`.
+- `src/robot_cleaner/simulation/scene/infrastructure/queries/surfaces.py` —
+  support and clearance answers.
 - `src/robot_cleaner/simulation/openusd/terrain_evidence.py` — recorded height,
   normal, grade, and support comparisons for review.
 
@@ -20,9 +20,11 @@
 
 ## Shared
 
-- `src/robot_cleaner/contracts/jobs/navigation.py` for `Point2D` and
-  `Polygon2D`.
-- `src/robot_cleaner/scene/model/materials.py` for `SurfaceMaterial`.
+- The
+  [shared geometry primitives](../../../../shared/geometry/primitives/README.md)
+  for `Point2D` and `Polygon2D`.
+- `src/robot_cleaner/simulation/scene/infrastructure/materials.py` for
+  `SurfaceMaterial`.
 - The scene assembly and validation order in
   [scene architecture](../../architecture.md).
 

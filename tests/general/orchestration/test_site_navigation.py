@@ -8,18 +8,16 @@ from robot_cleaner.contracts.control.commands import CommandAuthority
 from robot_cleaner.contracts.control.events import EventName
 from robot_cleaner.contracts.control.observations import SafetyInputs
 from robot_cleaner.contracts.control.state import WorkflowState
-from robot_cleaner.contracts.jobs.navigation import (
-    LocalizationEstimate,
-    NavigationPolicyConfig,
-    NavigationRejectionReason,
-    Point2D,
-    Polygon2D,
-    SiteGeometry,
-    WindowApproachPose,
-)
 from robot_cleaner.orchestration.cli.main import app
 from robot_cleaner.orchestration.scenarios.site_navigation import (
     run_site_navigation_scenario,
+)
+from robot_cleaner.policy.features.navigation.models import (
+    LocalizationEstimate,
+    NavigationPolicyConfig,
+    NavigationRejectionReason,
+    SiteGeometry,
+    WindowApproachPose,
 )
 from robot_cleaner.policy.navigation.authorization import (
     DeterministicNavigationGate,
@@ -27,6 +25,7 @@ from robot_cleaner.policy.navigation.authorization import (
     SiteNavigationWorkflow,
 )
 from robot_cleaner.runtime.control.controller import RuntimeController
+from robot_cleaner.shared.geometry.primitives.primitives import Point2D, Polygon2D
 from robot_cleaner.simulation.adapters.clock import FakeSimulationClock
 from robot_cleaner.simulation.adapters.fake import FakeEnvironment
 

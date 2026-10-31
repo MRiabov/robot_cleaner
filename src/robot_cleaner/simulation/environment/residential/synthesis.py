@@ -5,7 +5,6 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
-from robot_cleaner.contracts.jobs.navigation import Polygon2D
 from robot_cleaner.evaluation.data.synthesis_corpus import (
     ENV_012_REQUIRED_COUNT,
     ENV_012_STRATUM_MINIMA,
@@ -16,18 +15,15 @@ from robot_cleaner.evaluation.data.synthesis_corpus import (
     scene_manifest_digest,
     structural_diversity_signature,
 )
-from robot_cleaner.scene.model.geometry import Bounds3D
-from robot_cleaner.scene.model.materials import SurfaceMaterial
-from robot_cleaner.scene.model.residential.environment import (
-    ResidentialSceneSpec,
-    SceneObjectKind,
-)
+from robot_cleaner.shared.geometry.primitives.primitives import Bounds3D, Polygon2D
 from robot_cleaner.simulation.environment.residential.generation.site.generation import (
     ResidentialSceneGenerator,
 )
 from robot_cleaner.simulation.environment.residential.generation.site.validation import (
     SceneValidator,
 )
+from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.models import ResidentialSceneSpec, SceneObjectKind
 
 _REPORT_REVISION = "m8-env012-neutral-corpus-v1"
 

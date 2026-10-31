@@ -5,16 +5,20 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 from hashlib import sha256
 
-from robot_cleaner.scene.model.residential.environment import (
-    HeightFieldTerrain,
-    InteractionRole,
-    SceneObject,
-    SceneObjectKind,
-    SurfaceMaterial,
+from robot_cleaner.simulation.scene.features.terrain.models import HeightFieldTerrain
+from robot_cleaner.simulation.scene.features.vegetation.models import (
     VegetationForm,
     VegetationGeometry,
 )
-from robot_cleaner.scene.model.residential.topology import ResidentialSiteTopology
+from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.topology import (
+    ResidentialSiteTopology,
+)
+from robot_cleaner.simulation.scene.models import (
+    InteractionRole,
+    SceneObject,
+    SceneObjectKind,
+)
 
 _VEGETATION_FORMS = {
     SceneObjectKind.TREE_TRUNK: VegetationForm.TRUNK,

@@ -2,10 +2,6 @@
 
 import pytest
 
-from robot_cleaner.scene.model.residential.environment import (
-    SceneObject,
-    SurfaceMaterial,
-)
 from robot_cleaner.simulation.environment.residential.generation.architecture.door_profiles import (
     DoorLeafPart,
     DoorLeafProfile,
@@ -14,6 +10,8 @@ from robot_cleaner.simulation.environment.residential.generation.architecture.do
 from robot_cleaner.simulation.environment.residential.generation.site import (
     ResidentialSceneGenerator,
 )
+from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.models import SceneObject
 
 
 def test_main_house_uses_distinct_front_rear_and_side_door_profiles() -> None:

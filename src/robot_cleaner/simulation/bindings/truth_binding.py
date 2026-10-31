@@ -16,7 +16,6 @@ from robot_cleaner.evaluation.evidence.truth import (
     PolicyObservationRecord,
     TrainingTruthRecord,
 )
-from robot_cleaner.scene.model.residential.environment import ResidentialSceneSpec
 from robot_cleaner.simulation.environment.factory import (
     EnvironmentFactoryRequest,
     canonical_model_digest,
@@ -25,6 +24,7 @@ from robot_cleaner.simulation.environment.residential.source import (
     load_residential_registration_manifest,
 )
 from robot_cleaner.simulation.evaluation.artifact_contracts import UsdStageSidecar
+from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
 
 def observation_join_key(observation: PolicyObservation) -> ObservationJoinKey:

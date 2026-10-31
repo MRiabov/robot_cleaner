@@ -2,15 +2,16 @@
 
 import pytest
 
-from robot_cleaner.scene.geometry.operable_windows import (
+from robot_cleaner.policy.features.cleaning.complex_glazing import (
     ComplexPaneDisposition,
     complex_pane_disposition,
     exact_complex_pane_boundary,
 )
-from robot_cleaner.scene.model.residential.environment import BoxGeometry, SceneObject
 from robot_cleaner.simulation.environment.residential.generation.site import (
     ResidentialSceneGenerator,
 )
+from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
+from robot_cleaner.simulation.scene.models import SceneObject
 
 
 def test_o4_polygon_and_gable_panes_keep_exact_boundaries_transforms_and_normals() -> (

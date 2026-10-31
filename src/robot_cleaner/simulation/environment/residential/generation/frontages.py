@@ -9,16 +9,20 @@ observable relationships and labels constrained/occluded context explicitly.
 from dataclasses import dataclass
 from random import Random
 
-from robot_cleaner.scene.model.residential.environment import (
-    BoxGeometry,
+from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
+from robot_cleaner.simulation.scene.infrastructure.construction.generation_profile import (
     EnvironmentDifficulty,
-    InteractionRole,
     ResidentialGenerationProfile,
+)
+from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.topology import (
+    ResidentialSiteTopology,
+)
+from robot_cleaner.simulation.scene.models import (
+    InteractionRole,
     SceneObject,
     SceneObjectKind,
-    SurfaceMaterial,
 )
-from robot_cleaner.scene.model.residential.topology import ResidentialSiteTopology
 
 
 @dataclass(frozen=True)

@@ -11,8 +11,7 @@ from typing import Any, Protocol, cast
 import numpy as np
 from PIL import Image, ImageDraw
 
-from robot_cleaner.scene.model.geometry import Bounds3D, SceneGeometry, world_bounds
-from robot_cleaner.scene.model.residential.environment import InteractionRole
+from robot_cleaner.shared.geometry.primitives.primitives import Bounds3D
 from robot_cleaner.simulation.genesis.environment.review.contracts import (
     RuntimeReviewEvidence,
     RuntimeReviewEvidenceKind,
@@ -31,6 +30,11 @@ from robot_cleaner.simulation.genesis.geometry.openusd import (
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
 from robot_cleaner.simulation.openusd.stage import export_fixture_stage
+from robot_cleaner.simulation.scene.infrastructure.geometry import (
+    SceneGeometry,
+    world_bounds,
+)
+from robot_cleaner.simulation.scene.models import InteractionRole
 
 RUNTIME_REVIEW_REVISION = "m8-runtime-review-v5"
 RUNTIME_VIEW_IDS = (

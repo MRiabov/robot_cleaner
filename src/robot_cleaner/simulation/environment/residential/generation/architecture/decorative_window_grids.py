@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-from robot_cleaner.scene.model.materials import SurfaceMaterial
-from robot_cleaner.scene.model.residential.environment import (
-    BoxGeometry,
+from robot_cleaner.simulation.environment.residential.generation.architecture.common import (
+    _object,
+)
+from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
+from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.models import (
     InteractionRole,
     SceneObject,
     SceneObjectKind,
-)
-from robot_cleaner.simulation.environment.residential.generation.architecture.common import (
-    _object,
 )
 
 _GRIDDED_ASSEMBLIES = {

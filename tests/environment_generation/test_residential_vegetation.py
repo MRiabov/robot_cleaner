@@ -1,11 +1,5 @@
 """O7 integrated vegetation geometry and task-semantics coverage."""
 
-from robot_cleaner.scene.model.residential.environment import (
-    InteractionRole,
-    SceneObjectKind,
-    SceneValidationReason,
-    VegetationGeometry,
-)
 from robot_cleaner.simulation.environment.residential.generation.site import (
     ResidentialSceneGenerator,
 )
@@ -15,6 +9,11 @@ from robot_cleaner.simulation.environment.residential.generation.site.access_pla
 from robot_cleaner.simulation.environment.residential.generation.site.validation import (
     SceneValidator,
 )
+from robot_cleaner.simulation.scene.features.vegetation.models import VegetationGeometry
+from robot_cleaner.simulation.scene.infrastructure.validation.models import (
+    SceneValidationReason,
+)
+from robot_cleaner.simulation.scene.models import InteractionRole, SceneObjectKind
 
 
 def test_o7_tree_members_are_distinct_grounded_runtime_meshes() -> None:

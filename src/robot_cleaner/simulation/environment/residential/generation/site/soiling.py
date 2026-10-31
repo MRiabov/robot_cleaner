@@ -4,18 +4,18 @@ from __future__ import annotations
 
 from hashlib import sha256
 
-from robot_cleaner.scene.model.residential.environment import (
-    BoxGeometry,
-    InteractionRole,
-    PolygonPaneGeometry,
-    SceneObject,
-    SceneObjectKind,
-    SurfaceMaterial,
-)
-from robot_cleaner.scene.model.residential.openings import (
+from robot_cleaner.simulation.scene.features.glazing.models import PolygonPaneGeometry
+from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
+from robot_cleaner.simulation.scene.features.openings.models import (
     PaneSoilingClass,
     PaneSoilingRegion,
     ResidentialPaneSoiling,
+)
+from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.models import (
+    InteractionRole,
+    SceneObject,
+    SceneObjectKind,
 )
 
 _SOILING_CLASSES = (

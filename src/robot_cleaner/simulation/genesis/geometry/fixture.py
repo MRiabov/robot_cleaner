@@ -12,15 +12,11 @@ from typing import Any, Mapping, Protocol, cast
 import numpy as np
 from PIL import Image
 
-from robot_cleaner.scene.model.geometry import (
+from robot_cleaner.shared.geometry.primitives.primitives import (
     Bounds3D,
-    ExtrudedPolygon,
     OrientedBox,
-    SceneGeometry,
     Transform3D,
-    TriangleMeshReference,
     Vec3,
-    world_bounds,
 )
 from robot_cleaner.simulation.genesis.runtime.adapter import get_genesis_module
 from robot_cleaner.simulation.genesis.runtime.lifecycle import (
@@ -28,6 +24,12 @@ from robot_cleaner.simulation.genesis.runtime.lifecycle import (
     create_genesis_scene,
 )
 from robot_cleaner.simulation.genesis.runtime.protocols import GenesisSceneProtocol
+from robot_cleaner.simulation.scene.infrastructure.geometry import (
+    ExtrudedPolygon,
+    SceneGeometry,
+    TriangleMeshReference,
+    world_bounds,
+)
 
 
 class _Camera(Protocol):

@@ -6,7 +6,6 @@ from pathlib import Path
 import pytest
 from pxr import Usd, UsdGeom
 
-from robot_cleaner.scene.model.residential.environment import SceneValidationReason
 from robot_cleaner.simulation.environment.residential.generation.site import (
     ResidentialSceneGenerator,
     SceneValidator,
@@ -36,6 +35,9 @@ from robot_cleaner.simulation.openusd.ordinary_asset_catalog import (
     prepare_o8_local_fixture_catalog,
 )
 from robot_cleaner.simulation.openusd.stage import stage_geometry_bounds
+from robot_cleaner.simulation.scene.infrastructure.validation.models import (
+    SceneValidationReason,
+)
 
 
 def test_only_m8_review_catalog_profile_is_acceptance_eligible() -> None:

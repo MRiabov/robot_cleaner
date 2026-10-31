@@ -21,22 +21,21 @@ from robot_cleaner.contracts.jobs.job import (
     JobWindow,
     PaneJobStatus,
 )
-from robot_cleaner.contracts.jobs.navigation import (
+from robot_cleaner.orchestration.jobs.sequencing import JobWorkflow
+from robot_cleaner.policy.features.navigation.models import (
     LocalizationEstimate,
     NavigationPolicyConfig,
-    Point2D,
-    Polygon2D,
     SiteGeometry,
     Trajectory2D,
     WindowApproachPose,
 )
-from robot_cleaner.orchestration.jobs.sequencing import JobWorkflow
 from robot_cleaner.policy.navigation.authorization import (
     DeterministicNavigationGate,
     DeterministicOracleSiteGeometryProvider,
     SiteNavigationWorkflow,
 )
 from robot_cleaner.runtime.control.controller import RuntimeController
+from robot_cleaner.shared.geometry.primitives.primitives import Point2D, Polygon2D
 from robot_cleaner.simulation.adapters.clock import FakeSimulationClock
 from robot_cleaner.simulation.adapters.fake import FakeEnvironment
 from robot_cleaner.simulation.environment.contracts import SensorId

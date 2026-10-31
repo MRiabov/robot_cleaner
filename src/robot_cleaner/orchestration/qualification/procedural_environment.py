@@ -30,12 +30,12 @@ from robot_cleaner.evaluation.evidence.procedural_qualification import (
     ArtifactIndex,
     QualificationStatus,
 )
-from robot_cleaner.scene.model.residential.environment import ResidentialSceneSpec
 from robot_cleaner.simulation.evaluation.corpus_analysis import (
     audit_population_catalog,
     build_coverage_report,
     select_visual_review_sample,
 )
+from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
 
 class M8SuiteName(StrEnum):

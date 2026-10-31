@@ -2,30 +2,11 @@
 
 from weakref import ReferenceType, ref
 
-from robot_cleaner.contracts.jobs.navigation import Point2D, Polygon2D
-from robot_cleaner.scene.model.geometry import Bounds3D, world_bounds
-from robot_cleaner.scene.model.residential.anchors import (
-    AnchorValidationError,
-    validate_anchor_interfaces,
+from robot_cleaner.shared.geometry.primitives.primitives import (
+    Bounds3D,
+    Point2D,
+    Polygon2D,
 )
-from robot_cleaner.scene.model.residential.environment import (
-    BoxGeometry,
-    GablePrismGeometry,
-    InteractionRole,
-    PolygonPaneGeometry,
-    ResidentialSceneSpec,
-    SceneObject,
-    SceneObjectKind,
-    SceneValidationEvidence,
-    SceneValidationReason,
-    SceneValidationReport,
-)
-from robot_cleaner.scene.model.residential.openings import (
-    PaneCleanability,
-    ResidentialPaneSurface,
-)
-from robot_cleaner.scene.queries.spatial import SpatialEntry, SpatialIndex
-from robot_cleaner.scene.queries.surfaces import SurfaceQueryEngine, SurfaceReason
 from robot_cleaner.simulation.environment.residential.generation.architecture.interior_background import (
     INTERIOR_BACKGROUND_TAG,
     validate_interior_background,
@@ -33,6 +14,39 @@ from robot_cleaner.simulation.environment.residential.generation.architecture.in
 from robot_cleaner.simulation.environment.residential.generation.site.panes import (
     compile_o3_pane_surfaces,
     invalid_o3_window_partitions,
+)
+from robot_cleaner.simulation.scene.features.glazing.models import PolygonPaneGeometry
+from robot_cleaner.simulation.scene.features.house_structure.models import (
+    BoxGeometry,
+    GablePrismGeometry,
+)
+from robot_cleaner.simulation.scene.features.openings.models import (
+    PaneCleanability,
+    ResidentialPaneSurface,
+)
+from robot_cleaner.simulation.scene.infrastructure.anchors import (
+    AnchorValidationError,
+    validate_anchor_interfaces,
+)
+from robot_cleaner.simulation.scene.infrastructure.geometry import world_bounds
+from robot_cleaner.simulation.scene.infrastructure.queries.spatial import (
+    SpatialEntry,
+    SpatialIndex,
+)
+from robot_cleaner.simulation.scene.infrastructure.queries.surfaces import (
+    SurfaceQueryEngine,
+    SurfaceReason,
+)
+from robot_cleaner.simulation.scene.infrastructure.validation.models import (
+    SceneValidationEvidence,
+    SceneValidationReason,
+    SceneValidationReport,
+)
+from robot_cleaner.simulation.scene.models import (
+    InteractionRole,
+    ResidentialSceneSpec,
+    SceneObject,
+    SceneObjectKind,
 )
 
 _VALIDATION_CACHE: dict[

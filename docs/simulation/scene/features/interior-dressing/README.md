@@ -30,7 +30,7 @@ counts.
 | --- | --- |
 | house shell profile, levels, and apertures | [house structure](../house-structure/README.md) |
 | `ResidentialPaneSurface` | [openings](../openings/data-models.md) |
-| `SurfaceMaterial` | `src/robot_cleaner/scene/model/materials.py` |
+| `SurfaceMaterial` | `src/robot_cleaner/simulation/scene/infrastructure/materials.py` |
 
 ## Owns
 

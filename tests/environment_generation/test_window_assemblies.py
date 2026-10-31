@@ -2,12 +2,7 @@
 
 import pytest
 
-from robot_cleaner.scene.model.geometry import Vec3
-from robot_cleaner.scene.model.residential.environment import (
-    BoxGeometry,
-    SceneObjectKind,
-    SceneValidationReason,
-)
+from robot_cleaner.shared.geometry.primitives.primitives import Vec3
 from robot_cleaner.simulation.environment.residential.generation.architecture.window_grid import (
     rectangular_window_grid,
 )
@@ -17,6 +12,11 @@ from robot_cleaner.simulation.environment.residential.generation.site import (
     compile_o3_pane_surfaces,
     select_cleanable_panes,
 )
+from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
+from robot_cleaner.simulation.scene.infrastructure.validation.models import (
+    SceneValidationReason,
+)
+from robot_cleaner.simulation.scene.models import SceneObjectKind
 
 
 def test_o3_front_window_partitions_opening_with_frames_members_and_cleanable_panes() -> (

@@ -22,8 +22,6 @@ from robot_cleaner.evaluation.evidence.environment_qualification import (
     M8SceneExecutionResult,
     canonical_digest,
 )
-from robot_cleaner.scene.model.geometry import TriangleMeshGeometry
-from robot_cleaner.scene.model.residential.environment import ResidentialSceneSpec
 from robot_cleaner.simulation.environment.residential.textures import (
     PreparedResidentialTextureCatalog,
 )
@@ -51,6 +49,8 @@ from robot_cleaner.simulation.openusd.ordinary_asset_catalog import O8CatalogPro
 from robot_cleaner.simulation.openusd.residential_source import (
     write_development_residential_source,
 )
+from robot_cleaner.simulation.scene.infrastructure.geometry import TriangleMeshGeometry
+from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
 _BACKEND_REVISION = "genesis-1.2.2-cpu"
 _SENSOR_RIG_REVISION = "m9-sensor-rig-development-v1"

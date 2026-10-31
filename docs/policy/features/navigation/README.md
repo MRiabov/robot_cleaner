@@ -53,9 +53,12 @@ is outside this feature.
 - `src/robot_cleaner/policy/navigation/authorization.py` —
   `DeterministicNavigationGate`, `SiteNavigationWorkflow`, the geometry-source
   ports, and the motion executor port.
-- `src/robot_cleaner/contracts/jobs/navigation.py` — `Point2D`, `Polygon2D`,
+- The
+  [shared geometry primitives](../../../shared/geometry/primitives/README.md) —
+  `Point2D` and `Polygon2D`.
+- `src/robot_cleaner/policy/features/navigation/models.py` —
   `LocalizationEstimate`, `WindowApproachPose`, `Trajectory2D`, `SiteGeometry`,
-  `NavigationPolicyConfig`, `NavigationRejectionReason`,
+  `NavigationPolicyConfig`, `NavigationRejectionReason`, and
   `NavigationAuthorization`.
 - `src/robot_cleaner/orchestration/scenarios/site_navigation.py` — the
   fixed-seed two-window scenario.

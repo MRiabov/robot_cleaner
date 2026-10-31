@@ -4,12 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from robot_cleaner.scene.model.geometry import Bounds3D
-from robot_cleaner.scene.model.residential.environment import (
-    ResidentialSceneSpec,
-    SceneObject,
-    SceneObjectKind,
-)
+from robot_cleaner.shared.geometry.primitives.primitives import Bounds3D
 from robot_cleaner.simulation.environment.residential.generation.architecture.interior_background import (
     validate_interior_background,
 )
@@ -18,6 +13,11 @@ from robot_cleaner.simulation.openusd.stage import (
     export_geometry_stage,
 )
 from robot_cleaner.simulation.openusd.street_base import O1_STREET_BASE_KINDS
+from robot_cleaner.simulation.scene.models import (
+    ResidentialSceneSpec,
+    SceneObject,
+    SceneObjectKind,
+)
 
 _O2_KINDS = frozenset(
     {

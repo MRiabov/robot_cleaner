@@ -16,7 +16,6 @@ from robot_cleaner.evaluation.data.robot_sensor_rig import (
     RobotMountedSensorCaptureManifest,
     RobotMountedSensorRig,
 )
-from robot_cleaner.scene.model.residential.environment import ResidentialSceneSpec
 from robot_cleaner.simulation.environment.factory import EnvironmentFactoryRequest
 from robot_cleaner.simulation.environment.residential.source import (
     load_residential_registration_manifest,
@@ -46,6 +45,7 @@ from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_sce
 from robot_cleaner.simulation.openusd.street_base import (
     O1_TERRAIN_BOUND_SURFACE_IDS,
 )
+from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
 M9_SENSOR_RIG_REVISION = "m9-sensor-rig-development-v1"
 M9_ROBOT_REVISION = "m3-r1-articulated-robot-v1"

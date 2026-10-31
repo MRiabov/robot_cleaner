@@ -4,31 +4,12 @@ from __future__ import annotations
 
 from math import atan2
 
-from robot_cleaner.contracts.jobs.navigation import (
+from robot_cleaner.policy.features.navigation.models import WindowApproachPose
+from robot_cleaner.shared.geometry.primitives.primitives import (
+    Bounds3D,
     Point2D,
     Polygon2D,
-    WindowApproachPose,
 )
-from robot_cleaner.scene.model.geometry import Bounds3D
-from robot_cleaner.scene.model.residential.access import (
-    AccessRouteMode,
-    AccessRouteReason,
-    BackyardAccessPoint,
-    BackyardAccessProtection,
-    BackyardAccessSide,
-    ResidentialAccessPlan,
-    ResidentialAccessRoute,
-    RobotSpawnCandidate,
-    SpawnQualificationCheck,
-    SpawnQualificationEvidence,
-    SpawnQualificationMethod,
-)
-from robot_cleaner.scene.model.residential.environment import (
-    BoxGeometry,
-    InteractionRole,
-    SceneObject,
-)
-from robot_cleaner.scene.model.residential.openings import ResidentialPaneSurface
 from robot_cleaner.simulation.environment.residential.generation.site.access_geometry import (
     deduplicate_points,
     nearby_regions,
@@ -60,6 +41,24 @@ from robot_cleaner.simulation.environment.residential.generation.site.spawn_samp
 from robot_cleaner.simulation.environment.residential.generation.site.spawn_sampling import (
     SWEPT_BOUNDARY_CLEARANCE_M as _SWEPT_BOUNDARY_CLEARANCE_M,
 )
+from robot_cleaner.simulation.scene.features.backyard.access_models import (
+    AccessRouteMode,
+    AccessRouteReason,
+    BackyardAccessPoint,
+    BackyardAccessProtection,
+    BackyardAccessSide,
+    ResidentialAccessPlan,
+    ResidentialAccessRoute,
+    RobotSpawnCandidate,
+    SpawnQualificationCheck,
+    SpawnQualificationEvidence,
+    SpawnQualificationMethod,
+)
+from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
+from robot_cleaner.simulation.scene.features.openings.models import (
+    ResidentialPaneSurface,
+)
+from robot_cleaner.simulation.scene.models import InteractionRole, SceneObject
 
 ACCESS_CONTRACT_REVISION = "m8-o5-o6-access-v6"
 _ROUTE_ENVELOPE_RADIUS_M = _CHASSIS_WIDTH_M / 2.0

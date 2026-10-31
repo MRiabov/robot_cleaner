@@ -11,8 +11,6 @@ from typing import Any, Protocol, cast
 import numpy as np
 from PIL import Image, ImageDraw
 
-from robot_cleaner.scene.model.residential.access import RobotSpawnCandidate
-from robot_cleaner.scene.model.residential.environment import ResidentialSceneSpec
 from robot_cleaner.simulation.environment.factory import canonical_model_digest
 from robot_cleaner.simulation.environment.residential.source import (
     load_residential_registration_manifest,
@@ -41,6 +39,10 @@ from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_sce
 from robot_cleaner.simulation.openusd.backyard_access import (
     O6_TERRAIN_BOUND_SURFACE_IDS,
 )
+from robot_cleaner.simulation.scene.features.backyard.access_models import (
+    RobotSpawnCandidate,
+)
+from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
 M9_RESIDENTIAL_PREVIEW_REVISION = "m9-residential-admitted-preview-v6"
 M9_RESIDENTIAL_CAMERA_REVISION = "m9-residential-canonical-cameras-v4"

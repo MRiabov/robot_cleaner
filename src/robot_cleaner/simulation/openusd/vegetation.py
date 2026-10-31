@@ -8,13 +8,6 @@ import numpy as np
 import trimesh
 from pxr import Usd, UsdGeom
 
-from robot_cleaner.scene.model.residential.environment import (
-    BoxGeometry,
-    InteractionRole,
-    ResidentialSceneSpec,
-    SceneObject,
-    SceneObjectKind,
-)
 from robot_cleaner.simulation.evaluation.artifact_contracts import UsdSidecarEntry
 from robot_cleaner.simulation.openusd.backyard_access import (
     export_o6_backyard_access_stage,
@@ -33,6 +26,13 @@ from robot_cleaner.simulation.openusd.vegetation_assets import (
     foliage_placements,
     load_o7_vegetation_catalog,
     source_origin_position,
+)
+from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
+from robot_cleaner.simulation.scene.models import (
+    InteractionRole,
+    ResidentialSceneSpec,
+    SceneObject,
+    SceneObjectKind,
 )
 
 _VEGETATION_KINDS = frozenset(

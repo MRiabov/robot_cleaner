@@ -3,22 +3,19 @@
 import pytest
 from pydantic import ValidationError
 
-from robot_cleaner.scene.model.materials import SurfaceMaterial
-from robot_cleaner.scene.model.residential.environment import (
-    BoxGeometry,
-    ResidentialSceneSpec,
-    SceneObjectKind,
-)
-from robot_cleaner.scene.model.residential.operable_windows import (
-    WindowHingeEdge,
-    WindowOperatingStyle,
-)
 from robot_cleaner.simulation.environment.residential.generation.architecture.operable_windows import (
     operable_motion_frame_geometries,
 )
 from robot_cleaner.simulation.environment.residential.generation.site import (
     ResidentialSceneGenerator,
 )
+from robot_cleaner.simulation.scene.features.glazing.operable_window_models import (
+    WindowHingeEdge,
+    WindowOperatingStyle,
+)
+from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
+from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.models import ResidentialSceneSpec, SceneObjectKind
 
 
 @pytest.fixture

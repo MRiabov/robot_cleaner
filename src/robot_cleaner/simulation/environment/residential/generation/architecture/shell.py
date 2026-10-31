@@ -6,14 +6,6 @@ from random import Random
 
 import numpy as np
 
-from robot_cleaner.scene.model.geometry import world_bounds_array
-from robot_cleaner.scene.model.residential.environment import (
-    GablePrismGeometry,
-    InteractionRole,
-    SceneObject,
-    SceneObjectKind,
-    SurfaceMaterial,
-)
 from robot_cleaner.simulation.environment.residential.generation.architecture.common import (
     HouseLevel,
     HouseShellProfile,
@@ -50,6 +42,16 @@ from robot_cleaner.simulation.environment.residential.generation.architecture.ro
     _add_gable_glazing,
     _add_roof,
     _add_supported_glazing_forms,
+)
+from robot_cleaner.simulation.scene.features.house_structure.models import (
+    GablePrismGeometry,
+)
+from robot_cleaner.simulation.scene.infrastructure.geometry import world_bounds_array
+from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.models import (
+    InteractionRole,
+    SceneObject,
+    SceneObjectKind,
 )
 
 

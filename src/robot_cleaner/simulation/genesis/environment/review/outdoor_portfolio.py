@@ -12,10 +12,7 @@ from typing import cast
 import numpy as np
 from PIL import Image, ImageDraw
 
-from robot_cleaner.scene.model.geometry import Bounds3D
-from robot_cleaner.scene.model.residential.environment import (
-    ResidentialSceneSpec,
-)
+from robot_cleaner.shared.geometry.primitives.primitives import Bounds3D
 from robot_cleaner.simulation.evaluation.artifact_contracts import UsdStageSidecar
 from robot_cleaner.simulation.genesis.environment.review.front_garden_access import (
     _collision_colour,
@@ -40,6 +37,7 @@ from robot_cleaner.simulation.genesis.runtime.adapter import (
     release_genesis_review_runtime,
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
+from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
 CameraPose = tuple[
     tuple[float, float, float],

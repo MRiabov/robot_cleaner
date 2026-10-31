@@ -7,13 +7,11 @@ from robot_cleaner.evaluation.evidence.procedural_qualification import (
     CoveragePredicate,
     qualify_scene,
 )
-from robot_cleaner.scene.model.residential.environment import (
-    SceneObjectKind,
-    SurfaceMaterial,
-)
 from robot_cleaner.simulation.environment.residential.generation.site import (
     ResidentialSceneGenerator,
 )
+from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.models import SceneObjectKind
 
 _REPOSITORY_ROOT = Path(__file__).parents[3]
 

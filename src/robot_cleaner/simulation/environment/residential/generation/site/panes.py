@@ -5,21 +5,20 @@ from __future__ import annotations
 from math import cos, isclose, radians, sin
 
 from robot_cleaner.contracts.jobs.cleaning import PanePoint
-from robot_cleaner.scene.model.geometry import Transform3D, Vec3
-from robot_cleaner.scene.model.residential.environment import (
-    BoxGeometry,
-    SceneObject,
-    SceneObjectKind,
-)
-from robot_cleaner.scene.model.residential.openings import (
-    PaneCleanability,
-    ResidentialPaneSurface,
-)
-from robot_cleaner.scene.model.surfaces import PaneSurfaceBoundary
+from robot_cleaner.shared.geometry.primitives.primitives import Transform3D, Vec3
 from robot_cleaner.simulation.environment.residential.generation.architecture.window_grid import (
     rectangular_window_grid,
     window_grid_weights,
 )
+from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
+from robot_cleaner.simulation.scene.features.openings.models import (
+    PaneCleanability,
+    ResidentialPaneSurface,
+)
+from robot_cleaner.simulation.scene.features.openings.surfaces import (
+    PaneSurfaceBoundary,
+)
+from robot_cleaner.simulation.scene.models import SceneObject, SceneObjectKind
 
 
 def compile_o3_pane_surfaces(

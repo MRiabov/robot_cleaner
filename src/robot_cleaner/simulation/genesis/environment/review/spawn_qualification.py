@@ -20,13 +20,7 @@ from robot_cleaner.contracts.control.manual import (
     MOBILITY_HOLD_EXTENSION_M,
     MOBILITY_HOLD_YAW_RAD,
 )
-from robot_cleaner.contracts.jobs.navigation import Point2D
-from robot_cleaner.scene.model.residential.access import RobotSpawnCandidate
-from robot_cleaner.scene.model.residential.environment import (
-    BoxGeometry,
-    ResidentialSceneSpec,
-    SceneObject,
-)
+from robot_cleaner.shared.geometry.primitives.primitives import Point2D
 from robot_cleaner.simulation.environment.residential.generation.site.access_geometry import (
     point_in_polygon,
 )
@@ -59,6 +53,11 @@ from robot_cleaner.simulation.genesis.runtime.lifecycle import (
     build_genesis_scene,
     create_genesis_scene,
 )
+from robot_cleaner.simulation.scene.features.backyard.access_models import (
+    RobotSpawnCandidate,
+)
+from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
+from robot_cleaner.simulation.scene.models import ResidentialSceneSpec, SceneObject
 
 SPAWN_QUALIFICATION_REVISION = "m8-o5-rigid-spawn-v5"
 _TERRAIN_SDF_RESOLUTION = 16

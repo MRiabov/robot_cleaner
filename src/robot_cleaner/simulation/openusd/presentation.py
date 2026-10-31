@@ -16,12 +16,6 @@ from robot_cleaner.contracts.rendering.offline import (
     RenderScenePackage,
     RenderTextureChannel,
 )
-from robot_cleaner.scene.model.materials import SurfaceMaterial
-from robot_cleaner.scene.model.residential.environment import (
-    HeightFieldTerrain,
-    ResidentialSceneSpec,
-)
-from robot_cleaner.scene.model.residential.openings import PaneSoilingClass
 from robot_cleaner.simulation.environment.residential.textures import (
     PreparedResidentialTextureCatalog,
 )
@@ -33,6 +27,10 @@ from robot_cleaner.simulation.openusd.stage import (
     stage_geometry_bounds,
     validate_fixture_stage,
 )
+from robot_cleaner.simulation.scene.features.openings.models import PaneSoilingClass
+from robot_cleaner.simulation.scene.features.terrain.models import HeightFieldTerrain
+from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
 OPENUSD_PRESENTATION_REVISION = "openusd-offline-presentation-v1"
 OPENUSD_PRESENTATION_MANIFEST_NAME = "render-scene-package.json"

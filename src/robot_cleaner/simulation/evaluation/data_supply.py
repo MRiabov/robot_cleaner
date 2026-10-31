@@ -15,7 +15,7 @@ from robot_cleaner.evaluation.data.synthesis_corpus import (
     SynthesisCorpusReport,
     SynthesisSceneStatus,
 )
-from robot_cleaner.scene.model.residential.environment import ResidentialSceneSpec
+from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
 
 def residential_scene_source_manifest(

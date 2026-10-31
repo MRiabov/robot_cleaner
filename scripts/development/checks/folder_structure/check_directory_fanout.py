@@ -61,7 +61,7 @@ GRANDFATHERED: tuple[GrandfatheredDirectory, ...] = (
     ),
     GrandfatheredDirectory(
         path="tests/general/simulation",
-        entries=22,
+        entries=19,
         reason="one flat tier directory until the restructure gives tests the feature tree",
     ),
     GrandfatheredDirectory(
@@ -115,14 +115,14 @@ GRANDFATHERED: tuple[GrandfatheredDirectory, ...] = (
         reason="reference photographs sit beside their README; an images/ child would clear it",
     ),
     GrandfatheredDirectory(
+        path="src/robot_cleaner/simulation",
+        entries=11,
+        reason="PR 7 adds the scene nested epic; PR 9 dissolves adapters, environment, and evaluation",
+    ),
+    GrandfatheredDirectory(
         path="src/robot_cleaner/simulation/environment/residential/generation/architecture",
         entries=11,
         reason="moves into simulation/scene by code restructure PR 9",
-    ),
-    GrandfatheredDirectory(
-        path="src/robot_cleaner/scene/model/residential",
-        entries=11,
-        reason="moves into simulation/scene by code restructure PR 7",
     ),
 )
 

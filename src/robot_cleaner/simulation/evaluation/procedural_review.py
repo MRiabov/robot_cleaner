@@ -4,14 +4,14 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-from robot_cleaner.scene.model.residential.environment import (
-    InteractionRole,
-    Polygon2D,
-    ResidentialSceneSpec,
-    SceneObjectKind,
-)
+from robot_cleaner.shared.geometry.primitives.primitives import Polygon2D
 from robot_cleaner.simulation.environment.residential.generation.site.profiles import (
     FIXED_PROFILES,
+)
+from robot_cleaner.simulation.scene.models import (
+    InteractionRole,
+    ResidentialSceneSpec,
+    SceneObjectKind,
 )
 
 _COLORS = {

@@ -2,20 +2,22 @@
 
 from math import cos, pi, radians, sin, tan
 
-from robot_cleaner.scene.model.residential.environment import (
-    GablePrismGeometry,
-    HipRoofGeometry,
-    InteractionRole,
-    PolygonPaneGeometry,
-    SceneObject,
-    SceneObjectKind,
-    SurfaceMaterial,
-)
 from robot_cleaner.simulation.environment.residential.generation.architecture.common import (
     HouseShellProfile,
     _chimney_roof_surface_z_m,
     _eaves_world_z_m,
     _object,
+)
+from robot_cleaner.simulation.scene.features.glazing.models import PolygonPaneGeometry
+from robot_cleaner.simulation.scene.features.house_structure.models import (
+    GablePrismGeometry,
+    HipRoofGeometry,
+)
+from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.models import (
+    InteractionRole,
+    SceneObject,
+    SceneObjectKind,
 )
 
 

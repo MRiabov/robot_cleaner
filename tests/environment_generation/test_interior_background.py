@@ -4,11 +4,6 @@ from pathlib import Path
 
 import pytest
 
-from robot_cleaner.scene.model.residential.environment import (
-    InteractionRole,
-    SceneObject,
-    SceneObjectKind,
-)
 from robot_cleaner.simulation.environment.residential.generation.architecture.interior_background import (
     INTERIOR_BACKGROUND_REVISION,
     INTERIOR_BACKGROUND_TAG,
@@ -26,6 +21,11 @@ from robot_cleaner.simulation.environment.residential.generation.site.validation
 )
 from robot_cleaner.simulation.openusd.building_structure import (
     export_o2_house_structural_stage,
+)
+from robot_cleaner.simulation.scene.models import (
+    InteractionRole,
+    SceneObject,
+    SceneObjectKind,
 )
 
 
