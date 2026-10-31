@@ -51,8 +51,14 @@ that nothing was removed.
    [the manifest reservation](features/qualification/data-models.md#manifest-reservation).
 2. **Freeze the candidate.** Software, policy, prediction origin, checkpoint
    revision, prompt, threshold, simulator backend, generator, assets, job
-   specification, and aggregation are recorded before execution. A revision that
-   changes after freezing invalidates the run.
+   specification, and aggregation are recorded before execution, and the
+   candidate is identified by the digest of everything it names: the checkpoint,
+   the prompt, the scene set, and one environment digest over the backend,
+   generator, assets, and job specification. A run whose recorded digests differ
+   from the frozen candidate does not count, and the digest decides, not the
+   revision string
+   ([general ADR 04](../general-architecture/ADR.md#04-a-check-has-to-be-able-to-fail)).
+   A revision string is the readable provenance attached to that digest.
 3. **Run one attempt per manifest.** Every completion-eligible manifest and
    candidate revision pair gets exactly one externally initiated attempt.
    Bounded internal recovery is part of that attempt. The runtime owns actuator
@@ -102,8 +108,10 @@ The report refuses to publish when it cannot stand behind the number:
   modified, reordered, or truncated;
 - a mandatory job condition quota holds fewer eligible attempts than its
   declared minimum, so one easy condition could carry the result;
-- the recorded revisions do not match the frozen candidate, or the aggregation
-  would omit a failing quota from the overall figure;
+- the recorded environment digest does not match the frozen candidate, or the
+  aggregation would omit a failing quota from the overall figure;
+- the evidence root does not replay to the root written when the evidence was
+  generated;
 - a counted job attempt was produced with oracle truth or another held-back
   input available to the policy.
 

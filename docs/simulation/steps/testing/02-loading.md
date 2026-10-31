@@ -66,15 +66,14 @@ The O5/O6 development source written by the preparation recipe.
 
 #### Exercise
 
-Derive the spawn registration from the neutral manifest, validate the exact
-artifacts, then add a spawn candidate to the serialized registration and change
-the manifest's revision and bytes.
+Validate the exact artifacts, then request a spawn id the manifest's access
+plan does not list, change the revision set, and change a file's bytes.
 
 #### Verify
 
 `tests/environment_generation/test_residential_environment_source.py` — the
-exact artifacts are accepted, and the added spawn, the revision disagreement,
-and the changed bytes each fail with `SPAWN_SOURCE_MISMATCH`,
+exact artifacts are accepted, and the unlisted spawn, the revision
+disagreement, and the changed bytes each fail with `LOAD_SPAWN_NOT_ADMITTED`,
 `UNSUPPORTED_REVISIONS`, or `NEUTRAL_MANIFEST_MISMATCH` before any loader runs.
 
 ### Validation imports no simulator or OpenUSD API

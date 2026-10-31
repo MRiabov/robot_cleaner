@@ -20,8 +20,10 @@ Reserve the splits through
 
 #### Verify
 
-Each reservation reports its outcomes as sealed and selected without a
-model-backed or policy result, and the catalog digest covers every reservation.
+The separator is computed from the artifact set: no result exists for a
+reservation before its run, no unit appears in two views, and no unit is counted
+eligible except by the job specification. The catalog digest covers every
+reservation.
 
 #### Fail
 
@@ -44,8 +46,10 @@ Recompute the result through
 
 #### Verify
 
-The recomputed result digest and outcome counts match the checked-in result, and
-the summary counts equal the raw predicate outcomes.
+The rebuild command reconstructs the result from the checked-in input records,
+and its digest and outcome counts match the stored result. The result model does
+not recompute its own arithmetic
+([general ADR 04](../../../general-architecture/ADR.md#04-a-check-has-to-be-able-to-fail)).
 
 #### Fail
 

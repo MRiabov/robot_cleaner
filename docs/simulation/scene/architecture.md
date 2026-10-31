@@ -146,6 +146,8 @@ valid.
 
 A review is of created geometry. A diagram, a projected bound, a floor plan, or
 a separately drawn illustration is a diagnostic, never a review result
-(`ENV-010`). A change to a relevant content or renderer revision invalidates the
-earlier review, and each scene-object family and the final portfolio need a
-second reader.
+(`ENV-010`). A verdict is bound to the digest of the geometry it judged, so a
+change to a relevant content or renderer revision changes that digest and the
+earlier verdict no longer applies to the scene in front of the reader
+([general ADR 04](../../general-architecture/ADR.md#04-a-check-has-to-be-able-to-fail)).
+Each scene-object family and the final portfolio need a second reader.

@@ -40,6 +40,23 @@ CI, which owns the complete general and environment-generation tiers.
 `pyrefly` runs last in the quality job, so a text or size failure is reported
 before a type failure.
 
+## What a check has to prove
+
+A check earns its place when it can fail on a defect the pipeline can produce,
+and when it verifies a fact the step does not already hold
+([general ADR 04](ADR.md#04-a-check-has-to-be-able-to-fail)). A digest computed
+once when an artifact is written is that artifact's identity, and it is checked
+where the artifact crosses a process, a machine, a run, or a time boundary.
+Re-deriving the same value from the same inputs in the same process is a copy of
+the producer, not a check.
+
+Reproducibility is an independent command over the stored records: a test proves
+a stored record still rebuilds, and a reader command rebuilds one on demand.
+Neither is a validator inside the report model.
+
+A check that cannot fail is deleted rather than kept "for safety", because it
+occupies the place where a real check belongs.
+
 ## What a local pass does not mean
 
 - It does not mean the change is correct. A focused test proves its assertion

@@ -89,9 +89,13 @@ ground material, the house-to-road grade bands, raised and terraced frontage
 access, narrow access, hose-fed and tank operation, and a solvable change at the
 job site. A job may belong to several quotas.
 
-Leakage is checked at the scene, seed, and view level. Duplicate and
-near-duplicate manifests, the same seed reserved twice, and many views of one
-scene counted as several scenes are all leakage. The challenge set stays
+Leakage is checked at the scene, seed, and view level, from the artifact set and
+not from a flag a producer sets. The audit walks the policy, training, and
+evaluator roots and fails when the same unit appears in two views, when a
+reservation holds a result written before its run, or when an entry is counted
+eligible without its job specification saying so. Duplicate and near-duplicate
+manifests, the same seed reserved twice, and many views of one scene counted as
+several scenes are all leakage. The challenge set stays
 separate from every other reservation and is never used to select a checkpoint,
 a prompt, a threshold, or a manifest.
 
@@ -141,6 +145,10 @@ A declared source that cannot be opened at its recorded revision is
 against the check it failed; it is never silently dropped, and the audit never
 passes because a list was written to say so.
 
+A field a producer can set to the passing value is not a measurement: the audit
+computes the condition from the artifacts and does not read a boolean that
+defaults to `true`.
+
 It checks, where each applies:
 
 - where the data came from, that its revisions are kept and never overwritten,
@@ -149,6 +157,9 @@ It checks, where each applies:
 - label correctness, ambiguity, missingness, visibility, and negative examples;
 - separation of the development, validation, and held-out splits, including
   duplicates and near duplicates;
+- the seal, computed from the artifact set rather than read from a declaration:
+  no result exists for a reservation before its run, and nothing was selected
+  against a model-backed or policy outcome;
 - how much of the declared operating domain and its failure conditions is
   represented, and how evenly;
 - temporal continuity and observation-to-action alignment for embodied
