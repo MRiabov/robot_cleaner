@@ -38,8 +38,12 @@ not show that anything is currently verified.
 
 ## Rules for adding tests
 
-- Put a test under the folder for the one test selection that executes it, and
-  mirror production ownership lines where practical.
+- Put a test under the folder for the one test selection that executes it.
+  Below that tier the path is the source path with `src/robot_cleaner/`
+  dropped, segment for segment: `src/robot_cleaner/policy/reference/oracle.py`
+  is tested by `tests/general/policy/reference/test_oracle.py`, not by
+  `tests/general/policy/test_oracle.py`. The rule is
+  [the conventions' verticality](../docs/docs-conventions.md#epics-and-features).
 - Do not add a mixed file whose test nodes would be divided between tiers by
   markers or test names.
 - Put reusable helpers in support modules without collected test nodes.

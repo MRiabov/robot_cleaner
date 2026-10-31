@@ -20,7 +20,11 @@ budget, so a change routes to the smallest tier that can fail because of it.
 A test is in the general tier because it imports no simulator API. A test that
 constructs, builds, or steps a scene belongs to the environment-generation or
 the qualification tier even when its assertion is about a simulator-neutral
-output. Markers and the static import check decide the tier, not the directory.
+output. What a test imports decides its tier, and the tier is the first segment
+of its path: `tests/<tier>/...`. Below that tier the path mirrors
+`src/robot_cleaner/`, which
+[the conventions](../docs-conventions.md#epics-and-features) require. A
+directory move never changes a test's tier.
 
 ## What each test type proves
 

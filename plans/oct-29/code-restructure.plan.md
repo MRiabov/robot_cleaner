@@ -87,8 +87,9 @@ turns into a rewrite. This PR produces the table and nothing else.
 In scope:
 - A table of every module under `src/robot_cleaner/` to its destination in the
   new tree, and its test and document paths - including `tests/conftest.py`,
-  `tests/README.md`, and the per-epic fixture placement, which the vertical rule
-  leaves unstated.
+  `tests/README.md`, and the per-tier fixture placement. The test path is
+  `tests/<tier>/<epic>/.../features/<feature>/`, settled by owner decision on
+  2026-10-31.
 - Every model that crosses a feature or epic boundary, with its producer and its
   consumers - the input to each epic's `data-models.md`.
 - Every identifier the glossary's `## Don't say` table forbids, with its
@@ -105,6 +106,12 @@ In scope:
 - A checker asserting the map is total and injective: every module appears
   exactly once, no two modules map to one destination, and no destination is
   outside an epic.
+- The map is module-granular for whole-file rows and symbol-granular for split
+  rows. A split row lists each top-level symbol with its own destination, and a
+  symbol's path and name are what stay unique. Every row and symbol carries a
+  status: `decided` (explicit in the docs or this plan), `proposed` (evidence
+  supports it; the owner reviews it), or `blocked` (an owner decision is open,
+  and the row holds each candidate rather than a destination).
 - Read `python-package-hierarchy-refactor.md` for its
   module inventory, then delete it. Its target hierarchy is discarded: it
   predates epics, features, and infrastructure-per-epic. Docs cutover PR 4 holds
@@ -143,7 +150,8 @@ Out of scope:
 Acceptance:
 - No module outside `simulation/scene/features/` imports a scene feature's
   internals.
-- The full test suite passes with no test edits beyond import paths.
+- Behaviour-preserving; test edits are import paths and moved-symbol imports.
+  The full test suite passes.
 - `docs/simulation/scene/**` and `src/robot_cleaner/simulation/scene/**` have the
   same path suffixes.
 
