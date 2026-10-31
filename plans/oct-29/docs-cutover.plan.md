@@ -763,11 +763,11 @@ In scope:
   `test_glossary.py`, `test_todo_ledgers.py`, `test_dependency_boundaries.py`,
   and `test_package_layout.py` already are: the documented area set, each
   area's `README.md` and `ADR.md`, the closed `##` set, router reachability, and
-  the size limits in `test_docs_structure.py`; relative links and heading
-  anchors in `test_docs_links.py`. Two modules, not a `docs-check` command: the
-  pre-commit hook already runs `tests/general`, so a test needs no second
-  wiring, and a script would. The step-to-script bijection waits until
-  the verification tree exists; it has no subject today.
+  the size limits in `test_docs_structure.py`. One module, not a `docs-check`
+  command: the pre-commit hook already runs `tests/general`, so a test needs no
+  second wiring, and a script would. Relative links and heading anchors need no
+  module of their own, because `rumdl` already checks them. The step-to-script
+  bijection waits until the verification tree exists; it has no subject today.
 - Three banned-pattern tests in the same directory and the same shape:
   `import mujoco` outside the adapter package (the Genesis test retargeted);
   wall-clock reads (`datetime.now`, `time.time`, `monotonic`, `perf_counter`)
@@ -776,9 +776,9 @@ In scope:
   partial `MILESTONE_NAME` rule already in `test_package_layout.py`.
 - Markdown lint and format, with `plans/` excluded. It already runs as
   `rumdl check .`; it stays as it is and is not folded into the tests, because
-  it checks style and wrapping, not structure. Note that it disables `MD051` and
-  `MD057`, so anchors and relative links are exactly what the new link test
-  covers.
+  it checks style and wrapping, not structure. Its `MD051` and `MD057` link
+  rules are enabled, so every relative link and heading anchor resolves without
+  a second checker.
 - `AGENTS.md` reduced to the entry rules, the doc router, the verification
   command, and the worktree rule. There is no line target — the requirement is
   that it carries nothing a canonical document owns, because a length is a proxy
@@ -787,19 +787,20 @@ In scope:
   canonical-document list becomes the doc router, not a second copy of it; the
   CI and Genesis performance rules move to the document that owns them or die
   with the backend.
-- The two modules run with the general test tier, which is what the pre-commit
-  hook already invokes. They are not an entry point and there is no wrapper
-  command: the CLI is itself a feature, and the gate is a test.
+- The structure module runs with the general test tier, which is what the
+  pre-commit hook already invokes. It is not an entry point and there is no
+  wrapper command: the CLI is itself a feature, and the gate is a test.
   `robot-cleaner check` does not exist today and is not created. Older lines in
-  this plan say `docs-check`; that is shorthand for these two modules.
+  this plan say `docs-check`; that is shorthand for this module.
   Because developer-loop PR 1 points the pre-commit `pytest` hook at the general
   tier, the same test runs at pre-commit and in CI; there is no second hook and
   no duplicated rule.
 
 Acceptance:
-- A broken link, a missing `README.md`, an over-long file, and a glossary term
-  that is not in `## Domain` each fail the general tier, at pre-commit and in
-  CI.
+- A missing `README.md`, an over-long file, and a glossary term that is not in
+  `## Domain` each fail their gate at pre-commit and in CI.
+- A broken link or a missing heading anchor fails `rumdl check` in the
+  pre-commit hook and in the CI `quality` job.
 - `AGENTS.md` restates no canonical document: the delivery position, the
   document list, and the CI and performance rules are links, not copies.
 

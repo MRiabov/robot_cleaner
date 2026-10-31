@@ -758,8 +758,7 @@ added with the rule rather than after it.
 | `just dont-say` | no governed Markdown file uses an uncovered term from the Don't say table |
 | `just todo-ledgers` | the central todo README is an index with no actions; every feature ledger is indexed, and every action has three cells |
 | `scripts/development/check_docs_structure.py` (planned) | the documented area set, each area's `README.md` and `ADR.md`, the closed `##` set, router reachability, and the size limits |
-| `scripts/development/check_docs_links.py` (planned) | every relative link and every heading anchor in `docs/` resolves |
-| `rumdl check .`, in the CI `quality` job | Markdown outside `plans/` passes `rumdl check` at 80 columns |
+| `rumdl check .`, in the CI `quality` job | Markdown outside `plans/` passes `rumdl check` at 80 columns, and every relative link and heading anchor resolves |
 | `pyrefly check`, last in the CI `quality` job | every annotated call fits its annotation; the legacy Genesis adapter and the OpenUSD exporter are exempt by name |
 | `just import-boundaries` | a feature imports only the layers beneath it, internal imports name the module that owns the name, and a simulator API is imported only by its backend, lazily |
 | `just package-layout` | architecture roots hold no loose module; no filename encodes a milestone; tests are nested by owner; simulator modules use domain names |
