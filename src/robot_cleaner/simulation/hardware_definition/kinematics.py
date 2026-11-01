@@ -1,0 +1,180 @@
+"""Deterministic mast inverse kinematics for the built URDF mechanism.
+
+The mast is yaw about the chassis vertical, elevation in the yawed vertical
+plane, and a prismatic telescope. The brush face sits a fixed distance along the
+boom and a fixed offset perpendicular to it. The calibration is measured from
+the compiled model, so it follows the URDF rather than a second hand-maintained
+copy of its dimensions.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+
+from robot_cleaner.runtime.features.control_loop.models.manual import (
+    MAST_ELEVATION_MAX_RAD,
+    MAST_ELEVATION_MIN_RAD,
+    MAST_EXTENSION_MAX_M,
+    MAST_EXTENSION_MIN_M,
+    MAST_YAW_MAX_RAD,
+    MAST_YAW_MIN_RAD,
+)
+
+
+@dataclass(frozen=True)
+class MastKinematics:
+    """A measured model of where the brush face is for one base pose."""
+
+    pivot_world: tuple[float, float, float]
+    chassis_rotation: tuple[tuple[float, float, float], ...]
+    along_offset_m: float
+    side_offset_m: float
+    reference_extension_m: float
+
+    def brush_point(self, yaw: float, elevation: float, extension: float) -> np.ndarray:
+        """Return the brush face centre in world coordinates."""
+        rotation = np.asarray(self.chassis_rotation, dtype=float)
+        pivot = np.asarray(self.pivot_world, dtype=float)
+        along = self.along_offset_m + extension - self.reference_extension_m
+        return (
+            pivot
+            + along * _boom_axis(rotation, yaw, elevation)
+            + self.side_offset_m * _boom_side(rotation, yaw, elevation)
+        )
+
+    def solve(
+        self,
+        target_world: tuple[float, float, float],
+        *,
+        initial: tuple[float, float, float] | None = None,
+        tolerance_m: float = 1.0e-4,
+        maximum_iterations: int = 40,
+    ) -> tuple[float, float, float]:
+        """Solve yaw, elevation, and extension for one brush target.
+
+        A damped Newton step with a finite-difference Jacobian is deterministic
+        and needs no third-party optimiser. The result is clamped to the
+        mechanism envelope, so an unreachable target returns the closest pose
+        rather than a value the runtime would reject.
+        """
+        target = np.asarray(target_world, dtype=float)
+        if initial is not None:
+            return self._solve_from(target, initial, tolerance_m, maximum_iterations)
+        candidates = [
+            self._solve_from(target, seed, tolerance_m, maximum_iterations)
+            for seed in self._seed_poses(target)
+        ]
+        return min(
+            candidates,
+            key=lambda pose: float(np.linalg.norm(self.brush_point(*pose) - target)),
+        )
+
+    def _solve_from(
+        self,
+        target: np.ndarray,
+        initial: tuple[float, float, float],
+        tolerance_m: float,
+        maximum_iterations: int,
+    ) -> tuple[float, float, float]:
+        yaw, elevation, extension = initial
+        for _ in range(maximum_iterations):
+            residual = self.brush_point(yaw, elevation, extension) - target
+            if float(np.linalg.norm(residual)) <= tolerance_m:
+                break
+            jacobian = np.zeros((3, 3), dtype=float)
+            step = 1.0e-4
+            for column, delta in enumerate((step, step, step)):
+                probe = [yaw, elevation, extension]
+                probe[column] += delta
+                jacobian[:, column] = (
+                    self.brush_point(probe[0], probe[1], probe[2])
+                    - self.brush_point(yaw, elevation, extension)
+                ) / delta
+            try:
+                update = np.linalg.solve(jacobian, -residual)
+            except np.linalg.LinAlgError:
+                update = np.linalg.lstsq(jacobian, -residual, rcond=None)[0]
+            yaw, elevation, extension = _clamp(
+                yaw + float(update[0]),
+                elevation + float(update[1]),
+                extension + float(update[2]),
+            )
+        return (yaw, elevation, extension)
+
+    def _seed_poses(self, target: np.ndarray) -> tuple[tuple[float, float, float], ...]:
+        """Return deterministic Newton seeds across the elevation range.
+
+        Starting only at the bearing angle puts the seed on the clamped elevation
+        limit for a target low in a tall window, and the clamp then keeps it
+        there. Several fixed seeds remove that boundary dependence.
+
+        The first seed is the straight-line estimate: the bearing, the elevation
+        that points at the target, and the extension that makes the boom reach
+        it. Without it a target high on a far window seeds every extension at
+        its stop and the damped step converges onto a pose hundreds of
+        millimetres off the target, which the executor would otherwise drive.
+        """
+        pivot = np.asarray(self.pivot_world, dtype=float)
+        rotation = np.asarray(self.chassis_rotation, dtype=float)
+        local = rotation.T @ (target - pivot)
+        yaw = float(np.arctan2(local[1], local[0]))
+        yaw = max(MAST_YAW_MIN_RAD, min(MAST_YAW_MAX_RAD, yaw))
+        horizontal = float(np.hypot(local[0], local[1]))
+        vertical = float(local[2])
+        reach_m = float(np.linalg.norm(local))
+        aim = (
+            yaw,
+            max(
+                MAST_ELEVATION_MIN_RAD,
+                min(MAST_ELEVATION_MAX_RAD, float(np.arctan2(horizontal, vertical))),
+            ),
+            max(
+                MAST_EXTENSION_MIN_M,
+                min(
+                    MAST_EXTENSION_MAX_M,
+                    reach_m - self.along_offset_m + self.reference_extension_m,
+                ),
+            ),
+        )
+        seeds: list[tuple[float, float, float]] = [aim]
+        for elevation in (0.10, 0.25, 0.40, 0.55):
+            extension = min(
+                MAST_EXTENSION_MAX_M,
+                max(MAST_EXTENSION_MIN_M, horizontal / max(np.sin(elevation), 0.2)),
+            )
+            seeds.append((yaw, elevation, extension))
+        return tuple(seeds)
+
+
+def _boom_axis(rotation: np.ndarray, yaw: float, elevation: float) -> np.ndarray:
+    local = np.array(
+        [
+            np.sin(elevation) * np.cos(yaw),
+            np.sin(elevation) * np.sin(yaw),
+            np.cos(elevation),
+        ]
+    )
+    return rotation @ local
+
+
+def _boom_side(rotation: np.ndarray, yaw: float, elevation: float) -> np.ndarray:
+    local = np.array(
+        [
+            np.cos(elevation) * np.cos(yaw),
+            np.cos(elevation) * np.sin(yaw),
+            -np.sin(elevation),
+        ]
+    )
+    return rotation @ local
+
+
+def _clamp(
+    yaw: float, elevation: float, extension: float
+) -> tuple[float, float, float]:
+    return (
+        max(MAST_YAW_MIN_RAD, min(MAST_YAW_MAX_RAD, yaw)),
+        max(MAST_ELEVATION_MIN_RAD, min(MAST_ELEVATION_MAX_RAD, elevation)),
+        max(MAST_EXTENSION_MIN_M, min(MAST_EXTENSION_MAX_M, extension)),
+    )

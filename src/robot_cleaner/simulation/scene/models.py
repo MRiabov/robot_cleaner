@@ -196,6 +196,11 @@ class SceneObject(BaseModel):
     material: MountingSurfaceMaterial | None = None
     owner: Annotated[str, Field(min_length=1)]
     parent_id: str | None = None
+    # Whether this object's visible top surface is a region of the scene's one
+    # height field rather than a separate solid. The generator declares it; every
+    # consumer (exporter, Genesis loader, MuJoCo builder) reads it. A backend
+    # must not reconstruct this from semantic-id sets of its own.
+    terrain_region: bool = False
     protected: bool = False
     reachable: bool | None = None
     tags: tuple[str, ...] = ()

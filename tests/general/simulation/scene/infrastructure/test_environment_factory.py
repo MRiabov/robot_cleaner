@@ -11,6 +11,7 @@ import pytest
 
 from robot_cleaner.runtime.features.command_authorization.models.commands import (
     DriveVelocityActuatorCommand,
+    MastVelocityActuatorCommand,
     WaterSetActuatorCommand,
 )
 from robot_cleaner.runtime.features.command_authorization.models.results import (
@@ -50,9 +51,15 @@ from robot_cleaner.simulation.scene.models import InteractionRole
 
 
 @dataclass
+class _Clock:
+    now_s: float = 0.0
+
+
+@dataclass
 class RecordingAdapter:
     """Small M3-compatible adapter used without OpenUSD or Genesis imports."""
 
+    clock: _Clock = field(default_factory=_Clock)
     sequence_id: int = 0
     simulation_time_s: float = 0.0
     commands: list[object] = field(default_factory=list)
@@ -117,6 +124,16 @@ class RecordingAdapter:
             actuator_command_sequence_id=1,
             completed_at_s=self.simulation_time_s,
             actuator_command_type="mast_position",
+        )
+
+    def execute_mast_velocity(
+        self, actuator_command: MastVelocityActuatorCommand
+    ) -> ActuatorCommandResult:
+        self.commands.append(actuator_command)
+        return ActuatorCommandResult(
+            actuator_command_sequence_id=actuator_command.sequence_id,
+            completed_at_s=self.simulation_time_s,
+            actuator_command_type="mast_velocity",
         )
 
     def execute_water(

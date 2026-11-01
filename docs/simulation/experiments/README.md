@@ -10,3 +10,4 @@ A decision links to an experiment record; it never copies its numbers.
 ## Read next
 
 - [2026-10-29 MuJoCo CPU benchmark](2026-10-29-mujoco-cpu-benchmark.md)
+- [2026-11-01 MuJoCo production scene](2026-11-01-mujoco-production-scene.md)

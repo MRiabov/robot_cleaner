@@ -28,11 +28,11 @@ from robot_cleaner.simulation.genesis.runtime.adapter import (
     robot_description_path,
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
-from robot_cleaner.simulation.infrastructure.openusd.backyard_access import (
-    O6_NATIVE_TERRAIN_REGION_IDS,
-)
 from robot_cleaner.simulation.scene.features.backyard.access_models import (
     RobotSpawnCandidate,
+)
+from robot_cleaner.simulation.scene.infrastructure.assembly.terrain_membership import (
+    terrain_region_ids,
 )
 from robot_cleaner.simulation.scene.infrastructure.registration_source import (
     load_residential_registration_manifest,
@@ -121,9 +121,9 @@ def render_registered_residential_preview(
         terrain_diffuse_texture=o1_terrain_material_texture(specification),
         native_terrain_semantic_id=specification.terrain.semantic_id,
         runtime_entities=runtime_entities,
-        terrain_bound_semantic_ids=O6_NATIVE_TERRAIN_REGION_IDS.intersection(
-            entry.semantic_id for entry in sidecar.entries
-        ),
+        terrain_bound_semantic_ids=terrain_region_ids(
+            specification.objects
+        ).intersection(entry.semantic_id for entry in sidecar.entries),
         visual_only=True,
     )
     typed = cast(_Scene, scene)

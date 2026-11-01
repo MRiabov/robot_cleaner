@@ -5,11 +5,49 @@ MuJoCo is the P0 simulator backend
 It owns reset, stepping, and simulation time behind the simulator-neutral
 contracts in [the architecture](architecture.md), and it is where a P0 job runs.
 
-The package does not exist yet. `src/robot_cleaner/simulation/mujoco/` is
-absent, `mujoco` is not a locked dependency, and every scene still runs on the
-frozen Genesis adapter. The measurement that justified the choice, and its own
-limits, are in
-[the CPU benchmark](experiments/2026-10-29-mujoco-cpu-benchmark.md).
+The package now exists at `src/robot_cleaner/simulation/mujoco/`, `mujoco` is
+the locked `mujoco` extra, and it builds the canonical URDF and a generated
+`ResidentialSceneSpec` into one physics description that resets settled, steps
+at the fixed tick, and returns a measured runtime state snapshot each tick. The
+measurement that justified the choice, and its own limits, are in
+[the CPU benchmark](experiments/2026-10-29-mujoco-cpu-benchmark.md). What is
+implemented and what is still open is recorded in
+[the MuJoCo implementation report](../../plans/oct-31/mujoco-implementation-report.md).
+
+The interactive drive entry point is
+`scripts/manual-verification/runtime/features/command-authorization/drive_robot.py`.
+It drives the MuJoCo session through `RuntimeController` with the existing `w`,
+`a`, `s`, `d`, stop, and quit keys, and `--scripted` replays the same keys on a
+tick schedule for a recording. The whole-window cleaning entry point is
+`scripts/manual-verification/policy/features/cleaning/clean_window.py`; its plan
+is plotted by `plot_window_plan.py` beside it.
+
+`--viewer` opens the window implemented in `simulation/mujoco/viewer.py`. It is
+both the input adapter and the presentation adapter: keys are held rather than
+stepped, so `w` drives while it is held, and the image refreshes on exactly `30`
+of every `100` mechanism ticks
+([timing](simulation-loop/timing.md#two-rates)). The camera tracks the chassis
+from behind its heading; the left button orbits and the wheel zooms. Every frame
+carries a controls legend in the bottom-left corner, and `H` expands or hides
+it, so the window says how to work the machine without reading the script. Cast
+shadows are off by default and `--shadows` turns them on: the classic renderer
+self-shadows the terrain heightfield into a fine speckle that reads as a broken
+texture, and shadows are a review aid rather than a simulated quantity.
+Closing the window quits, and `--scripted --viewer` watches the scripted key
+schedule without taking keys from it. Presentation is optional in the strongest
+sense: the simulation, the runtime, and a recording are identical with the
+window open or closed, so the test tier never opens one, and reviewing the
+window stays an owner action.
+
+**Every rendered frame marks active contacts.** `MuJoCoEnvironment.render_rgb`
+builds its renderer with MuJoCo's `mjVIS_CONTACTPOINT` flag on, so each active
+contact draws a marker and its contact-frame arrows over the scene. The marking
+is a review aid, not simulated geometry: it enters no mechanism description,
+changes no measurement, and resets, steps, and renders the same with it on. It
+is on in recordings as well as in the window, so a marker that appears at the
+brush is an active contact at that place, and its disappearance is the contact
+ending. Read a yellow cluster there as a contact marker; the scene never draws
+one.
 
 ## What it builds from
 
@@ -63,6 +101,74 @@ substeps inside each `0.01 s` tick, so control, safety, and presentation keep
 the rates [timing](simulation-loop/timing.md) defines
 ([simulation ADR 09](ADR.md#09-the-control-tick-is-fixed-and-physics-substeps-under-it)).
 
+## Wheel traction
+
+MuJoCo's contact uses one friction coefficient for both tangent directions. A
+four-wheel skid steer needs the opposite: the patch grips along its rolling
+direction and gives way sideways, and that difference is the mechanism by which
+it turns. With an isotropic `μ = 1.0` the cone spends itself opposing the turn
+and produces no drive torque, so a `0.30 rad/s` target reaches `2.2°/s` against
+the `18°/s` that `1.5 rad` in `5.0 s` needs. Instrumenting the contacts during a
+commanded spin puts the loss in the friction rather than the drive: all four
+wheels touch, they reach their `±0.825 rad/s` targets, the servo uses under
+`1 N·m` of its `35 N·m`, the yaw inertia is `1.32 kg·m²`, and the net yaw moment
+from the contacts stays inside `±4 N·m`. The measured rate tracks wheel slip
+instead: `2.2`, `5.7`, `13.1`, and `29.7°/s` at `1`, `2`, `4`, and `8` times the
+kinematic wheel rate.
+
+A tyre force would take that back from the contact solver. It was prototyped and
+is not part of the backend: the curve and the in-place pivot break into a
+`-2.7 rad/s` transient, and the force law needs a `0.5 ms` substep. The
+simulated drive is differential with a swivelling front pair instead
+([hardware-definition ADR 06](hardware-definition/ADR.md#06-the-simulated-drive-is-differential-with-a-swivelling-front-pair)).
+What the prototype did verify is worth keeping for the day the product drive has
+to be represented:
+
+- **A frictionless wheel contact that still carries load.** Setting
+  `geom_priority = 1` and `friction = [0, 0, 0]` on the tyre cylinders makes the
+  resolved contact friction zero and leaves the normal force unchanged, `11.8`
+  to `17.3 N` per contact point before and after, because the higher-priority
+  geom's parameters win over the ground's. The wheels then carry weight and
+  nothing else.
+- **Force injected at the contact every substep.** `data.xfrc_applied` on the
+  wheel body takes the tyre wrench. As a check, `5 N·m` on the chassis for
+  `0.1 s` produced `0.35 rad/s`, which matches the measured `1.32 kg·m²`.
+
+The force calculation reads each wheel's contact point, normal force, and
+velocity from the solver, splits the velocity into rolling and sideways
+components, and returns longitudinal and lateral force from slip ratio and slip
+angle, inside one friction ellipse of `μ·N`. Reading the normal force from the
+contact instead of modelling suspension means load transfer, slopes, and a wheel
+leaving the ground need no separate treatment. The wheel velocity servo stays as
+it is: the tyre force resists it, which is what gives a wheel its slip.
+
+Two consequences would belong to that force rather than to its tuning. A steady
+pivot needs longitudinal slip of `ω·a²/b` on top of the kinematic `ω·b`, where
+`a` is the half wheelbase and `b` the half track, so even a correct tyre turns
+at about `1.6` times the kinematic wheel rate rather than exactly it. The
+commanded angular velocity would therefore be a target, and a yaw-rate loop
+setting the wheel differential from the measured yaw rate is what makes the
+achieved rate match it on any ground.
+
+Four implementation facts belong with this and are easy to rediscover at cost.
+MuJoCo orders every 6D quantity rotationally first, so `mj_objectVelocity`
+returns `[angular, linear]`; reading it the other way feeds a wheel's own spin
+back as sideways slip. `data.xfrc_applied` is `[force, torque]` and is applied
+at the body frame origin, so the moment arm to the contact point is added by
+hand. At a `2 ms` substep the force law is stiff: the URDF wheel's
+`0.0033 kg·m²` inertia needs either a reflected gearbox inertia or a `0.5 ms`
+tyre substep, and the wheel contacts want a `0.05 s` `solref` time constant,
+because a rigid wheel on a rigid chassis has an undamped roll mode that a
+lateral force at ground level excites. Finally, a reset must settle *with* the
+tyre force on, because the stock settle leaves the robot rocking on two wheels
+and the first force application then reads a load that is not there.
+
+If that force is built, it lives with the mechanism in
+`src/robot_cleaner/simulation/mujoco/` with its parameters beside the wheel
+dimensions in `models.py`. The wheel-driven travel case in
+[hardware-definition/testing.md](hardware-definition/testing.md#wheel-contact-moves-the-chassis)
+is what measures whichever drive is in place.
+
 ## What it owns
 
 - **Reset.** The scene is created once, reset to the validated spawn and the
@@ -73,9 +179,10 @@ the rates [timing](simulation-loop/timing.md) defines
 - **Stepping.** Simulation time advances only when the caller asks for steps.
   One actuator command does not step the scene by itself, and no wall-clock
   delay advances a job.
-- **Simulation time.** Every `SimulationObservation` carries the step index and
-  the simulation timestamp, and every fault carries the simulation time at which
-  it was raised. The two-rate split is in [timing](simulation-loop/timing.md).
+- **Simulation time.** Every `SimulationRuntimeStateSnapshot` carries the step
+  index and the simulation timestamp, and every fault carries the simulation
+  time at which it was raised. The two-rate split is in
+  [timing](simulation-loop/timing.md).
 - **Measurement.** Contact on each wheel and each outrigger foot, chassis pose
   and velocity, joint positions and limits, brush compression, and mast
   deflection are read from the solver and returned as measured values. The

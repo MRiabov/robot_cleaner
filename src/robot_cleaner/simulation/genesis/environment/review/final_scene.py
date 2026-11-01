@@ -43,9 +43,6 @@ from robot_cleaner.simulation.genesis.runtime.adapter import (
     release_genesis_review_runtime,
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
-from robot_cleaner.simulation.infrastructure.openusd.backyard_access import (
-    O6_NATIVE_TERRAIN_REGION_IDS,
-)
 from robot_cleaner.simulation.infrastructure.openusd.imported_assets import (
     load_o8_runtime_meshes,
 )
@@ -68,6 +65,9 @@ from robot_cleaner.simulation.infrastructure.openusd.vegetation_assets import (
 from robot_cleaner.simulation.scene.features.imported_assets.textures import (
     PreparedResidentialTextureCatalog,
     prepared_catalog_digest,
+)
+from robot_cleaner.simulation.scene.infrastructure.assembly.terrain_membership import (
+    terrain_region_ids,
 )
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
@@ -126,7 +126,7 @@ def render_m8_final_scene(
         **load_o8_runtime_meshes(o8_asset_root, catalog_profile=o8_catalog_profile),
     }
     runtime_textures = load_o7_runtime_textures(o7_asset_root)
-    terrain_bound_ids = O6_NATIVE_TERRAIN_REGION_IDS.intersection(
+    terrain_bound_ids = terrain_region_ids(specification.objects).intersection(
         entry.semantic_id for entry in sidecar.entries
     )
     runtime_entities: dict[str, RuntimeEntityProtocol] = {}

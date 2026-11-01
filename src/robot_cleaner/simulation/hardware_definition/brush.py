@@ -88,7 +88,7 @@ class BrushParameters:
             or any(not isfinite(value) or value <= 0.0 for value in positive)
             or self.particle_size_m < 0.015
             or self.backing_layer_thickness_m >= self.brush_size_m[0]
-            or not 0.0 <= self.rest_elevation_rad < self.contact_elevation_rad <= 0.61
+            or not 0.0 <= self.rest_elevation_rad < self.contact_elevation_rad <= 1.047
             or self.minimum_compression_m >= self.maximum_compression_m
             or self.maximum_particles <= 0
             or min(

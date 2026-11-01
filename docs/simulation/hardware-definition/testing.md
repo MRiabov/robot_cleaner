@@ -26,15 +26,16 @@ Parse the description and walk its links and joints.
 #### Verify
 
 Planned at `tests/general/simulation/test_robot_description.py`: the chassis
-measures `0.75 m` by `0.40 m` by `0.15 m`; all four wheels carry inertia, a
-collision cylinder, and a continuous joint about the axle, and sit outside the
-shell; the yaw joint is a revolute from the chassis to `mast_yaw_base`; the boom
-is parented to the trunnion; the four extension joints each travel `1.25 m` and
-retain `0.20 m` overlap at full travel; the contracted reach is `1.50 m` and the
-full reach `6.50 m`; both outriggers and their feet stay inside the chassis
-shell when retracted; each of the four camera links exists with its declared
-parent and direction; every load-bearing link has collision geometry, mass, and
-inertia; and every visual-only link is listed as visual-only.
+measures `0.75 m` by `0.40 m` by `0.15 m`; all four wheels carry inertia and a
+collision cylinder and sit outside the shell, the rear pair on a continuous
+joint about the axle and the front pair on a vertical swivel; the yaw joint is a
+revolute from the chassis to `mast_yaw_base`; the boom is parented to the
+trunnion; the four extension joints each travel `1.25 m` and retain `0.20 m`
+overlap at full travel; the contracted reach is `1.50 m` and the full reach
+`6.50 m`; both outriggers and their feet stay inside the chassis shell when
+retracted; each of the four camera links exists with its declared parent and
+direction; every load-bearing link has collision geometry, mass, and inertia;
+and every visual-only link is listed as visual-only.
 
 #### Fail
 
@@ -108,11 +109,11 @@ forward, reverse, left curve, right curve, and stop cases.
 Planned at `tests/environment_generation/test_robot_motion.py`: `0.20 m/s` for
 `2.0 s` travels `0.25` to `0.55 m` forward with less than `0.05 m` lateral drift
 and less than `0.10 rad` heading error; reverse is within 25% of that magnitude;
-`±0.30 rad/s` curves produce the matching yaw sign with `0.35` to `0.85 rad` of
-heading change and at least `0.15 m` of travel; zero targets stop below
-`0.02 m/s` within `1.0 s` and travel less than `0.10 m` further; at least three
-wheels keep ground contact and the chassis never touches the ground; and a
-repeat of one case reproduces the final planar pose within `1e-4 m` and
+`±0.30 rad/s` curves produce the matching yaw sign with at least `1.5 rad` of
+heading change within `5.0 s`, and at least `0.15 m` of travel; zero targets
+stop below `0.02 m/s` within `1.0 s` and travel less than `0.10 m` further; at
+least three wheels keep ground contact and the chassis never touches the ground;
+and a repeat of one case reproduces the final planar pose within `1e-4 m` and
 `1e-4 rad`.
 
 #### Fail

@@ -2302,6 +2302,9 @@ ml = [
     { name = "torch", version = "2.15.0", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "sys_platform == 'darwin'" },
     { name = "torch", version = "2.15.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "sys_platform != 'darwin'" },
 ]
+mujoco = [
+    { name = "mujoco" },
+]
 render = [
     { name = "openimageio" },
     { name = "pymeshlab" },
@@ -2337,6 +2340,7 @@ requires-dist = [
     { name = "fast-simplification", specifier = "==0.2.0" },
     { name = "genesis-world", marker = "extra == 'sim'", specifier = "==1.2.2" },
     { name = "huggingface-hub", marker = "extra == 'ml'", specifier = ">=2.4.0" },
+    { name = "mujoco", marker = "extra == 'mujoco'", specifier = "==3.17.0" },
     { name = "numpy", specifier = ">=2.5.4" },
     { name = "openimageio", marker = "extra == 'render'", specifier = ">=3.2.2" },
     { name = "pillow", specifier = ">=11.3.0" },
@@ -2352,7 +2356,7 @@ requires-dist = [
     { name = "typer", specifier = ">=0.27.3" },
     { name = "usd-core", marker = "extra == 'render'", specifier = "==26.11" },
 ]
-provides-extras = ["ml", "render", "sim"]
+provides-extras = ["ml", "render", "sim", "mujoco"]
 
 [package.metadata.requires-dev]
 checks = [

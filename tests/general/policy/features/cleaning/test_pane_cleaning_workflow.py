@@ -72,7 +72,7 @@ def make_workflow(
             height_m=1.0,
         ),
         cleaning_start_pose=MastTargetPose(
-            yaw_rad=0.0, elevation_rad=0.8, extension_m=1.0
+            yaw_rad=0.0, elevation_rad=0.5, extension_m=1.0
         ),
         retracted_pose=MastTargetPose(yaw_rad=0.0, elevation_rad=0.2, extension_m=0.0),
     )

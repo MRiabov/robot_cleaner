@@ -1,0 +1,1033 @@
+"""Deterministic whole-window, top-first N-pattern cleaning geometry."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from math import ceil, hypot, radians, tan
+
+from robot_cleaner.policy.features.cleaning.models import PanePoint
+from robot_cleaner.policy.features.cleaning.window_models import (
+    CleaningStroke,
+    CleaningStrokePhase,
+    CleaningStrokeSurface,
+    FrameRegion,
+    PanelCoverage,
+    WindowCleaningPathPlan,
+    WindowCoverageBreakdown,
+    WindowGeometry,
+    WindowPanelGeometry,
+)
+
+# Footprint edge that coverage does not credit. Mirrors the executor's
+# `CONTACT_TANGENTIAL_TOLERANCE_M`; duplicated rather than imported because
+# `policy` must not depend on `orchestration`.
+_COVERAGE_TRACKING_MARGIN_M = 0.005
+# Extra end-to-end passes over the top corner strokes. The corners are the only
+# glass with no neighbouring stroke on one side, so a single tangential pass
+# there is both the least overlapped and the most tracking-sensitive part of the
+# window.
+_CORNER_REPEAT_PASSES = 2
+# Overhang onto a proud glazing member that still lets the brush seat on glass.
+# Mirrors the 10 mm target contact compression: a shallower overhang cannot lift
+# the bristles clear of the glass plane, while a 34 mm overhang onto two 95 mm
+# proud mullions held measured compression to 2.9 mm against a 9 mm acquisition
+# threshold and failed a whole window at zero strokes.
+_SEATING_OVERHANG_LIMIT_M = 0.010
+
+
+def _ratio(covered: int, total: int) -> float:
+    return covered / total if total else 0.0
+
+
+@dataclass(frozen=True)
+class TopFirstWindowPlanner:
+    """Plan top-frame passes followed by three window-wide N boxes."""
+
+    brush_width_m: float
+    brush_height_m: float
+    overlap_ratio: float = 0.20
+    top_sweep_count: int = 5
+    top_box_stroke_m: float = 0.25
+    nominal_advance_angle_deg: float = 30.0
+    minimum_body_stroke_m: float = 0.50
+    maximum_body_stroke_m: float = 0.75
+    minimum_pane_coverage_ratio: float = 0.80
+    # Which non-glass surface classes this scene may sweep. Regions are always
+    # derived from geometry, but whether a class is reachable depends on what
+    # surrounds the opening -- a zero-setback facade puts masonry piers within
+    # the compliant tool envelope of the stiles, reveals, and lintel. Callers
+    # widen this only on measured clearance evidence.
+    frame_surfaces: frozenset[CleaningStrokeSurface] = frozenset()
+    # Footprint edge that coverage does not credit, because the brush cannot be
+    # relied on to arrive there. Sized to the contract's tangential tolerance:
+    # a commanded stroke may sit this far off in the pane plane and still be
+    # accepted, so anything closer than this to the footprint edge is not
+    # evidence of a swept surface. The window's extreme corners are the only
+    # samples with no neighbouring stroke to fall back on, so they are exactly
+    # where an over-generous footprint shows up as a real miss.
+    coverage_margin_m: float = _COVERAGE_TRACKING_MARGIN_M
+    # Fraction of the brush width that survives the worst mast yaw in this scene.
+    # A yawed brush presents a foreshortened face to the glass: at the leftmost
+    # column of the exact M8 window the mast yaws 0.567 rad and 350 mm of bristle
+    # covers only 295 mm of pane, so crediting the full width overstates coverage
+    # by 55 mm exactly where the outermost strokes are. The planner cannot compute
+    # this -- yaw is mast geometry, which lives outside the policy layer -- so the
+    # caller that owns the mapping supplies it. 1.0 keeps the geometric width for
+    # scenes that have not measured their own.
+    coverage_width_fraction: float = 1.0
+    # Whether the dedicated top-frame pass is emitted. It sweeps *above* the glass,
+    # at `top_frame_contact_y_m`, so on an opening tucked under the eaves it is the
+    # one stroke set that cannot clear: at the upper-storey window the pass wants
+    # head z 6.2907 while the roof fascia hangs to 6.273, and being stroke 0 it
+    # failed the whole window at 0/37 before any glass was touched. Every GLASS
+    # stroke there tops out at 6.2184 and is clear, so 97.2% of the pane
+    # (1098 of 1130 mm) is reachable once the frame pass is withheld.
+    #
+    # This mirrors `frame_surfaces`, which is already empty on this profile because
+    # the preflight refuses stiles, reveals and lintels: the region is still derived
+    # from geometry and still granted contact permission, only the sweep is
+    # withheld where the tool envelope cannot reach it.
+    sweep_top_frame: bool = True
+
+    def __post_init__(self) -> None:
+        if self.brush_width_m <= 0.0 or self.brush_height_m <= 0.0:
+            raise ValueError("brush footprint must be positive")
+        if self.coverage_margin_m < 0.0:
+            raise ValueError("coverage margin must not be negative")
+        if not 0.0 <= self.overlap_ratio < 1.0:
+            raise ValueError("overlap ratio must be in [0.0, 1.0)")
+        if not 4 <= self.top_sweep_count <= 6:
+            raise ValueError("top sweep count must be between four and six")
+        if self.top_box_stroke_m <= 0.0:
+            raise ValueError("upper-box stroke height must be positive")
+        if not 0.0 < self.nominal_advance_angle_deg < 90.0:
+            raise ValueError("advance angle must lie between zero and 90 degrees")
+        if not 0.50 <= self.minimum_body_stroke_m <= self.maximum_body_stroke_m <= 0.75:
+            raise ValueError("body strokes must remain in the 0.50-0.75 m range")
+        if not 0.80 <= self.minimum_pane_coverage_ratio <= 1.0:
+            raise ValueError("minimum coverage must be at least 80 percent")
+        if CleaningStrokeSurface.GLASS in self.frame_surfaces:
+            raise ValueError("glass is covered by bands, not by frame regions")
+
+    def plan(
+        self,
+        window: WindowGeometry,
+        *,
+        reachable_lower_y_m: float = 0.0,
+        reachable_upper_y_m: float | None = None,
+    ) -> WindowCleaningPathPlan:
+        """Return top-frame strokes and ordered upper, middle, and lower N boxes.
+
+        `reachable_upper_y_m` is the mirror of `reachable_lower_y_m`: the highest
+        glass the tool envelope can occupy. It exists because an opening tucked
+        under the eaves is bounded from above exactly as a projecting sill bounds
+        it from below -- at the upper-storey window the roof fascia hangs to
+        z 6.273 against glass topping at 6.305, and the compliant sweep envelope
+        clips it until the top band drops about 100 mm. None keeps the full height.
+        """
+        ceiling_y_m = (
+            window.height_m if reachable_upper_y_m is None else reachable_upper_y_m
+        )
+        self._validate_window(window, reachable_lower_y_m, ceiling_y_m)
+        planned_coverage_ratio = self._reachable_coverage_ratio(
+            window, reachable_lower_y_m, ceiling_y_m
+        )
+        if planned_coverage_ratio + 1.0e-9 < self.minimum_pane_coverage_ratio:
+            raise ValueError("reachable glass coverage is below 80 percent")
+
+        upper_y_m = ceiling_y_m - self.brush_height_m / 2.0
+        lower_y_m = reachable_lower_y_m + self.brush_height_m / 2.0
+        upper_box_lower_y_m = upper_y_m - self.top_box_stroke_m
+        body_boxes = self._body_boxes(upper_box_lower_y_m, lower_y_m)
+
+        strokes: list[CleaningStroke] = []
+        self._add_top_strokes(window, strokes)
+        # Frames before glass: swarf and grit dislodged from a member would
+        # otherwise fall onto glass already cleaned below it.
+        self._add_frame_region_strokes(window, strokes)
+        # The upper box is the fixed-height first band; the body splitter owns
+        # everything beneath it. Direction alternates so consecutive bands hand
+        # off at the same edge instead of returning across the whole window.
+        bands = ((upper_y_m, upper_box_lower_y_m), *body_boxes)
+        for band_index, (band_upper_y_m, band_lower_y_m) in enumerate(bands):
+            self._add_n_box(
+                window,
+                _band_phase(band_index),
+                upper_y_m=band_upper_y_m,
+                lower_y_m=band_lower_y_m,
+                # Sweep each column upward, not downward. Descending a stroke
+                # requires the mast to retract: measured 0.87-0.91 mm of
+                # retraction per mm of descent, so a band-2 down-stroke asks for
+                # 430 mm of retraction while the brush is loaded. The extension
+                # axis cannot do that -- 200 N against an 80 kN/m gain holds
+                # 2.5 mm of error -- and the head stalls exactly where it runs
+                # out: at extension 0.593 m, head z 2.3264 against a measured
+                # 2.3243, leaving 163 mm of the band unswept while every stroke
+                # still reported confirmed. Extending under load is instead
+                # *assisted* by the brush reaction.
+                starts_at_top=False,
+                left_to_right=band_index % 2 == 1,
+                band_index=band_index,
+                strokes=strokes,
+            )
+
+        self._add_top_corner_scrubs(window, upper_y_m, strokes)
+
+        path_within_window = all(
+            self._stroke_footprint_within_window(stroke, window) for stroke in strokes
+        )
+        if not path_within_window:
+            raise RuntimeError("window planner emitted a stroke outside the window")
+        return WindowCleaningPathPlan(
+            window_id=window.window_id,
+            strokes=tuple(strokes),
+            top_sweep_count=(self.top_sweep_count if self.sweep_top_frame else 0),
+            planned_coverage_ratio=planned_coverage_ratio,
+            minimum_pane_coverage_ratio=self.minimum_pane_coverage_ratio,
+            reachable_lower_y_m=reachable_lower_y_m,
+            path_within_window=path_within_window,
+        )
+
+    def _validate_window(
+        self,
+        window: WindowGeometry,
+        reachable_lower_y_m: float,
+        reachable_upper_y_m: float,
+    ) -> None:
+        if not 0.0 <= reachable_lower_y_m < window.height_m:
+            raise ValueError("reachable lower bound lies outside the window")
+        if not reachable_lower_y_m < reachable_upper_y_m <= window.height_m:
+            raise ValueError("reachable upper bound lies outside the window")
+        if window.width_m + 1.0e-9 < self.brush_width_m:
+            raise ValueError("brush footprint exceeds the complete window")
+        usable_height_m = (
+            reachable_upper_y_m - reachable_lower_y_m - self.brush_height_m
+        )
+        if usable_height_m + 1.0e-9 < self.top_box_stroke_m:
+            raise ValueError("reachable window cannot contain the upper cleaning box")
+
+    def _add_top_strokes(
+        self,
+        window: WindowGeometry,
+        strokes: list[CleaningStroke],
+    ) -> None:
+        if not self.sweep_top_frame:
+            return
+        left_x_m, right_x_m = self._horizontal_center_bounds(window)
+        y_positions = tuple(
+            self._top_frame_contact_y(window) for _ in range(self.top_sweep_count)
+        )
+        for index, y_m in enumerate(reversed(y_positions)):
+            start = PanePoint(x_m=left_x_m, y_m=y_m)
+            end = PanePoint(x_m=right_x_m, y_m=y_m)
+            if index % 2:
+                start, end = end, start
+            self._append_stroke(
+                window,
+                CleaningStrokePhase.TOP_FRAME_PASS,
+                start,
+                end,
+                strokes,
+                contact_region_id=window.frame_id,
+                coverage_credit=False,
+                surface_kind=CleaningStrokeSurface.FRAME_TOP,
+            )
+
+    def _add_top_corner_scrubs(
+        self,
+        window: WindowGeometry,
+        upper_y_m: float,
+        strokes: list[CleaningStroke],
+    ) -> None:
+        """Scrub the top corners with repeated full-width end-to-end passes.
+
+        The vertical band strokes reach the top corners only with the outermost
+        corner of the brush, on a single tangential pass, with no neighbouring
+        stroke on either the outboard or the upper side. Measured against the
+        exact M8 window the rightmost band centreline stops 160 mm short of the
+        glass edge in x and 45 mm short in y, so the corner was credited purely
+        by an idealised half-brush overhang landing exactly on both edges -- zero
+        margin, against 18.8 mm mean measured mast lag.
+
+        A horizontal pass along a panel's full width covers both of that panel's
+        top corners in one continuous motion and overlaps every vertical band it
+        crosses, so a corner stops depending on a single pass arriving perfectly.
+        The pass is emitted per panel, not across the window: a glass stroke may
+        not cross a mullion in contact, which requires a dry backed-off
+        transition. They come last so the least-certain glass is revisited after
+        the bands have finished, and they repeat because one pass at the least
+        overlapped part of the window is what created this gap.
+        """
+        for panel in window.panels:
+            if panel.upper_y_m <= upper_y_m:
+                continue
+            if not self._panel_is_sweepable(window, panel):
+                continue
+            bounds = self._panel_center_bounds(window, panel)
+            if len(bounds) == 1:
+                continue
+            left_x_m, right_x_m = bounds
+            if right_x_m <= left_x_m:
+                continue
+            for index in range(_CORNER_REPEAT_PASSES):
+                start = PanePoint(x_m=left_x_m, y_m=upper_y_m)
+                end = PanePoint(x_m=right_x_m, y_m=upper_y_m)
+                # Alternate so the second pass returns along the same line rather
+                # than dry-transiting the panel width to restart at the same edge.
+                if index % 2:
+                    start, end = end, start
+                self._append_stroke(
+                    window,
+                    CleaningStrokePhase.TOP_CORNER_SCRUB,
+                    start,
+                    end,
+                    strokes,
+                    contact_region_id=panel.panel_id,
+                    surface_kind=CleaningStrokeSurface.GLASS,
+                )
+
+    def _add_frame_region_strokes(
+        self,
+        window: WindowGeometry,
+        strokes: list[CleaningStroke],
+    ) -> None:
+        """Sweep every non-glass region with the same serpentine primitive.
+
+        A region is swept along its long axis so a tall stile gets vertical
+        strokes and a wide lintel horizontal ones. Lane spacing reuses the glass
+        overlap rule, so a member narrower than one brush needs a single lane
+        down its centre and nothing wider is left unswept.
+
+        Regions are visited highest-first, then left to right, so consecutive
+        sweeps are neighbours. Declaration order would send the brush back and
+        forth across the whole opening between members.
+        """
+        for region in self._ordered_frame_regions(window):
+            for stroke_index, (start, end) in enumerate(self._region_lanes(region)):
+                if hypot(end.x_m - start.x_m, end.y_m - start.y_m) <= 1.0e-9:
+                    # A region shorter than the brush along its own long axis is
+                    # already covered by the neighbouring pass; a zero-length
+                    # stroke would carry no contact direction.
+                    continue
+                self._append_stroke(
+                    window,
+                    CleaningStrokePhase.FRAME_PASS,
+                    start if stroke_index % 2 == 0 else end,
+                    end if stroke_index % 2 == 0 else start,
+                    strokes,
+                    contact_region_id=region.region_id,
+                    coverage_credit=False,
+                    surface_kind=region.surface_kind,
+                )
+
+    def _ordered_frame_regions(self, window: WindowGeometry) -> tuple[FrameRegion, ...]:
+        """Order swept regions so the brush moves between adjacent members."""
+        return tuple(
+            sorted(
+                (
+                    region
+                    for region in window.frame_regions
+                    if region.surface_kind in self.frame_surfaces
+                ),
+                key=lambda region: (-region.upper_y_m, region.lower_x_m),
+            )
+        )
+
+    def _region_lanes(
+        self, region: FrameRegion
+    ) -> tuple[tuple[PanePoint, PanePoint], ...]:
+        """Return centre-line lanes covering one region along its long axis."""
+        if region.runs_vertically:
+            lanes = self._lane_positions(
+                region.lower_x_m, region.upper_x_m, self.brush_width_m
+            )
+            along = self._lane_extent(
+                region.lower_y_m, region.upper_y_m, self.brush_height_m
+            )
+            return tuple(
+                (
+                    PanePoint(x_m=lane_m, y_m=along[1]),
+                    PanePoint(x_m=lane_m, y_m=along[0]),
+                )
+                for lane_m in lanes
+            )
+        lanes = self._lane_positions(
+            region.lower_y_m, region.upper_y_m, self.brush_height_m
+        )
+        along = self._lane_extent(
+            region.lower_x_m, region.upper_x_m, self.brush_width_m
+        )
+        return tuple(
+            (
+                PanePoint(x_m=along[0], y_m=lane_m),
+                PanePoint(x_m=along[1], y_m=lane_m),
+            )
+            for lane_m in lanes
+        )
+
+    def _lane_positions(
+        self, lower_m: float, upper_m: float, brush_span_m: float
+    ) -> tuple[float, ...]:
+        """Space lanes across a region so the brush overlaps between passes."""
+        inset_lower_m = lower_m + brush_span_m / 2.0
+        inset_upper_m = upper_m - brush_span_m / 2.0
+        if inset_upper_m <= inset_lower_m:
+            # Narrower than the brush: one centred lane already covers it.
+            return ((lower_m + upper_m) / 2.0,)
+        advance_m = brush_span_m * (1.0 - self.overlap_ratio)
+        count = max(2, ceil((inset_upper_m - inset_lower_m) / advance_m) + 1)
+        return _even_positions(inset_lower_m, inset_upper_m, count)
+
+    @staticmethod
+    def _lane_extent(
+        lower_m: float, upper_m: float, brush_span_m: float
+    ) -> tuple[float, float]:
+        """Return the travel limits of one lane, collapsing if shorter than the brush."""
+        inset_lower_m = lower_m + brush_span_m / 2.0
+        inset_upper_m = upper_m - brush_span_m / 2.0
+        if inset_upper_m <= inset_lower_m:
+            centre_m = (lower_m + upper_m) / 2.0
+            return (centre_m, centre_m)
+        return (inset_lower_m, inset_upper_m)
+
+    def _ordered_box_panels(
+        self,
+        window: WindowGeometry,
+        *,
+        upper_y_m: float,
+        lower_y_m: float,
+        left_to_right: bool,
+    ) -> tuple[WindowPanelGeometry, ...]:
+        panels = tuple(
+            sorted(
+                (
+                    panel
+                    for panel in window.panels
+                    if self._panel_intersects_box(
+                        panel, upper_y_m=upper_y_m, lower_y_m=lower_y_m
+                    )
+                    and self._panel_is_sweepable(window, panel)
+                ),
+                key=lambda panel: panel.lower_x_m,
+                reverse=not left_to_right,
+            )
+        )
+        if not panels:
+            raise ValueError("window box does not intersect any cleanable pane")
+        return panels
+
+    def _ordered_panel_columns(
+        self,
+        window: WindowGeometry,
+        panel: WindowPanelGeometry,
+        stroke_height_m: float,
+        *,
+        left_to_right: bool,
+    ) -> tuple[float, ...]:
+        bounds = self._panel_center_bounds(window, panel)
+        if len(bounds) == 1:
+            return bounds
+        left_x_m, right_x_m = bounds
+        maximum_coverage_advance_m = self.brush_width_m * (1.0 - self.overlap_ratio)
+        nominal_angle_advance_m = stroke_height_m * tan(
+            radians(self.nominal_advance_angle_deg)
+        )
+        maximum_advance_m = min(maximum_coverage_advance_m, nominal_angle_advance_m)
+        count = max(2, ceil((right_x_m - left_x_m) / maximum_advance_m) + 1)
+        positions = _sorted_unique_positions(
+            (
+                *_even_positions(left_x_m, right_x_m, count),
+                left_x_m,
+                right_x_m,
+            )
+        )
+        if not left_to_right:
+            positions = tuple(reversed(positions))
+        return positions
+
+    def _add_panel_n_box(
+        self,
+        window: WindowGeometry,
+        panel: WindowPanelGeometry,
+        phase: CleaningStrokePhase,
+        *,
+        upper_y_m: float,
+        lower_y_m: float,
+        starts_at_top: bool,
+        left_to_right: bool,
+        band_index: int,
+        strokes: list[CleaningStroke],
+    ) -> None:
+        x_positions = self._ordered_panel_columns(
+            window,
+            panel,
+            upper_y_m - lower_y_m,
+            left_to_right=left_to_right,
+        )
+        for column_index, x_m in enumerate(x_positions):
+            vertical_start_y_m, vertical_end_y_m = (
+                (upper_y_m, lower_y_m) if starts_at_top else (lower_y_m, upper_y_m)
+            )
+            vertical_end = PanePoint(x_m=x_m, y_m=vertical_end_y_m)
+            self._append_stroke(
+                window,
+                phase,
+                PanePoint(x_m=x_m, y_m=vertical_start_y_m),
+                vertical_end,
+                strokes,
+                contact_region_id=panel.panel_id,
+                band_index=band_index,
+                pane_edge_anchor_ids=self._pane_edge_anchor_ids(
+                    window,
+                    x_m,
+                    upper_y_m=upper_y_m,
+                    lower_y_m=lower_y_m,
+                ),
+            )
+            if column_index == len(x_positions) - 1:
+                continue
+            self._append_stroke(
+                window,
+                phase,
+                vertical_end,
+                PanePoint(
+                    x_m=x_positions[column_index + 1],
+                    y_m=vertical_start_y_m,
+                ),
+                strokes,
+                contact_region_id=panel.panel_id,
+                coverage_credit=False,
+                band_index=band_index,
+            )
+
+    def _add_n_box(
+        self,
+        window: WindowGeometry,
+        phase: CleaningStrokePhase,
+        *,
+        upper_y_m: float,
+        lower_y_m: float,
+        starts_at_top: bool,
+        left_to_right: bool,
+        band_index: int = 0,
+        strokes: list[CleaningStroke],
+    ) -> None:
+        for panel in self._ordered_box_panels(
+            window,
+            upper_y_m=upper_y_m,
+            lower_y_m=lower_y_m,
+            left_to_right=left_to_right,
+        ):
+            self._add_panel_n_box(
+                window,
+                panel,
+                phase,
+                upper_y_m=upper_y_m,
+                lower_y_m=lower_y_m,
+                starts_at_top=starts_at_top,
+                left_to_right=left_to_right,
+                band_index=band_index,
+                strokes=strokes,
+            )
+
+    def _body_boxes(
+        self, upper_y_m: float, lower_y_m: float
+    ) -> tuple[tuple[float, float], ...]:
+        """Split the body height into as many broad bands as it needs.
+
+        Bands are laid out from the top down at a uniform height chosen inside
+        the broad-stroke range. The final band is anchored to the bottom rather
+        than left short, so consecutive bands overlap instead of leaving an
+        uncleaned seam where a division falls between two stroke heights.
+        """
+        available_height_m = upper_y_m - lower_y_m
+        if available_height_m + 1.0e-9 < self.minimum_body_stroke_m:
+            raise ValueError("reachable window cannot contain broad body strokes")
+        band_count = max(2, ceil(available_height_m / self.maximum_body_stroke_m))
+        stroke_height_m = min(
+            self.maximum_body_stroke_m,
+            max(self.minimum_body_stroke_m, available_height_m / band_count),
+        )
+        bands = [
+            (
+                upper_y_m - index * stroke_height_m,
+                upper_y_m - (index + 1) * stroke_height_m,
+            )
+            for index in range(band_count - 1)
+        ]
+        bands.append((lower_y_m + stroke_height_m, lower_y_m))
+        return tuple(bands)
+
+    def _append_stroke(
+        self,
+        window: WindowGeometry,
+        phase: CleaningStrokePhase,
+        start: PanePoint,
+        end: PanePoint,
+        strokes: list[CleaningStroke],
+        *,
+        contact_region_id: str | None = None,
+        coverage_credit: bool = True,
+        surface_kind: CleaningStrokeSurface = CleaningStrokeSurface.GLASS,
+        band_index: int = 0,
+        pane_edge_anchor_ids: tuple[str, ...] = (),
+    ) -> None:
+        strokes.append(
+            CleaningStroke(
+                stroke_index=len(strokes),
+                phase=phase,
+                contact_region_id=contact_region_id or window.window_id,
+                start=start,
+                end=end,
+                nominal_scale_m=hypot(end.x_m - start.x_m, end.y_m - start.y_m),
+                coverage_credit=coverage_credit,
+                band_index=band_index,
+                surface_kind=surface_kind,
+                intersected_member_ids=self._intersected_member_ids(window, start, end),
+                pane_edge_anchor_ids=pane_edge_anchor_ids,
+            )
+        )
+
+    def _pane_edge_anchor_ids(
+        self,
+        window: WindowGeometry,
+        x_m: float,
+        *,
+        upper_y_m: float,
+        lower_y_m: float,
+    ) -> tuple[str, ...]:
+        return tuple(
+            panel.panel_id
+            for panel in window.panels
+            if self._panel_intersects_box(
+                panel, upper_y_m=upper_y_m, lower_y_m=lower_y_m
+            )
+            and any(
+                abs(x_m - edge_x_m) <= 1.0e-9
+                for edge_x_m in self._panel_center_bounds(window, panel)
+            )
+        )
+
+    def _credited_half_width_m(self) -> float:
+        """Half-width coverage may credit, after yaw foreshortening and margin."""
+        return (
+            self.brush_width_m * self.coverage_width_fraction / 2.0
+            - self.coverage_margin_m
+        )
+
+    def _panel_is_sweepable(
+        self, window: WindowGeometry, panel: WindowPanelGeometry
+    ) -> bool:
+        """Whether the brush can seat on this panel without riding a proud member.
+
+        A panel narrower than the brush is swept from a single centre line, so the
+        footprint overhangs both edges. Where those edges are proud glazing
+        members that is not a harmless overhang: the members stand about 95 mm in
+        front of the glass, so the brush rides up on them and never reaches the
+        glass plane at all. Measured on a 282 mm panel between two 75 mm mullions
+        the brush overhung 34 mm onto each and compression peaked at 2.9 mm
+        against a 9 mm acquisition threshold, so the window failed at 0 of 28
+        strokes.
+
+        Declining the panel keeps the rest of the window cleanable and reports the
+        shortfall through the coverage ratio, which is a truthful partial result
+        rather than a whole-window fault. A narrower tool is what would actually
+        reach these panels.
+        """
+        if panel.width_m + 1.0e-9 >= self.brush_width_m:
+            return True
+        # Judge the *depth* of the overhang, not merely that one exists. A brush
+        # a fraction of a millimetre wider than its panel grazes the neighbouring
+        # member and still seats on glass; the failure needs enough of the
+        # footprint up on a proud member to hold the bristles off the glass. The
+        # threshold is the compression the policy must develop to call contact
+        # acquired, since an overhang shallower than that cannot rob it.
+        half_width_m = self.brush_width_m / 2.0
+        center_x_m = (panel.lower_x_m + panel.upper_x_m) / 2.0
+        lower_x_m = center_x_m - half_width_m
+        upper_x_m = center_x_m + half_width_m
+        return not any(
+            min(upper_x_m, member.upper_x_m) - max(lower_x_m, member.lower_x_m)
+            > _SEATING_OVERHANG_LIMIT_M
+            for member in window.exterior_members
+        )
+
+    def _panel_center_bounds(
+        self, window: WindowGeometry, panel: WindowPanelGeometry
+    ) -> tuple[float, ...]:
+        window_lower_x_m, window_upper_x_m = self._horizontal_center_bounds(window)
+        # Inset by half the PHYSICAL brush. Coverage is credited over the narrower
+        # foreshortened face, and insetting by that credited half-width instead
+        # does spread the columns further out -- but on this window it put two of
+        # them at 1.0183 and 0.6792, whose 350 mm footprints straddle the 95 mm
+        # proud mullion at [0.8112, 0.8862]. The brush cannot seat on glass while
+        # riding a member that proud, and a window that had been cleaning 37/37
+        # dropped to 21/37 on MOUNTED_OBSTACLE_CLEARANCE.
+        #
+        # Clamping the columns off the mullion afterwards was tried and is not
+        # worth its complexity: it reintroduces the boundary cases the plain inset
+        # never had, for a few percent of edge coverage. The narrow-panel shortfall
+        # this was meant to address is real but belongs in stroke *count* or an
+        # explicit edge pass, not in moving the outer column onto a member.
+        inset_m = self.brush_width_m / 2.0
+        if panel.width_m <= self.brush_width_m:
+            center_x_m = (panel.lower_x_m + panel.upper_x_m) / 2.0
+            return (min(window_upper_x_m, max(window_lower_x_m, center_x_m)),)
+        return (
+            max(window_lower_x_m, panel.lower_x_m + inset_m),
+            min(window_upper_x_m, panel.upper_x_m - inset_m),
+        )
+
+    def _panel_intersects_box(
+        self,
+        panel: WindowPanelGeometry,
+        *,
+        upper_y_m: float,
+        lower_y_m: float,
+    ) -> bool:
+        return (
+            panel.lower_y_m < upper_y_m + self.brush_height_m / 2.0
+            and panel.upper_y_m > lower_y_m - self.brush_height_m / 2.0
+        )
+
+    def _horizontal_center_bounds(self, window: WindowGeometry) -> tuple[float, float]:
+        return (
+            self.brush_width_m / 2.0,
+            window.width_m - self.brush_width_m / 2.0,
+        )
+
+    def _intersected_member_ids(
+        self, window: WindowGeometry, start: PanePoint, end: PanePoint
+    ) -> tuple[str, ...]:
+        lower_x_m = min(start.x_m, end.x_m) - self.brush_width_m / 2.0
+        upper_x_m = max(start.x_m, end.x_m) + self.brush_width_m / 2.0
+        return tuple(
+            member.member_id
+            for member in window.exterior_members
+            if lower_x_m < member.upper_x_m and upper_x_m > member.lower_x_m
+        )
+
+    def _stroke_footprint_within_window(
+        self, stroke: CleaningStroke, window: WindowGeometry
+    ) -> bool:
+        """Confirm a stroke's brush footprint stays inside its own surface bounds.
+
+        Glass strokes are held to the glass box. Frame-region strokes are held to
+        the region that produced them instead, because reveals and the lintel are
+        wall returns that legitimately lie outside the glass opening.
+        """
+        tolerance_m = 1.0e-9
+        match stroke.surface_kind:
+            case CleaningStrokeSurface.GLASS:
+                bounds = (0.0, window.width_m, 0.0, window.height_m)
+            case CleaningStrokeSurface.FRAME_TOP:
+                bounds = (
+                    0.0,
+                    window.width_m,
+                    0.0,
+                    self._top_frame_contact_y(window) + self.brush_height_m / 2.0,
+                )
+            case _:
+                region = self._region_for(window, stroke.contact_region_id)
+                if region is None:
+                    return False
+                # A member narrower than the brush cannot be swept without the
+                # footprint overhanging it, so the region is allowed one brush
+                # half-span of margin on each axis. That overhang lands on the
+                # adjacent glass or wall, which is cleanable either way; what
+                # matters is that the stroke stays anchored to its own member.
+                bounds = (
+                    region.lower_x_m - self.brush_width_m / 2.0,
+                    region.upper_x_m + self.brush_width_m / 2.0,
+                    region.lower_y_m - self.brush_height_m / 2.0,
+                    region.upper_y_m + self.brush_height_m / 2.0,
+                )
+        lower_x_m, upper_x_m, lower_y_m, upper_y_m = bounds
+        return all(
+            lower_x_m - tolerance_m
+            <= point.x_m - self.brush_width_m / 2.0
+            <= point.x_m + self.brush_width_m / 2.0
+            <= upper_x_m + tolerance_m
+            and lower_y_m - tolerance_m
+            <= point.y_m - self.brush_height_m / 2.0
+            <= point.y_m + self.brush_height_m / 2.0
+            <= upper_y_m + tolerance_m
+            for point in (stroke.start, stroke.end)
+        )
+
+    @staticmethod
+    def _region_for(
+        window: WindowGeometry, contact_region_id: str
+    ) -> FrameRegion | None:
+        return next(
+            (
+                region
+                for region in window.frame_regions
+                if region.region_id == contact_region_id
+            ),
+            None,
+        )
+
+    def _top_frame_contact_y(self, window: WindowGeometry) -> float:
+        return (
+            window.top_frame_contact_y_m
+            if window.top_frame_contact_y_m is not None
+            else window.height_m - self.brush_height_m / 2.0
+        )
+
+    def _reachable_coverage_ratio(
+        self,
+        window: WindowGeometry,
+        reachable_lower_y_m: float,
+        reachable_upper_y_m: float,
+    ) -> float:
+        """Return the fraction of glass lying above the reach floor.
+
+        This is the *plannable* upper bound, used to reject a window whose glass
+        is mostly out of reach before any stroke is emitted. It deliberately does
+        not measure the emitted path; `measured_coverage_ratio` does that, and
+        the two are compared once strokes exist.
+
+        A panel the brush cannot seat on counts as uncovered here rather than
+        being silently dropped, so a window whose narrow panels put it under the
+        minimum is refused up front instead of running to a partial result.
+        """
+        covered_area_m2 = sum(
+            panel.width_m
+            * max(
+                0.0,
+                min(panel.upper_y_m, reachable_upper_y_m)
+                - max(panel.lower_y_m, reachable_lower_y_m),
+            )
+            for panel in window.panels
+            if self._panel_is_sweepable(window, panel)
+        )
+        return min(1.0, covered_area_m2 / window.cleanable_area_m2)
+
+    def swept_coverage_ratio(
+        self,
+        window: WindowGeometry,
+        contact_points: tuple[PanePoint, ...],
+        *,
+        reachable_lower_y_m: float = 0.0,
+        samples_across: int = 160,
+        samples_up: int = 160,
+        max_join_m: float = 0.30,
+    ) -> float:
+        """Measure reachable glass swept by *observed* in-contact brush positions.
+
+        Unlike `measured_coverage_ratio`, which rasterises commanded stroke
+        geometry and so is a deterministic function of the plan, this takes the
+        waypoints at which contact was actually measured and accepted. An
+        execution that stops short scores lower even though its plan was complete:
+        that distinction is what a 163 mm unswept band needed and did not have.
+
+        Consecutive observed points are joined into swept segments rather than
+        stamped as isolated footprints. Stamping points alone is not merely
+        conservative, it is structurally unable to score a correct run: waypoints
+        are 250 mm apart while the brush is 120 mm tall, so a flawless execution
+        stamped pointwise scores 0.497 and the metric could never distinguish that
+        from a real shortfall. Joining consecutive samples within one stroke
+        recovers the swept band, and the join is skipped across a gap too long to
+        be continuous motion so a jump between strokes credits nothing.
+        """
+        swept: list[tuple[PanePoint, PanePoint]] = []
+        for start, end in zip(contact_points, contact_points[1:]):
+            if hypot(end.x_m - start.x_m, end.y_m - start.y_m) <= max_join_m:
+                swept.append((start, end))
+        swept.extend((point, point) for point in contact_points)
+        covered = 0
+        total = 0
+        for panel in window.panels:
+            lower_y_m = max(panel.lower_y_m, reachable_lower_y_m)
+            if lower_y_m >= panel.upper_y_m:
+                continue
+            for across in range(samples_across):
+                x_m = panel.lower_x_m + panel.width_m * (across + 0.5) / samples_across
+                for up in range(samples_up):
+                    y_m = lower_y_m + (panel.upper_y_m - lower_y_m) * (
+                        (up + 0.5) / samples_up
+                    )
+                    total += 1
+                    if any(
+                        self._point_within_stroke(x_m, y_m, start, end)
+                        for start, end in swept
+                    ):
+                        covered += 1
+        if total == 0:
+            return 0.0
+        return covered / total
+
+    def swept_coverage_breakdown(
+        self,
+        window: WindowGeometry,
+        contact_points: tuple[PanePoint, ...],
+        *,
+        reachable_lower_y_m: float = 0.0,
+        top_band_fraction: float = 0.60,
+        samples_across: int = 160,
+        samples_up: int = 160,
+        max_join_m: float = 0.30,
+    ) -> WindowCoverageBreakdown:
+        """Measure swept glass per panel, and per band within each panel.
+
+        A window-level mean is not evidence that any particular region was
+        cleaned. A run scoring 0.827 overall had its right panel at 0.612 with the
+        whole bottom third of it never touched: the wide panel's 0.935 carried the
+        average over the bar. Averaging is exactly the wrong operation for a
+        question of the form "was every part of it swept".
+
+        The top band is reported separately because it is the part that matters
+        most -- it is the dirtiest, and water sheeting down means a missed strip at
+        the sill is far less costly than a missed strip at the head.
+        """
+        swept: list[tuple[PanePoint, PanePoint]] = []
+        for start, end in zip(contact_points, contact_points[1:]):
+            if hypot(end.x_m - start.x_m, end.y_m - start.y_m) <= max_join_m:
+                swept.append((start, end))
+        swept.extend((point, point) for point in contact_points)
+
+        panels: list[PanelCoverage] = []
+        for panel in window.panels:
+            lower_y_m = max(panel.lower_y_m, reachable_lower_y_m)
+            if lower_y_m >= panel.upper_y_m:
+                continue
+            reachable_height_m = panel.upper_y_m - lower_y_m
+            band_split_y_m = panel.upper_y_m - reachable_height_m * top_band_fraction
+            counts = {"all": [0, 0], "top": [0, 0], "bottom": [0, 0]}
+            for across in range(samples_across):
+                x_m = panel.lower_x_m + panel.width_m * (across + 0.5) / samples_across
+                for up in range(samples_up):
+                    y_m = lower_y_m + reachable_height_m * ((up + 0.5) / samples_up)
+                    hit = any(
+                        self._point_within_stroke(x_m, y_m, start, end)
+                        for start, end in swept
+                    )
+                    band = "top" if y_m >= band_split_y_m else "bottom"
+                    for key in ("all", band):
+                        counts[key][1] += 1
+                        counts[key][0] += 1 if hit else 0
+            panels.append(
+                PanelCoverage(
+                    panel_id=panel.panel_id,
+                    pane_coverage_ratio=_ratio(*counts["all"]),
+                    top_band_coverage_ratio=_ratio(*counts["top"]),
+                    bottom_band_coverage_ratio=_ratio(*counts["bottom"]),
+                    reachable_lower_y_m=lower_y_m,
+                    unreached_lower_band_m=max(0.0, lower_y_m - panel.lower_y_m),
+                )
+            )
+        return WindowCoverageBreakdown(
+            window_id=window.window_id,
+            top_band_fraction=top_band_fraction,
+            panels=tuple(panels),
+        )
+
+    def measured_coverage_ratio(
+        self,
+        window: WindowGeometry,
+        strokes: tuple[CleaningStroke, ...],
+        *,
+        reachable_lower_y_m: float = 0.0,
+        samples_across: int = 160,
+        samples_up: int = 160,
+    ) -> float:
+        """Measure the reachable glass actually swept by the emitted strokes.
+
+        Sampling beats analytic union here: stroke footprints are rotated
+        rectangles that overlap heavily by design, so an exact union would be far
+        more code for a number only used as an acceptance signal. The grid is
+        laid over reachable glass only, so an unreachable sill band does not
+        count against the score.
+        """
+        covered = 0
+        total = 0
+        swept = tuple(
+            (stroke.start, stroke.end)
+            for stroke in strokes
+            if stroke.coverage_credit
+            and stroke.surface_kind is CleaningStrokeSurface.GLASS
+        )
+        for panel in window.panels:
+            lower_y_m = max(panel.lower_y_m, reachable_lower_y_m)
+            if lower_y_m >= panel.upper_y_m:
+                continue
+            for across in range(samples_across):
+                x_m = panel.lower_x_m + panel.width_m * (across + 0.5) / samples_across
+                for up in range(samples_up):
+                    y_m = lower_y_m + (panel.upper_y_m - lower_y_m) * (
+                        (up + 0.5) / samples_up
+                    )
+                    total += 1
+                    if any(
+                        self._point_within_stroke(x_m, y_m, start, end)
+                        for start, end in swept
+                    ):
+                        covered += 1
+        if total == 0:
+            return 0.0
+        return covered / total
+
+    def _point_within_stroke(
+        self, x_m: float, y_m: float, start: PanePoint, end: PanePoint
+    ) -> bool:
+        """Whether a point falls inside the brush footprint swept along a stroke."""
+        segment_x_m = end.x_m - start.x_m
+        segment_y_m = end.y_m - start.y_m
+        length_squared = segment_x_m**2 + segment_y_m**2
+        if length_squared <= 1.0e-12:
+            nearest_x_m, nearest_y_m = start.x_m, start.y_m
+        else:
+            travel = (
+                (x_m - start.x_m) * segment_x_m + (y_m - start.y_m) * segment_y_m
+            ) / length_squared
+            travel = min(1.0, max(0.0, travel))
+            nearest_x_m = start.x_m + travel * segment_x_m
+            nearest_y_m = start.y_m + travel * segment_y_m
+        # Credit only the part of the footprint that survives tracking error.
+        # Crediting the full half-brush assumes the brush arrives exactly where it
+        # was commanded, and the extreme corners of a window are covered by
+        # nothing else: the top-right sample sat at stroke centre + 0.175 m in x
+        # and + 0.060 m in y, both exactly the half-brush, so the credit had zero
+        # margin in either axis. Measured mast lag during cleaning is 18.8 mm mean
+        # and 35.7 mm peak, and the contract tolerates 5 mm of tangential error,
+        # so that corner was scored as swept while the brush never reached it.
+        # A rectangle that the brush must overlap by `effective_margin_m` is the
+        # honest footprint.
+        usable_half_width_m = self._credited_half_width_m()
+        usable_half_height_m = self.brush_height_m / 2.0 - self.coverage_margin_m
+        if usable_half_width_m <= 0.0 or usable_half_height_m <= 0.0:
+            raise ValueError("coverage margin exceeds the brush footprint")
+        return (
+            abs(x_m - nearest_x_m) <= usable_half_width_m + 1.0e-9
+            and abs(y_m - nearest_y_m) <= usable_half_height_m + 1.0e-9
+        )
+
+
+def _band_phase(band_index: int) -> CleaningStrokePhase:
+    """Name a coverage band; bands past the named three repeat LOWER_BOX."""
+    match band_index:
+        case 0:
+            return CleaningStrokePhase.UPPER_BOX
+        case 1:
+            return CleaningStrokePhase.MIDDLE_BOX
+        case _:
+            return CleaningStrokePhase.LOWER_BOX
+
+
+def _even_positions(lower: float, upper: float, count: int) -> tuple[float, ...]:
+    if count <= 0:
+        raise ValueError("position count must be positive")
+    if count == 1:
+        return ((lower + upper) / 2.0,)
+    return tuple(
+        lower + index * (upper - lower) / (count - 1) for index in range(count)
+    )
+
+
+def _sorted_unique_positions(values: tuple[float, ...]) -> tuple[float, ...]:
+    positions: list[float] = []
+    for value in sorted(values):
+        if not positions or abs(value - positions[-1]) > 1.0e-9:
+            positions.append(value)
+    return tuple(positions)

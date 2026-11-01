@@ -3,7 +3,8 @@
 ## Outcome
 
 One versioned articulated robot that the simulator creates and moves: a chassis
-with four driven wheels, a mast with yaw, elevation, and extension, a cleaning
+with two driven wheels and a swivelling front pair, a mast with yaw, elevation,
+and extension, a cleaning
 head carrying a compliant brush, two front outriggers, four named camera frames,
 and a mast that bends passively under load and recovers.
 
@@ -49,8 +50,9 @@ and the chassis reports none.
 
 The reverse case produces negative displacement within 25% of the forward
 magnitude with the same drift and heading bounds. `0.15 m/s` with `+0.30 rad/s`
-and with `-0.30 rad/s` each produce the matching yaw sign, a heading change
-between `0.35 rad` and `0.85 rad`, and at least `0.15 m` of planar travel.
+and with `-0.30 rad/s` each produce the matching yaw sign, at least `1.5 rad`
+of heading change within `5.0 s` on the declared ground, and at least `0.15 m`
+of planar travel.
 
 Proves `ROB-003` and `MOB-017`.
 

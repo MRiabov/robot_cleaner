@@ -30,8 +30,10 @@ from robot_cleaner.simulation.genesis.runtime.adapter import (
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
 from robot_cleaner.simulation.infrastructure.openusd.front_garden_access import (
-    O5_NATIVE_TERRAIN_REGION_IDS,
     export_o5_front_garden_access_openusd_stage,
+)
+from robot_cleaner.simulation.scene.infrastructure.assembly.terrain_membership import (
+    terrain_region_ids,
 )
 from robot_cleaner.simulation.scene.models import (
     InteractionRole,
@@ -121,9 +123,9 @@ def render_o5_front_garden_access_review(
                 0.0,
             ),
             terrain_diffuse_texture=o1_terrain_material_texture(specification),
-            terrain_bound_semantic_ids=O5_NATIVE_TERRAIN_REGION_IDS.intersection(
-                entry.semantic_id for entry in sidecar.entries
-            ),
+            terrain_bound_semantic_ids=terrain_region_ids(
+                specification.objects
+            ).intersection(entry.semantic_id for entry in sidecar.entries),
             visual_only=True,
             review_reference_position=o1_review_reference_position(specification),
         )

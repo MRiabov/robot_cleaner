@@ -36,8 +36,8 @@ from robot_cleaner.simulation.genesis.runtime.adapter import (
     release_genesis_review_runtime,
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
-from robot_cleaner.simulation.infrastructure.openusd.street_base import (
-    O1_NATIVE_TERRAIN_REGION_IDS,
+from robot_cleaner.simulation.scene.infrastructure.assembly.terrain_membership import (
+    terrain_region_ids,
 )
 from robot_cleaner.simulation.scene.infrastructure.registration_source import (
     load_residential_registration_manifest,
@@ -192,9 +192,9 @@ def capture_registered_robot_sensor_rig(
         terrain_colour=(0.20, 0.42, 0.16),
         native_terrain_semantic_id=specification.terrain.semantic_id,
         runtime_entities=runtime_entities,
-        terrain_bound_semantic_ids=O1_NATIVE_TERRAIN_REGION_IDS.intersection(
-            entry.semantic_id for entry in sidecar.entries
-        ),
+        terrain_bound_semantic_ids=terrain_region_ids(
+            specification.objects
+        ).intersection(entry.semantic_id for entry in sidecar.entries),
         visual_only=True,
         review_lighting=True,
     )

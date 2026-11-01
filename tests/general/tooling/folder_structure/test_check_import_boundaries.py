@@ -126,3 +126,14 @@ def test_package_root_import_is_still_reported(
     problems = _package_import_problems(scene_arrangement)
 
     assert any("imports package" in problem for problem in problems)
+
+
+def test_internal_backend_import_outside_the_package_is_reported() -> None:
+    from scripts.development.checks.folder_structure.check_import_boundaries import (
+        _internal_backend_problems,
+    )
+
+    scene_arrangement = RepositoryStructure(Path(__file__).resolve().parents[4])
+    problems = _internal_backend_problems(scene_arrangement)
+    assert all("outside its package" in problem for problem in problems)
+    assert not any("mujoco" in problem for problem in problems)

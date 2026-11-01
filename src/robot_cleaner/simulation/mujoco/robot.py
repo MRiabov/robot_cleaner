@@ -1,0 +1,352 @@
+"""Build the canonical P0 robot as a MuJoCo model from the one URDF.
+
+No MJCF is checked in: the URDF is the single robot description and everything
+MuJoCo needs beyond it (free base, actuators, passive mast stiffness, compliant
+brush, cameras, collision filtering) is added here at build time.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+from types import ModuleType
+
+import numpy as np
+
+from robot_cleaner.simulation.hardware_definition.brush import BrushParameters
+from robot_cleaner.simulation.mujoco.models import (
+    CONTROL_TICK_S,
+    DRIVE_VELOCITY_GAIN,
+    PHYSICS_SUBSTEP_S,
+    WHEEL_ACTUATOR_FORCE_N,
+    BrushRepresentation,
+    MastRepresentation,
+    RobotBuildOptions,
+)
+from robot_cleaner.simulation.mujoco.native import native_mujoco
+
+ROBOT_URDF_PATH = (
+    Path(__file__).resolve().parents[1] / "hardware_definition" / "p0_robot.urdf"
+)
+
+# Outer-tube bending stiffness of the 50 mm by 48 mm pultruded tube.
+_BEAM_EI_NM2 = 125.0e9 * np.pi / 64.0 * (0.050**4 - 0.048**4)
+# One URDF elastic station spans the 1.5 m boom in five steps.
+_STATION_LENGTH_M = 1.25
+_DAMPING_RATIO = 0.70
+
+ROBOT_CONTYPE = 1
+ROBOT_CONAFFINITY = 0
+WHEEL_JOINTS = (
+    "wheel_front_left",
+    "wheel_front_right",
+    "wheel_rear_left",
+    "wheel_rear_right",
+)
+MAST_EXTENSION_JOINTS = (
+    "mast_extension",
+    "mast_extension_stage_2",
+    "mast_extension_stage_3",
+    "mast_extension_stage_4",
+)
+CAMERA_BODIES = (
+    ("front_chassis_camera", "front_camera"),
+    ("rear_chassis_camera", "rear_camera"),
+    ("elevated_camera", "elevated_camera"),
+    ("cleaning_head_camera", "cleaning_head_camera"),
+)
+
+
+@dataclass(frozen=True)
+class RobotBuild:
+    """The built spec and the names a later binding resolves."""
+
+    spec: ModuleType
+    brush_tufts: int
+    mast_representation: MastRepresentation
+
+
+def build_robot_spec(
+    options: RobotBuildOptions | None = None,
+    *,
+    brush: BrushParameters | None = None,
+) -> RobotBuild:
+    """Return a MuJoCo spec for the canonical robot."""
+    mujoco = native_mujoco()
+    settings = options or RobotBuildOptions()
+    parameters = brush or BrushParameters()
+    text = _urdf_text()
+    spec = mujoco.MjSpec.from_string(text)
+    _add_compiler_settings(spec)
+    _add_free_base(spec)
+    _apply_passive_mast(spec)
+    if settings.mast_representation is MastRepresentation.REDUCED_BEAM:
+        _replace_mast_with_reduced_beam(spec, settings.reduced_beam_segments)
+    _filter_robot_collisions(spec)
+    brush_tufts = (
+        _add_tuft_brush(spec, parameters)
+        if settings.brush_representation is BrushRepresentation.TUFT_ARRAY
+        else 0
+    )
+    _add_outrigger_pads(spec)
+    _add_actuators(spec, settings)
+    if settings.include_cameras:
+        _add_cameras(spec)
+    _configure_options(spec)
+    return RobotBuild(
+        spec=spec,
+        brush_tufts=brush_tufts,
+        mast_representation=settings.mast_representation,
+    )
+
+
+def _urdf_text() -> str:
+    text = ROBOT_URDF_PATH.read_text(encoding="utf-8")
+    if "<mujoco>" in text:
+        raise ValueError("MUJOCO_ROBOT_SOURCE_ALREADY_HAS_MUJOCO_SETTINGS")
+    return text.replace(
+        '<robot name="robot_cleaner_p0">',
+        '<robot name="robot_cleaner_p0">'
+        "<mujoco>"
+        '<compiler fusestatic="false" discardvisual="false" '
+        'balanceinertia="true" angle="radian"/>'
+        "</mujoco>",
+    )
+
+
+def _add_compiler_settings(spec: ModuleType) -> None:
+    """The URDF's fixed root becomes a free base; fixed links stay separate."""
+    spec.option.timestep = PHYSICS_SUBSTEP_S
+    _ = CONTROL_TICK_S
+
+
+def _add_free_base(spec: ModuleType) -> None:
+    spec.body("chassis").add_freejoint(name="base")
+
+
+def _apply_passive_mast(spec: ModuleType) -> None:
+    """Give every URDF elastic station its EI/h stiffness and 2*zeta damping."""
+    stiffness = _BEAM_EI_NM2 / _STATION_LENGTH_M
+    for joint in spec.joints:
+        if not joint.name.startswith("mast_elastic"):
+            continue
+        downstream_inertia = 6.0
+        joint.stiffness = [stiffness, 0.0, 0.0]
+        joint.damping = [
+            2.0 * _DAMPING_RATIO * np.sqrt(stiffness * downstream_inertia),
+            0.0,
+            0.0,
+        ]
+        joint.armature = 1.0e-3
+
+
+def _replace_mast_with_reduced_beam(spec: ModuleType, segments: int) -> None:
+    """Build the accepted fixed-length 26-segment reduced beam.
+
+    Each 0.25 m segment carries two orthogonal passive hinges with EI/h
+    stiffness and 2*zeta*sqrt(k*J) damping. This representation is the
+    compliance reference; the telescoping URDF stations remain the model that
+    a cleaning run uses, because the beam has no extension axis.
+    """
+    mujoco = native_mujoco()
+    parent = spec.body("mast_elastic_y_0")
+    spec.delete(spec.body("mast_elastic_x_0"))
+    segment_length = 0.25
+    stiffness = _BEAM_EI_NM2 / segment_length
+    radii = np.linspace(0.025, 0.013, segments)
+    for index in range(segments):
+        body = parent.add_body(
+            name=f"beam_{index}",
+            pos=[0.0, 0.0, 0.0 if index == 0 else segment_length],
+        )
+        body.mass = 1.5 / segments
+        body.inertia = [1.0e-3, 1.0e-3, 1.0e-4]
+        body.ipos = [0.0, 0.0, segment_length / 2.0]
+        for axis, axis_name in (([0, 1, 0], "y"), ([1, 0, 0], "x")):
+            joint = body.add_joint(
+                name=f"beam_{axis_name}_{index}",
+                type=mujoco.mjtJoint.mjJNT_HINGE,
+                axis=axis,
+            )
+            joint.range = [-0.2, 0.2]
+            joint.limited = 1
+            downstream = (segments - index) * segment_length
+            inertia = (1.5 * (segments - index) / segments + 0.5) * downstream**2 / 3.0
+            joint.stiffness = [stiffness, 0.0, 0.0]
+            joint.damping = [
+                2.0 * _DAMPING_RATIO * np.sqrt(stiffness * inertia),
+                0.0,
+                0.0,
+            ]
+            joint.armature = 1.0e-3
+        body.add_geom(
+            type=mujoco.mjtGeom.mjGEOM_CAPSULE,
+            fromto=[0.0, 0.0, 0.01, 0.0, 0.0, segment_length - 0.01],
+            size=[float(radii[index]), 0.0, 0.0],
+            contype=ROBOT_CONTYPE,
+            conaffinity=ROBOT_CONAFFINITY,
+        )
+        parent = body
+    head = parent.add_body(name="cleaning_head", pos=[0.0, 0.0, segment_length])
+    head.mass = 0.5
+    head.inertia = [0.001, 0.006, 0.006]
+    head.add_geom(
+        type=mujoco.mjtGeom.mjGEOM_BOX,
+        size=[0.055, 0.21, 0.07],
+        contype=ROBOT_CONTYPE,
+        conaffinity=ROBOT_CONAFFINITY,
+    )
+
+
+def _filter_robot_collisions(spec: ModuleType) -> None:
+    """The robot collides with the scene and never with itself."""
+    for geom in spec.geoms:
+        geom.contype = ROBOT_CONTYPE
+        geom.conaffinity = ROBOT_CONAFFINITY
+        geom.friction = [1.0, 0.01, 0.001]
+
+
+def _add_tuft_brush(spec: ModuleType, parameters: BrushParameters) -> int:
+    """Add a bounded compliant tuft array under the cleaning head.
+
+    Three rows by eight columns of spring-mounted spheres stand in for the
+    bristle mat. The measured compression is the mean slide displacement, which
+    is the quantity the brush requirement bounds; individual bristles are out of
+    scope.
+    """
+    mujoco = native_mujoco()
+    head = spec.body("cleaning_head")
+    stiffness = 100.0
+    tuft_mass = 0.005
+    rows = 3
+    columns = 8
+    for row, z_offset in enumerate((-0.04, 0.0, 0.04)):
+        for column, y_offset in enumerate(np.linspace(-0.175, 0.175, columns)):
+            body = head.add_body(
+                name=f"tuft_{row}_{column}", pos=[0.10, float(y_offset), z_offset]
+            )
+            body.mass = tuft_mass
+            body.inertia = [1.0e-7, 1.0e-7, 1.0e-7]
+            joint = body.add_joint(
+                name=f"tuft_{row}_{column}",
+                type=mujoco.mjtJoint.mjJNT_SLIDE,
+                axis=[1, 0, 0],
+            )
+            joint.range = [-0.03, 0.0]
+            joint.limited = 1
+            joint.stiffness = [stiffness, 0.0, 0.0]
+            joint.damping = [
+                2.0 * 0.5 * float(np.sqrt(stiffness * tuft_mass)),
+                0.0,
+                0.0,
+            ]
+            joint.armature = 1.0e-4
+            body.add_geom(
+                type=mujoco.mjtGeom.mjGEOM_SPHERE,
+                size=[float(parameters.particle_size_m / 4.0), 0.0, 0.0],
+                pos=[0.058, 0.0, 0.0],
+                contype=ROBOT_CONTYPE,
+                conaffinity=ROBOT_CONAFFINITY,
+                friction=[
+                    parameters.static_friction,
+                    0.01,
+                    0.001,
+                ],
+                solref=[-5000.0, -5.0],
+            )
+    return rows * columns
+
+
+def _add_actuators(spec: ModuleType, settings: RobotBuildOptions) -> None:
+    mujoco = native_mujoco()
+
+    for wheel in WHEEL_JOINTS:
+        actuator = spec.add_actuator(
+            name=wheel, target=wheel, trntype=mujoco.mjtTrn.mjTRN_JOINT
+        )
+        actuator.set_to_velocity(kv=DRIVE_VELOCITY_GAIN)
+        actuator.forcelimited = 1
+        actuator.forcerange = [-WHEEL_ACTUATOR_FORCE_N, WHEEL_ACTUATOR_FORCE_N]
+
+    _position_actuator(spec, "mast_yaw", kp=2000.0, force=100.0)
+    _position_actuator(spec, "mast_elevation", kp=4000.0, force=400.0)
+    _position_actuator(spec, "stabilizer_left", kp=2000.0, force=120.0)
+    _position_actuator(spec, "stabilizer_right", kp=2000.0, force=120.0)
+    _position_actuator(spec, "elevated_camera_extension", kp=2000.0, force=20.0)
+    if settings.mast_representation is MastRepresentation.URDF_STATIONS:
+        for joint, force in zip(
+            MAST_EXTENSION_JOINTS, (200.0, 160.0, 120.0, 80.0), strict=True
+        ):
+            _position_actuator(spec, joint, kp=20000.0, force=force)
+
+
+def _position_actuator(
+    spec: ModuleType, joint_name: str, *, kp: float, force: float
+) -> None:
+    mujoco = native_mujoco()
+    actuator = spec.add_actuator(
+        name=joint_name, target=joint_name, trntype=mujoco.mjtTrn.mjTRN_JOINT
+    )
+    actuator.set_to_position(kp=kp, kv=0.1 * kp)
+    actuator.forcelimited = 1
+    actuator.forcerange = [-force, force]
+
+
+def _add_outrigger_pads(spec: ModuleType) -> None:
+    """Give each outrigger a rubber support pad that reaches the wheel plane.
+
+    The URDF's outrigger leg is a 0.3 m prismatic stroke angled down and outward,
+    so its zero-thickness foot ellipse stops about 15 mm above the plane the
+    wheels rest on. A 30 mm pad on the foot is the physical part that closes that
+    gap; without it the deployed outrigger carries no load and the extended mast
+    tips the chassis.
+    """
+    mujoco = native_mujoco()
+    for foot_name in ("stabilizer_left_foot", "stabilizer_right_foot"):
+        foot = spec.body(foot_name)
+        if foot is None:
+            continue
+        pad = foot.add_body(name=f"{foot_name}_pad", pos=[0.0, 0.0, -0.05])
+        pad.mass = 0.5
+        pad.inertia = [5.0e-4, 5.0e-4, 5.0e-4]
+        joint = pad.add_joint(
+            name=f"{foot_name}_pad",
+            type=mujoco.mjtJoint.mjJNT_SLIDE,
+            axis=[0.0, 0.0, 1.0],
+        )
+        # Rest travel hangs the pad 40 mm below the leg; contact compresses it
+        # and the spring supplies the support preload. A rigid pad cannot: the
+        # position actuator walks the chassis up until the pad just touches and
+        # then reads zero load.
+        joint.range = [0.0, 0.07]
+        joint.limited = 1
+        joint.stiffness = [5000.0, 0.0, 0.0]
+        joint.damping = [2.0 * 0.7 * float(np.sqrt(5000.0 * 0.5)), 0.0, 0.0]
+        pad.add_geom(
+            name=f"{foot_name}_pad",
+            type=mujoco.mjtGeom.mjGEOM_BOX,
+            size=[0.040, 0.040, 0.030],
+            contype=ROBOT_CONTYPE,
+            conaffinity=ROBOT_CONAFFINITY,
+            friction=[0.9, 0.01, 0.001],
+            margin=0.01,
+            solref=[-200.0, -1.0],
+        )
+
+
+def _add_cameras(spec: ModuleType) -> None:
+    for body_name, camera_name in CAMERA_BODIES:
+        body = spec.body(body_name)
+        if body is None:
+            continue
+        body.add_camera(name=camera_name, pos=[0.0, 0.0, 0.0], fovy=60.0)
+
+
+def _configure_options(spec: ModuleType) -> None:
+    mujoco = native_mujoco()
+    spec.option.timestep = PHYSICS_SUBSTEP_S
+    spec.option.integrator = mujoco.mjtIntegrator.mjINT_IMPLICITFAST
+    spec.option.cone = mujoco.mjtCone.mjCONE_ELLIPTIC
+    spec.option.iterations = 100
+    spec.visual.global_.offwidth = 1280
+    spec.visual.global_.offheight = 720

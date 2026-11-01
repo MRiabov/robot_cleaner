@@ -1,0 +1,142 @@
+"""Record a MuJoCo run to an MP4 with a physics-sanity overlay.
+
+Rendering is an evidence surface, never a CI gate: the recorder is a thin
+harness over the environment's `render_rgb` and the machine's ffmpeg.
+"""
+
+from __future__ import annotations
+
+import subprocess
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+from robot_cleaner.simulation.models import SimulationRuntimeStateSnapshot
+from robot_cleaner.simulation.mujoco.backend import MuJoCoCamera
+
+CameraFactory = Callable[[SimulationRuntimeStateSnapshot], MuJoCoCamera]
+
+
+class MuJoCoRecorder:
+    """Write a labelled, multi-view MP4 from one environment's frames."""
+
+    def __init__(
+        self,
+        environment: Any,
+        path: Path,
+        label: str,
+        views: tuple[CameraFactory, ...],
+        *,
+        size: tuple[int, int] = (640, 360),
+        fps: int = 25,
+        control_hz: int = 100,
+    ) -> None:
+        self._environment = environment
+        self._path = path
+        self._label = label
+        self._views = views
+        self._size = size
+        self._every = max(1, round(control_hz / fps))
+        self._tick = 0
+        self._maximum_speed = 0.0
+        self._minimum_z = np.inf
+        self._maximum_z = -np.inf
+        path.parent.mkdir(parents=True, exist_ok=True)
+        width = size[0] * len(views)
+        self._process = subprocess.Popen(
+            [
+                "ffmpeg",
+                "-loglevel",
+                "error",
+                "-y",
+                "-f",
+                "rawvideo",
+                "-pix_fmt",
+                "rgb24",
+                "-s",
+                f"{width}x{size[1]}",
+                "-r",
+                str(fps),
+                "-i",
+                "-",
+                "-c:v",
+                "libx264",
+                "-pix_fmt",
+                "yuv420p",
+                "-crf",
+                "24",
+                str(path),
+            ],
+            stdin=subprocess.PIPE,
+        )
+        if self._process.stdin is None:
+            raise RuntimeError("ffmpeg stdin was not created")
+        self._stdin = self._process.stdin
+
+    def __call__(self, tick: int, observation: SimulationRuntimeStateSnapshot) -> None:
+        del tick
+        self.capture(observation)
+
+    def capture(self, observation: SimulationRuntimeStateSnapshot) -> None:
+        """Record one observation; the recorder keeps its own frame counter."""
+        speed = float(
+            np.linalg.norm(np.asarray(observation.chassis_velocity[:3], dtype=float))
+        )
+        self._maximum_speed = max(self._maximum_speed, speed)
+        self._minimum_z = min(self._minimum_z, observation.chassis_position_m[2])
+        self._maximum_z = max(self._maximum_z, observation.chassis_position_m[2])
+        self._tick += 1
+        if self._tick % self._every:
+            return
+        tiles = [
+            self._environment.render_rgb(
+                view(observation), width=self._size[0], height=self._size[1]
+            )
+            for view in self._views
+        ]
+        image = Image.fromarray(np.concatenate(tiles, axis=1))
+        draw = ImageDraw.Draw(image)
+        text = (
+            f"{self._label}  t={observation.simulation_time_s:5.2f}s  "
+            f"base=({observation.chassis_position_m[0]:+.2f},"
+            f"{observation.chassis_position_m[1]:+.2f},"
+            f"{observation.chassis_position_m[2]:.3f})m  "
+            f"|v|={speed:.2f}m/s  brush={observation.brush_compression_m or 0.0:.4f}m"
+        )
+        draw.rectangle([0, 0, image.width, 18], fill=(0, 0, 0))
+        draw.text((6, 3), text, fill=(255, 255, 255))
+        self._stdin.write(np.asarray(image).tobytes())
+
+    def close(self) -> dict[str, float]:
+        self._stdin.close()
+        self._process.wait()
+        return {
+            "max_base_speed_m_s": self._maximum_speed,
+            "minimum_base_z_m": float(self._minimum_z),
+            "maximum_base_z_m": float(self._maximum_z),
+        }
+
+
+def follow_camera(
+    environment: Any,
+    observation: SimulationRuntimeStateSnapshot,
+    *,
+    distance_m: float = 5.0,
+    azimuth_offset_deg: float = 135.0,
+    elevation_deg: float = -20.0,
+    height_offset_m: float = 0.6,
+) -> MuJoCoCamera:
+    """Track the chassis from behind its heading, not from a world-fixed angle."""
+    del environment
+    w, x, y, z = observation.chassis_quaternion_wxyz
+    yaw_deg = np.degrees(np.arctan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z)))
+    position = observation.chassis_position_m
+    return MuJoCoCamera(
+        lookat=(position[0], position[1], position[2] + height_offset_m),
+        distance_m=distance_m,
+        azimuth_deg=yaw_deg + azimuth_offset_deg,
+        elevation_deg=elevation_deg,
+    )

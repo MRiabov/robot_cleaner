@@ -42,9 +42,6 @@ from robot_cleaner.simulation.genesis.environment.terrain.residential import (
     O1_TERRAIN_ADAPTER_REVISION,
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import release_genesis_runtime
-from robot_cleaner.simulation.infrastructure.openusd.backyard_access import (
-    O6_NATIVE_TERRAIN_REGION_IDS,
-)
 from robot_cleaner.simulation.infrastructure.openusd.ordinary_asset_catalog import (
     O8CatalogProfile,
 )
@@ -53,6 +50,9 @@ from robot_cleaner.simulation.infrastructure.openusd.residential_source import (
 )
 from robot_cleaner.simulation.scene.features.imported_assets.textures import (
     PreparedResidentialTextureCatalog,
+)
+from robot_cleaner.simulation.scene.infrastructure.assembly.terrain_membership import (
+    terrain_region_ids,
 )
 from robot_cleaner.simulation.scene.infrastructure.corpus.corpus_execution import (
     M8PhaseFailure,
@@ -211,7 +211,7 @@ def execute_m8_genesis_scene(
         duplicate_ground_support_count = sum(
             semantic_id in loaded.runtime_entities
             and loaded.runtime_entities[semantic_id] is not loaded.terrain
-            for semantic_id in O6_NATIVE_TERRAIN_REGION_IDS
+            for semantic_id in terrain_region_ids(created.objects)
         )
         try:
             runtime = M8RuntimeMeasurement(

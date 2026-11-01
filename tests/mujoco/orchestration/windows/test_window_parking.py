@@ -1,0 +1,88 @@
+"""The parking policy answers the window, not a constant stand-off."""
+
+from __future__ import annotations
+
+from robot_cleaner.orchestration.windows.window_cleaning import (
+    WindowTargetBundle,
+    build_window_target,
+    plan_window_parking,
+    reachable_lower_y_m,
+)
+from robot_cleaner.simulation.hardware_definition.kinematics import MastKinematics
+from robot_cleaner.simulation.mujoco.backend import (
+    MuJoCoSpawn,
+    build_mujoco_environment,
+)
+from robot_cleaner.simulation.mujoco.kinematics import measure_mast_kinematics
+from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
+    ResidentialSceneGenerator,
+)
+from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
+
+
+def _target_and_kinematics(
+    scene: ResidentialSceneSpec,
+) -> tuple[WindowTargetBundle, MastKinematics]:
+    """Return the window target and the measured mast at the approach pose."""
+    target = build_window_target(scene, scene.approach_poses[0].window_id)
+    spawn = MuJoCoSpawn.in_front_of_window(
+        x_m=target.approach_x_m,
+        y_m=target.approach_y_m,
+        ground_z_m=scene.terrain.height_at_m(target.approach_x_m, target.approach_y_m),
+        heading_rad=target.heading_rad,
+        standoff_m=0.0,
+        mast_extension_m=0.0,
+        mast_elevation_rad=0.1,
+    ).model_copy(update={"stabilizer_m": 0.0})
+    environment = build_mujoco_environment(scene=scene, spawn=spawn, seed=scene.seed)
+    try:
+        return target, measure_mast_kinematics(environment)
+    finally:
+        environment.close()
+
+
+def test_the_projection_sill_pushes_the_parking_back_to_reach_the_glass() -> None:
+    """At the qualified approach the sill blocks the lower boom, so park back.
+
+    Backing away makes the boom shallower, which is what carries it in front of
+    the projecting sill instead of through it. The policy must find that, and it
+    must report a floor the planner can use rather than a fictional one.
+    """
+    scene = ResidentialSceneGenerator().generate(801, "dublin-operable-windows")
+    target, kinematics = _target_and_kinematics(scene)
+    parked = plan_window_parking(
+        target.frame,
+        target.geometry,
+        kinematics,
+        obstacles=target.approach_obstacles,
+    )
+    assert parked.standoff_m < 0.0
+    assert parked.reachable_lower_y_m < 0.35
+    assert parked.meets_minimum_pane_coverage
+
+
+def test_without_a_projecting_member_the_qualified_approach_is_kept() -> None:
+    scene = ResidentialSceneGenerator().generate(801, "dublin-operable-windows")
+    target, kinematics = _target_and_kinematics(scene)
+    parked = plan_window_parking(
+        target.frame, target.geometry, kinematics, obstacles=()
+    )
+    assert parked.standoff_m == 0.0
+    assert parked.reachable_lower_y_m == 0.0
+    assert parked.reachable_coverage_ratio == 1.0
+
+
+def test_the_clearance_test_is_what_raises_the_floor(
+    scene_801: ResidentialSceneSpec,
+) -> None:
+    target, kinematics = _target_and_kinematics(scene_801)
+    assert reachable_lower_y_m(target.frame, target.geometry, kinematics) == 0.0
+    assert (
+        reachable_lower_y_m(
+            target.frame,
+            target.geometry,
+            kinematics,
+            obstacles=target.approach_obstacles,
+        )
+        > 0.5
+    )

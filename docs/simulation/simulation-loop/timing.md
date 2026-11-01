@@ -59,7 +59,10 @@ viewer publishes the visual presentation at `30 Hz` while physics stays at
 keyboard press and release edges reach the control queue independently of that
 cadence. Wall-clock pacing exists only to make the viewer usable and changes no
 simulated result. Offscreen camera renders follow the same rule and are
-scheduled on a fixed subset of ticks rather than every tick.
+scheduled on a fixed subset of ticks rather than every tick. The window itself
+is the backend's presentation adapter
+(`src/robot_cleaner/simulation/mujoco/viewer.py`); the loop only supplies the
+tick and the step's measured values.
 
 ## Freshness across rates
 
@@ -68,12 +71,12 @@ index, the simulation time, the scene and revision identity it was measured
 under, and whether it is valid. Without all four it is not a measurement.
 
 - A value from an earlier step is stale for the consumer, and the consumer
-  refuses it with `STALE_OBSERVATION`, `STALE_COMMAND`, or `WATCHDOG_EXPIRED`
-  rather than using the last good value.
-- A cached `SimulationObservation` stays valid only until the next step, reset,
-  or direct change to actuator targets. Reusing a cached snapshot never extends
-  its freshness and never replaces a measured contact, stability, clearance, or
-  fault check.
+  refuses it with `STALE_SAFETY_INPUTS`, `STALE_ACTUATOR_COMMAND`, or
+  `FRESHNESS_BOUND_EXPIRED` rather than using the last good value.
+- A cached `SimulationRuntimeStateSnapshot` stays valid only until the next
+  step, reset, or direct change to actuator targets. Reusing a cached snapshot
+  never extends its freshness and never replaces a measured contact, stability,
+  clearance, or fault check.
 - A sensor capture older than the step it is joined to becomes `STALE` and loses
   its reference to the captured bytes; a capture from the future is refused
   rather than clamped.

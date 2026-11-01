@@ -42,14 +42,14 @@ from robot_cleaner.simulation.genesis.runtime.safety_schedule import (
 from robot_cleaner.simulation.infrastructure.bindings.policy_observation_binding import (
     PolicyObservationBindingContext,
 )
-from robot_cleaner.simulation.infrastructure.openusd.backyard_access import (
-    O6_NATIVE_TERRAIN_REGION_IDS,
-)
 from robot_cleaner.simulation.infrastructure.openusd.openusd_stage import (
     UsdSidecar,
 )
 from robot_cleaner.simulation.scene.features.backyard.access_models import (
     RobotSpawnCandidate,
+)
+from robot_cleaner.simulation.scene.infrastructure.assembly.terrain_membership import (
+    terrain_region_ids,
 )
 from robot_cleaner.simulation.scene.infrastructure.registration_source import (
     ResidentialSceneRegistrationManifest,
@@ -195,14 +195,19 @@ def load_registered_residential_scene_artifacts(
         rigid_sdf_resolution=_RIGID_SDF_RESOLUTION,
         native_terrain_semantic_id=specification.terrain.semantic_id,
         runtime_entities=runtime_entities,
-        terrain_bound_semantic_ids=O6_NATIVE_TERRAIN_REGION_IDS.intersection(
-            entry.semantic_id for entry in sidecar.entries
-        ),
+        terrain_bound_semantic_ids=terrain_region_ids(
+            specification.objects
+        ).intersection(entry.semantic_id for entry in sidecar.entries),
         aggregate_static_collidables=True,
     )
     typed_scene = cast(_Scene, scene)
     try:
-        bindings = _validated_bindings(sidecar, mapping, runtime_entities)
+        bindings = _validated_bindings(
+            sidecar,
+            mapping,
+            runtime_entities,
+            terrain_ids=terrain_region_ids(specification.objects),
+        )
         robot = add_residential_runtime_robot(typed_scene, specification, candidate)
         if _runtime_entity_type(robot) != "RigidEntity":
             raise RuntimeError("LOAD_ROBOT_ENTITY_TYPE_MISMATCH")
@@ -319,7 +324,7 @@ def load_registered_residential_reset_ablation(
     sidecar = UsdSidecar.model_validate_json(
         Path(artifacts.sidecar.location).read_text(encoding="utf-8")
     )
-    terrain_ids = O6_NATIVE_TERRAIN_REGION_IDS.intersection(
+    terrain_ids = terrain_region_ids(specification.objects).intersection(
         entry.semantic_id for entry in sidecar.entries
     )
     available_static_ids = frozenset(
@@ -492,9 +497,11 @@ def _validated_bindings(
     sidecar: UsdSidecar,
     mapping: dict[str, str],
     entities: dict[str, RuntimeEntityProtocol],
+    *,
+    terrain_ids: frozenset[str],
 ) -> tuple[ResidentialRuntimeBinding, ...]:
     expected_ids = {entry.semantic_id for entry in sidecar.entries}
-    terrain_ids = O6_NATIVE_TERRAIN_REGION_IDS.intersection(expected_ids)
+    terrain_ids = terrain_ids.intersection(expected_ids)
     expected_entity_ids = expected_ids | {"terrain.job_site.heightfield"}
     if set(mapping) != expected_ids:
         raise RuntimeError("LOAD_RUNTIME_MAPPING_SET_MISMATCH")
