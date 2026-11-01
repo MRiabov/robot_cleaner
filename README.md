@@ -54,8 +54,8 @@ files that changed outside a commit:
 uv run --locked pre-commit run --all-files
 ```
 
-CI runs the same checks, plus the general and environment-generation tiers, on
-hosted `ubuntu-latest` runners; see `.github/workflows/ci.yml`. What each check
+CI runs the same checks on hosted `ubuntu-latest` runners, plus the test tiers
+the changed paths reach; see `.github/workflows/ci.yml`. What each check
 proves is in
 [docs and code quality checks](docs/general-architecture/verification/docs-and-code-quality-checks.md).
 
@@ -87,7 +87,8 @@ uv run --locked --extra render pytest tests/environment_generation -n 4 -q --tim
 ```
 
 The first tier is simulator-neutral; the second builds and validates complete
-generated scenes. CI runs both on hosted `ubuntu-latest` runners
+generated scenes. CI runs the tier a change reaches on hosted `ubuntu-latest`
+runners, and the MuJoCo tier when the change touches the backend
 (`.github/workflows/ci.yml`).
 
 ## Assets
