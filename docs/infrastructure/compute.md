@@ -32,7 +32,10 @@ writes under `artifacts/`, which Git ignores.
 caches, and the budgets. Two facts shape local work:
 
 - A Markdown-only change skips the test tiers; a change outside Markdown and
-  Python runs them complete.
+  Python runs the reached tiers complete.
+- A change runs only the tiers whose sources it touches. The
+  environment-generation tier is the scene and the modules its tests import, so
+  a MuJoCo-only or script-only change does not pay for a complete scene build.
 - The general tier uses affected-test selection against the newest `main`
   baseline, so a cold cache means the complete tier.
 

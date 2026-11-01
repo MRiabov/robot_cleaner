@@ -11,39 +11,39 @@ permissions:
 
 jobs:
   # Plans the run and holds every cheap pre-commit-style gate. A pull request
-  # that changes only Markdown skips the pytest tiers; one that changes only
-  # Markdown and Python runs the tests testmon selects against main's baseline;
-  # any other change, and every push or dispatch, runs the complete tiers.
+  # runs the tiers whose sources its changed paths reach; one that changes only
+  # Markdown reaches none. A change confined to Python and Markdown lets testmon
+  # narrow the general tier against main's baseline; any other change, and every
+  # push or dispatch, runs the selected tiers complete.
   quality:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
-      python: ${{ steps.plan.outputs.python }}
+      matrix: ${{ steps.plan.outputs.matrix }}
       full: ${{ steps.plan.outputs.full }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {fetch-depth: 2}
-      - name: Plan the test tiers
-        id: plan
-        run: |
-          python=true full=true
-          if [[ $GITHUB_EVENT_NAME == pull_request ]]; then
-            # A pull request checks out its merge commit; the first parent is
-            # the base branch, so this diff is exactly what the PR changes.
-            changed=$(git diff --name-only HEAD^1 HEAD)
-            # Testmon sees only executed Python, so data, config, dependency,
-            # and workflow changes force the complete tiers.
-            printf '%s' "$changed" | grep -qv '\.md$' || python=false
-            printf '%s' "$changed" | grep -qvE '\.(md|py)$' || full=false
-          fi
-          echo "python=$python" >> "$GITHUB_OUTPUT"
-          echo "full=$full" >> "$GITHUB_OUTPUT"
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
           version: "0.13.6"
           cache-suffix: checks
       - name: Install the locked environment
         run: uv sync --locked
+      - name: Plan the test matrix
+        id: plan
+        run: |
+          if [[ $GITHUB_EVENT_NAME == pull_request ]]; then
+            # A pull request checks out its merge commit; the first parent is
+            # the base branch, so this diff is exactly what the PR changes.
+            git diff --name-only HEAD^1 HEAD > "$RUNNER_TEMP/changed-paths.txt"
+            uv run --locked --no-sync python -m scripts.development.plan_tiers \
+              --changed "$RUNNER_TEMP/changed-paths.txt" \
+              --github-output "$GITHUB_OUTPUT"
+          else
+            uv run --locked --no-sync python -m scripts.development.plan_tiers \
+              --all --github-output "$GITHUB_OUTPUT"
+          fi
       - name: Check Markdown
         run: uv run --locked --no-sync rumdl check .
       # The repository checks run as the one parallel job that pre-commit runs,
@@ -59,24 +59,23 @@ jobs:
       - name: Check types
         run: uv run --locked --no-sync pyrefly check
 
-  # General keeps a testmon baseline that only complete runs outside pull
-  # requests save; pull requests restore the newest main baseline and never
-  # write one, so a partial or failing branch cannot corrupt it. Environment
-  # generation always runs complete: testmon's line tracing nearly doubles its
-  # CPU-bound scene construction and pushes tests past the 30-second budget.
+  # The matrix is the plan's output, so a tier the change cannot reach never
+  # starts a runner. General keeps a testmon baseline that only complete runs
+  # outside pull requests save; pull requests restore the newest main baseline
+  # and never write one, so a partial or failing branch cannot corrupt it.
+  # Environment generation always runs complete: testmon's line tracing nearly
+  # doubles its CPU-bound scene construction and pushes tests past the
+  # 30-second budget.
   tests:
     name: ${{ matrix.tier }}
     needs: quality
-    if: needs.quality.outputs.python == 'true'
+    if: needs.quality.outputs.matrix != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - {tier: general, paths: tests/general, workers: auto, testmon: true}
-          - {tier: environment-generation, paths: tests/environment_generation, workers: "4", testmon: false}
-          - {tier: mujoco, paths: tests/mujoco, workers: "1", testmon: false}
+        include: ${{ fromJSON(needs.quality.outputs.matrix) }}
     env:
       TESTMON_DATAFILE: ${{ github.workspace }}/.testmondata-${{ matrix.tier }}
       TESTMON_SELECTION: ${{ !matrix.testmon && ' ' || needs.quality.outputs.full == 'true' && '--testmon-noselect' || '--testmon-forceselect' }}
@@ -86,8 +85,9 @@ jobs:
         with:
           version: "0.13.6"
           cache-suffix: tests
-          # Both tiers install the same dependency set. One writer avoids a
-          # second reservation of the same key, which fails the cache save.
+          # The entries install the same lock, and MuJoCo adds the sim extra.
+          # One writer avoids a second reservation of the same key, which fails
+          # the cache save.
           save-cache: ${{ matrix.tier == 'general' }}
       - name: Install the locked environment
         run: >-

@@ -15,6 +15,7 @@
     "scripts/development/checks/folder_structure/check_package_layout.py": 3,
     "scripts/development/checks/folder_structure/move_map.py": 17,
     "scripts/development/checks/run_checks.py": 2,
+    "scripts/development/plan_tiers.py": 7,
     "scripts/environment/generate_neutral_corpus.py": 3,
     "scripts/hardware/render_base_internal_layout.py": 8,
     "scripts/manual-verification/policy/features/cleaning/clean_window.py": 58,
