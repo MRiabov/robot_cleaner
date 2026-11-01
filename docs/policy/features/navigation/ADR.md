@@ -82,8 +82,9 @@ envelope clear the building, it keeps the per-edge tipping margin, and it lies
 in the stay region. Among the feasible plans the choice is lexicographic: the
 highest worst-edge margin, then the smallest support-cycle and travel cost, then
 the boom angle nearest the field technician's `20` to `40` degrees from the
-pane. The number of working positions is derived from the region cover and
-priced by the support-cycle cost; it is not a separate criterion.
+pane. The number of working positions is derived from the region cover the
+policy constructs and priced by the support-cycle cost; it is not a separate
+criterion.
 
 **Why:** the field technician's practice is not the closest stand-off. About
 `20` to `40` degrees from the pane — `50` to `70` degrees above the ground —
@@ -132,8 +133,8 @@ the cycle and travel, and the angle.
   plans only, then the highest worst-edge margin, then the smallest
   support-cycle and travel cost, then the boom angle nearest the field
   technician's `20` to `40` degrees from the pane. The number of working
-  positions is derived from the region cover and priced by the support-cycle
-  cost, not a tie-break
+  positions is derived from the region cover the policy constructs and priced by
+  the support-cycle cost, not a tie-break
   ([04](#04-the-working-position-cost-is-a-lexicographic-order-not-a-weighted-score)).
 - Is the preferred working angle the middle of the feasible elevation band, or a
   stated band? *Answered (owner, 2026-11-01):* the field technician's practice

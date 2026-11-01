@@ -101,6 +101,25 @@ the cover and priced by the support-cycle cost
 
 2026-11-01
 
+### 05. The region partition is a policy decision; job completion is the whole window
+
+**Decided:** the policy decides how a window is segregated into cleanable
+regions — by terrain, reach, and the members in front of the glass. The
+partition never changes what "complete" means: a window is complete when the
+job specification's required panes are cleaned, and a region the policy leaves
+best-effort is recorded, as the runoff strip is.
+
+**Why:** the same window needs different regions on level ground and on a slope,
+at different stand-offs, and around a sill or a hedge; that is a decision the
+policy makes from its policy observation and its mechanism. Job completion is a
+product rule, not a planning output, so it stays fixed.
+
+**Rejected:** deriving job completion from the region set, which would let a
+policy pass by defining small regions; a fixed region grid that cannot follow
+terrain and reach.
+
+2026-11-01
+
 ## Open questions
 
 - [02](#02-water-is-enabled-only-inside-an-authorized-cleaning-pass) leaves a
@@ -125,9 +144,13 @@ the cover and priced by the support-cycle cost
   design compression, and the answer changes
   [03](#03-the-executor-measures-the-engaged-tips-not-the-brush-centre) and the
   reported swath.
+
+## Resolved questions
+
 - For a large or cluttered window, what is the cleaning target: a set of
   cleanable regions, each required or best-effort, rather than one rectangle?
   What derives the set from the panels and the exterior members, and what does
-  "complete" mean over it? It changes
-  [03](#03-the-executor-measures-the-engaged-tips-not-the-brush-centre) and the
-  pane coverage requirement.
+  "complete" mean over it? *Answered (owner, 2026-11-01):* the target is the
+  whole window; the policy partitions it into cleanable regions from the terrain
+  and reach, and job completion stays the job specification's required panes
+  ([05](#05-the-region-partition-is-a-policy-decision-job-completion-is-the-whole-window)).
