@@ -506,3 +506,22 @@ def test_o5_entrance_path_pavers_are_grounded_finish() -> None:
             )
             assert bounds.minimum.z_m == pytest.approx(support_z_m, abs=0.02)
             assert bounds.maximum.z_m > support_z_m
+
+
+def test_o5_party_wall_closes_the_frontage_at_the_shared_wall() -> None:
+    """An attached house does not own the strip in front of its neighbour.
+
+    The front wall and the side wall meet on the party line, so the garden
+    closes at the shared wall instead of running across the adjoining house.
+    """
+    scene = ResidentialSceneGenerator().generate(2033054197, "dublin-reference-09")
+    by_id = {item.semantic_id: item for item in scene.objects}
+    assert scene.topology is not None
+    house = by_id["house.main"].geometry.world_frame_bounds
+    front = by_id["job_site_edge.front-wall.west"].geometry.world_frame_bounds
+    side = by_id["job_site_edge.west.front-wall"].geometry.world_frame_bounds
+
+    assert scene.topology.lot_origin.x_m == pytest.approx(house.minimum.x_m)
+    assert front.minimum.x_m == pytest.approx(house.minimum.x_m + 0.12)
+    assert side.minimum.x_m == pytest.approx(house.minimum.x_m)
+    assert side.maximum.y_m == pytest.approx(house.minimum.y_m - 0.12)

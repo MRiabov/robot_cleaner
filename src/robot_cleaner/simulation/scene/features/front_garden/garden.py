@@ -80,6 +80,19 @@ def _garden_composition(
             maximum_y_m + margin_m,
         )
 
+    lot_x = tuple(point.x_m for point in topology.active_lot.vertices)
+    lot_y = tuple(point.y_m for point in topology.active_lot.vertices)
+    parent_inset_m = 1.0e-4
+
+    def clip_to_lot(left: float, bottom: float, right: float, top: float) -> Polygon2D:
+        """Clip a nominal world-frame region to its property-owner lot."""
+        return rectangle(
+            max(left, min(lot_x) + parent_inset_m),
+            max(bottom, min(lot_y) + parent_inset_m),
+            min(right, max(lot_x) - parent_inset_m),
+            min(top, max(lot_y) - parent_inset_m),
+        )
+
     def group_rectangle(
         prefixes: tuple[str, ...], *, margin_m: float = 0.02
     ) -> Polygon2D:
@@ -91,30 +104,15 @@ def _garden_composition(
         )
         if not members:
             raise ValueError(f"missing garden assembly: {prefixes}")
-        lot_x = tuple(point.x_m for point in topology.active_lot.vertices)
-        lot_y = tuple(point.y_m for point in topology.active_lot.vertices)
-        parent_inset_m = 1.0e-4
-        return rectangle(
-            max(
-                min(item.geometry.world_frame_bounds.minimum.x_m for item in members)
-                - margin_m,
-                min(lot_x) + parent_inset_m,
-            ),
-            max(
-                min(item.geometry.world_frame_bounds.minimum.y_m for item in members)
-                - margin_m,
-                min(lot_y) + parent_inset_m,
-            ),
-            min(
-                max(item.geometry.world_frame_bounds.maximum.x_m for item in members)
-                + margin_m,
-                max(lot_x) - parent_inset_m,
-            ),
-            min(
-                max(item.geometry.world_frame_bounds.maximum.y_m for item in members)
-                + margin_m,
-                max(lot_y) - parent_inset_m,
-            ),
+        return clip_to_lot(
+            min(item.geometry.world_frame_bounds.minimum.x_m for item in members)
+            - margin_m,
+            min(item.geometry.world_frame_bounds.minimum.y_m for item in members)
+            - margin_m,
+            max(item.geometry.world_frame_bounds.maximum.x_m for item in members)
+            + margin_m,
+            max(item.geometry.world_frame_bounds.maximum.y_m for item in members)
+            + margin_m,
         )
 
     regions = (
@@ -142,7 +140,9 @@ def _garden_composition(
         ResidentialRegion(
             region_id="garden.drive",
             parent_region_id="job-site",
-            polygon=rectangle(0.8, 0.0, 5.8, 7.2),
+            # A nominal drive rather than one compiled patch; a party-wall lot
+            # starts east of the sampled west edge.
+            polygon=clip_to_lot(0.8, 0.0, 5.8, 7.2),
             elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
             material=drive_material,
             use=RegionUse.DRIVE,
@@ -224,7 +224,7 @@ def _garden_composition(
         ResidentialRegion(
             region_id="garden.retaining-zone",
             parent_region_id="job-site",
-            polygon=rectangle(0.8, 12.5, 11.2, 14.5),
+            polygon=clip_to_lot(0.8, 12.5, 11.2, 14.5),
             elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
             material=MountingSurfaceMaterial.STONE,
             use=RegionUse.RETAINING,
@@ -258,7 +258,7 @@ def _garden_composition(
         ResidentialRegion(
             region_id="garden.structure",
             parent_region_id="job-site",
-            polygon=rectangle(0.8, 7.0, 11.2, 13.6),
+            polygon=clip_to_lot(0.8, 7.0, 11.2, 13.6),
             elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
             material=MountingSurfaceMaterial.STONE,
             use=RegionUse.STRUCTURE,

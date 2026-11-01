@@ -26,6 +26,17 @@ from robot_cleaner.simulation.scene.models import (
     SceneObjectType,
 )
 
+# Reference proxies that stand on the ground and belong to the property owner;
+# a public lamp, kerb, or overhead wire may legitimately leave the lot.
+_NEIGHBOUR_SIDE_PROXY_PREFIXES = (
+    "reference.job_site_edge.",
+    "reference.access.",
+    "reference.garden.",
+    "reference.terrain.",
+    "reference.clutter.",
+    "reference.transient.",
+)
+
 
 @dataclass(frozen=True)
 class ReferenceFrontage:
@@ -790,12 +801,19 @@ def build_frontage_context(
         )
     # The frontage assembly builds the real job site edge and gate from the
     # same features.  Keeping the reference proxies as well put a second
-    # parallel wall (and a second gate) in front of the house.
+    # parallel wall (and a second gate) in front of the house.  A ground proxy
+    # west of the lot edge stands on the neighbouring property once a
+    # party-wall house gives up its west verge.
+    lot_left_local_x_m = topology.lot_origin.x_m - topology.house_translation.x_m
     return tuple(
         item
         for item in objects
         if item.semantic_id
         not in {"reference.job_site_edge.high-wall", "reference.access.narrow-gate"}
+        and not (
+            item.semantic_id.startswith(_NEIGHBOUR_SIDE_PROXY_PREFIXES)
+            and item.geometry.world_frame_bounds.minimum.x_m < lot_left_local_x_m
+        )
     )
 
 

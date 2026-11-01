@@ -223,6 +223,20 @@ def house_shell_width_m(
     return _shell_profile(profile_id, seed, house_form=house_form).width_m
 
 
+def shares_west_party_wall(
+    profile_id: str, seed: int, *, house_form: str | None = None
+) -> bool:
+    """Return whether the shell shares its west wall instead of standing free.
+
+    The lot has to know this before the shell is built: on a party-wall side the
+    shared wall is the property line, not a sampled verge.
+    """
+    return (
+        _shell_profile(profile_id, seed, house_form=house_form).settlement_attachment
+        != "detached"
+    )
+
+
 def _shell_profile(
     profile_id: str, seed: int, *, house_form: str | None = None
 ) -> HouseShellProfile:

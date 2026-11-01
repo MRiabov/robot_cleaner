@@ -308,13 +308,16 @@ def test_o6_water_feature_is_physical_and_in_deterministic_no_go_truth() -> None
 
 
 def test_o6_party_wall_does_not_put_access_or_boundary_inside_the_neighbour() -> None:
-    """An attached west wall is the party wall, not a side passage.
+    """An attached house keeps access off the party wall but closes its garden.
 
-    The west strip of a terrace lot belongs to the adjoining house.  A side
-    passage, gate, or garden wall there stands inside the neighbour.
+    The overlapping west strip belongs to the adjoining house, so no side
+    passage or gate may use it.  The garden still has to close on that side:
+    the west wall sits on the party wall, in the front and rear gardens, and
+    stops at the house faces.
     """
     scene = ResidentialSceneGenerator().generate(13, "dublin-reference-09")
     by_id = {item.semantic_id: item for item in scene.objects}
+    assert scene.topology is not None
 
     assert not any(
         item.semantic_id.startswith("access.side-passage") and "west" in item.tags
@@ -324,9 +327,24 @@ def test_o6_party_wall_does_not_put_access_or_boundary_inside_the_neighbour() ->
         item.semantic_id.startswith("access.side-gate.secondary")
         for item in scene.objects
     )
-    assert not any(
-        item.semantic_id.startswith("job_site_edge.west.") for item in scene.objects
+    house = by_id["house.main"].geometry.world_frame_bounds
+    west_walls = tuple(
+        by_id[semantic_id].geometry.world_frame_bounds
+        for semantic_id in (
+            "job_site_edge.west.front-wall",
+            "job_site_edge.west.rear-wall",
+        )
+        if semantic_id in by_id
     )
+    assert len(west_walls) == 2
+    for wall in west_walls:
+        assert wall.minimum.x_m == pytest.approx(house.minimum.x_m)
+        assert (
+            wall.maximum.y_m <= house.minimum.y_m
+            or wall.minimum.y_m >= house.maximum.y_m
+        )
+    assert "job_site_edge.west.front-wall.coping" in by_id
+    assert scene.topology.lot_origin.x_m == pytest.approx(house.minimum.x_m)
     # The east side is the only remaining access.
     assert scene.access_plan.backyard_accesses
     assert {item.side for item in scene.access_plan.backyard_accesses} == {

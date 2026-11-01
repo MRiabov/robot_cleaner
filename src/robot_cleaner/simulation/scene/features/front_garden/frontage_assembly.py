@@ -264,6 +264,9 @@ def build_front_job_site_edge_assembly(
         lot_front_local_y_m + 9.20,
         west_end_y_m,
     )
+    # The party wall occupies the house's west span, so the side wall runs in
+    # the front and rear gardens and stops at the house faces.  That same split
+    # is what closes an attached house's gardens on the shared-wall side.
     west_segments = (
         (
             (
@@ -277,35 +280,31 @@ def build_front_job_site_edge_assembly(
                 west_end_y_m,
             ),
         )
-        if west_wall_crosses_house_x
+        if west_wall_crosses_house_x or attached_west
         else (
             ("job_site_edge.west.front-wall", west_start_y_m, west_split_y_m),
             ("job_site_edge.west.rear-wall", west_split_y_m, west_end_y_m),
         )
     )
-    # An attached house shares its west wall with the adjoining house; the
-    # party wall is the job site edge, so a second garden wall there stands inside
-    # the neighbour.
-    if not attached_west:
-        for semantic_id, start_y_m, end_y_m in west_segments:
-            if end_y_m - start_y_m <= 0.18:
-                continue
-            add(
-                _scene_object(
-                    semantic_id,
-                    SceneObjectType.WALL,
-                    InteractionRole.STATIC_COLLIDABLE,
-                    west_x_m,
-                    (start_y_m + end_y_m) / 2.0,
-                    side_job_site_edge_height_m / 2.0,
-                    0.18,
-                    end_y_m - start_y_m,
-                    side_job_site_edge_height_m,
-                    MountingSurfaceMaterial.STONE,
-                    "property_owner",
-                    tags=("job_site_edge", "west", "side-wall"),
-                )
+    for semantic_id, start_y_m, end_y_m in west_segments:
+        if end_y_m - start_y_m <= 0.18:
+            continue
+        add(
+            _scene_object(
+                semantic_id,
+                SceneObjectType.WALL,
+                InteractionRole.STATIC_COLLIDABLE,
+                west_x_m,
+                (start_y_m + end_y_m) / 2.0,
+                side_job_site_edge_height_m / 2.0,
+                0.18,
+                end_y_m - start_y_m,
+                side_job_site_edge_height_m,
+                MountingSurfaceMaterial.STONE,
+                "property_owner",
+                tags=("job_site_edge", "west", "side-wall"),
             )
+        )
     east_length_m = topology.lot_depth_m * (0.65 if topology.corner_condition else 1.0)
     east_end_y_m = lot_front_local_y_m + topology.lot_depth_m
     east_start_y_m = east_end_y_m - east_length_m
@@ -440,12 +439,22 @@ def build_front_job_site_edge_assembly(
             tags=("traversable", "front-pedestrian-access"),
         )
     )
+    # A party-wall lot owns no west verge, so its car parks on the shaved
+    # drive rather than hanging over the neighbour's frontage.
+    parked_vehicle_x_m = (
+        max(
+            1.65,
+            driveway_center_x_m - driveway_width_m / 2.0 + vehicle_size[0] / 2.0,
+        )
+        if has_driveway and attached_west
+        else 1.65
+    )
     add(
         _scene_object(
             "vehicle.property-owner",
             SceneObjectType.VEHICLE,
             InteractionRole.STATIC_COLLIDABLE,
-            1.65,
+            parked_vehicle_x_m,
             vehicle_y_m,
             vehicle_size[2] / 2.0,
             *vehicle_size,

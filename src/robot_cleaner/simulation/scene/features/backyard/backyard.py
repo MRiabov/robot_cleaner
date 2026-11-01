@@ -14,6 +14,9 @@ from robot_cleaner.simulation.scene.features.house_structure.models import BoxGe
 from robot_cleaner.simulation.scene.infrastructure.construction.objects import (
     _scene_object,
 )
+from robot_cleaner.simulation.scene.infrastructure.construction.rear_garden import (
+    REAR_GROUND_EDGE_M,
+)
 from robot_cleaner.simulation.scene.infrastructure.materials import (
     MountingSurfaceMaterial,
 )
@@ -32,7 +35,6 @@ _GREENHOUSE_ROOF_PITCH_DEG = 25.0
 _GREENHOUSE_ROOF_OVERHANG_M = 0.06
 _GREENHOUSE_MEMBER_M = 0.07
 _REAR_DRESS_CLEARANCE_M = 0.30
-_REAR_GROUND_EDGE_M = 0.10
 _WATER_EXCLUSION_SIZE_X_M = 1.8
 _WATER_EXCLUSION_SIZE_Y_M = 1.8
 
@@ -742,7 +744,7 @@ def _dress_centre_y_m(
     band_start_m = attachment.maximum.y_m + clearance_m + depth_m / 2.0
     if (
         band_start_m + depth_m / 2.0
-        > rear_ground.world_frame_bounds.maximum.y_m - _REAR_GROUND_EDGE_M
+        > rear_ground.world_frame_bounds.maximum.y_m - REAR_GROUND_EDGE_M
     ):
         return None
     return band_start_m
