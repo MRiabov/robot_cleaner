@@ -116,28 +116,18 @@ def test_the_legend_starts_expanded_and_toggles() -> None:
     assert viewer.legend_expanded
 
 
-class _FakeSimulate:
-    def __init__(self) -> None:
-        self.ui0_enable = 0
-        self.ui1_enable = 0
-
-
 class _FakeWindow:
     def __init__(self) -> None:
         self.closed = 0
-        self.simulate = _FakeSimulate()
 
     def close(self) -> None:
         self.closed += 1
-
-    def _sim(self) -> _FakeSimulate:
-        return self.simulate
 
 
 class _FakeGlfw:
     KEY_ESCAPE = 256
     KEY_Q = 81
-    KEY_U = 85
+    KEY_C = 67
 
 
 def test_a_review_window_quits_on_escape_and_q() -> None:
@@ -159,10 +149,19 @@ def test_a_review_window_keeps_its_handle_lazy() -> None:
     assert fake.closed == 1
 
 
-def test_a_review_window_shows_the_panels_on_u() -> None:
+def test_a_review_window_hands_the_copy_key_to_its_report() -> None:
+    fake = _FakeWindow()
+    reports: list[None] = []
+    callback = review_key_callback(
+        _FakeGlfw, lambda: fake, on_copy=lambda: reports.append(None)
+    )
+    callback(_FakeGlfw.KEY_C)
+    assert reports == [None]
+    assert fake.closed == 0
+
+
+def test_a_review_window_without_a_report_ignores_the_copy_key() -> None:
     fake = _FakeWindow()
     callback = review_key_callback(_FakeGlfw, lambda: fake)
-    callback(_FakeGlfw.KEY_U)
-    assert (fake.simulate.ui0_enable, fake.simulate.ui1_enable) == (1, 1)
-    callback(_FakeGlfw.KEY_U)
-    assert (fake.simulate.ui0_enable, fake.simulate.ui1_enable) == (0, 0)
+    callback(_FakeGlfw.KEY_C)
+    assert fake.closed == 0
