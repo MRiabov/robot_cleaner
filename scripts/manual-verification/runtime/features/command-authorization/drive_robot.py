@@ -232,15 +232,17 @@ def _scripted_input(arguments: object) -> ScriptedInput:
             (190, ("w", "d")),
             (260, ("s",)),
             (320, ()),
+            # Mast entry presents the support sequence for about 4.3 s, so the
+            # articulation keys start after it has reached mast operation.
             (380, ("m",)),
-            (520, ("j",)),
-            (610, ("i",)),
-            (700, ("u",)),
-            (820, ("o",)),
-            (900, ()),
-            (980, ("v",)),
-            (1080, ("w",)),
-            (1180, ()),
+            (900, ("j",)),
+            (1000, ("i",)),
+            (1100, ("u",)),
+            (1200, ("o",)),
+            (1300, ()),
+            (1400, ("v",)),
+            (1900, ("w",)),
+            (2000, ()),
         )
     )
 
