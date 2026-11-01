@@ -48,7 +48,6 @@ _O5_REQUIRED_IDS = frozenset(
     {
         "access.front-gate",
         "job_site_edge.front-wall",
-        "job_site_edge.west.front-wall",
         "garden.bed",
         "garden.retaining-edge",
         "terrain.entrance-path",

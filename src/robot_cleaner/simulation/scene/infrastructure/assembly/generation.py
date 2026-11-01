@@ -9,6 +9,7 @@ from robot_cleaner.simulation.scene.features.backyard.access_plan import (
 )
 from robot_cleaner.simulation.scene.features.backyard.backyard import (
     build_backyard_objects,
+    has_attached_west,
     water_exclusion_no_go,
 )
 from robot_cleaner.simulation.scene.features.backyard.side_gate_access import (
@@ -52,6 +53,7 @@ from robot_cleaner.simulation.scene.features.house_structure.models import BoxGe
 from robot_cleaner.simulation.scene.features.house_structure.shell import (
     build_house_shell,
     house_rear_structural_wall_y_m,
+    house_shell_width_m,
 )
 from robot_cleaner.simulation.scene.features.imported_assets.ordinary_objects import (
     build_o8_frontage_objects,
@@ -64,6 +66,7 @@ from robot_cleaner.simulation.scene.features.openings.soiling import (
     compile_window_soiling,
 )
 from robot_cleaner.simulation.scene.features.street_base.neighbourhood import (
+    adjoining_width_m_for,
     build_job_site_neighbourhood_context,
 )
 from robot_cleaner.simulation.scene.features.terrain.models import (
@@ -127,6 +130,7 @@ from robot_cleaner.simulation.scene.infrastructure.topology import (
     REAR_GARDEN_FRONT_LOCAL_Y_M,
     REAR_LOT_INSET_M,
     ResidentialJobSiteTopology,
+    fit_house_inside_lot,
     sample_residential_topology,
     settlement_family_for_form,
 )
@@ -141,7 +145,7 @@ from robot_cleaner.simulation.scene.models import (
     SceneObjectType,
 )
 
-GENERATOR_REVISION = "p0-residential-grammar-v15"
+GENERATOR_REVISION = "p0-residential-grammar-v16"
 ASSET_CATALOG_REVISION = "p0-primitive-residential-v2"
 
 
@@ -232,6 +236,10 @@ class ResidentialSceneGenerator:
             profile.profile_id,
             seed,
             shell_form,
+        )
+        topology = fit_house_inside_lot(
+            topology,
+            house_shell_width_m(profile.profile_id, seed, house_form=shell_form),
         )
         objects: list[SceneObject] = []
         add = objects.append
@@ -625,6 +633,7 @@ class ResidentialSceneGenerator:
                 tags=("garden-region", "retaining"),
             )
         )
+        attached_west = has_attached_west(objects)
         frontage_assembly = build_front_job_site_edge_assembly(
             seed=seed,
             profile_id=profile.profile_id,
@@ -638,6 +647,7 @@ class ResidentialSceneGenerator:
             drive_end_y_m=drive_end_y_m,
             vehicle_family=vehicle_family,
             vehicle_size=vehicle_size,
+            attached_west=attached_west,
         )
         objects.extend(frontage_assembly.objects)
         front_gate_x_m = frontage_assembly.front_gate_x_m
@@ -987,8 +997,16 @@ class ResidentialSceneGenerator:
             )
         )
         objects = list(build_vegetation_objects(objects, topology, seed=seed))
+        active_house = next(
+            item for item in objects if item.semantic_id == "house.main"
+        )
         neighbourhood = build_job_site_neighbourhood_context(
-            topology, seed, profile.profile_id, profile.street_context
+            topology,
+            seed,
+            profile.profile_id,
+            profile.street_context,
+            active_house_bounds=active_house.geometry.world_frame_bounds,
+            adjoining_width_m=adjoining_width_m_for(topology, attached_west),
         )
         objects.extend(neighbourhood.objects)
         objects = relocate_distant_tree(objects)

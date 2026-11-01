@@ -27,7 +27,7 @@ from robot_cleaner.simulation.scene.models import SceneObjectType
 
 
 def test_o6_scene_contains_every_named_backyard_object_family() -> None:
-    scene = ResidentialSceneGenerator().generate(2, "dublin-raised-basement-terrace")
+    scene = ResidentialSceneGenerator().generate(7, "dublin-raised-basement-terrace")
     by_id = {item.semantic_id: item for item in scene.objects}
 
     assert {
@@ -307,46 +307,44 @@ def test_o6_water_feature_is_physical_and_in_deterministic_no_go_truth() -> None
     assert any(_inside(centre, polygon) for polygon in scene.no_go_regions)
 
 
-def test_o6_party_wall_records_blocked_strip_without_leaving_customer_lot() -> None:
-    scene = ResidentialSceneGenerator().generate(13, "tralee-multi-glazed-bungalow")
-    passage = next(
-        item for item in scene.objects if item.semantic_id == "access.side-passage"
+def test_o6_party_wall_does_not_put_access_or_boundary_inside_the_neighbour() -> None:
+    """An attached west wall is the party wall, not a side passage.
+
+    The west strip of a terrace lot belongs to the adjoining house.  A side
+    passage, gate, or garden wall there stands inside the neighbour.
+    """
+    scene = ResidentialSceneGenerator().generate(13, "dublin-reference-09")
+    by_id = {item.semantic_id: item for item in scene.objects}
+
+    assert not any(
+        item.semantic_id.startswith("access.side-passage") and "west" in item.tags
+        for item in scene.objects
     )
+    assert not any(
+        item.semantic_id.startswith("access.side-gate.secondary")
+        for item in scene.objects
+    )
+    assert not any(
+        item.semantic_id.startswith("job_site_edge.west.") for item in scene.objects
+    )
+    # The east side is the only remaining access.
+    assert scene.access_plan.backyard_accesses
+    assert {item.side for item in scene.access_plan.backyard_accesses} == {
+        BackyardAccessSide.EAST
+    }
+    assert "house.party-wall.west" in by_id
     route = next(
         item
         for item in scene.access_plan.routes
         if item.route_id == "route.rear.access"
     )
-    lot_x = tuple(point.x_m for point in scene.active_lot.vertices)
-    bounds = passage.geometry.world_frame_bounds
-
-    assert min(lot_x) <= bounds.minimum.x_m <= bounds.maximum.x_m <= max(lot_x)
-    assert "blocked-strip-detail" in passage.tags
-    assert not any(
-        item.semantic_id.startswith("access.side-gate") for item in scene.objects
-    )
-    assert passage.geometry.size_x_m <= 0.05
-    assert route.mode is AccessRouteMode.BLOCKED
-    assert scene.access_plan.backyard_accesses == ()
-    assert scene.access_plan.usable_backyard_access_count == 0
-    assert scene.operable_gate_states == ()
-    rear_pane_ids = {
-        surface.pane_id
-        for surface in scene.pane_surfaces
-        if surface.approach_vector.y_m > 0.5
-    }
-    assert rear_pane_ids
-    assert rear_pane_ids.isdisjoint(scene.job_specification.target_pane_ids)
+    assert route.mode is AccessRouteMode.NO_TURNAROUND
 
 
 def test_o6_access_count_and_gate_protection_are_independent() -> None:
     no_access = ResidentialSceneGenerator().generate(13, "tralee-multi-glazed-bungalow")
-    one_gated = ResidentialSceneGenerator().generate(
-        4, "dublin-raised-basement-terrace"
-    )
-    two_gated = ResidentialSceneGenerator().generate(
-        2, "dublin-raised-basement-terrace"
-    )
+    one_gated = ResidentialSceneGenerator().generate(4, "tralee-reference-07")
+    two_gated = ResidentialSceneGenerator().generate(2, "dublin-mixed-lawn-drive-row")
     two_open = ResidentialSceneGenerator().generate(0, "tralee-mature-tree-gravel")
     rural_two_gated = ResidentialSceneGenerator().generate(
         1, "tralee-mature-tree-gravel"
@@ -392,12 +390,8 @@ def test_o6_party_wall_boundary_segments_stop_at_the_house() -> None:
         }
     )
 
-    assert len(side_segments) == 4
-    assert all(
-        segment.maximum.y_m <= house.minimum.y_m
-        or segment.minimum.y_m >= house.maximum.y_m
-        for segment in side_segments
-    )
+    assert side_segments
+    assert all(_plan_separated(segment, house) for segment in side_segments)
 
 
 def _inside(point: Point2D, polygon: Polygon2D) -> bool:

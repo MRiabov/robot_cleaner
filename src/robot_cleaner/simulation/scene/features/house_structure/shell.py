@@ -212,6 +212,17 @@ def build_neighbour_shell(
     return (wall, *roofs, *gables)
 
 
+def house_shell_width_m(
+    profile_id: str, seed: int, *, house_form: str | None = None
+) -> float:
+    """Return the sampled shell width without building the shell.
+
+    The lot has to be wide enough for this width before the house is placed;
+    otherwise a wide bungalow can overhang its own lot edge.
+    """
+    return _shell_profile(profile_id, seed, house_form=house_form).width_m
+
+
 def _shell_profile(
     profile_id: str, seed: int, *, house_form: str | None = None
 ) -> HouseShellProfile:
@@ -843,14 +854,18 @@ def _add_adjoining_settlement_shell(
                 window_subdivision_style=profile.window_subdivision_style,
             )
     for side, direction in (("west", -1.0), ("east", 1.0)):
+        # The east eave is the shared party wall: a roof overhang there would
+        # pass through the subject house's roof.  Only the outer west eave
+        # overhangs.
+        pane_width_m = adjoining_width_m / 2.0 + (0.22 if side == "west" else 0.0)
         objects.append(
             _scene_object(
                 f"house.adjoining.west.roof.{side}",
                 SceneObjectType.ROOF,
-                adjoining_centre_x_m + direction * adjoining_width_m / 4.0,
+                adjoining_centre_x_m + direction * pane_width_m / 2.0,
                 centre_y_m,
                 _eaves_world_frame_z_m(profile) + rise_m / 2.0,
-                adjoining_width_m / 2.0 + 0.22,
+                pane_width_m,
                 profile.depth_m + 0.34,
                 roof_thickness_m,
                 MountingSurfaceMaterial.SLATE,

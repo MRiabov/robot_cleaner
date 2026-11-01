@@ -29,7 +29,6 @@ def test_o6_stage_keeps_backyard_objects_in_access_and_house_context(
         "house.main",
         "rear.extension",
         "access.side-gate",
-        "job_site_edge.west.rear-wall",
         "garden.deck",
         "garden.rear-ground",
         "garden.water-exclusion",

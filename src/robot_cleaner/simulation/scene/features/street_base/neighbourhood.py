@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from hashlib import sha256
 from random import Random
 
+from robot_cleaner.shared.geometry.primitives.primitives import Bounds3D
 from robot_cleaner.simulation.scene.features.house_structure.shell import (
     build_neighbour_shell,
 )
@@ -25,6 +26,7 @@ from robot_cleaner.simulation.scene.infrastructure.materials import (
 )
 from robot_cleaner.simulation.scene.infrastructure.topology import (
     ResidentialJobSiteTopology,
+    SettlementFamily,
     StreetContextVariant,
 )
 from robot_cleaner.simulation.scene.models import (
@@ -42,15 +44,46 @@ class NeighbourhoodContextResult:
     decisions: tuple[str, ...]
 
 
+def adjoining_width_m_for(
+    topology: ResidentialJobSiteTopology, attached_west: bool
+) -> float | None:
+    """Return the adjoining-house width when the subject shares its west wall."""
+    if not attached_west:
+        return None
+    return 5.4 if topology.settlement_family is SettlementFamily.SEMI_DETACHED else 4.7
+
+
 def build_job_site_neighbourhood_context(
     topology: ResidentialJobSiteTopology,
     seed: int,
     profile_id: str,
     variant: StreetContextVariant | None,
+    *,
+    active_house_bounds: Bounds3D | None = None,
+    adjoining_width_m: float | None = None,
 ) -> NeighbourhoodContextResult:
-    """Select bounded O9 context or the legacy two-shell compatibility context."""
+    """Select bounded O9 context or the legacy two-shell compatibility context.
+
+    `active_house_bounds` lets the legacy shell abut the adjoining house
+    instead of the lot sample's offset, which ignored the adjoining width and
+    could put the neighbour shell through the shared party wall.
+    """
     if variant is not None:
         return build_neighbourhood_context(topology, seed, profile_id, variant)
+    west_shell_x_m = topology.neighbour_west_offset_m
+    if active_house_bounds is not None and adjoining_width_m is not None:
+        # The house bounds are still in the neutral build frame; the active
+        # house is translated onto the lot afterwards while the context shell
+        # is not.  The adjoining outer wall is 0.30 m thick, so abut its west
+        # face, not its centre line.
+        west_shell_x_m = (
+            active_house_bounds.minimum.x_m
+            + topology.house_translation.x_m
+            - adjoining_width_m
+            - 0.15
+            - 3.6
+            - 0.10
+        )
     road_center_y_m = topology.lot_origin.y_m - (
         topology.kerb_width_m
         + topology.verge_width_m
@@ -58,9 +91,7 @@ def build_job_site_neighbourhood_context(
         + topology.road_width_m / 2.0
     )
     objects = (
-        *build_neighbour_shell(
-            "neighbour.house.west", topology.neighbour_west_offset_m, 12.0
-        ),
+        *build_neighbour_shell("neighbour.house.west", west_shell_x_m, 12.0),
         *build_neighbour_shell(
             "neighbour.house.east", topology.neighbour_east_offset_m, 12.0
         ),

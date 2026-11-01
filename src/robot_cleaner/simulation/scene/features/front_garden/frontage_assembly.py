@@ -158,6 +158,7 @@ def build_front_job_site_edge_assembly(
     drive_end_y_m: float,
     vehicle_family: str,
     vehicle_size: tuple[float, float, float],
+    attached_west: bool = False,
 ) -> FrontageArrangement:
     """Build one continuous, terrain-mountable frontage assembly."""
     topology_has_driveway = topology.drive_variant != "NONE"
@@ -282,30 +283,37 @@ def build_front_job_site_edge_assembly(
             ("job_site_edge.west.rear-wall", west_split_y_m, west_end_y_m),
         )
     )
-    for semantic_id, start_y_m, end_y_m in west_segments:
-        if end_y_m - start_y_m <= 0.18:
-            continue
-        add(
-            _scene_object(
-                semantic_id,
-                SceneObjectType.WALL,
-                InteractionRole.STATIC_COLLIDABLE,
-                west_x_m,
-                (start_y_m + end_y_m) / 2.0,
-                side_job_site_edge_height_m / 2.0,
-                0.18,
-                end_y_m - start_y_m,
-                side_job_site_edge_height_m,
-                MountingSurfaceMaterial.STONE,
-                "property_owner",
-                tags=("job_site_edge", "west", "side-wall"),
+    # An attached house shares its west wall with the adjoining house; the
+    # party wall is the job site edge, so a second garden wall there stands inside
+    # the neighbour.
+    if not attached_west:
+        for semantic_id, start_y_m, end_y_m in west_segments:
+            if end_y_m - start_y_m <= 0.18:
+                continue
+            add(
+                _scene_object(
+                    semantic_id,
+                    SceneObjectType.WALL,
+                    InteractionRole.STATIC_COLLIDABLE,
+                    west_x_m,
+                    (start_y_m + end_y_m) / 2.0,
+                    side_job_site_edge_height_m / 2.0,
+                    0.18,
+                    end_y_m - start_y_m,
+                    side_job_site_edge_height_m,
+                    MountingSurfaceMaterial.STONE,
+                    "property_owner",
+                    tags=("job_site_edge", "west", "side-wall"),
+                )
             )
-        )
     east_length_m = topology.lot_depth_m * (0.65 if topology.corner_condition else 1.0)
     east_end_y_m = lot_front_local_y_m + topology.lot_depth_m
     east_start_y_m = east_end_y_m - east_length_m
-    east_x_m = lot_right_local_x_m
     east_wall_half_width_m = 0.09
+    # Keep the wall's centre, and the hedge centred on it, inside the lot
+    # polygon; a centre exactly on the sampled edge falls outside when the
+    # polygon test sees the float edge.
+    east_x_m = lot_right_local_x_m - east_wall_half_width_m
     wall_crosses_house_x = (
         foundation_bounds.minimum.x_m < east_x_m + east_wall_half_width_m
         and foundation_bounds.maximum.x_m > east_x_m - east_wall_half_width_m

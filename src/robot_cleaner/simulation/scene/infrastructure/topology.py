@@ -20,6 +20,10 @@ from robot_cleaner.shared.geometry.primitives.primitives import Point2D, Polygon
 REAR_GARDEN_FRONT_LOCAL_Y_M = 14.0
 REAR_GARDEN_DEPTHS_M = (7.0, 9.0, 13.0, 30.0)
 REAR_LOT_INSET_M = 0.2
+# The house shell is built around x = 6.0 before the lot translation is
+# applied; this is the minimum verge between a side wall and the lot edge.
+HOUSE_LOT_SIDE_MARGIN_M = 0.4
+_HOUSE_SHELL_BUILD_CENTRE_X_M = 6.0
 
 
 class SettlementFamily(StrEnum):
@@ -119,6 +123,50 @@ class ResidentialJobSiteTopology(BaseModel):
         )
 
 
+def fit_house_inside_lot(
+    topology: ResidentialJobSiteTopology,
+    house_width_m: float,
+    *,
+    margin_m: float = HOUSE_LOT_SIDE_MARGIN_M,
+) -> ResidentialJobSiteTopology:
+    """Place the house inside its lot, widening the lot if the form is wider.
+
+    The shell is built around a fixed build centre, while the lot origin and
+    width are sampled independently.  Clamping the translation after the shell
+    width is known prevents a wide bungalow from overhanging its lot and
+    putting a side strip under the house.
+    """
+    required_width_m = house_width_m + 2.0 * margin_m
+    lot_origin_x_m = topology.lot_origin.x_m
+    lot_width_m = topology.lot_width_m
+    if lot_width_m < required_width_m:
+        lot_origin_x_m -= (required_width_m - lot_width_m) / 2.0
+        lot_width_m = required_width_m
+    minimum_translation_x_m = (
+        lot_origin_x_m + margin_m + house_width_m / 2.0 - _HOUSE_SHELL_BUILD_CENTRE_X_M
+    )
+    maximum_translation_x_m = (
+        lot_origin_x_m
+        + lot_width_m
+        - margin_m
+        - house_width_m / 2.0
+        - _HOUSE_SHELL_BUILD_CENTRE_X_M
+    )
+    translation_x_m = min(
+        max(topology.house_translation.x_m, minimum_translation_x_m),
+        maximum_translation_x_m,
+    )
+    return topology.model_copy(
+        update={
+            "lot_origin": Point2D(x_m=lot_origin_x_m, y_m=topology.lot_origin.y_m),
+            "lot_width_m": lot_width_m,
+            "house_translation": Point2D(
+                x_m=translation_x_m, y_m=topology.house_translation.y_m
+            ),
+        }
+    )
+
+
 def sample_residential_topology(
     seed: int, family: SettlementFamily, house_form: str
 ) -> ResidentialJobSiteTopology:
@@ -129,7 +177,9 @@ def sample_residential_topology(
         SettlementFamily.TERRACE: 14.2,
         SettlementFamily.SEMI_DETACHED: 14.8,
         SettlementFamily.DETACHED: 15.4,
-        SettlementFamily.BUNGALOW: 15.0,
+        # A multi-glazed bungalow is 14.2-14.4 m wide; a 15.0 m base lot with
+        # a -0.8 m draw put the house over its own lot edge.
+        SettlementFamily.BUNGALOW: 16.0,
     }[family]
     lot_width_m = width_base + random.choice((-0.8, -0.4, 0.0, 0.4, 0.8))
     # One draw, in the position the old fixed depth took, so every field after it

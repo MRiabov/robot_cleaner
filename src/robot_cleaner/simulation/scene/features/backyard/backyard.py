@@ -37,6 +37,11 @@ _WATER_EXCLUSION_SIZE_X_M = 1.8
 _WATER_EXCLUSION_SIZE_Y_M = 1.8
 
 
+def has_attached_west(objects: list[SceneObject]) -> bool:
+    """Return whether the subject house shares its west wall with a neighbour."""
+    return any(item.semantic_id == "house.party-wall.west" for item in objects)
+
+
 def build_backyard_objects(
     objects: list[SceneObject],
     topology: ResidentialJobSiteTopology,
@@ -52,14 +57,29 @@ def build_backyard_objects(
     greenhouse = _box(by_id, "rear.greenhouse")
     utility = _box(by_id, "rear.utility")
     result: list[SceneObject] = []
-    result.extend(_side_passage(topology, house, seed))
+    result.extend(
+        _side_passage(topology, house, seed, attached_west=has_attached_west(objects))
+    )
     result.extend(_rear_fence(topology, seed))
     result.extend(_deck_or_patio(deck, seed))
     result.extend(_shed_assembly(shed))
     result.extend(_greenhouse_assembly(greenhouse))
     attachment = _rear_attachment_bounds_m(objects)
-    result.extend(_pergola(rear_ground, seed, attachment))
+    # The raised beds are placed before the pergola so the pergola can stand in
+    # the space they leave.  The rear tree is not built until the vegetation
+    # pass, but its fixed position is derived from the topology, so reserve it
+    # here as well.
     result.extend(_raised_beds(rear_ground, seed))
+    tree_x_m = topology.lot_origin.x_m + 8.5 - topology.house_translation.x_m
+    tree_y_m = topology.lot_origin.y_m + 18.0 - topology.house_translation.y_m
+    obstacles = tuple(item.geometry.world_frame_bounds for item in result) + (
+        *((attachment,) if attachment is not None else ()),
+        Bounds3D(
+            minimum=Vec3(x_m=tree_x_m - 0.9, y_m=tree_y_m - 0.9, z_m=0.0),
+            maximum=Vec3(x_m=tree_x_m + 0.9, y_m=tree_y_m + 0.9, z_m=3.0),
+        ),
+    )
+    result.extend(_pergola(rear_ground, seed, attachment, obstacles))
     result.extend(_clothesline(rear_ground, attachment))
     result.extend(_storage_and_compost(rear_ground, shed, seed))
     result.extend(_utility_assembly(utility))
@@ -150,7 +170,11 @@ def water_exclusion_no_go(objects: tuple[SceneObject, ...]) -> Polygon2D:
 
 
 def _side_passage(
-    topology: ResidentialJobSiteTopology, house: BoxGeometry, seed: int
+    topology: ResidentialJobSiteTopology,
+    house: BoxGeometry,
+    seed: int,
+    *,
+    attached_west: bool,
 ) -> tuple[SceneObject, ...]:
     local_lot_min_x_m = topology.lot_origin.x_m - topology.house_translation.x_m
     local_lot_max_x_m = local_lot_min_x_m + topology.lot_width_m
@@ -160,6 +184,11 @@ def _side_passage(
         (("west", west_width_m), ("east", east_width_m)),
         key=lambda item: (-item[1], item[0]),
     )
+    # An attached house shares its west wall with the adjoining house.  The
+    # strip west of the house is the neighbour's footprint, not a side passage,
+    # even when the lot polygon still includes it.
+    if attached_west:
+        candidates = [item for item in candidates if item[0] != "west"]
     viable = tuple(
         item
         for item in candidates
@@ -723,22 +752,72 @@ def _pergola(
     rear_ground: BoxGeometry,
     seed: int,
     attachment: Bounds3D | None,
+    obstacles: tuple[Bounds3D, ...],
 ) -> tuple[SceneObject, ...]:
-    centre_x_m = rear_ground.center_x_m + 0.1
-    width_m = 2.8 + (seed % 2) * 0.5
-    depth_m = 1.8
+    """Place an open pergola in clear ground, or omit it when nothing fits.
+
+    The old fixed offset put the pergola through the raised beds and the rear
+    tree.  Try a few plausible sizes at the drawn centre, then move it aside
+    until none of its posts or rafters meets a built footprint.
+    """
     height_m = 2.25
-    placed_y_m = _dress_centre_y_m(
-        rear_ground,
-        attachment,
-        minimum_x_m=centre_x_m - width_m / 2.0,
-        maximum_x_m=centre_x_m + width_m / 2.0,
-        depth_m=depth_m + 0.25,
-        default_centre_y_m=rear_ground.world_frame_bounds.minimum.y_m + 1.15,
+    ground = rear_ground.world_frame_bounds
+    default_centre_x_m = rear_ground.center_x_m + 0.1
+    default_centre_y_m = max(
+        ground.minimum.y_m + 1.15,
+        (attachment.maximum.y_m + _REAR_DRESS_CLEARANCE_M + 1.15)
+        if attachment is not None
+        else ground.minimum.y_m + 1.15,
     )
-    if placed_y_m is None:
+    sizes = ((2.8, 1.8), (2.8, 1.4), (2.1, 1.4), (2.1, 1.2))
+    x_offsets = (0.0, -0.3, 0.3, -0.6, 0.6, -0.9, 0.9, -1.2, 1.2)
+
+    def clear(
+        centre_x_m: float, centre_y_m: float, width_m: float, depth_m: float
+    ) -> bool:
+        half_x_m = width_m / 2.0 + 0.05
+        half_y_m = depth_m / 2.0 + 0.05
+        return all(
+            centre_x_m + half_x_m <= obstacle.minimum.x_m
+            or centre_x_m - half_x_m >= obstacle.maximum.x_m
+            or centre_y_m + half_y_m <= obstacle.minimum.y_m
+            or centre_y_m - half_y_m >= obstacle.maximum.y_m
+            for obstacle in obstacles
+        )
+
+    placement: tuple[float, float, float, float] | None = None
+    for width_m, depth_m in sizes:
+        minimum_x_m = ground.minimum.x_m + width_m / 2.0 + 0.1
+        maximum_x_m = ground.maximum.x_m - width_m / 2.0 - 0.1
+        minimum_y_m = ground.minimum.y_m + depth_m / 2.0 + 0.1
+        maximum_y_m = ground.maximum.y_m - depth_m / 2.0 - 0.1
+        if minimum_x_m > maximum_x_m or minimum_y_m > maximum_y_m:
+            continue
+        start_y_m = min(max(default_centre_y_m, minimum_y_m), maximum_y_m)
+        y_candidates = [start_y_m]
+        step_m = 0.1
+        while start_y_m + step_m <= maximum_y_m + 1.0e-9:
+            y_candidates.append(start_y_m + step_m)
+            step_m += 0.1
+        step_m = 0.1
+        while start_y_m - step_m >= minimum_y_m - 1.0e-9:
+            y_candidates.append(start_y_m - step_m)
+            step_m += 0.1
+        for centre_y_m in y_candidates:
+            for offset_m in x_offsets:
+                centre_x_m = min(
+                    max(default_centre_x_m + offset_m, minimum_x_m), maximum_x_m
+                )
+                if clear(centre_x_m, centre_y_m, width_m, depth_m):
+                    placement = (centre_x_m, centre_y_m, width_m, depth_m)
+                    break
+            if placement is not None:
+                break
+        if placement is not None:
+            break
+    if placement is None:
         return ()
-    centre_y_m = placed_y_m
+    centre_x_m, centre_y_m, width_m, depth_m = placement
     result: list[SceneObject] = []
     for name, x_sign, y_sign in (
         ("south-west", -1.0, -1.0),

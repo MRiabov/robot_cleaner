@@ -205,7 +205,7 @@ def test_o5_boundary_heights_vary_within_reference_family_ranges() -> None:
 
 
 def test_o5_side_walls_are_continuous_and_extend_to_the_scene_datum() -> None:
-    scene = ResidentialSceneGenerator().generate(0, "dublin-raised-basement-terrace")
+    scene = ResidentialSceneGenerator().generate(0, "dublin-mixed-lawn-drive-row")
     by_id = {item.semantic_id: item for item in scene.objects}
     front = by_id["job_site_edge.west.front-wall"].geometry.world_frame_bounds
     rear = by_id["job_site_edge.west.rear-wall"].geometry.world_frame_bounds
