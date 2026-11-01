@@ -16,7 +16,9 @@ documents, and P0 has no deployed target.
 3. The repository checks: the glossary's own terms, links, and code pointers;
    package import boundaries; the package, test, and script structure; the
    documentation tree and its line caps; the dependency extras; the directory
-   fan-out; and the owner-action ledgers.
+   fan-out; and the owner-action ledgers
+   ([docs and code quality checks](verification/docs-and-code-quality-checks.md)
+   names each invocation and what it proves).
 4. The Don't say scan over governed Markdown.
 5. `ruff format --check .` and `ruff check .`.
 6. The Python file-size check.

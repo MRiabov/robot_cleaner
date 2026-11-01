@@ -2,7 +2,9 @@
 
 How `docs/` is structured and written. This is the meta-document: every other
 document follows it, and the scripts under `scripts/development/` enforce the
-parts that can be checked. Read it before adding or editing a document.
+parts that can be checked. Read it before adding or editing a document. The
+automated checks and their invocations are in
+[docs and code quality checks](general-architecture/verification/docs-and-code-quality-checks.md).
 
 The rule behind every other rule is **one fact, one home**. A fact written twice
 will disagree with itself; a fact written once can be found. A document that is
@@ -75,14 +77,15 @@ it. It does not repeat the tree; it points into it.
 ## Epics and features
 
 **Verticality.** When working on feature A, its code, tests, documents, and
-verification scripts are all at `.../<epic>/.../feature-a/...`, and nothing
-about A lives anywhere else. The same path suffix appears in all four trees:
+manual-verification scripts are all at `.../<epic>/.../feature-a/...`, and
+nothing about A lives anywhere else. The same path suffix appears in all four
+trees:
 
 ```text
 docs/simulation/scene/features/openings/
 src/robot_cleaner/simulation/scene/features/openings/
 tests/<tier>/simulation/scene/features/openings/
-scripts/verification/simulation/scene/features/openings/
+scripts/manual-verification/simulation/scene/features/openings/
 ```
 
 **The test tree keeps the tier first.** A test lives at
@@ -98,8 +101,9 @@ because `scripts/development/` is not a package. The module
 is [Testing](general-architecture/testing.md#tiers)'s rule; this rule fixes
 only where inside that tier the file sits.
 
-Run output is not in the tree. An entry point writes to
-`artifacts/verification/<epic>/.../<feature>/<name>/`, and
+Run output sits in the tree but outside Git. An entry point writes to
+`scripts/manual-verification/<epic>/.../<feature>/artifacts/<name>/`, beside
+the script that produced it, and
 [the file trees](general-architecture/file-trees.md#generated) own the rule.
 
 A feature's name comes from the domain, not from the work that delivered it.
@@ -114,8 +118,8 @@ slice from its requirements through its code and tests.
 
 1. it has its own scene-object family or semantic-id prefix, or its own
    published data models and reason codes;
-2. it has its own pre-proof: a `scripts/verification/<feature>/` entry point, or
-   a named end-to-end test in its `testing.md`;
+2. it has its own pre-proof: a `scripts/manual-verification/<feature>/` entry
+   point, or a named end-to-end test in its `testing.md`;
 3. it has at least one numbered decision in its own `ADR.md`;
 4. it has enough content that one document set would exceed the line cap.
 
@@ -200,7 +204,7 @@ These files are added only when the feature has that content:
 | `architecture.md` | the logic: entities, flows, and what changes when; add it when the requirements and data models do not make the machinery obvious |
 | `contract.md` | the feature publishes data models or functions to another feature |
 | `storage.md` | the feature writes stored data |
-| `verification.md` | a person accepts the feature by running cases, not only by reading a measured result |
+| `manual-verification.md` | a person accepts the feature by running cases and recording a status, not only by reading a measured result |
 | `behaviour.md` | a person can see the feature, or it moves the machine |
 | `steps/` | the feature has a staged flow of stored data |
 | `experiments/` | the feature measures something |
@@ -322,13 +326,13 @@ depth moves into sub-step documents that own their own data models.
 A step document points at `io-contracts.md`; it never copies the table. It names
 the function that does the work in the first sentence of `## Do`.
 
-`testing/` and `verification/` mirror the steps one for one, software tests and
-manual acceptance respectively. Each mirror names the
-`scripts/verification/<epic>/.../<feature>/` entry points that pre-prove it in
-isolation, and is their index; when the step is a document, its scripts sit in
-the document's own directory, beside their peers rather than in a flat
-`scripts/verification/`. A script with no document, or a document naming a
-script that does not exist, fails the docs check.
+`testing/` and `manual-verification/` mirror the steps one for one, software
+tests and manual acceptance respectively. Each mirror names the
+`scripts/manual-verification/<epic>/.../<feature>/` entry points that pre-prove
+it in isolation, and is their index; when the step is a document, its scripts
+sit in the document's own directory, beside their peers rather than in a flat
+`scripts/manual-verification/`. A script with no document, or a document naming
+a script that does not exist, fails the docs check.
 
 A step stays a file until it earns a directory: it has its own sub-steps, its
 own stored data, and enough content that one document would exceed the line
@@ -376,10 +380,13 @@ subtree under it.
 required in that order; **Fail**, **Mocked**, and **Teardown** are optional
 after Verify, in that relative order, at most one each.
 
-**`verification.md`** — the manual acceptance, run by a person. `## Cases` is
-the table of scenarios from the feature's acceptance criteria, one row each;
-`## Verdict` names the entry point, the output directory, and where the owner's
-verdict is kept. Software tests belong in `testing.md`, not here.
+**`manual-verification.md`** — the manual acceptance, run by a person.
+`## Cases` is the table of scenarios from the feature's acceptance criteria, one
+row each, with a `Status` of `Not run`, `Accepted`, or `Correction`; only the
+owner writes it. `## Verdict` names the entry point under
+`scripts/manual-verification/<epic>/.../<feature>/`, the `artifacts/` directory
+beside it, and where the owner's verdict is kept. Software tests belong in
+`testing.md`, not here.
 
 **`file-trees.md`** — `## Owned`, `## Documents`, `## Shared`, `## Generated`.
 
@@ -551,8 +558,9 @@ a document; name the data model and its fields in a table. Do not say "uses" or
 5. Code names only documented data models, functions, stored data, and paths. A
    documented but unimplemented name is held in a `leftover_*.py` list that may
    only shrink.
-6. A `scripts/verification/<epic>/.../<feature>/` entry point names the
-   `verification.md` that names it back, and neither exists without the other.
+6. A `scripts/manual-verification/<epic>/.../<feature>/` entry point names the
+   `manual-verification.md` that names it back, and neither exists without the
+   other.
 
 ## Markdown
 
@@ -648,50 +656,11 @@ describes the rule and indexes every ledger; it holds no actions. A task with no
 narrower owner is a finding in the document that owns the behaviour, not a row
 in the central directory.
 
-## The checks
-
-A rule that is not checked is a preference. These checks exist or are added with
-the tree; until a check lands, the rule is enforced by review, and the check is
-added with the rule rather than after it.
-
-| Check | What it proves |
-| --- | --- |
-| `uv run --locked python -m scripts.development.checks.docs.check_glossary` | the Don't say table binds the glossary's own descriptions; every in-document link resolves; every `In code:` reference exists |
-| `uv run --locked python scripts/development/checks/docs/check_dont_say.py --all-tracked --code --baseline scripts/development/checks/docs/dont_say_code_baseline.json` | no governed Markdown file uses an uncovered term from the Don't say table, and no Python file exceeds its allowed count of code findings |
-| `uv run --locked python scripts/development/checks/docs/check_todo_ledgers.py` | the central todo README is an index with no actions; every feature ledger is indexed, and every action has three cells |
-| `scripts/development/checks/docs/check_docs_structure.py` | the documented area set, each area's `README.md` and `ADR.md`, a feature's six documents and their closed `##` sets, router reachability, and the line caps |
-| `uv run --locked python scripts/development/checks/folder_structure/check_directory_fanout.py` | no directory exceeds its fan-out limit, and a grandfathered directory never grows |
-| `rumdl check .`, in the CI `quality` job | Markdown outside `plans/` passes `rumdl check` at 80 columns, and every relative link and heading anchor resolves |
-| `pyrefly check`, last in the CI `quality` job | every annotated call fits its annotation; the legacy Genesis adapter and the OpenUSD exporter are exempt by name |
-| `uv run --locked python scripts/development/checks/folder_structure/check_import_boundaries.py` | a feature imports only `shared/`, its own epic, and another epic's modules or features its `README.md` declares; another epic's `infrastructure/` never crosses; internal imports name the module that owns the name; a simulator API is imported only by its backend, lazily |
-| `uv run --locked python -m scripts.development.checks.folder_structure.check_package_layout` | architecture roots hold no loose module; no filename encodes a milestone; tests are nested by owner; simulator modules use domain names |
-| `uv run --locked python scripts/development/checks/folder_structure/check_dependency_extras.py` | the base install pulls no simulator, render, or machine-learning stack, and each heavy dependency lives in its extra |
-| `uv run --locked python scripts/development/checks/docs/check_docs_images.py --all-tracked` | a tracked image under `docs/` stays under 500 KB, and all of them together under 10 MB |
-
-The pre-commit gate runs the table's repository checks as one job:
-`scripts/development/checks/run_checks.py` holds the list and starts every check
-at once, because each reads the tracked tree and writes nothing. `pytest` is
-not part of that gate; the test tiers are CI's.
-
-A check is a test, a linter, or a script under `scripts/development/` that
-pre-commit, CI, or a documented local invocation runs. It is not part of the
-product CLI: the CLI is a feature of the product, and a documentation rule is
-not. Each check must be able to fail on a real defect; a check that cannot fail
-is decoration.
-
-The checks are grouped by subject, and the fan-out limit keeps the grouping
-real: `checks/docs/` holds the ones that read `docs/`, and
-`checks/folder_structure/` the ones that hold the tracked tree's grouping,
-imports, dependencies, file sizes, the code move map, and the fan-out limit
-itself. A check that reads only its own input stays at the root.
-
-An allowlist (`leftover_*.py`) keeps the check green on the older tree and may
-only shrink. A new gap fails immediately. A stale entry fails with "leftover X
-is gone; remove it", and an entry for something that does not exist fails too.
-
 ## What this document does not own
 
 - The product behaviour and its acceptance: `prd.md`.
+- The automated checks and their invocations:
+  [docs and code quality checks](general-architecture/verification/docs-and-code-quality-checks.md).
 - Where each directory, document, and generated output lives:
   [the file trees](general-architecture/file-trees.md).
 - The words: [glossary.md](glossary.md).

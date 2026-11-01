@@ -93,6 +93,45 @@ results.
 
 2026-10-31
 
+### 05. Owner acceptance is manual verification
+
+**Decided:** the acceptance a person performs by running a scenario is called
+manual verification. Its case table is the feature's `manual-verification.md`,
+its entry points are under `scripts/manual-verification/<epic>/.../<feature>/`,
+and each case row carries a `Status` of `Not run`, `Accepted`, or `Correction`
+that only the owner writes.
+
+**Why:** "verification" named a check that returns pass or fail, the owner's
+acceptance of a behaviour, and the list of automated checks, so one word named
+three things and the acceptance document read as a test. Naming the act after
+the person who performs it removes the homonym and leaves the case table as the
+page the owner reads.
+
+**Rejected:** keeping `verification.md` and qualifying it in prose, which leaves
+the reader to disambiguate; folding the case table into the feature's
+`testing.md`, which would put a human's verdict in the document CI runs.
+
+2026-11-01
+
+### 06. A manual verification script keeps its output beside itself
+
+**Decided:** a manual verification entry point writes its output to an
+`artifacts/` directory beside the script, at
+`scripts/manual-verification/<epic>/.../<feature>/artifacts/<name>/`, which Git
+ignores. There is no repository-wide output tree.
+
+**Why:** the output of a case is read again by the same script as an incremental
+cache and by the owner when re-reading a case, so it belongs to the script that
+produced it rather than to a second tree that mirrors the feature paths. A
+reader that opens the feature's script directory sees the case, its parameters,
+and what it recorded.
+
+**Rejected:** a global `artifacts/verification/` mirror of the feature paths,
+which duplicates the suffix, moves what the run produced away from its owner,
+and needs a second directory to be cleaned and explained.
+
+2026-11-01
+
 ## Open questions
 
 - [03](#03-pyrefly-checks-type-compatibility) exempts the Genesis adapter and

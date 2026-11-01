@@ -43,7 +43,7 @@ resume reauthorizes it before the next pass.
 - [data-models](data-models.md)
 - [ADR](ADR.md)
 - [testing](testing.md)
-- [Verification](verification.md)
+- [Manual verification](manual-verification.md)
 - [file-trees](file-trees.md)
 - [policy architecture](../../architecture.md) for where a policy proposal stops
   and the executor starts

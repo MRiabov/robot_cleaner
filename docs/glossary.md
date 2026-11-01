@@ -1734,6 +1734,19 @@ never a judgement that the work feels finished. Each epic states its own in its
 documents; whether it has passed is delivery progress, not part of the
 definition.
 
+---
+
+#### Manual verification
+
+The acceptance of one [feature](#feature) that a person performs by running its
+cases and recording a verdict. It is not a test: a test asserts what CI runs,
+and manual verification judges what the owner saw. Its cases live in the
+feature's `manual-verification.md`, its entry points under
+`scripts/manual-verification/<epic>/.../<feature>/`, and their output in the
+`artifacts/` directory beside each entry point.
+
+`In code:` none; the tree does not exist yet.
+
 ### Delivery
 
 #### Delivery code

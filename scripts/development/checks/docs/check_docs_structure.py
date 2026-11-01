@@ -95,7 +95,7 @@ CLOSED_HEADINGS: dict[str, frozenset[str]] = {
     "behaviour.md": frozenset(
         {"Visible behaviour", "Motion behaviour", "Failure behaviour"}
     ),
-    "verification.md": frozenset({"Cases", "Verdict"}),
+    "manual-verification.md": frozenset({"Cases", "Verdict"}),
     "file-trees.md": frozenset({"Owned", "Documents", "Shared", "Generated"}),
     "00-end-to-end.md": frozenset(
         {"Why a sequence", "Steps", "Flow", "Supporting documents", "What is not here"}

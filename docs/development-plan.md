@@ -8,9 +8,9 @@ steps below are **build order**, while the epics and features under
 structure**. Both are needed, and a step that closes no part of the system is a
 step to delete.
 
-Software tests live in a feature's `testing.md` and its manual acceptance in
-its `verification.md`. This document names the owning document and which check
-closes each step; it never restates the check.
+Software tests live in a feature's `testing.md` and its manual acceptance in its
+`manual-verification.md`. This document names the owning document and which
+check closes each step; it never restates the check.
 
 ## The outcome
 
@@ -73,11 +73,11 @@ physical readiness and no real cleaning quality.
 
 ## The build order
 
-Each row is one step in build order. The link names the document that owns
-the step: a feature's `README.md`, or an architecture document where the step is
-a capability rather than a feature. The owner column names the epic that
-delivers it. A feature's software tests are in its `testing.md` and its manual
-acceptance in its `verification.md`; the "Verified by" column says which one, or
+Each row is one step in build order. The link names the document that owns the
+step: a feature's `README.md`, or an architecture document where the step is a
+capability rather than a feature. The owner column names the epic that delivers
+it. A feature's software tests are in its `testing.md` and its manual acceptance
+in its `manual-verification.md`; the "Verified by" column says which one, or
 which measurement, closes the step. A step whose development is on the
 integrated policy has no acceptance of its own; its only acceptance is that
 policy at step 14.
@@ -117,11 +117,10 @@ policy at step 14.
   steps are handed over with a recording, not with a passing test selection.
   The owner's drive sessions are on the critical path, and every one is kept,
   because the same recording is the human-expert baseline of step 11.
-- Each of those steps carries a case table in its `verification.md` and an
-  entry
-  point in `scripts/verification/<epic>/.../<feature>/`, so the review is
-  repeatable instead of a session someone happened to run
-  ([visual acceptance](general-architecture/verification.md#visual-acceptance)).
+- Each of those steps carries a case table in its `manual-verification.md` and
+  an entry point in `scripts/manual-verification/<epic>/.../<feature>/`, so the
+  review is repeatable instead of a session someone happened to run
+  ([visual acceptance](general-architecture/verification/manual-verification.md#visual-acceptance)).
 - Step 11 has no oracle truth. A planning bound that knows the best job at a
   job site is intractable, so the comparison is a recorded human expert on one
   side and the rule-based reference on the other. An oracle-truth bound is still
@@ -178,8 +177,8 @@ Two tracks run before step 1, and neither is a step.
 - **Each change keeps the repository passing**
   [the stack](general-architecture/stack.md),
   [testing](general-architecture/testing.md), and
-  [verification](general-architecture/verification.md) rules, with fixed seeds
-  and parameters that reproduce a stochastic result.
+  [the checks](general-architecture/verification/docs-and-code-quality-checks.md)
+  rules, with fixed seeds and parameters that reproduce a stochastic result.
 
 ## Settled questions
 

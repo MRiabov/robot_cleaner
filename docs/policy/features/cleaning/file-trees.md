@@ -26,8 +26,8 @@
 - `data-models.md` — the pane geometry, the target, the plan, and the result.
 - `ADR.md` — mast-motion ownership and water timing.
 - `testing.md` — the integration tests and the planned end-to-end pass.
-- `verification.md` — the manual acceptance cases and the owner's verdict on
-  each.
+- `manual-verification.md` — the manual acceptance cases and the owner's verdict
+  on each.
 - `file-trees.md` — this file.
 
 ## Shared

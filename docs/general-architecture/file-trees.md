@@ -10,8 +10,9 @@ feature directory holds are in [the docs
 conventions](../docs-conventions.md#epics-and-features). This document maps the
 result.
 
-This is the tree. [The structure check](../docs-conventions.md#the-checks) fails
-a top-level entry that is not in it, and a nested directory has to pass the
+This is the tree, and
+[the structure check](verification/docs-and-code-quality-checks.md#what-each-check-proves)
+fails a top-level entry that is not in it; a nested directory has to pass the
 nesting test to be a feature.
 
 ## Owned
@@ -38,8 +39,8 @@ docs/
     geometry/primitives/     the shapes every epic composes from
 ```
 
-The code, test, script, and verification trees carry the same epic and feature
-suffix as the document tree;
+The code, test, script, and manual-verification trees carry the same epic and
+feature suffix as the document tree;
 [verticality](../docs-conventions.md#epics-and-features) is the rule that keeps
 them aligned.
 
@@ -130,18 +131,20 @@ The list is short on purpose. Adding a directory needs a reason, not a heading.
 
 `general-architecture/` holds `README.md`, `ADR.md`, `data-models.md`,
 `file-trees.md`, `record-readers.md`, `stack.md`, `testing.md`, `todo.md`,
-`verification.md`, and `ci-cd.md`. `infrastructure/` holds `README.md`,
-`ADR.md`, `compute.md`, `assets.md`, and `rendering.md`. `hardware/` holds
-`README.md`, `ADR.md`, `architecture.md`, `mechanism.md`, `stability.md`,
-`images/`, and `research/base-internal-mass-layout/`. `todo/` holds
-`README.md` and `ADR.md`; the feature actions live beside their features.
-`paper/` holds `README.md`, the LaTeX source, and `figures/`, the directory its
-LaTeX source names.
+`verification/`, and `ci-cd.md`.
+`infrastructure/` holds `README.md`, `ADR.md`, `compute.md`, `assets.md`, and
+`rendering.md`. `hardware/` holds `README.md`, `ADR.md`, `architecture.md`,
+`mechanism.md`, `stability.md`, `images/`, and
+`research/base-internal-mass-layout/`. `todo/` holds `README.md` and `ADR.md`;
+the feature actions live beside their features. `paper/` holds `README.md`, the
+LaTeX source, and `figures/`, the directory its LaTeX source names.
 
 ## Generated
 
-Run output is not in the tree. An entry point writes to
-`artifacts/verification/<epic>/.../<feature>/<name>/`, the same suffix with the
-output directory named for the script, and Git ignores it. A curated file that
-a document cites is copied into `docs/` with its source and stops being run
-output.
+Run output sits in the tree but outside Git: an entry point writes to
+`scripts/manual-verification/<epic>/.../<feature>/artifacts/<name>/`, the
+output directory named for the script, and the `artifacts/` name keeps it out
+of every commit. The output stays beside its script so the next run can reuse
+it as an incremental cache and the owner can re-read the case it recorded. A
+curated file that a document cites is copied into `docs/` with its source and
+stops being run output.

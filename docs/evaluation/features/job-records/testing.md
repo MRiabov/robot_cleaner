@@ -1,8 +1,8 @@
 # Job records testing
 
 The integration tests for the stored results this feature produces. Unit tests
-live beside the code. There is no `scripts/verification/job-records/` entry
-point yet, so every test below runs through pytest.
+live beside the code. There is no `scripts/manual-verification/job-records/`
+entry point yet, so every test below runs through pytest.
 
 ## Integration
 
