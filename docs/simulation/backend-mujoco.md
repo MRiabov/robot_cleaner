@@ -146,6 +146,19 @@ differential from the measured yaw rate is what makes the achieved rate match it
 on any ground. The traction force comes first: a loop over a mechanism that
 cannot produce drive force only spins the wheels harder.
 
+Four implementation facts belong with this and are easy to rediscover at cost.
+MuJoCo orders every 6D quantity rotationally first, so `mj_objectVelocity`
+returns `[angular, linear]`; reading it the other way feeds a wheel's own spin
+back as sideways slip. `data.xfrc_applied` is `[force, torque]` and is applied
+at the body frame origin, so the moment arm to the contact point is added by
+hand. At a `2 ms` substep the force law is stiff: the URDF wheel's
+`0.0033 kg·m²` inertia needs either a reflected gearbox inertia or a `0.5 ms`
+tyre substep, and the wheel contacts want a `0.05 s` `solref` time constant,
+because a rigid wheel on a rigid chassis has an undamped roll mode that a
+lateral force at ground level excites. Finally, a reset must settle *with* the
+tyre force on, because the stock settle leaves the robot rocking on two wheels
+and the first force application then reads a load that is not there.
+
 The tyre force calculation lives with the mechanism in
 `src/robot_cleaner/simulation/mujoco/`, its parameters beside the wheel
 dimensions in `models.py`, and it is measured by the wheel-driven travel case in
