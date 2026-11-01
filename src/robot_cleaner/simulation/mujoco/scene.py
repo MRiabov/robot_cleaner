@@ -14,6 +14,9 @@ from types import ModuleType
 import numpy as np
 from scipy.spatial.transform import Rotation
 
+from robot_cleaner.simulation.infrastructure.rendering.appearance import (
+    appearance_rgba,
+)
 from robot_cleaner.simulation.mujoco.models import MuJoCoSceneStats
 from robot_cleaner.simulation.mujoco.native import native_mujoco
 from robot_cleaner.simulation.scene.features.glazing.models import PolygonPaneGeometry
@@ -79,7 +82,7 @@ def add_scene(
             counts["visual"] += 1
             continue
         material = physics.for_material(item.material)
-        rgba = _kind_rgba(f"{item.scene_object_type.value} {item.semantic_id.upper()}")
+        rgba = list(appearance_rgba(item.material, item.scene_object_type))
         match item.interaction_role:
             case InteractionRole.STATIC_COLLIDABLE:
                 _add_static_geom(world, item, geometry, material, rgba)
@@ -332,10 +335,15 @@ def _add_dynamic_body(
 def _add_visual_geom(
     world: ModuleType, item: SceneObject, shape: _GeomShape, rgba: list[float]
 ) -> None:
+    """Draw a scene object the solver ignores at the same colour as any other.
+
+    The interaction role says the solver has no business with this scene
+    object; it is not a statement about appearance, so it never changes opacity.
+    """
     world.add_geom(
         name=item.semantic_id,
         **_geom_kwargs(shape),
-        rgba=rgba[:3] + [min(rgba[3], 0.7)],
+        rgba=rgba,
         contype=0,
         conaffinity=0,
         group=VISUAL_GROUP,
@@ -372,26 +380,3 @@ def _quat(
         "XYZ", [roll_deg, pitch_deg, yaw_deg], degrees=True
     ).as_quat()
     return (float(w), float(x), float(y), float(z))
-
-
-def _kind_rgba(kind: str) -> list[float]:
-    for keys, rgba in (
-        (("PANE", "GLAZ"), [0.55, 0.8, 1.0, 0.45]),
-        (("ROOF", "GABLE", "FASCIA", "SOFFIT", "RIDGE"), [0.5, 0.2, 0.15, 1.0]),
-        (("FRAME", "SILL", "MULLION"), [0.95, 0.95, 0.92, 1.0]),
-        (("LAWN", "GRASS", "VERGE"), [0.3, 0.6, 0.25, 1.0]),
-        (("TREE", "HEDGE", "VEG", "SHRUB", "PLANT"), [0.1, 0.4, 0.15, 1.0]),
-        (("CLUTTER", "BICYCLE", "BIN", "CAR", "VEHICLE"), [1.0, 0.45, 0.1, 1.0]),
-        (
-            ("PATH", "DRIVE", "PAV", "STEP", "KERB", "ROAD", "FOOTPATH"),
-            [0.72, 0.72, 0.7, 1.0],
-        ),
-        (
-            ("ELEVATION_WALL", "HOUSE", "WALL", "PIER", "LINTEL", "REVEAL"),
-            [0.82, 0.72, 0.58, 1.0],
-        ),
-        (("FENCE", "GATE", "BOUNDARY"), [0.45, 0.33, 0.2, 1.0]),
-    ):
-        if any(key in kind for key in keys):
-            return list(rgba)
-    return [0.6, 0.6, 0.6, 1.0]

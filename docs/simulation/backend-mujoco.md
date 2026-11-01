@@ -49,6 +49,14 @@ brush is an active contact at that place, and its disappearance is the contact
 ending. Read a yellow cluster there as a contact marker; the scene never draws
 one.
 
+Appearance in the window comes from the declared `MountingSurfaceMaterial`
+through the material table in `infrastructure/rendering/appearance.py`, and from
+nothing else. It is not read from the semantic id or the interaction role:
+matching the letters of `pane` inside `panel` drew every fence and gate panel as
+translucent glass, and making everything the solver skips partly transparent
+turned roofs, curtains, and soiled-pane overlays into glass too. Glass is the
+one built thing drawn translucent, and a soiled film shows the pane it covers.
+
 ## What it builds from
 
 **The robot comes from the canonical URDF.** `p0_robot.urdf` is loaded through
