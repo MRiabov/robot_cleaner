@@ -12,9 +12,6 @@ from robot_cleaner.simulation.genesis.environment.review.outdoor_portfolio impor
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
     build_o1_runtime_scene_specification,
 )
-from robot_cleaner.simulation.infrastructure.openusd.front_garden_access import (
-    O5_NATIVE_TERRAIN_REGION_IDS,
-)
 from robot_cleaner.simulation.infrastructure.openusd.imported_assets import (
     export_o8_catalog_openusd_stage,
     export_o8_imported_assets_openusd_stage,
@@ -30,6 +27,9 @@ from robot_cleaner.simulation.infrastructure.openusd.ordinary_asset_catalog impo
 )
 from robot_cleaner.simulation.scene.infrastructure.scene_artifacts_contracts import (
     UsdSidecar,
+)
+from robot_cleaner.simulation.scene.infrastructure.terrain_membership import (
+    terrain_region_ids,
 )
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
@@ -194,7 +194,7 @@ def _render_o8_portfolio(
         ),
         claim_limits=claim_limits,
         view_notices=integrated_view_notices,
-        terrain_bound_semantic_ids=O5_NATIVE_TERRAIN_REGION_IDS,
+        terrain_bound_semantic_ids=terrain_region_ids(specification.objects),
     )
 
 

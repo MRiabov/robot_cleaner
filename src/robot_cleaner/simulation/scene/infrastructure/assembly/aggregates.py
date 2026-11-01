@@ -25,6 +25,9 @@ from robot_cleaner.simulation.scene.features.openings.aggregates import (
 from robot_cleaner.simulation.scene.infrastructure.geometry import (
     SceneGeometry,
 )
+from robot_cleaner.simulation.scene.infrastructure.terrain_membership import (
+    declare_terrain_membership,
+)
 from robot_cleaner.simulation.scene.models import InteractionRole, SceneObject
 
 
@@ -144,7 +147,9 @@ def compile_scene_objects(
                 AggregateCompilationReason.INVALID_CROSS_AGGREGATE_REFERENCE,
                 (item.semantic_id,),
             )
-    return tuple(source[item.semantic_id] for item in compiled.objects)
+    return declare_terrain_membership(
+        tuple(source[item.semantic_id] for item in compiled.objects)
+    )
 
 
 def compile_aggregate_scene(

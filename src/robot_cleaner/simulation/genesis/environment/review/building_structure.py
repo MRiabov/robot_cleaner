@@ -35,9 +35,6 @@ from robot_cleaner.simulation.genesis.runtime.lifecycle import (
 from robot_cleaner.simulation.infrastructure.openusd.building_structure import (
     export_o2_house_structural_openusd_stage,
 )
-from robot_cleaner.simulation.infrastructure.openusd.street_base import (
-    O1_NATIVE_TERRAIN_REGION_IDS,
-)
 from robot_cleaner.simulation.scene.features.imported_assets.textures import (
     PreparedResidentialTextureCatalog,
     prepared_catalog_digest,
@@ -46,8 +43,9 @@ from robot_cleaner.simulation.scene.features.interior_dressing.interior_backgrou
     INTERIOR_BACKGROUND_TAG,
     interior_background_summary,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import (
-    MountingSurfaceMaterial,
+from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.terrain_membership import (
+    terrain_region_ids,
 )
 from robot_cleaner.simulation.scene.models import (
     InteractionRole,
@@ -216,9 +214,9 @@ def render_o2_house_structural_review(
                 if texture_catalog is not None
                 else None
             ),
-            terrain_bound_semantic_ids=O1_NATIVE_TERRAIN_REGION_IDS.intersection(
-                entry.semantic_id for entry in sidecar.entries
-            ),
+            terrain_bound_semantic_ids=terrain_region_ids(
+                specification.objects
+            ).intersection(entry.semantic_id for entry in sidecar.entries),
             # Camera acceptance is deliberately Kinematic-only.  The rigid
             # collision review is a separate, bounded measurement tier; making
             # every beauty/normal/semantic view compile SDFs only turns visual
@@ -354,7 +352,9 @@ def render_o2_house_structural_review(
         "passes": ("shaded", "semantic-id", "normal", "edge", "world-frame-bounds"),
         "runtime_mapping": runtime_mapping,
         "terrain_bound_material_region_ids": tuple(
-            sorted(O1_NATIVE_TERRAIN_REGION_IDS.intersection(runtime_mapping))
+            sorted(
+                terrain_region_ids(specification.objects).intersection(runtime_mapping)
+            )
         ),
         "compiled_world_frame_bounds": _compiled_world_frame_bounds(
             specification, tuple(entry.semantic_id for entry in sidecar.entries)
@@ -449,9 +449,9 @@ def render_o2_rigid_collision_review(
             0.0,
         ),
         terrain_colour=(0.95, 0.82, 0.10),
-        terrain_bound_semantic_ids=O1_NATIVE_TERRAIN_REGION_IDS.intersection(
-            entry.semantic_id for entry in sidecar.entries
-        ),
+        terrain_bound_semantic_ids=terrain_region_ids(
+            specification.objects
+        ).intersection(entry.semantic_id for entry in sidecar.entries),
         terrain_sdf_resolution=16,
         rigid_sdf_resolution=32,
         selected_semantic_ids=selected_semantic_ids,

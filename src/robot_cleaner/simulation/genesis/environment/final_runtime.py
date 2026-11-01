@@ -49,9 +49,6 @@ from robot_cleaner.simulation.genesis.runtime.viewer_controls import (
     MANUAL_VIEWER_RESOLUTION,
     set_manual_viewer_visible,
 )
-from robot_cleaner.simulation.infrastructure.openusd.front_garden_access import (
-    O5_NATIVE_TERRAIN_REGION_IDS,
-)
 from robot_cleaner.simulation.infrastructure.openusd.imported_assets import (
     load_o8_runtime_meshes,
 )
@@ -61,9 +58,6 @@ from robot_cleaner.simulation.infrastructure.openusd.neighbourhood_context impor
 from robot_cleaner.simulation.infrastructure.openusd.ordinary_asset_catalog import (
     O8CatalogProfile,
     load_o8_asset_catalog,
-)
-from robot_cleaner.simulation.infrastructure.openusd.street_base import (
-    O1_NATIVE_TERRAIN_REGION_IDS,
 )
 from robot_cleaner.simulation.infrastructure.openusd.vegetation import (
     load_o7_runtime_meshes,
@@ -78,6 +72,9 @@ from robot_cleaner.simulation.scene.features.backyard.access_models import (
 )
 from robot_cleaner.simulation.scene.features.imported_assets.textures import (
     PreparedResidentialTextureCatalog,
+)
+from robot_cleaner.simulation.scene.infrastructure.terrain_membership import (
+    terrain_region_ids,
 )
 from robot_cleaner.simulation.scene.models import InteractionRole, ResidentialSceneSpec
 
@@ -161,9 +158,9 @@ def load_m8_final_runtime_scene(
         execution_profile,
         include_occluded_vegetation_visuals,
     )
-    terrain_bound_ids = (
-        O1_NATIVE_TERRAIN_REGION_IDS | O5_NATIVE_TERRAIN_REGION_IDS
-    ).intersection(entry.semantic_id for entry in sidecar.entries)
+    terrain_bound_ids = terrain_region_ids(specification.objects).intersection(
+        entry.semantic_id for entry in sidecar.entries
+    )
     runtime_entities: dict[str, RuntimeEntityProtocol] = {}
     viewer_position, viewer_lookat = _viewer_pose(candidate)
 

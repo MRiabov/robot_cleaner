@@ -38,7 +38,6 @@ from robot_cleaner.simulation.infrastructure.openusd.openusd_stage import (
     UsdSidecar,
 )
 from robot_cleaner.simulation.infrastructure.openusd.street_base import (
-    O1_NATIVE_TERRAIN_REGION_IDS,
     export_o1_street_base_openusd_stage,
 )
 from robot_cleaner.simulation.infrastructure.openusd.terrain_measurement import (
@@ -54,6 +53,9 @@ from robot_cleaner.simulation.scene.features.vegetation.vegetation import (
 )
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
+)
+from robot_cleaner.simulation.scene.infrastructure.terrain_membership import (
+    terrain_region_ids,
 )
 from robot_cleaner.simulation.scene.models import (
     InteractionRole,
@@ -198,7 +200,7 @@ def _render_o1_street_base_review_from_specification(
     runtime_mapping = {
         entry.semantic_id: (
             "m8.native.terrain"
-            if entry.semantic_id in O1_NATIVE_TERRAIN_REGION_IDS
+            if entry.semantic_id in terrain_region_ids(specification.objects)
             else entry.geometry_prim_path
         )
         for entry in sidecar.entries
@@ -261,7 +263,9 @@ def _render_o1_street_base_review_from_specification(
         ),
         "runtime_mapping": runtime_mapping,
         "terrain_bound_material_region_ids": tuple(
-            sorted(O1_NATIVE_TERRAIN_REGION_IDS.intersection(runtime_mapping))
+            sorted(
+                terrain_region_ids(specification.objects).intersection(runtime_mapping)
+            )
         ),
         "semantic_colours": semantic_colours,
         "artifact_reference_digests": artifact_reference_digests,
@@ -332,9 +336,9 @@ def render_o1_rigid_collision_review(
             0.0,
         ),
         terrain_colour=(0.95, 0.82, 0.10),
-        terrain_bound_semantic_ids=O1_NATIVE_TERRAIN_REGION_IDS.intersection(
-            entry.semantic_id for entry in sidecar.entries
-        ),
+        terrain_bound_semantic_ids=terrain_region_ids(
+            specification.objects
+        ).intersection(entry.semantic_id for entry in sidecar.entries),
         # Preserve the exact 193x193 collision heightfield while bounding only
         # Genesis's auxiliary signed-distance lattice. The default 128^3 SDF
         # performs over two million queries against the 148,992-face
@@ -497,9 +501,9 @@ def _render_o1_pass_batch_worker(
         ),
         terrain_colour=None,
         terrain_diffuse_texture=o1_terrain_material_texture(specification),
-        terrain_bound_semantic_ids=O1_NATIVE_TERRAIN_REGION_IDS.intersection(
-            entry.semantic_id for entry in sidecar.entries
-        ),
+        terrain_bound_semantic_ids=terrain_region_ids(
+            specification.objects
+        ).intersection(entry.semantic_id for entry in sidecar.entries),
         visual_only=True,
         review_reference_position=reference_position,
     )
