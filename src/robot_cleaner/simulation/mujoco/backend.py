@@ -340,8 +340,14 @@ class MuJoCoBackend:
         return self.observe()
 
     def halt_motion(self) -> None:
-        """Zero wheel targets and hold the measured mast pose without stepping."""
-        self.set_outrigger_anchor(False)
+        """Zero wheel targets and hold the measured mast pose without stepping.
+
+        A halt holds the support; it does not give it up. Releasing the
+        outrigger weld here would let the base drift under a loaded mast at the
+        exact moment the runtime asked for stillness. The weld is released by a
+        drive actuator command instead, so it never becomes a way to move the
+        base.
+        """
         self._wheel_setpoint = (0.0, 0.0)
         self._wheel_target = (0.0, 0.0)
         self._set_wheel_targets(0.0, 0.0)
