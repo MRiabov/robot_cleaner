@@ -109,6 +109,12 @@ class MastKinematics:
         Starting only at the bearing angle puts the seed on the clamped elevation
         limit for a target low in a tall window, and the clamp then keeps it
         there. Several fixed seeds remove that boundary dependence.
+
+        The first seed is the straight-line estimate: the bearing, the elevation
+        that points at the target, and the extension that makes the boom reach
+        it. Without it a target high on a far window seeds every extension at
+        its stop and the damped step converges onto a pose hundreds of
+        millimetres off the target, which the executor would otherwise drive.
         """
         pivot = np.asarray(self.pivot_world, dtype=float)
         rotation = np.asarray(self.chassis_rotation, dtype=float)
@@ -116,7 +122,23 @@ class MastKinematics:
         yaw = float(np.arctan2(local[1], local[0]))
         yaw = max(MAST_YAW_MIN_RAD, min(MAST_YAW_MAX_RAD, yaw))
         horizontal = float(np.hypot(local[0], local[1]))
-        seeds: list[tuple[float, float, float]] = []
+        vertical = float(local[2])
+        reach_m = float(np.linalg.norm(local))
+        aim = (
+            yaw,
+            max(
+                MAST_ELEVATION_MIN_RAD,
+                min(MAST_ELEVATION_MAX_RAD, float(np.arctan2(horizontal, vertical))),
+            ),
+            max(
+                MAST_EXTENSION_MIN_M,
+                min(
+                    MAST_EXTENSION_MAX_M,
+                    reach_m - self.along_offset_m + self.reference_extension_m,
+                ),
+            ),
+        )
+        seeds: list[tuple[float, float, float]] = [aim]
         for elevation in (0.10, 0.25, 0.40, 0.55):
             extension = min(
                 MAST_EXTENSION_MAX_M,

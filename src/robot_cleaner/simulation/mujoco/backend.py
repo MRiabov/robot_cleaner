@@ -96,7 +96,7 @@ class MuJoCoSpawn(BaseModel):
     z_m: Annotated[float, Field(ge=0.0)]
     yaw_rad: float = 0.0
     mast_yaw_rad: float = 0.0
-    mast_elevation_rad: Annotated[float, Field(ge=0.0, le=0.61)] = (
+    mast_elevation_rad: Annotated[float, Field(ge=0.0, le=MAST_ELEVATION_MAX_RAD)] = (
         MAST_ENTRY_ELEVATION_RAD
     )
     mast_extension_m: Annotated[float, Field(ge=0.0, le=5.0)] = 0.0
@@ -592,7 +592,13 @@ class MuJoCoEnvironment:
         width: int = 640,
         height: int = 360,
     ) -> np.ndarray:
-        """Render one frame through MuJoCo's OpenGL renderer."""
+        """Render one frame through MuJoCo's OpenGL renderer.
+
+        Active contacts are marked with MuJoCo's contact-point flag, so a review
+        frame or a recording shows where the machine is touching. The marker is
+        presentation only: it enters no mechanism description and changes no
+        measurement.
+        """
         mujoco = native_mujoco()
         if self._renderer is None:
             self._renderer = mujoco.Renderer(self._model, height, width)

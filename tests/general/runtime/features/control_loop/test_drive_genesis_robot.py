@@ -373,7 +373,7 @@ def test_mast_keys_remain_inside_accepted_articulation_limits() -> None:
         for key in "lko":
             minimum = minimum.apply(key)
 
-    assert maximum == MastTarget(yaw_rad=1.57, elevation_rad=0.61, extension_m=5.0)
+    assert maximum == MastTarget(yaw_rad=1.57, elevation_rad=1.047, extension_m=5.0)
     assert minimum == MastTarget(yaw_rad=-1.57, elevation_rad=0.0, extension_m=0.0)
 
 

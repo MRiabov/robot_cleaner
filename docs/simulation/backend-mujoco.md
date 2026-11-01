@@ -39,6 +39,16 @@ sense: the simulation, the runtime, and a recording are identical with the
 window open or closed, so the test tier never opens one, and reviewing the
 window stays an owner action.
 
+**Every rendered frame marks active contacts.** `MuJoCoEnvironment.render_rgb`
+builds its renderer with MuJoCo's `mjVIS_CONTACTPOINT` flag on, so each active
+contact draws a marker and its contact-frame arrows over the scene. The marking
+is a review aid, not simulated geometry: it enters no mechanism description,
+changes no measurement, and resets, steps, and renders the same with it on. It
+is on in recordings as well as in the window, so a marker that appears at the
+brush is an active contact at that place, and its disappearance is the contact
+ending. Read a yellow cluster there as a contact marker; the scene never draws
+one.
+
 ## What it builds from
 
 **The robot comes from the canonical URDF.** `p0_robot.urdf` is loaded through

@@ -64,7 +64,17 @@ elliptic cone, 2 ms substeps.
 | planned coverage | 1.000; measured against emitted strokes 0.864 at width fraction 0.90 and a 5 mm margin |
 | single mast target on the pane | brush error about 1 mm, tuft compression 20 mm |
 
-The physical cleaning pass over the whole plan is **not** accepted. A ten-stroke
+The physical cleaning pass over the whole plan is **not** accepted. The
+`2026-11-01` cleaning artifact was withdrawn for the same reason: every stroke
+was aimed at the glass plane, including the top-frame pass that stands `0.0955 m`
+in front of it, and the per-waypoint correction folded a settling lag into the
+target depth until the brush was `0.56 m` behind the pane. The executor now
+measures each surface, settles instead of integrating a lag, and the parking
+distance is chosen from the window instead of a constant. The run still cannot
+be recorded: at the extension the parked pose needs, the guided head reaches the
+wall faster than the joint servos settle, so the head crosses the facade during
+the transfer. That is the stroke-versus-elevation rule (hardware ADR 08) and the
+passive-mast case of MJ-1b, neither of which is implemented. A ten-stroke
 execution moved the brush into contact (up to 14 mm compression) but measured
 1.7 % swept coverage because the mast is a 1-DOF radial arm with a tilted brush
 face and the free base moves under load. The outrigger anchor and parking brake

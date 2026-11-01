@@ -12,7 +12,7 @@ the plan, the measured coverage, and a recording under the evidence directory.
 from __future__ import annotations
 
 import json
-from argparse import ArgumentParser
+from argparse import ArgumentParser, Namespace
 from math import cos, sin
 from pathlib import Path
 
@@ -20,8 +20,10 @@ import structlog
 
 from robot_cleaner.orchestration.windows.window_cleaning import (
     WindowCleaningExecutor,
+    WindowParking,
     WindowTargetBundle,
     build_window_target,
+    plan_window_parking,
     prepare_window_cleaning,
     reachable_lower_y_m,
 )
@@ -60,13 +62,6 @@ def main() -> int:
     scene = ResidentialSceneGenerator().generate(arguments.seed, arguments.profile)
     window_id = arguments.window or scene.approach_poses[0].window_id
     target = build_window_target(scene, window_id)
-    spawn = _spawn_for(target, scene, arguments.standoff)
-    environment = build_mujoco_environment(
-        scene=scene, spawn=spawn, seed=arguments.seed
-    )
-    runtime = _runtime(environment)
-    prepare_window_cleaning(environment, runtime)
-    kinematics = measure_mast_kinematics(environment)
     planner = TopFirstWindowPlanner(
         brush_width_m=arguments.brush_width,
         brush_height_m=arguments.brush_height,
@@ -75,7 +70,31 @@ def main() -> int:
         minimum_pane_coverage_ratio=arguments.minimum_coverage,
         coverage_width_fraction=arguments.coverage_width_fraction,
     )
-    lower_y_m = reachable_lower_y_m(target.frame, target.geometry, kinematics)
+    if arguments.standoff is None:
+        parking = _choose_parking(target, scene, arguments)
+        standoff_m = parking.standoff_m
+        print(
+            f"Parking for {window_id}: standoff {parking.standoff_m:+.2f} m from the "
+            f"approach pose, reachable floor {parking.reachable_lower_y_m:.3f} m, "
+            f"reachable glass {parking.reachable_coverage_ratio:.3f}."
+        )
+    else:
+        parking = None
+        standoff_m = arguments.standoff
+        print(f"Parking for {window_id}: manual standoff {standoff_m:+.2f} m.")
+    spawn = _spawn_for(target, scene, standoff_m)
+    environment = build_mujoco_environment(
+        scene=scene, spawn=spawn, seed=arguments.seed
+    )
+    runtime = _runtime(environment)
+    prepare_window_cleaning(environment, runtime)
+    kinematics = measure_mast_kinematics(environment)
+    lower_y_m = reachable_lower_y_m(
+        target.frame,
+        target.geometry,
+        kinematics,
+        obstacles=target.approach_obstacles,
+    )
     plan = planner.plan(target.geometry, reachable_lower_y_m=lower_y_m)
     if arguments.max_strokes:
         plan = plan.model_copy(
@@ -117,6 +136,7 @@ def main() -> int:
         surface_depths=SurfaceContactDepths(
             glass_compression_m=arguments.compression,
             frame_compression_m=arguments.compression,
+            proud_of_glass_m=target.surface_proud_of_glass_m,
         ),
         ticks_per_waypoint=arguments.ticks_per_waypoint,
         waypoint_spacing_m=arguments.waypoint_spacing,
@@ -128,7 +148,8 @@ def main() -> int:
         "seed": arguments.seed,
         "profile": arguments.profile,
         "window_id": window_id,
-        "standoff_m": arguments.standoff,
+        "standoff_m": standoff_m,
+        "parking": None if parking is None else parking.model_dump(mode="json"),
         "reachable_lower_y_m": lower_y_m,
         "scene": environment.scene_stats.model_dump(mode="json"),
         "plan": plan.model_dump(mode="json"),
@@ -149,6 +170,32 @@ def main() -> int:
     environment.close()
     print(json.dumps(summary, indent=2))
     return 0 if result.pane_coverage_ratio >= arguments.minimum_coverage else 1
+
+
+def _choose_parking(
+    target: WindowTargetBundle, scene: ResidentialSceneSpec, arguments: Namespace
+) -> WindowParking:
+    """Measure the mast at the qualified approach pose, then choose a parking.
+
+    The measuring build is thrown away: the parking pose moves the base, so the
+    run builds and settles its own environment at the chosen stand-off.
+    """
+    probe = build_mujoco_environment(
+        scene=scene,
+        spawn=_spawn_for(target, scene, 0.0),
+        seed=arguments.seed,
+    )
+    try:
+        kinematics = measure_mast_kinematics(probe)
+    finally:
+        probe.close()
+    return plan_window_parking(
+        target.frame,
+        target.geometry,
+        kinematics,
+        obstacles=target.approach_obstacles,
+        minimum_coverage_ratio=arguments.minimum_coverage,
+    )
 
 
 def _runtime(environment: MuJoCoEnvironment) -> RuntimeController:
@@ -200,14 +247,19 @@ def _parser() -> ArgumentParser:
     parser.add_argument("--profile", default=DEFAULT_PROFILE)
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
     parser.add_argument("--window", default="")
-    parser.add_argument("--standoff", type=float, default=0.45)
+    parser.add_argument(
+        "--standoff",
+        type=float,
+        default=None,
+        help="override the parking policy with a signed standoff toward the facade",
+    )
     parser.add_argument("--brush-width", type=float, default=0.38)
     parser.add_argument("--brush-height", type=float, default=0.12)
     parser.add_argument("--overlap", type=float, default=0.20)
     parser.add_argument("--minimum-coverage", type=float, default=0.80)
     parser.add_argument("--coverage-width-fraction", type=float, default=0.90)
     parser.add_argument("--compression", type=float, default=0.010)
-    parser.add_argument("--ticks-per-waypoint", type=int, default=6)
+    parser.add_argument("--ticks-per-waypoint", type=int, default=40)
     parser.add_argument("--waypoint-spacing", type=float, default=0.16)
     parser.add_argument("--max-strokes", type=int, default=0)
     parser.add_argument("--video", default="")

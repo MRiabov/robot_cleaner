@@ -60,7 +60,7 @@ def test_mast_elevation_above_the_mechanism_limit_is_rejected() -> None:
             sequence_id=1,
             issued_at_s=1.0,
             yaw_rad=0.0,
-            elevation_rad=0.9,
+            elevation_rad=1.2,
             extension_m=1.0,
         ),
         _observation(PhysicalMode.MAST_OPERATION),
