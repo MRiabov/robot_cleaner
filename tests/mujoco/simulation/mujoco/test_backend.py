@@ -222,6 +222,33 @@ def test_support_preload_walks_instead_of_jacking_the_mast_up() -> None:
     backend.close()
 
 
+def test_the_elevation_stop_holds_against_an_overturning_load() -> None:
+    """The stroke end supports the mast; a sustained moment cannot pass it."""
+    backend = build_mujoco_backend(
+        seed=801,
+        spawn=MuJoCoSpawn(x_m=0.0, y_m=0.0, z_m=0.16, stabilizer_m=0.3),
+    )
+    backend.set_outrigger_anchor(True)
+    backend.execute_mast(
+        MastPositionActuatorCommand(
+            sequence_id=1,
+            issued_at_s=0.0,
+            yaw_rad=0.0,
+            elevation_rad=1.047,
+            extension_m=0.0,
+        )
+    )
+    backend.step(200)
+    dof = int(backend.mechanism.joint("mast_elevation").dofadr[0])
+    peak = 0.0
+    for _ in range(500):
+        backend.data.qfrc_applied[dof] = 200.0
+        peak = max(peak, backend.step(1).joint_positions[ActuatorId.MAST_ELEVATION])
+    backend.data.qfrc_applied[dof] = 0.0
+    assert peak == pytest.approx(1.047, abs=0.05)
+    backend.close()
+
+
 def test_a_zero_mast_velocity_holds_the_commanded_pose() -> None:
     """A held jog keeps the preload pose instead of following the sag."""
     backend = build_mujoco_backend(

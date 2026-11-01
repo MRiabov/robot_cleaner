@@ -55,6 +55,12 @@ PR 289 applies that decision: `single_pane.py` and the whole-window path join
 `policy/features/navigation/`, the `robot-cleaner` script and the `cli/`
 package are gone, and the five map rows that held them are `decided`.
 
+The move map and its checker are retired (2026-11-01). Every row ended as a
+`keep` at its current path, the checker ran only from its own unit test, and
+that test made every new module and test file a map edit before CI would pass.
+The naming debt the map recorded stays in [the naming
+ledger](../../docs/todo/implementation-naming.md).
+
 PR 12 is decided as a clean break, and PR 13 is added by the same owner
 decision: Pyrefly checks type compatibility at its `strict` preset as the last
 step of the quality check, which settles the type-checker question

@@ -144,13 +144,6 @@
       "values": [
         "world"
       ]
-    },
-    "pydantic": {
-      "reason": "The class name the scan compares a base-class list against; it names the library's class textually.",
-      "owner": "pydantic",
-      "values": [
-        "BaseModel"
-      ]
     }
   }
 }
