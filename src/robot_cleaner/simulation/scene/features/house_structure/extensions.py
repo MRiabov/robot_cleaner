@@ -311,9 +311,9 @@ def _append_extension_wall(
         outer_face_m = thickness_m / 2.0
         frame_offset_m = outer_face_m - frame_setback_m - frame_depth_m / 2.0
         pane_depth_m = 0.035
-        pane_offset_m = (
-            outer_face_m - frame_setback_m - frame_depth_m - 0.015 - pane_depth_m / 2.0
-        )
+        # The glass is seated inside the frame's own depth; placing it behind
+        # the frame leaves a visible slot around the pane at every corner.
+        pane_offset_m = frame_offset_m
         for side, direction in (("start", -1.0), ("end", 1.0)):
             add_member(
                 f"{root}.frame.{side}",
@@ -508,6 +508,10 @@ def _append_extension_door(
     opening_panel_width_m = door.width_m - 2.0 * frame_width_m
     opening_panel_height_m = door.height_m - frame_width_m
     opening_panel_bottom_m = frame_width_m / 2.0
+    # Solid parts and glazing share one opening-panel plane, so a glazing
+    # rectangle is held by the panel around it instead of hanging ahead of the
+    # door.
+    panel_offset_m = -0.01
     if door.glazed:
         arrangement = extension_door_opening_panel_arrangement(door.arrangement)
         for opening_panel in arrangement.leaves:
@@ -546,8 +550,7 @@ def _append_extension_door(
                         spec.local_wall_id,
                     ),
                     depth_m=0.025 if is_glazing else 0.08,
-                    outward_offset_m=(0.04 if is_glazing else -0.01)
-                    + opening_panel.outward_offset_m,
+                    outward_offset_m=panel_offset_m + opening_panel.outward_offset_m,
                 )
         if arrangement.arrangement_id == "sliding-patio":
             for track, outward_offset_m in (("inner", 0.005), ("outer", 0.075)):

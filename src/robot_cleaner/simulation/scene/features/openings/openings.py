@@ -711,6 +711,10 @@ def _add_opening_geometry(
         opening_panel_width_m = opening.width_m - 0.08
         opening_panel_height_m = opening.height_m - 0.08
         opening_panel_bottom_v_m = opening.bottom_v_m + 0.04
+        # Solid parts and glazing share one opening-panel plane. A glazing
+        # rectangle moved ahead of the panel reads as a window carried in front
+        # of the door, because nothing holds its edges.
+        panel_offset_m = 0.03
         door_profile = door_opening_panel_profile(
             opening.elevation, architecture_style=window_subdivision_style
         )
@@ -732,7 +736,7 @@ def _add_opening_geometry(
                         else SceneObjectType.WINDOW_FRAME
                     ),
                     lateral_m + part.centre_u_fraction * opening_panel_width_m,
-                    0.10 if is_glazing else 0.03,
+                    panel_offset_m,
                     opening_panel_bottom_v_m
                     + (part.bottom_v_fraction + part.height_fraction / 2.0)
                     * opening_panel_height_m,
@@ -806,7 +810,10 @@ def _add_opening_geometry(
     frame_setback_m = 0.06
     frame_offset_m = -(frame_setback_m + frame_depth_m / 2.0)
     pane_depth_m = 0.035
-    pane_offset_m = -(frame_setback_m + frame_depth_m + 0.015 + pane_depth_m / 2.0)
+    # Seat the glass inside the frame's own depth, as the canted-bay assembly
+    # does. A pane placed behind the frame's back face leaves a slot all round
+    # that reads as a gap between the window and its frame at every corner.
+    pane_offset_m = frame_offset_m
     for side, direction in (("west", -1.0), ("east", 1.0)):
         objects.append(
             member(

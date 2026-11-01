@@ -20,7 +20,7 @@ from robot_cleaner.simulation.scene.infrastructure.validation.scene_validator im
     SceneValidator,
     select_cleanable_panes,
 )
-from robot_cleaner.simulation.scene.models import SceneObjectType
+from robot_cleaner.simulation.scene.models import SceneObject, SceneObjectType
 
 
 def test_o3_front_window_partitions_opening_with_frames_members_and_cleanable_panes() -> (
@@ -360,3 +360,57 @@ def test_o3_rejects_a_door_displaced_back_into_its_structural_facade() -> None:
 
     invalid = scene.model_copy(update={"objects": displaced})
     assert not SceneValidator().validate(invalid).valid
+
+
+def _depth_axis(item: SceneObject) -> str:
+    """Return the wall-normal axis of a thin pane, which is the axis it seats on."""
+    geometry = item.geometry
+    assert isinstance(geometry, BoxGeometry)
+    return "x" if geometry.size_x_m < geometry.size_y_m else "y"
+
+
+def _depth_interval(item: SceneObject, axis: str) -> tuple[float, float]:
+    bounds = item.geometry.world_frame_bounds
+    return (
+        getattr(bounds.minimum, f"{axis}_m"),
+        getattr(bounds.maximum, f"{axis}_m"),
+    )
+
+
+def test_o3_window_glass_is_seated_inside_the_frame_depth() -> None:
+    """A pane behind the frame leaves a slot around the glass at every corner."""
+    scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
+    by_id = {item.semantic_id: item for item in scene.objects}
+
+    for prefix in (
+        "house.window.front.left",
+        "house.window.side.east.front",
+    ):
+        pane = by_id[f"{prefix}.pane"]
+        axis = _depth_axis(pane)
+        frame_minimum, frame_maximum = _depth_interval(
+            by_id[f"{prefix}.frame.west"], axis
+        )
+        pane_minimum, pane_maximum = _depth_interval(pane, axis)
+
+        assert frame_minimum < pane_minimum < pane_maximum < frame_maximum
+
+
+def test_o3_door_glazing_is_held_by_the_opening_panel_plane() -> None:
+    """Glazing ahead of the opening panel reads as a window in front of the door."""
+    scene = ResidentialSceneGenerator().generate(202, "dublin-zero-setback-bay")
+    by_id = {item.semantic_id: item for item in scene.objects}
+
+    for prefix in (
+        "house.door.front",
+        "house.door.rear",
+        "house.door.side.east",
+    ):
+        glazing = by_id[f"{prefix}.glazing"]
+        axis = _depth_axis(glazing)
+        stile_minimum, stile_maximum = _depth_interval(
+            by_id[f"{prefix}.opening-panel.stile.west"], axis
+        )
+        glazing_minimum, glazing_maximum = _depth_interval(glazing, axis)
+
+        assert stile_minimum < glazing_minimum < glazing_maximum < stile_maximum
