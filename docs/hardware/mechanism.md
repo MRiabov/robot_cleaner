@@ -58,7 +58,9 @@ The elevation mechanism changes the mast's pitch. It is a nut-and-bolt
 the mast, mounted near the rotating base. It raises and lowers the water-fed
 mast by rotating it, not by extending its sections. The swivels keep the
 actuator aligned as the mast turns, the nut travels the screw, and the pitch
-load is carried in line by the actuator.
+load is carried in line by the actuator. A trapezoidal screw whose lead angle is
+below the friction angle is self-locking, so it holds the mast on power loss
+without a brake.
 
 ![Mast angle guidance draft](images/mast-angle-guidance-draft.png)
 
@@ -77,13 +79,26 @@ and a vertical mast has no gravity bias against lateral wind.
 [The reach study](research/mast-reach-limits/README.md) derives both ends, the
 stroke allowed at each angle, and the glass reachable at each stand-off.
 
-The ends of the nut's travel are the ends of the band. The screw and the swivel
-geometry are sized so the nut bottoms at `30°` and `80°` above the ground, which
-is why the machine has no stowed-upright pose at `90°` and no travel below the
-working band. The mobility pose is `75°`, inside the band, and an actuator
-command, a fault, or a person cannot drive the mast past either end because the
-nut has nowhere to go
-([ADR 11](ADR.md#11-the-elevation-stop-is-the-end-of-the-actuator-stroke)).
+The stop at each end of the band is a rated structural part, not the thread: a
+collar at the end of the threaded length that transfers into the actuator
+housing, or a lug on the mast bracket that reacts into the chassis. The screw
+and swivel geometry put the nut's travel between those stops, so the ends of the
+stroke are the ends of the band, `30°` and `80°` above the ground. The stop
+angle is fixed in joint space by the bracket and the chassis, so swivel wear and
+assembly tolerance do not move it. That is why the machine has no stowed-upright
+pose at `90°` and no travel below the working band. The mobility pose is `75°`,
+inside the band, and an actuator command, a fault, or a person cannot drive the
+mast past either end because the stop is in the load path
+([ADR 11](ADR.md#11-the-elevation-stop-is-structural-at-each-end-of-the-band)).
+
+The load is not monotonic across the band. The gravity moment falls as `cos θ`,
+but the wind moment about the elevation joint is the wind force times the height
+above the pivot, which rises with `sin θ` and peaks at `80°`. The actuator force
+is that joint moment divided by the perpendicular distance from the pivot to the
+screw axis, and the distance can be smallest at the top of the band. The
+actuator and the top stop are therefore sized at `80°` with the full mast and
+the wind case, not at `30°` with gravity alone. A `10 m/s` wind on the full mast
+is about `68 N·m` at the joint, against the `100 N·m` the P0 joint allows.
 
 A longer stroke could take the mast toward `90°`, subject to linkage travel,
 load, end stops, and near-singularity behaviour, but the brush would then sit
@@ -91,9 +106,13 @@ above the pivot and could reach no wall the chassis does not touch first. The
 band stops at `80°`.
 
 The elevation mechanism needs position feedback, limit switches or hard end-stop
-detection, current or load sensing, a linkage sized for the worst-case moment at
-full extension, low-speed controllability near glass, and fail-safe behaviour on
-power loss. It behaves as a lever, so the first prototype uses conservative
+detection, current or load sensing, a linkage sized for the `80°` wind case,
+low-speed controllability near glass, and fail-safe behaviour on power loss. An
+actuator command past the stop stalls the motor, so current or limit detection
+protects the drive even though the stop bounds the pose. The screw is exposed to
+water, grit, and cleaning chemicals, so it needs a bellows, a wiper, and a
+drain; a trapezoidal screw tolerates that and self-locks, where a ball screw
+does neither. It behaves as a lever, so the first prototype uses conservative
 speed and current limits: software must not be able to request a fast
 uncontrolled swing near a window.
 
