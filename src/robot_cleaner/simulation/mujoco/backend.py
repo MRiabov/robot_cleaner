@@ -438,7 +438,9 @@ class MuJoCoBackend:
                 status=ActuatorCommandResultStatus.REJECTED,
                 failure_reason=failure.code,
             )
-        self._mast_target = self._measured_mast()
+        # A velocity jog steers the pose already commanded, not the measured one.
+        # Adopting the measured pose would let a zero-velocity hold track its own
+        # sag: the position servo would chase a target that follows gravity.
         self._mast_velocity_target = (
             actuator_command.yaw_velocity_radps,
             actuator_command.elevation_velocity_radps,

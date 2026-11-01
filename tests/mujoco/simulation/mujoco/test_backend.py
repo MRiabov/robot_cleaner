@@ -10,6 +10,7 @@ import pytest
 from robot_cleaner.runtime.features.command_authorization.models.commands import (
     DriveVelocityActuatorCommand,
     MastPositionActuatorCommand,
+    MastVelocityActuatorCommand,
 )
 from robot_cleaner.simulation.infrastructure.rendering.appearance import (
     GLASS_OPACITY,
@@ -214,6 +215,36 @@ def test_support_preload_walks_instead_of_jacking_the_mast_up() -> None:
     assert backend.mast_setpoint_reached()
     assert backend.observe().joint_positions[ActuatorId.MAST_EXTENSION] == (
         pytest.approx(0.8, abs=0.05)
+    )
+    backend.close()
+
+
+def test_a_zero_mast_velocity_holds_the_commanded_pose() -> None:
+    """A held jog keeps the preload pose instead of following the sag."""
+    backend = build_mujoco_backend(
+        seed=801,
+        spawn=MuJoCoSpawn(x_m=0.0, y_m=0.0, z_m=0.16, stabilizer_m=0.3),
+    )
+    backend.prime_support(extension_m=0.8, elevation_rad=0.30)
+    backend.step(200)
+    held = backend.observe().joint_positions
+    for sequence_id in range(1, 501):
+        backend.execute_mast_velocity(
+            MastVelocityActuatorCommand(
+                sequence_id=sequence_id,
+                issued_at_s=backend.clock.now_s,
+                yaw_velocity_radps=0.0,
+                elevation_velocity_radps=0.0,
+                extension_velocity_mps=0.0,
+            )
+        )
+        backend.step(1)
+    after = backend.observe().joint_positions
+    assert after[ActuatorId.MAST_ELEVATION] == pytest.approx(
+        held[ActuatorId.MAST_ELEVATION], abs=0.02
+    )
+    assert after[ActuatorId.MAST_EXTENSION] == pytest.approx(
+        held[ActuatorId.MAST_EXTENSION], abs=0.02
     )
     backend.close()
 

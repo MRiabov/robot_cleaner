@@ -202,7 +202,8 @@ is what measures whichever drive is in place.
   and each step walks the applied pose toward it at the declared axis rates —
   `0.30 rad/s` yaw, `0.20 rad/s` elevation, `0.60 m/s` extension — so an
   actuator command cannot demand a displacement the servo has to deliver in one
-  tick.
+  tick. A zero-velocity jog holds that setpoint; it never adopts the measured
+  pose, because the actuator does not back-drive.
 - **Simulation time.** Every `SimulationRuntimeStateSnapshot` carries the step
   index and the simulation timestamp, and every fault carries the simulation
   time at which it was raised. The two-rate split is in
