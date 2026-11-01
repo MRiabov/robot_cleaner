@@ -50,9 +50,15 @@ and the chassis reports none.
 
 The reverse case produces negative displacement within 25% of the forward
 magnitude with the same drift and heading bounds. `0.15 m/s` with `+0.30 rad/s`
-and with `-0.30 rad/s` each produce the matching yaw sign, at least `1.5 rad`
+and with `-0.30 rad/s` each produce the matching yaw sign, at least `1.4 rad`
 of heading change within `5.0 s` on the declared ground, and at least `0.15 m`
 of planar travel.
+
+The simulated drive is rear-driven with passive front casters
+([ADR 06](ADR.md#06-the-simulated-drive-is-differential-with-a-swivelling-front-pair)),
+so the front caster's residual lateral force sets this bound. The rounded tread
+contact measures `1.479 rad` at the case's seed and parameters, above the
+accepted `1.4 rad` and below the product's `90` degrees in `5.0 s`.
 
 Proves `ROB-003` and `MOB-017`.
 

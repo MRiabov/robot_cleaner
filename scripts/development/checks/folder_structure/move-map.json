@@ -12990,6 +12990,15 @@
       "rationale": "follows the modules it imports most"
     },
     {
+      "source": "tests/general/simulation/hardware_definition/test_robot_description.py",
+      "destination": "tests/general/simulation/hardware_definition/test_robot_description.py",
+      "candidates": null,
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "MJ-1a: the drive description check lives at its owner path",
+      "type": "keep"
+    },
+    {
       "source": "tests/general/simulation/infrastructure/test_blender_offline_renderer.py",
       "kind": "move",
       "destination": "tests/general/simulation/infrastructure/test_blender_offline_renderer.py",
@@ -13329,6 +13338,15 @@
       "status": "decided",
       "blocked_by": null,
       "rationale": "ADR 08: the test follows the whole-window executor into the cleaning feature",
+      "type": "keep"
+    },
+    {
+      "source": "tests/mujoco/simulation/hardware_definition/test_wheel_motion.py",
+      "destination": "tests/mujoco/simulation/hardware_definition/test_wheel_motion.py",
+      "candidates": null,
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "MJ-1a: the wheel-motion E2E lives in the physics tier",
       "type": "keep"
     },
     {

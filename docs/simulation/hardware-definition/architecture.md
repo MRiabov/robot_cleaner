@@ -34,6 +34,12 @@ axle (`+Y`) and is driven as a left and a right wheel. The front pair swivels on
 a vertical revolute at its mount and is not driven, so the chassis turns without
 dragging its tyres sideways
 ([hardware-definition ADR 06](ADR.md#06-the-simulated-drive-is-differential-with-a-swivelling-front-pair)).
+The swivel sits `0.04 m` ahead of the wheel axle, so the contact self-aligns
+with travel, and the joint carries damping against shimmy. The front pair sits
+on a `0.63 m` track against the rear pair's `0.55 m`, so the swinging tyre
+clears the chassis side at every steering angle. The MuJoCo build gives each
+wheel a rounded tread contact; a flat cylinder touches along a line across the
+tyre, and that line scrubs a resisting yaw moment when the chassis turns.
 
 A runtime drive actuator command carries a forward speed `v` and a yaw rate `w`.
 With wheel radius `r`, left and right ground-contact centre spacing `t`, the

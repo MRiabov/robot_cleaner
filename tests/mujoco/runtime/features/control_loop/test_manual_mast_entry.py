@@ -1,0 +1,101 @@
+"""Mast entry deploys the supports over many presented control ticks."""
+
+from __future__ import annotations
+
+import pytest
+
+from robot_cleaner.runtime.features.command_authorization.controller import (
+    RuntimeController,
+)
+from robot_cleaner.runtime.features.control_loop.manual_loop import (
+    ManualDriveLoop,
+    ScriptedInput,
+    mobility_safety_inputs,
+)
+from robot_cleaner.runtime.features.control_loop.models.manual import (
+    MAXIMUM_MAST_EXTENSION_MPS,
+    SUPPORT_PRELOAD_EXTENSION_M,
+)
+from robot_cleaner.simulation.models import (
+    ActuatorId,
+    SimulationRuntimeStateSnapshot,
+)
+from robot_cleaner.simulation.mujoco.backend import (
+    MuJoCoSpawn,
+    build_mujoco_backend,
+)
+from robot_cleaner.simulation.mujoco.models import CONTROL_TICK_S
+
+
+class _EntryTrace:
+    """Record one row per presented control tick during mast entry."""
+
+    def __init__(self, runtime: RuntimeController) -> None:
+        self._runtime = runtime
+        self.modes: list[str] = []
+        self.extension_m: list[float] = []
+        self.stabilizer_m: list[float] = []
+
+    def __call__(self, tick: int, snapshot: SimulationRuntimeStateSnapshot) -> None:
+        del tick
+        self.modes.append(self._runtime.physical_mode.value)
+        self.extension_m.append(
+            snapshot.joint_positions.get(ActuatorId.MAST_EXTENSION, 0.0)
+        )
+        self.stabilizer_m.append(
+            snapshot.joint_positions.get(ActuatorId.STABILIZER_LEFT, 0.0)
+        )
+
+
+def test_mast_entry_and_return_are_paced_over_many_presented_ticks() -> None:
+    machine = build_mujoco_backend(
+        seed=801,
+        spawn=MuJoCoSpawn(x_m=0.0, y_m=0.0, z_m=0.16),
+    )
+    runtime = RuntimeController(
+        simulator_backend=machine,
+        clock=machine.clock,
+        safety_inputs=mobility_safety_inputs(machine.clock.now_s),
+    )
+    runtime.persist_run_seed(machine.seed)
+    runtime.boot_complete()
+    runtime.enable_manual()
+    runtime.enter_mobility()
+    trace = _EntryTrace(runtime)
+    loop = ManualDriveLoop(
+        runtime=runtime,
+        machine=machine,
+        real_time_pacing=False,
+        on_tick=trace,
+    )
+    schedule = ScriptedInput(
+        ((0, ("m",)), (1, ()), (500, ("v",)), (501, ()), (2000, ()))
+    )
+
+    loop.run(schedule, scripted=schedule, maximum_ticks=1100)
+
+    deployed = trace.modes.index("MAST_OPERATION")
+    # 0.30 m of outrigger at 0.12 m/s and 0.8 m of telescope at 0.6 m/s.
+    assert deployed > 300
+    assert trace.modes[deployed - 1] == "STABILIZING"
+    assert trace.stabilizer_m[deployed - 1] == pytest.approx(0.30, abs=0.02)
+    assert trace.extension_m[deployed - 1] == pytest.approx(
+        SUPPORT_PRELOAD_EXTENSION_M, abs=0.10
+    )
+    # Every step is presented, and the telescope never jumps more than one
+    # control tick of the declared extension rate on the way up.
+    assert len(trace.modes) == 1100
+    maximum_step = MAXIMUM_MAST_EXTENSION_MPS * CONTROL_TICK_S
+    for previous, current in zip(
+        trace.extension_m[: deployed - 1],
+        trace.extension_m[1:deployed],
+        strict=True,
+    ):
+        assert abs(current - previous) <= maximum_step + 1.0e-6
+
+    # The return walks the mast down and then retracts the outriggers.
+    assert trace.modes[-1] == "MOBILITY"
+    assert trace.extension_m[-1] == pytest.approx(0.0, abs=0.03)
+    assert trace.stabilizer_m[-1] == pytest.approx(0.0, abs=0.03)
+    assert trace.modes.count("STABILIZING") >= 2 * 250
+    machine.close()

@@ -14,6 +14,7 @@ from robot_cleaner.simulation.models import ActuatorId, SensorId
 from robot_cleaner.simulation.mujoco.models import (
     MAST_EXTENSION_JOINTS,
     MAST_EXTENSION_TOTAL_MAX_M,
+    WHEEL_JOINTS,
 )
 
 # Body names whose geoms count as a contact channel. A contact is reported when
@@ -45,13 +46,6 @@ _ACTUATED_JOINTS: dict[ActuatorId, tuple[str, ...]] = {
     ActuatorId.STABILIZER_RIGHT: ("stabilizer_right",),
     ActuatorId.CAMERA_ELEVATED_EXTENSION: ("elevated_camera_extension",),
 }
-
-WHEEL_JOINTS: tuple[str, ...] = (
-    "wheel_front_left",
-    "wheel_front_right",
-    "wheel_rear_left",
-    "wheel_rear_right",
-)
 
 
 def _is_descendant(body: int, ancestor: int, parent_of: dict[int, int]) -> bool:
@@ -140,15 +134,22 @@ class MuJoCoBinding:
         }
         for sensor_id, body_name in _CONTACT_BODIES.items():
             body_id = int(mechanism.body(body_name).id)
-            subtree = {
-                index
-                for index in range(mechanism.nbody)
-                if _is_descendant(index, body_id, parent_of)
-            }
+            # The chassis is the root of the robot, so its subtree is the whole
+            # machine. That channel reports the chassis body's own geoms only,
+            # or every wheel contact would also read as chassis contact.
+            report_bodies = (
+                {body_id}
+                if sensor_id is SensorId.CHASSIS_CONTACT
+                else {
+                    index
+                    for index in range(mechanism.nbody)
+                    if _is_descendant(index, body_id, parent_of)
+                }
+            )
             geom_ids = frozenset(
                 index
                 for index in range(mechanism.ngeom)
-                if int(mechanism.geom_bodyid[index]) in subtree
+                if int(mechanism.geom_bodyid[index]) in report_bodies
                 and int(mechanism.geom_contype[index]) != 0
             )
             contact_geom_ids[sensor_id] = geom_ids

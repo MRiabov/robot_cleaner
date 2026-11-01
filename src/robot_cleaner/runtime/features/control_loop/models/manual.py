@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from math import ceil
 
 LINEAR_STEP_MPS = 0.05
 ANGULAR_STEP_RADPS = 0.10
@@ -27,6 +28,17 @@ MAST_EXTENSION_MAX_M = 5.0
 MOBILITY_HOLD_YAW_RAD = 0.0
 MOBILITY_HOLD_ELEVATION_RAD = 0.26
 MOBILITY_HOLD_EXTENSION_M = 0.0
+# Mast entry deploys the support legs first and then preloads them with the
+# mast's own weight. Both phases run at the declared axis rates so the motion is
+# visible over many control ticks instead of landing in one frame.
+OUTRIGGER_DEPLOY_TARGET_M = 0.30
+OUTRIGGER_DEPLOY_MPS = 0.12
+SUPPORT_PRELOAD_ELEVATION_RAD = 0.30
+SUPPORT_PRELOAD_EXTENSION_M = 0.80
+# The actuator command reaches the preload pose before the mechanism does, so
+# the last half second holds the pose and lets the measured telescope catch up.
+# Without it, mast operation starts on a setpoint the servo has not arrived at.
+MAST_MOVE_SETTLE_S = 0.50
 
 
 @dataclass(frozen=True)
@@ -202,6 +214,144 @@ class MastVelocityTarget:
                 pressed_keys, "u", "o", MAXIMUM_MAST_EXTENSION_MPS
             ),
         )
+
+
+@dataclass(frozen=True)
+class SupportPreload:
+    """The mast pose that loads the outriggers before mast operation."""
+
+    extension_m: float
+    elevation_rad: float
+
+
+@dataclass(frozen=True)
+class SupportDeploymentPose:
+    """The support target at one tick of the mast-entry sequence."""
+
+    stabilizer_m: float
+    preload: SupportPreload | None
+
+
+@dataclass(frozen=True)
+class SupportDeployment:
+    """A paced outrigger deployment and mast preload.
+
+    The outriggers reach their support target first, then the mast walks to the
+    preload pose. Both phases are counted in control ticks so a caller can step
+    and present every one of them, instead of landing the whole sequence between
+    two rendered frames.
+    """
+
+    outrigger_ticks: int
+    preload_ticks: int
+    settle_ticks: int
+    extension_start_m: float
+    elevation_start_rad: float
+
+    @classmethod
+    def planned(
+        cls, *, tick_s: float, extension_m: float, elevation_rad: float
+    ) -> SupportDeployment:
+        """Build a sequence whose phases run no faster than the declared rates."""
+        extension_start_m = max(0.0, extension_m)
+        return cls(
+            outrigger_ticks=max(
+                1, ceil(OUTRIGGER_DEPLOY_TARGET_M / OUTRIGGER_DEPLOY_MPS / tick_s)
+            ),
+            preload_ticks=max(
+                1,
+                ceil(
+                    (SUPPORT_PRELOAD_EXTENSION_M - extension_start_m)
+                    / MAXIMUM_MAST_EXTENSION_MPS
+                    / tick_s
+                ),
+                ceil(
+                    abs(SUPPORT_PRELOAD_ELEVATION_RAD - elevation_rad)
+                    / MAXIMUM_MAST_ELEVATION_RADPS
+                    / tick_s
+                ),
+            ),
+            settle_ticks=max(1, ceil(MAST_MOVE_SETTLE_S / tick_s)),
+            extension_start_m=extension_start_m,
+            elevation_start_rad=elevation_rad,
+        )
+
+    @property
+    def total_ticks(self) -> int:
+        return self.outrigger_ticks + self.preload_ticks + self.settle_ticks
+
+    def pose_at(self, elapsed_ticks: int) -> SupportDeploymentPose:
+        """Return the support target after `elapsed_ticks` control ticks."""
+        if elapsed_ticks <= self.outrigger_ticks:
+            return SupportDeploymentPose(
+                stabilizer_m=(
+                    OUTRIGGER_DEPLOY_TARGET_M * elapsed_ticks / self.outrigger_ticks
+                ),
+                preload=None,
+            )
+        fraction = min(
+            1.0,
+            (elapsed_ticks - self.outrigger_ticks) / self.preload_ticks,
+        )
+        return SupportDeploymentPose(
+            stabilizer_m=OUTRIGGER_DEPLOY_TARGET_M,
+            preload=SupportPreload(
+                extension_m=self.extension_start_m
+                + (SUPPORT_PRELOAD_EXTENSION_M - self.extension_start_m) * fraction,
+                elevation_rad=self.elevation_start_rad
+                + (SUPPORT_PRELOAD_ELEVATION_RAD - self.elevation_start_rad) * fraction,
+            ),
+        )
+
+    def complete(self, elapsed_ticks: int) -> bool:
+        return elapsed_ticks >= self.total_ticks
+
+
+@dataclass(frozen=True)
+class MastRetraction:
+    """The paced return from mast operation to the mobility configuration.
+
+    The mast walks to its travel pose first, then the outriggers retract. Both
+    phases are counted in control ticks so the caller can present them.
+    """
+
+    mast_ticks: int
+    stabilizer_ticks: int
+    stabilizer_settle_ticks: int
+    stabilizer_start_m: float
+
+    @classmethod
+    def planned(
+        cls,
+        *,
+        tick_s: float,
+        extension_m: float,
+        elevation_rad: float,
+        stabilizer_m: float,
+    ) -> MastRetraction:
+        return cls(
+            mast_ticks=(
+                max(
+                    1,
+                    ceil(
+                        max(
+                            max(0.0, extension_m) / MAXIMUM_MAST_EXTENSION_MPS,
+                            abs(elevation_rad - MOBILITY_HOLD_ELEVATION_RAD)
+                            / MAXIMUM_MAST_ELEVATION_RADPS,
+                        )
+                        / tick_s
+                    ),
+                )
+                + ceil(MAST_MOVE_SETTLE_S / tick_s)
+            ),
+            stabilizer_ticks=max(1, ceil(stabilizer_m / OUTRIGGER_DEPLOY_MPS / tick_s)),
+            stabilizer_settle_ticks=max(1, ceil(MAST_MOVE_SETTLE_S / tick_s)),
+            stabilizer_start_m=stabilizer_m,
+        )
+
+    @property
+    def total_ticks(self) -> int:
+        return self.mast_ticks + self.stabilizer_ticks + self.stabilizer_settle_ticks
 
 
 def _symmetric_increment(value: float, delta: float, limit: float) -> float:

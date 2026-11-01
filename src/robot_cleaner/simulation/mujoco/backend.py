@@ -6,7 +6,7 @@ only apply targets; time advances only when the caller asks for steps.
 
 from __future__ import annotations
 
-from math import atan2, isfinite
+from math import atan2, copysign, isfinite
 from time import perf_counter
 from typing import Annotated, Any
 
@@ -56,10 +56,13 @@ from robot_cleaner.simulation.models import (
 from robot_cleaner.simulation.mujoco.binding import MuJoCoBinding
 from robot_cleaner.simulation.mujoco.models import (
     CONTROL_TICK_S,
+    DRIVEN_WHEEL_JOINTS,
+    MAST_EXTENSION_TOTAL_MAX_M,
     MUJOCO_BACKEND_REVISION,
     PHYSICS_SUBSTEP_S,
     SETTLE_TICKS,
     SUBSTEPS_PER_TICK,
+    WHEEL_ACCELERATION_MPS2,
     WHEEL_HALF_TRACK_M,
     WHEEL_RADIUS_M,
     BrushRepresentation,
@@ -229,7 +232,16 @@ class MuJoCoBackend:
             spawn.mast_elevation_rad,
             spawn.mast_extension_m,
         )
+        # The pose the actuators are actually chasing. An actuator command sets
+        # `_mast_target`; each step walks this toward it at the axis rates, so no
+        # actuator command asks a joint for a displacement it cannot deliver in
+        # one tick.
+        self._mast_applied = self._mast_target
         self._stabilizer_target = spawn.stabilizer_m
+        # Left and right ground speed targets, in metres per second. The setpoint
+        # is what the runtime asked for; the target is what the ramp has reached.
+        self._wheel_setpoint: tuple[float, float] = (0.0, 0.0)
+        self._wheel_target: tuple[float, float] = (0.0, 0.0)
         self._snapshot_cache: SimulationRuntimeStateSnapshot | None = None
         self._anchor_eq_id = int(self._mechanism.equality("outrigger_anchor").id)
         self._renderer: Any | None = None
@@ -283,6 +295,7 @@ class MuJoCoBackend:
             self.spawn.mast_elevation_rad,
             self.spawn.mast_extension_m,
         )
+        self._mast_applied = self._mast_target
         self._stabilizer_target = self.spawn.stabilizer_m
         self._reset_data_to_spawn()
         logger.info("simulation.scene_reset", backend="mujoco", seed=self.seed)
@@ -308,7 +321,9 @@ class MuJoCoBackend:
             self._data.xpos[self.binding.cleaning_head_body_id], dtype=float
         )
         for _ in range(steps):
+            self._ramp_wheel_targets()
             self._apply_mast_velocity()
+            self._advance_mast_setpoint()
             for _ in range(SUBSTEPS_PER_TICK):
                 mujoco.mj_step(self._mechanism, self._data)
             self.clock.advanced()
@@ -327,10 +342,13 @@ class MuJoCoBackend:
     def halt_motion(self) -> None:
         """Zero wheel targets and hold the measured mast pose without stepping."""
         self.set_outrigger_anchor(False)
+        self._wheel_setpoint = (0.0, 0.0)
+        self._wheel_target = (0.0, 0.0)
         self._set_wheel_targets(0.0, 0.0)
         self._mast_velocity_target = (0.0, 0.0, 0.0)
         yaw, elevation, extension = self._measured_mast()
         self._mast_target = (yaw, elevation, extension)
+        self._mast_applied = self._mast_target
         self._apply_mast_target()
         self._water_enabled = False
         self._sequence_id += 1
@@ -354,7 +372,7 @@ class MuJoCoBackend:
                 f"{actuator_command.linear_velocity_mps:.2f} m/s, "
                 f"{actuator_command.angular_velocity_radps:.2f} rad/s",
             )
-        self._set_wheel_targets(
+        self._request_wheel_velocities(
             actuator_command.linear_velocity_mps,
             actuator_command.angular_velocity_radps,
         )
@@ -420,7 +438,9 @@ class MuJoCoBackend:
                 status=ActuatorCommandResultStatus.REJECTED,
                 failure_reason=failure.code,
             )
-        self._mast_target = self._measured_mast()
+        # A velocity jog steers the pose already commanded, not the measured one.
+        # Adopting the measured pose would let a zero-velocity hold track its own
+        # sag: the position servo would chase a target that follows gravity.
         self._mast_velocity_target = (
             actuator_command.yaw_velocity_radps,
             actuator_command.elevation_velocity_radps,
@@ -648,6 +668,8 @@ class MuJoCoBackend:
 
         self._assign_joint("elevated_camera_extension", 0.0)
         mujoco.mj_forward(self._mechanism, self._data)
+        self._wheel_setpoint = (0.0, 0.0)
+        self._wheel_target = (0.0, 0.0)
         self._set_wheel_targets(0.0, 0.0)
         self._apply_mast_target()
         self._apply_stabilizer_target()
@@ -655,7 +677,10 @@ class MuJoCoBackend:
         for _ in range(SETTLE_TICKS * SUBSTEPS_PER_TICK):
             mujoco.mj_step(self._mechanism, self._data)
         mujoco.mj_forward(self._mechanism, self._data)
+        # A settled free base reads a fraction of a millimetre below zero on the
+        # telescope; that is what the mechanism does, not what it was told to do.
         self._mast_target = self._measured_mast()
+        self._mast_applied = self._mast_target
         self._last_head_position = np.asarray(
             self._data.xpos[self.binding.cleaning_head_body_id], dtype=float
         )
@@ -706,22 +731,36 @@ class MuJoCoBackend:
             extension,
         )
 
-    def _set_wheel_targets(self, linear_mps: float, angular_radps: float) -> None:
-        left = linear_mps - angular_radps * WHEEL_HALF_TRACK_M
-        right = linear_mps + angular_radps * WHEEL_HALF_TRACK_M
-        targets = {
-            "wheel_front_left": left,
-            "wheel_rear_left": left,
-            "wheel_front_right": right,
-            "wheel_rear_right": right,
-        }
-        for name, speed in targets.items():
+    def _request_wheel_velocities(
+        self, linear_mps: float, angular_radps: float
+    ) -> None:
+        """Store the bounded drive target; the step ramp applies it."""
+        self._wheel_setpoint = (
+            linear_mps - angular_radps * WHEEL_HALF_TRACK_M,
+            linear_mps + angular_radps * WHEEL_HALF_TRACK_M,
+        )
+
+    def _ramp_wheel_targets(self) -> None:
+        """Walk the rear-pair target toward its setpoint at the wheel bound."""
+        left, right = self._wheel_target
+        setpoint_left, setpoint_right = self._wheel_setpoint
+        maximum_step = WHEEL_ACCELERATION_MPS2 * CONTROL_TICK_S
+        self._wheel_target = (
+            _toward(left, setpoint_left, maximum_step),
+            _toward(right, setpoint_right, maximum_step),
+        )
+        self._set_wheel_targets(*self._wheel_target)
+
+    def _set_wheel_targets(self, left_mps: float, right_mps: float) -> None:
+        """Write the rear-pair ground speeds; the front pair is a caster."""
+        for name, speed in zip(DRIVEN_WHEEL_JOINTS, (left_mps, right_mps), strict=True):
             self._data.ctrl[self._mechanism.actuator(name).id] = (
                 WHEEL_DIRECTION * speed / WHEEL_RADIUS_M
             )
 
     def _apply_mast_target(self) -> None:
-        yaw, elevation, extension = self._mast_target
+        yaw, elevation, extension = self._mast_applied
+        extension = max(0.0, min(MAST_EXTENSION_TOTAL_MAX_M, extension))
         ctrl = self._data.ctrl
         ctrl[self._actuator_id("mast_yaw")] = yaw
         ctrl[self._actuator_id("mast_elevation")] = elevation
@@ -771,7 +810,46 @@ class MuJoCoBackend:
             MAST_EXTENSION_MAX_M,
         )
         self._mast_target = (yaw, elevation, extension)
+        self._mast_applied = self._mast_target
         self._apply_mast_target()
+
+    def _advance_mast_setpoint(self) -> None:
+        """Walk the applied pose toward the commanded pose at the axis rates.
+
+        A position actuator behind a force ceiling cannot follow a step: the
+        measured run overshot by `0.4 rad` and crossed the joint limit. The
+        mechanism moves at the rates the articulation parameters declare, so the
+        setpoint does too, one control tick at a time.
+        """
+        yaw, elevation, extension = self._mast_applied
+        target_yaw, target_elevation, target_extension = self._mast_target
+        self._mast_applied = (
+            _approach(yaw, target_yaw, MAXIMUM_MAST_YAW_RADPS * CONTROL_TICK_S),
+            _approach(
+                elevation,
+                target_elevation,
+                MAXIMUM_MAST_ELEVATION_RADPS * CONTROL_TICK_S,
+            ),
+            _approach(
+                extension,
+                target_extension,
+                MAXIMUM_MAST_EXTENSION_MPS * CONTROL_TICK_S,
+            ),
+        )
+        self._apply_mast_target()
+
+    def mast_setpoint(self) -> tuple[float, float, float]:
+        """Return the pose the actuators are chasing.
+
+        A position actuator command installs a target; this pose walks toward it
+        at the axis rates, one control tick at a time, so it lags a new actuator
+        command.
+        """
+        return self._mast_applied
+
+    def mast_setpoint_reached(self) -> bool:
+        """Whether the applied pose has arrived at the commanded one."""
+        return self._mast_applied == self._mast_target
 
     def _contact_channels(self) -> dict[SensorId, bool]:
         active: set[int] = set()
@@ -862,6 +940,8 @@ class MuJoCoBackend:
             detail=detail,
         )
         self._faults.append(failure)
+        self._wheel_setpoint = (0.0, 0.0)
+        self._wheel_target = (0.0, 0.0)
         self._set_wheel_targets(0.0, 0.0)
         return DriveActuatorCommandResult(
             actuator_command_sequence_id=actuator_command.sequence_id,
@@ -871,6 +951,14 @@ class MuJoCoBackend:
             status=ActuatorCommandResultStatus.REJECTED,
             failure_reason=failure.code,
         )
+
+
+def _toward(current: float, target: float, maximum_step: float) -> float:
+    """Return the next value on the way to `target`, at most one step away."""
+    difference = target - current
+    if abs(difference) <= maximum_step:
+        return target
+    return current + copysign(maximum_step, difference)
 
 
 def build_mujoco_backend(
@@ -988,3 +1076,10 @@ def _add_flat_ground(spec: Any) -> None:
 
 def _clamp(value: float, lower: float, upper: float) -> float:
     return round(max(lower, min(upper, value)), 10)
+
+
+def _approach(current: float, target: float, step: float) -> float:
+    """Move `current` toward `target` by at most `step`."""
+    if abs(target - current) <= step:
+        return target
+    return current + step if target > current else current - step

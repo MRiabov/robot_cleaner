@@ -38,10 +38,14 @@ from robot_cleaner.runtime.features.command_authorization.models.workflow_state 
 )
 from robot_cleaner.runtime.features.control_loop.contract.clock import SimulationClock
 from robot_cleaner.runtime.features.control_loop.models.manual import (
+    MAST_ENTRY_ELEVATION_RAD,
     DriveTarget,
     ManualInputEvent,
+    MastRetraction,
     MastTarget,
     MastVelocityTarget,
+    SupportDeployment,
+    SupportDeploymentPose,
 )
 from robot_cleaner.runtime.features.control_loop.models.runtime_snapshot import (
     SafetyInputs,
@@ -209,6 +213,10 @@ class ManualDriveLoop:
     _mast_velocity_target: MastVelocityTarget = field(
         default_factory=MastVelocityTarget, init=False
     )
+    _deployment: SupportDeployment | None = field(default=None, init=False)
+    _deployment_ticks: int = field(default=0, init=False)
+    _retraction: MastRetraction | None = field(default=None, init=False)
+    _retraction_ticks: int = field(default=0, init=False)
 
     def run(
         self,
@@ -232,13 +240,18 @@ class ManualDriveLoop:
                     )
                     if self._apply_events(events, continuous=input_source.continuous):
                         break
-                    if input_source.continuous:
-                        self._refresh_held_targets()
-                    if self.runtime.physical_mode is PhysicalMode.MOBILITY:
-                        self._require_drive(self._drive_target)
+                    if self._deployment is not None:
+                        snapshot = self._step_deployment()
+                    elif self._retraction is not None:
+                        snapshot = self._step_retraction()
                     else:
-                        self._require_mast_velocity(self._mast_velocity_target)
-                    snapshot = self.machine.step(self.ticks_per_control_tick)
+                        if input_source.continuous:
+                            self._refresh_held_targets()
+                        if self.runtime.physical_mode is PhysicalMode.MOBILITY:
+                            self._require_drive(self._drive_target)
+                        else:
+                            self._require_mast_velocity(self._mast_velocity_target)
+                        snapshot = self.machine.step(self.ticks_per_control_tick)
                     tick += 1
                     if self.status is not None:
                         self.status(
@@ -283,6 +296,10 @@ class ManualDriveLoop:
                 self._mast_velocity_target = MastVelocityTarget()
                 self.machine.halt_motion()
                 continue
+            if self._deployment is not None or self._retraction is not None:
+                # The support sequence owns the machine until it completes;
+                # every other key is read again once the mode settles.
+                continue
             if self.runtime.physical_mode is PhysicalMode.MOBILITY:
                 if key_name == "m":
                     self._pressed.clear()
@@ -316,38 +333,102 @@ class ManualDriveLoop:
         self._drive_target = DriveTarget()
         self._mast_velocity_target = MastVelocityTarget()
         self._require_drive(DriveTarget())
-        self._setup_stabilizers(0.3)
         self.runtime.transition_physical_mode(PhysicalMode.STABILIZING)
+        self._start_mast_entry()
+
+    def _start_mast_entry(self) -> None:
+        """Begin the paced support deployment that precedes mast operation."""
+        if getattr(self.machine, "set_stabilizers", None) is None:
+            self._complete_mast_entry()
+            return
+        measured = self.machine.observe().joint_positions
+        self._deployment = SupportDeployment.planned(
+            tick_s=self.machine.time_step_s,
+            extension_m=measured.get(ActuatorId.MAST_EXTENSION, 0.0),
+            elevation_rad=measured.get(
+                ActuatorId.MAST_ELEVATION, MAST_ENTRY_ELEVATION_RAD
+            ),
+        )
+        self._deployment_ticks = 0
+
+    def _step_deployment(self) -> SimulationRuntimeStateSnapshot:
+        """Advance one deployment tick and present it through the loop."""
+        deployment = self._deployment
+        if deployment is None:
+            raise RuntimeError("no support deployment is in progress")
+        self._deployment_ticks = min(
+            deployment.total_ticks,
+            self._deployment_ticks + self.ticks_per_control_tick,
+        )
+        self._apply_deployment_pose(deployment.pose_at(self._deployment_ticks))
+        snapshot = self.machine.step(self.ticks_per_control_tick)
+        if deployment.complete(self._deployment_ticks):
+            self._complete_mast_entry()
+        return snapshot
+
+    def _apply_deployment_pose(self, pose: SupportDeploymentPose) -> None:
+        setter = getattr(self.machine, "set_stabilizers", None)
+        if setter is not None:
+            setter(pose.stabilizer_m)
+        if pose.preload is None:
+            return
+        prime = getattr(self.machine, "prime_support", None)
+        if prime is not None:
+            prime(
+                extension_m=pose.preload.extension_m,
+                elevation_rad=pose.preload.elevation_rad,
+            )
+
+    def _complete_mast_entry(self) -> None:
+        self._deployment = None
+        self._deployment_ticks = 0
         self.runtime.update_safety_inputs(self._safety_inputs())
         self.runtime.transition_physical_mode(PhysicalMode.MAST_OPERATION)
 
     def _enter_mobility_mode(self) -> None:
         self._mast_velocity_target = MastVelocityTarget()
         self._require_mast(MastTarget.mobility_hold())
-        for _ in range(800):
-            snapshot = self.machine.step(1)
-            extension = snapshot.joint_positions.get(ActuatorId.MAST_EXTENSION, 0.0)
-            if (
-                extension < 0.02
-                and snapshot.joint_positions.get(ActuatorId.MAST_ELEVATION, 0.0) <= 0.28
-            ):
-                break
-        self._setup_stabilizers(0.0)
-        self.runtime.transition_physical_mode(PhysicalMode.STABILIZING)
+        measured = self.machine.observe().joint_positions
+        self._retraction = MastRetraction.planned(
+            tick_s=self.machine.time_step_s,
+            extension_m=measured.get(ActuatorId.MAST_EXTENSION, 0.0),
+            elevation_rad=measured.get(ActuatorId.MAST_ELEVATION, 0.0),
+            stabilizer_m=measured.get(ActuatorId.STABILIZER_LEFT, 0.0),
+        )
+        self._retraction_ticks = 0
+
+    def _step_retraction(self) -> SimulationRuntimeStateSnapshot:
+        """Retract the mast and then the outriggers, one presented tick each."""
+        retraction = self._retraction
+        if retraction is None:
+            raise RuntimeError("no mast retraction is in progress")
+        self._retraction_ticks = min(
+            retraction.total_ticks,
+            self._retraction_ticks + self.ticks_per_control_tick,
+        )
+        if self._retraction_ticks <= retraction.mast_ticks:
+            snapshot = self.machine.step(self.ticks_per_control_tick)
+            if self._retraction_ticks == retraction.mast_ticks:
+                self.runtime.transition_physical_mode(PhysicalMode.STABILIZING)
+            return snapshot
+        stabilizer_elapsed = min(
+            retraction.stabilizer_ticks,
+            self._retraction_ticks - retraction.mast_ticks,
+        )
+        fraction = max(0.0, 1.0 - stabilizer_elapsed / retraction.stabilizer_ticks)
+        setter = getattr(self.machine, "set_stabilizers", None)
+        if setter is not None:
+            setter(retraction.stabilizer_start_m * fraction)
+        snapshot = self.machine.step(self.ticks_per_control_tick)
+        if self._retraction_ticks >= retraction.total_ticks:
+            self._complete_mobility_entry()
+        return snapshot
+
+    def _complete_mobility_entry(self) -> None:
+        self._retraction = None
+        self._retraction_ticks = 0
         self.runtime.update_safety_inputs(self._mobility_inputs())
         self.runtime.transition_physical_mode(PhysicalMode.MOBILITY)
-
-    def _setup_stabilizers(self, extension_m: float) -> None:
-        setter = getattr(self.machine, "set_stabilizers", None)
-        if setter is None:
-            return
-        setter(extension_m)
-        self.machine.step(50)
-        if extension_m > 0.0:
-            prime = getattr(self.machine, "prime_support", None)
-            if prime is not None:
-                prime(extension_m=0.8, elevation_rad=0.30)
-                self.machine.step(120)
 
     def _mobility_inputs(self) -> SafetyInputs:
         observed_at = self.machine.clock.now_s
@@ -378,17 +459,7 @@ class ManualDriveLoop:
         snapshot = self.machine.observe()
         left_load, right_load = loads()
         if self.runtime.physical_mode is PhysicalMode.MOBILITY:
-            extension = snapshot.joint_positions.get(ActuatorId.MAST_EXTENSION, 0.0)
-            return SafetyInputs(
-                observed_at_s=observed_at,
-                mast_head_mobility_safe=extension < 0.01,
-                stabilizers_retracted=(
-                    snapshot.joint_positions.get(ActuatorId.STABILIZER_LEFT, 0.0) < 0.01
-                    and snapshot.joint_positions.get(ActuatorId.STABILIZER_RIGHT, 0.0)
-                    < 0.01
-                ),
-                chassis_stationary=False,
-            )
+            return self._mobility_inputs()
         return SafetyInputs(
             observed_at_s=observed_at,
             mast_head_mobility_safe=False,
@@ -472,7 +543,7 @@ class ManualDriveLoop:
         try:
             if self.runtime.physical_mode is PhysicalMode.MOBILITY:
                 self._require_drive(DriveTarget())
-            else:
+            elif self.runtime.physical_mode is PhysicalMode.MAST_OPERATION:
                 self._require_mast_velocity(MastVelocityTarget())
         except Exception:
             pass
