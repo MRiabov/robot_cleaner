@@ -80,6 +80,31 @@ ticks at the declared axis rate, never in one tick, and every credited contact
 comes from an engaged tuft, with the engaged band reported beside the
 compression.
 
+### The pass completes from several working positions
+
+`tests/qualification/policy/test_pane_cleaning_pass.py::test_the_pass_completes_from_several_working_positions`
+
+#### Setup
+
+One window and at least three feasible working positions: a near, a far, and a
+lateral one.
+
+#### Exercise
+
+Plan and run the pass from each working position.
+
+#### Verify
+
+Each run completes the pane inside the same contact and pane coverage bounds,
+the plan adapts reach, clearance, and strokes to the position, and no constant
+is tuned to one working position
+([the working-position cost](../navigation/ADR.md#04-the-working-position-cost-is-a-lexicographic-order-not-a-weighted-score)).
+
+#### Fail
+
+A pass that completes only from the single position the planner was tuned on
+fails.
+
 ### A second pass over one bounded region stays inside the budget
 
 #### Setup

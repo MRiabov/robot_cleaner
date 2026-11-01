@@ -84,6 +84,17 @@ The executor must hold:
 - Then planning fails with a reason and no pass is attempted. The executor does
   not clip the path silently or lower the minimum to make it pass.
 
+### The fixed-rule pass generalizes across working positions
+
+- Given one window and at least three feasible working positions: a near, a far,
+  and a lateral one.
+- When the fixed-rule policy plans and runs the pass from each position.
+- Then each run completes the pane inside the same contact and pane coverage
+  bounds, the plan adapts reach, clearance, and strokes to the position, and no
+  constant is tuned to one working position.
+- And the owner's sign-off follows those runs; a single stand-off is never
+  presented for acceptance.
+
 ### An abnormal-soiling region is bounded
 
 - Given a finished pass and a model-backed request for one more clean.

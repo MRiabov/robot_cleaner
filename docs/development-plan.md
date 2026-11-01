@@ -91,7 +91,7 @@ policy at step 14.
 | 5 | [Safety enforcement and supervision](runtime/features/command-authorization/README.md) | Scripted edge cases and the owner watching | P0 | runtime |
 | 6 | [The articulated robot and its motion](simulation/hardware-definition/README.md) | The drive script and the owner watching | P0 | simulation |
 | 7 | [Stability and wind safety](runtime/features/stability/README.md) | Scripted wind and slope cases and the owner watching | P0 | runtime |
-| 8 | [Autonomous pane cleaning](policy/features/cleaning/README.md) | A recorded pass, iterated with the owner | P0 | policy |
+| 8 | [Autonomous pane cleaning](policy/features/cleaning/README.md) | A recorded pass from several working positions, signed off by the owner | P0 | policy |
 | 9 | [Multi-window job execution](policy/features/window-order/README.md) | A recording the owner reviews | P0 | policy |
 | 10 | [Navigation inside the job site edge](policy/features/navigation/README.md) | A recording the owner reviews | P0 | policy |
 | 11 | [The baseline comparison](policy/experiments/README.md): the rule-based reference on one side, a recorded human expert on the other | The recordings | P0 | evaluation |
