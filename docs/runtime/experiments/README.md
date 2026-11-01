@@ -40,26 +40,14 @@ rate of the diagnostic rather than the physics or the checks.
   other run, so the difference between the whole-run ratios must not be
   attributed to Python alone.
 
-**How to repeat it.** A repeat keeps the seed, the scene profile, the frontage
-grade, the viewer mode, the warm-up, and the measured step count, and reports
-each part of the loop separately so that scene build cannot hide a step-loop
-change. Before the whole-run ratios are treated as a comparison, the runs are
-interleaved and repeated in one session.
-
-```bash
-PYOPENGL_PLATFORM=glx uv run --locked --extra sim --extra render \
-  python -m scripts.robot.benchmark_final_scene --visualizer-updates disabled \
-  --seed 811 --profile dublin-street-close --frontage-grade-deg 3 \
-  --warmup-steps 30 --steps 100 \
-  --output-dir artifacts/performance/runtime-cadence-production \
-  --execution-profile production --loop-mode full-runtime
-PYOPENGL_PLATFORM=glx uv run --locked --extra sim --extra render \
-  python -m scripts.robot.benchmark_final_scene --visualizer-updates disabled \
-  --seed 811 --profile dublin-street-close --frontage-grade-deg 3 \
-  --warmup-steps 30 --steps 100 \
-  --output-dir artifacts/performance/runtime-cadence-development \
-  --execution-profile development --loop-mode full-runtime
-```
+**How to repeat it.** The legacy benchmark script that produced these numbers
+was deleted with its backend, so this experiment record cannot be repeated as
+written. A MuJoCo benchmark entry point is not built. When one exists, a repeat
+keeps the
+seed, the scene profile, the frontage grade, the viewer mode, the warm-up, and
+the measured step count, and reports each part of the loop separately so that
+scene build cannot hide a step-loop change. Before the whole-run ratios are
+treated as a comparison, the runs are interleaved and repeated in one session.
 
 ## Read next
 

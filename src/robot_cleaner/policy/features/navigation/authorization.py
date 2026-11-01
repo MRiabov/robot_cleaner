@@ -114,7 +114,7 @@ class OracleTruthJobSiteGeometrySource:
     geometry: JobSiteGeometry
 
     def job_site_geometry(self) -> JobSiteGeometry:
-        """Return the exact scenario geometry without a Genesis dependency."""
+        """Return the exact scenario geometry without a simulator dependency."""
         return self.geometry
 
 

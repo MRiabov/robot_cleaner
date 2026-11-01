@@ -2,7 +2,7 @@
 
 The fixture proves the shared geometry contract without importing a simulator,
 so the rendering path and the OpenUSD exporter can describe the same shapes the
-backend compiles. The Genesis-only rendering of the fixture stays in the
+backend compiles. The legacy rendering of the fixture stays in the
 backend package.
 """
 
@@ -30,7 +30,7 @@ P1_NATIVE_TERRAIN_SEMANTIC_ID = "fixture.terrain"
 
 @dataclass(frozen=True)
 class P1NativeTerrainSpec:
-    """The native Genesis terrain input that completes the P1 fixture."""
+    """The native terrain input that completes the P1 fixture."""
 
     semantic_id: str
     height_field: tuple[tuple[int, ...], ...]

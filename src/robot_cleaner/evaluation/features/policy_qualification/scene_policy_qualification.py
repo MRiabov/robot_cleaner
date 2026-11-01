@@ -21,7 +21,7 @@ class M8ExecutionPhase(StrEnum):
     ORACLE_TRUTH = "ORACLE_TRUTH"
     OPENUSD = "OPENUSD"
     RENDER = "RENDER"
-    GENESIS_BUILD = "GENESIS_BUILD"
+    SIMULATOR_BUILD = "SIMULATOR_BUILD"
     RESET = "RESET"
     STEP = "STEP"
     IDENTITY = "IDENTITY"
@@ -216,7 +216,7 @@ class M8CorpusExecutionReport(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    report_revision: str = "m8-env012-genesis-execution-v1"
+    report_revision: str = "m8-env012-execution-v1"
     neutral_report_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
     budget_revision: Annotated[str, Field(min_length=1)]
     requested_unit_ids: Annotated[tuple[str, ...], Field(min_length=1)]

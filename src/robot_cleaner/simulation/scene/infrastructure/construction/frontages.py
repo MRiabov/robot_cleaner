@@ -1014,7 +1014,7 @@ def _corner_context(
     # footpath reservation used at the frontage.  The former fixed x=14 m
     # placement ignored sampled lot and house placement and could intersect a
     # wide or translated house.  Retain a neutral box as semantic bounds only;
-    # Genesis paints this footprint on the native terrain rather than creating
+    # The backend paints this footprint on the native terrain rather than creating
     # a raised slab.
     public_realm_width_m = (
         topology.kerb_width_m + topology.verge_width_m + topology.footpath_width_m

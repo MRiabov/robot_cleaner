@@ -65,39 +65,14 @@ GRANDFATHERED: tuple[GrandfatheredDirectory, ...] = (
         reason="the scene's assembly, queries, validation, review, and fixture machinery",
     ),
     GrandfatheredDirectory(
-        path="src/robot_cleaner/simulation/genesis/environment/review",
-        entries=16,
-        reason="Genesis is frozen and deleted by MJ-5, so it is not restructured",
-    ),
-    GrandfatheredDirectory(
-        path="src/robot_cleaner/simulation/genesis/environment",
-        entries=16,
-        reason="Genesis is frozen and deleted by MJ-5, so it is not restructured",
-    ),
-    GrandfatheredDirectory(
         path="docs/simulation/scene/reference/procedural-environments/dublin-residential-frontages",
         entries=16,
         reason="reference photographs sit beside their README; an images/ child would clear it",
     ),
     GrandfatheredDirectory(
-        path="src/robot_cleaner/simulation/genesis/runtime",
-        entries=15,
-        reason="Genesis is frozen and deleted by MJ-5, so it is not restructured",
-    ),
-    GrandfatheredDirectory(
         path="docs/simulation/scene/reference/procedural-environments/tralee-residential-frontages",
         entries=14,
         reason="reference photographs sit beside their README; an images/ child would clear it",
-    ),
-    GrandfatheredDirectory(
-        path="scripts/robot",
-        entries=12,
-        reason="developer-loop PR 2 deletes most of scripts/ and re-homes the rest",
-    ),
-    GrandfatheredDirectory(
-        path="scripts/qualification",
-        entries=12,
-        reason="developer-loop PR 2 deletes most of scripts/ and re-homes the rest",
     ),
     GrandfatheredDirectory(
         path="docs/simulation/scene/reference/procedural-environments/dublin-residential-streets",

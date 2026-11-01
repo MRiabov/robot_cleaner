@@ -15,14 +15,9 @@ data directory.
 #### Exercise
 
 Compose an integrated OpenUSD stage through
-`tests/environment_generation/test_distributed_asset_catalog.py` and render it
-through:
-
-```bash
-PYOPENGL_PLATFORM=egl uv run --locked --extra sim --extra render \
-  python scripts/assets/render_distributed_asset_catalog.py <asset-manifest> \
-  --output-dir artifacts/milestone-8/o8-imported-development
-```
+`tests/environment_generation/test_distributed_asset_catalog.py`. The legacy
+distributed renderer was deleted with its backend, so the review images have no
+replacement entry point yet.
 
 #### Verify
 
@@ -81,7 +76,7 @@ A loose asset classified as `DYNAMIC_RIGID` and a static collider.
 
 #### Exercise
 
-Compose both into a Genesis scene.
+Compose both into a MuJoCo scene.
 
 #### Verify
 

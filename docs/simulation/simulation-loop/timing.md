@@ -14,8 +14,6 @@ step-scoped runtime event carries the step index and the simulation timestamp it
 was taken at.
 
 The mechanism and safety tick is `0.01 s`, with physics substeps inside it. The
-legacy Genesis scene takes three substeps and settles for `1.5 s` after reset
-(`src/robot_cleaner/simulation/genesis/environment/residential_physics.py`); the
 MuJoCo substep is at most `2 ms`, so its tick takes five
 ([simulation ADR 09](../ADR.md#09-the-control-tick-is-fixed-and-physics-substeps-under-it)).
 

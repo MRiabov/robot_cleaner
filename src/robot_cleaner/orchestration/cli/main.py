@@ -12,12 +12,10 @@ from robot_cleaner.evaluation.features.policy_qualification.procedural_scene_eva
 )
 from robot_cleaner.orchestration.scenarios.single_pane import (
     SinglePaneScenarioRun,
-    run_single_pane_genesis_scenario,
     run_single_pane_scenario,
 )
 from robot_cleaner.orchestration.scenarios.site_navigation import (
     JobSiteNavigationScenarioRun,
-    run_job_site_navigation_genesis_scenario,
     run_job_site_navigation_scenario,
 )
 from robot_cleaner.policy.features.window_order.models import (
@@ -51,73 +49,15 @@ from robot_cleaner.runtime.features.stability.models import (
     WindProfileType,
 )
 from robot_cleaner.runtime.infrastructure.telemetry.events import configure_logging
-from robot_cleaner.simulation.genesis.environment.assets.review import (
-    render_prepared_runtime_asset_review,
-    render_runtime_asset_verification,
-)
-from robot_cleaner.simulation.genesis.environment.procedural import (
-    render_procedural_scene,
-)
-from robot_cleaner.simulation.genesis.environment.review.backyard_access import (
-    render_o6_backyard_access_review,
-)
-from robot_cleaner.simulation.genesis.environment.review.building_structure import (
-    render_o2_house_structural,
-    render_o2_rigid_collision_review,
-    write_o2_structural_form_portfolio,
-)
-from robot_cleaner.simulation.genesis.environment.review.complex_glazing import (
-    render_o4_complex_glazing,
-    render_o4_operable_motion,
-)
-from robot_cleaner.simulation.genesis.environment.review.defects import (
-    render_runtime_review_defect_portfolio,
-)
-from robot_cleaner.simulation.genesis.environment.review.front_garden_access import (
-    render_o5_front_garden_access_review,
-)
-from robot_cleaner.simulation.genesis.environment.review.opening_assemblies import (
-    render_o3_doors_windows,
-)
-from robot_cleaner.simulation.genesis.environment.review.ordinary_assets import (
-    render_o8_imported_development_assets,
-    render_o8_local_asset_fixtures,
-)
-from robot_cleaner.simulation.genesis.environment.review.runtime import (
-    render_runtime_fixture_review,
-)
-from robot_cleaner.simulation.genesis.environment.review.spawn_qualification import (
-    render_o5_rigid_spawn_admission,
-)
-from robot_cleaner.simulation.genesis.environment.review.street_base import (
-    render_o1_rigid_collision_review,
-    render_o1_street_base,
-    render_o1_terrain_case_portfolio,
-)
-from robot_cleaner.simulation.genesis.environment.review.vegetation import (
-    render_o7_vegetation_review,
-)
-from robot_cleaner.simulation.genesis.geometry.fixture import render_p1_fixture
-from robot_cleaner.simulation.genesis.geometry.parity import (
-    verify_p2_fixture_parity,
-)
-from robot_cleaner.simulation.genesis.runtime.adapter import GenesisBackend
-from robot_cleaner.simulation.genesis.runtime.safety_schedule import (
-    GenesisExecutionProfile,
-)
 from robot_cleaner.simulation.infrastructure.fakes.actuators import FakeSimulatorBackend
 from robot_cleaner.simulation.infrastructure.fakes.clock import FakeSimulationClock
 from robot_cleaner.simulation.infrastructure.openusd.assets import (
-    PreparedRuntimeAsset,
     RuntimeAssetRequest,
     prepare_runtime_asset,
     write_tiny_project_owned_runtime_fixture,
 )
 from robot_cleaner.simulation.infrastructure.openusd.openusd_stage import (
     export_fixture_openusd_stage,
-)
-from robot_cleaner.simulation.scene.features.imported_assets.textures import (
-    load_prepared_texture_catalog,
 )
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
@@ -211,74 +151,6 @@ def demo(
     runtime.event_log.write_jsonl(output_path)
 
 
-@app.command("genesis-demo")
-def genesis_demo(
-    context: typer.Context,
-    seed: int = typer.Option(0, "--seed", min=0, help="Fixed Genesis seed."),
-    steps: int = typer.Option(8, "--steps", min=2, help="Total Genesis steps."),
-    events_path: Path | None = typer.Option(
-        None,
-        "--events-path",
-        help="Genesis event stream destination; defaults to logs/.",
-    ),
-) -> None:
-    """Run the bounded runtime drive/stop lifecycle against headless CPU Genesis."""
-    if not isinstance(context.obj, Path):
-        msg = "persistent log directory was not configured"
-        raise RuntimeError(msg)
-    output_path = events_path or context.obj / "genesis-runtime-events.jsonl"
-    simulator_backend = GenesisBackend(
-        seed=seed,
-        execution_profile=GenesisExecutionProfile.PRODUCTION,
-    )
-    try:
-        simulator_backend.reset(seed)
-        runtime = RuntimeController(
-            simulator_backend=simulator_backend,
-            clock=simulator_backend.clock,
-            safety_inputs=SafetyInputs(observed_at_s=simulator_backend.clock.now_s),
-        )
-        runtime.persist_run_seed(seed)
-        runtime.boot_complete()
-        runtime.enable_manual()
-        runtime.enter_mobility()
-        drive_result = runtime.execute_drive(
-            DriveVelocityActuatorCommand(
-                sequence_id=1,
-                issued_at_s=simulator_backend.clock.now_s,
-                linear_velocity_mps=0.1,
-                angular_velocity_radps=0.05,
-            )
-        )
-        if steps > 2:
-            simulator_backend.step(steps - 2)
-        runtime.update_safety_inputs(
-            SafetyInputs(observed_at_s=simulator_backend.clock.now_s)
-        )
-        stop_result = runtime.execute_drive(
-            DriveVelocityActuatorCommand(
-                sequence_id=2,
-                issued_at_s=simulator_backend.clock.now_s,
-                linear_velocity_mps=0.0,
-                angular_velocity_radps=0.0,
-            )
-        )
-        if not isinstance(drive_result, DriveActuatorCommandResult) or not isinstance(
-            stop_result, DriveActuatorCommandResult
-        ):
-            raise RuntimeError(
-                "Genesis runtime demonstration rejected a safe actuator command"
-            )
-        runtime.event_log.write_jsonl(output_path)
-        typer.echo(
-            f"completed {steps} Genesis CPU steps at simulation time "
-            f"{simulator_backend.clock.now_s:.3f}s; wrote {len(runtime.event_log.events)} events "
-            f"to {output_path}"
-        )
-    finally:
-        simulator_backend.close()
-
-
 @app.command("stability-demo")
 def stability_demo(
     parameter_path: Path = typer.Option(
@@ -344,29 +216,6 @@ def single_pane_demo(
     )
 
 
-@app.command("genesis-single-pane-demo")
-def genesis_single_pane_demo(
-    context: typer.Context,
-    seed: int = typer.Option(0, "--seed", min=0, help="Fixed Genesis scenario seed."),
-    events_path: Path | None = typer.Option(
-        None,
-        "--events-path",
-        help="Genesis single-pane event stream destination; defaults to logs/.",
-    ),
-) -> None:
-    """Run the M4-gated single-pane workflow against the mounted Genesis pane asset."""
-    if not isinstance(context.obj, Path):
-        msg = "persistent log directory was not configured"
-        raise RuntimeError(msg)
-    output_path = events_path or context.obj / "genesis-single-pane-events.jsonl"
-    run = run_single_pane_genesis_scenario(seed)
-    _write_single_pane_artifacts(run, output_path)
-    typer.echo(
-        f"completed the single-pane demo with {run.result.pane_coverage_ratio:.3f} "
-        f"pane coverage; wrote {len(run.events)} events to {output_path}"
-    )
-
-
 @app.command("job-demo")
 def job_demo(
     context: typer.Context,
@@ -420,21 +269,13 @@ def job_site_navigation_demo(
         "--output-dir",
         help="Directory for the navigation event streams and the job summary; defaults to logs/.",
     ),
-    simulator_backend: str = typer.Option(
-        "fake", "--simulator-backend", help="Simulator backend: fake or genesis."
-    ),
 ) -> None:
     """Run M7's fixed-seed two-window navigation within the job site edge."""
     if not isinstance(context.obj, Path):
         msg = "persistent log directory was not configured"
         raise RuntimeError(msg)
     scene_artifacts_dir = output_dir or context.obj
-    if simulator_backend == "genesis":
-        run = run_job_site_navigation_genesis_scenario(seed)
-    elif simulator_backend == "fake":
-        run = run_job_site_navigation_scenario(seed)
-    else:
-        raise typer.BadParameter("simulator backend must be 'fake' or 'genesis'")
+    run = run_job_site_navigation_scenario(seed)
     _write_job_site_navigation_outputs(run, scene_artifacts_dir)
     typer.echo(
         f"completed site navigation: visited {len(run.visited_windows) - 1} "
@@ -492,7 +333,6 @@ def residential_scene_demo(
     (artifacts / "residential-scene-validation.json").write_text(
         report.model_dump_json(indent=2) + "\n", encoding="utf-8"
     )
-    render_procedural_scene(scene, artifacts / "residential-scene-overview.png")
     write_feature_tag_report(artifacts / "residential-feature-tags.csv")
     typer.echo(
         f"generated {scene.profile_id} with {len(scene.objects)} semantic objects; "
@@ -542,18 +382,6 @@ def render_m8_review(
     typer.echo(unit.model_dump_json(indent=2))
 
 
-@app.command("render-m8-p1-fixture")
-def render_m8_p1_fixture(
-    output_dir: Path = typer.Option(
-        Path("artifacts/milestone-8/p1-fixture"),
-        "--output-dir",
-        help="Directory for the real Genesis P1 geometry fixture.",
-    ),
-) -> None:
-    """Render the P1 shared-geometry fixture through Genesis."""
-    typer.echo(render_p1_fixture(output_dir))
-
-
 @app.command("export-m8-p2-usd-fixture")
 def export_m8_p2_usd_fixture(
     output_dir: Path = typer.Option(
@@ -564,45 +392,6 @@ def export_m8_p2_usd_fixture(
 ) -> None:
     """Export repeatable P1 fixture geometry to USDA and a sidecar mapping."""
     typer.echo(export_fixture_openusd_stage(output_dir).model_dump_json(indent=2))
-
-
-@app.command("check-m8-p2-usd-parity")
-def check_m8_p2_usd_parity(
-    output_dir: Path = typer.Option(
-        Path("artifacts/milestone-8/p2-usd-parity"),
-        "--output-dir",
-        help="Directory for the repeatable P2 USD parity check.",
-    ),
-) -> None:
-    """Verify repeatable USD and observed Genesis P2 fixture parity."""
-    typer.echo(verify_p2_fixture_parity(output_dir).model_dump_json(indent=2))
-
-
-@app.command("render-m8-runtime-review")
-def render_m8_runtime_review(
-    scene_id: str = typer.Argument(
-        "p1-fixture", help="Runtime review scene ID; P3 currently supports p1-fixture."
-    ),
-    output_dir: Path = typer.Option(
-        Path("artifacts/milestone-8/runtime-review"),
-        "--output-dir",
-        help="Directory for actual Genesis runtime-mesh review images.",
-    ),
-) -> None:
-    """Render the P2 USD fixture through Genesis with diagnostic runtime passes."""
-    typer.echo(render_runtime_fixture_review(output_dir, scene_id=scene_id))
-
-
-@app.command("render-m8-runtime-review-defects")
-def render_m8_runtime_review_defects(
-    output_dir: Path = typer.Option(
-        Path("artifacts/milestone-8/runtime-review-defects"),
-        "--output-dir",
-        help="Directory for actual Genesis P3 adversarial review renders.",
-    ),
-) -> None:
-    """Render real Genesis defect cases that must receive failed review verdicts."""
-    typer.echo(render_runtime_review_defect_portfolio(output_dir))
 
 
 @app.command("prepare-m8-runtime-asset")
@@ -670,291 +459,6 @@ def create_m8_runtime_asset_fixture(
     )
 
 
-@app.command("render-m8-runtime-asset")
-def render_m8_runtime_asset(
-    prepared_manifest: Path = typer.Argument(
-        help="PreparedRuntimeAsset JSON written by prepare-m8-runtime-asset."
-    ),
-    output_dir: Path = typer.Option(
-        Path("artifacts/milestone-8/p4-runtime-asset"), "--output-dir"
-    ),
-    include_rigid_collision_verification: bool = typer.Option(
-        False,
-        "--include-rigid-collision-verification",
-        help="Also run the separate slow rigid collision verification tier; visual review stays Kinematic.",
-    ),
-) -> None:
-    """Render Kinematic visual review; rigid collision verification is an explicit separate tier."""
-    if not prepared_manifest.is_file():
-        raise typer.BadParameter(
-            "prepared runtime asset manifest does not exist",
-            param_hint="prepared_manifest",
-        )
-    prepared = PreparedRuntimeAsset.model_validate_json(
-        prepared_manifest.read_text(encoding="utf-8")
-    )
-    review = render_prepared_runtime_asset_review(prepared, output_dir / "review")
-    direct: Path | None = None
-    referenced: Path | None = None
-    if include_rigid_collision_verification:
-        direct, referenced = render_runtime_asset_verification(prepared, output_dir)
-    typer.echo(
-        dumps(
-            {
-                "direct_glb": str(direct) if direct is not None else None,
-                "referenced_usd": str(referenced) if referenced is not None else None,
-                "review": str(review),
-            },
-            indent=2,
-            sort_keys=True,
-        )
-    )
-
-
-@app.command("render-m8-o1-street-base")
-def render_m8_o1_street_base(
-    seed: int = typer.Option(202, "--seed", min=0),
-    profile: str = typer.Option("dublin-raised-basement-terrace", "--profile"),
-    frontage_grade_deg: float | None = typer.Option(
-        None,
-        "--frontage-grade-deg",
-        min=-30.0,
-        max=30.0,
-        help="Explicit signed road-to-house local grade for a fixed O1 review.",
-    ),
-    output_dir: Path = typer.Option(
-        Path("artifacts/milestone-8/o1-street-base"), "--output-dir"
-    ),
-) -> None:
-    """Render native terrain with the USD-compiled O1 road and lot base."""
-    typer.echo(
-        render_o1_street_base(
-            seed,
-            profile,
-            output_dir,
-            frontage_grade_deg=frontage_grade_deg,
-        )
-    )
-
-
-@app.command("render-m8-o1-terrain-cases")
-def render_m8_o1_terrain_cases(
-    profile: str = typer.Option("dublin-raised-basement-terrace", "--profile"),
-    output_dir: Path = typer.Option(
-        Path("artifacts/milestone-8/o1-terrain-cases"), "--output-dir"
-    ),
-) -> None:
-    """Render every fixed O1 terrain condition through the Genesis review path."""
-    typer.echo(render_o1_terrain_case_portfolio(profile, output_dir))
-
-
-@app.command("render-m8-o1-rigid-collision")
-def render_m8_o1_rigid_collision(
-    seed: int = typer.Option(202, "--seed", min=0),
-    profile: str = typer.Option("dublin-raised-basement-terrace", "--profile"),
-    frontage_grade_deg: float | None = typer.Option(
-        None,
-        "--frontage-grade-deg",
-        min=-30.0,
-        max=30.0,
-        help="Explicit signed grade for one isolated rigid collision review.",
-    ),
-    output_dir: Path = typer.Option(
-        Path("artifacts/milestone-8/o1-rigid-collision"), "--output-dir"
-    ),
-) -> None:
-    """Render one O1 case through actual Genesis rigid collision entities."""
-    typer.echo(
-        render_o1_rigid_collision_review(
-            seed,
-            profile,
-            output_dir,
-            frontage_grade_deg=frontage_grade_deg,
-        )
-    )
-
-
-@app.command("render-m8-o2-house-structural")
-def render_m8_o2_house_structural(
-    seed: int = typer.Option(202, "--seed", min=0),
-    profile: str = typer.Option("dublin-raised-basement-terrace", "--profile"),
-    output_dir: Path = typer.Option(
-        Path("artifacts/milestone-8/o2-house-structural"), "--output-dir"
-    ),
-    texture_catalog: Path | None = typer.Option(
-        None,
-        "--texture-catalog",
-        exists=True,
-        readable=True,
-        help="Prepared Poly Haven catalog for the existing shaded review pass.",
-    ),
-) -> None:
-    """Render O2's compiled structural house through the Genesis review path."""
-    prepared = (
-        load_prepared_texture_catalog(texture_catalog)
-        if texture_catalog is not None
-        else None
-    )
-    typer.echo(
-        render_o2_house_structural(seed, profile, output_dir, texture_catalog=prepared)
-    )
-
-
-@app.command("render-m8-o2-rigid-collision")
-def render_m8_o2_rigid_collision(
-    seed: int = typer.Option(202, "--seed", min=0),
-    profile: str = typer.Option("dublin-raised-basement-terrace", "--profile"),
-    output_dir: Path = typer.Option(
-        Path("artifacts/milestone-8/o2-rigid-collision"), "--output-dir"
-    ),
-) -> None:
-    """Render O2 structure through actual Genesis rigid collision entities."""
-    typer.echo(render_o2_rigid_collision_review(seed, profile, output_dir))
-
-
-@app.command("index-m8-o2-structural-forms")
-def index_m8_o2_structural_forms(
-    output_dir: Path = typer.Option(
-        Path("artifacts/milestone-8/o2-structural-forms"), "--output-dir"
-    ),
-) -> None:
-    """Index digest-validated O2 form reviews rendered in isolated processes."""
-    typer.echo(write_o2_structural_form_portfolio(output_dir))
-
-
-@app.command("render-m8-o3-doors-windows")
-def render_m8_o3_doors_windows(
-    seed: int = typer.Option(202, "--seed", min=0),
-    profile: str = typer.Option("dublin-raised-basement-terrace", "--profile"),
-    output_dir: Path = typer.Option(
-        Path("artifacts/milestone-8/o3-doors-windows"), "--output-dir"
-    ),
-) -> None:
-    """Render O3's compiled door and rectangular-window assemblies in Genesis."""
-    typer.echo(render_o3_doors_windows(seed, profile, output_dir))
-
-
-@app.command("render-m8-o4-complex-glazing")
-def render_m8_o4_complex_glazing(
-    seed: int = typer.Option(101, "--seed", min=0),
-    profile: str = typer.Option("tralee-multi-glazed-bungalow", "--profile"),
-    output_dir: Path = typer.Option(
-        Path("artifacts/milestone-8/o4-complex-glazing"), "--output-dir"
-    ),
-) -> None:
-    """Render O4's compiled complex glazing through Genesis."""
-    typer.echo(render_o4_complex_glazing(seed, profile, output_dir))
-
-
-@app.command("render-m8-o4-operable-motion")
-def render_m8_o4_operable_motion(
-    seed: int = typer.Option(801, "--seed", min=0),
-    profile: str = typer.Option("dublin-operable-windows", "--profile"),
-    output_dir: Path = typer.Option(
-        Path("artifacts/milestone-8/o4-operable-motion"), "--output-dir"
-    ),
-) -> None:
-    """Capture O4 side-hung, top-hung, and vertical-sash motion in Genesis."""
-    typer.echo(render_o4_operable_motion(seed, profile, output_dir))
-
-
-@app.command("render-m8-o5-front-garden-access")
-def render_m8_o5_front_garden_access(
-    seed: int = typer.Option(0, "--seed", min=0),
-    profile: str = typer.Option("dublin-raised-basement-terrace", "--profile"),
-    output_dir: Path = typer.Option(
-        Path("artifacts/milestone-8/o5-front-garden-access"), "--output-dir"
-    ),
-) -> None:
-    """Render O5 front-garden and access assemblies through actual Genesis."""
-    typer.echo(render_o5_front_garden_access_review(seed, profile, output_dir))
-
-
-@app.command("qualify-m8-o5-rigid-spawn")
-def qualify_m8_o5_rigid_spawn(
-    seed: int = typer.Option(0, "--seed", min=0),
-    profile: str = typer.Option("dublin-raised-basement-terrace", "--profile"),
-    output_dir: Path = typer.Option(
-        Path("artifacts/milestone-8/o5-rigid-spawn"), "--output-dir"
-    ),
-) -> None:
-    """Qualify O5's full articulated-robot reset on exact collision terrain."""
-    typer.echo(render_o5_rigid_spawn_admission(seed, profile, output_dir))
-
-
-@app.command("render-m8-o6-backyard-access")
-def render_m8_o6_backyard_access(
-    seed: int = typer.Option(2, "--seed", min=0),
-    profile: str = typer.Option("dublin-raised-basement-terrace", "--profile"),
-    output_dir: Path = typer.Option(
-        Path("artifacts/milestone-8/o6-backyard-access"), "--output-dir"
-    ),
-) -> None:
-    """Render O6 side/rear access and backyard assemblies in actual Genesis."""
-    typer.echo(render_o6_backyard_access_review(seed, profile, output_dir))
-
-
-@app.command("render-m8-o7-vegetation")
-def render_m8_o7_vegetation(
-    seed: int = typer.Option(3, "--seed", min=0),
-    profile: str = typer.Option("tralee-reference-12", "--profile"),
-    asset_root: Path = typer.Option(
-        Path("artifacts/milestone-8/o7-imported-vegetation-catalog"),
-        "--asset-root",
-        help="Prepared pinned Poly Haven bush/vine catalog.",
-    ),
-    include_tree_review: bool = typer.Option(
-        True,
-        "--include-tree-review/--skip-tree-review",
-        help="Also regenerate the unchanged isolated tree portfolio.",
-    ),
-    output_dir: Path = typer.Option(
-        Path("artifacts/milestone-8/o7-vegetation"), "--output-dir"
-    ),
-) -> None:
-    """Render O7 vegetation assemblies and task-role diagnostics in Genesis."""
-    typer.echo(
-        render_o7_vegetation_review(
-            seed,
-            profile,
-            output_dir,
-            asset_root=asset_root,
-            include_tree_review=include_tree_review,
-        )
-    )
-
-
-@app.command("render-m8-o8-local-fixtures")
-def render_m8_o8_local_fixtures(
-    seed: int = typer.Option(202, "--seed", min=0),
-    profile: str = typer.Option("rear-family-clutter", "--profile"),
-    output_dir: Path = typer.Option(
-        Path("artifacts/milestone-8/o8-local-fixtures"), "--output-dir"
-    ),
-) -> None:
-    """Render lightweight O8 fixtures as non-acceptance diagnostic renders."""
-    typer.echo(render_o8_local_asset_fixtures(seed, profile, output_dir))
-
-
-@app.command("render-m8-o8-imported-development")
-def render_m8_o8_imported_development(
-    seed: int = typer.Option(202, "--seed", min=0),
-    profile: str = typer.Option("rear-family-clutter", "--profile"),
-    asset_root: Path = typer.Option(
-        Path("artifacts/milestone-8/o8-imported-catalog"), "--asset-root"
-    ),
-    output_dir: Path = typer.Option(
-        Path("artifacts/milestone-8/o8-imported-development"), "--output-dir"
-    ),
-) -> None:
-    """Render a prepared mixed-source O8 catalog in actual Genesis."""
-    typer.echo(
-        render_o8_imported_development_assets(
-            seed, profile, output_dir, asset_root=asset_root
-        )
-    )
-
-
 @app.command("write-m8-fixture-review")
 def write_m8_fixture_review(
     fixture_id: str = typer.Argument(help="Previously rendered fixture review unit."),
@@ -979,7 +483,7 @@ def write_m8_fixture_review(
 
 
 def _demo_job() -> CleaningJob:
-    """Return a static job that makes the M6 output reproducible without Genesis."""
+    """Return a static job that makes the M6 output reproducible without a simulator."""
     return CleaningJob(
         job_id="p0.multi-window-demo",
         windows=(
@@ -1032,11 +536,6 @@ def _write_single_pane_artifacts(run: SinglePaneScenarioRun, output_path: Path) 
         "".join(event.model_dump_json() + "\n" for event in run.events),
         encoding="utf-8",
     )
-    if run.motion_measurement is not None:
-        measurement_path = output_path.with_suffix(".motion.json")
-        measurement_path.write_text(
-            run.motion_measurement.model_dump_json(indent=2) + "\n", encoding="utf-8"
-        )
 
 
 def _write_job_site_navigation_outputs(
@@ -1053,10 +552,6 @@ def _write_job_site_navigation_outputs(
     (output_dir / "job-site-navigation-summary.json").write_text(
         run.summary.model_dump_json(indent=2) + "\n", encoding="utf-8"
     )
-    if run.motion_measurement is not None:
-        (output_dir / "job-site-navigation-motion.json").write_text(
-            run.motion_measurement.model_dump_json(indent=2) + "\n", encoding="utf-8"
-        )
 
 
 def main() -> None:

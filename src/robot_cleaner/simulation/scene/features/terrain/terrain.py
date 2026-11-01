@@ -62,7 +62,7 @@ def _terrain_profile(
     *,
     frontage_grade_deg: float | None,
 ) -> ResidentialTerrainProfile:
-    """Select terrain semantics; Genesis owns the concrete family mapping."""
+    """Select terrain semantics; the backend owns the concrete family mapping."""
     grade_deg = (
         sample_frontage_grade_deg(seed)
         if frontage_grade_deg is None
@@ -114,9 +114,9 @@ def _place_graded_frontage_on_terrain_grid(
     seed: int,
     house_form: str | None,
 ) -> tuple[ResidentialJobSiteTopology, ResidentialTerrainProfile]:
-    """Place a requested grade on exact, declared Genesis Terrain patch bounds.
+    """Place a requested grade on exact, declared terrain patch bounds.
 
-    Built-in Genesis terrain patches require their dimensions to be integral
+    Built-in terrain patches require their dimensions to be integral
     multiples of the horizontal scale.  The road datum itself may be at any
     job-site-frame coordinate, but the road-to-house-pad *run* must therefore be
     grid-aligned.  We make that bounded placement choice in the job-site compiler,
@@ -252,7 +252,7 @@ def _apply_frontage_grade(
     datum.  Continuous shallow grades use inclined hardscape; the moderate case
     adds an entrance landing and steps, while the steep case explicitly replaces
     a fictitious drive ramp with terraced ground, retaining faces, and stairs.
-    Genesis owns the continuous terrain samples beneath these structures; this
+    The backend owns the continuous terrain samples beneath these structures; this
     compiler owns the named architectural transitions between them.
     """
     if profile.frontage_grade_deg == 0.0:
@@ -383,7 +383,7 @@ def _apply_frontage_grade(
             # final level entrance landing.  Keeping the original full-length
             # inclined entrance path and placing steps inside it created two
             # overlapping thin assemblies, which read as a floating void in
-            # the real Genesis join views.  The named entrance-path component
+            # the real backend join views.  The named entrance-path component
             # is the final landing; the preceding grade is owned exclusively
             # by the individual stair components below.
             if not isinstance(entrance_path.geometry, BoxGeometry):

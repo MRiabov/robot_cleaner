@@ -43,7 +43,7 @@ def write_development_residential_source(
     """Write one O1--O6 development source through the final ENVF-1 contract.
 
     This publishes scene artifacts and spawn admission only. It does not accept the M8
-    source, initialize Genesis, apply robot run state, or expose the job specification.
+    source, initialize a simulator, apply robot run state, or expose the job specification.
     """
     output_dir.mkdir(parents=True, exist_ok=True)
     neutral_path = output_dir / RESIDENTIAL_SOURCE_MANIFEST_NAME

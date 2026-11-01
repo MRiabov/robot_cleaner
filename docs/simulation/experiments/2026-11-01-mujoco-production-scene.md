@@ -48,7 +48,7 @@ not accepted; see
 ## Reproduce
 
 ```bash
-uv run --locked --extra mujoco pytest -q tests/mujoco
+uv run --locked --extra sim pytest -q tests/mujoco
 ```
 
 The scene, counts, and step time are asserted by the tier; the wall-clock

@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class SceneValidationReason(StrEnum):
-    """Stable failures emitted before a generated scene reaches Genesis or policy."""
+    """Stable failures emitted before a generated scene reaches a backend or policy."""
 
     DUPLICATE_IDENTIFIER = "DUPLICATE_IDENTIFIER"
     VISUAL_ROLE_INTERSECTION = "VISUAL_ROLE_INTERSECTION"

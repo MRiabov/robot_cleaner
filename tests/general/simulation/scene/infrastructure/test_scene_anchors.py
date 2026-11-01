@@ -271,6 +271,6 @@ def test_anchor_contract_exposes_no_public_solid_modelling_api() -> None:
         .lower()
     )
 
-    assert "import genesis" not in source
+    assert "import mujoco" not in source
     assert "brep" not in source
     assert "csg" not in source

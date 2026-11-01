@@ -1,8 +1,8 @@
 """M9 OBS-1 policy observation contracts for the policy seam.
 
 These policy observations intentionally exclude exact simulator transforms
-and all job specification or spawn truth.  Genesis capture remains an adapter
-concern; this module owns the stable policy seam only.
+and all job specification or spawn truth.  Simulator capture remains an adapter
+concern; this module owns the stable policy boundary only.
 """
 
 from enum import StrEnum

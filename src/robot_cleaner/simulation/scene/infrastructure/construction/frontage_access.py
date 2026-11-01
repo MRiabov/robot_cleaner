@@ -257,7 +257,7 @@ def _steep_grade_access_geometry(
     # - the centre is the named entrance-path support above;
     # - two flanks close the space either side of that access path; and
     #
-    # The native Genesis upper pad carries the house foundation itself.  This
+    # The native upper pad carries the house foundation itself.  This
     # explicit band is therefore deliberately limited to the final run before
     # that pad, where the terrain is lower and the path/stair transition needs
     # a visible retained face.

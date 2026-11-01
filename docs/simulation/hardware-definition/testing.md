@@ -6,9 +6,8 @@ the entry point that runs each one.
 
 Three of these checks are simulator-neutral and run today. The four mechanism
 checks need a backend, so they are planned and will live under `tests/` as named
-below. Their entry points are backend-neutral and run on the P0 backend; the
-Genesis scripts they replace are the frozen reference and are deleted with
-Genesis, and none of them is an acceptance entry point
+below. Their entry points are backend-neutral and run on the P0 backend. None
+of them is an acceptance entry point
 ([hardware ADR 09](../../hardware/ADR.md#09-the-robots-mechanism-proof-comes-from-the-p0-backend)).
 
 ## Integration
@@ -75,15 +74,20 @@ The manual control key table and the articulation parameter set.
 
 #### Exercise
 
-`uv run --locked pytest -q tests/general/runtime/features/control_loop/test_drive_genesis_robot.py`
+`uv run --locked pytest -q tests/mujoco/simulation/mujoco/test_viewer.py`
 
 #### Verify
 
-`tests/general/runtime/features/control_loop/test_drive_genesis_robot.py` —
-every commanded yaw, elevation, and extension target stays inside the accepted
-limits, a held key produces a persistent velocity target rather than chained
-settles, released keys install a hold, opposed drive keys produce a zero target,
-and a mode switch stops the chassis and parks the mast before mobility resumes.
+`tests/mujoco/simulation/mujoco/test_viewer.py::test_key_codes_map_onto_the_manual_vocabulary`
+covers the key mapping. The held-key and mode-switch behaviour is exercised by
+the manual acceptance run,
+`scripts/verification/runtime/features/command-authorization/drive_robot.py --scripted`;
+it has no focused general-tier test yet, so every commanded yaw, elevation, and
+extension target staying inside the accepted limits, a held key producing a
+persistent velocity target rather than chained settles, released keys installing
+a hold, opposed drive keys producing a zero target, and a mode switch stopping
+the chassis and parking the mast before mobility resumes remain unverified by a
+test.
 
 #### Fail
 

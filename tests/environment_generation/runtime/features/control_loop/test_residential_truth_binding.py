@@ -54,8 +54,8 @@ def _source(tmp_path: Path) -> tuple[Path, PolicyObservation, str]:
         scene,
         tmp_path,
         renderer_revision="m8-o6-runtime-review-v2",
-        terrain_revision="m8-o1-genesis-terrain-v10",
-        backend_revision="genesis-1.2.2-cpu",
+        terrain_revision="m8-o1-terrain-v10",
+        backend_revision="mujoco-3.17.0-cpu",
         sensor_rig_revision="m9-sensor-rig-development-v1",
     )
     source = load_residential_registration_manifest(registration_path)

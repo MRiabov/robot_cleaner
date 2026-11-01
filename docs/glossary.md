@@ -723,7 +723,7 @@ one.
 Distinct from: [semantic id](#semantic-id) (our name for the thing; the prim
 path belongs to the export).
 
-`In code:` `semantic_prim_paths`, `root_prim_path`.
+`In code:` `semantic_prim_paths`.
 
 ---
 
@@ -1669,7 +1669,7 @@ seed maps to one scene.
 The monotonic counter of simulation steps inside one episode. It orders
 everything recorded in the episode, and it is not wall-clock time.
 
-`In code:` the `step_index` field on step-scoped records, and `sequence_id`.
+`In code:` the simulation clock's `step_count`, and `sequence_id`.
 
 ---
 

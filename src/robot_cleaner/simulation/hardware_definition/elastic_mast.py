@@ -14,7 +14,7 @@ class ElasticMastRepresentation(StrEnum):
 
 
 class ElasticMastFaultCode(StrEnum):
-    """Repeatable failure reasons exposed outside Genesis."""
+    """Repeatable failure reasons exposed outside the simulator."""
 
     EXCESSIVE_DEFLECTION = "excessive_deflection"
     INVALID_MECHANICS = "invalid_mechanics"

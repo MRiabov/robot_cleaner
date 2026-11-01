@@ -24,7 +24,6 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[4]
 SOURCE_ROOT = REPOSITORY_ROOT / "src" / "robot_cleaner"
 DOCS_ROOT = REPOSITORY_ROOT / "docs"
 SIMULATOR_BACKENDS = {
-    "genesis": SOURCE_ROOT / "simulation" / "genesis",
     "mujoco": SOURCE_ROOT / "simulation" / "mujoco",
 }
 EPICS = frozenset(
@@ -34,17 +33,9 @@ NESTED_EPICS = frozenset({"simulation/scene"})
 
 # A module outside a backend package must not import the backend package either.
 # The third-party rule alone proves "no one imports the library", not "the
-# policy and runtime never import a simulator". These three files are the
-# composition layer the scenario split has not reached yet; the tuple is the
-# whole exemption, so the list can only shrink.
+# policy and runtime never import a simulator". The exemption set is empty and
+# may only grow through a named composition-layer decision.
 INTERNAL_BACKEND_EXEMPTIONS: dict[str, frozenset[str]] = {
-    "genesis": frozenset(
-        {
-            "orchestration/cli/main.py",
-            "orchestration/scenarios/single_pane.py",
-            "orchestration/scenarios/site_navigation.py",
-        }
-    ),
     "mujoco": frozenset(),
 }
 FEATURE_MARKER = "features"

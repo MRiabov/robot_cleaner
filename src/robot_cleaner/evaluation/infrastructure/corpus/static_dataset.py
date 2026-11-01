@@ -2,7 +2,7 @@
 
 Consumes an :class:`OfflineRenderResult` produced by any offline backend and
 writes the canonical per-view dataset tree plus review previews. The arrangement and
-manifest schema are preserved from the Genesis review path so downstream truth
+manifest schema are preserved from the scene review path so downstream truth
 binding, probe adequacy, and DQA acceptance contracts remain valid:
 
     <output>/dataset/<view>/policy/rgb.png

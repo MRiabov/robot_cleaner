@@ -182,8 +182,7 @@ Two tracks run before step 1, and neither is a step.
 
 ## Settled questions
 
-- The simulator backend is MuJoCo, with Genesis frozen until the cleaning and
-  navigation acceptance passes on MuJoCo
+- The simulator backend is MuJoCo and the legacy backend is removed
   ([simulation ADR 03](simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend)).
 - OpenUSD stays as the scene interchange format
   ([simulation ADR 04](simulation/ADR.md#04-openusd-stays-as-the-scene-interchange-format)).

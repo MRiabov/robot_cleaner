@@ -20,12 +20,15 @@ detail.
 
 ## Verdict
 
-The brush-contact case is a mechanism case: it is accepted on the P0 backend,
-not from the frozen Genesis script
+The brush-contact case is a mechanism case and it is **not accepted**
 ([hardware ADR 09](../../../hardware/ADR.md#09-the-robots-mechanism-proof-comes-from-the-p0-backend)).
-The pane sweep itself has no entry point: the cleaning pass was never delivered,
-so "a rectangular pane completes inside its bounds" and the cases after it are
-run by hand until one exists.
+No case in this document has ever been accepted; earlier "accepted" statements
+were agents reporting their own runs and are false positives. The pane sweep has
+an entry point at
+`scripts/verification/policy/features/cleaning/clean_window.py`, but the
+physical pass over the whole plan is not accepted: the recorded run reached
+contact without sweeping the pane. The cases remain open until the owner watches
+a run and records a verdict.
 
 The entry points live at `scripts/manual-verification/policy/features/cleaning/`
 when that tree exists.

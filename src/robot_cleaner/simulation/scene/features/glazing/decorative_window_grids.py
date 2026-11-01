@@ -87,7 +87,7 @@ def _grid_member(
     size_z_m: float,
 ) -> SceneObject:
     geometry = _box(pane)
-    # Genesis's diagnostic glass material is deliberately opaque.  Put the
+    # The diagnostic glass material is deliberately opaque.  Put the
     # non-physical visual proxy 1 mm ahead of its front face so the encapsulated
     # pattern remains reviewable without changing its collision/cleaning class.
     visual_plane_y_m = (

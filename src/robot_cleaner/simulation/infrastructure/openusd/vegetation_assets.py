@@ -497,7 +497,7 @@ def foliage_placements(
 def source_origin_position(
     placement: FoliagePlacement, prepared: PreparedRuntimeAsset
 ) -> tuple[float, float, float]:
-    """Return Genesis/USD translation after scale and yaw about source origin."""
+    """Return USD translation after scale and yaw about source origin."""
     source_center = tuple(
         (minimum + maximum) / 2.0
         for minimum, maximum in zip(

@@ -38,15 +38,18 @@ A feature's script pre-proves that feature in isolation. The composed behaviour
 composition is fixed when a real failure shows what it needs rather than planned
 case by case in advance.
 
-Driving exists today as `scripts/robot/drive_genesis_robot.py`, with
-`capture_keyboard_evidence.py` for the OS-level input capture and
-`render_stability_review.py` for a pose set. They are the precedent for the
-entry points: interactive control, a captured recording, and an owner review.
-They are also the frozen Genesis reference, so a case is re-proven on the P0
-backend when the backend-neutral entry point lands
-([simulation ADR 03](../../simulation/ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend)),
-and that entry point lives at the feature path under
-`scripts/manual-verification/`.
+Driving exists today as
+`scripts/manual-verification/runtime/features/command-authorization/drive_robot.py`,
+which runs the MuJoCo robot through the runtime with `--viewer` and
+`--scripted --video`, and `render_stability_review.py` for a pose set. They are
+the precedent for the entry points: interactive control, a captured recording,
+and an owner review.
+
+**No acceptance has happened.** No owner verdict is recorded for any case in any
+feature's `manual-verification.md`. Earlier claims that a case was "accepted"
+were agents reporting their own runs; they are false positives. A test, a
+recording, or a report is not a verdict, and the removal of a backend does not
+carry one forward.
 
 ## What an automated pass does not mean
 

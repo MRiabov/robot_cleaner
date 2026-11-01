@@ -189,7 +189,7 @@
   <!--
     Four 1.45 m stages nest inside the 1.5 m outer boom at home. Each stage
     retains 0.20 m overlap at its 1.25 m limit. R5 will bind the one semantic
-    extension coordinate to this Genesis joint group.
+    extension coordinate to this joint group.
   -->
   <link name="mast_extension_stage">
     <inertial>

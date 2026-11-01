@@ -29,7 +29,7 @@ O1_STREET_BASE_KINDS = frozenset(
 
 # These broad, traversable finishes are material regions on the authoritative
 # native height field. Their neutral boxes retain ownership/bounds metadata,
-# but Genesis must not create a second raised slab over the same terrain.
+# but the backend must not create a second raised slab over the same terrain.
 O1_NATIVE_TERRAIN_REGION_IDS = frozenset(
     {
         "job_site.road",
@@ -46,7 +46,7 @@ O1_NATIVE_TERRAIN_REGION_IDS = frozenset(
 def export_o1_street_base_openusd_stage(
     specification: ResidentialSceneSpec, output_dir: Path
 ) -> UsdSidecar:
-    """Export street/lot base primitives while the height field remains native Genesis terrain."""
+    """Export street/lot base primitives while the height field remains native terrain."""
     selected = {
         item.semantic_id: item
         for item in specification.objects

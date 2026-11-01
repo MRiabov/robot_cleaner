@@ -43,9 +43,8 @@
   loop reads. The simulation epic owns them.
 - `src/robot_cleaner/runtime/models.py` belongs to the epic; the loop
   emits through it.
-- `src/robot_cleaner/simulation/genesis/runtime/safety_schedule.py` and
-  `step_loop.py` live in the Genesis backend and implement the two rates for
-  that backend. The rule they implement is this feature's.
+- `src/robot_cleaner/simulation/mujoco/backend.py` and `models.py` implement
+  the two rates for the backend. The rule they implement is this feature's.
 
 ## Generated
 

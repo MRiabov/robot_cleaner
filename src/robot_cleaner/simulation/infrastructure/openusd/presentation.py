@@ -53,7 +53,7 @@ _PARAMETER_COLOURS: dict[MountingSurfaceMaterial | None, tuple[float, float, flo
 }
 
 # Presentation appearance for each pane-soiling proxy, kept in parity with the
-# Genesis static review (opening_assemblies._o3_pane_surface_colour and
+# Static review (opening_assemblies._o3_pane_surface_colour and
 # soiling_texture.FILM_OPACITY_BY_CLASS). A soiling film mesh legitimately spans
 # the whole pane in the neutral scene (its removable grime lives in a texture,
 # not the geometry, per decision 01 in docs/simulation/ADR.md), so the presentation layer must render it

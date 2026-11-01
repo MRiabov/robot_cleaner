@@ -1,7 +1,7 @@
 """Typed O1 terrain, ownership, support, and join audit.
 
 This module deliberately operates on the simulator-neutral scene specification.
-The paired Genesis review renders the same specification through the O1 OpenUSD stage;
+The paired scene review renders the same specification through the O1 OpenUSD stage;
 neither source can certify the other by tags alone.
 """
 
@@ -26,7 +26,7 @@ from robot_cleaner.simulation.scene.models import (
 )
 
 O1_AUDIT_REVISION = "m8-o1-terrain-audit-v1"
-# Two sampled vertical positions: the 5 mm Genesis terrain quantization plus
+# Two sampled vertical positions: the 5 mm terrain quantization plus
 # one sample for the explicit hardscape join. This is a recorded approximation
 # bound, not a visual waiver.
 _JOIN_TOLERANCE_M = 0.010

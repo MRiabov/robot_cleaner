@@ -17,14 +17,17 @@ budget, so a change routes to the smallest tier that can fail because of it.
 | --- | --- | --- |
 | general | unit and integration tests that never start a simulator | 30 s per phase |
 | environment-generation | tests that build a complete generated scene or corpus | 30 s per phase, four workers |
+| mujoco | tests that build, reset, step, or observe the MuJoCo backend | 30 s per phase, one worker, no rendering |
 | policy qualification | evaluation runs that produce a counted result, run on demand | set by the run |
 
 A test is in the general tier because it imports no simulator API. A test that
-constructs, builds, or steps a scene belongs to the environment-generation or
-the policy qualification tier even when its assertion is about a
-simulator-neutral output. What a test imports decides its tier, and the tier is
-the first segment of its path: `tests/<tier>/...`. Below that tier the path
-mirrors `src/robot_cleaner/`, which
+constructs, builds, or steps a scene belongs to the environment-generation, the
+mujoco, or the policy qualification tier even when its assertion is about a
+simulator-neutral output. The mujoco tier owns the backend's owning document
+[the MuJoCo backend](../simulation/backend-mujoco.md) and installs the `sim`
+extra; it runs one worker because one physics description owns a process. What a
+test imports decides its tier, and the tier is the first segment of its path:
+`tests/<tier>/...`. Below that tier the path mirrors `src/robot_cleaner/`, which
 [the conventions](../docs-conventions.md#epics-and-features) require. A
 directory move never changes a test's tier.
 

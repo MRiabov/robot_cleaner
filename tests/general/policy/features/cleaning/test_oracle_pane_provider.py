@@ -29,7 +29,7 @@ def target() -> PaneTarget:
 
 
 def test_oracle_returns_exact_target_and_deterministic_bounded_path_poses() -> None:
-    """The policy consumes pane-local geometry rather than Genesis identifiers."""
+    """The policy consumes pane-local geometry rather than simulator identifiers."""
     prediction_origin = OracleTruthPaneTargetSource(target())
 
     assert prediction_origin.target_for("pane.front.upstairs.left") == target()

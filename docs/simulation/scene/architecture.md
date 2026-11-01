@@ -17,7 +17,7 @@ Six code areas carry it:
 | generator | `src/robot_cleaner/simulation/scene/infrastructure/` and `.../scene/features/` | profile selection, job site topology, terrain, structure, gardens, vegetation, assets, job specification |
 | exporter | `src/robot_cleaner/simulation/infrastructure/openusd/` | scene manifest to OpenUSD stage and sidecar |
 | validation and loading | `src/robot_cleaner/simulation/scene/infrastructure/scene_factory.py` and the backend package | verifies the three scene artifacts, then builds the scene and returns the semantic-to-runtime mapping |
-| review | `src/robot_cleaner/simulation/genesis/environment/review/` | cameras, diagnostic passes, and verdicts bound to a digest; the verdict contracts are renderer-neutral |
+| review | `src/robot_cleaner/simulation/scene/infrastructure/review/` | the renderer-neutral review contracts and the offline review passes bound to a digest |
 
 `src/robot_cleaner/simulation/scene/` is published rather than internal:
 evaluation, the policy qualification runner, and the generator all read

@@ -83,5 +83,5 @@ resume reauthorizes it before the next pass.
 - `src/robot_cleaner/policy/features/cleaning/models.py` — the pane-local
   geometry, `PaneTarget`, `MastTargetPose`, `VerticalPass`, and
   `CleaningPathPlan`.
-- The `single-pane-demo` and `genesis-single-pane-demo` CLI invocations.
+- The `single-pane-demo` CLI invocation.
 - The tests in `tests/general/policy/features/cleaning/`.

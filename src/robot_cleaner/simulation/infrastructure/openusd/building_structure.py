@@ -26,7 +26,7 @@ _O2_KINDS = frozenset(
         SceneObjectType.HOUSE,
         SceneObjectType.ELEVATION_WALL,
         # Apertures are physical house-shell members, not optional decorative
-        # assets.  O2 must carry them through USD so Genesis can show and
+        # assets.  O2 must carry them through USD so the backend can show and
         # inspect the real glazing and entrance assembly.
         SceneObjectType.PANE,
         SceneObjectType.DOOR,
@@ -103,7 +103,7 @@ def _is_o1_structural_context(item: SceneObject) -> bool:
 
 
 def _validate_structural_relationships(objects: dict[str, SceneObject]) -> None:
-    """Refuse with a reason on O2 attachment geometry before USD or Genesis exists."""
+    """Fail closed on O2 attachment geometry before USD or a backend exists."""
     house = objects["house.main"].geometry.world_frame_bounds
     foundation = objects.get("house.foundation.plinth")
     if foundation is None or not _same_supported_footprint(

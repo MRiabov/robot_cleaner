@@ -48,7 +48,7 @@ class HeightFieldTerrain(BaseModel):
 
     @model_validator(mode="after")
     def validate_height_samples(self) -> "HeightFieldTerrain":
-        """Require a rectangular grid suitable for Genesis height-field input."""
+        """Require a rectangular grid suitable for backend height-field input."""
         if len(self.height_samples) < 2 or len(self.height_samples[0]) < 2:
             raise ValueError("terrain height field must contain at least a 2 by 2 grid")
         width = len(self.height_samples[0])
@@ -68,7 +68,7 @@ class HeightFieldTerrain(BaseModel):
 class ResidentialTerrainProfile(BaseModel):
     """Neutral selection and support intent for a residential ground family.
 
-    This is deliberately a semantic request, not a Genesis morph configuration.
+    This is deliberately a semantic request, not a backend morph configuration.
     A simulator adapter maps the named case and difficulty to a pinned terrain
     family, then records the resulting :class:`HeightFieldTerrain` samples.
     """

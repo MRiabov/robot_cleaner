@@ -147,13 +147,13 @@ def test_executor_retains_the_original_unit_when_a_backend_stage_fails(
 
     def fail(*args: object, **kwargs: object) -> M8SceneExecutionResult:
         del args, kwargs
-        raise M8PhaseFailure(M8ExecutionPhase.GENESIS_BUILD, "fixture-build-failed")
+        raise M8PhaseFailure(M8ExecutionPhase.SIMULATOR_BUILD, "fixture-build-failed")
 
     report = execute_m8_corpus(
         neutral, root, tmp_path / "result", _budget(), fail, count=1
     )
 
     assert report.results[0].unit_id == neutral.results[0].unit_id
-    assert report.results[0].failed_phase is M8ExecutionPhase.GENESIS_BUILD
+    assert report.results[0].failed_phase is M8ExecutionPhase.SIMULATOR_BUILD
     assert report.results[0].failure_reason == "fixture-build-failed"
     assert report.aggregate_performance.failed_scene_count == 1

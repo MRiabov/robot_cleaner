@@ -45,7 +45,7 @@ class M8PolicyQualificationSuiteName(StrEnum):
 
     NEUTRAL_PROPERTY = "neutral-property"
     REFERENCE_CLOSURE = "reference-closure"
-    GENESIS_POLICY_QUALIFICATION = "genesis-policy-qualification"
+    SIMULATOR_POLICY_QUALIFICATION = "simulator-policy-qualification"
     BUSINESS_JOB = "business-job"
 
 
@@ -171,7 +171,7 @@ def evaluate_procedural_environments(
             review_selection,
             review_closure,
         ),
-        M8PolicyQualificationSuiteName.GENESIS_POLICY_QUALIFICATION: _genesis_policy_qualification_suite(
+        M8PolicyQualificationSuiteName.SIMULATOR_POLICY_QUALIFICATION: _simulator_suite(
             neutral, execution, scene_artifacts_dir
         ),
         M8PolicyQualificationSuiteName.BUSINESS_JOB: _business_policy_qualification_suite(
@@ -370,7 +370,7 @@ def _selection_reproduces(
         return False
 
 
-def _genesis_policy_qualification_suite(
+def _simulator_suite(
     neutral: SynthesisCorpusReport | None,
     execution: M8CorpusExecutionReport | None,
     scene_artifacts_dir: Path,
@@ -413,7 +413,7 @@ def _genesis_policy_qualification_suite(
         ),
     )
     return _policy_qualification_suite_result(
-        M8PolicyQualificationSuiteName.GENESIS_POLICY_QUALIFICATION, checks
+        M8PolicyQualificationSuiteName.SIMULATOR_POLICY_QUALIFICATION, checks
     )
 
 

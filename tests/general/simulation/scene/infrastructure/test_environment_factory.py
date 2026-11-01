@@ -57,7 +57,7 @@ class _Clock:
 
 @dataclass
 class RecordingAdapter:
-    """Small M3-compatible adapter used without OpenUSD or Genesis imports."""
+    """Small M3-compatible adapter used without OpenUSD or simulator imports."""
 
     clock: _Clock = field(default_factory=_Clock)
     sequence_id: int = 0
@@ -190,7 +190,7 @@ def artifacts(tmp_path: Path) -> SceneArtifacts:
         geometry_form="cube",
         collision_enabled=True,
         entity_name="fixture.wall",
-        entity_locator="genesis.entity:fixture.wall",
+        entity_locator="backend.entity:fixture.wall",
     )
     openusd_stage_inventory_digest = sha256(b"inventory-v1").hexdigest()
     sidecar_value = UsdSidecar(
@@ -242,7 +242,7 @@ def revisions() -> SceneRevisions:
         asset_catalog_revision="m8-assets-v1",
         renderer_revision="m8-renderer-v1",
         terrain_revision="m8-terrain-v1",
-        backend_revision="genesis-1.2.2-cpu",
+        backend_revision="mujoco-3.17.0-cpu",
         sensor_rig_revision="m9-obs-pending",
         robot_revision="m8-robot-v1",
         task_revision="m8-task-v1",
@@ -522,7 +522,7 @@ def test_unknown_spawn_and_incompatible_revisions_fail_structurally(
     incompatible = request_value.model_copy(
         update={
             "revisions": request_value.revisions.model_copy(
-                update={"backend_revision": "genesis-1.2.3-cpu"}
+                update={"backend_revision": "mujoco-3.17.1-cpu"}
             )
         }
     )
@@ -547,7 +547,7 @@ def test_canonical_digest_sorts_mapping_keys_and_rejects_nonfinite_numbers() -> 
         canonical_sha256({"invalid": float("nan")})
 
 
-def test_factory_import_does_not_load_pxr_or_genesis() -> None:
+def test_factory_import_does_not_load_pxr_or_mujoco() -> None:
     """Neutral admission must remain usable without either simulator backend API."""
     result = subprocess.run(
         (
@@ -555,7 +555,7 @@ def test_factory_import_does_not_load_pxr_or_genesis() -> None:
             "-c",
             "import sys; import robot_cleaner.simulation.scene.infrastructure.scene_factory; "
             "assert 'pxr' not in sys.modules; "
-            "assert not any(name.startswith('robot_cleaner.simulation.genesis') "
+            "assert not any(name.startswith('robot_cleaner.simulation.mujoco') "
             "for name in sys.modules)",
         ),
         check=False,

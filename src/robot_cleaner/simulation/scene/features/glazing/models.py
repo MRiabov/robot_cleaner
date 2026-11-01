@@ -81,7 +81,7 @@ class PolygonPaneGeometry(BaseModel):
 
     @property
     def shared_geometry(self) -> ExtrudedPolygon:
-        """Return the exact vertical pane mesh used by OpenUSD and Genesis."""
+        """Return the exact vertical pane mesh used by OpenUSD and the backend."""
         return ExtrudedPolygon(
             vertices_xy_m=self.vertices_xz_m,
             height_m=self.thickness_m,

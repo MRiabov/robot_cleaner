@@ -275,7 +275,7 @@ def _add_catalog_reference(
         geometry_form="mesh",
         collision_enabled=role is not InteractionRole.KINEMATIC_VISUAL,
         entity_name=identifier,
-        entity_locator=f"genesis.entity:{identifier}",
+        entity_locator=f"backend.entity:{identifier}",
     )
 
 

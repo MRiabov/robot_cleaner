@@ -27,14 +27,13 @@ the two rates is in [timing](simulation-loop/timing.md).
 **Policy and runtime never import a simulator.** A module that decides what to
 clean, or whether an actuator command may run, reads semantic identifiers and
 measured values; it never reads a solver index, a tensor, or a backend class.
-Each backend lives in its own package — `src/robot_cleaner/simulation/genesis/`
-today, `src/robot_cleaner/simulation/mujoco/` when it exists — and that package
-is the only place a simulator API may be imported.
+The backend lives in its own package, `src/robot_cleaner/simulation/mujoco/`,
+and that package is the only place a simulator API may be imported.
 `scripts/development/checks/folder_structure/check_import_boundaries.py` refuses
-a simulator import anywhere outside its backend package, and by name, for
-Genesis and MuJoCo. OpenUSD follows the same rule in the other direction: `pxr`
-belongs to `src/robot_cleaner/simulation/infrastructure/openusd/`, which exports
-and validates the OpenUSD stage and imports no simulator API.
+a simulator import anywhere outside its backend package, by name. OpenUSD
+follows the same rule in the other direction: `pxr` belongs to
+`src/robot_cleaner/simulation/infrastructure/openusd/`, which exports and
+validates the OpenUSD stage and imports no simulator API.
 
 **A scene crosses into the backend as checked scene artifacts, never as code.**
 One scene is a scene manifest, an OpenUSD stage, and an OpenUSD stage sidecar,
@@ -111,13 +110,12 @@ belongs to [hardware-definition](hardware-definition/README.md).
    manifest, the hash of every file in the scene artifacts, the resolved-stage
    inventory, the sidecar, the supported revisions, and one qualified spawn.
    Nothing is written to disk here.
-5. `load_registered_residential_bundle` in
-   `src/robot_cleaner/simulation/genesis/environment/loading.py` builds one
-   native terrain from the height map, the collision aggregate, and one
-   articulated robot at the validated spawn, then applies the declared initial
-   actuator positions and zero velocities. The P0 backend builds that scene from
-   the specification; the legacy Genesis path builds it from the OpenUSD stage
-   and is replaced
+5. `RegisteredEnvironmentFactory.create` hands the validated request to the
+   backend builder. The MuJoCo builder in
+   `src/robot_cleaner/simulation/mujoco/scene.py` builds one native terrain from
+   the height map, the collision aggregate, and one articulated robot at the
+   validated spawn, then applies the declared initial actuator positions and
+   zero velocities
    ([simulation ADR 07](ADR.md#07-the-specification-is-the-physics-input-the-openusd-stage-is-the-render)).
 6. The load result carries one `ResidentialRuntimeBinding` per semantic id, plus
    the digests of the terrain, the initial runtime state snapshot, the runtime
