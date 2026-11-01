@@ -18,7 +18,7 @@ from pathlib import Path
 
 import structlog
 
-from robot_cleaner.orchestration.windows.window_cleaning import (
+from robot_cleaner.policy.features.cleaning.window.cleaning import (
     WindowCleaningExecutor,
     WindowParking,
     WindowTargetSet,
@@ -27,8 +27,8 @@ from robot_cleaner.orchestration.windows.window_cleaning import (
     prepare_window_cleaning,
     reachable_lower_y_m,
 )
-from robot_cleaner.policy.features.cleaning.window_models import RegionContactDepths
-from robot_cleaner.policy.features.cleaning.window_planning import TopFirstWindowPlanner
+from robot_cleaner.policy.features.cleaning.window.models import RegionContactDepths
+from robot_cleaner.policy.features.cleaning.window.planning import TopFirstWindowPlanner
 from robot_cleaner.runtime.features.command_authorization.controller import (
     RuntimeController,
 )

@@ -14,8 +14,8 @@
   `NavigationPolicyConfig`, `NavigationRejectionReason`, and
   `NavigationAuthorization`.
 - `src/robot_cleaner/policy/features/navigation/site_navigation.py` — the
-  fixed-seed two-window workflow; the simulator backend is passed in by the
-  entry point that runs it.
+  fixed-seed two-window case; the simulator backend and clock are passed in by
+  the entry point that runs it.
 - `tests/general/policy/features/navigation/test_site_navigation.py`.
 
 ## Documents

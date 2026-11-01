@@ -101,13 +101,6 @@
         "util"
       ]
     },
-    "typer": {
-      "reason": "The CLI library's decorator that registers one subcommand on the application object.",
-      "names": [],
-      "attributes": [
-        "command"
-      ]
-    },
     "numpy": {
       "reason": "The array library's argument names. `kind` selects the sort algorithm.",
       "names": [],

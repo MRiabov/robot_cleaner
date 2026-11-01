@@ -5,13 +5,13 @@ from __future__ import annotations
 import pytest
 
 from robot_cleaner.policy.features.cleaning.models import PanePoint
-from robot_cleaner.policy.features.cleaning.window_models import (
+from robot_cleaner.policy.features.cleaning.window.models import (
     CleaningStrokePhase,
     ExteriorMemberInterval,
     WindowGeometry,
     WindowPanelGeometry,
 )
-from robot_cleaner.policy.features.cleaning.window_planning import TopFirstWindowPlanner
+from robot_cleaner.policy.features.cleaning.window.planning import TopFirstWindowPlanner
 
 
 def _window() -> WindowGeometry:

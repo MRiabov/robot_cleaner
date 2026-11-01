@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from math import ceil, hypot, radians, tan
 
 from robot_cleaner.policy.features.cleaning.models import PanePoint
-from robot_cleaner.policy.features.cleaning.window_models import (
+from robot_cleaner.policy.features.cleaning.window.models import (
     CleaningStroke,
     CleaningStrokePhase,
     CleaningStrokeRegion,
@@ -19,8 +19,8 @@ from robot_cleaner.policy.features.cleaning.window_models import (
 )
 
 # Footprint edge that pane coverage does not credit. Mirrors the executor's
-# `CONTACT_TANGENTIAL_TOLERANCE_M`; duplicated rather than imported because
-# `policy` must not depend on the package that orders the windows.
+# `CONTACT_TANGENTIAL_TOLERANCE_M`; duplicated rather than imported because the
+# executor imports this planner, so the dependency cannot also point back.
 _PANE_COVERAGE_TRACKING_MARGIN_M = 0.005
 # Extra end-to-end passes over the top corner strokes. The corners are the only
 # glass with no neighbouring stroke on one side, so a single tangential pass

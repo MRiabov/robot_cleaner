@@ -50,6 +50,10 @@ report it before any test tier starts. The owner decided the demo surface on
 their policy features, and the console script and demo commands are removed
 ([general architecture ADR
 08](../../docs/general-architecture/ADR.md#08-the-composition-root-package-and-the-console-script-are-deleted)).
+PR 289 applies that decision: `single_pane.py` and the whole-window path join
+`policy/features/cleaning/`, `site_navigation.py` joins
+`policy/features/navigation/`, the `robot-cleaner` script and the `cli/`
+package are gone, and the five map rows that held them are `decided`.
 
 PR 12 is decided as a clean break, and PR 13 is added by the same owner
 decision: Pyrefly checks type compatibility at its `strict` preset as the last

@@ -104,7 +104,6 @@ BOTH_TIERS_SOURCE = (
     "src/robot_cleaner/shared/",
     "src/robot_cleaner/policy/",
     "src/robot_cleaner/runtime/",
-    "src/robot_cleaner/orchestration/",
 )
 
 

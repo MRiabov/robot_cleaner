@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from robot_cleaner.orchestration.windows.window_cleaning import (
+from robot_cleaner.policy.features.cleaning.window.cleaning import (
     WindowTargetSet,
     build_window_target,
     plan_window_parking,

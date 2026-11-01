@@ -1,11 +1,10 @@
-"""Observable M6 requirements for deterministic multi-window execution."""
+"""Observable requirements for deterministic multi-window execution."""
 
+import json
 from pathlib import Path
 
 import pytest
-from typer.testing import CliRunner
 
-from robot_cleaner.orchestration.cli.main import app
 from robot_cleaner.policy.features.window_order.models import (
     CleaningJob,
     JobPane,
@@ -134,28 +133,34 @@ def test_window_status_and_summary_include_second_pass_skip_intervention_and_est
     assert summary.estimated_runtime_s == 12.0
 
 
-def test_job_demo_writes_replayable_events_and_summary(tmp_path: Path) -> None:
-    events_path = tmp_path / "events.jsonl"
-    summary_path = tmp_path / "summary.json"
+def test_job_writes_events_and_a_summary_that_replay_into_the_same_statuses(
+    tmp_path: Path,
+) -> None:
+    """The job record is the event stream; replay rebuilds the statuses from it."""
+    events_path = tmp_path / "job-events.jsonl"
+    summary_path = tmp_path / "job-summary.json"
+    workflow = JobWorkflow(job())
+    simulation_time_s = 0.0
+    workflow.start(simulation_time_s)
+    while (pane := workflow.next_pane(simulation_time_s)) is not None:
+        simulation_time_s += 1.0
+        workflow.persist_result(
+            pane.pane_id,
+            PaneJobStatus.COMPLETE,
+            simulation_time_s,
+            "PANE_COVERAGE_MET",
+        )
 
-    result = CliRunner().invoke(
-        app,
-        [
-            "--logs-dir",
-            str(tmp_path / "logs"),
-            "job-demo",
-            "--events-path",
-            str(events_path),
-            "--summary-path",
-            str(summary_path),
-        ],
-    )
+    workflow.event_log.write_jsonl(events_path)
+    workflow.write_summary(summary_path)
 
-    assert result.exit_code == 0, result.output
-    assert events_path.read_text(encoding="utf-8").count("job.pane_status") == 5
-    summary = summary_path.read_text(encoding="utf-8")
-    assert '"completed_panes": 2' in summary
-    assert '"skipped_panes": 1' in summary
+    assert events_path.read_text(encoding="utf-8").count("job.pane_status") == 7
+    summary = json.loads(summary_path.read_text(encoding="utf-8"))
+    assert summary["completed_panes"] == 3
+    assert summary["skipped_panes"] == 1
+    replay = JobWorkflow.episode_replay(job(), tuple(workflow.event_log.events))
+    assert replay.pane_statuses == workflow.pane_statuses
+    assert replay.summary() == workflow.summary()
 
 
 def test_job_rejects_a_pane_belonging_to_multiple_windows() -> None:

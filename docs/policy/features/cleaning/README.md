@@ -61,6 +61,12 @@ resume reauthorizes it before the next pass.
 - `RuntimeController` from
   `src/robot_cleaner/runtime/features/command_authorization/controller.py`, as
   the interface that executes an actuator command and reports its result.
+- `RuntimeSimulatorBackend` and `SimulationClock` from
+  `src/robot_cleaner/runtime/features/control_loop/contract/`, and
+  `SafetyInputs` from
+  `src/robot_cleaner/runtime/features/control_loop/models/runtime_snapshot.py`,
+  published by the runtime epic. The entry point that runs a case supplies the
+  backend and the clock, and the case records the safety snapshot it installed.
 - `PaneTargetProvider` from
   `src/robot_cleaner/policy/features/cleaning/oracle_reference.py`, which
   supplies the pane geometry and the bounded start and retraction poses.
@@ -89,7 +95,9 @@ resume reauthorizes it before the next pass.
   geometry, `PaneTarget`, `MastTargetPose`, `VerticalPass`, and
   `CleaningPathPlan`.
 - `src/robot_cleaner/policy/features/cleaning/single_pane.py` — the fixed-seed
-  single-pane workflow.
-- `src/robot_cleaner/policy/features/cleaning/window_cleaning.py` — the mounted
-  cleaning executor for a whole-window plan.
-- The tests in `tests/general/policy/features/cleaning/`.
+  single-pane case; the entry point that runs it supplies the simulator backend
+  and the clock.
+- `src/robot_cleaner/policy/features/cleaning/window/` — the whole-window path:
+  its models, its top-first planner, and the mounted cleaning executor.
+- The tests in `tests/general/policy/features/cleaning/`, and the
+  generated-scene and MuJoCo checks of the whole-window path.

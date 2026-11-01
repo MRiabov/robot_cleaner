@@ -17,11 +17,11 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.patches import Rectangle  # noqa: E402
 
-from robot_cleaner.orchestration.windows.window_cleaning import build_window_target  # noqa: E402
-from robot_cleaner.policy.features.cleaning.window_models import (  # noqa: E402
+from robot_cleaner.policy.features.cleaning.window.cleaning import build_window_target  # noqa: E402
+from robot_cleaner.policy.features.cleaning.window.models import (  # noqa: E402
     CleaningStrokePhase,
 )
-from robot_cleaner.policy.features.cleaning.window_planning import (  # noqa: E402
+from robot_cleaner.policy.features.cleaning.window.planning import (  # noqa: E402
     TopFirstWindowPlanner,
 )
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (  # noqa: E402

@@ -1,69 +1,12 @@
-"""Acceptance tests for the artifact-driven M8 qualification command."""
+"""Acceptance tests for the artifact-driven policy qualification evaluator."""
 
-import json
 from pathlib import Path
-
-from typer.testing import CliRunner
 
 from robot_cleaner.evaluation.features.policy_qualification.procedural_scene_evaluator import (
     M8EvaluationExitCode,
     M8PolicyQualificationSuiteName,
     evaluate_procedural_environments,
 )
-from robot_cleaner.orchestration.cli.main import app
-
-
-def test_default_command_runs_all_four_suites_and_reports_missing_evidence(
-    tmp_path: Path,
-) -> None:
-    output = tmp_path / "evaluation"
-    measurement = tmp_path / "review"
-
-    result = CliRunner().invoke(
-        app,
-        [
-            "evaluate-procedural-environments",
-            "--output-dir",
-            str(output),
-            "--audit-dir",
-            str(measurement),
-        ],
-    )
-
-    assert result.exit_code == M8EvaluationExitCode.M8_INCOMPLETE
-    document = json.loads(result.stdout)
-    assert document["status"] == "M8_INCOMPLETE"
-    assert document["selected_suites"] == [
-        item.value for item in M8PolicyQualificationSuiteName
-    ]
-    assert set(document["missing_required_artifacts"]) == {
-        "neutral",
-        "execution",
-        "pane_coverage",
-        "pane_coverage_specification",
-        "review_selection",
-        "review_closure",
-        "seed_catalog",
-    }
-    scene_artifacts_dir = output / document["policy_qualification_input_digest"]
-    assert {
-        path.name
-        for path in (scene_artifacts_dir / "policy-qualification-suite-results").glob(
-            "*.json"
-        )
-    } == {f"{item.value}.json" for item in M8PolicyQualificationSuiteName}
-    assert {path.name for path in scene_artifacts_dir.glob("*.json")} >= {
-        "scene-artifacts-index.json",
-        "pane-coverage-matrix.json",
-        "cost-report.json",
-        "seed-audit.json",
-        "revisions.json",
-        "summary.json",
-    }
-    costs = json.loads(
-        (scene_artifacts_dir / "cost-report.json").read_text(encoding="utf-8")
-    )
-    assert costs == {"execution_aggregate": None, "policy_qualification_suite_count": 4}
 
 
 def test_missing_evidence_runs_are_byte_identical_and_selected_suite_still_fails_closed(

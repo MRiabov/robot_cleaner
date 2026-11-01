@@ -4,9 +4,7 @@ import json
 from pathlib import Path
 
 import pytest
-from typer.testing import CliRunner
 
-from robot_cleaner.orchestration.cli.main import app
 from robot_cleaner.runtime.features.command_authorization.controller import (
     RuntimeController,
 )
@@ -31,6 +29,7 @@ from robot_cleaner.runtime.features.command_authorization.models.workflow_state 
 from robot_cleaner.runtime.features.control_loop.models.runtime_snapshot import (
     SafetyInputs,
 )
+from robot_cleaner.runtime.infrastructure.telemetry.events import configure_logging
 from robot_cleaner.runtime.models import EventName
 from robot_cleaner.simulation.infrastructure.fakes.actuators import FakeSimulatorBackend
 from robot_cleaner.simulation.infrastructure.fakes.clock import FakeSimulationClock
@@ -346,27 +345,39 @@ def test_same_fixed_input_and_seed_produce_the_same_ordered_event_stream() -> No
     assert run(seed=17) != run(seed=18)
 
 
-def test_cli_demo_writes_structured_event_log(tmp_path: Path) -> None:
-    """The CLI writes persistent JSONL logs without writing runtime logs to a terminal."""
-    result = CliRunner().invoke(app, ["--logs-dir", str(tmp_path), "demo"])
-
-    assert result.exit_code == 0
-    assert result.stdout == ""
+def test_event_log_writes_structured_jsonl_and_records_the_write(
+    tmp_path: Path,
+) -> None:
+    """Persisting the log keeps the runtime events in JSONL and audits the write."""
+    application_path = tmp_path / "application.jsonl"
     events_path = tmp_path / "runtime-events.jsonl"
+    configure_logging(application_path)
+    runtime, _, clock = make_runtime()
+    runtime.persist_run_seed(0)
+    enable_mobility(runtime)
+    runtime.execute_drive(drive_command(sequence_id=1, issued_at_s=clock.now_s))
+    runtime.execute_drive(
+        DriveVelocityActuatorCommand(
+            sequence_id=2,
+            issued_at_s=clock.now_s,
+            linear_velocity_mps=0.0,
+            angular_velocity_radps=0.0,
+        )
+    )
+
+    runtime.event_log.write_jsonl(events_path)
+
     lines = events_path.read_text(encoding="utf-8").splitlines()
-    assert len(lines) == 8
+    assert len(lines) == len(runtime.event_log.events)
     assert '"seed": 0' in lines[0]
     assert '"event_name": "runtime.actuator_command_result"' in lines[-1]
     application_logs = [
         json.loads(line)
-        for line in (tmp_path / "application.jsonl")
-        .read_text(encoding="utf-8")
-        .splitlines()
+        for line in application_path.read_text(encoding="utf-8").splitlines()
     ]
-    assert application_logs[0]["event"] == "runtime.run_started"
     assert application_logs[-1] == {
         "event": "telemetry.event_log_written",
-        "event_count": 8,
+        "event_count": len(lines),
         "events_path": str(events_path),
         "level": "info",
     }
