@@ -6,7 +6,7 @@ only apply targets; time advances only when the caller asks for steps.
 
 from __future__ import annotations
 
-from math import atan2, isfinite
+from math import atan2, copysign, isfinite
 from time import perf_counter
 from typing import Annotated, Any
 
@@ -56,10 +56,12 @@ from robot_cleaner.simulation.models import (
 from robot_cleaner.simulation.mujoco.binding import MuJoCoBinding
 from robot_cleaner.simulation.mujoco.models import (
     CONTROL_TICK_S,
+    DRIVEN_WHEEL_JOINTS,
     MUJOCO_BACKEND_REVISION,
     PHYSICS_SUBSTEP_S,
     SETTLE_TICKS,
     SUBSTEPS_PER_TICK,
+    WHEEL_ACCELERATION_MPS2,
     WHEEL_HALF_TRACK_M,
     WHEEL_RADIUS_M,
     BrushRepresentation,
@@ -230,6 +232,10 @@ class MuJoCoBackend:
             spawn.mast_extension_m,
         )
         self._stabilizer_target = spawn.stabilizer_m
+        # Left and right ground speed targets, in metres per second. The setpoint
+        # is what the runtime asked for; the target is what the ramp has reached.
+        self._wheel_setpoint: tuple[float, float] = (0.0, 0.0)
+        self._wheel_target: tuple[float, float] = (0.0, 0.0)
         self._snapshot_cache: SimulationRuntimeStateSnapshot | None = None
         self._anchor_eq_id = int(self._mechanism.equality("outrigger_anchor").id)
         self._renderer: Any | None = None
@@ -308,6 +314,7 @@ class MuJoCoBackend:
             self._data.xpos[self.binding.cleaning_head_body_id], dtype=float
         )
         for _ in range(steps):
+            self._ramp_wheel_targets()
             self._apply_mast_velocity()
             for _ in range(SUBSTEPS_PER_TICK):
                 mujoco.mj_step(self._mechanism, self._data)
@@ -327,6 +334,8 @@ class MuJoCoBackend:
     def halt_motion(self) -> None:
         """Zero wheel targets and hold the measured mast pose without stepping."""
         self.set_outrigger_anchor(False)
+        self._wheel_setpoint = (0.0, 0.0)
+        self._wheel_target = (0.0, 0.0)
         self._set_wheel_targets(0.0, 0.0)
         self._mast_velocity_target = (0.0, 0.0, 0.0)
         yaw, elevation, extension = self._measured_mast()
@@ -354,7 +363,7 @@ class MuJoCoBackend:
                 f"{actuator_command.linear_velocity_mps:.2f} m/s, "
                 f"{actuator_command.angular_velocity_radps:.2f} rad/s",
             )
-        self._set_wheel_targets(
+        self._request_wheel_velocities(
             actuator_command.linear_velocity_mps,
             actuator_command.angular_velocity_radps,
         )
@@ -648,6 +657,8 @@ class MuJoCoBackend:
 
         self._assign_joint("elevated_camera_extension", 0.0)
         mujoco.mj_forward(self._mechanism, self._data)
+        self._wheel_setpoint = (0.0, 0.0)
+        self._wheel_target = (0.0, 0.0)
         self._set_wheel_targets(0.0, 0.0)
         self._apply_mast_target()
         self._apply_stabilizer_target()
@@ -706,16 +717,29 @@ class MuJoCoBackend:
             extension,
         )
 
-    def _set_wheel_targets(self, linear_mps: float, angular_radps: float) -> None:
-        left = linear_mps - angular_radps * WHEEL_HALF_TRACK_M
-        right = linear_mps + angular_radps * WHEEL_HALF_TRACK_M
-        targets = {
-            "wheel_front_left": left,
-            "wheel_rear_left": left,
-            "wheel_front_right": right,
-            "wheel_rear_right": right,
-        }
-        for name, speed in targets.items():
+    def _request_wheel_velocities(
+        self, linear_mps: float, angular_radps: float
+    ) -> None:
+        """Store the bounded drive target; the step ramp applies it."""
+        self._wheel_setpoint = (
+            linear_mps - angular_radps * WHEEL_HALF_TRACK_M,
+            linear_mps + angular_radps * WHEEL_HALF_TRACK_M,
+        )
+
+    def _ramp_wheel_targets(self) -> None:
+        """Walk the rear-pair target toward its setpoint at the wheel bound."""
+        left, right = self._wheel_target
+        setpoint_left, setpoint_right = self._wheel_setpoint
+        maximum_step = WHEEL_ACCELERATION_MPS2 * CONTROL_TICK_S
+        self._wheel_target = (
+            _toward(left, setpoint_left, maximum_step),
+            _toward(right, setpoint_right, maximum_step),
+        )
+        self._set_wheel_targets(*self._wheel_target)
+
+    def _set_wheel_targets(self, left_mps: float, right_mps: float) -> None:
+        """Write the rear-pair ground speeds; the front pair is a caster."""
+        for name, speed in zip(DRIVEN_WHEEL_JOINTS, (left_mps, right_mps), strict=True):
             self._data.ctrl[self._mechanism.actuator(name).id] = (
                 WHEEL_DIRECTION * speed / WHEEL_RADIUS_M
             )
@@ -862,6 +886,8 @@ class MuJoCoBackend:
             detail=detail,
         )
         self._faults.append(failure)
+        self._wheel_setpoint = (0.0, 0.0)
+        self._wheel_target = (0.0, 0.0)
         self._set_wheel_targets(0.0, 0.0)
         return DriveActuatorCommandResult(
             actuator_command_sequence_id=actuator_command.sequence_id,
@@ -871,6 +897,14 @@ class MuJoCoBackend:
             status=ActuatorCommandResultStatus.REJECTED,
             failure_reason=failure.code,
         )
+
+
+def _toward(current: float, target: float, maximum_step: float) -> float:
+    """Return the next value on the way to `target`, at most one step away."""
+    difference = target - current
+    if abs(difference) <= maximum_step:
+        return target
+    return current + copysign(maximum_step, difference)
 
 
 def build_mujoco_backend(

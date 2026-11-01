@@ -26,6 +26,25 @@ WHEEL_RADIUS_M = 0.10
 WHEEL_HALF_TRACK_M = 0.275
 DRIVE_VELOCITY_GAIN = 20.0
 WHEEL_ACTUATOR_FORCE_N = 35.0
+# The versioned wheel parameter set bounds the target ramp at 10 rad/s^2. A
+# target applied in one tick pitches the rigid chassis enough to lift the front
+# casters, so the backend walks the target to the setpoint at that bound.
+MAXIMUM_WHEEL_ACCELERATION_RAD_S2 = 10.0
+WHEEL_ACCELERATION_MPS2 = MAXIMUM_WHEEL_ACCELERATION_RAD_S2 * WHEEL_RADIUS_M
+
+# The simulated drive is differential: the rear pair is driven as a left and a
+# right wheel, and the front pair swivels freely on a vertical axis
+# (hardware-definition ADR 06). The four rolling joints stay one tuple because
+# every wheel keeps its contact reading and its hold brake.
+DRIVEN_WHEEL_JOINTS: tuple[str, ...] = (
+    "wheel_rear_left",
+    "wheel_rear_right",
+)
+WHEEL_JOINTS: tuple[str, ...] = (
+    "wheel_front_left",
+    "wheel_front_right",
+    *DRIVEN_WHEEL_JOINTS,
+)
 
 MAST_EXTENSION_JOINTS: tuple[str, ...] = (
     "mast_extension",

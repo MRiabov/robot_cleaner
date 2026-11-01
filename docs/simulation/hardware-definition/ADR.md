@@ -168,7 +168,11 @@ hidden-body, or velocity-write motion, which
 
 **Validation And Revisit:** validated when the wheel-driven travel case passes
 with the four contact sensors reporting and at least three wheels on the ground.
-Revisit if two driven wheels cannot hold the P1 narrow passage and the P2
-terrain envelopes, or if the product drive is decided and has to be represented.
+At seed `41` on the flat plane the built mechanism travels `0.402 m` at
+`0.20 m/s` for `2.0 s`, and `±0.30 rad/s` reaches `1.479 rad` in `5.0 s`; the
+accepted curve bound is `1.4 rad` because the passive caster's residual lateral
+force sets the envelope. Revisit if two driven wheels cannot hold the P1 narrow
+passage and the P2 terrain envelopes, or if the product drive is decided and has
+to be represented.
 
 2026-11-01

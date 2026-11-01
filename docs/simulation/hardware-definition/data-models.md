@@ -12,7 +12,7 @@ inertias.
 | Group | Links and joints | Notes |
 | --- | --- | --- |
 | chassis | `chassis` | `0.75 m` by `0.40 m` by `0.15 m` |
-| drive | `wheel_front_left`, `wheel_front_right`, `wheel_rear_left`, `wheel_rear_right`, continuous revolute joints | axle along `+Y`, `0.10 m` radius, `0.55 m` track, `0.42 m` wheelbase |
+| drive | rear `wheel_rear_left`, `wheel_rear_right` on continuous axle joints, driven as a left and right wheel; front `wheel_front_left`, `wheel_front_right` on vertical swivels, with the wheel axle trailing the swivel by `0.04 m` | axle along `+Y`, `0.10 m` radius, `0.55 m` track, `0.42 m` wheelbase |
 | yaw | `mast_yaw_base`, revolute `mast_yaw` about `+Z`, limits `±1.57 rad` | `0.19 m` turntable, `0.15 m` behind the chassis centre |
 | elevation | `mast_trunnion`, revolute `mast_elevation` about `+Y`, joint stops `0` to `1.047 rad` | forward tilt from vertical; `0` is the stowed upright pose, and `0.18` to `1.047 rad` is the `30` to `80` degree working band above the ground ([hardware ADR 07](../../hardware/ADR.md#07-the-working-elevation-band-is-30-to-80-degrees-above-the-ground)); `0.18 m` pivot height |
 | extension | `mast_boom` and four prismatic extension joints, `0..1.25 m` each | four sections, `0.20 m` overlap at full travel, one `0..5 m` semantic coordinate |
@@ -45,6 +45,14 @@ The versioned wheel geometry, contact, controller, and timing set for the drive.
 | `wheel_support_tolerance_m` | `0.002` | ground-gap tolerance behind the support check |
 | `settle_time_s`, `command_time_s`, `stop_time_s` | `1.0`, `2.0`, `1.0` | phases of the wheel motion check |
 | `initial_height_m` | `0.155` | reset height before settling |
+
+The MuJoCo build replaces each wheel's flat cylinder contact with a rounded
+tread ellipsoid of the same radius and width. The URDF keeps the cylindrical
+geometry the mechanism review describes; the ellipsoid is a simulation contact
+representation, because a line contact across the tyre scrubs a resisting yaw
+moment that a point contact does not. The backend also walks the wheel target
+toward its actuator command at `maximum_wheel_acceleration_rad_s2`, so an
+instantaneous target does not pitch the rigid chassis enough to lift a caster.
 
 ### `ArticulationParameters`
 

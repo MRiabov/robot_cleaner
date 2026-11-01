@@ -19,7 +19,7 @@ policy is not started.
 | Reference policy | Built as a fixed-rule planner: window order, cleaning path, and navigation against the job specification, in `policy/`. No motion-backed acceptance has passed for any of them |
 | Scene generation | Built: the residential scene specification, one terrain height map, OpenUSD export with a sidecar, imported-asset preparation, and a review harness |
 | Evaluation | Built as contracts: job record, episode trace, the three readers, policy qualification and challenge sets, counted job attempts |
-| The articulated robot | **Not proven.** The simulator robot is still a partial placeholder: wheels are visual only, the support bodies are invisible, the base is moved by direct velocity writes, and the mast is set by assigning its end joints |
+| The articulated robot | **Built, not accepted.** The simulator builds the versioned URDF with four collidable wheels; the rear pair is driven through axle velocity actuators and the front pair is on passive swivels with a rounded tread contact. The mast, outriggers, brush, and cameras are built. The wheel-motion test passes; the articulation, brush, and passive-bending cases are not accepted |
 | MuJoCo backend | **Built, not accepted.** The package builds the URDF and a generated scene, resets settled, steps, observes, drives from the keyboard, and executes a whole-window plan. The mechanism, cleaning, and navigation cases are not accepted |
 | Scene content | **Not accepted.** No batch of 3D scene objects has passed its review, and earlier schematic reviews are not scene measurements |
 | Policy-ready data handoff | **In progress, nothing accepted.** Scene validation, policy observation binding, reader separation, and raw episode recording exist as contracts behind the runtime contract |
@@ -106,10 +106,11 @@ the output, and no such verdict exists.
 
 ## Gaps and risks
 
-1. **The robot cannot yet prove motion.** Until the articulated robot drives on
-   its wheels through contact and its mast moves under bounded control, the
-   cleaning and navigation acceptance cannot be closed, and no later policy
-   measurement means anything.
+1. **The robot can drive but cannot yet prove the cleaning mechanism.** The
+   wheel-motion test covers travel and stopping through contact; the mast,
+   outrigger, brush, and passive-bending cases are not accepted, so the cleaning
+   and navigation acceptance cannot be closed, and no later policy measurement
+   means anything.
 2. **The backend migration is unfinished.** MuJoCo is the only simulator and
    Genesis is removed, but the mechanism re-proof, the first motion-backed
    cleaning and navigation acceptance, and the scene loading stage still wait on

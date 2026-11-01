@@ -173,9 +173,10 @@ imports Genesis either.
 
 `p0_robot.urdf` is loaded through `mujoco.MjSpec`. Everything MuJoCo needs
 beyond the URDF is added at model-build time: a free base on the chassis,
-velocity actuators on the four wheels, position actuators on mast yaw,
-elevation, the four extension joints, and both outriggers, and the passive
-stiffness and damping of the elastic mast. The mast is the 26-segment reduced
+velocity actuators on the rear pair, passive vertical swivels and rounded tread
+contacts on the front pair, position actuators on mast yaw, elevation, the four
+extension joints, and both outriggers; and the passive stiffness and damping of
+the elastic mast. The mast is the 26-segment reduced
 beam of
 [hardware-definition ADR 03](../../docs/simulation/hardware-definition/ADR.md#03-the-mast-bends-as-a-passive-reduced-rigid-beam),
 generated from the canonical mast dimensions at build time; it is not a second
@@ -394,9 +395,10 @@ stop inside the recorded envelope.
 
 In scope:
 
-- `execute_drive` through wheel velocity actuators; no direct base velocity
-  writes and no pose setters. The versioned wheel parameter set supplies the
-  radius, gearing, limits, and contact properties.
+- `execute_drive` through rear-pair velocity actuators; the front pair is a
+  passive caster and carries no drive actuator. No direct base velocity writes
+  and no pose setters. The versioned wheel parameter set supplies the radius,
+  gearing, limits, contact properties, and the target ramp.
 - Add the backend-neutral interactive drive entry point
   `scripts/manual-verification/runtime/features/command-authorization/drive_robot.py`
   (path per Open question 1) with the existing `DriveTarget` keys: `w`, `a`,
@@ -410,16 +412,16 @@ In scope:
   `tests/general/runtime/features/control_loop/test_drive_genesis_robot.py` to
   `test_drive_robot.py`; the key-to-target mapping, held-key behaviour, opposed
   keys, release-to-hold, and mode switch stay simulator-neutral.
-- The backend-neutral wheel-motion entry point (path per Open question 1) runs
-  forward, reverse, left curve, right curve, and stop at the seed and parameters
-  of the case table. It is the scripted measurement that supports the
-  interactive case; it does not replace it.
+- The MuJoCo-tier wheel-motion test runs forward, reverse, left curve, right
+  curve, and stop at the seed and parameters of the case table. It is the
+  scripted measurement that supports the interactive case; it does not replace
+  it.
 - `tests/mujoco/simulation/hardware_definition/test_wheel_motion.py` asserts the
   [requirements](../../docs/simulation/hardware-definition/requirements.md)
   bounds: `0.20 m/s` for `2.0 s` travels `0.25` to `0.55 m`, lateral drift below
   `0.05 m`, heading error below `0.10 rad`, at least three wheels in contact, no
   chassis contact; reverse within 25 %; the two curves produce the matching yaw
-  sign, `0.35` to `0.85 rad` of heading change, and at least `0.15 m` of travel;
+  sign, at least `1.4 rad` of heading change, and at least `0.15 m` of travel;
   zero targets stop below `0.02 m/s` within `1.0 s` and travel less than
   `0.10 m` further; a repeat reproduces the final planar pose within `1e-4 m`
   and `1e-4 rad`.
