@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from robot_cleaner.shared.geometry.primitives.primitives import Bounds3D
 from robot_cleaner.simulation.scene.infrastructure.construction.objects import (
     _scene_object,
 )
@@ -20,19 +21,27 @@ from robot_cleaner.simulation.scene.models import (
 )
 
 REAR_GROUND_EDGE_M = 0.10
+# Keep the retaining edge a hair inside the lot so its own region can contain
+# it even when the house wall is the lot edge.
+_RETAINING_EDGE_LOT_INSET_M = 0.01
 
 
 def build_rear_garden_ground(
     topology: ResidentialJobSiteTopology,
     *,
     rear_material: MountingSurfaceMaterial,
-    retaining_edge_centre_x_m: float,
+    house_bounds: Bounds3D,
 ) -> tuple[SceneObject, ...]:
     """Build the rear ground, retaining edge, shed, greenhouse, and utility.
 
     Nominal rear widths are authored in the house build frame, while the lot is
     in job site frame.  A house that shares its west wall owns no west verge, so
     every item is clamped inside the lot instead of crossing the party wall.
+
+    The retaining edge butts the house's rear wall and spans it and no further:
+    both ends then finish on a structure the reviewer can read, the side wall or
+    the house corner, instead of dead-ending in the open at the side-passage
+    mouth.
     """
     lot_left_local_x_m = topology.lot_origin.x_m - topology.house_translation.x_m
     lot_right_local_x_m = lot_left_local_x_m + topology.lot_width_m
@@ -51,6 +60,13 @@ def build_rear_garden_ground(
     if rear_ground_rear_y_m - REAR_GARDEN_FRONT_LOCAL_Y_M <= 1.0:
         raise ValueError("O6_REAR_GARDEN_TOO_SHALLOW")
     rear_ground_width_m = min(10.4, lot_width_local_m - 2.0 * REAR_GROUND_EDGE_M)
+    retaining_west_x_m = max(
+        house_bounds.minimum.x_m, lot_left_local_x_m + _RETAINING_EDGE_LOT_INSET_M
+    )
+    retaining_east_x_m = min(
+        house_bounds.maximum.x_m, lot_right_local_x_m - _RETAINING_EDGE_LOT_INSET_M
+    )
+    retaining_width_m = retaining_east_x_m - retaining_west_x_m
     return (
         _scene_object(
             "garden.rear-ground",
@@ -70,10 +86,10 @@ def build_rear_garden_ground(
             "garden.retaining-edge",
             SceneObjectType.WALL,
             InteractionRole.STATIC_COLLIDABLE,
-            rear_x_m(retaining_edge_centre_x_m, rear_ground_width_m / 2.0),
-            13.45,
+            (retaining_west_x_m + retaining_east_x_m) / 2.0,
+            house_bounds.maximum.y_m + 0.09,
             0.25,
-            rear_ground_width_m,
+            retaining_width_m,
             0.18,
             0.5,
             MountingSurfaceMaterial.STONE,

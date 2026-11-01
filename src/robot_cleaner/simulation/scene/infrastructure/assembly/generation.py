@@ -610,11 +610,14 @@ class ResidentialSceneGenerator:
             )
         )
         lot_right_local_x_m = lot_left_local_x_m + topology.lot_width_m
+        house_shell = next(item for item in objects if item.semantic_id == "house.main")
         objects.extend(
             build_rear_garden_ground(
                 topology,
                 rear_material=rear_material,
-                retaining_edge_centre_x_m=rear_extension_centre_x_m,
+                # The scene is still in the neutral build frame here; the
+                # sampled translation is applied to every member later.
+                house_bounds=house_shell.geometry.world_frame_bounds,
             )
         )
         attached_west = has_attached_west(objects)

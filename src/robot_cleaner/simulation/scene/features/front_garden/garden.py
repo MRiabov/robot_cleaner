@@ -224,7 +224,7 @@ def _garden_composition(
         ResidentialRegion(
             region_id="garden.retaining-zone",
             parent_region_id="job-site",
-            polygon=clip_to_lot(0.8, 12.5, 11.2, 14.5),
+            polygon=group_rectangle(("garden.retaining-edge",), margin_m=0.0),
             elevation_band=ElevationBand(minimum_z_m=0.0, maximum_z_m=0.0),
             material=MountingSurfaceMaterial.STONE,
             use=RegionUse.RETAINING,

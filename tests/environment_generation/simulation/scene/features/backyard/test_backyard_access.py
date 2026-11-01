@@ -492,3 +492,25 @@ def test_o6_water_exclusion_and_stores_stand_clear_of_rear_structures() -> None:
                 assert _plan_separated(protected, structure), protected
         for structure in sheds:
             assert _plan_separated(storage, structure), structure
+
+
+def test_o6_rear_retaining_edge_finishes_on_the_house_corners() -> None:
+    """The rear retaining edge ends on the building, not in the open garden.
+
+    It used to run a nominal 10.4 m whichever house stood there and dead-end at
+    the side-passage mouth, which review read as a wall blocking the way.
+    """
+    for seed, profile_id in (
+        (2033054197, "dublin-reference-09"),
+        (0, "tralee-multi-glazed-bungalow"),
+    ):
+        scene = ResidentialSceneGenerator().generate(seed, profile_id)
+        by_id = {item.semantic_id: item for item in scene.objects}
+        house = by_id["house.main"].geometry.world_frame_bounds
+        edge = by_id["garden.retaining-edge"].geometry.world_frame_bounds
+        passage = by_id["access.side-passage"].geometry.world_frame_bounds
+
+        assert edge.minimum.x_m == pytest.approx(house.minimum.x_m, abs=0.02)
+        assert edge.maximum.x_m == pytest.approx(house.maximum.x_m, abs=0.02)
+        assert edge.minimum.y_m == pytest.approx(house.maximum.y_m, abs=0.02)
+        assert edge.maximum.x_m <= passage.minimum.x_m
