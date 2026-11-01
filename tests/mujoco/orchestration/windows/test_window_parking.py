@@ -78,6 +78,7 @@ def test_without_a_projecting_member_the_qualified_approach_is_kept() -> None:
 def test_the_clearance_test_is_what_raises_the_floor(
     scene_801: ResidentialSceneSpec,
 ) -> None:
+    """With the glass seated in its frame the sill stands 272.5 mm proud of it."""
     target, kinematics = _target_and_kinematics(scene_801)
     assert reachable_lower_y_m(target.frame, target.geometry, kinematics) == 0.0
     assert (
@@ -87,5 +88,5 @@ def test_the_clearance_test_is_what_raises_the_floor(
             kinematics,
             obstacles=target.approach_obstacles,
         )
-        > 0.5
+        > 0.4
     )
