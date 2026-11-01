@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "conventions": [
-    "A name here is a symbol, an attribute, or a string literal that another package or a protocol declares. The Don't say scan does not judge it: the repository cannot rename it without breaking the interface that owns it.",
+    "A name here is a symbol, an attribute, a keyword argument, or a string literal that another package or a protocol declares. The Don't say scan does not judge it: the repository cannot rename it without breaking the interface that owns it.",
     "The list is grouped by the source that declares the names, and every group carries the reason it is not ours to name.",
-    "`names` are judged wherever they appear; `attributes` are judged only when they follow a dot, so a library's `scene.world` is exempt while a bare `world` local is still ours. A string literal is matched on its content, without the quotes or prefix.",
+    "`names` are judged wherever they appear; `attributes` are judged only when they follow a dot, and `keywords` only when they are written as `name=value` inside a call, so a library's `scene.world` or `argsort(kind=...)` is exempt while a bare `world` local or a `kind` variable is still ours. A string literal is matched on its content, without the quotes or prefix.",
     "The list only shrinks. A name that the tree stops using is removed with it, which the unit test that every entry still occurs forces.",
     "An entry is listed once, in one group. Adding a group or a name is a decision recorded in the pull request that needs it, never a way to silence a name of our own."
   ],
