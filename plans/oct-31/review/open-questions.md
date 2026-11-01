@@ -197,7 +197,9 @@ Decided, not asked: **HDL-5** — the owner ruled out a stowed pose and any entr
 or setup exception (issue #297, ADR 11 in #300). The stroke ends are the 30-80°
 band; the sub-band values are wrong and are fixed by #298 PRs 1 and 3.
 **RT-3** — a pause keeps the partial clean and resumes into `CLEANING`; the
-partial progress must be recorded at pause, not only in the final result.
+partial progress is held in memory for the run and carried into the job summary
+and job record at pause. P0 and P1 do not persist it across a process restart,
+and no database is planned.
 
 ### 4. What the thesis may present as evidence
 
@@ -2264,16 +2266,21 @@ Decision (owner, 2026-11-01): a pause records partial cleaning progress, and a
 resume returns to the workflow state it paused in — `CLEANING` for a cleaning
 pass, not `READY_TO_CLEAN`. A pane too large for one stop keeps its partial
 progress (an approximate coverage ratio is enough; it is not a quality claim),
-and the next pass continues from it.
+and the next pass continues from it. The progress is held in memory for P0 and
+P1; the job summary and job record carry it, and there is no database.
 
 What remains is implementation, not a decision: publish the permitted
 transitions with `PAUSED -> CLEANING`; replace the compensation in
 `pane_cleaning.resume` (paused `ASSISTED` restarts through `MANUAL`, everything
-else through `READY_TO_CLEAN`); and record the partial progress durably at
-pause. Today `completed_passes` and the coverage ratio are held in memory and
-emitted only in the final `CLEANING_RESULT` event after retraction, so a pause
-and restart loses them. The partial record belongs in the job summary and the
-job record (see ROOT-1).
+else through `READY_TO_CLEAN`); and record the partial progress at the pause.
+Today `completed_passes` and the pane coverage are held in memory and emitted
+only in the final `CLEANING_RESULT` event after retraction, so a pause loses
+them from the record. Keep them in memory for the run and carry them into the
+job summary at the pause and the job record when the attempt is evaluated; they
+are not a resume source across a process restart, and no database is planned.
+The canonical decision is in `docs/policy/features/cleaning/data-models.md`
+(`PausedPaneProgress`), `docs/runtime/architecture.md` (pause), and
+`docs/evaluation/features/job-records/storage.md`.
 Where: docs/runtime/architecture.md:129
 Claim: "Resume requires `PAUSED` and names where to go."
 Problem: no document lists the permitted workflow or physical-mode transitions,
