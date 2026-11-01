@@ -6,13 +6,16 @@ fail, or a measurement that cannot be reproduced. The options and my
 recommendation are in the entry; the recommendation is a default, not a
 decision.
 
-Status (2026-11-01): 71 of the 90 entries are open. Nine are closed — `GA-2`
+Status (2026-11-01): 62 of the 90 entries are open. Nine are closed — `GA-2`
 was already fixed when the audit was written, and eight were closed by work
 that landed after the audit base (`GA-1`, `GA-3`, `GA-12`, `SIM-1`, `SIM-9`,
 `SIM-11`, `EVAL-1`, `HDL-14`). Eight more record progress without closing
-(`HDL-12`, `REF-4`, `REF-6`, `X-2`, `SCN-6`, `SCN-10`, `SCX-8`, `SIM-13`), and
-two are tracked in GitHub issues rather than awaiting a decision here: `ROOT-2`
-in #299 and `HDL-5` in #297/#300, with implementation sequenced in #298. A
+(`HDL-12`, `REF-4`, `REF-6`, `X-2`, `SCN-6`, `SCN-10`, `SCX-8`, `SIM-13`). Two
+are tracked in GitHub issues rather than awaiting a decision here (`ROOT-2` in
+#299 and `HDL-5` in #297/#300, with implementation sequenced in #298). One is
+decided and needs specification work, not another answer (`ROOT-1`). Eight are
+deferred by owner direction until a policy solves one EASY case (`ROOT-6`,
+`X-3`, `EVAL-2`, `EVAL-4`, `EVAL-6`, `EVAL-11`, `EVAL-15`, `POL-8`). A
 closed entry keeps its
 original Claim, Problem, and Fix as the audit record and states what actually
 landed under `Resolution`; a partial entry keeps its options and adds a
@@ -27,9 +30,9 @@ commit and date.
 
 | Id | Status | Area | Where | Finding |
 | --- | --- | --- | --- |
-| ROOT-1 | open | [Root and product](document/areas/root.md) | docs/glossary.md:315-317; docs/prd.md:307-311 (also 327-330) | The product measure has two job-completion definitions and undefined pane classes |
+| ROOT-1 | decided | [Root and product](document/areas/root.md) | docs/glossary.md:315-317; docs/prd.md:307-311 (also 327-330) | The product measure has two job-completion definitions and undefined pane classes |
 | ROOT-2 | tracked | [Root and product](document/areas/root.md) | docs/prd.md:13, 22-25, 109-131; examples at 139, 147, 171, 231, 254 | The MVP's must-do list and the priority column disagree, and no tier accepts the MVP |
-| ROOT-6 | open | [Root and product](document/areas/root.md) | docs/development-plan.md:99, 130-133, 103-104 | The plan freezes an EASY suite, reruns it per tier, and violates the one-run rule |
+| ROOT-6 | deferred | [Root and product](document/areas/root.md) | docs/development-plan.md:99, 130-133, 103-104 | The plan freezes an EASY suite, reruns it per tier, and violates the one-run rule |
 | ROOT-10 | open | [Root and product](document/areas/root.md) | docs/prd.md:167-168, 216-217, 223-224 | Six P0/P1 requirements are referenced by no document, test, or ledger |
 | ROOT-11 | open | [Root and product](document/areas/root.md) | docs/development-plan.md:104-105 | A P1 capability is sequenced after the P2 gate |
 | GA-1 | closed | [General architecture and infrastructure](document/areas/general-architecture.md) | docs/general-architecture/verification.md:47 | The `pyrefly` gate is described as running and is absent from the build, unpinned, and failing |
@@ -75,7 +78,7 @@ commit and date.
 | SCX-15 | open | [Scene](document/epics/scene.md) | `docs/simulation/scene/features/imported-assets/requirements.md:47` | Imported-assets requires an author field that no model or catalogue entry holds |
 | POL-1 | open | [Policy epic](document/epics/policy.md) | docs/policy/experiments/2026-10-30-model-input-audit.md:85 (also :58, :91; docs/policy/... | The input-audit record presents an empty catalogue as a supply measurement |
 | POL-2 | open | [Policy epic](document/epics/policy.md) | docs/policy/data.md:132 (also :150; scripts/qualification/audit_probe_data.py:26-36) | The audit rule says it builds samples, but the checked-in audit trusts a declaration |
-| POL-8 | open | [Policy epic](document/epics/policy.md) | docs/policy/README.md:60 | Policy README's tier table omits the P0 partial-credit and P2 per-quota bars |
+| POL-8 | deferred | [Policy epic](document/epics/policy.md) | docs/policy/README.md:60 | Policy README's tier table omits the P0 partial-credit and P2 per-quota bars |
 | POL-9 | open | [Policy epic](document/epics/policy.md) | docs/policy/features/window-order/README.md:6 (also requirements.md:5 and architecture.... | Window order calls its `JobSummary` a "job record", which is a different model owned by evaluation |
 | POL-11 | open | [Policy epic](document/epics/policy.md) | docs/policy/features/cleaning/requirements.md:15 | Cleaning requirements claim pane-edge finding and list P2 behaviours with no acceptance |
 | POL-12 | open | [Policy epic](document/epics/policy.md) | docs/policy/features/navigation/requirements.md:17-18 | Navigation lists obstacle avoidance and manual transit but has no acceptance for either |
@@ -90,13 +93,13 @@ commit and date.
 | RT-12 | open | [Runtime epic](document/epics/runtime.md) | docs/runtime/features/command-authorization/testing.md:58 | The emergency-stop test named as "every actuator path" covers three of four command types |
 | RT-14 | open | [Runtime epic](document/epics/runtime.md) | docs/runtime/features/control-loop/ADR.md:15 | The loop-cost measurement has no dated record, and the decision copies numbers that disagree with it |
 | EVAL-1 | closed | [Evaluation epic](document/epics/evaluation.md) | `docs/evaluation/features/policy-qualification/storage.md:20` | The checked-in per-scene result is gone and its test fails |
-| EVAL-2 | open | [Evaluation epic](document/epics/evaluation.md) | `docs/evaluation/features/policy-qualification/requirements.md:24` | The reproducibility requirement names a rebuild CLI no code path or ledger row supports |
-| EVAL-4 | open | [Evaluation epic](document/epics/evaluation.md) | `docs/evaluation/features/policy-qualification/data-models.md:60-71` | The report cannot publish the P0 partial-credit measure or ENV-007 inputs |
+| EVAL-2 | deferred | [Evaluation epic](document/epics/evaluation.md) | `docs/evaluation/features/policy-qualification/requirements.md:24` | The reproducibility requirement names a rebuild CLI no code path or ledger row supports |
+| EVAL-4 | deferred | [Evaluation epic](document/epics/evaluation.md) | `docs/evaluation/features/policy-qualification/data-models.md:60-71` | The report cannot publish the P0 partial-credit measure or ENV-007 inputs |
 | EVAL-5 | open | [Evaluation epic](document/epics/evaluation.md) | `docs/evaluation/architecture.md:37-39` (also `storage.md:7-8`, | Four documents name three different writers of the job record and trace |
-| EVAL-6 | open | [Evaluation epic](document/epics/evaluation.md) | `docs/evaluation/features/job-records/data-models.md:16` and `:20` | The job record's counting fields are contradictory and `attempt_id` is untracked |
-| EVAL-11 | open | [Evaluation epic](document/epics/evaluation.md) | `docs/evaluation/features/policy-qualification/testing.md:23` | The sealed-split test proves a default flag, not a computed separator |
+| EVAL-6 | deferred | [Evaluation epic](document/epics/evaluation.md) | `docs/evaluation/features/job-records/data-models.md:16` and `:20` | The job record's counting fields are contradictory and `attempt_id` is untracked |
+| EVAL-11 | deferred | [Evaluation epic](document/epics/evaluation.md) | `docs/evaluation/features/policy-qualification/testing.md:23` | The sealed-split test proves a default flag, not a computed separator |
 | EVAL-14 | open | [Evaluation epic](document/epics/evaluation.md) | `docs/evaluation/ADR.md:27-28` | An ADR open question is already answered by the store separation and its tests |
-| EVAL-15 | open | [Evaluation epic](document/epics/evaluation.md) | `docs/evaluation/features/policy-qualification/requirements.md:5-8` | The feature's "Outcome" makes the result binary at P2 and the quota rule cites the wrong requirement |
+| EVAL-15 | deferred | [Evaluation epic](document/epics/evaluation.md) | `docs/evaluation/features/policy-qualification/requirements.md:5-8` | The feature's "Outcome" makes the result binary at P2 and the quota rule cites the wrong requirement |
 | HDL-1 | open | [Hardware](document/areas/hardware.md) | `docs/simulation/hardware-definition/ADR.md:102`, `src/robot_cleaner/contracts/control/... | The elevation field still means two different angles |
 | HDL-2 | open | [Hardware](document/areas/hardware.md) | `docs/hardware/research/mast-reach-limits/README.md:90`, `docs/hardware/research/mast-r... | The reach study is computed with the tank in the wrong place |
 | HDL-3 | open | [Hardware](document/areas/hardware.md) | `docs/simulation/hardware-definition/data-models.md:17`, `docs/simulation/hardware-defi... | "Pivot height" is three different heights |
@@ -115,35 +118,37 @@ commit and date.
 | REF-13 | open | [Reference, paper, and shared](document/areas/reference.md) | docs/simulation/scene/reference/procedural-environments/dublin-residential-frontages/README.md:500 | Reference checklists record delivery progress and reuse `[x]` for two meanings |
 | REF-14 | open | [Reference, paper, and shared](document/areas/reference.md) | docs/simulation/scene/reference/procedural-environments/backyard-requirements.md:41 | The reference vocabulary uses "stabilizer" for the glossary's "outrigger" |
 | X-2 | partial | [Cross-cutting](document/areas/cross-cutting.md) | docs/hardware/ADR.md:46-72; docs/hardware/research/mast-reach-limits/README.md:74-87; d... | The same open question is asked in two or three homes |
-| X-3 | open | [Cross-cutting](document/areas/cross-cutting.md) | plans/oct-31/review/glossary.md (GLOS-4) and plans/oct-31/review/evaluation.md (EVAL-6) | The two area audits disagree on whether the job record carries `counted` |
+| X-3 | deferred | [Cross-cutting](document/areas/cross-cutting.md) | plans/oct-31/review/glossary.md (GLOS-4) and plans/oct-31/review/evaluation.md (EVAL-6) | The two area audits disagree on whether the job record carries `counted` |
 | X-4 | open | [Cross-cutting](document/areas/cross-cutting.md) | every `docs/**/testing.md` (worst: the seven files with no id at all: | The test contract names a requirement id in 16 of 91 headings |
 
 ## Priority for the owner (2026-11-01)
 
-Ordered by what the answer unblocks. The first block decides the number the
-project is judged by; nothing downstream can be settled first. The second and
-third decide what the build and the thesis may claim. The last block is
+Ordered by what the answer unblocks. The first block is settled: one rule is
+confirmed while the qualification measure waits for a first solved case. The
+next blocks decide what the build and the thesis may claim. The last block is
 document truth that no other decision depends on: take the stated default
 unless you disagree, and it can be applied in one pass.
 
 Every line is a decision, not a summary. "Default" is my proposal.
 
-### 1. The measure and the gate
+### 1. Settled on 2026-11-01
 
-- **ROOT-1** — One completion rule, plus definitions for `required`,
-  `reachable`, `in-scope`, `manual`, and `eligible` pane. Default: a required,
-  reachable, in-scope pane must be cleaned; a window the job specification
-  declared skipped or manual before the attempt counts as complete. The
-  alternative (any skip completes) makes skipping a pass route; reject it.
-- **ROOT-6** — How the one-run rule coexists with three tiers. Default (a):
-  make steps 13/14 a development checkpoint on a reserved development set,
-  freeze the mixed suite at step 18, and report P0, P1, and P2 from that one
-  run; steps 17/18 become one gate. Alternative (b): freeze the mixed suite at
-  13 and move 15-17 before it. Reject (c), separate EASY/STANDARD suites.
-- **X-3** — Where `counted` lives. Default: a per-attempt snapshot on the job
-  record, which means adding `attempt_id` and `counted` together with a test and
-  rewriting `GLOS-4`. The alternative is one home on `CountedJobAttempt`, which
-  deletes both fields from the job record. This also settles `EVAL-6`.
+- **ROOT-1 — confirmed.** Required, reachable, in-scope panes must be cleaned;
+  a pane the job specification declared manual or skipped before the attempt
+  counts as complete; a skip during the run is recorded and leaves a required
+  pane unfinished. The specification work that follows is in the entry: define
+  the classes, add per-pane `required`/`in_scope`, and let the job record carry
+  or reference the pane outcome map so the skip reason survives.
+- **ROOT-6 — deferred.** Moot until a policy solves one EASY case; whether it
+  can is not guaranteed.
+- **X-3 — deferred.** Counting eligibility follows the first solved case.
+
+The qualification-measurement questions are parked for the same reason and are
+not being asked: `EVAL-2`, `EVAL-4`, `EVAL-6`, `EVAL-11`, `EVAL-15`, `POL-8`.
+Only `EVAL-15`'s wrong source citation is a mechanical fix that can land now.
+
+With the measure parked, the active goal is one EASY case end to end. The
+questions below are ordered by what blocks that.
 
 ### 2. Product and plan consistency
 
@@ -204,22 +209,11 @@ band; the sub-band values are wrong and are fixed by #298 PRs 1 and 3.
 - **POL-2** — `data.md` says the audit builds its samples; it audits a
   declaration. Default: reword to a declaration preflight now, add or remove
   `SOURCE_UNVERIFIABLE`, and build the sample scan before the first probe claim.
-- **POL-8** — The policy README tier table omits the P0 partial-credit and P2
-  quota bars. Default: delete the acceptance claim and link the ladder.
-- **EVAL-2** — The rebuild CLI does not exist. Default: name `qualify_scene` as
-  the independent rebuild and reword the requirement, or build the CLI as a
-  separate deliverable.
-- **EVAL-4** — The report cannot publish the P0 partial-credit measure or the
-  `ENV-007` inputs. Default: add the fields to the report with a stored-attempt
-  integration test.
 - **EVAL-5** — Four documents name three different writers of the job record and
   trace. Default: trace entries by the loop, trace written by the handoff, job
   record written by the evaluator, repeated in all five places.
 - **EVAL-14** — An ADR open question is already answered by the store
   separation. Default: move it to `Resolved questions` with the answer and date.
-- **EVAL-15** — Outcome is binary at P2, and the quota rule cites `AUT-009`.
-  Default: publish the rate at P0/P1/P2 with the highest tier reached as the
-  result, keep a failing run, and add the ladder anchor to the source cell.
 - **REF-7** — The paper is presented as preserved but has been edited. Default:
   add the provenance paragraph and fix the `AUT-010` misattribution.
 - **X-4** — One test heading in six names a requirement id. Default: add the id
@@ -298,7 +292,26 @@ otherwise.
 
 *Area: [Root and product](document/areas/root.md)*
 
-Class: OPEN
+Class: DECIDED
+Decision (owner, 2026-11-01): confirmed. A required, reachable, in-scope pane
+must be cleaned; a window the job specification declared manual or skipped
+before the attempt counts as complete. A skip is a normal outcome that keeps the
+rest of the job going, but a required pane skipped during the run leaves the job
+unsolved. The model must record that it decided to skip and why.
+
+Two specification details remain; they are work, not decisions. First, none of
+the three pane classes is a glossary term or a per-pane field: the generator
+sets `eligible_pane_count = required_pane_count = len(target_pane_ids)` and
+derives `expected_manual_pane_count` from `reachable is False`, so no pane is
+"eligible but not required" and there is no `in_scope` field at all. Second, a
+skip is recorded with a stable reason (`UNREACHABLE`,
+`NAVIGATION_GATE_REJECTED`, ...) in the job event log and as a `SKIPPED` status
+and count in `job-summary.json`, but the reason is not in the summary and
+`JobEvaluation` carries no per-pane map, so `policy/architecture.md`'s "stay
+distinct all the way into the job record" is not true of the record model.
+Default: add the glossary terms and per-pane `required`/`in_scope` fields, and
+have the job record publish the pane outcome map with its reason, or reference
+the summary, so a skip survives the handoff.
 Where: docs/glossary.md:315-317; docs/prd.md:307-311 (also 327-330)
 Claim: "every window on the list is cleaned, skipped, or manually cleaned, and
 the job record says which" / "A job counts as solved only when every required,
@@ -365,7 +378,17 @@ Confidence: high
 
 *Area: [Root and product](document/areas/root.md)*
 
-Class: OPEN
+Class: DEFERRED
+Deferred (owner, 2026-11-01): moot until a policy solves one EASY case, and
+whether that is achievable is not guaranteed. No suite is frozen and no tier is
+gated before then, so the step 13/14/17/18 design can wait.
+
+For the record, the one-run rule this entry turns on
+(`docs/development-principles.md`, "Evaluation integrity") says a qualification
+suite is chosen and frozen before any result is seen; once it has produced a
+result it is regression data and can never be used as a qualification suite
+again, and the next attempt needs a new preregistered held-out suite. A failed
+attempt is counted, never rerun, dropped, relabelled, or replaced.
 Where: docs/development-plan.md:99, 130-133, 103-104
 Claim: "The frozen EASY policy qualification suite" / "Step 13 freezes the
 policy qualification suite before step 14 runs, and the same policy
@@ -2084,7 +2107,9 @@ Confidence: high
 
 *Area: [Policy epic](document/epics/policy.md)*
 
-Class: OPEN
+Class: DEFERRED
+Deferred (owner, 2026-11-01): the tier table is the qualification bar; park it
+with the measure until a policy solves one EASY case.
 Where: docs/policy/README.md:60
 Claim: "The tier rate is the acceptance; the composition is the cheapest hypothesis that
 can reach it." The table gives P0 as `30 %` of `EASY` jobs and P2 as `90 %` of the
@@ -2540,7 +2565,10 @@ Confidence: high
 
 *Area: [Evaluation epic](document/epics/evaluation.md)*
 
-Class: OPEN
+Class: DEFERRED
+Deferred (owner, 2026-11-01): a qualification-measurement question; it waits
+until a policy solves one EASY case. The rebuild requirement is reworded or a
+CLI is built when the first result exists.
 Where: `docs/evaluation/features/policy-qualification/requirements.md:24`
 (also `testing.md:51`)
 
@@ -2579,7 +2607,10 @@ Confidence: high
 
 *Area: [Evaluation epic](document/epics/evaluation.md)*
 
-Class: OPEN
+Class: DEFERRED
+Deferred (owner, 2026-11-01): a qualification-measurement question; it waits
+until a policy solves one EASY case. The report fields describe the first
+counted run.
 Where: `docs/evaluation/features/policy-qualification/data-models.md:60-71`
 
 Claim:
@@ -2665,7 +2696,9 @@ Confidence: high
 
 *Area: [Evaluation epic](document/epics/evaluation.md)*
 
-Class: OPEN
+Class: DEFERRED
+Deferred (owner, 2026-11-01): follows `X-3`; counting eligibility waits until a
+policy solves one EASY case.
 Where: `docs/evaluation/features/job-records/data-models.md:16` and `:20`
 
 Claim:
@@ -2715,7 +2748,9 @@ Confidence: medium
 
 *Area: [Evaluation epic](document/epics/evaluation.md)*
 
-Class: OPEN
+Class: DEFERRED
+Deferred (owner, 2026-11-01): a run-integrity question; it waits until a policy
+solves one EASY case.
 Where: `docs/evaluation/features/policy-qualification/testing.md:23`
 
 Claim:
@@ -2799,7 +2834,11 @@ Confidence: medium
 
 *Area: [Evaluation epic](document/epics/evaluation.md)*
 
-Class: OPEN
+Class: DEFERRED
+Deferred (owner, 2026-11-01): the Outcome rewrite waits until a policy solves one
+EASY case. The wrong source citation (the per-quota bar cited as `AUT-009` when
+it is in the acceptance ladder) is a mechanical fix and does not need the
+decision.
 Where: `docs/evaluation/features/policy-qualification/requirements.md:5-8`
 (also `:20`)
 
@@ -3306,7 +3345,9 @@ Confidence: high
 
 *Area: [Cross-cutting](document/areas/cross-cutting.md)*
 
-Class: OPEN
+Class: DEFERRED
+Deferred (owner, 2026-11-01): counting eligibility is a qualification question;
+it waits until a policy solves one EASY case. `EVAL-6` follows this entry.
 Where: plans/oct-31/review/glossary.md (GLOS-4) and plans/oct-31/review/evaluation.md (EVAL-6)
 Claim: GLOS-4 — "Delete `counted` from the job-record field table … eligibility
 stays with the counted job attempt." EVAL-6 — "keep the flag on the job record as
