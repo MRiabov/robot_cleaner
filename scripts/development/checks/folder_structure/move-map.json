@@ -12954,6 +12954,15 @@
       "rationale": "follows the modules it imports most"
     },
     {
+      "source": "tests/general/runtime/features/control_loop/test_support_deployment.py",
+      "kind": "move",
+      "destination": "tests/general/runtime/features/control_loop/test_support_deployment.py",
+      "candidates": null,
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "follows the modules it imports most"
+    },
+    {
       "source": "tests/general/runtime/features/stability/test_stability_policy.py",
       "kind": "move",
       "destination": "tests/general/runtime/features/stability/test_stability_policy.py",
@@ -13339,6 +13348,15 @@
       "blocked_by": null,
       "rationale": "ADR 08: the test follows the whole-window executor into the cleaning feature",
       "type": "keep"
+    },
+    {
+      "source": "tests/mujoco/runtime/features/control_loop/test_manual_mast_entry.py",
+      "kind": "move",
+      "destination": "tests/mujoco/runtime/features/control_loop/test_manual_mast_entry.py",
+      "candidates": null,
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "follows the modules it imports most"
     },
     {
       "source": "tests/mujoco/simulation/hardware_definition/test_wheel_motion.py",
