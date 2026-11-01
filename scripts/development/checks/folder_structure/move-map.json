@@ -11546,6 +11546,29 @@
       "type": "keep"
     },
     {
+      "source": "src/robot_cleaner/simulation/scene/infrastructure/review/review_report.py",
+      "module": "robot_cleaner.simulation.scene.infrastructure.review.review_report",
+      "line_count": 310,
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": "simulation",
+      "feature": null,
+      "target_tests": [
+        "tests/general/simulation/scene/infrastructure/review/test_review_report.py"
+      ],
+      "target_docs": "docs/simulation/scene/manual-verification.md",
+      "renames": [],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "the scene review window's report",
+      "deleted_by": null,
+      "rationale": "PR 290 added it for the scene review window's copied report",
+      "executed_by": "PR 290",
+      "type": "keep"
+    },
+    {
       "source": "src/robot_cleaner/simulation/scene/infrastructure/scene_artifacts_contracts.py",
       "module": "robot_cleaner.simulation.scene.infrastructure.scene_artifacts_contracts",
       "line_count": 165,
@@ -13086,6 +13109,15 @@
       "status": "decided",
       "blocked_by": null,
       "rationale": "named by its feature file-trees.md"
+    },
+    {
+      "source": "tests/general/simulation/scene/infrastructure/review/test_review_report.py",
+      "kind": "keep",
+      "destination": "tests/general/simulation/scene/infrastructure/review/test_review_report.py",
+      "candidates": null,
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "pins the report the scene review window copies"
     },
     {
       "source": "tests/general/simulation/scene/infrastructure/test_environment_factory.py",
