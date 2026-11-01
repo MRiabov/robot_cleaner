@@ -96,7 +96,7 @@ The classification follows the imports the tiers' tests make:
 | `tests/fixtures/`, `config/`, `assets/` | every tier |
 | `.../simulation/mujoco/` | general, mujoco |
 | `.../simulation/infrastructure/`, `.../evaluation/` | general, environment-generation |
-| `.../simulation/scene/`, `.../hardware_definition/`, `shared/`, `policy/`, `runtime/`, `orchestration/` | every tier |
+| `.../simulation/scene/`, `.../hardware_definition/`, `shared/`, `policy/`, `runtime/` | every tier |
 | an unclassified path, a dependency file, or the workflow | every tier |
 
 The environment-generation tier builds a complete scene, so it runs for the

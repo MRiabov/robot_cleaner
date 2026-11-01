@@ -62,8 +62,7 @@ is outside this feature.
   `LocalizationEstimate`, `WindowApproachPose`, `Trajectory2D`, `SiteGeometry`,
   `NavigationPolicyConfig`, `NavigationRejectionReason`, and
   `NavigationAuthorization`.
-- `src/robot_cleaner/orchestration/scenarios/site_navigation.py` — the
-  fixed-seed two-window scenario.
-- The `site-navigation-demo` CLI invocation.
+- `src/robot_cleaner/policy/features/navigation/site_navigation.py` — the
+  fixed-seed two-window workflow.
 - The tests in
   `tests/general/policy/features/navigation/test_site_navigation.py`.

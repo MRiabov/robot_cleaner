@@ -59,25 +59,13 @@ the changed paths reach; see `.github/workflows/ci.yml`. What each check
 proves is in
 [docs and code quality checks](docs/general-architecture/verification/docs-and-code-quality-checks.md).
 
-## Demos
+## Entry points
 
-Fixed-seed demos, not acceptance for the build order. Each keeps its seed, and
-writes its runtime events and a summary under `logs/` unless told otherwise.
-
-```bash
-robot-cleaner demo --seed 0                  # bounded drive through the runtime
-robot-cleaner stability-demo --mast-case mast_5kg --wind-force-n 20
-robot-cleaner single-pane-demo --seed 17     # pane-coverage plan
-robot-cleaner job-demo                       # multi-window job
-robot-cleaner site-navigation-demo --seed 23 # two-window route
-robot-cleaner residential-environment-demo --seed 202 \
-  --profile rear-family-clutter --output-dir /tmp/p0-residential-scene
-```
-
-The scene demo writes a prototype manifest and overview, and neither is an
-accepted scene; [the scene tracker](docs/simulation/scene/README.md) says what
-is accepted. `evaluate-procedural-environments` reports the scene result as
-incomplete and exits `20` rather than manufacturing a pass.
+An operation a person performs is a script under `scripts/<area>/...`; an
+acceptance case is a script under
+`scripts/manual-verification/<epic>/.../<feature>/`, named by the feature's
+`manual-verification.md`. There is no console script and no demo entry point
+([general architecture ADR 08](docs/general-architecture/ADR.md#08-the-composition-root-package-and-the-console-script-are-deleted)).
 
 ## Tests
 

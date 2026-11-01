@@ -13,10 +13,9 @@
   `LocalizationEstimate`, `WindowApproachPose`, `Trajectory2D`, `SiteGeometry`,
   `NavigationPolicyConfig`, `NavigationRejectionReason`, and
   `NavigationAuthorization`.
-- `src/robot_cleaner/orchestration/scenarios/site_navigation.py` — the
-  fixed-seed two-window scenario.
-- `src/robot_cleaner/orchestration/cli/main.py` — the `site-navigation-demo`
-  invocation.
+- `src/robot_cleaner/policy/features/navigation/site_navigation.py` — the
+  fixed-seed two-window workflow; the simulator backend is passed in by the
+  entry point that runs it.
 - `tests/general/policy/features/navigation/test_site_navigation.py`.
 
 ## Documents
@@ -46,10 +45,11 @@
 ## Generated
 
 - `navigation-events.jsonl` — the JSONL navigation event stream written by the
-  `site-navigation-demo` invocation, by default under the configured output
-  directory.
-- `job-events.jsonl` and `job-summary.json` — the job record files the same
-  scenario writes beside it.
+  navigation entry point at
+  `scripts/manual-verification/policy/features/navigation/`, once one exists, by
+  default under the configured output directory.
+- `job-events.jsonl` and `job-summary.json` — the job record files the same run
+  writes beside it.
 
 None of these is committed. The fixed seed and the invocation's arguments
 reproduce the run.

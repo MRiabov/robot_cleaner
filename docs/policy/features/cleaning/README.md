@@ -71,6 +71,11 @@ resume reauthorizes it before the next pass.
   `SceneObject` from `src/robot_cleaner/simulation/scene/models.py`, published
   by the scene epic. The planner partitions the pane geometry the scene
   compiled.
+- `MastKinematics` from
+  `src/robot_cleaner/simulation/hardware_definition/kinematics.py`, and
+  `ActuatorId` from `src/robot_cleaner/simulation/models.py`, published by the
+  hardware-definition feature of the simulation epic. The whole-window executor
+  turns a planned stroke into a mast position the mechanism can reach.
 
 ## Owns
 
@@ -83,5 +88,8 @@ resume reauthorizes it before the next pass.
 - `src/robot_cleaner/policy/features/cleaning/models.py` — the pane-local
   geometry, `PaneTarget`, `MastTargetPose`, `VerticalPass`, and
   `CleaningPathPlan`.
-- The `single-pane-demo` CLI invocation.
+- `src/robot_cleaner/policy/features/cleaning/single_pane.py` — the fixed-seed
+  single-pane workflow.
+- `src/robot_cleaner/policy/features/cleaning/window_cleaning.py` — the mounted
+  cleaning executor for a whole-window plan.
 - The tests in `tests/general/policy/features/cleaning/`.

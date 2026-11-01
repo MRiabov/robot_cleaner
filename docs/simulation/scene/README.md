@@ -29,15 +29,22 @@ they describe:
 
 A frozen set of scene manifests is generated, validated, exported, validated,
 loaded, and rendered, and every content feature's review of created geometry
-passes on that same revision. The check is:
+passes on that same revision.
+
+The check is the policy qualification evaluator over the frozen corpus reports.
+Its entry point is the policy qualification runner, which takes the policy
+qualification suite and is not built until the MuJoCo executor exists
+([policy qualification testing](../../evaluation/features/policy-qualification/testing.md)):
 
 ```bash
-uv run --locked --extra sim --extra render robot-cleaner \
-  --logs-dir artifacts/milestone-8/evaluation \
-  evaluate-procedural-environments \
-  --evidence-dir artifacts/milestone-8/final-qualification \
-  --output-dir artifacts/milestone-8/evaluation
+uv run --locked --extra sim --extra render python \
+  scripts/evaluation/run_policy_qualification.py \
+  --suite "$POLICY_QUALIFICATION_SUITE" \
+  --output-dir "$RUN_OUTPUT"
 ```
+
+The policy qualification suite file and the run output are named per run, and
+the policy qualification suite is frozen before any result is seen.
 
 The requirements it proves are
 `ENV-010` for the review, `ENV-013` for the ground, and `ENV-012` for breadth.

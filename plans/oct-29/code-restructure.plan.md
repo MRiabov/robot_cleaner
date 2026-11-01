@@ -45,7 +45,11 @@ quality check. The first strict run reported 566 diagnostics on the post-rename
 tree, 175 of them in the two boundaries the ADR exempts; the rest are repaired,
 or carry a suppression that names the rule and the reason. The check's own test
 proves a mismatched argument fails it, and failing pre-commit and CI runs now
-report it before any test tier starts.
+report it before any test tier starts. The owner decided the demo surface on
+2026-11-01 (MM-1 and MM-2): `orchestration/` is deleted, its workflows join
+their policy features, and the console script and demo commands are removed
+([general architecture ADR
+08](../../docs/general-architecture/ADR.md#08-the-composition-root-package-and-the-console-script-are-deleted)).
 
 PR 12 is decided as a clean break, and PR 13 is added by the same owner
 decision: Pyrefly checks type compatibility at its `strict` preset as the last
