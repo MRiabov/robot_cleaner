@@ -21,38 +21,77 @@ RuntimeError: ACTUATOR_COMMAND_EXCEEDS_MECHANISM
 - The July failure is still the shape of the problem: the attempt reached
   contact without sweeping the pane, and reported a contact fault instead of a
   result ([abandoned pull request triage](../oct-29/abandoned-pr-triage-2026-07.md)).
-- **Decision: a stroke succeeds only in sequence.** The pass advances stroke by
-  stroke and waypoint by waypoint. The next move is a function of the last one,
-  not of wherever contact happened to occur.
-- **Decision: a narrow shuffle is allowed; a skip is not.** Within one stroke the
-  executor may retry a waypoint or step to the adjacent one a bounded number of
-  times, deterministically, and records each such move. It may never accept a
-  later waypoint before an earlier one, reorder strokes, or credit a stroke it
-  did not traverse.
+- **Decision: succeed on a forward window, not on a perfect sequence.** A stroke
+  may be attempted anywhere in the next five uncompleted strokes. Order is not
+  strict; running away from a hole is what is not allowed.
 - **Decision: stop optimizing the whole window at once.** Succeed at two strokes
-  before four, at four before ten, at ten before the window. A two-stroke run
-  either sweeps in order or it does not.
+  before four, at four before ten, at ten before the window.
+- **Decision: the reward below is a capability proxy for the agent doing the
+  work, not a product measure.** It exists so an agent can tell progress from
+  noise while building the pass. It never replaces the step-8 acceptance, which
+  stays a recorded window and an owner verdict.
 
 ## What counts as a succeeded stroke
 
-All five hold, or the stroke did not succeed and its coverage is not credited.
+A stroke is credited only when all four hold. The window in the next section
+decides *which* stroke may be attempted; these decide whether it is done.
 
-1. **Ordered.** Waypoint `k` is accepted only after waypoint `k-1`, from the
-   stroke's start to its end. Progress is monotone.
-2. **Carried.** Every accepted waypoint reports an engaged tip and a compression
+1. **Carried.** Every accepted waypoint reports an engaged tip and a compression
    inside `0.005` to `0.015 m`.
-3. **Continuous.** A swept segment exists only between two consecutive accepted
+2. **Continuous.** A swept segment exists only between two consecutive accepted
    waypoints of the same stroke. Never across a stroke boundary, never across a
    gap larger than one waypoint spacing.
-4. **On plan.** Credit belongs to the planned stroke's region. Contact on glass
+3. **On plan.** Credit belongs to the planned stroke's region. Contact on glass
    elsewhere in the pane is not coverage of this stroke.
-5. **Complete.** The stroke's last waypoint is reached. A partial stroke is a
+4. **Complete.** The stroke's last waypoint is reached. A partial stroke is a
    partial result, reported as such.
 
-## Why the current metric cannot say that
+## The reward model
 
-`swept_pane_coverage_ratio` takes one flat tuple of contact points. It has no
-stroke identity, no order, and no notion of the plan:
+Number the strokes `1..N` in plan order. `F` is the lowest index not yet
+credited. The window is the first five uncredited indices from `F`:
+
+```
+W(F) = the first five uncredited strokes in plan order
+```
+
+An attempt at stroke `j` earns `1` when `j` is uncredited and inside `W(F)`, and
+`0` otherwise. A zero is not a failure of the stroke; it is an attempt outside
+the window, which is no evidence about capability. Crediting a stroke moves `F`
+only when the stroke at `F` itself was credited, so an untouched hole pins the
+window and caps how far the run can get.
+
+With strokes `1..10` and attempts `1, 8, 10, 5, 4, 3, 7`:
+
+| Attempt | Frontier | Window | Earned |
+| --- | --- | --- | --- |
+| 1 | 1 | 1,2,3,4,5 | 1 |
+| 8 | 2 | 2,3,4,5,6 | 0 |
+| 10 | 2 | 2,3,4,5,6 | 0 |
+| 5 | 2 | 2,3,4,5,6 | 1 |
+| 4 | 2 | 2,3,4,6,7 | 1 |
+| 3 | 2 | 2,3,6,7,8 | 1 |
+| 7 | 2 | 2,6,7,8,9 | 1 |
+
+The score is `1, 0, 0, 1, 1, 1, 1`. The same window applies inside one stroke,
+over its waypoints: any of the next five uncompleted waypoints may be attempted,
+so a waypoint can be retried or approached from a neighbour, and a skip of more
+than five positions earns nothing.
+
+Why five: it is wide enough that a single stuck stroke does not stop the run, and
+narrow enough that the reward still points at the stuck one. A ten-position
+window would let a run reach the top of the window and call it progress while the
+bottom never worked.
+
+## The coverage metric is a separate instrument
+
+`swept_pane_coverage_ratio` answers "how much glass did the brush sweep". The
+reward answers "was this attempt inside the window". Neither substitutes for the
+other, and both are needed: a run can be in the window and sweep nothing, or
+sweep a lot while never touching the stroke it was asked for.
+
+The current metric cannot separate those, because it takes one flat tuple of
+contact points with no stroke identity, no order, and no notion of the plan:
 
 - It joins any two **consecutive list entries** within `0.30 m`, including the
   last accepted point of one stroke and the first of the next, crediting a
@@ -64,9 +103,6 @@ stroke identity, no order, and no notion of the plan:
   glass in the wrong order, at the wrong place, still scores. Touching every
   part of the pane by accident scores `1.0`.
 
-That is the whole failure mode in one sentence: the metric answers "did the
-brush touch this glass at some point", and the question is "did the pass run".
-
 ## The ladder
 
 The rung is the number of strokes planned for the run, cut with the existing
@@ -75,15 +111,16 @@ its gate passes.
 
 | Rung | Strokes | What it proves | Gate |
 | --- | --- | --- | --- |
-| 0 | 1 | The head reaches the planned start, presses to the design compression, and runs one stroke end to end in order | Every waypoint accepted in order; compression inside `0.005` to `0.015 m` on every sample; no refused pose; the stroke retracts and stops |
-| 1 | 2 | The same, twice in a row, with the band change between them | Both strokes pass the rung-0 gate; the second does not degrade the first; no join across the stroke boundary |
-| 2 | 4 | Two band changes and both stroke directions | All four pass the rung-0 gate; per-stroke contact is level, not falling |
-| 3 | 10 | The top-frame pass plus the first body band | All ten pass the rung-0 gate; the frame strokes do not spend the body strokes' contact |
+| 0 | 1 | The head reaches the planned start, presses to the design compression, and runs one stroke end to end | The stroke is credited; no refused pose; it retracts and stops |
+| 1 | 2 | The same twice, with the band change between them | Both credited; the second does not degrade the first; no join across the stroke boundary |
+| 2 | 4 | Two band changes and both stroke directions | Four of four credited; per-stroke contact is level, not falling |
+| 3 | 10 | The top-frame pass plus the first body band | Ten of ten credited; the frame strokes do not spend the body strokes' contact |
 | 4 | 38 | The whole window | Whole-pane coverage at or above the `0.80` minimum, every credited sample on its planned stroke |
 
-A rung gate is per stroke and includes order. Whole-pane coverage is the gate
-only at rung 4, because two strokes cannot reach `0.80` and a ratio that is low
-by construction is not a measurement.
+A rung gate is per stroke, with the window applied, so a run that credits ten
+strokes but never the first one is not a rung 3 pass: the window pins at `F = 1`
+and strokes past five earn nothing. Record the reward sequence, not only the
+total, so the zeros show where the run was working around a hole.
 
 `clean_window.py` exits `1` whenever coverage is below the minimum, so rungs 0
 to 3 exit `1` by definition. Read the stroke measurements, not the exit code.
@@ -94,9 +131,9 @@ Three things, all small, and none is the planner's geometry.
 
 1. **No per-stroke result.** `WindowCleaningResult` aggregates every stroke into
    one compression pair and one contact count, and `contact_points` is a flat
-   tuple. Rung 0 needs, per stroke: the waypoints attempted in order, which were
+   tuple. Rung 0 needs, per stroke: the waypoints attempted, which were
    accepted, the contact count, the compression range, the first refused
-   waypoint, and every shuffle move. This is the first change, because every
+   waypoint, and the reward sequence. This is the first change, because every
    gate above is per stroke.
 2. **The credit is not attached to the plan.** Coverage must be computed per
    stroke against that stroke's planned region, with joins only inside a stroke
@@ -118,14 +155,14 @@ Three things, all small, and none is the planner's geometry.
 - **A contact failure is not a planning failure.** Do not touch the planner's
   stroke geometry while a rung's strokes fail to sweep. A geometry change at a
   contact failure re-plans around the bug and hides it.
-- **Do not raise the rung to make a rung pass.** A two-stroke run that sweeps one
+- **Do not raise the rung to make a rung pass.** A two-stroke run that credits one
   stroke is a one-stroke result, and it is recorded as one.
-- **A shuffle is evidence, not success.** A rung that passes only because the
-  executor shuffled around a bad waypoint is recorded as passing with shuffles,
-  and the shuffle count is the next thing to remove.
+- **A reward zero is evidence, not a verdict.** It says the attempt was outside
+  the window. It says nothing about the stroke until the stroke itself is
+  attempted inside it.
 - **Keep every run.** The rung, the seed, the stand-off, the plan, the result,
-  and the recording go in `artifacts/`, and the numbers go into a row here
-  before the next rung starts.
+  the reward sequence, and the recording go in `artifacts/`, and the numbers go
+  into a row here before the next rung starts.
 - **The reach envelope stays.** It is the gate July proved was missing, and it
   is correct to refuse a window the machine cannot hold. A refusal at rung 4
   with the numbers that say why is a result; a crash is not.
@@ -133,19 +170,19 @@ Three things, all small, and none is the planner's geometry.
 ## Order and handoff
 
 Items 1 to 3 below are specification changes before they are code changes. The
-per-stroke result, the ordered credit, and the refused pose belong in
+per-stroke result, the window reward, and the refused pose belong in
 [cleaning data models](../../docs/policy/features/cleaning/data-models.md),
 [requirements](../../docs/policy/features/cleaning/requirements.md), and
 [testing](../../docs/policy/features/cleaning/testing.md), reviewed before the
 code moves.
 
-1. Per-stroke identity, order, and shuffle recording in the result.
+1. Per-stroke identity and the reward sequence in the result.
 2. Per-stroke coverage credit against the planned stroke, replacing the flat
    tuple.
 3. The survivable refusal.
-4. Run rung 0 and record it. If one stroke sweeps in order, rung 1 is next and
-   nothing else changes. If it does not, the failure is in `_reach_waypoint` or
-   the engaged-tip measurement, and it is fixed there.
+4. Run rung 0 and record it. If one stroke sweeps, rung 1 is next and nothing
+   else changes. If it does not, the failure is in `_reach_waypoint` or the
+   engaged-tip measurement, and it is fixed there.
 5. Rungs 1 to 3 in order, one run each.
 6. Rung 4, the recording, and the `manual-verification.md` row.
 
