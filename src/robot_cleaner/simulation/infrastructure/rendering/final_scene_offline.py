@@ -10,7 +10,7 @@ review scene.
 It composes an OpenUSD presentation package from the exact O1--O9 source
 layer, renders the canonical M8 camera portfolio once through a content-addressed
 prepared scene, and writes the established per-view dataset tree and manifest.
-No ``bpy`` or simulator state is touched here.
+No ``bpy`` call or simulator step happens here.
 """
 
 from __future__ import annotations

@@ -55,7 +55,7 @@ class MaterialPhysics(BaseModel):
     restitution: Annotated[float, Field(ge=0.0, le=1.0)] = 0.0
     density_kg_m3: Annotated[float, Field(gt=0.0, le=30_000.0)] = 600.0
     # MuJoCo solref/solimp contact-softness pair. A backend may map it to its
-    # own contact model, but it may not choose different numbers per scene.
+    # own contact description, but it may not choose different numbers per scene.
     contact_solref: tuple[float, float] = (-0.02, -1.0)
     contact_solimp: tuple[float, float, float, float, float] = (
         0.9,
@@ -69,7 +69,7 @@ class MaterialPhysics(BaseModel):
 class ScenePhysicsParameters(BaseModel):
     """The versioned P0 scene-side physics table.
 
-    Every dynamic object's mass follows from its geometry and material density;
+    Every dynamic scene object's mass follows from its geometry and its density;
     every contact pair's friction follows from the two materials. A backend that
     wants different numbers proposes a new revision here, so two simulators
     cannot disagree about the same scene.

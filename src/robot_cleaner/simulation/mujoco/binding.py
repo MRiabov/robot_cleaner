@@ -1,6 +1,6 @@
-"""Semantic identifiers resolved once against one compiled MuJoCo model.
+"""Semantic identifiers resolved once against one compiled MuJoCo mechanism.
 
-The binding is the only place model indexes exist. The adapter reads measured
+The binding is the only place mechanism indexes exist. The adapter reads measured
 values through it and returns semantic ids, so no index crosses the neutral
 contract.
 """
@@ -65,9 +65,9 @@ def _is_descendant(body: int, ancestor: int, parent_of: dict[int, int]) -> bool:
     return False
 
 
-def _body_id(model: ModuleType, name: str) -> int:
+def _body_id(mechanism: ModuleType, name: str) -> int:
     """Return a body id, or -1 when the optional body is absent."""
-    body = model.body(name)
+    body = mechanism.body(name)
     return -1 if body is None else int(body.id)
 
 
@@ -82,7 +82,7 @@ class JointAddress:
 
 @dataclass(frozen=True)
 class MuJoCoBinding:
-    """Resolved semantic ids for one compiled model."""
+    """Resolved semantic ids for one compiled mechanism."""
 
     base_qpos_address: int
     base_dof_address: int
@@ -105,18 +105,18 @@ class MuJoCoBinding:
         }
 
     @classmethod
-    def resolve(cls, model: ModuleType) -> "MuJoCoBinding":
-        """Resolve every semantic id against a compiled model, failing loudly."""
-        base = model.joint("base")
+    def resolve(cls, mechanism: ModuleType) -> "MuJoCoBinding":
+        """Resolve every semantic id against a compiled mechanism, failing loudly."""
+        base = mechanism.joint("base")
         base_qpos = int(base.qposadr[0])
         base_dof = int(base.dofadr[0])
         joints: dict[ActuatorId, JointAddress] = {}
         for semantic_id, names in _ACTUATED_JOINTS.items():
             try:
-                resolved = tuple(model.joint(name) for name in names)
+                resolved = tuple(mechanism.joint(name) for name in names)
             except KeyError:
                 if semantic_id is ActuatorId.MAST_EXTENSION:
-                    # The reduced beam has no telescope; the compliance model
+                    # The reduced beam has no telescope; the compliance description
                     # does not expose a semantic extension axis.
                     continue
                 raise
@@ -135,46 +135,47 @@ class MuJoCoBinding:
             )
         contact_geom_ids: dict[SensorId, frozenset[int]] = {}
         parent_of = {
-            index: int(model.body_parentid[index]) for index in range(model.nbody)
+            index: int(mechanism.body_parentid[index])
+            for index in range(mechanism.nbody)
         }
         for sensor_id, body_name in _CONTACT_BODIES.items():
-            body_id = int(model.body(body_name).id)
+            body_id = int(mechanism.body(body_name).id)
             subtree = {
                 index
-                for index in range(model.nbody)
+                for index in range(mechanism.nbody)
                 if _is_descendant(index, body_id, parent_of)
             }
             geom_ids = frozenset(
                 index
-                for index in range(model.ngeom)
-                if int(model.geom_bodyid[index]) in subtree
-                and int(model.geom_contype[index]) != 0
+                for index in range(mechanism.ngeom)
+                if int(mechanism.geom_bodyid[index]) in subtree
+                and int(mechanism.geom_contype[index]) != 0
             )
             contact_geom_ids[sensor_id] = geom_ids
         camera_ids: dict[SensorId, int] = {}
         for sensor_id, body_name in _CAMERA_BODIES.items():
-            body = model.body(body_name)
+            body = mechanism.body(body_name)
             camera_id = next(
                 (
                     index
-                    for index in range(model.ncam)
-                    if int(model.cam_bodyid[index]) == body.id
+                    for index in range(mechanism.ncam)
+                    if int(mechanism.cam_bodyid[index]) == body.id
                 ),
                 -1,
             )
             camera_ids[sensor_id] = camera_id
         wheel_dof_addresses = {
-            name: int(model.joint(name).dofadr[0]) for name in WHEEL_JOINTS
+            name: int(mechanism.joint(name).dofadr[0]) for name in WHEEL_JOINTS
         }
         tuft_joints = [
-            model.joint(index)
-            for index in range(model.njnt)
-            if (model.joint(index).name or "").startswith("tuft_")
+            mechanism.joint(index)
+            for index in range(mechanism.njnt)
+            if (mechanism.joint(index).name or "").startswith("tuft_")
         ]
         beam_joints = [
-            model.joint(index)
-            for index in range(model.njnt)
-            if (model.joint(index).name or "").startswith("beam_")
+            mechanism.joint(index)
+            for index in range(mechanism.njnt)
+            if (mechanism.joint(index).name or "").startswith("beam_")
         ]
         return cls(
             base_qpos_address=base_qpos,
@@ -189,15 +190,15 @@ class MuJoCoBinding:
             brush_tuft_ranges=tuple(
                 float(joint.range[0]) for joint in tuft_joints if bool(joint.limited[0])
             ),
-            chassis_body_id=int(model.body("chassis").id),
-            cleaning_head_body_id=int(model.body("cleaning_head").id),
-            mast_pivot_body_id=_body_id(model, "mast_elastic_y_0"),
+            chassis_body_id=int(mechanism.body("chassis").id),
+            cleaning_head_body_id=int(mechanism.body("cleaning_head").id),
+            mast_pivot_body_id=_body_id(mechanism, "mast_elastic_y_0"),
             beam_hinge_qpos_addresses=tuple(
                 int(joint.qposadr[0]) for joint in beam_joints
             ),
             beam_hinge_segment_lengths_m=tuple(
-                abs(float(model.body(f"beam_{index}").pos[2]))
+                abs(float(mechanism.body(f"beam_{index}").pos[2]))
                 for index in range(1, len(beam_joints) // 2)
-                if _body_id(model, f"beam_{index}") != -1
+                if _body_id(mechanism, f"beam_{index}") != -1
             ),
         )

@@ -1,4 +1,4 @@
-"""Measure the neutral mast kinematics from one built MuJoCo environment."""
+"""Measure the neutral mast kinematics from one built MuJoCo backend."""
 
 from __future__ import annotations
 
@@ -10,27 +10,27 @@ from robot_cleaner.simulation.hardware_definition.kinematics import MastKinemati
 from robot_cleaner.simulation.models import ActuatorId
 
 
-def measure_mast_kinematics(environment: Any) -> MastKinematics:
-    """Return the pivot, base rotation, and brush offsets of a built model."""
-    data = environment.data
+def measure_mast_kinematics(backend: Any) -> MastKinematics:
+    """Return the pivot, base rotation, and brush offsets of a built mechanism."""
+    data = backend.data
     pivot = np.asarray(
-        data.xpos[environment.binding.mast_pivot_body_id], dtype=float
+        data.xpos[backend.binding.mast_pivot_body_id], dtype=float
     ).copy()
     head = np.asarray(
-        data.xpos[environment.binding.cleaning_head_body_id], dtype=float
+        data.xpos[backend.binding.cleaning_head_body_id], dtype=float
     ).copy()
-    brush = _brush_center(environment)
+    brush = _brush_center(backend)
     rotation = np.asarray(
-        data.xmat[environment.binding.chassis_body_id], dtype=float
+        data.xmat[backend.binding.chassis_body_id], dtype=float
     ).reshape(3, 3)
-    joints = environment.observe_joint_positions()
+    joints = backend.observe_joint_positions()
     yaw = joints.get(ActuatorId.MAST_YAW, 0.0)
     elevation = joints.get(ActuatorId.MAST_ELEVATION, 0.0)
     extension = joints.get(ActuatorId.MAST_EXTENSION, 0.0)
     axis = _boom_axis(rotation, yaw, elevation)
     side = _boom_side(rotation, yaw, elevation)
     return MastKinematics(
-        pivot_world=(float(pivot[0]), float(pivot[1]), float(pivot[2])),
+        pivot_world_frame=(float(pivot[0]), float(pivot[1]), float(pivot[2])),
         chassis_rotation=(
             (float(rotation[0][0]), float(rotation[0][1]), float(rotation[0][2])),
             (float(rotation[1][0]), float(rotation[1][1]), float(rotation[1][2])),
@@ -42,17 +42,19 @@ def measure_mast_kinematics(environment: Any) -> MastKinematics:
     )
 
 
-def _brush_center(environment: Any) -> np.ndarray:
-    data = environment.data
-    model = environment.mj_model
+def _brush_center(backend: Any) -> np.ndarray:
+    data = backend.data
+    mechanism = backend.mechanism
     positions = [
         np.asarray(data.geom_xpos[index], dtype=float)
-        for index in range(int(model.ngeom))
-        if (model.body(int(model.geom_bodyid[index])).name or "").startswith("tuft_")
+        for index in range(int(mechanism.ngeom))
+        if (mechanism.body(int(mechanism.geom_bodyid[index])).name or "").startswith(
+            "tuft_"
+        )
     ]
     if not positions:
         return np.asarray(
-            data.xpos[environment.binding.cleaning_head_body_id], dtype=float
+            data.xpos[backend.binding.cleaning_head_body_id], dtype=float
         ).copy()
     return np.mean(positions, axis=0)
 

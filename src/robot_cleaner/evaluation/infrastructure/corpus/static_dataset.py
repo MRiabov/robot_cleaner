@@ -54,9 +54,7 @@ def write_static_dataset_frame(
 
     Returns the frame manifest dict matching the established dataset schema.
     """
-    artifacts = {
-        scene_artifact.pass_id: scene_artifact for scene_artifact in sample.artifacts
-    }
+    artifacts = {render_pass.pass_id: render_pass for render_pass in sample.artifacts}
     _require_passes(artifacts, view_id)
 
     rgb = _read_rgb(artifacts[RenderPass.RGB])
@@ -147,31 +145,31 @@ def _require_passes(
         )
 
 
-def _read_rgb(scene_artifact: RenderPassOutput) -> np.ndarray:
-    with Image.open(scene_artifact.path) as image:
+def _read_rgb(render_pass: RenderPassOutput) -> np.ndarray:
+    with Image.open(render_pass.path) as image:
         return np.asarray(image.convert("RGB"), dtype=np.uint8)
 
 
-def _read_scalar(scene_artifact: RenderPassOutput) -> np.ndarray:
-    return _read_exr(scene_artifact.path)[..., 0].astype(np.float32, copy=False)
+def _read_scalar(render_pass: RenderPassOutput) -> np.ndarray:
+    return _read_exr(render_pass.path)[..., 0].astype(np.float32, copy=False)
 
 
-def _read_vector(scene_artifact: RenderPassOutput) -> np.ndarray:
-    return _read_exr(scene_artifact.path)[..., :3].astype(np.float32, copy=False)
+def _read_vector(render_pass: RenderPassOutput) -> np.ndarray:
+    return _read_exr(render_pass.path)[..., :3].astype(np.float32, copy=False)
 
 
 def _read_indexed(
-    scene_artifact: RenderPassOutput,
+    render_pass: RenderPassOutput,
 ) -> tuple[np.ndarray, dict[int, str]]:
-    pixels = _read_exr(scene_artifact.path)[..., 0]
+    pixels = _read_exr(render_pass.path)[..., 0]
     labels = np.rint(pixels).astype(np.int32)
     # Drop antialiased edge pixels that do not resolve to a known index so
     # the persisted label image only carries crisp integer identities.
     known = np.zeros(labels.shape, dtype=bool)
-    for index in scene_artifact.index:
+    for index in render_pass.index:
         known |= labels == index
     labels[~known] = 0
-    return labels, dict(scene_artifact.index)
+    return labels, dict(render_pass.index)
 
 
 def _read_exr(path: Path) -> np.ndarray:

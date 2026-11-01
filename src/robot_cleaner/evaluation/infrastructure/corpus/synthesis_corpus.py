@@ -205,7 +205,7 @@ class SynthesisCorpusReport(BaseModel):
 
     @property
     def neutral_phase_complete(self) -> bool:
-        """This cannot claim simulator materialization or visual acceptance."""
+        """This cannot claim the simulator built it, or that a person accepted it."""
         return (
             self.requested_count
             == self.consumed_count
@@ -319,9 +319,10 @@ def _approach_window_kinds(
             kinds[pose.window_id] = item.scene_object_type.value
             continue
         owned_pane_kinds = {
-            objects_by_id[surface.pane_id].scene_object_type.value
-            for surface in scene.pane_surfaces
-            if surface.window_id == pose.window_id and surface.pane_id in objects_by_id
+            objects_by_id[pane_surface.pane_id].scene_object_type.value
+            for pane_surface in scene.pane_surfaces
+            if pane_surface.window_id == pose.window_id
+            and pane_surface.pane_id in objects_by_id
         }
         if len(owned_pane_kinds) != 1:
             raise ValueError(

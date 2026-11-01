@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from robot_cleaner.orchestration.windows.window_cleaning import (
-    WindowTargetBundle,
+    WindowTargetSet,
     build_window_target,
     plan_window_parking,
     reachable_lower_y_m,
@@ -11,7 +11,7 @@ from robot_cleaner.orchestration.windows.window_cleaning import (
 from robot_cleaner.simulation.hardware_definition.kinematics import MastKinematics
 from robot_cleaner.simulation.mujoco.backend import (
     MuJoCoSpawn,
-    build_mujoco_environment,
+    build_mujoco_backend,
 )
 from robot_cleaner.simulation.mujoco.kinematics import measure_mast_kinematics
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
@@ -22,7 +22,7 @@ from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
 def _target_and_kinematics(
     scene: ResidentialSceneSpec,
-) -> tuple[WindowTargetBundle, MastKinematics]:
+) -> tuple[WindowTargetSet, MastKinematics]:
     """Return the window target and the measured mast at the approach pose."""
     target = build_window_target(scene, scene.approach_poses[0].window_id)
     # This is a parking-policy test, not a frontage test: it holds one level
@@ -37,11 +37,11 @@ def _target_and_kinematics(
         mast_extension_m=0.0,
         mast_elevation_rad=0.1,
     ).model_copy(update={"stabilizer_m": 0.0})
-    environment = build_mujoco_environment(spawn=spawn, seed=scene.seed)
+    backend = build_mujoco_backend(spawn=spawn, seed=scene.seed)
     try:
-        return target, measure_mast_kinematics(environment)
+        return target, measure_mast_kinematics(backend)
     finally:
-        environment.close()
+        backend.close()
 
 
 def test_the_projection_sill_pushes_the_parking_back_to_reach_the_glass() -> None:
@@ -72,7 +72,7 @@ def test_without_a_projecting_member_the_qualified_approach_is_kept() -> None:
     )
     assert parked.standoff_m == 0.0
     assert parked.reachable_lower_y_m == 0.0
-    assert parked.reachable_coverage_ratio == 1.0
+    assert parked.reachable_pane_coverage_ratio == 1.0
 
 
 def test_the_clearance_test_is_what_raises_the_floor(

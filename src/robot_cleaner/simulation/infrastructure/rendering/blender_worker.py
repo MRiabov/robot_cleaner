@@ -409,12 +409,10 @@ def _create_package_material(entry: dict[str, Any]) -> bpy.types.Material:
             1.0,
         )
         tree.links.new(uv.outputs["UV"], mapping.inputs["Vector"])
-        for channel, scene_artifact in textures.items():
+        for channel, texture in textures.items():
             texture = tree.nodes.new("ShaderNodeTexImage")
             texture.label = channel
-            texture.image = bpy.data.images.load(
-                scene_artifact["path"], check_existing=True
-            )
+            texture.image = bpy.data.images.load(texture["path"], check_existing=True)
             texture.image.colorspace_settings.name = (
                 "sRGB" if channel == "diffuse" else "Non-Color"
             )
@@ -672,12 +670,12 @@ def _configure_material_aovs() -> None:
 
 
 def _configure_sky_lighting(lighting: dict[str, Any]) -> None:
-    world = bpy.data.worlds.get("OfflineRenderBackground")
-    if world is None:
-        world = bpy.data.worlds.new("OfflineRenderBackground")
-    bpy.context.scene.world = world
-    world.use_nodes = True
-    tree = world.node_tree
+    sky_background = bpy.data.worlds.get("OfflineRenderBackground")
+    if sky_background is None:
+        sky_background = bpy.data.worlds.new("OfflineRenderBackground")
+    bpy.context.scene.world = sky_background
+    sky_background.use_nodes = True
+    tree = sky_background.node_tree
     tree.nodes.clear()
     output = tree.nodes.new("ShaderNodeOutputWorld")
     background = tree.nodes.new("ShaderNodeBackground")
@@ -783,7 +781,7 @@ def _render_sample(
             path.unlink()
     scene = bpy.context.scene
     camera = scene.camera
-    camera.matrix_world = _matrix(camera_entry["matrix_world"])
+    camera.matrix_world = _matrix(camera_entry["world_frame_matrix"])
     camera.data.angle_y = math.radians(float(camera_entry["vertical_fov_deg"]))
     camera.data.clip_start = float(camera_entry["near_plane_m"])
     camera.data.clip_end = float(camera_entry["far_plane_m"])
@@ -1098,12 +1096,10 @@ def _indexed_pixel_counts(
     pass_id: str,
     index: dict[int, str],
 ) -> dict[str, int]:
-    scene_artifact = next(
-        (item for item in artifacts if item["pass_id"] == pass_id), None
-    )
-    if scene_artifact is None:
+    texture = next((item for item in artifacts if item["pass_id"] == pass_id), None)
+    if texture is None:
         return {}
-    path = Path(str(scene_artifact["path"]))
+    path = Path(str(texture["path"]))
     image = oiio.ImageInput.open(str(path))
     if image is None:
         raise ValueError(f"BLENDER_WORKER_INDEX_OUTPUT_OPEN_FAILED:{pass_id}")

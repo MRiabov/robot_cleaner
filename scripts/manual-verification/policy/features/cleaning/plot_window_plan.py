@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Plot the whole-window cleaning order for one generated window.
 
-The image is the review surface for the plan: the top-frame pass comes first,
+The image is the review view of the plan: the top-frame pass comes first,
 then upper/middle/lower bands that cross the whole window, then repeated corner
 scrubs. It uses the same planner the MuJoCo executor runs.
 """
@@ -47,7 +47,7 @@ def main() -> int:
         brush_width_m=arguments.brush_width,
         brush_height_m=arguments.brush_height,
         overlap_ratio=arguments.overlap,
-        coverage_width_fraction=arguments.coverage_width_fraction,
+        pane_coverage_width_fraction=arguments.pane_coverage_width_fraction,
     )
     plan = planner.plan(target.geometry, reachable_lower_y_m=arguments.reachable_lower)
     figure, axis = plt.subplots(figsize=(7.5, 8.0), dpi=150)
@@ -84,8 +84,8 @@ def main() -> int:
             arrowprops={
                 "arrowstyle": "-|>",
                 "color": colour,
-                "lw": 1.4 if stroke.coverage_credit else 0.8,
-                "alpha": 0.95 if stroke.coverage_credit else 0.45,
+                "lw": 1.4 if stroke.pane_coverage_credit else 0.8,
+                "alpha": 0.95 if stroke.pane_coverage_credit else 0.45,
             },
             zorder=3,
         )
@@ -104,7 +104,7 @@ def main() -> int:
     axis.set_ylabel("window-local y (m)")
     axis.set_title(
         f"{window_id}\n{len(plan.strokes)} strokes, top-first bands, "
-        f"planned coverage {plan.planned_coverage_ratio:.3f}"
+        f"planned pane coverage {plan.planned_pane_coverage_ratio:.3f}"
     )
     handles = [
         plt.Line2D([0], [0], color=colour, lw=2, label=phase.value)
@@ -129,7 +129,7 @@ def _parser() -> ArgumentParser:
     parser.add_argument("--brush-width", type=float, default=0.38)
     parser.add_argument("--brush-height", type=float, default=0.12)
     parser.add_argument("--overlap", type=float, default=0.20)
-    parser.add_argument("--coverage-width-fraction", type=float, default=0.90)
+    parser.add_argument("--pane-coverage-width-fraction", type=float, default=0.90)
     parser.add_argument("--reachable-lower", type=float, default=0.0)
     return parser
 

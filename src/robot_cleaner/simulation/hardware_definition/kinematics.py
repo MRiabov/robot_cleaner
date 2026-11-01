@@ -1,9 +1,9 @@
-"""Deterministic mast inverse kinematics for the built URDF mechanism.
+"""Repeatable mast inverse kinematics for the built URDF mechanism.
 
 The mast is yaw about the chassis vertical, elevation in the yawed vertical
 plane, and a prismatic telescope. The brush face sits a fixed distance along the
 boom and a fixed offset perpendicular to it. The calibration is measured from
-the compiled model, so it follows the URDF rather than a second hand-maintained
+the compiled mechanism, so it follows the URDF rather than a second hand-maintained
 copy of its dimensions.
 """
 
@@ -25,18 +25,18 @@ from robot_cleaner.runtime.features.control_loop.models.manual import (
 
 @dataclass(frozen=True)
 class MastKinematics:
-    """A measured model of where the brush face is for one base pose."""
+    """A measured description of where the brush face is for one base pose."""
 
-    pivot_world: tuple[float, float, float]
+    pivot_world_frame: tuple[float, float, float]
     chassis_rotation: tuple[tuple[float, float, float], ...]
     along_offset_m: float
     side_offset_m: float
     reference_extension_m: float
 
     def brush_point(self, yaw: float, elevation: float, extension: float) -> np.ndarray:
-        """Return the brush face centre in world coordinates."""
+        """Return the brush face centre in the world frame."""
         rotation = np.asarray(self.chassis_rotation, dtype=float)
-        pivot = np.asarray(self.pivot_world, dtype=float)
+        pivot = np.asarray(self.pivot_world_frame, dtype=float)
         along = self.along_offset_m + extension - self.reference_extension_m
         return (
             pivot
@@ -46,7 +46,7 @@ class MastKinematics:
 
     def solve(
         self,
-        target_world: tuple[float, float, float],
+        target_world_frame: tuple[float, float, float],
         *,
         initial: tuple[float, float, float] | None = None,
         tolerance_m: float = 1.0e-4,
@@ -54,12 +54,12 @@ class MastKinematics:
     ) -> tuple[float, float, float]:
         """Solve yaw, elevation, and extension for one brush target.
 
-        A damped Newton step with a finite-difference Jacobian is deterministic
+        A damped Newton step with a finite-difference Jacobian is repeatable
         and needs no third-party optimiser. The result is clamped to the
         mechanism envelope, so an unreachable target returns the closest pose
         rather than a value the runtime would reject.
         """
-        target = np.asarray(target_world, dtype=float)
+        target = np.asarray(target_world_frame, dtype=float)
         if initial is not None:
             return self._solve_from(target, initial, tolerance_m, maximum_iterations)
         candidates = [
@@ -104,11 +104,11 @@ class MastKinematics:
         return (yaw, elevation, extension)
 
     def _seed_poses(self, target: np.ndarray) -> tuple[tuple[float, float, float], ...]:
-        """Return deterministic Newton seeds across the elevation range.
+        """Return fixed Newton seeds across the elevation range.
 
         Starting only at the bearing angle puts the seed on the clamped elevation
         limit for a target low in a tall window, and the clamp then keeps it
-        there. Several fixed seeds remove that boundary dependence.
+        there. Several fixed seeds remove that edge dependence.
 
         The first seed is the straight-line estimate: the bearing, the elevation
         that points at the target, and the extension that makes the boom reach
@@ -116,7 +116,7 @@ class MastKinematics:
         its stop and the damped step converges onto a pose hundreds of
         millimetres off the target, which the executor would otherwise drive.
         """
-        pivot = np.asarray(self.pivot_world, dtype=float)
+        pivot = np.asarray(self.pivot_world_frame, dtype=float)
         rotation = np.asarray(self.chassis_rotation, dtype=float)
         local = rotation.T @ (target - pivot)
         yaw = float(np.arctan2(local[1], local[0]))

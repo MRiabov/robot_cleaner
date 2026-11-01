@@ -502,7 +502,7 @@ def main() -> None:
     out: dict[str, object] = {
         "args": vars(a),
         "build": timings,
-        "model": {
+        "mechanism": {
             "nq": m.nq,
             "nv": m.nv,
             "nbody": m.nbody,

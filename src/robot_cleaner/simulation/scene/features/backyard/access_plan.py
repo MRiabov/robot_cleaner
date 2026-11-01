@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from math import atan2
 
 from robot_cleaner.policy.features.navigation.models import WindowApproachPose
@@ -92,7 +93,7 @@ def compile_scene_access(
     *,
     scene_seed: int,
     house_translation: Point2D,
-    terrain_height_at: object,
+    terrain_height_at: Callable[[float, float], float],
     require_executable_front_route: bool = False,
     require_heightfield_support: bool = False,
 ) -> tuple[Point2D, tuple[WindowApproachPose, ...], ResidentialAccessPlan]:
@@ -110,8 +111,8 @@ def compile_scene_access(
     )
     approach_limit_y_m = (
         max(
-            surface.pane_surface_outline.transform.translation.y_m
-            for surface in approach_surfaces
+            pane_surface.pane_surface_outline.transform.translation.y_m
+            for pane_surface in approach_surfaces
         )
         + _ROUTE_OBSTACLE_CLEARANCE_M
     )
@@ -147,9 +148,9 @@ def compile_scene_access(
         tuple(
             sorted(
                 approach_surfaces,
-                key=lambda surface: (
-                    -surface.pane_surface_outline.transform.translation.x_m,
-                    surface.window_id,
+                key=lambda pane_surface: (
+                    -pane_surface.pane_surface_outline.transform.translation.x_m,
+                    pane_surface.window_id,
                 ),
             )
         )
@@ -157,10 +158,10 @@ def compile_scene_access(
         else approach_surfaces
     )
     approaches: list[WindowApproachPose] = []
-    for surface in ordered_surfaces:
+    for pane_surface in ordered_surfaces:
         try:
             position = _bounded_approach_position(
-                surface,
+                pane_surface,
                 stay_region,
                 approach_no_go_regions,
                 approach_route_origin,
@@ -169,11 +170,11 @@ def compile_scene_access(
             continue
         approaches.append(
             WindowApproachPose(
-                window_id=surface.window_id,
+                window_id=pane_surface.window_id,
                 position=position,
                 heading_rad=atan2(
-                    -surface.approach_vector.y_m,
-                    -surface.approach_vector.x_m,
+                    -pane_surface.approach_vector.y_m,
+                    -pane_surface.approach_vector.x_m,
                 ),
             )
         )
@@ -210,7 +211,7 @@ def compile_residential_access_plan(
     approach_poses: tuple[WindowApproachPose, ...],
     *,
     scene_seed: int,
-    terrain_height_at: object,
+    terrain_height_at: Callable[[float, float], float],
     scene_object_bounds: tuple[tuple[SceneObject, Bounds3D], ...] | None = None,
     require_executable_front_route: bool = False,
     require_heightfield_support: bool = False,
@@ -711,7 +712,7 @@ def _spawn_check_involved_ids(
 
 
 def _bounded_approach_position(
-    surface: ResidentialPaneSurface,
+    pane_surface: ResidentialPaneSurface,
     stay_region: Polygon2D,
     no_go_regions: tuple[Polygon2D, ...],
     route_origin: Point2D,
@@ -722,9 +723,9 @@ def _bounded_approach_position(
     maximum_x_m = max(point.x_m for point in stay_region.vertices) - clearance_m
     minimum_y_m = min(point.y_m for point in stay_region.vertices) + clearance_m
     maximum_y_m = max(point.y_m for point in stay_region.vertices) - clearance_m
-    origin = surface.pane_surface_outline.transform.translation
-    tangent_x_m = -surface.approach_vector.y_m
-    tangent_y_m = surface.approach_vector.x_m
+    origin = pane_surface.pane_surface_outline.transform.translation
+    tangent_x_m = -pane_surface.approach_vector.y_m
+    tangent_y_m = pane_surface.approach_vector.x_m
     # The wider standoffs are tried first, so a front garden with room keeps the
     # pose it had. The two tight ones come last: they are what a narrow front
     # garden needs when a kerb or a path leaves no room to stand further out, and
@@ -748,7 +749,7 @@ def _bounded_approach_position(
                 max(
                     minimum_x_m,
                     origin.x_m
-                    + distance_m * surface.approach_vector.x_m
+                    + distance_m * pane_surface.approach_vector.x_m
                     + lateral_m * tangent_x_m,
                 ),
             ),
@@ -757,7 +758,7 @@ def _bounded_approach_position(
                 max(
                     minimum_y_m,
                     origin.y_m
-                    + distance_m * surface.approach_vector.y_m
+                    + distance_m * pane_surface.approach_vector.y_m
                     + lateral_m * tangent_y_m,
                 ),
             ),
@@ -783,7 +784,7 @@ def _bounded_approach_position(
         if _route_is_clear((route_origin, candidate), stay_region, no_go_regions):
             return candidate
     if fallback is None:
-        raise ValueError(f"O5_WINDOW_APPROACH_BLOCKED:{surface.window_id}")
+        raise ValueError(f"O5_WINDOW_APPROACH_BLOCKED:{pane_surface.window_id}")
     return fallback
 
 

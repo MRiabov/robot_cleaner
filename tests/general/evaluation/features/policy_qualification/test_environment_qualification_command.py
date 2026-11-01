@@ -47,7 +47,10 @@ def test_default_command_runs_all_four_suites_and_reports_missing_evidence(
     }
     scene_artifacts_dir = output / document["policy_qualification_input_digest"]
     assert {
-        path.name for path in (scene_artifacts_dir / "suite-results").glob("*.json")
+        path.name
+        for path in (scene_artifacts_dir / "policy-qualification-suite-results").glob(
+            "*.json"
+        )
     } == {f"{item.value}.json" for item in M8PolicyQualificationSuiteName}
     assert {path.name for path in scene_artifacts_dir.glob("*.json")} >= {
         "scene-artifacts-index.json",

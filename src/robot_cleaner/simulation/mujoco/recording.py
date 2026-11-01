@@ -1,7 +1,7 @@
-"""Record a MuJoCo run to an MP4 with a physics-sanity overlay.
+"""Write a MuJoCo run to an MP4 with a physics-sanity inset.
 
-Rendering is an evidence surface, never a CI gate: the recorder is a thin
-harness over the environment's `render_rgb` and the machine's ffmpeg.
+Rendering is review output, never a CI gate: the recorder is a thin harness
+over the backend's `render_rgb` and the machine's ffmpeg.
 """
 
 from __future__ import annotations
@@ -21,11 +21,11 @@ CameraFactory = Callable[[SimulationRuntimeStateSnapshot], MuJoCoCamera]
 
 
 class MuJoCoRecorder:
-    """Write a labelled, multi-view MP4 from one environment's frames."""
+    """Write a labelled, multi-view MP4 from one backend's frames."""
 
     def __init__(
         self,
-        environment: Any,
+        backend: Any,
         path: Path,
         label: str,
         views: tuple[CameraFactory, ...],
@@ -34,7 +34,7 @@ class MuJoCoRecorder:
         fps: int = 25,
         control_hz: int = 100,
     ) -> None:
-        self._environment = environment
+        self._backend = backend
         self._path = path
         self._label = label
         self._views = views
@@ -76,35 +76,35 @@ class MuJoCoRecorder:
             raise RuntimeError("ffmpeg stdin was not created")
         self._stdin = self._process.stdin
 
-    def __call__(self, tick: int, observation: SimulationRuntimeStateSnapshot) -> None:
+    def __call__(self, tick: int, snapshot: SimulationRuntimeStateSnapshot) -> None:
         del tick
-        self.capture(observation)
+        self.capture(snapshot)
 
-    def capture(self, observation: SimulationRuntimeStateSnapshot) -> None:
-        """Record one observation; the recorder keeps its own frame counter."""
+    def capture(self, snapshot: SimulationRuntimeStateSnapshot) -> None:
+        """Capture one runtime state snapshot; the recorder keeps its own counter."""
         speed = float(
-            np.linalg.norm(np.asarray(observation.chassis_velocity[:3], dtype=float))
+            np.linalg.norm(np.asarray(snapshot.chassis_velocity[:3], dtype=float))
         )
         self._maximum_speed = max(self._maximum_speed, speed)
-        self._minimum_z = min(self._minimum_z, observation.chassis_position_m[2])
-        self._maximum_z = max(self._maximum_z, observation.chassis_position_m[2])
+        self._minimum_z = min(self._minimum_z, snapshot.chassis_position_m[2])
+        self._maximum_z = max(self._maximum_z, snapshot.chassis_position_m[2])
         self._tick += 1
         if self._tick % self._every:
             return
         tiles = [
-            self._environment.render_rgb(
-                view(observation), width=self._size[0], height=self._size[1]
+            self._backend.render_rgb(
+                view(snapshot), width=self._size[0], height=self._size[1]
             )
             for view in self._views
         ]
         image = Image.fromarray(np.concatenate(tiles, axis=1))
         draw = ImageDraw.Draw(image)
         text = (
-            f"{self._label}  t={observation.simulation_time_s:5.2f}s  "
-            f"base=({observation.chassis_position_m[0]:+.2f},"
-            f"{observation.chassis_position_m[1]:+.2f},"
-            f"{observation.chassis_position_m[2]:.3f})m  "
-            f"|v|={speed:.2f}m/s  brush={observation.brush_compression_m or 0.0:.4f}m"
+            f"{self._label}  t={snapshot.simulation_time_s:5.2f}s  "
+            f"base=({snapshot.chassis_position_m[0]:+.2f},"
+            f"{snapshot.chassis_position_m[1]:+.2f},"
+            f"{snapshot.chassis_position_m[2]:.3f})m  "
+            f"|v|={speed:.2f}m/s  brush={snapshot.brush_compression_m or 0.0:.4f}m"
         )
         draw.rectangle([0, 0, image.width, 18], fill=(0, 0, 0))
         draw.text((6, 3), text, fill=(255, 255, 255))
@@ -121,19 +121,19 @@ class MuJoCoRecorder:
 
 
 def follow_camera(
-    environment: Any,
-    observation: SimulationRuntimeStateSnapshot,
+    backend: Any,
+    snapshot: SimulationRuntimeStateSnapshot,
     *,
     distance_m: float = 5.0,
     azimuth_offset_deg: float = 135.0,
     elevation_deg: float = -20.0,
     height_offset_m: float = 0.6,
 ) -> MuJoCoCamera:
-    """Track the chassis from behind its heading, not from a world-fixed angle."""
-    del environment
-    w, x, y, z = observation.chassis_quaternion_wxyz
+    """Track the chassis from behind its heading, not from a fixed scene angle."""
+    del backend
+    w, x, y, z = snapshot.chassis_quaternion_wxyz
     yaw_deg = np.degrees(np.arctan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z)))
-    position = observation.chassis_position_m
+    position = snapshot.chassis_position_m
     return MuJoCoCamera(
         lookat=(position[0], position[1], position[2] + height_offset_m),
         distance_m=distance_m,

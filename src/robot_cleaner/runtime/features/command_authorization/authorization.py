@@ -71,7 +71,7 @@ class RuntimeSafetyGate:
             or abs(actuator_command.angular_velocity_radps)
             > MAXIMUM_ANGULAR_RADPS + 1.0e-9
         ):
-            return CommandRejectionReason.COMMAND_EXCEEDS_MECHANISM
+            return CommandRejectionReason.ACTUATOR_COMMAND_EXCEEDS_MECHANISM
         return self._accept_sequence(actuator_command)
 
     def authorize_mast(
@@ -96,7 +96,7 @@ class RuntimeSafetyGate:
         if not self.mast_preconditions_met(safety):
             return CommandRejectionReason.MAST_PRECONDITION_FAILED
         if not self._mast_envelope_permits(actuator_command):
-            return CommandRejectionReason.COMMAND_EXCEEDS_MECHANISM
+            return CommandRejectionReason.ACTUATOR_COMMAND_EXCEEDS_MECHANISM
         return self._accept_sequence(actuator_command)
 
     def authorize_water(
@@ -128,26 +128,27 @@ class RuntimeSafetyGate:
         return self._accept_sequence(actuator_command)
 
     def _mast_envelope_permits(
-        self, command: MastPositionActuatorCommand | MastVelocityActuatorCommand
+        self,
+        actuator_command: MastPositionActuatorCommand | MastVelocityActuatorCommand,
     ) -> bool:
-        """Reject a structurally valid command outside this mechanism's envelope."""
-        if isinstance(command, MastPositionActuatorCommand):
+        """Reject a structurally valid actuator command outside this envelope."""
+        if isinstance(actuator_command, MastPositionActuatorCommand):
             return (
                 MAST_YAW_MIN_RAD - 1.0e-9
-                <= command.yaw_rad
+                <= actuator_command.yaw_rad
                 <= MAST_YAW_MAX_RAD + 1.0e-9
                 and MAST_ELEVATION_MIN_RAD - 1.0e-9
-                <= command.elevation_rad
+                <= actuator_command.elevation_rad
                 <= MAST_ELEVATION_MAX_RAD + 1.0e-9
                 and MAST_EXTENSION_MIN_M - 1.0e-9
-                <= command.extension_m
+                <= actuator_command.extension_m
                 <= MAST_EXTENSION_MAX_M + 1.0e-9
             )
         return (
-            abs(command.yaw_velocity_radps) <= MAXIMUM_MAST_YAW_RADPS + 1.0e-9
-            and abs(command.elevation_velocity_radps)
+            abs(actuator_command.yaw_velocity_radps) <= MAXIMUM_MAST_YAW_RADPS + 1.0e-9
+            and abs(actuator_command.elevation_velocity_radps)
             <= MAXIMUM_MAST_ELEVATION_RADPS + 1.0e-9
-            and abs(command.extension_velocity_mps)
+            and abs(actuator_command.extension_velocity_mps)
             <= MAXIMUM_MAST_EXTENSION_MPS + 1.0e-9
         )
 

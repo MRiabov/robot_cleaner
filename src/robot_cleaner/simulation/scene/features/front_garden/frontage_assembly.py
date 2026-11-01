@@ -243,9 +243,9 @@ def build_front_job_site_edge_assembly(
                 "property_owner",
                 tags=(
                     "job_site_edge",
-                    f"boundary-form:{topology.job_site_edge_variant}",
+                    f"job-site-edge-form:{topology.job_site_edge_variant}",
                     f"frontage-style:{style.value}",
-                    f"boundary-family:{palette.job_site_edge_family}",
+                    f"job-site-edge-family:{palette.job_site_edge_family}",
                     *(("iron-railing-plinth",) if palette.iron_railing_plinth else ()),
                 ),
             )

@@ -146,7 +146,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             arguments.manifest,
             manifest.model_dump_json(indent=2) + "\n",
         )
-        print(f"published {len(manifest.objects)} immutable objects")
+        print(f"published {len(manifest.objects)} objects, never overwritten")
         return 0
     if arguments.actuator_command == "publish-o8-catalog":
         from robot_cleaner.simulation.infrastructure.assets.distributed_catalog import (
@@ -167,14 +167,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             arguments.manifest,
             manifest.model_dump_json(indent=2) + "\n",
         )
-        print(f"published {len(manifest.objects)} immutable O8 catalog objects")
+        print(
+            f"published {len(manifest.objects)} O8 catalog objects, never overwritten"
+        )
         return 0
     manifest = load_manifest(arguments.manifest)
     if manifest.store != store:
         raise ValueError("ASSET_STORE_CONFIGURATION_MANIFEST_MISMATCH")
     if arguments.actuator_command == "verify":
         verify_remote_manifest(client=client, manifest=manifest)
-        print(f"verified {len(manifest.objects)} immutable objects")
+        print(f"verified {len(manifest.objects)} objects, never overwritten")
         return 0
     output_root = arguments.output_root or (
         primary_checkout(root) / "data/distributed-assets"
@@ -193,14 +195,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             output_root=output_root,
             profile=O8CatalogProfile(arguments.profile),
         )
-        print(f"materialized immutable O8 catalog at {catalog_root}")
+        print(f"wrote the O8 catalog to {catalog_root}")
         return 0
     fetched = fetch_manifest(
         client=client,
         manifest=manifest,
         output_root=output_root,
     )
-    print(f"fetched {len(fetched)} immutable objects")
+    print(f"fetched {len(fetched)} objects, never overwritten")
     return 0
 
 

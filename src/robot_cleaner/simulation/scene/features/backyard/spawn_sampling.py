@@ -89,7 +89,7 @@ def sample_frontage_spawn(
     no_go_regions: tuple[Polygon2D, ...],
     approach_poses: tuple[WindowApproachPose, ...],
     scene_object_bounds: tuple[tuple[SceneObject, Bounds3D], ...],
-    terrain_height_at: object,
+    terrain_height_at: Callable[[float, float], float],
     *,
     scene_seed: int,
     route_for_spawn: Callable[[Point2D], ResidentialAccessRoute],
@@ -216,7 +216,7 @@ def _qualified_frontage_spawn(
     yaw_rad: float,
     stay_region: Polygon2D,
     no_go_regions: tuple[Polygon2D, ...],
-    terrain_height_at: object,
+    terrain_height_at: Callable[[float, float], float],
     scene_object_bounds: tuple[tuple[SceneObject, Bounds3D], ...],
     *,
     allow_generated_ground_support: bool,
@@ -316,7 +316,7 @@ def _robot_reset_snapshot(
 
 def _wheel_support_heights(
     spawn: Point2D,
-    terrain_height_at: object,
+    terrain_height_at: Callable[[float, float], float],
     scene_object_bounds: tuple[tuple[SceneObject, Bounds3D], ...],
     *,
     yaw_rad: float,
@@ -335,14 +335,12 @@ def _wheel_support_heights(
 
 def _ground_support_height_at(
     point: Point2D,
-    terrain_height_at: object,
+    terrain_height_at: Callable[[float, float], float],
     scene_object_bounds: tuple[tuple[SceneObject, Bounds3D], ...],
     *,
     include_generated_ground: bool,
 ) -> float:
-    heights_m = [
-        float(terrain_height_at(point.x_m, point.y_m))  # type: ignore[operator]
-    ]
+    heights_m = [float(terrain_height_at(point.x_m, point.y_m))]
     if include_generated_ground:
         heights_m.extend(
             bounds.maximum.z_m

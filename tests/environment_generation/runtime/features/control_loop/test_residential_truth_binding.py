@@ -321,7 +321,7 @@ def test_training_truth_binds_verified_sensor_pose_and_opaque_semantic_digest(
         (w, x, y, z)
     )
     assert truth.semantic_labels_reference == (
-        f"artifact:m9-training-semantic:sha256:{capture.semantic.digest}"
+        f"artifact-reference:m9-training-semantic:sha256:{capture.semantic.digest}"
     )
     assert str(manifest_path.parent) not in truth.semantic_labels_reference
 

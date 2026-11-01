@@ -38,7 +38,7 @@ def export_o3_doors_windows_openusd_stage(
     }
     if missing := required - set(selected):
         raise ValueError(
-            f"O3_DOORS_WINDOWS_STAGE_MISSING_GEOMETRY:{','.join(sorted(missing))}"
+            f"O3_DOORS_WINDOWS_MISSING_GEOMETRY:{','.join(sorted(missing))}"
         )
     return export_geometry_openusd_stage(
         output_dir,

@@ -70,7 +70,7 @@ class ElasticMastTubeParameters:
 
 def _default_stages() -> tuple[ElasticMastTubeParameters, ...]:
     return tuple(
-        ElasticMastTubeParameters(name=f"stage_{index + 1}", outside_diameter_m=od)
+        ElasticMastTubeParameters(name=f"section_{index + 1}", outside_diameter_m=od)
         for index, od in enumerate((0.050, 0.044, 0.038, 0.032, 0.026))
     )
 

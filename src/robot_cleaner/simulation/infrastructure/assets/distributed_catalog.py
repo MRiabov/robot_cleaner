@@ -203,7 +203,7 @@ def _asset_source_facts(asset: O8CatalogAsset) -> AssetSourceFacts:
         identifier = parsed.path.rstrip("/").rsplit("/", maxsplit=1)[-1]
         upstream_asset_id = f"asset-{identifier}"
     else:
-        raise ValueError(f"O8_ASSET_PACK_PROVIDER_UNSUPPORTED:{prepared.asset_id}")
+        raise ValueError(f"O8_ASSET_PACK_SOURCE_UNSUPPORTED:{prepared.asset_id}")
     return AssetSourceFacts(
         upstream_source=prediction_origin,
         asset_id=upstream_asset_id,

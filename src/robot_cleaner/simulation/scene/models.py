@@ -196,7 +196,7 @@ class SceneObject(BaseModel):
     material: MountingSurfaceMaterial | None = None
     owner: Annotated[str, Field(min_length=1)]
     parent_id: str | None = None
-    # Whether this object's visible top surface is a region of the scene's one
+    # Whether this scene object's visible top face is a region of the scene's one
     # height field rather than a separate solid. The generator declares it; every
     # consumer (exporter, backend builder) reads it. A backend
     # must not reconstruct this from semantic-id sets of its own.

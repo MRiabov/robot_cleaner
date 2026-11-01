@@ -40,7 +40,7 @@ def test_render_camera_look_at_is_affine_and_deterministic() -> None:
     )
 
     assert first == second
-    assert first.matrix_world[12:] == (0.0, 0.0, 0.0, 1.0)
+    assert first.world_frame_matrix[12:] == (0.0, 0.0, 0.0, 1.0)
 
 
 def test_render_request_rejects_dangling_sample_references(tmp_path: Path) -> None:
@@ -78,7 +78,7 @@ def test_render_result_requires_every_sample_and_pass_exactly_once(
         sample_id="one",
         camera_id="camera",
         frame_id="zero",
-        camera_world_frame_matrix=_camera().matrix_world,
+        camera_world_frame_matrix=_camera().world_frame_matrix,
         artifacts=(rgb,),
         timings_s={},
         depth_landmarks_m=(),
@@ -130,7 +130,7 @@ def test_indexed_pass_requires_visible_mapped_pixels(tmp_path: Path) -> None:
             sample_id="one",
             camera_id="camera",
             frame_id="zero",
-            camera_world_frame_matrix=_camera().matrix_world,
+            camera_world_frame_matrix=_camera().world_frame_matrix,
             artifacts=(semantic,),
             timings_s={},
             depth_landmarks_m=(),

@@ -296,8 +296,8 @@ def _author_materials(
                 openusd_stage,
                 material.material_id,
                 {
-                    channel: scene_artifact.path
-                    for channel, scene_artifact in material.textures.items()
+                    channel: texture.path
+                    for channel, texture in material.textures.items()
                 },
                 material.visual_size_m,
                 metallic=bool(material.metallic),
@@ -492,7 +492,7 @@ def _artifact_reference_identity(
 ) -> ArtifactReferenceIdentity:
     resolved = path.resolve()
     if not resolved.is_file():
-        raise ValueError(f"RENDER_PACKAGE_ARTIFACT_MISSING:{artifact_reference_id}")
+        raise ValueError(f"RENDER_PACKAGE_RENDER_PASS_MISSING:{artifact_reference_id}")
     return ArtifactReferenceIdentity(
         artifact_reference_id=artifact_reference_id,
         path=resolved,

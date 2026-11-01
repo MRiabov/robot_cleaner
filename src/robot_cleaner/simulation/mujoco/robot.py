@@ -1,4 +1,4 @@
-"""Build the canonical P0 robot as a MuJoCo model from the one URDF.
+"""Build the canonical P0 robot as a MuJoCo mechanism from the one URDF.
 
 No MJCF is checked in: the URDF is the single robot description and everything
 MuJoCo needs beyond it (free base, actuators, passive mast stiffness, compliant
@@ -45,9 +45,9 @@ WHEEL_JOINTS = (
 )
 MAST_EXTENSION_JOINTS = (
     "mast_extension",
-    "mast_extension_stage_2",
-    "mast_extension_stage_3",
-    "mast_extension_stage_4",
+    "mast_extension_section_2",
+    "mast_extension_section_3",
+    "mast_extension_section_4",
 )
 CAMERA_BODIES = (
     ("front_chassis_camera", "front_camera"),
@@ -145,8 +145,8 @@ def _replace_mast_with_reduced_beam(spec: ModuleType, segments: int) -> None:
 
     Each 0.25 m segment carries two orthogonal passive hinges with EI/h
     stiffness and 2*zeta*sqrt(k*J) damping. This representation is the
-    compliance reference; the telescoping URDF stations remain the model that
-    a cleaning run uses, because the beam has no extension axis.
+    compliance reference; the telescoping URDF sections remain the mechanism a
+    cleaning run uses, because the beam has no extension axis.
     """
     mujoco = native_mujoco()
     parent = spec.body("mast_elastic_y_0")

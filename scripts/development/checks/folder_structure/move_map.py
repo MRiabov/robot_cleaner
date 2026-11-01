@@ -536,7 +536,7 @@ def _in_tree(suffix: str, tree: Tree) -> bool:
 def check_row_fields(row: Row, tree: Tree, out: Violations) -> None:
     """Check a row's vocabulary and the fields its type and status require."""
     if row.type not in set(RowType):
-        out.add(f"{row.source}: unknown kind {row.type}")
+        out.add(f"{row.source}: unknown row type {row.type}")
     if row.status not in set(RowStatus):
         out.add(f"{row.source}: unknown status {row.status}")
     is_placed = row.type in {RowType.MOVE, RowType.SPLIT}
@@ -650,12 +650,16 @@ def rename_entries(
 def applied_name_map(
     document: dict[str, object],
 ) -> dict[tuple[str, tuple[str, ...], str], str]:
-    """Return where the rename track moved each definition, keyed by its old path."""
+    """Return where the rename track moved each definition, keyed by its old path.
+
+    A row is applied when it names both the replacement and the pull request
+    that applied it; a row with a replacement and no applying pull request is
+    still planned. Naming the pull requests in a fixed set would make every
+    later sweep edit this check.
+    """
     applied: dict[tuple[str, tuple[str, ...], str], str] = {}
     for module, scope, name, rename in rename_entries(document):
-        if rename.get("applied_by") not in {"PR 11", "PR 12"}:
-            continue
-        if rename.get("new") is None:
+        if rename.get("applied_by") is None or rename.get("new") is None:
             continue
         applied[(module, scope, name)] = str(rename["new"]).rsplit(".", 1)[-1]
     return applied

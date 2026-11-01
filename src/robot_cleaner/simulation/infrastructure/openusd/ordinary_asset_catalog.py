@@ -401,7 +401,7 @@ def load_o8_asset_catalog(
                 prepared.license_id != "PROJECT-OWNED"
                 or prepared.source_revision != O8_PROJECT_ASSET_REVISION
             ):
-                raise ValueError(f"O8_LOCAL_FIXTURE_PROVENANCE_INVALID:{family.value}")
+                raise ValueError(f"O8_LOCAL_FIXTURE_SOURCE_INVALID:{family.value}")
             if profile not in LOCAL_FIXTURE_PROFILES:
                 raise ValueError(
                     f"O8_IMPORTED_CATALOG_REQUIRED:{profile.value}:{family.value}"
@@ -409,7 +409,7 @@ def load_o8_asset_catalog(
         elif prepared.license_id != "CC0-1.0" or not prepared.source_uri.startswith(
             "https://"
         ):
-            raise ValueError(f"O8_IMPORTED_PROVENANCE_INVALID:{family.value}")
+            raise ValueError(f"O8_IMPORTED_SOURCE_INVALID:{family.value}")
         catalog[family] = asset
     return catalog
 
@@ -468,7 +468,8 @@ def _write_source_glb(path: Path, grouped_parts: MeshParts) -> None:
         mesh = trimesh.util.concatenate(parts)
         # The portable runtime GLB is authored in glTF's Y-up convention.
         # Preparation derives the separate Z-up USD copy; the backend consumes this
-        # exact unrotated runtime artifact per decision 02 in docs/simulation/scene/features/imported-assets/ADR.md.
+        # exact unrotated runtime mesh per decision 02 in
+        # docs/simulation/scene/features/imported-assets/ADR.md.
         mesh.apply_transform(
             trimesh.transformations.rotation_matrix(-np.pi / 2.0, (1.0, 0.0, 0.0))
         )

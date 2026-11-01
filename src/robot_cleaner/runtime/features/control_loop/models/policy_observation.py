@@ -2,7 +2,7 @@
 
 These policy observations intentionally exclude exact simulator transforms
 and all job specification or spawn truth.  Simulator capture remains an adapter
-concern; this module owns the stable policy boundary only.
+concern; this module owns the stable policy scope only.
 """
 
 from enum import StrEnum

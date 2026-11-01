@@ -44,7 +44,7 @@ from robot_cleaner.simulation.scene.models import (
 )
 
 # Bitmasks: the robot (1) collides with static (2) and dynamic (4) geometry; the
-# static world never collides with itself, and dynamic bodies collide with all.
+# static scene never collides with itself, and dynamic bodies collide with all.
 STATIC_CONTYPE = 2
 STATIC_CONAFFINITY = 1 | 4
 DYNAMIC_CONTYPE = 4
@@ -68,12 +68,12 @@ def add_scene(
     physics: ScenePhysicsParameters = P0_SCENE_PHYSICS,
 ) -> SceneBuild:
     """Attach one scene's terrain and objects to an existing robot spec."""
-    world = spec.worldbody
-    _add_terrain(spec, world, scene)
+    root_body = spec.worldbody
+    _add_terrain(spec, root_body, scene)
     regions = terrain_region_ids(scene.objects)
     counts = {"static": 0, "dynamic": 0, "visual": 0, "mesh": 0}
     body_by_id: dict[str, ModuleType] = {}
-    world_position_by_id: dict[str, np.ndarray] = {}
+    world_frame_position_by_id: dict[str, np.ndarray] = {}
     for index, item in enumerate(scene.objects):
         if item.terrain_region:
             continue
@@ -85,33 +85,33 @@ def add_scene(
         rgba = list(appearance_rgba(item.material, item.scene_object_type))
         match item.interaction_role:
             case InteractionRole.STATIC_COLLIDABLE:
-                _add_static_geom(world, item, geometry, material, rgba)
+                _add_static_geom(root_body, item, geometry, material, rgba)
                 counts["static"] += 1
             case InteractionRole.DYNAMIC_RIGID:
                 body = _add_dynamic_body(
                     spec,
-                    world,
+                    root_body,
                     item,
                     geometry,
                     material,
                     rgba,
                     body_by_id,
-                    world_position_by_id,
+                    world_frame_position_by_id,
                 )
                 body_by_id[item.semantic_id] = body
-                world_position_by_id[item.semantic_id] = np.asarray(
+                world_frame_position_by_id[item.semantic_id] = np.asarray(
                     geometry.position, dtype=float
                 )
                 counts["dynamic"] += 1
             case _:
-                _add_visual_geom(world, item, geometry, rgba)
+                _add_visual_geom(root_body, item, geometry, rgba)
                 counts["visual"] += 1
     return SceneBuild(
         spec=spec,
         stats=MuJoCoSceneStats(
             scene_id=scene.terrain.semantic_id,
             seed=scene.seed,
-            object_count=len(scene.objects),
+            scene_object_count=len(scene.objects),
             static_geom_count=counts["static"],
             dynamic_body_count=counts["dynamic"],
             visual_geom_count=counts["visual"],
@@ -127,22 +127,22 @@ def add_scene(
 
 
 def measure_compiled_scene(
-    build: SceneBuild, model: ModuleType, compile_seconds: float
+    build: SceneBuild, mechanism: ModuleType, compile_seconds: float
 ) -> MuJoCoSceneStats:
     """Fill the shape fields after compilation, when MuJoCo knows them."""
     stats = build.stats
     return stats.model_copy(
         update={
-            "body_count": int(model.nbody),
-            "geom_count": int(model.ngeom),
-            "degree_of_freedom_count": int(model.nv),
+            "body_count": int(mechanism.nbody),
+            "geom_count": int(mechanism.ngeom),
+            "degree_of_freedom_count": int(mechanism.nv),
             "compile_seconds": compile_seconds,
         }
     )
 
 
 def _add_terrain(
-    spec: ModuleType, world: ModuleType, scene: ResidentialSceneSpec
+    spec: ModuleType, root_body: ModuleType, scene: ResidentialSceneSpec
 ) -> None:
     mujoco = native_mujoco()
     terrain = scene.terrain
@@ -161,7 +161,7 @@ def _add_terrain(
         size=[half_x, half_y, span, 0.5],
         userdata=((heights - low) / span).ravel().tolist(),
     )
-    world.add_geom(
+    root_body.add_geom(
         name="terrain",
         type=mujoco.mjtGeom.mjGEOM_HFIELD,
         hfieldname="terrain",
@@ -181,7 +181,7 @@ def _add_terrain(
 class _GeomShape:
     """One prepared geom: a native primitive or a mesh plus its pose."""
 
-    shape_kind: str
+    primitive: str
     position: tuple[float, float, float]
     quat_wxyz: tuple[float, float, float, float]
     size: tuple[float, float, float] | None = None
@@ -199,7 +199,7 @@ def _geometry_shape(
     match geometry:
         case BoxGeometry():
             return _GeomShape(
-                shape_kind="box",
+                primitive="box",
                 position=(
                     geometry.center_x_m,
                     geometry.center_y_m,
@@ -240,7 +240,7 @@ def _mesh_shape(
     counts["mesh"] += 1
     transform = mesh.transform
     return _GeomShape(
-        shape_kind="mesh",
+        primitive="mesh",
         position=(
             transform.translation.x_m,
             transform.translation.y_m,
@@ -275,13 +275,13 @@ def _mesh_triangles(
 
 
 def _add_static_geom(
-    world: ModuleType,
+    root_body: ModuleType,
     item: SceneObject,
     shape: _GeomShape,
     material: MaterialPhysics,
     rgba: list[float],
 ) -> None:
-    world.add_geom(
+    root_body.add_geom(
         name=item.semantic_id,
         **_geom_kwargs(shape),
         rgba=rgba,
@@ -293,26 +293,26 @@ def _add_static_geom(
 
 def _add_dynamic_body(
     spec: ModuleType,
-    world: ModuleType,
+    root_body: ModuleType,
     item: SceneObject,
     shape: _GeomShape,
     material: MaterialPhysics,
     rgba: list[float],
     body_by_id: dict[str, ModuleType],
-    world_position_by_id: dict[str, np.ndarray],
+    world_frame_position_by_id: dict[str, np.ndarray],
 ) -> ModuleType:
     parent = body_by_id.get(item.parent_id) if item.parent_id else None
     position = np.asarray(shape.position, dtype=float)
     local_position = position
     if parent is not None and item.parent_id is not None:
-        local_position = position - world_position_by_id[item.parent_id]
+        local_position = position - world_frame_position_by_id[item.parent_id]
         body = parent.add_body(
             name=item.semantic_id,
             pos=local_position.tolist(),
             quat=list(shape.quat_wxyz),
         )
     else:
-        body = world.add_body(
+        body = root_body.add_body(
             name=item.semantic_id,
             pos=position.tolist(),
             quat=list(shape.quat_wxyz),
@@ -333,14 +333,14 @@ def _add_dynamic_body(
 
 
 def _add_visual_geom(
-    world: ModuleType, item: SceneObject, shape: _GeomShape, rgba: list[float]
+    root_body: ModuleType, item: SceneObject, shape: _GeomShape, rgba: list[float]
 ) -> None:
     """Draw a scene object the solver ignores at the same colour as any other.
 
     The interaction role says the solver has no business with this scene
     object; it is not a statement about appearance, so it never changes opacity.
     """
-    world.add_geom(
+    root_body.add_geom(
         name=item.semantic_id,
         **_geom_kwargs(shape),
         rgba=rgba,
@@ -356,7 +356,7 @@ def _geom_kwargs(shape: _GeomShape) -> dict[str, object]:
         "pos": list(shape.position),
         "quat": list(shape.quat_wxyz),
     }
-    if shape.shape_kind == "mesh":
+    if shape.primitive == "mesh":
         kwargs["type"] = mujoco.mjtGeom.mjGEOM_MESH
         kwargs["meshname"] = shape.mesh_name
     else:

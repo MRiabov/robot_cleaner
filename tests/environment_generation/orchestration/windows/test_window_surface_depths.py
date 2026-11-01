@@ -5,10 +5,10 @@ from __future__ import annotations
 import pytest
 
 from robot_cleaner.orchestration.windows.window_cleaning import (
-    WindowTargetBundle,
+    WindowTargetSet,
     build_window_target,
 )
-from robot_cleaner.policy.features.cleaning.window_models import CleaningStrokeSurface
+from robot_cleaner.policy.features.cleaning.window_models import CleaningStrokeRegion
 from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
@@ -16,7 +16,7 @@ from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
 
-def _window_target() -> tuple[ResidentialSceneSpec, WindowTargetBundle]:
+def _window_target() -> tuple[ResidentialSceneSpec, WindowTargetSet]:
     scene = ResidentialSceneGenerator().generate(801, "dublin-operable-windows")
     return scene, build_window_target(scene, scene.approach_poses[0].window_id)
 
@@ -29,14 +29,14 @@ def test_a_frame_stroke_is_measured_from_the_frame_face_not_the_glass() -> None:
     aimed at the glass plane is aimed inside the member it is meant to touch.
     """
     _, target = _window_target()
-    proud = target.surface_proud_of_glass_m
-    assert proud[CleaningStrokeSurface.GLASS] == 0.0
-    assert proud[CleaningStrokeSurface.FRAME_TOP] == pytest.approx(0.0225, abs=0.002)
-    assert proud[CleaningStrokeSurface.FRAME_MULLION] == pytest.approx(
+    proud = target.region_proud_of_glass_m
+    assert proud[CleaningStrokeRegion.GLASS] == 0.0
+    assert proud[CleaningStrokeRegion.FRAME_TOP] == pytest.approx(0.0225, abs=0.002)
+    assert proud[CleaningStrokeRegion.FRAME_MULLION] == pytest.approx(
         0.0225, abs=0.002
     )
-    assert proud[CleaningStrokeSurface.REVEAL] == pytest.approx(0.0825, abs=0.002)
-    assert proud[CleaningStrokeSurface.LINTEL] == pytest.approx(0.2325, abs=0.002)
+    assert proud[CleaningStrokeRegion.REVEAL] == pytest.approx(0.0825, abs=0.002)
+    assert proud[CleaningStrokeRegion.LINTEL] == pytest.approx(0.2325, abs=0.002)
 
 
 def test_the_projecting_sill_and_lintel_are_recorded_as_approach_obstacles() -> None:
@@ -64,6 +64,6 @@ def test_the_sill_top_sits_only_85_mm_below_the_lowest_glass() -> None:
     assert isinstance(sill.geometry, BoxGeometry)
     sill_top_m = sill.geometry.center_z_m + sill.geometry.size_z_m / 2.0
     sill_front_m = sill.geometry.center_y_m - sill.geometry.size_y_m / 2.0
-    glass_front_m = target.frame.origin[1] - target.frame.glass_surface_depth_m
+    glass_front_m = target.frame.origin[1] - target.frame.glass_depth_m
     assert target.frame.origin[2] - sill_top_m == pytest.approx(0.085, abs=0.010)
     assert glass_front_m - sill_front_m == pytest.approx(0.2725, abs=0.010)

@@ -8,7 +8,7 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, Field
 
 # One backend revision names the pinned library. A change to the solver
-# configuration is a new revision, not a tuning knob.
+# configuration is a new revision, not a tuning option.
 MUJOCO_BACKEND_REVISION = "mujoco-3.17.0-cpu"
 
 # [simulation ADR 09] fixes the control tick at 10 ms and the physics substep at
@@ -29,19 +29,19 @@ WHEEL_ACTUATOR_FORCE_N = 35.0
 
 MAST_EXTENSION_JOINTS: tuple[str, ...] = (
     "mast_extension",
-    "mast_extension_stage_2",
-    "mast_extension_stage_3",
-    "mast_extension_stage_4",
+    "mast_extension_section_2",
+    "mast_extension_section_3",
+    "mast_extension_section_4",
 )
-MAST_EXTENSION_PER_STAGE_MAX_M = 1.25
+MAST_EXTENSION_PER_SECTION_MAX_M = 1.25
 MAST_EXTENSION_TOTAL_MAX_M = 5.0
 
 
 class MastRepresentation(StrEnum):
-    """Which passive-mast representation a MuJoCo model is built with.
+    """Which passive-mast representation a MuJoCo mechanism is built with.
 
     `URDF_STATIONS` keeps the five spring stations the URDF describes. It is the
-    telescoping comparison model and is what wheel, mast, and cleaning runs use.
+    telescoping comparison mechanism and is what wheel, mast, and cleaning runs use.
     `REDUCED_BEAM` is the accepted 26-segment reduced beam from the
     hardware-definition ADR; it is a fixed-length boom and is used for the
     compliance measurement, not for a telescoping cleaning run.
@@ -77,7 +77,7 @@ class MuJoCoSceneStats(BaseModel):
 
     scene_id: str
     seed: Annotated[int, Field(ge=0)]
-    object_count: Annotated[int, Field(ge=0)]
+    scene_object_count: Annotated[int, Field(ge=0)]
     static_geom_count: Annotated[int, Field(ge=0)]
     dynamic_body_count: Annotated[int, Field(ge=0)]
     visual_geom_count: Annotated[int, Field(ge=0)]

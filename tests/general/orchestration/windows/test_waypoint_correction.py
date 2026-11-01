@@ -6,8 +6,8 @@ import numpy as np
 
 from robot_cleaner.orchestration.windows.window_cleaning import lateral_correction
 from robot_cleaner.policy.features.cleaning.window_models import (
-    CleaningStrokeSurface,
-    SurfaceContactDepths,
+    CleaningStrokeRegion,
+    RegionContactDepths,
 )
 
 
@@ -37,10 +37,10 @@ def test_the_in_plane_correction_is_bounded_so_one_waypoint_cannot_sweep_the_boo
 
 def test_a_frame_stroke_targets_the_frame_face_not_the_glass_plane() -> None:
     """The top frame stands 95 mm proud of the glass on the generated window."""
-    depths = SurfaceContactDepths(
+    depths = RegionContactDepths(
         glass_compression_m=0.010,
         frame_compression_m=0.010,
-        proud_of_glass_m={CleaningStrokeSurface.FRAME_TOP: 0.0955},
+        proud_of_glass_m={CleaningStrokeRegion.FRAME_TOP: 0.0955},
     )
-    assert depths.for_surface(CleaningStrokeSurface.GLASS) == 0.010
-    assert depths.for_surface(CleaningStrokeSurface.FRAME_TOP) == 0.010 - 0.0955
+    assert depths.for_region(CleaningStrokeRegion.GLASS) == 0.010
+    assert depths.for_region(CleaningStrokeRegion.FRAME_TOP) == 0.010 - 0.0955

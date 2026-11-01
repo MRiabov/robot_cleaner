@@ -158,6 +158,21 @@ previous rule said and what the move map applied 550 times; and renaming every
 compound blindly, which would rename permitted phrases such as `model provider`
 and `artifact reference`.
 
+**Amended 2026-11-01, by the naming sweep:** two rules the sweep needed are now
+part of this decision. A permitted phrase is split the way the text it covers
+is, so `OpenUSD stage` covers `openusd_stage` and its own capitalisation; the
+phrase list and the scanner agree on one key per phrase rather than two
+spellings of the first word. And a symbol, attribute, keyword argument, or
+string literal that another package or a protocol declares is not the
+repository's vocabulary: `model_config`, `model_dump`, or the `User-Agent`
+header is listed once in
+`scripts/development/checks/docs/dont_say_code_externals.json` with the source
+that owns it, and the scan skips it. That list only shrinks, so it is the
+line between our words and a library's, not a second ratchet. Without both,
+the sweep would have had to rename `pydantic`'s API and would have reported
+`OpenUSD stage` as a violation; with them the code ratchet fell from 3,077
+findings to the 43 path segments the ledger names.
+
 2026-11-01
 
 ## Open questions

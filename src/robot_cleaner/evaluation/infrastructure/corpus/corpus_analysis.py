@@ -159,7 +159,8 @@ def analyze_scene(
     """Derive pane coverage only from compiled geometry, relations, and the job specification."""
     audit = audit_oracle_truth(unit_id, scene)
     buckets = {
-        f"stratum:{item}" for item in derive_synthesis_job_condition_quotas(scene)
+        f"job-condition-quota:{item}"
+        for item in derive_synthesis_job_condition_quotas(scene)
     }
     buckets.add(f"profile:{scene.profile_id}")
     buckets.add(f"water:{scene.job_specification.water_supply_mode.value}")
@@ -171,13 +172,13 @@ def analyze_scene(
                 f"house-form:{topology.house_form}",
                 f"gate:{topology.gate_variant}",
                 f"drive:{topology.drive_variant}",
-                f"boundary:{topology.job_site_edge_variant}",
+                f"job-site-edge:{topology.job_site_edge_variant}",
             }
         )
     buckets.add(f"terrain-case:{scene.terrain_profile.terrain_case}")
     buckets.add(f"frontage-transition:{scene.terrain_profile.frontage_transition}")
     buckets.update(
-        f"object-kind:{item.scene_object_type.value}" for item in scene.objects
+        f"scene-object-type:{item.scene_object_type.value}" for item in scene.objects
     )
     buckets.update(
         f"material:{item.material.value}"
@@ -336,7 +337,7 @@ def select_visual_review_sample(
             if minimum.bucket_id in item.bucket_ids
         )
         for unit_id in members[: specification.minimum_reviews_per_bucket]:
-            reasons[unit_id].add(f"coverage:{minimum.bucket_id}")
+            reasons[unit_id].add(f"pane-coverage:{minimum.bucket_id}")
     for unit_id in specification.fixed_unit_ids:
         if unit_id not in scenes_by_id:
             raise ValueError(f"M8_REVIEW_FIXED_UNIT_MISSING:{unit_id}")
@@ -494,17 +495,17 @@ def audit_seed_catalog(
         SeedSplit.CHALLENGE,
     ):
         if split not in by_split:
-            failures.append(f"population:{split.value}:reservation-missing")
+            failures.append(f"split:{split.value}:reservation-missing")
     eligible_counts: dict[str, int] = {}
     mandatory_counts: dict[str, int] = {}
     soiling_counts: dict[str, int] = {}
     for split, reservation in sorted(by_split.items(), key=lambda item: item[0].value):
         if not reservation.outcomes_sealed:
-            failures.append(f"population:{split.value}:outcomes-unsealed")
+            failures.append(f"split:{split.value}:outcomes-unsealed")
         if not reservation.selected_without_prediction_or_policy_outcomes:
-            failures.append(f"population:{split.value}:outcome-selected")
+            failures.append(f"split:{split.value}:outcome-selected")
         if any(entry.job_specification_digest is None for entry in reservation.entries):
-            failures.append(f"population:{split.value}:task-truth-digest-missing")
+            failures.append(f"split:{split.value}:job-specification-digest-missing")
         if scene_artifacts_root is not None:
             for entry in reservation.entries:
                 if (
@@ -512,13 +513,13 @@ def audit_seed_catalog(
                     or entry.scene_manifest_digest is None
                 ):
                     failures.append(
-                        f"population:{split.value}:{entry.entry_id}:artifact-reference-missing"
+                        f"split:{split.value}:{entry.entry_id}:artifact-reference-missing"
                     )
                     continue
                 path = scene_artifacts_root / entry.manifest_relative_path
                 if not path.is_file():
                     failures.append(
-                        f"population:{split.value}:{entry.entry_id}:artifact-missing"
+                        f"split:{split.value}:{entry.entry_id}:artifact-reference-missing"
                     )
                     continue
                 if (
@@ -526,7 +527,7 @@ def audit_seed_catalog(
                     != entry.artifact_reference_digest
                 ):
                     failures.append(
-                        f"population:{split.value}:{entry.entry_id}:artifact-digest-stale"
+                        f"split:{split.value}:{entry.entry_id}:artifact-reference-digest-stale"
                     )
                     continue
                 try:
@@ -535,12 +536,12 @@ def audit_seed_catalog(
                     )
                 except ValueError:
                     failures.append(
-                        f"population:{split.value}:{entry.entry_id}:artifact-invalid"
+                        f"split:{split.value}:{entry.entry_id}:artifact-reference-invalid"
                     )
                     continue
                 if scene_manifest_digest(scene) != entry.scene_manifest_digest:
                     failures.append(
-                        f"population:{split.value}:{entry.entry_id}:scene-digest-stale"
+                        f"split:{split.value}:{entry.entry_id}:scene-digest-stale"
                     )
         eligible = tuple(
             entry
@@ -553,9 +554,7 @@ def audit_seed_catalog(
             SeedSplit.FUTURE_POLICY_QUALIFICATION,
         }:
             if len(eligible) < 100:
-                failures.append(
-                    f"population:{split.value}:eligible:{len(eligible)}<100"
-                )
+                failures.append(f"split:{split.value}:eligible:{len(eligible)}<100")
             for job_condition_quota in mandatory_job_condition_quotas:
                 count = sum(
                     job_condition_quota in entry.mandatory_job_condition_quotas
@@ -564,7 +563,7 @@ def audit_seed_catalog(
                 key = f"{split.value}:{job_condition_quota}"
                 mandatory_counts[key] = count
                 if count < 20:
-                    failures.append(f"population:{key}:{count}<20")
+                    failures.append(f"split:{key}:{count}<20")
         abnormal = sum(
             bool(entry.abnormal_soiling_job_condition_quotas)
             for entry in reservation.entries
@@ -581,9 +580,9 @@ def audit_seed_catalog(
             SeedSplit.CHALLENGE,
         }:
             if abnormal == 0:
-                failures.append(f"population:{split.value}:abnormal-soiling-missing")
+                failures.append(f"split:{split.value}:abnormal-soiling-missing")
             if clean == 0:
-                failures.append(f"population:{split.value}:clean-control-missing")
+                failures.append(f"split:{split.value}:clean-control-missing")
     return M8SeedAudit(
         catalog_digest=catalog.digest,
         eligible_counts=eligible_counts,

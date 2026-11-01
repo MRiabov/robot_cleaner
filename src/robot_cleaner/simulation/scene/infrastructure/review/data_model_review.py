@@ -48,7 +48,7 @@ def render_m8_review_unit(
 ) -> ReviewUnit:
     """Render an optional geometry-debug diagram, explicitly excluded from review gates."""
     if fixture_id not in FIXTURE_IDS:
-        raise ValueError(f"unknown M8 review model ID: {fixture_id}")
+        raise ValueError(f"unknown M8 review data-model ID: {fixture_id}")
     if scene is None:
         scene = _default_review_scene()
     views = SCENE_VIEW_IDS if fixture_id == "complete-scene" else ISOLATED_VIEW_IDS
@@ -123,7 +123,7 @@ def _draw_review_view(
     font = ImageFont.load_default()
     draw.text(
         (28, 24),
-        f"DEBUG BOUNDS DIAGRAM — NOT 3D EVIDENCE | {fixture_id} | {view_id}",
+        f"DEBUG BOUNDS DIAGRAM — NOT A 3D DETECTION | {fixture_id} | {view_id}",
         fill="#172033",
         font=font,
     )

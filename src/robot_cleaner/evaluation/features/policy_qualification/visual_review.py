@@ -386,7 +386,7 @@ class ReviewRegistry(BaseModel):
                 debug_revision in unit.renderer_revision
                 for debug_revision in ("bounds-diagram", "reconstructed-bounds")
             ):
-                failures.append(f"DEBUG_ONLY_EVIDENCE:{unit.review_unit_id}")
+                failures.append(f"DEBUG_ONLY_UNIT:{unit.review_unit_id}")
             elif entry is None:
                 failures.append(f"UNREVIEWED:{unit.review_unit_id}")
             elif entry.data_model_digest != unit.data_model_digest:

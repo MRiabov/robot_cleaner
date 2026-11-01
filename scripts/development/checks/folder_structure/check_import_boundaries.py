@@ -262,8 +262,8 @@ def _internal_backend_problems(scene_arrangement: RepositoryStructure) -> list[s
     problems: list[str] = []
     for path in sorted(scene_arrangement.source_root.rglob("*.py")):
         relative = path.relative_to(scene_arrangement.source_root).as_posix()
-        for backend, boundary in _simulator_boundaries(scene_arrangement).items():
-            if path.is_relative_to(boundary):
+        for backend, backend_path in _simulator_boundaries(scene_arrangement).items():
+            if path.is_relative_to(backend_path):
                 continue
             imports = _robot_cleaner_imports(path, scene_arrangement)
             if not any(

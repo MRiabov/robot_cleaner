@@ -5,8 +5,8 @@ The cleaning order is window-wide and top-first: a dedicated top-frame pass,
 then horizontal bands that cross the whole window and visit the panels inside
 each band, then repeated corner scrubs. It is not a pane-by-pane sweep.
 
-The run is deterministic given the seed, the window, and the standoff. It writes
-the plan, the measured coverage, and a recording under the evidence directory.
+The run is repeatable given the seed, the window, and the standoff. It writes
+the plan, the measured pane coverage, and a recording under the review directory.
 """
 
 from __future__ import annotations
@@ -21,13 +21,13 @@ import structlog
 from robot_cleaner.orchestration.windows.window_cleaning import (
     WindowCleaningExecutor,
     WindowParking,
-    WindowTargetBundle,
+    WindowTargetSet,
     build_window_target,
     plan_window_parking,
     prepare_window_cleaning,
     reachable_lower_y_m,
 )
-from robot_cleaner.policy.features.cleaning.window_models import SurfaceContactDepths
+from robot_cleaner.policy.features.cleaning.window_models import RegionContactDepths
 from robot_cleaner.policy.features.cleaning.window_planning import TopFirstWindowPlanner
 from robot_cleaner.runtime.features.command_authorization.controller import (
     RuntimeController,
@@ -38,10 +38,10 @@ from robot_cleaner.runtime.features.control_loop.models.runtime_snapshot import 
 from robot_cleaner.runtime.infrastructure.telemetry.events import configure_logging
 from robot_cleaner.simulation.models import SimulationRuntimeStateSnapshot
 from robot_cleaner.simulation.mujoco.backend import (
+    MuJoCoBackend,
     MuJoCoCamera,
-    MuJoCoEnvironment,
     MuJoCoSpawn,
-    build_mujoco_environment,
+    build_mujoco_backend,
 )
 from robot_cleaner.simulation.mujoco.kinematics import measure_mast_kinematics
 from robot_cleaner.simulation.mujoco.recording import MuJoCoRecorder, follow_camera
@@ -67,8 +67,8 @@ def main() -> int:
         brush_height_m=arguments.brush_height,
         overlap_ratio=arguments.overlap,
         top_sweep_count=5,
-        minimum_pane_coverage_ratio=arguments.minimum_coverage,
-        coverage_width_fraction=arguments.coverage_width_fraction,
+        minimum_pane_coverage_ratio=arguments.minimum_pane_coverage,
+        pane_coverage_width_fraction=arguments.pane_coverage_width_fraction,
     )
     if arguments.standoff is None:
         parking = _choose_parking(target, scene, arguments)
@@ -76,19 +76,17 @@ def main() -> int:
         print(
             f"Parking for {window_id}: standoff {parking.standoff_m:+.2f} m from the "
             f"approach pose, reachable floor {parking.reachable_lower_y_m:.3f} m, "
-            f"reachable glass {parking.reachable_coverage_ratio:.3f}."
+            f"reachable glass {parking.reachable_pane_coverage_ratio:.3f}."
         )
     else:
         parking = None
         standoff_m = arguments.standoff
         print(f"Parking for {window_id}: manual standoff {standoff_m:+.2f} m.")
     spawn = _spawn_for(target, scene, standoff_m)
-    environment = build_mujoco_environment(
-        scene=scene, spawn=spawn, seed=arguments.seed
-    )
-    runtime = _runtime(environment)
-    prepare_window_cleaning(environment, runtime)
-    kinematics = measure_mast_kinematics(environment)
+    backend = build_mujoco_backend(scene=scene, spawn=spawn, seed=arguments.seed)
+    runtime = _runtime(backend)
+    prepare_window_cleaning(backend, runtime)
+    kinematics = measure_mast_kinematics(backend)
     lower_y_m = reachable_lower_y_m(
         target.frame,
         target.geometry,
@@ -103,40 +101,40 @@ def main() -> int:
     print(
         f"Planned {len(plan.strokes)} strokes for {window_id}: "
         f"top pass {plan.top_sweep_count}, reachable floor {lower_y_m:.3f} m, "
-        f"planned coverage {plan.planned_coverage_ratio:.3f}."
+        f"planned pane coverage {plan.planned_pane_coverage_ratio:.3f}."
     )
     recorder = None
     if arguments.video:
         frame = target.frame
-        centre = frame.to_world(frame.width_m / 2.0, frame.height_m / 2.0, 1.6)
+        centre = frame.to_world_frame(frame.width_m / 2.0, frame.height_m / 2.0, 1.6)
         recorder = MuJoCoRecorder(
-            environment,
+            backend,
             Path(arguments.video),
             "MuJoCo CLEAN",
             (
-                lambda observation: follow_camera(
-                    environment,
-                    observation,
+                lambda snapshot: follow_camera(
+                    backend,
+                    snapshot,
                     distance_m=7.0,
                     azimuth_offset_deg=160.0,
                     elevation_deg=-18.0,
                     height_offset_m=1.4,
                 ),
-                lambda observation: _head_camera(observation, centre),
+                lambda snapshot: _head_camera(snapshot, centre),
             ),
             fps=25,
         )
     executor = WindowCleaningExecutor(
         runtime=runtime,
-        machine=environment,
+        machine=backend,
         frame=target.frame,
         geometry=target.geometry,
         kinematics=kinematics,
         planner=planner,
-        surface_depths=SurfaceContactDepths(
+        region_depths=RegionContactDepths(
             glass_compression_m=arguments.compression,
             frame_compression_m=arguments.compression,
-            proud_of_glass_m=target.surface_proud_of_glass_m,
+            proud_of_glass_m=target.region_proud_of_glass_m,
         ),
         ticks_per_waypoint=arguments.ticks_per_waypoint,
         waypoint_spacing_m=arguments.waypoint_spacing,
@@ -144,17 +142,17 @@ def main() -> int:
     )
     result = executor.execute(plan)
     summary = {
-        "backend": environment.backend_revision,
+        "backend": backend.backend_revision,
         "seed": arguments.seed,
         "profile": arguments.profile,
         "window_id": window_id,
         "standoff_m": standoff_m,
         "parking": None if parking is None else parking.model_dump(mode="json"),
         "reachable_lower_y_m": lower_y_m,
-        "scene": environment.scene_stats.model_dump(mode="json"),
+        "scene": backend.scene_stats.model_dump(mode="json"),
         "plan": plan.model_dump(mode="json"),
         "result": result.model_dump(mode="json"),
-        "faults": [fault.model_dump(mode="json") for fault in environment.faults],
+        "faults": [fault.model_dump(mode="json") for fault in backend.faults],
     }
     if recorder is not None:
         summary["recording"] = recorder.close()
@@ -166,20 +164,20 @@ def main() -> int:
     )
     if recorder is not None:
         Path(arguments.video).replace(directory / Path(arguments.video).name)
-    environment.close()
+    backend.close()
     print(json.dumps(summary, indent=2))
-    return 0 if result.pane_coverage_ratio >= arguments.minimum_coverage else 1
+    return 0 if result.pane_coverage_ratio >= arguments.minimum_pane_coverage else 1
 
 
 def _choose_parking(
-    target: WindowTargetBundle, scene: ResidentialSceneSpec, arguments: Namespace
+    target: WindowTargetSet, scene: ResidentialSceneSpec, arguments: Namespace
 ) -> WindowParking:
     """Measure the mast at the qualified approach pose, then choose a parking.
 
     The measuring build is thrown away: the parking pose moves the base, so the
-    run builds and settles its own environment at the chosen stand-off.
+    run builds and settles its own backend at the chosen stand-off.
     """
-    probe = build_mujoco_environment(
+    probe = build_mujoco_backend(
         scene=scene,
         spawn=_spawn_for(target, scene, 0.0),
         seed=arguments.seed,
@@ -193,22 +191,22 @@ def _choose_parking(
         target.geometry,
         kinematics,
         obstacles=target.approach_obstacles,
-        minimum_pane_coverage_ratio=arguments.minimum_coverage,
+        minimum_pane_coverage_ratio=arguments.minimum_pane_coverage,
     )
 
 
-def _runtime(environment: MuJoCoEnvironment) -> RuntimeController:
+def _runtime(backend: MuJoCoBackend) -> RuntimeController:
     runtime = RuntimeController(
-        simulator_backend=environment,
-        clock=environment.clock,
+        simulator_backend=backend,
+        clock=backend.clock,
         safety_inputs=SafetyInputs(
-            observed_at_s=environment.clock.now_s,
+            observed_at_s=backend.clock.now_s,
             mast_head_mobility_safe=True,
             stabilizers_retracted=True,
             chassis_stationary=False,
         ),
     )
-    runtime.persist_run_seed(environment.seed)
+    runtime.persist_run_seed(backend.seed)
     runtime.boot_complete()
     runtime.enable_manual()
     runtime.enter_mobility()
@@ -216,7 +214,7 @@ def _runtime(environment: MuJoCoEnvironment) -> RuntimeController:
 
 
 def _spawn_for(
-    target: WindowTargetBundle, scene: ResidentialSceneSpec, standoff_m: float
+    target: WindowTargetSet, scene: ResidentialSceneSpec, standoff_m: float
 ) -> MuJoCoSpawn:
     base_x = target.approach_x_m + cos(target.heading_rad) * standoff_m
     base_y = target.approach_y_m + sin(target.heading_rad) * standoff_m
@@ -233,9 +231,9 @@ def _spawn_for(
 
 
 def _head_camera(
-    observation: SimulationRuntimeStateSnapshot, centre: tuple[float, float, float]
+    snapshot: SimulationRuntimeStateSnapshot, centre: tuple[float, float, float]
 ) -> MuJoCoCamera:
-    del observation
+    del snapshot
     return MuJoCoCamera(
         lookat=centre, distance_m=4.5, azimuth_deg=90.0, elevation_deg=-5.0
     )
@@ -250,13 +248,13 @@ def _parser() -> ArgumentParser:
         "--standoff",
         type=float,
         default=None,
-        help="override the parking policy with a signed standoff toward the facade",
+        help="override the parking policy with a signed standoff toward the front elevation",
     )
     parser.add_argument("--brush-width", type=float, default=0.38)
     parser.add_argument("--brush-height", type=float, default=0.12)
     parser.add_argument("--overlap", type=float, default=0.20)
-    parser.add_argument("--minimum-coverage", type=float, default=0.80)
-    parser.add_argument("--coverage-width-fraction", type=float, default=0.90)
+    parser.add_argument("--minimum-pane-coverage", type=float, default=0.80)
+    parser.add_argument("--pane-coverage-width-fraction", type=float, default=0.90)
     parser.add_argument("--compression", type=float, default=0.010)
     parser.add_argument("--ticks-per-waypoint", type=int, default=40)
     parser.add_argument("--waypoint-spacing", type=float, default=0.16)

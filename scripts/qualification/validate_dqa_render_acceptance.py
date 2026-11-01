@@ -67,11 +67,11 @@ def _validate_capture(shard_root: Path, capture: DqaRenderCapture) -> int:
     if not isinstance(artifacts, dict) or set(artifacts) != _CHANNELS:
         raise RuntimeError("DQA_ACCEPTANCE_CHANNEL_SET_INVALID")
     for channel in sorted(_CHANNELS):
-        scene_artifact = artifacts[channel]
-        if not isinstance(scene_artifact, dict):
+        input_file = artifacts[channel]
+        if not isinstance(input_file, dict):
             raise RuntimeError("DQA_ACCEPTANCE_CHANNEL_INVALID")
-        relative_path = scene_artifact.get("relative_path")
-        digest = scene_artifact.get("digest")
+        relative_path = input_file.get("relative_path")
+        digest = input_file.get("digest")
         if not isinstance(relative_path, str) or not isinstance(digest, str):
             raise RuntimeError("DQA_ACCEPTANCE_CHANNEL_INVALID")
         channel_path = _child(manifest_path.parent, relative_path)

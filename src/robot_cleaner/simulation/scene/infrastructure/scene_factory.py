@@ -472,7 +472,7 @@ class SceneSession:
 
     def _require_active(self) -> None:
         if self._outcome.phase is not ScenePhase.READY:
-            raise RuntimeError(f"environment is not active: {self._outcome.phase}")
+            raise RuntimeError(f"backend is not active: {self._outcome.phase}")
 
 
 class RegisteredSceneFactory:
@@ -630,13 +630,13 @@ def _verify_artifact_reference(
     if not path.is_file():
         return SceneFactoryRejection(
             code=code,
-            detail=f"artifact is unavailable: {reference.artifact_reference_id}",
+            detail=f"artifact reference is unavailable: {reference.artifact_reference_id}",
         )
     digest = sha256(path.read_bytes()).hexdigest()
     if digest != reference.sha256:
         return SceneFactoryRejection(
             code=code,
-            detail=f"artifact hash differs: {reference.artifact_reference_id}",
+            detail=f"artifact reference hash differs: {reference.artifact_reference_id}",
         )
     return None
 

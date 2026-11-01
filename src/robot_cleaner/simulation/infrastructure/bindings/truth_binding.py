@@ -195,7 +195,7 @@ def residential_training_truth(
         exact_job_site_from_sensor_translation_m=translation,
         exact_job_site_from_sensor_quaternion_wxyz=quaternion,
         semantic_labels_reference=(
-            f"artifact:m9-training-semantic:sha256:{capture.semantic.digest}"
+            f"artifact-reference:m9-training-semantic:sha256:{capture.semantic.digest}"
         ),
     )
 
@@ -211,13 +211,13 @@ def _verify_semantic_artifact_reference(
     root: Path,
     capture: RobotMountedCameraCapture,
 ) -> None:
-    scene_artifact = capture.semantic
+    pass_output = capture.semantic
     expected_relative = f"{capture.role.value}/training-truth/semantic.npy"
-    if scene_artifact.relative_path != expected_relative:
+    if pass_output.relative_path != expected_relative:
         raise ValueError("TRUTH_SEMANTIC_ARTIFACT_REFERENCE_PATH_INVALID")
-    if scene_artifact.media_type != "application/x-npy":
+    if pass_output.media_type != "application/x-npy":
         raise ValueError("TRUTH_SEMANTIC_ARTIFACT_REFERENCE_MEDIA_TYPE_INVALID")
-    path = (root.resolve() / scene_artifact.relative_path).resolve()
+    path = (root.resolve() / pass_output.relative_path).resolve()
     try:
         path.relative_to(root.resolve())
     except ValueError as error:
@@ -226,7 +226,7 @@ def _verify_semantic_artifact_reference(
         digest = sha256(path.read_bytes()).hexdigest()
     except OSError as error:
         raise ValueError("TRUTH_SEMANTIC_ARTIFACT_REFERENCE_UNAVAILABLE") from error
-    if digest != scene_artifact.digest:
+    if digest != pass_output.digest:
         raise ValueError("TRUTH_SEMANTIC_ARTIFACT_REFERENCE_DIGEST_MISMATCH")
 
 
@@ -300,4 +300,4 @@ def _xyzw_to_wxyz(
 def _artifact_reference_fragment(
     artifact_reference_id: str, digest: str, pointer: str
 ) -> str:
-    return f"artifact:{artifact_reference_id}:sha256:{digest}#{pointer}"
+    return f"artifact-reference:{artifact_reference_id}:sha256:{digest}#{pointer}"
