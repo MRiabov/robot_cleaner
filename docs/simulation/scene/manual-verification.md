@@ -43,3 +43,12 @@ The run writes its summary to the `artifacts/` directory beside the entry
 point: the seed, the profile, the generator and asset catalogue revisions, and
 the compiled scene's counts. The verdict is kept with it, accepted or a
 correction that names the seed showing the fault.
+
+## Open questions
+
+- Does the exported OpenUSD stage need its own case, judged in Blender? The
+  MuJoCo window shows the scene the simulator consumes and cannot show
+  materials, UVs, or the exporter's hierarchy, so a yes adds a case row here
+  and a second entry point under `scripts/manual-verification/simulation/scene/`
+  that exports one random scene and opens its OpenUSD stage in Blender; it
+  would not replace the review the epic closes on.
