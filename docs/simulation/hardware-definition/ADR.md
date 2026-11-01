@@ -44,6 +44,11 @@ Superseded in part 2026-10-29 by
 [simulation ADR 03](../ADR.md#03-mujoco-replaces-genesis-as-the-simulator-backend):
 the Genesis mechanics move to MuJoCo; the drive stands.
 
+Superseded in part 2026-11-01 by
+[06](#06-the-simulated-drive-is-differential-with-a-swivelling-front-pair): the
+simulated drive is differential with a swivelling front pair; the product drive
+stands.
+
 2026-07-14
 
 ### 03. The mast bends as a passive reduced rigid beam
@@ -128,3 +133,42 @@ constants, and the rendering poses, for the same meaning.
 - [03](#03-the-mast-bends-as-a-passive-reduced-rigid-beam) carries the beam rule
   and the parameter set together. Is where the parameters came from a separate
   decision?
+
+### 06. The simulated drive is differential with a swivelling front pair
+
+**Decided:** in the simulated robot the four wheels stay where they are and keep
+their tyres, hubs, collision cylinders, and contact sensors. The rear pair stays
+driven, as a left and a right wheel. The front pair swivels on a vertical
+revolute at its mount and is not driven. The product drive is not decided by
+this entry and stays outside it.
+
+**Why:** the mobility requirement is `90°` in `5.0 s`, which is `1.5 rad` of
+heading change in `5.0 s`. A four-wheel skid steer cannot reach it through the
+contact solver: MuJoCo gives one friction coefficient for both tangent
+directions, so a pivoting wheel spends its friction resisting the pivot.
+Measured, a `0.30 rad/s` target turns the chassis at `2.2°/s`. An explicit
+anisotropic tyre force was built far enough to drive a straight line, `0.44 m`
+of travel with `4 mm` of drift, but its curve and in-place pivot break into a
+`-2.7 rad/s` transient, so it is not a repair that can be relied on now. The
+simulator's purpose here is to qualify a policy on a frozen policy qualification
+suite, and the drive it exposes is the capability envelope the policy is
+qualified against; a simulated rate has never been a claim about a physical
+machine.
+
+**Negative Or Cost:** two driven wheels instead of four, so less traction on
+slopes, steps, and grass, which is what the P1 narrow passage and the P2 terrain
+would test. Motion learned in the simulator transfers to a four-wheel skid steer
+only up to the difference in the drive, and a policy qualified here is not a
+policy qualification result for one.
+
+**Rejected:** the tyre force for now, on that measured instability and the
+`0.5 ms` substep it needs; lowering the mobility requirement; and free-base,
+hidden-body, or velocity-write motion, which
+[02](#02-the-p0-drive-is-skid-steer) already rejects.
+
+**Validation And Revisit:** validated when the wheel-driven travel case passes
+with the four contact sensors reporting and at least three wheels on the ground.
+Revisit if two driven wheels cannot hold the P1 narrow passage and the P2
+terrain envelopes, or if the product drive is decided and has to be represented.
+
+2026-11-01

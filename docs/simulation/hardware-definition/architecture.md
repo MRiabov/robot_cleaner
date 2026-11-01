@@ -28,10 +28,12 @@ contact between two pieces of the same mechanism, which is a false force.
 ## Flow
 
 **The chassis and the drive.** The chassis is `0.75 m` by `0.40 m` by `0.15 m`.
-Four wheels sit outside the shell on continuous revolute joints about the axle
-(`+Y`), each with its own collision cylinder, inertia, and hub. The wheels are
-driven as a left pair and a right pair — skid-steer, with no steering actuator
-([hardware-definition ADR 02](ADR.md#02-the-p0-drive-is-skid-steer)).
+Four wheels sit outside the shell, each with its own collision cylinder,
+inertia, and hub. The rear pair turns on continuous revolute joints about the
+axle (`+Y`) and is driven as a left and a right wheel. The front pair swivels on
+a vertical revolute at its mount and is not driven, so the chassis turns without
+dragging its tyres sideways
+([hardware-definition ADR 06](ADR.md#06-the-simulated-drive-is-differential-with-a-swivelling-front-pair)).
 
 A runtime drive actuator command carries a forward speed `v` and a yaw rate `w`.
 With wheel radius `r`, left and right ground-contact centre spacing `t`, the

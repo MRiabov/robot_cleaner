@@ -26,15 +26,16 @@ Parse the description and walk its links and joints.
 #### Verify
 
 Planned at `tests/general/simulation/test_robot_description.py`: the chassis
-measures `0.75 m` by `0.40 m` by `0.15 m`; all four wheels carry inertia, a
-collision cylinder, and a continuous joint about the axle, and sit outside the
-shell; the yaw joint is a revolute from the chassis to `mast_yaw_base`; the boom
-is parented to the trunnion; the four extension joints each travel `1.25 m` and
-retain `0.20 m` overlap at full travel; the contracted reach is `1.50 m` and the
-full reach `6.50 m`; both outriggers and their feet stay inside the chassis
-shell when retracted; each of the four camera links exists with its declared
-parent and direction; every load-bearing link has collision geometry, mass, and
-inertia; and every visual-only link is listed as visual-only.
+measures `0.75 m` by `0.40 m` by `0.15 m`; all four wheels carry inertia and a
+collision cylinder and sit outside the shell, the rear pair on a continuous
+joint about the axle and the front pair on a vertical swivel; the yaw joint is a
+revolute from the chassis to `mast_yaw_base`; the boom is parented to the
+trunnion; the four extension joints each travel `1.25 m` and retain `0.20 m`
+overlap at full travel; the contracted reach is `1.50 m` and the full reach
+`6.50 m`; both outriggers and their feet stay inside the chassis shell when
+retracted; each of the four camera links exists with its declared parent and
+direction; every load-bearing link has collision geometry, mass, and inertia;
+and every visual-only link is listed as visual-only.
 
 #### Fail
 

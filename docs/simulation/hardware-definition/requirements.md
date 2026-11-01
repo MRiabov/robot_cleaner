@@ -3,7 +3,8 @@
 ## Outcome
 
 One versioned articulated robot that the simulator creates and moves: a chassis
-with four driven wheels, a mast with yaw, elevation, and extension, a cleaning
+with two driven wheels and a swivelling front pair, a mast with yaw, elevation,
+and extension, a cleaning
 head carrying a compliant brush, two front outriggers, four named camera frames,
 and a mast that bends passively under load and recovers.
 

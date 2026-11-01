@@ -116,8 +116,13 @@ from the contacts stays inside `±4 N·m`. The measured rate tracks wheel slip
 instead: `2.2`, `5.7`, `13.1`, and `29.7°/s` at `1`, `2`, `4`, and `8` times the
 kinematic wheel rate.
 
-The backend therefore takes the tyre back from the contact solver. Two hooks are
-enough, and both are verified against the pinned build:
+A tyre force would take that back from the contact solver. It was prototyped and
+is not part of the backend: the curve and the in-place pivot break into a
+`-2.7 rad/s` transient, and the force law needs a `0.5 ms` substep. The
+simulated drive is differential with a swivelling front pair instead
+([hardware-definition ADR 06](hardware-definition/ADR.md#06-the-simulated-drive-is-differential-with-a-swivelling-front-pair)).
+What the prototype did verify is worth keeping for the day the product drive has
+to be represented:
 
 - **A frictionless wheel contact that still carries load.** Setting
   `geom_priority = 1` and `friction = [0, 0, 0]` on the tyre cylinders makes the
@@ -137,14 +142,13 @@ contact instead of modelling suspension means load transfer, slopes, and a wheel
 leaving the ground need no separate treatment. The wheel velocity servo stays as
 it is: the tyre force resists it, which is what gives a wheel its slip.
 
-Two consequences belong to the design rather than to tuning. A steady spin needs
-longitudinal slip of `ω·a²/b` on top of the kinematic `ω·b`, where `a` is the
-half wheelbase and `b` the half track, so even a correct tyre turns at about
-`1.6` times the kinematic wheel rate rather than exactly it. The commanded
-angular velocity is therefore a target, and a yaw-rate loop setting the wheel
-differential from the measured yaw rate is what makes the achieved rate match it
-on any ground. The traction force comes first: a loop over a mechanism that
-cannot produce drive force only spins the wheels harder.
+Two consequences would belong to that force rather than to its tuning. A steady
+pivot needs longitudinal slip of `ω·a²/b` on top of the kinematic `ω·b`, where
+`a` is the half wheelbase and `b` the half track, so even a correct tyre turns
+at about `1.6` times the kinematic wheel rate rather than exactly it. The
+commanded angular velocity would therefore be a target, and a yaw-rate loop
+setting the wheel differential from the measured yaw rate is what makes the
+achieved rate match it on any ground.
 
 Four implementation facts belong with this and are easy to rediscover at cost.
 MuJoCo orders every 6D quantity rotationally first, so `mj_objectVelocity`
@@ -159,10 +163,11 @@ lateral force at ground level excites. Finally, a reset must settle *with* the
 tyre force on, because the stock settle leaves the robot rocking on two wheels
 and the first force application then reads a load that is not there.
 
-The tyre force calculation lives with the mechanism in
-`src/robot_cleaner/simulation/mujoco/`, its parameters beside the wheel
-dimensions in `models.py`, and it is measured by the wheel-driven travel case in
-[hardware-definition/testing.md](hardware-definition/testing.md#wheel-contact-moves-the-chassis).
+If that force is built, it lives with the mechanism in
+`src/robot_cleaner/simulation/mujoco/` with its parameters beside the wheel
+dimensions in `models.py`. The wheel-driven travel case in
+[hardware-definition/testing.md](hardware-definition/testing.md#wheel-contact-moves-the-chassis)
+is what measures whichever drive is in place.
 
 ## What it owns
 
