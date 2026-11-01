@@ -20,7 +20,10 @@ It drives the MuJoCo session through `RuntimeController` with the existing `w`,
 `a`, `s`, `d`, stop, and quit keys, and `--scripted` replays the same keys on a
 tick schedule for a recording. The whole-window cleaning entry point is
 `scripts/manual-verification/policy/features/cleaning/clean_window.py`; its plan
-is plotted by `plot_window_plan.py` beside it.
+is plotted by `plot_window_plan.py` and animated brush-first by
+`preview_window_cleaning.py`, both beside it. The animation is regenerated on
+request and is a generated output, not a checked-in document: it writes a GIF or
+MP4 under `artifacts/verification/`.
 
 `--viewer` opens the window implemented in `simulation/mujoco/viewer.py`. It is
 both the input adapter and the presentation adapter: keys are held rather than
