@@ -11,6 +11,11 @@ from robot_cleaner.runtime.features.command_authorization.models.commands import
     DriveVelocityActuatorCommand,
     MastPositionActuatorCommand,
 )
+from robot_cleaner.simulation.infrastructure.rendering.appearance import (
+    GLASS_OPACITY,
+    MATERIAL_ALBEDO,
+    material_albedo,
+)
 from robot_cleaner.simulation.models import ActuatorId, SensorId
 from robot_cleaner.simulation.mujoco.backend import (
     MuJoCoSpawn,
@@ -20,7 +25,14 @@ from robot_cleaner.simulation.mujoco.models import (
     CONTROL_TICK_S,
     SUBSTEPS_PER_TICK,
 )
-from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
+from robot_cleaner.simulation.scene.models import (
+    InteractionRole,
+    ResidentialSceneSpec,
+    SceneObjectType,
+)
 
 
 def test_flat_scene_resets_settles_and_steps() -> None:
@@ -148,4 +160,46 @@ def test_mast_reaches_a_window_height_target() -> None:
     head = environment.data.xpos[environment.binding.cleaning_head_body_id]
     assert head[2] > 3.0
     assert abs(observation.chassis_position_m[2] - 0.16) < 0.10
+    environment.close()
+
+
+def test_scene_appearance_comes_from_the_declared_material(
+    scene_801: ResidentialSceneSpec,
+) -> None:
+    """A timber panel is not glass because "PANE" sits inside "PANEL"."""
+    environment = build_mujoco_environment(scene=scene_801)
+    model = environment.mj_model
+
+    def appearance(semantic_id: str) -> tuple[float, ...]:
+        return tuple(float(channel) for channel in model.geom(semantic_id).rgba)
+
+    glass = next(
+        item
+        for item in scene_801.objects
+        if item.material is MountingSurfaceMaterial.GLASS
+        and not item.semantic_id.startswith("house.door")
+    )
+    panel = next(
+        item
+        for item in scene_801.objects
+        if "panel" in item.semantic_id
+        and item.material is MountingSurfaceMaterial.TIMBER
+    )
+    skipped = next(
+        item
+        for item in scene_801.objects
+        if item.interaction_role is InteractionRole.KINEMATIC_VISUAL
+        and item.material is not None
+        and item.scene_object_type is not SceneObjectType.PANE_SOILING
+    )
+
+    assert appearance(glass.semantic_id) == pytest.approx(
+        (*MATERIAL_ALBEDO[MountingSurfaceMaterial.GLASS], GLASS_OPACITY)
+    )
+    assert appearance(panel.semantic_id) == pytest.approx(
+        (*MATERIAL_ALBEDO[MountingSurfaceMaterial.TIMBER], 1.0)
+    )
+    assert appearance(skipped.semantic_id) == pytest.approx(
+        (*material_albedo(skipped.material), 1.0)
+    )
     environment.close()

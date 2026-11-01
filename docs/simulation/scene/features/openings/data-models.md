@@ -85,5 +85,9 @@ Door arrangement ids — `single-hinged`, `french-pair`, `sliding-patio`.
   one.
 - An opening's members and panes fill the declared clear opening; a gap or an
   overlap is a refusal, not a tolerance.
+- A rear aperture clears the side walls of an attached rear extension. The
+  aperture keeps whichever side of the extension it mostly belongs to - the
+  exposed wall beside it or the cavity inside it - and keeps a reveal clear of
+  the wall, so no frame, sill, lintel, or pane enters solid brick.
 - Soiling never changes pane geometry, cleanability, or the target count.
 - The scene's semantic ids are unique, so two openings cannot own one member.

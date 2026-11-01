@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 from pxr import Usd, UsdGeom
 
+from robot_cleaner.shared.geometry.primitives.primitives import Bounds3D
 from robot_cleaner.simulation.infrastructure.openusd.imported_assets import (
     O8_DYNAMIC_SPAWN_CLEARANCE_HEIGHT_RATIO,
     O8_DYNAMIC_SPAWN_CLEARANCE_MINIMUM_M,
@@ -470,3 +471,59 @@ def test_o8_loose_catalog_families_are_not_fixed(tmp_path: Path) -> None:
         O8AssetFamily.GARDEN_GLOVES,
     ):
         assert roles[family.value] == "DYNAMIC_RIGID"
+
+
+_O8_BUILT_OBJECT_IDS = (
+    "rear.extension",
+    "house.conservatory.foundation",
+    "rear.shed",
+    "rear.greenhouse",
+    "garden.water-exclusion",
+    "rear.storage-box",
+    "rear.compost-bin",
+    "rear.utility",
+)
+
+
+def _plan_overlap_m(first: Bounds3D, second: Bounds3D) -> tuple[float, float]:
+    """Return the positive-area plan overlap of two world-frame bounds."""
+    return (
+        min(first.maximum.x_m, second.maximum.x_m)
+        - max(first.minimum.x_m, second.minimum.x_m),
+        min(first.maximum.y_m, second.maximum.y_m)
+        - max(first.minimum.y_m, second.minimum.y_m),
+    )
+
+
+def _plan_gap_m(first: Bounds3D, second: Bounds3D) -> float:
+    """Return the plan gap between two world-frame bounds, zero when they meet."""
+    overlap_x_m, overlap_y_m = _plan_overlap_m(first, second)
+    return max(0.0, -overlap_x_m) + max(0.0, -overlap_y_m)
+
+
+def test_o8_clutter_stands_on_open_ground() -> None:
+    """The catalogue's coordinates predate the rear extension and a conservatory."""
+    for seed, profile_id in (
+        (202, "rear-family-clutter"),
+        (1944685605, "tralee-multi-glazed-bungalow"),
+    ):
+        scene = ResidentialSceneGenerator().generate(seed, profile_id)
+        built = {
+            item.semantic_id: item.geometry.world_frame_bounds
+            for item in scene.objects
+            if item.semantic_id in _O8_BUILT_OBJECT_IDS
+        }
+        clutter = [
+            item for item in scene.objects if item.semantic_id.startswith("clutter.")
+        ]
+
+        assert clutter
+        for item in clutter:
+            bounds = item.geometry.world_frame_bounds
+            for semantic_id, zone in built.items():
+                overlap_x_m, overlap_y_m = _plan_overlap_m(bounds, zone)
+                assert overlap_x_m <= 0.0 or overlap_y_m <= 0.0, (
+                    f"{item.semantic_id} stands inside {semantic_id}"
+                )
+            if "adjacent-support:rear.extension" in item.tags:
+                assert _plan_gap_m(bounds, built["rear.extension"]) <= 0.25

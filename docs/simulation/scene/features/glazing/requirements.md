@@ -14,6 +14,8 @@ section is visibly open without leaving a second pane underneath it.
 | Supported opening forms are arched or segmental, circular or elliptical, triangular or gable, trapezoidal, and rectangular, each with its own exact pane outline rather than a rectangle that contains it. | `ENV-010` |
 | Unequal, transom or fanlight, picture-surround, and irregular subdivisions are supported, and a multi-plane assembly keeps a separate outline, transform, and normal per pane. | `ENV-010` |
 | Angled, box, and bow bays, corner and oriel windows, dormers, clerestories, and above-extension glazing are supported where a profile declares them. | `ENV-005` |
+| A multi-plane assembly closes its own joints: panes are sized from the members that carry them, a pitched roof starts on its eave member and stops at its ridge member, and no pane edge is left short of a member. | `ENV-010` |
+| Glass that names no material is drawn translucent, so a glazed roof or wall carries framing that reads at every camera; a pane with no member against it is indistinguishable from an opening. | `ENV-006` |
 | A canted bay is aligned to an existing aperture, is contained by the front elevation with a `0.5` to `0.7 m` corner reveal, has exact `45`-degree return walls, and is closed by a flat cap on a grounded base. The ordinary window at its backing aperture is replaced, not hidden. | `ENV-010` |
 | A one-storey bay has three window faces; a two-storey bay repeats the three faces at the upper level for six panes. A zero, over-height, or above-house storey count is refused. | `ENV-005` |
 | A fixed section and an open casement, awning, or vertical sash keep one stable pane id: the open section replaces the closed pane and is never drawn as a second panel over intact glass. | `ENV-010` |
@@ -52,6 +54,14 @@ specification. | `ENV-006` |
 - when the window is compiled and rendered,
 - then the bars are visible, carry stable ids, are visual-only in the collision
   pass, and the pane stays one cleanable region.
+
+### A glazed extension closes its own joints
+
+- Given a profile with a rear glazed extension,
+- when it is compiled and rendered,
+- then every pane edge lands on a mullion, eave, rake, or ridge member, the two
+  pitched roof panes start on the eave member and stop inside the ridge cap, and
+  the gable pane closes the outer face, so no strip of sky shows between them.
 
 ### An unsupported form is refused
 

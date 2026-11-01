@@ -46,6 +46,7 @@ from robot_cleaner.simulation.scene.features.house_structure.extensions import (
     _shared_extension_garden_walls,
     _translate_property_owner_scene_objects,
     extension_wall_specs,
+    extension_wall_without_apertures,
 )
 from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
 from robot_cleaner.simulation.scene.features.house_structure.shell import (
@@ -85,6 +86,9 @@ from robot_cleaner.simulation.scene.infrastructure.assembly.composition import (
     _compile_generated_objects,
     _composition_contract,
 )
+from robot_cleaner.simulation.scene.infrastructure.assembly.job_specification import (
+    build_job_specification,
+)
 from robot_cleaner.simulation.scene.infrastructure.assembly.pane_surfaces import (
     first_pane_surface_per_window,
 )
@@ -110,6 +114,9 @@ from robot_cleaner.simulation.scene.infrastructure.construction.profiles import 
     FIXED_PROFILES,
     ResidentialProfile,
 )
+from robot_cleaner.simulation.scene.infrastructure.construction.shell_common import (
+    RearExtensionFootprint,
+)
 from robot_cleaner.simulation.scene.infrastructure.materials import (
     MountingSurfaceMaterial,
 )
@@ -126,19 +133,14 @@ from robot_cleaner.simulation.scene.infrastructure.validation.scene_validator im
     select_cleanable_panes,
 )
 from robot_cleaner.simulation.scene.models import (
-    DynamicJobSiteChange,
-    DynamicJobSiteResponse,
     InteractionRole,
-    ResidentialJobSpecification,
     ResidentialSceneSpec,
     SceneObject,
     SceneObjectType,
-    WaterSupplyMode,
 )
 
 GENERATOR_REVISION = "p0-residential-grammar-v13"
 ASSET_CATALOG_REVISION = "p0-primitive-residential-v2"
-JOB_SPECIFICATION_REVISION = "m8-residential-job-specification-v2"
 
 SceneSupportCompiler = Callable[
     [ResidentialTerrainProfile, tuple[SceneObject, ...]],
@@ -410,6 +412,13 @@ class ResidentialSceneGenerator:
                 seed,
                 house_form=shell_form,
                 rear_extension_rear_y_m=rear_extension_rear_y_m,
+                rear_extension_footprint=RearExtensionFootprint(
+                    minimum_x_m=rear_extension_centre_x_m
+                    - rear_extension_width_m / 2.0,
+                    maximum_x_m=rear_extension_centre_x_m
+                    + rear_extension_width_m / 2.0,
+                    wall_thickness_m=rear_extension_wall_thickness_m,
+                ),
             )
         )
         if recipe is not None:
@@ -689,6 +698,26 @@ class ResidentialSceneGenerator:
                 depth_m=rear_extension_depth_m,
             )
         }
+        conservatory = next(
+            (
+                item
+                for item in objects
+                if item.semantic_id == "house.conservatory.foundation"
+            ),
+            None,
+        )
+        if conservatory is not None:
+            conservatory_bounds = conservatory.geometry.world_frame_bounds
+            garden_wall_origin_m = (
+                rear_extension_centre_x_m - rear_extension_width_m / 2.0
+            )
+            extension_specs["garden-facing"] = extension_wall_without_apertures(
+                extension_specs["garden-facing"],
+                (
+                    conservatory_bounds.minimum.x_m - garden_wall_origin_m,
+                    conservatory_bounds.maximum.x_m - garden_wall_origin_m,
+                ),
+            )
         # Names are house-local: while facing the entrance, left/right do not
         # change if a generated property is rotated in a future job site topology.
         for side, direction in (("front-left", -1.0), ("front-right", 1.0)):
@@ -911,8 +940,10 @@ class ResidentialSceneGenerator:
                 tags=("utility",),
             )
         )
-        objects.extend(build_o8_ordinary_objects(profile.difficulty.clutter))
+        # Clutter goes last: a garden item has to know what the yard already
+        # holds, and the backyard pass places the shed, greenhouse, and stores.
         objects.extend(build_backyard_objects(objects, topology, seed=seed))
+        objects.extend(build_o8_ordinary_objects(profile.difficulty.clutter, objects))
         house = next(item for item in objects if item.semantic_id == "house.main")
         if not isinstance(house.geometry, BoxGeometry):
             raise TypeError("house.main must use box geometry")
@@ -1112,7 +1143,9 @@ class ResidentialSceneGenerator:
             no_go_regions=no_go,
             safe_job_completion_pose=safe_job_completion_pose,
             approach_poses=approach_poses,
-            job_specification=_job_specification(seed, compiled_objects, target_panes),
+            job_specification=build_job_specification(
+                seed, compiled_objects, target_panes
+            ),
             pane_surfaces=pane_surfaces,
             pane_soiling=pane_soiling,
             operable_window_states=operable_window_states,
@@ -1151,49 +1184,3 @@ class ResidentialSceneGenerator:
                 f"generated scene invalid: {report.reasons}; evidence={report.validation_results}"
             )
         return spec
-
-
-def _job_specification(
-    seed: int,
-    objects: tuple[SceneObject, ...],
-    target_panes: tuple[SceneObject, ...],
-) -> ResidentialJobSpecification:
-    dynamic_candidates = tuple(
-        item
-        for item in objects
-        if item.scene_object_type
-        in {SceneObjectType.VEHICLE, SceneObjectType.BIN, SceneObjectType.GATE}
-        and item.interaction_role is not InteractionRole.KINEMATIC_VISUAL
-    )
-    dynamic_changes = (
-        (
-            DynamicJobSiteChange(
-                event_id=f"occupied-site-change-{seed}",
-                trigger_time_s=5.0 + float(seed % 7),
-                affected_scene_object_ids=(
-                    dynamic_candidates[seed % len(dynamic_candidates)].semantic_id,
-                ),
-                invalidates=("route", "base-pose", "target-pane-view"),
-                expected_response=DynamicJobSiteResponse.REPLAN,
-            ),
-        )
-        if seed % 5 == 0 and dynamic_candidates
-        else ()
-    )
-    manual_panes = sum(
-        item.scene_object_type is SceneObjectType.PANE and item.reachable is False
-        for item in objects
-    )
-    return ResidentialJobSpecification(
-        task_revision=JOB_SPECIFICATION_REVISION,
-        target_pane_ids=tuple(item.semantic_id for item in target_panes),
-        eligible_pane_count=len(target_panes),
-        required_pane_count=len(target_panes),
-        expected_manual_pane_count=manual_panes,
-        water_supply_mode=(
-            WaterSupplyMode.HOSE_CONNECTED
-            if seed % 2 == 0
-            else WaterSupplyMode.TANK_RESERVE
-        ),
-        dynamic_job_site_changes=dynamic_changes,
-    )

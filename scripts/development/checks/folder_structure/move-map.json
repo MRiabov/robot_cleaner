@@ -7309,6 +7309,27 @@
       "type": "keep"
     },
     {
+      "source": "src/robot_cleaner/simulation/infrastructure/rendering/appearance.py",
+      "module": "robot_cleaner.simulation.infrastructure.rendering.appearance",
+      "line_count": 91,
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": "simulation",
+      "feature": null,
+      "target_tests": ["tests/general/simulation/scene/infrastructure/test_surface_appearance.py"],
+      "target_docs": "docs/simulation/backend-mujoco.md",
+      "renames": [],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "one neutral colour per surface material, shared by the MuJoCo view",
+      "deleted_by": null,
+      "rationale": "one neutral colour per surface material, shared by the MuJoCo view",
+      "executed_by": null,
+      "type": "keep"
+    },
+    {
       "source": "src/robot_cleaner/simulation/infrastructure/rendering/blender.py",
       "module": "robot_cleaner.simulation.infrastructure.rendering.blender",
       "line_count": 410,
@@ -10755,6 +10776,29 @@
       "type": "keep"
     },
     {
+      "source": "src/robot_cleaner/simulation/scene/infrastructure/assembly/job_specification.py",
+      "module": "robot_cleaner.simulation.scene.infrastructure.assembly.job_specification",
+      "line_count": 68,
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": "simulation",
+      "feature": null,
+      "target_tests": [
+        "tests/simulation/scene/infrastructure/test_procedural_environment.py"
+      ],
+      "target_docs": "docs/simulation/scene/architecture.md",
+      "renames": [],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "the job specification builder, split out of generation.py when it crossed the file-size limit",
+      "deleted_by": null,
+      "rationale": "the job specification builder, split out of generation.py when it crossed the file-size limit",
+      "executed_by": null,
+      "type": "keep"
+    },
+    {
       "source": "src/robot_cleaner/simulation/scene/infrastructure/assembly/pane_surfaces.py",
       "module": "robot_cleaner.simulation.scene.infrastructure.assembly.pane_surfaces",
       "line_count": 22,
@@ -13250,6 +13294,15 @@
       "status": "decided",
       "blocked_by": null,
       "rationale": "follows a feature whose name is an open owner decision"
+    },
+    {
+      "source": "tests/general/simulation/scene/infrastructure/test_surface_appearance.py",
+      "kind": "keep",
+      "destination": "tests/general/simulation/scene/infrastructure/test_surface_appearance.py",
+      "candidates": null,
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "test at its owner path"
     },
     {
       "source": "tests/general/tooling/docs/test_check_docs_structure.py",

@@ -2,7 +2,14 @@
 
 from __future__ import annotations
 
-from robot_cleaner.shared.geometry.primitives.primitives import Point2D, Polygon2D
+from math import cos, radians, tan
+
+from robot_cleaner.shared.geometry.primitives.primitives import (
+    Bounds3D,
+    Point2D,
+    Polygon2D,
+    Vec3,
+)
 from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
 from robot_cleaner.simulation.scene.infrastructure.construction.objects import (
     _scene_object,
@@ -20,6 +27,12 @@ from robot_cleaner.simulation.scene.models import (
 )
 
 _MINIMUM_STRUCTURAL_ACCESS_WIDTH_M = 1.05
+_GREENHOUSE_EAVE_HEIGHT_M = 1.75
+_GREENHOUSE_ROOF_PITCH_DEG = 25.0
+_GREENHOUSE_ROOF_OVERHANG_M = 0.06
+_GREENHOUSE_MEMBER_M = 0.07
+_REAR_DRESS_CLEARANCE_M = 0.30
+_REAR_GROUND_EDGE_M = 0.10
 
 
 def build_backyard_objects(
@@ -43,9 +56,10 @@ def build_backyard_objects(
     result.extend(_deck_or_patio(deck, seed))
     result.extend(_shed_assembly(shed))
     result.extend(_greenhouse_assembly(greenhouse))
-    result.extend(_pergola(rear_ground, seed))
+    attachment = _rear_attachment_bounds_m(objects)
+    result.extend(_pergola(rear_ground, seed, attachment))
     result.extend(_raised_beds(rear_ground, seed))
-    result.extend(_clothesline(rear_ground))
+    result.extend(_clothesline(rear_ground, attachment))
     result.extend(_storage_and_compost(rear_ground, seed))
     result.extend(_utility_assembly(utility))
     result.extend(_water_exclusion(water))
@@ -416,8 +430,18 @@ def _shed_assembly(shed: BoxGeometry) -> tuple[SceneObject, ...]:
 
 
 def _greenhouse_assembly(greenhouse: BoxGeometry) -> tuple[SceneObject, ...]:
+    """Frame and glaze one lean-to ridged greenhouse, base to ridge.
+
+    Glass alone reads as an open tub: a 45 %-opacity pane has no edge, so a
+    reviewer cannot tell a glazed roof from a missing one, and nothing closes the
+    joint at the ridge, the eaves, or the skirt. Every pane therefore sits in a
+    metal member: the walls run from the base to the eave and stop there, the two
+    roof panes run eave to ridge, and each joint carries a member that covers it.
+    """
     base_z_m = greenhouse.world_frame_bounds.maximum.z_m
-    frame_height_m = 1.75
+    eave_z_m = base_z_m + _GREENHOUSE_EAVE_HEIGHT_M
+    rise_m = greenhouse.size_x_m / 2.0 * tan(radians(_GREENHOUSE_ROOF_PITCH_DEG))
+    slope_m = greenhouse.size_x_m / 2.0 / cos(radians(_GREENHOUSE_ROOF_PITCH_DEG))
     result: list[SceneObject] = []
     corners = (
         (
@@ -441,6 +465,7 @@ def _greenhouse_assembly(greenhouse: BoxGeometry) -> tuple[SceneObject, ...]:
             greenhouse.world_frame_bounds.maximum.y_m,
         ),
     )
+    wall_height_m = eave_z_m - base_z_m
     for name, x_m, y_m in corners:
         result.append(
             _scene_object(
@@ -449,10 +474,10 @@ def _greenhouse_assembly(greenhouse: BoxGeometry) -> tuple[SceneObject, ...]:
                 InteractionRole.STATIC_COLLIDABLE,
                 x_m,
                 y_m,
-                base_z_m + frame_height_m / 2.0,
+                base_z_m + wall_height_m / 2.0,
                 0.055,
                 0.055,
-                frame_height_m,
+                wall_height_m,
                 MountingSurfaceMaterial.METAL,
                 "property_owner",
                 parent_id="rear.greenhouse",
@@ -460,6 +485,9 @@ def _greenhouse_assembly(greenhouse: BoxGeometry) -> tuple[SceneObject, ...]:
                 tags=("greenhouse-frame", name),
             )
         )
+    # The glazing runs the full storey and starts on the base: a pane that stops
+    # short of the eave leaves a slot under the roof, and one that starts above
+    # the base leaves an open skirt.
     for side, x_m, y_m, size_x_m, size_y_m in (
         (
             "west",
@@ -497,10 +525,10 @@ def _greenhouse_assembly(greenhouse: BoxGeometry) -> tuple[SceneObject, ...]:
                 InteractionRole.STATIC_COLLIDABLE,
                 x_m,
                 y_m,
-                base_z_m + frame_height_m / 2.0,
+                base_z_m + wall_height_m / 2.0,
                 size_x_m,
                 size_y_m,
-                frame_height_m - 0.12,
+                wall_height_m,
                 None,
                 "property_owner",
                 parent_id="rear.greenhouse",
@@ -509,35 +537,203 @@ def _greenhouse_assembly(greenhouse: BoxGeometry) -> tuple[SceneObject, ...]:
                 tags=("greenhouse-glazing", "non-target", side),
             )
         )
+    for member, side, x_m, y_m, size_x_m, size_y_m in (
+        (
+            "eave.west",
+            "west",
+            greenhouse.world_frame_bounds.minimum.x_m,
+            greenhouse.center_y_m,
+            _GREENHOUSE_MEMBER_M,
+            greenhouse.size_y_m + _GREENHOUSE_MEMBER_M,
+        ),
+        (
+            "eave.east",
+            "east",
+            greenhouse.world_frame_bounds.maximum.x_m,
+            greenhouse.center_y_m,
+            _GREENHOUSE_MEMBER_M,
+            greenhouse.size_y_m + _GREENHOUSE_MEMBER_M,
+        ),
+        (
+            "wall-plate.front",
+            "front",
+            greenhouse.center_x_m,
+            greenhouse.world_frame_bounds.minimum.y_m,
+            greenhouse.size_x_m + _GREENHOUSE_MEMBER_M,
+            _GREENHOUSE_MEMBER_M,
+        ),
+        (
+            "wall-plate.rear",
+            "rear",
+            greenhouse.center_x_m,
+            greenhouse.world_frame_bounds.maximum.y_m,
+            greenhouse.size_x_m + _GREENHOUSE_MEMBER_M,
+            _GREENHOUSE_MEMBER_M,
+        ),
+    ):
+        result.append(
+            _scene_object(
+                f"rear.greenhouse.frame.{member}",
+                SceneObjectType.GREENHOUSE,
+                InteractionRole.STATIC_COLLIDABLE,
+                x_m,
+                y_m,
+                eave_z_m,
+                size_x_m,
+                size_y_m,
+                _GREENHOUSE_MEMBER_M,
+                MountingSurfaceMaterial.METAL,
+                "property_owner",
+                parent_id="rear.greenhouse",
+                protected=True,
+                tags=("greenhouse-frame", "eave-member", side),
+            )
+        )
+    result.append(
+        _scene_object(
+            "rear.greenhouse.frame.ridge",
+            SceneObjectType.GREENHOUSE,
+            InteractionRole.STATIC_COLLIDABLE,
+            greenhouse.center_x_m,
+            greenhouse.center_y_m,
+            eave_z_m + rise_m,
+            _GREENHOUSE_MEMBER_M * 1.6,
+            greenhouse.size_y_m + _GREENHOUSE_MEMBER_M,
+            _GREENHOUSE_MEMBER_M,
+            MountingSurfaceMaterial.METAL,
+            "property_owner",
+            parent_id="rear.greenhouse",
+            protected=True,
+            tags=("greenhouse-frame", "ridge-member"),
+        )
+    )
     for side, direction in (("west", -1.0), ("east", 1.0)):
         result.append(
             _scene_object(
                 f"rear.greenhouse.roof.{side}",
                 SceneObjectType.GREENHOUSE,
                 InteractionRole.STATIC_COLLIDABLE,
-                greenhouse.center_x_m + direction * greenhouse.size_x_m * 0.245,
+                greenhouse.center_x_m
+                + direction * slope_m / 2.0 * cos(radians(_GREENHOUSE_ROOF_PITCH_DEG)),
                 greenhouse.center_y_m,
-                base_z_m + frame_height_m + 0.2,
-                greenhouse.size_x_m * 0.57,
-                greenhouse.size_y_m + 0.12,
+                eave_z_m + rise_m / 2.0,
+                slope_m,
+                greenhouse.size_y_m + _GREENHOUSE_ROOF_OVERHANG_M,
                 0.035,
                 None,
                 "property_owner",
                 parent_id="rear.greenhouse",
                 protected=True,
                 tags=("greenhouse-glazing", "pitched-roof", side),
-                pitch_deg=direction * 25.0,
+                pitch_deg=direction * _GREENHOUSE_ROOF_PITCH_DEG,
+            )
+        )
+        # One glazing bar per slope splits the roof into readable panes and gives
+        # an edge-on pane something to sit against.
+        result.append(
+            _scene_object(
+                f"rear.greenhouse.frame.roof-bar.{side}",
+                SceneObjectType.GREENHOUSE,
+                InteractionRole.STATIC_COLLIDABLE,
+                greenhouse.center_x_m
+                + direction * slope_m / 2.0 * cos(radians(_GREENHOUSE_ROOF_PITCH_DEG)),
+                greenhouse.center_y_m,
+                eave_z_m + rise_m / 2.0 + _GREENHOUSE_MEMBER_M / 2.0,
+                _GREENHOUSE_MEMBER_M,
+                greenhouse.size_y_m + _GREENHOUSE_ROOF_OVERHANG_M,
+                _GREENHOUSE_MEMBER_M,
+                MountingSurfaceMaterial.METAL,
+                "property_owner",
+                parent_id="rear.greenhouse",
+                protected=True,
+                tags=("greenhouse-frame", "roof-bar", side),
+                pitch_deg=direction * _GREENHOUSE_ROOF_PITCH_DEG,
             )
         )
     return tuple(result)
 
 
-def _pergola(rear_ground: BoxGeometry, seed: int) -> tuple[SceneObject, ...]:
+def _rear_attachment_bounds_m(objects: list[SceneObject]) -> Bounds3D | None:
+    """Return the plan bounds of the rear structures already standing in the garden.
+
+    The rear extension is attached to the house before the garden dress is
+    placed, and a profile may attach a conservatory in front of it. Both stand on
+    the rear ground, so the dress has to know they are there.
+    """
+    members = [
+        item.geometry.world_frame_bounds
+        for item in objects
+        if item.semantic_id in {"rear.extension", "house.conservatory.foundation"}
+    ]
+    if not members:
+        return None
+    return Bounds3D(
+        minimum=Vec3(
+            x_m=min(bounds.minimum.x_m for bounds in members),
+            y_m=min(bounds.minimum.y_m for bounds in members),
+            z_m=min(bounds.minimum.z_m for bounds in members),
+        ),
+        maximum=Vec3(
+            x_m=max(bounds.maximum.x_m for bounds in members),
+            y_m=max(bounds.maximum.y_m for bounds in members),
+            z_m=max(bounds.maximum.z_m for bounds in members),
+        ),
+    )
+
+
+def _dress_centre_y_m(
+    rear_ground: BoxGeometry,
+    attachment: Bounds3D | None,
+    *,
+    minimum_x_m: float,
+    maximum_x_m: float,
+    depth_m: float,
+    default_centre_y_m: float,
+    clearance_m: float = _REAR_DRESS_CLEARANCE_M,
+) -> float | None:
+    """Return where a rear dress assembly can stand, or None when it cannot fit.
+
+    An assembly that reaches the attachment's lateral span moves out past it
+    with a clearance; the garden's own edge bounds how far it may go. Plain
+    offset placement put the pergola half inside the rear extension and its
+    rafters, and the clothesline's wires, straight through a glazed
+    conservatory's walls.
+    """
+    if (
+        attachment is None
+        or maximum_x_m <= attachment.minimum.x_m
+        or minimum_x_m >= attachment.maximum.x_m
+    ):
+        return default_centre_y_m
+    band_start_m = attachment.maximum.y_m + clearance_m + depth_m / 2.0
+    if (
+        band_start_m + depth_m / 2.0
+        > rear_ground.world_frame_bounds.maximum.y_m - _REAR_GROUND_EDGE_M
+    ):
+        return None
+    return band_start_m
+
+
+def _pergola(
+    rear_ground: BoxGeometry,
+    seed: int,
+    attachment: Bounds3D | None,
+) -> tuple[SceneObject, ...]:
     centre_x_m = rear_ground.center_x_m + 0.1
-    centre_y_m = rear_ground.world_frame_bounds.minimum.y_m + 1.15
     width_m = 2.8 + (seed % 2) * 0.5
     depth_m = 1.8
     height_m = 2.25
+    placed_y_m = _dress_centre_y_m(
+        rear_ground,
+        attachment,
+        minimum_x_m=centre_x_m - width_m / 2.0,
+        maximum_x_m=centre_x_m + width_m / 2.0,
+        depth_m=depth_m + 0.25,
+        default_centre_y_m=rear_ground.world_frame_bounds.minimum.y_m + 1.15,
+    )
+    if placed_y_m is None:
+        return ()
+    centre_y_m = placed_y_m
     result: list[SceneObject] = []
     for name, x_sign, y_sign in (
         ("south-west", -1.0, -1.0),
@@ -633,10 +829,25 @@ def _raised_beds(rear_ground: BoxGeometry, seed: int) -> tuple[SceneObject, ...]
     return tuple(result)
 
 
-def _clothesline(rear_ground: BoxGeometry) -> tuple[SceneObject, ...]:
+def _clothesline(
+    rear_ground: BoxGeometry,
+    attachment: Bounds3D | None,
+) -> tuple[SceneObject, ...]:
     x_west_m = rear_ground.center_x_m - 2.1
     x_east_m = rear_ground.center_x_m + 2.1
-    y_m = rear_ground.center_y_m + 0.25
+    placed_y_m = _dress_centre_y_m(
+        rear_ground,
+        attachment,
+        minimum_x_m=x_west_m,
+        maximum_x_m=x_east_m,
+        depth_m=0.30,
+        default_centre_y_m=rear_ground.center_y_m + 0.25,
+        # A line you can walk up to, not one hung against the glass.
+        clearance_m=_REAR_DRESS_CLEARANCE_M * 2.0,
+    )
+    if placed_y_m is None:
+        return ()
+    y_m = placed_y_m
     result: list[SceneObject] = []
     for side, x_m in (("west", x_west_m), ("east", x_east_m)):
         result.append(

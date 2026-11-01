@@ -24,6 +24,44 @@ class HouseLevel:
 
 
 @dataclass(frozen=True)
+class RearExtensionFootprint:
+    """One attached rear extension's lateral span and wall thickness.
+
+    The extension stands in front of the rear elevation, so these walls are real
+    obstacles inside that elevation's plane: an aperture laid out across the
+    whole rear wall can end up half buried in one of them.
+    """
+
+    # The side walls are centred on these two lines, so they are the wall centre
+    # lines and not the faces an aperture has to clear.
+    minimum_x_m: float
+    maximum_x_m: float
+    wall_thickness_m: float
+
+    def __post_init__(self) -> None:
+        if self.maximum_x_m - self.minimum_x_m <= 2.0 * self.wall_thickness_m:
+            raise ValueError("REAR_EXTENSION_FOOTPRINT_INVALID")
+
+    @property
+    def outer_x_m(self) -> tuple[float, float]:
+        """Return the outermost faces of the extension's side walls."""
+        half_thickness_m = self.wall_thickness_m / 2.0
+        return (
+            self.minimum_x_m - half_thickness_m,
+            self.maximum_x_m + half_thickness_m,
+        )
+
+    @property
+    def cavity_x_m(self) -> tuple[float, float]:
+        """Return the clear interior faces of the extension's side walls."""
+        half_thickness_m = self.wall_thickness_m / 2.0
+        return (
+            self.minimum_x_m + half_thickness_m,
+            self.maximum_x_m - half_thickness_m,
+        )
+
+
+@dataclass(frozen=True)
 class HouseShellProfile:
     """Parameters defining a grounded, level-aware architectural shell."""
 
@@ -50,6 +88,7 @@ class HouseShellProfile:
     has_rear_conservatory: bool = False
     front_window_count: int = 0
     rear_extension_rear_y_m: float | None = None
+    rear_extension_footprint: RearExtensionFootprint | None = None
     settlement_attachment: str = "detached"
     has_complex_glazing: bool = False
     has_projected_glazing: bool = False

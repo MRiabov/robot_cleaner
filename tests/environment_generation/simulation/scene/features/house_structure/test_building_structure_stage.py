@@ -744,9 +744,15 @@ def test_o2_extension_window_is_a_shallow_framed_wall_local_assembly() -> None:
 
     assert pane.geometry.size_x_m == pytest.approx(0.035)
     assert frame.geometry.world_frame_bounds.maximum.x_m < wall_outer_x_m
+    # The glass is seated inside the frame's depth, so the frame closes the
+    # aperture all round instead of standing in front of a floating pane.
+    assert (
+        frame.geometry.world_frame_bounds.minimum.x_m
+        < pane.geometry.world_frame_bounds.minimum.x_m
+    )
     assert (
         pane.geometry.world_frame_bounds.maximum.x_m
-        < frame.geometry.world_frame_bounds.minimum.x_m
+        < frame.geometry.world_frame_bounds.maximum.x_m
     )
     assert sill.geometry.world_frame_bounds.maximum.x_m > wall_outer_x_m
     assert {
@@ -783,7 +789,11 @@ def test_o2_front_windows_are_recessed_behind_a_projecting_sill() -> None:
     sill = objects[f"{root}.sill"].geometry.world_frame_bounds
 
     assert frame.minimum.y_m > outer_face_y_m
-    assert pane.minimum.y_m > frame.maximum.y_m
+    # Recessed, but enclosed: the glass sits inside the frame's own depth. A
+    # pane behind the frame's back face shows a slot all round, most visibly
+    # where the two slots meet at a corner.
+    assert frame.minimum.y_m < pane.minimum.y_m
+    assert pane.maximum.y_m < frame.maximum.y_m
     assert sill.minimum.y_m < outer_face_y_m
 
 
@@ -1090,3 +1100,35 @@ def _point_in_region(x_m: float, y_m: float, region: ResidentialRegion) -> bool:
     ) and min(vertex.y_m for vertex in vertices) <= y_m <= max(
         vertex.y_m for vertex in vertices
     )
+
+
+def test_o2_extension_door_glazing_is_held_by_the_opening_panel_plane() -> None:
+    """A pane ahead of its opening panel is a window in front of the door."""
+    objects = {
+        item.semantic_id: item
+        for item in ResidentialSceneGenerator()
+        .generate(201, "dublin-reference-01", frontage_grade_deg=0.0)
+        .objects
+    }
+    root = "rear.extension.wall.garden-facing.door.1"
+
+    for glazing_id, stile_id in (
+        (f"{root}.glazing", f"{root}.opening-panel.stile.west"),
+        (
+            f"{root}.opening-panel.east.glazing",
+            f"{root}.opening-panel.east.stile.west",
+        ),
+    ):
+        glazing = objects[glazing_id].geometry
+        # The opening panel is thin along the wall normal; the axis with the
+        # smaller glazing size is that normal for either elevation of the
+        # extension.
+        axis = "x" if glazing.size_x_m < glazing.size_y_m else "y"
+        stile = objects[stile_id].geometry.world_frame_bounds
+        pane = glazing.world_frame_bounds
+        minimum = getattr(stile.minimum, f"{axis}_m")
+        maximum = getattr(stile.maximum, f"{axis}_m")
+        pane_minimum = getattr(pane.minimum, f"{axis}_m")
+        pane_maximum = getattr(pane.maximum, f"{axis}_m")
+
+        assert minimum < pane_minimum < pane_maximum < maximum

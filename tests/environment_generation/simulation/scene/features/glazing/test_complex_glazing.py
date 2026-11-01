@@ -1,7 +1,10 @@
 """O4 complex glazing regression coverage."""
 
+from math import radians, sin
+
 import pytest
 
+from robot_cleaner.shared.geometry.primitives.primitives import Bounds3D
 from robot_cleaner.simulation.scene.features.glazing.models import PolygonPaneGeometry
 from robot_cleaner.simulation.scene.features.glazing.projected_glazing import (
     _add_canted_bay,
@@ -372,11 +375,109 @@ def test_o4_conservatory_retains_non_target_panes_and_physical_mullions() -> Non
     assert len(side_panes) == 2
     assert len(roof_panes) == 2
     assert all("multi-plane" in item.tags for item in (*side_panes, *roof_panes))
-    assert all(isinstance(item.geometry, BoxGeometry) for item in roof_panes)
-    assert any(
-        isinstance(item.geometry, BoxGeometry) and item.geometry.roll_deg != 0.0
-        for item in roof_panes
+    # The roof is two pitched panes meeting at a ridge, not two panes rolled the
+    # same way: a pair rolled together leaves a strip of sky between them and a
+    # raked edge no wall reaches.
+    roof_boxes = [
+        item.geometry for item in roof_panes if isinstance(item.geometry, BoxGeometry)
+    ]
+    assert len(roof_boxes) == 2
+    assert all(geometry.roll_deg == 0.0 for geometry in roof_boxes)
+    assert sorted(geometry.pitch_deg for geometry in roof_boxes) == [-20.0, 20.0]
+
+
+def _slope_end_z_m(geometry: BoxGeometry, end: float) -> float:
+    """Return the world z of a pitched pane's edge: +1 is its +x end."""
+    return geometry.center_z_m - end * geometry.size_x_m / 2.0 * sin(
+        radians(geometry.pitch_deg)
     )
+
+
+def test_o4_conservatory_panes_and_roof_close_their_members() -> None:
+    scene = ResidentialSceneGenerator().generate(101, "tralee-multi-glazed-bungalow")
+    by_id = {item.semantic_id: item for item in scene.objects}
+
+    def bounds(identifier: str) -> Bounds3D:
+        return by_id[identifier].geometry.world_frame_bounds
+
+    panes = [bounds(f"house.conservatory.rear.pane.{index}") for index in (1, 2, 3)]
+    mullions = [
+        bounds(f"house.conservatory.rear.mullion.{index}") for index in range(1, 5)
+    ]
+    # Every pane edge lands on a mullion face; a 4 cm slot beside each mullion
+    # was the defect this pins.
+    assert mullions[0].maximum.x_m == pytest.approx(panes[0].minimum.x_m)
+    assert mullions[1].minimum.x_m == pytest.approx(panes[0].maximum.x_m)
+    assert mullions[1].maximum.x_m == pytest.approx(panes[1].minimum.x_m)
+    assert mullions[2].minimum.x_m == pytest.approx(panes[1].maximum.x_m)
+    assert mullions[2].maximum.x_m == pytest.approx(panes[2].minimum.x_m)
+    assert mullions[3].minimum.x_m == pytest.approx(panes[2].maximum.x_m)
+
+    eave = max(pane.maximum.z_m for pane in panes)
+    eave_rail = bounds("house.conservatory.frame.eave.front")
+    west_eave_rail = bounds("house.conservatory.frame.eave.west")
+    ridge = bounds("house.conservatory.frame.ridge")
+    west_roof = bounds("house.conservatory.roof.pane.1")
+    east_roof = bounds("house.conservatory.roof.pane.2")
+    # The roof starts on the eave rail, not above the wall top, and its two
+    # panes stop at the ridge cap instead of leaving a strip of sky between them.
+    assert west_roof.minimum.z_m == pytest.approx(eave, abs=0.02)
+    assert east_roof.minimum.z_m == pytest.approx(eave, abs=0.02)
+    assert west_roof.minimum.x_m <= west_eave_rail.maximum.x_m
+    assert ridge.minimum.x_m <= west_roof.maximum.x_m <= ridge.maximum.x_m
+    assert ridge.minimum.x_m <= east_roof.minimum.x_m <= ridge.maximum.x_m
+    # The roof rises to the ridge. A pair pitched the other way reads as a
+    # valley with the ridge cap floating over it, which is what a reviewer saw.
+    ridge_centre_x_m = (ridge.minimum.x_m + ridge.maximum.x_m) / 2.0
+    for geometry in (
+        by_id["house.conservatory.roof.pane.1"].geometry,
+        by_id["house.conservatory.roof.pane.2"].geometry,
+    ):
+        assert isinstance(geometry, BoxGeometry)
+        outer_end = -1.0 if geometry.center_x_m < ridge_centre_x_m else 1.0
+        assert _slope_end_z_m(geometry, -outer_end) > _slope_end_z_m(
+            geometry, outer_end
+        )
+    assert west_roof.maximum.z_m == pytest.approx(east_roof.maximum.z_m)
+    assert ridge.maximum.z_m >= west_roof.maximum.z_m
+    assert eave_rail.minimum.z_m <= eave <= eave_rail.maximum.z_m
+
+    gable = bounds("house.conservatory.gable.front.pane")
+    ridge_centre_z_m = (ridge.minimum.z_m + ridge.maximum.z_m) / 2.0
+    assert gable.maximum.z_m == pytest.approx(ridge_centre_z_m, abs=0.02)
+    assert (
+        gable.maximum.x_m - gable.minimum.x_m
+        >= west_roof.maximum.x_m - west_roof.minimum.x_m
+    )
+
+
+def test_o4_conservatory_replaces_the_apertures_it_covers() -> None:
+    """A window half under a conservatory wall is cut open, not merged."""
+    scene = ResidentialSceneGenerator().generate(
+        1944685605, "tralee-multi-glazed-bungalow"
+    )
+    by_id = {item.semantic_id: item for item in scene.objects}
+    conservatory = by_id["house.conservatory.foundation"].geometry.world_frame_bounds
+
+    windows = [
+        item
+        for item in scene.objects
+        if item.semantic_id.startswith("rear.extension.wall.garden-facing.window.")
+        and item.semantic_id.endswith(".frame.bottom")
+    ]
+    for window in windows:
+        bounds = window.geometry.world_frame_bounds
+        assert (
+            bounds.maximum.x_m <= conservatory.minimum.x_m
+            or bounds.minimum.x_m >= conservatory.maximum.x_m
+        ), f"{window.semantic_id} is cut by the conservatory"
+
+    # The door the conservatory covers stays: it opens into the glazed room.
+    threshold = by_id[
+        "rear.extension.wall.garden-facing.door.1.threshold"
+    ].geometry.world_frame_bounds
+    assert conservatory.minimum.x_m < threshold.minimum.x_m
+    assert threshold.maximum.x_m < conservatory.maximum.x_m
 
 
 def test_o4_gable_glazing_is_a_triangular_mesh_not_a_box_fallback() -> None:

@@ -462,3 +462,23 @@ def test_o5_full_bounds_validation_rejects_a_floating_out_of_region_planter() ->
         "garden.planter.front.west" in item.involved_ids
         for item in report.validation_results
     )
+
+
+def test_o5_a_graded_frontage_grounds_the_front_gate_on_its_footpath() -> None:
+    """A boundary gate follows the pedestrian grade, not the road's outer edge."""
+    scene = ResidentialSceneGenerator().generate(801, "dublin-operable-windows")
+    by_id = {item.semantic_id: item for item in scene.objects}
+    footpath_top_m = max(
+        item.geometry.world_frame_bounds.maximum.z_m
+        for item in scene.objects
+        if item.semantic_id.startswith("job_site.footpath")
+    )
+
+    for identifier in (
+        "access.front-gate",
+        "access.front-gate.post.1",
+        "access.front-gate.post.2",
+    ):
+        bottom_m = by_id[identifier].geometry.world_frame_bounds.minimum.z_m
+        assert bottom_m <= footpath_top_m + 0.01
+        assert bottom_m >= footpath_top_m - 0.10

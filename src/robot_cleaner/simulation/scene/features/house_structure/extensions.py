@@ -1,6 +1,7 @@
 """Extension-wall geometry and property-owner scene object translation helpers."""
 
 from collections.abc import Callable
+from dataclasses import replace
 
 from robot_cleaner.shared.geometry.primitives.primitives import Point2D
 from robot_cleaner.simulation.scene.features.openings.door_profiles import (
@@ -175,6 +176,27 @@ def extension_wall_specs(
     )
 
 
+def extension_wall_without_apertures(
+    spec: ExtensionWallSpec, exclusion_m: tuple[float, float]
+) -> ExtensionWallSpec:
+    """Drop the windows a later structure would cut through.
+
+    A glazed conservatory attaches to the garden-facing wall. A window that
+    straddles one of its side walls is neither inside it nor outside it: the wall
+    cuts the opening in half and the sill and panes show through the glazing.
+    The conservatory replaces what it covers, the way a bay replaces its backing
+    window, so a window that is not wholly clear of it is not emitted.
+    """
+    minimum_m, maximum_m = exclusion_m
+    kept = tuple(
+        window
+        for window in spec.windows
+        if window.centre_m + window.width_m / 2.0 <= minimum_m
+        or window.centre_m - window.width_m / 2.0 >= maximum_m
+    )
+    return replace(spec, windows=kept) if len(kept) != len(spec.windows) else spec
+
+
 def _validate_extension_wall_spec(
     spec: ExtensionWallSpec, length_m: float, wall_height_m: float
 ) -> None:
@@ -311,9 +333,9 @@ def _append_extension_wall(
         outer_face_m = thickness_m / 2.0
         frame_offset_m = outer_face_m - frame_setback_m - frame_depth_m / 2.0
         pane_depth_m = 0.035
-        pane_offset_m = (
-            outer_face_m - frame_setback_m - frame_depth_m - 0.015 - pane_depth_m / 2.0
-        )
+        # The glass is seated inside the frame's own depth; placing it behind
+        # the frame leaves a visible slot around the pane at every corner.
+        pane_offset_m = frame_offset_m
         for side, direction in (("start", -1.0), ("end", 1.0)):
             add_member(
                 f"{root}.frame.{side}",
@@ -508,6 +530,10 @@ def _append_extension_door(
     opening_panel_width_m = door.width_m - 2.0 * frame_width_m
     opening_panel_height_m = door.height_m - frame_width_m
     opening_panel_bottom_m = frame_width_m / 2.0
+    # Solid parts and glazing share one opening-panel plane, so a glazing
+    # rectangle is held by the panel around it instead of hanging ahead of the
+    # door.
+    panel_offset_m = -0.01
     if door.glazed:
         arrangement = extension_door_opening_panel_arrangement(door.arrangement)
         for opening_panel in arrangement.leaves:
@@ -546,8 +572,7 @@ def _append_extension_door(
                         spec.local_wall_id,
                     ),
                     depth_m=0.025 if is_glazing else 0.08,
-                    outward_offset_m=(0.04 if is_glazing else -0.01)
-                    + opening_panel.outward_offset_m,
+                    outward_offset_m=panel_offset_m + opening_panel.outward_offset_m,
                 )
         if arrangement.arrangement_id == "sliding-patio":
             for track, outward_offset_m in (("inner", 0.005), ("outer", 0.075)):
