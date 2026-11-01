@@ -463,21 +463,20 @@ class MuJoCoViewer:
         )
 
 
-def review_key_callback(
-    glfw: Any, window: Callable[[], Any]
-) -> Callable[[Any, int, int, int, int], None]:
+def review_key_callback(glfw: Any, window: Callable[[], Any]) -> Callable[[int], None]:
     """Answer a review window's keys: `Esc` and `Q` quit, `U` shows the panels.
+
+    The callback is what `launch_passive` takes as `key_callback`, so it reads
+    one translated key code per key-down event; the viewer never hands it a
+    release, a repeat, a scancode, or the GLFW window. The GLFW adapter leaves
+    the code as GLFW's, so it compares against GLFW's constants.
 
     The window is a `Simulate` GUI that a machine may open without decorations,
     so there is no close button to click. The callback reads the handle lazily,
     because `launch_passive` installs it before it returns that handle.
     """
 
-    def callback(
-        _window: Any, key: int, _scancode: int, action: int, _mods: int
-    ) -> None:
-        if action != glfw.PRESS:
-            return
+    def callback(key: int) -> None:
         target = window()
         if target is None:
             return
