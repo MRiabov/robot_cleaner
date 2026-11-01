@@ -940,8 +940,10 @@ class ResidentialSceneGenerator:
                 tags=("utility",),
             )
         )
-        objects.extend(build_o8_ordinary_objects(profile.difficulty.clutter))
+        # Clutter goes last: a garden item has to know what the yard already
+        # holds, and the backyard pass places the shed, greenhouse, and stores.
         objects.extend(build_backyard_objects(objects, topology, seed=seed))
+        objects.extend(build_o8_ordinary_objects(profile.difficulty.clutter, objects))
         house = next(item for item in objects if item.semantic_id == "house.main")
         if not isinstance(house.geometry, BoxGeometry):
             raise TypeError("house.main must use box geometry")
