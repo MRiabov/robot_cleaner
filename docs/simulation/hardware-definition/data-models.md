@@ -90,10 +90,10 @@ The versioned brush geometry, compliance, capability, and acceptance set.
 | Field | Value | Meaning |
 | --- | --- | --- |
 | `tip_radius_m` | `0.127` | radius of the convex tip envelope (5 in) |
-| `root_radius_m` | `0.0508` | radius of the carrier the tufts stand on (2 in) |
+| `root_radius_m` | `0.0508` | radius of the carrier the tufts stand on (2 in), concentric with the envelope |
 | `bristle_length_m` | `0.0762` | radial bristle between the two (3 in) |
-| `tuft_span_width_m` | `0.36` | the bed's extent along the brush; a measured starting point |
-| `carrier_arc_deg` | `90` | the carrier's quarter-cylinder cross-section |
+| `carrier_arc_deg` | `90` | the carrier's quarter-cylinder section; it fixes the bed's extent |
+| `bed_arc_length_m`, `bed_chord_m` | `0.200`, `0.180` | derived at the tip radius over `90` degrees |
 | `side_face_tufts` | yes | both flat faces carry tufts, which is what covers tilt beyond `45` degrees |
 | `tuft_count`, `tuft_sphere_radius_m` | `40`, `0.006` | tufts and the sphere that stands for one bristle cluster |
 | `tuft_stiffness_n_m`, `tuft_damping_ratio` | `100.0`, `0.5` | the compliance one tuft reports |
