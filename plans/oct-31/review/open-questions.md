@@ -6,14 +6,15 @@ fail, or a measurement that cannot be reproduced. The options and my
 recommendation are in the entry; the recommendation is a default, not a
 decision.
 
-Status (2026-11-01): 62 of the 90 entries are open. Nine are closed — `GA-2`
+Status (2026-11-01): 61 of the 90 entries are open. Nine are closed — `GA-2`
 was already fixed when the audit was written, and eight were closed by work
 that landed after the audit base (`GA-1`, `GA-3`, `GA-12`, `SIM-1`, `SIM-9`,
 `SIM-11`, `EVAL-1`, `HDL-14`). Eight more record progress without closing
 (`HDL-12`, `REF-4`, `REF-6`, `X-2`, `SCN-6`, `SCN-10`, `SCX-8`, `SIM-13`). Two
 are tracked in GitHub issues rather than awaiting a decision here (`ROOT-2` in
 #299 and `HDL-5` in #297/#300, with implementation sequenced in #298). One is
-decided and needs specification work, not another answer (`ROOT-1`). Eight are
+decided and needs implementation work, not another answer (`ROOT-1`, `RT-3`).
+Eight are
 deferred by owner direction until a policy solves one EASY case (`ROOT-6`,
 `X-3`, `EVAL-2`, `EVAL-4`, `EVAL-6`, `EVAL-11`, `EVAL-15`, `POL-8`). A
 closed entry keeps its
@@ -84,7 +85,7 @@ commit and date.
 | POL-12 | open | [Policy epic](document/epics/policy.md) | docs/policy/features/navigation/requirements.md:17-18 | Navigation lists obstacle avoidance and manual transit but has no acceptance for either |
 | POL-13 | open | [Policy epic](document/epics/policy.md) | docs/policy/ADR.md:128 | ADR resolved question is marked "not owner-verified" but sits in Resolved questions |
 | POL-14 | open | [Policy epic](document/epics/policy.md) | docs/policy/perception.md:235 | Perception calls the driving row "oracle-backed route and pose"; the route is a deterministic straight segment |
-| RT-3 | open | [Runtime epic](document/epics/runtime.md) | docs/runtime/architecture.md:129 | The permitted transitions are claimed but never published, and resume cannot name `CLEANING` or `ASSISTED` |
+| RT-3 | decided | [Runtime epic](document/epics/runtime.md) | docs/runtime/architecture.md:129 | The permitted transitions are claimed but never published, and resume cannot name `CLEANING` or `ASSISTED` |
 | RT-4 | open | [Runtime epic](document/epics/runtime.md) | docs/runtime/features/command-authorization/requirements.md:23 | A refused local actuator command still halts motion, contradicting requirement 10 |
 | RT-5 | open | [Runtime epic](document/epics/runtime.md) | docs/runtime/features/command-authorization/data-models.md:73 | The nine workflow states have no definition anywhere |
 | RT-9 | open | [Runtime epic](document/epics/runtime.md) | docs/runtime/architecture.md:136-137 | Two documents state different safety-input freshness rules |
@@ -182,11 +183,6 @@ its acceptance; it closes when that issue lands.
 - **HDL-13** — Two requirement rows have no acceptance, and the stopping bounds
   are untested. Default: move the two contract rows to invariants, add a halt
   test, and add roll/pitch and settled-height checks to the wheel E2E.
-- **RT-3** — Permitted transitions are unpublished, and resume cannot name
-  `CLEANING` or `ASSISTED`. Default: publish the two transition tables and say
-  where a paused cleaning pass resumes. The owner must confirm that resuming a
-  paused cleaning pass into `READY_TO_CLEAN` is intended; otherwise
-  `PAUSED → CLEANING` is a code change with a ledger row.
 - **RT-4** — A refused local command still halts motion. Default: keep the
   fail-safe code and amend requirement 10 (and step 2) with the local-halt
   exception. The alternative lets a stale local stop leave remote motion
@@ -200,6 +196,8 @@ its acceptance; it closes when that issue lands.
 Decided, not asked: **HDL-5** — the owner ruled out a stowed pose and any entry
 or setup exception (issue #297, ADR 11 in #300). The stroke ends are the 30-80°
 band; the sub-band values are wrong and are fixed by #298 PRs 1 and 3.
+**RT-3** — a pause keeps the partial clean and resumes into `CLEANING`; the
+partial progress must be recorded at pause, not only in the final result.
 
 ### 4. What the thesis may present as evidence
 
@@ -2261,7 +2259,21 @@ Confidence: high
 
 *Area: [Runtime epic](document/epics/runtime.md)*
 
-Class: OPEN
+Class: DECIDED
+Decision (owner, 2026-11-01): a pause records partial cleaning progress, and a
+resume returns to the workflow state it paused in — `CLEANING` for a cleaning
+pass, not `READY_TO_CLEAN`. A pane too large for one stop keeps its partial
+progress (an approximate coverage ratio is enough; it is not a quality claim),
+and the next pass continues from it.
+
+What remains is implementation, not a decision: publish the permitted
+transitions with `PAUSED -> CLEANING`; replace the compensation in
+`pane_cleaning.resume` (paused `ASSISTED` restarts through `MANUAL`, everything
+else through `READY_TO_CLEAN`); and record the partial progress durably at
+pause. Today `completed_passes` and the coverage ratio are held in memory and
+emitted only in the final `CLEANING_RESULT` event after retraction, so a pause
+and restart loses them. The partial record belongs in the job summary and the
+job record (see ROOT-1).
 Where: docs/runtime/architecture.md:129
 Claim: "Resume requires `PAUSED` and names where to go."
 Problem: no document lists the permitted workflow or physical-mode transitions,
