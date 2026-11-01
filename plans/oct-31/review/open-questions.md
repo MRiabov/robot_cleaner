@@ -6,102 +6,286 @@ fail, or a measurement that cannot be reproduced. The options and my
 recommendation are in the entry; the recommendation is a default, not a
 decision.
 
-Status (2026-10-31): all open except GA-2, which this batch resolves. Nothing
-else here has been applied to a canonical document.
+Status (2026-11-01): 81 of the 90 entries are open. Eight were closed by work
+that landed after the audit base (`GA-1`, `GA-3`, `GA-12`, `SIM-1`, `SIM-9`,
+`SIM-11`, `EVAL-1`, `HDL-14`), `GA-2` was already fixed when the audit was
+written, and eight more record progress without closing (`HDL-12`, `REF-4`,
+`REF-6`, `X-2`, `SCN-6`, `SCN-10`, `SCX-8`, `SIM-13`). A closed entry keeps its
+original Claim, Problem, and Fix as the audit record and states what actually
+landed under `Resolution`; a partial entry keeps its options and adds a
+`Progress` note naming what remains. No fix proposed in this batch has been
+applied to a canonical document; every resolution below is independent work.
+
+The audit base is `b3bb8d85` (2026-10-31 17:59). The resolutions landed between
+that commit and `6ca74ee9`, not all of them on 2026-11-01; each states its own
+commit and date.
 
 ## Index
 
-| Id | Area | Where | Finding |
+| Id | Status | Area | Where | Finding |
 | --- | --- | --- | --- |
-| ROOT-1 | [Root and product](document/areas/root.md) | docs/glossary.md:315-317; docs/prd.md:307-311 (also 327-330) | The product measure has two job-completion definitions and undefined pane classes |
-| ROOT-2 | [Root and product](document/areas/root.md) | docs/prd.md:13, 22-25, 109-131; examples at 139, 147, 171, 231, 254 | The MVP's must-do list and the priority column disagree, and no tier accepts the MVP |
-| ROOT-6 | [Root and product](document/areas/root.md) | docs/development-plan.md:99, 130-133, 103-104 | The plan freezes an EASY suite, reruns it per tier, and violates the one-run rule |
-| ROOT-10 | [Root and product](document/areas/root.md) | docs/prd.md:167-168, 216-217, 223-224 | Six P0/P1 requirements are referenced by no document, test, or ledger |
-| ROOT-11 | [Root and product](document/areas/root.md) | docs/development-plan.md:104-105 | A P1 capability is sequenced after the P2 gate |
-| GA-1 | [General architecture and infrastructure](document/areas/general-architecture.md) | docs/general-architecture/verification.md:47 | The `pyrefly` gate is described as running and is absent from the build, unpinned, and failing |
-| GA-3 | [General architecture and infrastructure](document/areas/general-architecture.md) | docs/infrastructure/compute.md:24 | The mandated local gate runs the complete general tier, which `compute.md` forbids |
-| GA-4 | [General architecture and infrastructure](document/areas/general-architecture.md) | docs/general-architecture/testing.md:18 | `testing.md` names a "policy qualification" tier that is neither a directory nor a CI job |
-| GA-5 | [General architecture and infrastructure](document/areas/general-architecture.md) | docs/infrastructure/ADR.md:27 | The infrastructure ADR still decides Salad self-hosted runners while the docs and CI run on GitHub-hosted machines |
-| GA-8 | [General architecture and infrastructure](document/areas/general-architecture.md) | docs/todo/README.md:18 | `todo/README.md` points at decisions that `todo/ADR.md` does not contain |
-| GA-9 | [General architecture and infrastructure](document/areas/general-architecture.md) | docs/infrastructure/assets.md:44 | `assets.md` claims three R2 locks; two are tracked and the vegetation prepare step writes no lock |
-| GA-12 | [General architecture and infrastructure](document/areas/general-architecture.md) | docs/development-context.md:32 | Eight move-map test rows are blocked on an owner decision the map does not declare, and `development-context.md` says nothing is blocked |
-| GA-13 | [General architecture and infrastructure](document/areas/general-architecture.md) | docs/general-architecture/data-models.md:74 | Eighteen index rows link to owner documents that never name the data model |
-| GA-15 | [General architecture and infrastructure](document/areas/general-architecture.md) | docs/general-architecture/file-trees.md:55 | `file-trees.md` puts `shared/` in the closed epic table and then says it is not an epic |
-| GLOS-1 | [Glossary and vocabulary](document/areas/glossary.md) | docs/glossary.md:164, docs/glossary.md:220, docs/glossary.md:864 | Window, opening, and glazing are three names for one assembly |
-| GLOS-2 | [Glossary and vocabulary](document/areas/glossary.md) | scripts/development/checks/docs/check_dont_say.py:172, scripts/development/checks/docs/check_dont_say... | The ban list matches one surface form, so banned plurals and verbs pass |
-| GLOS-3 | [Glossary and vocabulary](document/areas/glossary.md) | scripts/development/checks/docs/check_glossary.py:99 | The `In code:` check is a substring search over all of `src/` |
-| GLOS-4 | [Glossary and vocabulary](document/areas/glossary.md) | docs/glossary.md:1591 | The job record is said to carry "whether it counts", which the owning data model forbids |
-| GLOS-8 | [Glossary and vocabulary](document/areas/glossary.md) | docs/glossary.md:47, docs/glossary.md:429 | The Enums section claims a home it does not have |
-| GLOS-9 | [Glossary and vocabulary](document/areas/glossary.md) | docs/glossary.md:1859, docs/glossary.md:1840, docs/glossary.md:1874 | The Don't-say escapes name words the glossary never defines, one of them explicitly "not a term yet" |
-| GLOS-11 | [Glossary and vocabulary](document/areas/glossary.md) | docs/glossary.md:1551 | Coined names used across the docs and inside glossary definitions have no entry |
-| GLOS-12 | [Glossary and vocabulary](document/areas/glossary.md) | docs/glossary.md:813, docs/glossary.md:819 | "Elevation" carries three senses, and only two of them are named |
-| GLOS-13 | [Glossary and vocabulary](document/areas/glossary.md) | docs/glossary.md:464 | One enum is both "Window status" and the pane status |
-| GLOS-14 | [Glossary and vocabulary](document/areas/glossary.md) | docs/glossary.md:1468 | "Episode trace" is called hash-chained, which its data model cannot express |
-| GLOS-15 | [Glossary and vocabulary](document/areas/glossary.md) | docs/glossary.md:591 | "Scene manifest" points at a file reference, not the typed request it defines |
-| SIM-1 | [Simulation core](document/epics/simulation.md) | docs/simulation/steps/io-contracts.md:46-49 | The ground-authority invariant names a declaration no data model has |
-| SIM-9 | [Simulation core](document/epics/simulation.md) | docs/simulation/ADR.md:102-113 | ADR 06 is neither implemented nor tracked, and ADR 07 has since made its premise false |
-| SIM-11 | [Simulation core](document/epics/simulation.md) | docs/simulation/backend-mujoco.md:133-134 (and docs/simulation/todo.md:10) | Genesis removal deletes the canonical URDF the MuJoCo backend loads |
-| SIM-12 | [Simulation core](document/epics/simulation.md) | docs/simulation/simulation-loop/README.md:73-78 | The epic's published entry point has no name |
-| SIM-13 | [Simulation core](document/epics/simulation.md) | docs/simulation/steps/testing/02-loading.md:8-11 (also :114, :139, :173) | The planned loading test path mirrors nothing, and the tier it names is unsettled |
-| SIM-14 | [Simulation core](document/epics/simulation.md) | docs/simulation/experiments/2026-10-29-mujoco-cpu-benchmark.md:198 (also | The benchmark record carries later measurements and cannot be rerun for three of its tables |
-| SCN-3 | [Scene](document/epics/scene.md) | docs/simulation/scene/features/terrain/requirements.md:16 (also docs/prd.md:285, docs/r... | ENV-013's default frontage is specified as one mechanism and built as another, and no ledger records it |
-| SCN-6 | [Scene](document/epics/scene.md) | docs/simulation/scene/features/house-structure/file-trees.md:9 and docs/simulation/scen... | Five modules are named as owned by two to five features at once |
-| SCN-7 | [Scene](document/epics/scene.md) | docs/simulation/scene/features/terrain/data-models.md:62-65 | Two classes named `ElevationBand`; the documented invariant holds for only one |
-| SCN-10 | [Scene](document/epics/scene.md) | docs/simulation/scene/features/terrain/testing.md:11-35 | The terrain E2E cannot be run as written |
-| SCN-11 | [Scene](document/epics/scene.md) | docs/simulation/scene/features/street-base/testing.md:21-23 | The street-base E2E claims more than the named test asserts |
-| SCN-12 | [Scene](document/epics/scene.md) | docs/simulation/scene/features/street-base/data-models.md:30 | `StreetContextVariant` has no declared producer and sits under `## Models` |
-| SCN-14 | [Scene](document/epics/scene.md) | docs/simulation/scene/README.md:61 | An 8.4 GiB memory measurement with no experiment record |
-| SCX-2 | [Scene](document/epics/scene.md) | `docs/simulation/scene/features/front-garden/requirements.md:18` | Front-garden edge-height requirement contradicts the palette and its own test |
-| SCX-3 | [Scene](document/epics/scene.md) | `docs/simulation/scene/features/vegetation/requirements.md:22` | Vegetation requires 1.8 m of passage width that the scene intentionally does not have |
-| SCX-4 | [Scene](document/epics/scene.md) | `docs/simulation/scene/features/front-garden/requirements.md:18` (example) | Acceptance covers 21 scenarios for 67 requirements; named requirements have none |
-| SCX-6 | [Scene](document/epics/scene.md) | `docs/simulation/scene/features/backyard/testing.md:37` and | Most `testing.md` sections are manual render reviews, not the CI tests the file is defined to hold |
-| SCX-7 | [Scene](document/epics/scene.md) | `docs/simulation/scene/features/backyard/data-models.md:59` and `:61` | Backyard data-models names four semantic ids the generator never emits |
-| SCX-8 | [Scene](document/epics/scene.md) | `docs/simulation/scene/features/imported-assets/testing.md:21-25` | Imported-assets E2E setup runs a script the infrastructure docs delete |
-| SCX-15 | [Scene](document/epics/scene.md) | `docs/simulation/scene/features/imported-assets/requirements.md:47` | Imported-assets requires an author field that no model or catalogue entry holds |
-| POL-1 | [Policy epic](document/epics/policy.md) | docs/policy/experiments/2026-10-30-model-input-audit.md:85 (also :58, :91; docs/policy/... | The input-audit record presents an empty catalogue as a supply measurement |
-| POL-2 | [Policy epic](document/epics/policy.md) | docs/policy/data.md:132 (also :150; scripts/qualification/audit_probe_data.py:26-36) | The audit rule says it builds samples, but the checked-in audit trusts a declaration |
-| POL-8 | [Policy epic](document/epics/policy.md) | docs/policy/README.md:60 | Policy README's tier table omits the P0 partial-credit and P2 per-quota bars |
-| POL-9 | [Policy epic](document/epics/policy.md) | docs/policy/features/window-order/README.md:6 (also requirements.md:5 and architecture.... | Window order calls its `JobSummary` a "job record", which is a different model owned by evaluation |
-| POL-11 | [Policy epic](document/epics/policy.md) | docs/policy/features/cleaning/requirements.md:15 | Cleaning requirements claim pane-edge finding and list P2 behaviours with no acceptance |
-| POL-12 | [Policy epic](document/epics/policy.md) | docs/policy/features/navigation/requirements.md:17-18 | Navigation lists obstacle avoidance and manual transit but has no acceptance for either |
-| POL-13 | [Policy epic](document/epics/policy.md) | docs/policy/ADR.md:128 | ADR resolved question is marked "not owner-verified" but sits in Resolved questions |
-| POL-14 | [Policy epic](document/epics/policy.md) | docs/policy/perception.md:235 | Perception calls the driving row "oracle-backed route and pose"; the route is a deterministic straight segment |
-| RT-3 | [Runtime epic](document/epics/runtime.md) | docs/runtime/architecture.md:129 | The permitted transitions are claimed but never published, and resume cannot name `CLEANING` or `ASSISTED` |
-| RT-4 | [Runtime epic](document/epics/runtime.md) | docs/runtime/features/command-authorization/requirements.md:23 | A refused local actuator command still halts motion, contradicting requirement 10 |
-| RT-5 | [Runtime epic](document/epics/runtime.md) | docs/runtime/features/command-authorization/data-models.md:73 | The nine workflow states have no definition anywhere |
-| RT-9 | [Runtime epic](document/epics/runtime.md) | docs/runtime/architecture.md:136-137 | Two documents state different safety-input freshness rules |
-| RT-10 | [Runtime epic](document/epics/runtime.md) | docs/runtime/features/control-loop/ADR.md:35 | The keepalive rule has no home, and its ADR open question cites a document that never mentions it |
-| RT-11 | [Runtime epic](document/epics/runtime.md) | docs/runtime/safety-review.md:28 | Cleaning-fault documentation misstates both `detail` and the state it leaves |
-| RT-12 | [Runtime epic](document/epics/runtime.md) | docs/runtime/features/command-authorization/testing.md:58 | The emergency-stop test named as "every actuator path" covers three of four command types |
-| RT-14 | [Runtime epic](document/epics/runtime.md) | docs/runtime/features/control-loop/ADR.md:15 | The loop-cost measurement has no dated record, and the decision copies numbers that disagree with it |
-| EVAL-1 | [Evaluation epic](document/epics/evaluation.md) | `docs/evaluation/features/policy-qualification/storage.md:20` | The checked-in per-scene result is gone and its test fails |
-| EVAL-2 | [Evaluation epic](document/epics/evaluation.md) | `docs/evaluation/features/policy-qualification/requirements.md:24` | The reproducibility requirement names a rebuild CLI no code path or ledger row supports |
-| EVAL-4 | [Evaluation epic](document/epics/evaluation.md) | `docs/evaluation/features/policy-qualification/data-models.md:60-71` | The report cannot publish the P0 partial-credit measure or ENV-007 inputs |
-| EVAL-5 | [Evaluation epic](document/epics/evaluation.md) | `docs/evaluation/architecture.md:37-39` (also `storage.md:7-8`, | Four documents name three different writers of the job record and trace |
-| EVAL-6 | [Evaluation epic](document/epics/evaluation.md) | `docs/evaluation/features/job-records/data-models.md:16` and `:20` | The job record's counting fields are contradictory and `attempt_id` is untracked |
-| EVAL-11 | [Evaluation epic](document/epics/evaluation.md) | `docs/evaluation/features/policy-qualification/testing.md:23` | The sealed-split test proves a default flag, not a computed separator |
-| EVAL-14 | [Evaluation epic](document/epics/evaluation.md) | `docs/evaluation/ADR.md:27-28` | An ADR open question is already answered by the store separation and its tests |
-| EVAL-15 | [Evaluation epic](document/epics/evaluation.md) | `docs/evaluation/features/policy-qualification/requirements.md:5-8` | The feature's "Outcome" makes the result binary at P2 and the quota rule cites the wrong requirement |
-| HDL-1 | [Hardware](document/areas/hardware.md) | `docs/simulation/hardware-definition/ADR.md:102`, `src/robot_cleaner/contracts/control/... | The elevation field still means two different angles |
-| HDL-2 | [Hardware](document/areas/hardware.md) | `docs/hardware/research/mast-reach-limits/README.md:90`, `docs/hardware/research/mast-r... | The reach study is computed with the tank in the wrong place |
-| HDL-3 | [Hardware](document/areas/hardware.md) | `docs/simulation/hardware-definition/data-models.md:17`, `docs/simulation/hardware-defi... | "Pivot height" is three different heights |
-| HDL-4 | [Hardware](document/areas/hardware.md) | `config/stability/p0-feasibility-v1.json:14`, `docs/hardware/research/mast-reach-limits... | The support polygon has three incompatible versions |
-| HDL-5 | [Hardware](document/areas/hardware.md) | `docs/simulation/hardware-definition/data-models.md:85`, `docs/simulation/hardware-defi... | The brush contact and manual entry poses are outside the declared band |
-| HDL-6 | [Hardware](document/areas/hardware.md) | `docs/simulation/hardware-definition/ADR.md:51`, `docs/simulation/hardware-definition/a... | ADR 03 still describes the 26-segment beam, not the five-station model |
-| HDL-12 | [Hardware](document/areas/hardware.md) | `docs/hardware/ADR.md:159`, `docs/simulation/hardware-definition/file-trees.md:22`, `do... | The acceptance entry points have three different homes |
-| HDL-13 | [Hardware](document/areas/hardware.md) | `docs/simulation/hardware-definition/requirements.md:29`, `docs/simulation/hardware-def... | Two requirement rows have no acceptance, and the stopping bounds are untested |
-| HDL-14 | [Hardware](document/areas/hardware.md) | `docs/development-context.md:22`, `docs/hardware/ADR.md:164` | development-context still describes the old placeholder robot |
-| REF-1 | [Reference, paper, and shared](document/areas/reference.md) | docs/simulation/scene/reference/procedural-environments/dublin-residential-frontages/README.md:40 | The reference checklists are unowned acceptance criteria |
-| REF-2 | [Reference, paper, and shared](document/areas/reference.md) | docs/simulation/scene/reference/procedural-environments/dublin-residential-frontages/README.md:530 | Zero/minimal setback is claimed but cannot be generated |
-| REF-3 | [Reference, paper, and shared](document/areas/reference.md) | docs/simulation/scene/reference/procedural-environments/window-configuration-requirements.md:212 | The window-family list contradicts the glazing scope |
-| REF-4 | [Reference, paper, and shared](document/areas/reference.md) | docs/simulation/scene/reference/procedural-environments/terrain-and-stability-requirements.md:17 | Genesis is described as the official simulator backend |
-| REF-6 | [Reference, paper, and shared](document/areas/reference.md) | docs/shared/README.md:3 | `shared/` has no code, and the code it describes has behaviour |
-| REF-7 | [Reference, paper, and shared](document/areas/reference.md) | docs/paper/README.md:3 | The paper is presented as preserved but has been edited and contradicts current decisions |
-| REF-13 | [Reference, paper, and shared](document/areas/reference.md) | docs/simulation/scene/reference/procedural-environments/dublin-residential-frontages/README.md:500 | Reference checklists record delivery progress and reuse `[x]` for two meanings |
-| REF-14 | [Reference, paper, and shared](document/areas/reference.md) | docs/simulation/scene/reference/procedural-environments/backyard-requirements.md:41 | The reference vocabulary uses "stabilizer" for the glossary's "outrigger" |
-| X-2 | [Cross-cutting](document/areas/cross-cutting.md) | docs/hardware/ADR.md:46-72; docs/hardware/research/mast-reach-limits/README.md:74-87; d... | The same open question is asked in two or three homes |
-| X-3 | [Cross-cutting](document/areas/cross-cutting.md) | plans/oct-31/review/glossary.md (GLOS-4) and plans/oct-31/review/evaluation.md (EVAL-6) | The two area audits disagree on whether the job record carries `counted` |
-| X-4 | [Cross-cutting](document/areas/cross-cutting.md) | every `docs/**/testing.md` (worst: the seven files with no id at all: | The test contract names a requirement id in 16 of 91 headings |
+| ROOT-1 | open | [Root and product](document/areas/root.md) | docs/glossary.md:315-317; docs/prd.md:307-311 (also 327-330) | The product measure has two job-completion definitions and undefined pane classes |
+| ROOT-2 | open | [Root and product](document/areas/root.md) | docs/prd.md:13, 22-25, 109-131; examples at 139, 147, 171, 231, 254 | The MVP's must-do list and the priority column disagree, and no tier accepts the MVP |
+| ROOT-6 | open | [Root and product](document/areas/root.md) | docs/development-plan.md:99, 130-133, 103-104 | The plan freezes an EASY suite, reruns it per tier, and violates the one-run rule |
+| ROOT-10 | open | [Root and product](document/areas/root.md) | docs/prd.md:167-168, 216-217, 223-224 | Six P0/P1 requirements are referenced by no document, test, or ledger |
+| ROOT-11 | open | [Root and product](document/areas/root.md) | docs/development-plan.md:104-105 | A P1 capability is sequenced after the P2 gate |
+| GA-1 | closed | [General architecture and infrastructure](document/areas/general-architecture.md) | docs/general-architecture/verification.md:47 | The `pyrefly` gate is described as running and is absent from the build, unpinned, and failing |
+| GA-2 | closed | [General architecture and infrastructure](document/areas/general-architecture.md) | docs/general-architecture/ci-cd.md:50 | The directory fan-out check is a script in the `quality` job |
+| GA-3 | closed | [General architecture and infrastructure](document/areas/general-architecture.md) | docs/infrastructure/compute.md:24 | The mandated local gate runs the complete general tier, which `compute.md` forbids |
+| GA-4 | open | [General architecture and infrastructure](document/areas/general-architecture.md) | docs/general-architecture/testing.md:18 | `testing.md` names a "policy qualification" tier that is neither a directory nor a CI job |
+| GA-5 | open | [General architecture and infrastructure](document/areas/general-architecture.md) | docs/infrastructure/ADR.md:27 | The infrastructure ADR still decides Salad self-hosted runners while the docs and CI run on GitHub-hosted machines |
+| GA-8 | open | [General architecture and infrastructure](document/areas/general-architecture.md) | docs/todo/README.md:18 | `todo/README.md` points at decisions that `todo/ADR.md` does not contain |
+| GA-9 | open | [General architecture and infrastructure](document/areas/general-architecture.md) | docs/infrastructure/assets.md:44 | `assets.md` claims three R2 locks; two are tracked and the vegetation prepare step writes no lock |
+| GA-12 | closed | [General architecture and infrastructure](document/areas/general-architecture.md) | docs/development-context.md:32 | Eight move-map test rows are blocked on an owner decision the map does not declare, and `development-context.md` says nothing is blocked |
+| GA-13 | open | [General architecture and infrastructure](document/areas/general-architecture.md) | docs/general-architecture/data-models.md:74 | Eighteen index rows link to owner documents that never name the data model |
+| GA-15 | open | [General architecture and infrastructure](document/areas/general-architecture.md) | docs/general-architecture/file-trees.md:55 | `file-trees.md` puts `shared/` in the closed epic table and then says it is not an epic |
+| GLOS-1 | open | [Glossary and vocabulary](document/areas/glossary.md) | docs/glossary.md:164, docs/glossary.md:220, docs/glossary.md:864 | Window, opening, and glazing are three names for one assembly |
+| GLOS-2 | open | [Glossary and vocabulary](document/areas/glossary.md) | scripts/development/checks/docs/check_dont_say.py:172, scripts/development/checks/docs/check_dont_say... | The ban list matches one surface form, so banned plurals and verbs pass |
+| GLOS-3 | open | [Glossary and vocabulary](document/areas/glossary.md) | scripts/development/checks/docs/check_glossary.py:99 | The `In code:` check is a substring search over all of `src/` |
+| GLOS-4 | open | [Glossary and vocabulary](document/areas/glossary.md) | docs/glossary.md:1591 | The job record is said to carry "whether it counts", which the owning data model forbids |
+| GLOS-8 | open | [Glossary and vocabulary](document/areas/glossary.md) | docs/glossary.md:47, docs/glossary.md:429 | The Enums section claims a home it does not have |
+| GLOS-9 | open | [Glossary and vocabulary](document/areas/glossary.md) | docs/glossary.md:1859, docs/glossary.md:1840, docs/glossary.md:1874 | The Don't-say escapes name words the glossary never defines, one of them explicitly "not a term yet" |
+| GLOS-11 | open | [Glossary and vocabulary](document/areas/glossary.md) | docs/glossary.md:1551 | Coined names used across the docs and inside glossary definitions have no entry |
+| GLOS-12 | open | [Glossary and vocabulary](document/areas/glossary.md) | docs/glossary.md:813, docs/glossary.md:819 | "Elevation" carries three senses, and only two of them are named |
+| GLOS-13 | open | [Glossary and vocabulary](document/areas/glossary.md) | docs/glossary.md:464 | One enum is both "Window status" and the pane status |
+| GLOS-14 | open | [Glossary and vocabulary](document/areas/glossary.md) | docs/glossary.md:1468 | "Episode trace" is called hash-chained, which its data model cannot express |
+| GLOS-15 | open | [Glossary and vocabulary](document/areas/glossary.md) | docs/glossary.md:591 | "Scene manifest" points at a file reference, not the typed request it defines |
+| SIM-1 | closed | [Simulation core](document/epics/simulation.md) | docs/simulation/steps/io-contracts.md:46-49 | The ground-authority invariant names a declaration no data model has |
+| SIM-9 | closed | [Simulation core](document/epics/simulation.md) | docs/simulation/ADR.md:102-113 | ADR 06 is neither implemented nor tracked, and ADR 07 has since made its premise false |
+| SIM-11 | closed | [Simulation core](document/epics/simulation.md) | docs/simulation/backend-mujoco.md:133-134 (and docs/simulation/todo.md:10) | Genesis removal deletes the canonical URDF the MuJoCo backend loads |
+| SIM-12 | open | [Simulation core](document/epics/simulation.md) | docs/simulation/simulation-loop/README.md:73-78 | The epic's published entry point has no name |
+| SIM-13 | partial | [Simulation core](document/epics/simulation.md) | docs/simulation/steps/testing/02-loading.md:8-11 (also :114, :139, :173) | The planned loading test path mirrors nothing, and the tier it names is unsettled |
+| SIM-14 | open | [Simulation core](document/epics/simulation.md) | docs/simulation/experiments/2026-10-29-mujoco-cpu-benchmark.md:198 (also | The benchmark record carries later measurements and cannot be rerun for three of its tables |
+| SCN-3 | open | [Scene](document/epics/scene.md) | docs/simulation/scene/features/terrain/requirements.md:16 (also docs/prd.md:285, docs/r... | ENV-013's default frontage is specified as one mechanism and built as another, and no ledger records it |
+| SCN-6 | partial | [Scene](document/epics/scene.md) | docs/simulation/scene/features/house-structure/file-trees.md:9 and docs/simulation/scen... | Five modules are named as owned by two to five features at once |
+| SCN-7 | open | [Scene](document/epics/scene.md) | docs/simulation/scene/features/terrain/data-models.md:62-65 | Two classes named `ElevationBand`; the documented invariant holds for only one |
+| SCN-10 | partial | [Scene](document/epics/scene.md) | docs/simulation/scene/features/terrain/testing.md:11-35 | The terrain E2E cannot be run as written |
+| SCN-11 | open | [Scene](document/epics/scene.md) | docs/simulation/scene/features/street-base/testing.md:21-23 | The street-base E2E claims more than the named test asserts |
+| SCN-12 | open | [Scene](document/epics/scene.md) | docs/simulation/scene/features/street-base/data-models.md:30 | `StreetContextVariant` has no declared producer and sits under `## Models` |
+| SCN-14 | open | [Scene](document/epics/scene.md) | docs/simulation/scene/README.md:61 | An 8.4 GiB memory measurement with no experiment record |
+| SCX-2 | open | [Scene](document/epics/scene.md) | `docs/simulation/scene/features/front-garden/requirements.md:18` | Front-garden edge-height requirement contradicts the palette and its own test |
+| SCX-3 | open | [Scene](document/epics/scene.md) | `docs/simulation/scene/features/vegetation/requirements.md:22` | Vegetation requires 1.8 m of passage width that the scene intentionally does not have |
+| SCX-4 | open | [Scene](document/epics/scene.md) | `docs/simulation/scene/features/front-garden/requirements.md:18` (example) | Acceptance covers 21 scenarios for 67 requirements; named requirements have none |
+| SCX-6 | open | [Scene](document/epics/scene.md) | `docs/simulation/scene/features/backyard/testing.md:37` and | Most `testing.md` sections are manual render reviews, not the CI tests the file is defined to hold |
+| SCX-7 | open | [Scene](document/epics/scene.md) | `docs/simulation/scene/features/backyard/data-models.md:59` and `:61` | Backyard data-models names four semantic ids the generator never emits |
+| SCX-8 | partial | [Scene](document/epics/scene.md) | `docs/simulation/scene/features/imported-assets/testing.md:21-25` | Imported-assets E2E setup runs a script the infrastructure docs delete |
+| SCX-15 | open | [Scene](document/epics/scene.md) | `docs/simulation/scene/features/imported-assets/requirements.md:47` | Imported-assets requires an author field that no model or catalogue entry holds |
+| POL-1 | open | [Policy epic](document/epics/policy.md) | docs/policy/experiments/2026-10-30-model-input-audit.md:85 (also :58, :91; docs/policy/... | The input-audit record presents an empty catalogue as a supply measurement |
+| POL-2 | open | [Policy epic](document/epics/policy.md) | docs/policy/data.md:132 (also :150; scripts/qualification/audit_probe_data.py:26-36) | The audit rule says it builds samples, but the checked-in audit trusts a declaration |
+| POL-8 | open | [Policy epic](document/epics/policy.md) | docs/policy/README.md:60 | Policy README's tier table omits the P0 partial-credit and P2 per-quota bars |
+| POL-9 | open | [Policy epic](document/epics/policy.md) | docs/policy/features/window-order/README.md:6 (also requirements.md:5 and architecture.... | Window order calls its `JobSummary` a "job record", which is a different model owned by evaluation |
+| POL-11 | open | [Policy epic](document/epics/policy.md) | docs/policy/features/cleaning/requirements.md:15 | Cleaning requirements claim pane-edge finding and list P2 behaviours with no acceptance |
+| POL-12 | open | [Policy epic](document/epics/policy.md) | docs/policy/features/navigation/requirements.md:17-18 | Navigation lists obstacle avoidance and manual transit but has no acceptance for either |
+| POL-13 | open | [Policy epic](document/epics/policy.md) | docs/policy/ADR.md:128 | ADR resolved question is marked "not owner-verified" but sits in Resolved questions |
+| POL-14 | open | [Policy epic](document/epics/policy.md) | docs/policy/perception.md:235 | Perception calls the driving row "oracle-backed route and pose"; the route is a deterministic straight segment |
+| RT-3 | open | [Runtime epic](document/epics/runtime.md) | docs/runtime/architecture.md:129 | The permitted transitions are claimed but never published, and resume cannot name `CLEANING` or `ASSISTED` |
+| RT-4 | open | [Runtime epic](document/epics/runtime.md) | docs/runtime/features/command-authorization/requirements.md:23 | A refused local actuator command still halts motion, contradicting requirement 10 |
+| RT-5 | open | [Runtime epic](document/epics/runtime.md) | docs/runtime/features/command-authorization/data-models.md:73 | The nine workflow states have no definition anywhere |
+| RT-9 | open | [Runtime epic](document/epics/runtime.md) | docs/runtime/architecture.md:136-137 | Two documents state different safety-input freshness rules |
+| RT-10 | open | [Runtime epic](document/epics/runtime.md) | docs/runtime/features/control-loop/ADR.md:35 | The keepalive rule has no home, and its ADR open question cites a document that never mentions it |
+| RT-11 | open | [Runtime epic](document/epics/runtime.md) | docs/runtime/safety-review.md:28 | Cleaning-fault documentation misstates both `detail` and the state it leaves |
+| RT-12 | open | [Runtime epic](document/epics/runtime.md) | docs/runtime/features/command-authorization/testing.md:58 | The emergency-stop test named as "every actuator path" covers three of four command types |
+| RT-14 | open | [Runtime epic](document/epics/runtime.md) | docs/runtime/features/control-loop/ADR.md:15 | The loop-cost measurement has no dated record, and the decision copies numbers that disagree with it |
+| EVAL-1 | closed | [Evaluation epic](document/epics/evaluation.md) | `docs/evaluation/features/policy-qualification/storage.md:20` | The checked-in per-scene result is gone and its test fails |
+| EVAL-2 | open | [Evaluation epic](document/epics/evaluation.md) | `docs/evaluation/features/policy-qualification/requirements.md:24` | The reproducibility requirement names a rebuild CLI no code path or ledger row supports |
+| EVAL-4 | open | [Evaluation epic](document/epics/evaluation.md) | `docs/evaluation/features/policy-qualification/data-models.md:60-71` | The report cannot publish the P0 partial-credit measure or ENV-007 inputs |
+| EVAL-5 | open | [Evaluation epic](document/epics/evaluation.md) | `docs/evaluation/architecture.md:37-39` (also `storage.md:7-8`, | Four documents name three different writers of the job record and trace |
+| EVAL-6 | open | [Evaluation epic](document/epics/evaluation.md) | `docs/evaluation/features/job-records/data-models.md:16` and `:20` | The job record's counting fields are contradictory and `attempt_id` is untracked |
+| EVAL-11 | open | [Evaluation epic](document/epics/evaluation.md) | `docs/evaluation/features/policy-qualification/testing.md:23` | The sealed-split test proves a default flag, not a computed separator |
+| EVAL-14 | open | [Evaluation epic](document/epics/evaluation.md) | `docs/evaluation/ADR.md:27-28` | An ADR open question is already answered by the store separation and its tests |
+| EVAL-15 | open | [Evaluation epic](document/epics/evaluation.md) | `docs/evaluation/features/policy-qualification/requirements.md:5-8` | The feature's "Outcome" makes the result binary at P2 and the quota rule cites the wrong requirement |
+| HDL-1 | open | [Hardware](document/areas/hardware.md) | `docs/simulation/hardware-definition/ADR.md:102`, `src/robot_cleaner/contracts/control/... | The elevation field still means two different angles |
+| HDL-2 | open | [Hardware](document/areas/hardware.md) | `docs/hardware/research/mast-reach-limits/README.md:90`, `docs/hardware/research/mast-r... | The reach study is computed with the tank in the wrong place |
+| HDL-3 | open | [Hardware](document/areas/hardware.md) | `docs/simulation/hardware-definition/data-models.md:17`, `docs/simulation/hardware-defi... | "Pivot height" is three different heights |
+| HDL-4 | open | [Hardware](document/areas/hardware.md) | `config/stability/p0-feasibility-v1.json:14`, `docs/hardware/research/mast-reach-limits... | The support polygon has three incompatible versions |
+| HDL-5 | open | [Hardware](document/areas/hardware.md) | `docs/simulation/hardware-definition/data-models.md:85`, `docs/simulation/hardware-defi... | The brush contact and manual entry poses are outside the declared band |
+| HDL-6 | open | [Hardware](document/areas/hardware.md) | `docs/simulation/hardware-definition/ADR.md:51`, `docs/simulation/hardware-definition/a... | ADR 03 still describes the 26-segment beam, not the five-station model |
+| HDL-12 | partial | [Hardware](document/areas/hardware.md) | `docs/hardware/ADR.md:159`, `docs/simulation/hardware-definition/file-trees.md:22`, `do... | The acceptance entry points have three different homes |
+| HDL-13 | open | [Hardware](document/areas/hardware.md) | `docs/simulation/hardware-definition/requirements.md:29`, `docs/simulation/hardware-def... | Two requirement rows have no acceptance, and the stopping bounds are untested |
+| HDL-14 | closed | [Hardware](document/areas/hardware.md) | `docs/development-context.md:22`, `docs/hardware/ADR.md:164` | development-context still describes the old placeholder robot |
+| REF-1 | open | [Reference, paper, and shared](document/areas/reference.md) | docs/simulation/scene/reference/procedural-environments/dublin-residential-frontages/README.md:40 | The reference checklists are unowned acceptance criteria |
+| REF-2 | open | [Reference, paper, and shared](document/areas/reference.md) | docs/simulation/scene/reference/procedural-environments/dublin-residential-frontages/README.md:530 | Zero/minimal setback is claimed but cannot be generated |
+| REF-3 | open | [Reference, paper, and shared](document/areas/reference.md) | docs/simulation/scene/reference/procedural-environments/window-configuration-requirements.md:212 | The window-family list contradicts the glazing scope |
+| REF-4 | partial | [Reference, paper, and shared](document/areas/reference.md) | docs/simulation/scene/reference/procedural-environments/terrain-and-stability-requirements.md:17 | Genesis is described as the official simulator backend |
+| REF-6 | partial | [Reference, paper, and shared](document/areas/reference.md) | docs/shared/README.md:3 | `shared/` has no code, and the code it describes has behaviour |
+| REF-7 | open | [Reference, paper, and shared](document/areas/reference.md) | docs/paper/README.md:3 | The paper is presented as preserved but has been edited and contradicts current decisions |
+| REF-13 | open | [Reference, paper, and shared](document/areas/reference.md) | docs/simulation/scene/reference/procedural-environments/dublin-residential-frontages/README.md:500 | Reference checklists record delivery progress and reuse `[x]` for two meanings |
+| REF-14 | open | [Reference, paper, and shared](document/areas/reference.md) | docs/simulation/scene/reference/procedural-environments/backyard-requirements.md:41 | The reference vocabulary uses "stabilizer" for the glossary's "outrigger" |
+| X-2 | partial | [Cross-cutting](document/areas/cross-cutting.md) | docs/hardware/ADR.md:46-72; docs/hardware/research/mast-reach-limits/README.md:74-87; d... | The same open question is asked in two or three homes |
+| X-3 | open | [Cross-cutting](document/areas/cross-cutting.md) | plans/oct-31/review/glossary.md (GLOS-4) and plans/oct-31/review/evaluation.md (EVAL-6) | The two area audits disagree on whether the job record carries `counted` |
+| X-4 | open | [Cross-cutting](document/areas/cross-cutting.md) | every `docs/**/testing.md` (worst: the seven files with no id at all: | The test contract names a requirement id in 16 of 91 headings |
+
+## Priority for the owner (2026-11-01)
+
+Ordered by what the answer unblocks. The first block decides the number the
+project is judged by; nothing downstream can be settled first. The second and
+third decide what the build and the thesis may claim. The last block is
+document truth that no other decision depends on: take the stated default
+unless you disagree, and it can be applied in one pass.
+
+Every line is a decision, not a summary. "Default" is my proposal.
+
+### 1. The measure and the gate
+
+- **ROOT-1** — One completion rule, plus definitions for `required`,
+  `reachable`, `in-scope`, `manual`, and `eligible` pane. Default: a required,
+  reachable, in-scope pane must be cleaned; a window the job specification
+  declared skipped or manual before the attempt counts as complete. The
+  alternative (any skip completes) makes skipping a pass route; reject it.
+- **ROOT-6** — How the one-run rule coexists with three tiers. Default (a):
+  make steps 13/14 a development checkpoint on a reserved development set,
+  freeze the mixed suite at step 18, and report P0, P1, and P2 from that one
+  run; steps 17/18 become one gate. Alternative (b): freeze the mixed suite at
+  13 and move 15-17 before it. Reject (c), separate EASY/STANDARD suites.
+- **X-3** — Where `counted` lives. Default: a per-attempt snapshot on the job
+  record, which means adding `attempt_id` and `counted` together with a test and
+  rewriting `GLOS-4`. The alternative is one home on `CountedJobAttempt`, which
+  deletes both fields from the job record. This also settles `EVAL-6`.
+
+### 2. Product and plan consistency
+
+- **ROOT-2** — The MVP and the priority column. Default (a): split each
+  safety/MVP requirement into a P0 software contract and a P2 physical
+  requirement, and add ground operation, logging, and local supervision to the
+  P0 remaining rules. Alternative (b): declare the MVP to be the P2 product.
+- **ROOT-10** — The six P0/P1 ids that no document owns. Default: give
+  `AUT-004`/`AUT-005` to cleaning, `AUT-011`/`AUT-012` to policy qualification,
+  `ARM-007`/`ARM-008` to cleaning or stability, and add a check that reports any
+  prd id with no owning document.
+- **ROOT-11** — Row 19 is P1 but follows the P2 gate. Default (a): move it
+  before row 17 and renumber the gates. Alternative (b): relabel it P2.
+
+### 3. Safety and physics the current build claims
+
+- **HDL-1** — `elevation_rad` is tilt in the ADR and above-ground in the
+  stability contract. Default: rename to `tilt_rad`, flip `_mast_direction`,
+  convert the config limit, and add a Mast elevation glossary entry.
+- **HDL-2** — The reach study keeps the tank at `X=0`. Default: add
+  `tank_com_m = (0.185, 0, 0.0675)`, regenerate the tables, and update ADR 08,
+  mechanism, and stability. Alternative: relabel the study as the `X=0` machine.
+- **HDL-3** — "Pivot height" is three heights. Default: define `mast_base_m` as
+  the elevation pivot `(-0.27, 0, 0.47)` and regenerate the reach study.
+- **HDL-4** — Three support polygons. Default: use the URDF contact points
+  (front `(0.492, ±0.322)` at the support target, rear `(-0.21, ±0.275)`).
+  Alternative: declare the config points deliberately optimistic scenario
+  geometry and say so in `stability.md`.
+- **HDL-5** — Brush contact and manual entry sit outside the 30-80° band.
+  Default: name a stowed pose outside the band for manual entry, move the brush
+  rest/contact poses into the band, and re-baseline the brush test.
+- **HDL-6** — ADR 03 still describes the 26-segment beam. Default: write a dated
+  supersession for the five-station fixed topology and the condensed compliance,
+  and reconcile the 1.45/0.20 against 1.5/0.25 section geometry.
+- **HDL-13** — Two requirement rows have no acceptance, and the stopping bounds
+  are untested. Default: move the two contract rows to invariants, add a halt
+  test, and add roll/pitch and settled-height checks to the wheel E2E.
+- **RT-3** — Permitted transitions are unpublished, and resume cannot name
+  `CLEANING` or `ASSISTED`. Default: publish the two transition tables and say
+  where a paused cleaning pass resumes. The owner must confirm that resuming a
+  paused cleaning pass into `READY_TO_CLEAN` is intended; otherwise
+  `PAUSED → CLEANING` is a code change with a ledger row.
+- **RT-4** — A refused local command still halts motion. Default: keep the
+  fail-safe code and amend requirement 10 (and step 2) with the local-halt
+  exception. The alternative lets a stale local stop leave remote motion
+  running.
+- **RT-9** — Two freshness rules. Default: state the implemented 0.5 s bound in
+  `runtime/architecture.md` and cite the control-loop requirement.
+- **RT-11** — Cleaning fault `detail` strings and pause-versus-lockout.
+  Default: document the six `detail` values, state that a cleaning fault pauses
+  for intervention, and confirm that pause is the intended state.
+
+### 4. What the thesis may present as evidence
+
+- **POL-1** — Keep the empty-catalogue audit record and rewrite its conclusion,
+  or delete it. Default: keep it, restate that it only proves no source was
+  entered, and record the replacement audit in the policy ledger.
+- **POL-2** — `data.md` says the audit builds its samples; it audits a
+  declaration. Default: reword to a declaration preflight now, add or remove
+  `SOURCE_UNVERIFIABLE`, and build the sample scan before the first probe claim.
+- **POL-8** — The policy README tier table omits the P0 partial-credit and P2
+  quota bars. Default: delete the acceptance claim and link the ladder.
+- **EVAL-2** — The rebuild CLI does not exist. Default: name `qualify_scene` as
+  the independent rebuild and reword the requirement, or build the CLI as a
+  separate deliverable.
+- **EVAL-4** — The report cannot publish the P0 partial-credit measure or the
+  `ENV-007` inputs. Default: add the fields to the report with a stored-attempt
+  integration test.
+- **EVAL-5** — Four documents name three different writers of the job record and
+  trace. Default: trace entries by the loop, trace written by the handoff, job
+  record written by the evaluator, repeated in all five places.
+- **EVAL-14** — An ADR open question is already answered by the store
+  separation. Default: move it to `Resolved questions` with the answer and date.
+- **EVAL-15** — Outcome is binary at P2, and the quota rule cites `AUT-009`.
+  Default: publish the rate at P0/P1/P2 with the highest tier reached as the
+  result, keep a failing run, and add the ladder anchor to the source cell.
+- **REF-7** — The paper is presented as preserved but has been edited. Default:
+  add the provenance paragraph and fix the `AUT-010` misattribution.
+- **X-4** — One test heading in six names a requirement id. Default: add the id
+  to each heading and enforce it with a docs check.
+
+### 5. Document truth, batch application
+
+These are independent of everything above. The default is the audit's
+recommendation and can be applied without a decision unless the line says
+otherwise.
+
+- General architecture: **GA-4** define the on-demand `qualification` selection
+  and the underscore path rule; **GA-5** add ADR 05 for GitHub-hosted runners and
+  supersede 02; **GA-8** write the four ledger decisions as ADR entries (or
+  delete the file and the pointer); **GA-9** say two locks and describe the
+  vegetation catalogue as prepared from its source manifest; **GA-13** name each
+  model in its owner heading, and settle `ProviderKind`'s producer; **GA-15**
+  move `shared/` out of the Epics table.
+- Glossary: **GLOS-1** Window is the assembly, Opening the aperture, Glazing the
+  glass and carrier; **GLOS-2** list inflections per row or widen the pattern;
+  **GLOS-3** resolve the symbol in the named module, and make a space an error;
+  **GLOS-4** delete `counted` from the job record (follows X-3); **GLOS-8**
+  record the narrowing rule for the Enums section; **GLOS-9** settle
+  `job site topology` and fix the undefined escapes; **GLOS-11** coin
+  `cleaning base`, `stay region`, `no-go region`, `spawn candidate`;
+  **GLOS-12** add Side elevation and Mast elevation; **GLOS-13** rename the
+  heading to Pane status and add the Window status roll-up; **GLOS-14** say
+  content-addressed, not hash-chained (or add `previous_digest`);
+  **GLOS-15** define the manifest as the recorded document and separate it from
+  the factory request.
+- Simulation: **SIM-12** name the epic's entry point; **SIM-13** mirror the
+  loading test path; **SIM-14** split the 2026-10-31 measurements into their own
+  record and add the commands.
+- Scene: **SCN-3** amend ENV-013 and requirement 16 to the degree sampler (plus a
+  distribution test) or restore `sigma`/quintic; **SCN-6** give `topology.py`,
+  `terrain.py`, and `scene/models.py` one owner each; **SCN-7** keep one
+  `ElevationBand`; **SCN-10** replace the terrain E2E exercise or drop the
+  height-map-digest claims; **SCN-11** add verge and anchor-join assertions;
+  **SCN-12** declare `StreetContextVariant` in house-structure or move it to
+  street-base; **SCN-14** record the 8.4 GiB measurement or drop the figure;
+  **SCX-2** restate the edge heights as the five palette styles; **SCX-3** make
+  the passage rule relative; **SCX-4** add one acceptance per owner-visible row;
+  **SCX-6** move manual render reviews to `manual-verification.md`;
+  **SCX-7** align the four backyard semantic ids; **SCX-8** drop the "accepted
+  13-family" claim and fix the named test path; **SCX-15** add `author` to the
+  mesh catalogue or drop it from the requirement.
+- Policy: **POL-9** call the policy model a job summary; **POL-11** rewrite
+  ARM-010 to the part cleaning owns and add acceptance for `CLN-006`/`CLN-007`;
+  **POL-12** remove `MOB-016`/`AUT-008` or add their acceptance; **POL-13** the
+  owner verifies or demotes the policy ADR answer; **POL-14** fix the
+  perception row to the deterministic straight segment.
+- Runtime: **RT-5** define the nine workflow states in the glossary; **RT-10**
+  add the keepalive rule as a numbered requirement; **RT-12** add the
+  mast-velocity e-stop assertion; **RT-14** write the dated loop-cost record and
+  correct 44 to 48.15 ms.
+- Evaluation: **EVAL-6** follows X-3; **EVAL-11** implement `VER-7` or narrow the
+  test and the `#### Verify` text.
+- Hardware: **HDL-12** mark the four `scripts/robot/*` Exercise commands
+  `Planned`.
+- Reference: **REF-1** move the obligations into the owning requirements or strip
+  the obligation language; **REF-2** add a setback band or delete the zero/minimal
+  claim; **REF-3** prune the window-family list or add a P2 requirement;
+  **REF-4** point the normative terrain items at the MuJoCo backend;
+  **REF-6** amend the "no behaviour" rule and record the duplicate primitives;
+  **REF-13** clear the implementation `[x]` marks; **REF-14** add
+  `stabilizer → outrigger` and a protected-scene-object entry.
+- Cross-cutting: **X-2** replace the reach study's answered questions with links
+  to ADR 12/13, reconcile `50°` against `73°`, and give the extension question
+  one home.
 
 ---
 
@@ -261,7 +445,16 @@ Confidence: high
 
 *Area: [General architecture and infrastructure](document/areas/general-architecture.md)*
 
-Class: OPEN
+Class: RESOLVED
+Resolution (2026-11-01): the gate exists and passes. `pyrefly==1.4.0` is
+pinned in `[dependency-groups].dev`, `[tool.pyrefly]` sets `preset = "strict"`
+with the named sub-configs, `.pre-commit-config.yaml` runs `pyrefly check` last,
+and the CI `quality` job ends with the same step.
+`verification/docs-and-code-quality-checks.md`, `ci-cd.md` (step 8), and
+`stack.md` now describe the live gate, and
+`tests/general/tooling/test_pyrefly_gate.py` proves a mismatched call fails.
+`uv run --locked --no-sync pyrefly check` reports 0 diagnostics. Landed in
+`83e1ef7f` (2026-10-31), refined by `6025c859` and `c01cf9de`.
 Where: docs/general-architecture/verification.md:47
 Claim:
 > | `pyrefly check` | every annotated call fits its annotation, at the `strict` preset |
@@ -332,7 +525,14 @@ Confidence: high
 
 *Area: [General architecture and infrastructure](document/areas/general-architecture.md)*
 
-Class: OPEN
+Class: RESOLVED
+Resolution (2026-11-01): the commit hook no longer runs a test tier.
+`.pre-commit-config.yaml` has one `repository-checks` hook that runs
+`run_checks.py`, whose module docstring says pytest is deliberately absent, and
+the old `pytest tests/general` hook is gone.
+`verification/docs-and-code-quality-checks.md` says the local gate does not run a
+pytest tier, so `compute.md`'s ban is now satisfied. Landed in `3b490cd0`
+(2026-10-31).
 Where: docs/infrastructure/compute.md:24
 Claim:
 > - Do not run the complete general or environment-generation tier locally. Push
@@ -533,7 +733,12 @@ Confidence: high
 
 *Area: [General architecture and infrastructure](document/areas/general-architecture.md)*
 
-Class: OPEN
+Class: RESOLVED
+Resolution (2026-11-01): the move map is retired, so the eight blocked rows and
+the undeclared owner decision no longer exist. `move-map.json`, `move_map.py`,
+and its test are deleted, `development-context.md` records that every row ended
+as a `keep`, and the check lists no longer name the map. Landed in `37604c1c`.
+Resolved by retirement, not by deciding the eight candidates.
 Where: docs/development-context.md:32
 Claim:
 > map landed: 209 of 266 rows are decided, 57 are proposed for the owner's review,
@@ -1079,7 +1284,13 @@ Confidence: medium
 
 *Area: [Simulation core](document/epics/simulation.md)*
 
-Class: OPEN
+Class: RESOLVED
+Resolution (2026-11-01): the declaration exists and is the only authority.
+`SceneObject.terrain_region: bool` is the field, the terrain data model declares
+it the single authority, and `assembly/terrain_membership.py` derives the set;
+the old `O1`/`O5`/`O6` id constants and the Genesis loader that consumed them
+are gone. Landed in `89190d28`. Residual: `features/terrain/todo.md` and
+`simulation/todo.md` still describe the pre-change mechanism.
 Where: docs/simulation/steps/io-contracts.md:46-49
 Claim: "The scene object declares its terrain-region membership, and the
 exporter, the physics builder, the loader, and the validator read that
@@ -1119,7 +1330,11 @@ Confidence: high
 
 *Area: [Simulation core](document/epics/simulation.md)*
 
-Class: OPEN
+Class: RESOLVED
+Resolution (2026-11-01): the decision is implemented and its premise is gone.
+The sidecar fields are `entity_name`/`entity_locator`, validated against
+`backend.entity:{semantic_id}`, with no aliases, and the Genesis loader that
+consumed the locator is deleted. Landed in `a02b0af1` and `e799fbad`.
 Where: docs/simulation/ADR.md:102-113
 Claim: "the sidecar fields `genesis_entity_name` and `genesis_locator` become
 `entity_name` and `entity_locator`, without aliases."
@@ -1155,7 +1370,11 @@ resolution the owner wants)
 
 *Area: [Simulation core](document/epics/simulation.md)*
 
-Class: OPEN
+Class: RESOLVED
+Resolution (2026-11-01): the canonical URDF is no longer under the Genesis
+package. It lives at `simulation/hardware_definition/p0_robot.urdf`, is the only
+URDF in the tree, is loaded by the MuJoCo backend, and the Genesis package is
+deleted. Moved in `d2c3ec1f` (2026-10-31) and completed by `e799fbad`.
 Where: docs/simulation/backend-mujoco.md:133-134 (and docs/simulation/todo.md:10)
 Claim: "**Genesis removal.** Delete the adapter, its tests, its dependency, and
 the scripts that only serve it."
@@ -1226,6 +1445,12 @@ Confidence: high
 *Area: [Simulation core](document/epics/simulation.md)*
 
 Class: OPEN
+Progress (2026-11-01): the tier is settled — `testing.md` now has a `mujoco`
+tier, and `02-loading.md` says the load is exercised by the MuJoCo tier and the
+environment-generation factory tests (commit `e799fbad`). Remaining: the four
+planned paths still point at the flat tier root
+`tests/environment_generation/test_residential_load.py` instead of the mirrored
+source path.
 Where: docs/simulation/steps/testing/02-loading.md:8-11 (also :114, :139, :173)
 Claim: "the test module is planned and will live at
 `tests/environment_generation/test_residential_load.py`, because it builds a
@@ -1338,6 +1563,14 @@ Confidence: high (facts), medium (which option the owner wants)
 *Area: [Scene](document/epics/scene.md)*
 
 Class: OPEN
+Progress (2026-11-01): two of the five overlaps are gone. `features.py` was
+split into `house_structure/projected_entries.py` and
+`glazing/projected_glazing.py`, and the monolithic `environment.py` was split
+per feature (commits `b53f22ea`, `d2c3ec1f`). Remaining multi-owner modules:
+`infrastructure/topology.py` (house-structure and street-base),
+`features/terrain/terrain.py` (terrain and street-base), and
+`simulation/scene/models.py` (house-structure and interior-dressing); several
+`infrastructure/*` modules are `## Shared` everywhere and owned nowhere.
 Where: docs/simulation/scene/features/house-structure/file-trees.md:9 and docs/simulation/scene/features/glazing/file-trees.md:9 (both `architecture/features.py`)
 Claim: “`…/generation/architecture/features.py` — projected entries, bays, conservatory, and dormer geometry.” / “`…/generation/architecture/features.py` — bays, corner windows, dormers, clerestories, and conservatory glazing.”
 Problem: `file-trees.md` answers “if I change this file, whose document must I
@@ -1405,6 +1638,12 @@ Confidence: high
 *Area: [Scene](document/epics/scene.md)*
 
 Class: OPEN
+Progress (2026-11-01): `4bb025da` added the central integration test
+(`test_graded_height_map_carries_the_house_pad_and_never_buries_it`), and
+`e799fbad` made the file admit that the deleted render entry point has no
+replacement. Remaining: the `Verify` step still claims the corpus manifest holds
+a height-map digest that no field carries, and no test counts one ground entity
+per scene.
 Where: docs/simulation/scene/features/terrain/testing.md:11-35
 Claim: “The manifest is written by `scripts/environment/generate_neutral_corpus.py` … Then count the ground entities the backend created and read the realised road and house-pad heights back from the loaded scene.”
 Problem: The setup artifact is unused and the verify step has no entry point.
@@ -1700,6 +1939,11 @@ Confidence: high
 *Area: [Scene](document/epics/scene.md)*
 
 Class: OPEN
+Progress (2026-11-01): the deleted script is out of the setup. `testing.md` now
+composes the stage through the imported-asset catalog test and says the legacy
+distributed renderer was deleted with its backend (commit `e799fbad`).
+Remaining: the Setup still calls the 13-family selection "accepted" with no
+acceptance record, and the named test path predates the restructure.
 Where: `docs/simulation/scene/features/imported-assets/testing.md:21-25`
 Claim: "`python scripts/assets/render_distributed_asset_catalog.py
 <asset-manifest> --output-dir artifacts/milestone-8/o8-imported-development`".
@@ -2234,7 +2478,16 @@ check is not planned, the open question should be withdrawn.
 
 *Area: [Evaluation epic](document/epics/evaluation.md)*
 
-Class: OPEN
+Class: RESOLVED
+Resolution (2026-11-01): the result is checked in and the test passes. The
+per-scene result is
+`config/procedural-environments/qualification/m8-qh-1-qualification-result.json`,
+the path `storage.md` names, and
+`tests/qualification/.../test_environment_checked_in_evidence.py` reads it and
+compares the regenerated JSON; it passes locally (`1 passed in 3.54s`). Landed
+in `a16402e0` (2026-10-31), digest regenerated by `a02b0af1`. `ci-cd.md` and
+`plan_tiers.py` now record that `tests/qualification` runs on demand, so the
+absence of a CI job is a decision rather than the original accident.
 Where: `docs/evaluation/features/policy-qualification/storage.md:20`
 (also `file-trees.md:47`, `testing.md:47`)
 
@@ -2676,6 +2929,13 @@ Confidence: high
 *Area: [Hardware](document/areas/hardware.md)*
 
 Class: OPEN
+Progress (2026-11-01): the acceptance-entry-point split landed in `c01cf9de`.
+`simulation/hardware-definition/verification.md` and every `scripts/verification/`
+reference are gone; manual acceptance is `manual-verification.md` over
+`scripts/manual-verification/<epic>/.../<feature>/` (the tree exists), and
+`file-trees.md` now says the backend-neutral entry points do not exist yet.
+Remaining: `testing.md` still prints four `scripts/robot/*` commands as the
+runnable Exercise, unmarked.
 Where: `docs/hardware/ADR.md:159`, `docs/simulation/hardware-definition/file-trees.md:22`, `docs/simulation/hardware-definition/verification.md:24`, `docs/docs-conventions.md:544`
 Claim: ADR 09: "the acceptance entry points will be backend-neutral: `scripts/robot/evaluate_wheel_motion.py`, ... and `render_robot.py`." — verification.md: "they live at `scripts/verification/simulation/hardware-definition/` when that tree exists."
 Problem: ADR 09, `testing.md`, and `file-trees.md` put the backend-neutral entry points under `scripts/robot/`; `verification.md` puts the manual cases under `scripts/verification/simulation/hardware-definition/`; the docs conventions put a verification entry point at `scripts/verification/<epic>/.../<feature>/` and require it to name the `verification.md` back. None of the new scripts exists; `scripts/verification/` does not exist at all. `testing.md`'s `#### Exercise` commands (`scripts/robot/evaluate_wheel_motion.py`, etc.) name files that do not exist and are not marked Planned, although `file-trees.md:19` calls them planned and ADR 09 says "None of them exists yet."
@@ -2704,7 +2964,13 @@ Confidence: high
 
 *Area: [Hardware](document/areas/hardware.md)*
 
-Class: OPEN
+Class: RESOLVED
+Resolution (2026-11-01): `development-context.md` now describes the current
+machine, not the placeholder: four collidable wheels, the rear pair driven
+through axle velocity actuators, the front pair on passive swivels, with the
+mast, outriggers, brush, and cameras built and the articulation, brush, and
+passive-bending cases unaccepted. Gap 1 was rewritten to match. Landed in
+`c191a980`.
 Where: `docs/development-context.md:22`, `docs/hardware/ADR.md:164`
 Claim: "The simulator robot is still a partial placeholder: wheels are visual only, the support bodies are invisible, the base is moved by direct velocity writes, and the mast is set by assigning its end joints."
 Problem: the URDF now gives the wheels collision cylinders and inertias (`p0_robot.urdf:34-100`), the outrigger legs and feet collision (`:331-364`), and the adapter drives through wheel targets (`adapter.py:489` `execute_drive`, `mechanisms.set_drive_target`/`prepare_step`), not a free-base velocity write; the runtime scene loads the full URDF with collision (`scene.py:136-144`). ADR 09 (2026-10-31) says "the description is complete, with 36 links, four continuous wheel joints, mast yaw and elevation, four extensions, both outriggers, and four camera frames". The parenthetical is stale, and the "Not proven" headline should stay only for the missing mechanism acceptance.
@@ -2821,6 +3087,12 @@ Confidence: high
 *Area: [Reference, paper, and shared](document/areas/reference.md)*
 
 Class: OPEN
+Progress (2026-11-01): the minimum bar is met.
+`terrain-and-stability-requirements.md` now calls Genesis "the legacy simulator
+backend" (commit `e799fbad`). Remaining: the normative items still say the scene
+"must use these simulator backend terrain facilities" and materialise one native
+`gs.morphs.Terrain`, and the rendering checklist still calls the guide
+"official", while MuJoCo is the only backend.
 Where: docs/simulation/scene/reference/procedural-environments/terrain-and-stability-requirements.md:17
 Claim: "The official simulator backend
 [terrain simulation and generation guide](https://genesis-world.readthedocs.io/…)
@@ -2851,6 +3123,13 @@ Confidence: high
 *Area: [Reference, paper, and shared](document/areas/reference.md)*
 
 Class: OPEN
+Progress (2026-11-01): `src/robot_cleaner/shared/geometry/primitives/` now
+exists with `Point2D`, `Polygon2D`, `Vec3`, `Transform3D`, `Bounds3D`, and
+`OrientedBox` (commit `b53f22ea`), and the navigation-side duplicate is gone.
+Remaining: `docs/shared/README.md` still says "nothing here has behaviour" while
+the module defines `apply`, `rotation_matrix`, `compose`, and `inverse_apply`;
+`Point2D`/`Point3D` and `ElevationBand` are still duplicated in runtime and
+scene; and the move-map debt row that recorded it was retired with the map.
 Where: docs/shared/README.md:3
 Claim: "The names every epic uses and no epic owns. Nothing here has behaviour,
 and nothing here has an exit condition."
@@ -2970,6 +3249,13 @@ Confidence: high
 *Area: [Cross-cutting](document/areas/cross-cutting.md)*
 
 Class: OPEN
+Progress (2026-11-01): two of the three questions are answered in
+`docs/hardware/ADR.md` (answered, measured, 2026-11-01): the head does not
+articulate, and the `0.15 m` clearance question is retired by ADR 13. Remaining:
+`mast-reach-limits/README.md` still asks both questions as open and still
+computes with the `0.15 m` criterion, and its `50°` disagrees with the ADR's
+`73°`; the extension-architecture question is still repeated in the ADR and the
+PRD.
 Where: docs/hardware/ADR.md:46-72; docs/hardware/research/mast-reach-limits/README.md:74-87; docs/prd.md:435-499
 Claim: "Does the head articulate? The face swings `73` degrees across the band
 and a fixed mounting covers about `20` ..." (hardware ADR) and "Does the head
@@ -3061,4 +3347,3 @@ Options:
 Recommendation: option 1. The ids already exist; the missing link is one token
 per heading, and a check makes the next test cheaper to place.
 Confidence: high
-
