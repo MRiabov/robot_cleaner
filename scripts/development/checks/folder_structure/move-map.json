@@ -282,7 +282,7 @@
     {
       "source": "src/robot_cleaner/evaluation/features/job_records/records.py",
       "module": "robot_cleaner.evaluation.features.job_records.records",
-      "line_count": 630,
+      "line_count": 660,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -799,7 +799,7 @@
     {
       "source": "src/robot_cleaner/evaluation/features/job_records/trace.py",
       "module": "robot_cleaner.evaluation.features.job_records.trace",
-      "line_count": 89,
+      "line_count": 91,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -1044,7 +1044,7 @@
     {
       "source": "src/robot_cleaner/evaluation/features/policy_qualification/manifest_reservation.py",
       "module": "robot_cleaner.evaluation.features.policy_qualification.manifest_reservation",
-      "line_count": 146,
+      "line_count": 150,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -1209,7 +1209,7 @@
     {
       "source": "src/robot_cleaner/evaluation/features/policy_qualification/procedural_policy_qualification.py",
       "module": "robot_cleaner.evaluation.features.policy_qualification.procedural_policy_qualification",
-      "line_count": 382,
+      "line_count": 395,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -1396,7 +1396,7 @@
     {
       "source": "src/robot_cleaner/evaluation/features/policy_qualification/procedural_scene_evaluator.py",
       "module": "robot_cleaner.evaluation.features.policy_qualification.procedural_scene_evaluator",
-      "line_count": 593,
+      "line_count": 640,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -1583,7 +1583,7 @@
     {
       "source": "src/robot_cleaner/evaluation/features/policy_qualification/scene_policy_qualification.py",
       "module": "robot_cleaner.evaluation.features.policy_qualification.scene_policy_qualification",
-      "line_count": 544,
+      "line_count": 549,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -1824,7 +1824,7 @@
     {
       "source": "src/robot_cleaner/evaluation/features/policy_qualification/visual_review.py",
       "module": "robot_cleaner.evaluation.features.policy_qualification.visual_review",
-      "line_count": 411,
+      "line_count": 417,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -1953,7 +1953,7 @@
     {
       "source": "src/robot_cleaner/evaluation/infrastructure/corpus/corpus_analysis.py",
       "module": "robot_cleaner.evaluation.infrastructure.corpus.corpus_analysis",
-      "line_count": 585,
+      "line_count": 604,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -2002,7 +2002,7 @@
     {
       "source": "src/robot_cleaner/evaluation/infrastructure/corpus/data_adequacy.py",
       "module": "robot_cleaner.evaluation.infrastructure.corpus.data_adequacy",
-      "line_count": 459,
+      "line_count": 469,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -2254,7 +2254,7 @@
     {
       "source": "src/robot_cleaner/evaluation/infrastructure/corpus/data_supply.py",
       "module": "robot_cleaner.evaluation.infrastructure.corpus.data_supply",
-      "line_count": 321,
+      "line_count": 352,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -2330,7 +2330,7 @@
     {
       "source": "src/robot_cleaner/evaluation/infrastructure/corpus/probe_adequacy.py",
       "module": "robot_cleaner.evaluation.infrastructure.corpus.probe_adequacy",
-      "line_count": 1104,
+      "line_count": 1120,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -2595,7 +2595,7 @@
     {
       "source": "src/robot_cleaner/evaluation/infrastructure/corpus/robot_sensor_rig.py",
       "module": "robot_cleaner.evaluation.infrastructure.corpus.robot_sensor_rig",
-      "line_count": 149,
+      "line_count": 151,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -2692,7 +2692,7 @@
     {
       "source": "src/robot_cleaner/evaluation/infrastructure/corpus/static_dataset.py",
       "module": "robot_cleaner.evaluation.infrastructure.corpus.static_dataset",
-      "line_count": 188,
+      "line_count": 194,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -2725,7 +2725,7 @@
     {
       "source": "src/robot_cleaner/evaluation/infrastructure/corpus/synthesis_corpus.py",
       "module": "robot_cleaner.evaluation.infrastructure.corpus.synthesis_corpus",
-      "line_count": 363,
+      "line_count": 384,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -2804,7 +2804,7 @@
     {
       "source": "src/robot_cleaner/evaluation/infrastructure/render_benchmark.py",
       "module": "robot_cleaner.evaluation.infrastructure.render_benchmark",
-      "line_count": 479,
+      "line_count": 502,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -2841,478 +2841,6 @@
       "deleted_by": null,
       "rationale": "offline render benchmark; no importers, evaluation tooling",
       "executed_by": "PR 10",
-      "type": "keep"
-    },
-    {
-      "source": "src/robot_cleaner/orchestration/__init__.py",
-      "module": "robot_cleaner.orchestration",
-      "line_count": 1,
-      "destination": null,
-      "candidates": null,
-      "symbols": null,
-      "leftovers": null,
-      "epic": null,
-      "feature": null,
-      "target_tests": null,
-      "target_docs": null,
-      "renames": [
-        {
-          "old": "robot_cleaner.orchestration",
-          "new": null,
-          "tag": "path",
-          "glossary": null,
-          "keep": "held for the owner decision on the CLI and scenarios",
-          "blocked_by": null,
-          "applied_by": null
-        }
-      ],
-      "status": "decided",
-      "blocked_by": null,
-      "reason": "PR 10 keeps the package while cli/ and scenarios/ await the owner decision",
-      "deleted_by": null,
-      "rationale": "PR 10 removes orchestration/; orchestration is a banned segment",
-      "executed_by": "PR 10",
-      "type": "keep"
-    },
-    {
-      "source": "src/robot_cleaner/orchestration/cli/__init__.py",
-      "module": "robot_cleaner.orchestration.cli",
-      "line_count": 1,
-      "destination": "src/robot_cleaner/cli/__init__.py",
-      "candidates": null,
-      "symbols": null,
-      "leftovers": null,
-      "epic": null,
-      "feature": null,
-      "target_tests": null,
-      "target_docs": null,
-      "renames": [
-        {
-          "old": "robot_cleaner.orchestration.cli",
-          "new": "robot_cleaner.cli",
-          "tag": "path",
-          "glossary": "orchestration",
-          "keep": null,
-          "blocked_by": null,
-          "applied_by": "PR 10"
-        }
-      ],
-      "status": "proposed",
-      "blocked_by": null,
-      "reason": null,
-      "deleted_by": null,
-      "rationale": "review MM-1/MM-2: demo surface, not a composition root; the destination is held for the owner's decision",
-      "executed_by": "PR 10",
-      "type": "move"
-    },
-    {
-      "source": "src/robot_cleaner/orchestration/cli/main.py",
-      "module": "robot_cleaner.orchestration.cli.main",
-      "line_count": 1062,
-      "destination": "src/robot_cleaner/cli/main.py",
-      "candidates": null,
-      "symbols": null,
-      "leftovers": null,
-      "epic": null,
-      "feature": null,
-      "target_tests": [
-        "tests/evaluation/features/policy_qualification/test_environment_qualification_command.py",
-        "tests/policy/features/cleaning/test_single_pane_scenario.py",
-        "tests/policy/features/navigation/test_site_navigation.py",
-        "tests/simulation/infrastructure/test_cli_runtime_assets.py"
-      ],
-      "target_docs": null,
-      "renames": [
-        {
-          "old": "robot_cleaner.orchestration.cli.main",
-          "new": "robot_cleaner.cli.main",
-          "tag": "path",
-          "glossary": "orchestration",
-          "keep": null,
-          "blocked_by": null,
-          "applied_by": "PR 10"
-        },
-        {
-          "old": "robot_cleaner.orchestration.cli.main._write_job_site_navigation_outputs",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "permitted phrase: job site",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.orchestration.cli.main.record_m8_fixture_review",
-          "new": "robot_cleaner.orchestration.cli.main.write_m8_fixture_review",
-          "tag": "symbol",
-          "glossary": "record",
-          "keep": null,
-          "blocked_by": null,
-          "applied_by": "PR 11"
-        },
-        {
-          "old": "robot_cleaner.orchestration.cli.main.residential_scene_demo",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "no banned segment: the name carries none",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.orchestration.cli.main.job_site_navigation_demo",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "permitted phrase: job site",
-          "blocked_by": null,
-          "applied_by": null
-        }
-      ],
-      "status": "proposed",
-      "blocked_by": null,
-      "reason": null,
-      "deleted_by": null,
-      "rationale": "review MM-1/MM-2: demo surface, not a composition root; the destination is held for the owner's decision",
-      "executed_by": "PR 10",
-      "type": "move"
-    },
-    {
-      "source": "src/robot_cleaner/orchestration/scenarios/__init__.py",
-      "module": "robot_cleaner.orchestration.scenarios",
-      "line_count": 1,
-      "destination": "src/robot_cleaner/scenarios/__init__.py",
-      "candidates": null,
-      "symbols": null,
-      "leftovers": null,
-      "epic": null,
-      "feature": null,
-      "target_tests": null,
-      "target_docs": null,
-      "renames": [
-        {
-          "old": "robot_cleaner.orchestration.scenarios",
-          "new": "robot_cleaner.scenarios",
-          "tag": "path",
-          "glossary": "orchestration",
-          "keep": null,
-          "blocked_by": null,
-          "applied_by": "PR 10"
-        }
-      ],
-      "status": "proposed",
-      "blocked_by": null,
-      "reason": null,
-      "deleted_by": null,
-      "rationale": "review MM-1/MM-2: demo surface, not a composition root; the destination is held for the owner's decision",
-      "executed_by": "PR 10",
-      "type": "move"
-    },
-    {
-      "source": "src/robot_cleaner/orchestration/scenarios/single_pane.py",
-      "module": "robot_cleaner.orchestration.scenarios.single_pane",
-      "line_count": 378,
-      "destination": "src/robot_cleaner/scenarios/single_pane.py",
-      "candidates": null,
-      "symbols": null,
-      "leftovers": null,
-      "epic": null,
-      "feature": null,
-      "target_tests": [
-        "tests/policy/features/cleaning/test_single_pane_scenario.py"
-      ],
-      "target_docs": null,
-      "renames": [
-        {
-          "old": "robot_cleaner.orchestration.scenarios.single_pane",
-          "new": "robot_cleaner.scenarios.single_pane",
-          "tag": "path",
-          "glossary": "orchestration",
-          "keep": null,
-          "blocked_by": null,
-          "applied_by": "PR 10"
-        },
-        {
-          "old": "robot_cleaner.orchestration.scenarios.single_pane.SinglePaneMotionMeasurement",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "no banned segment: the name carries none",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.orchestration.scenarios.single_pane.SinglePaneScenarioRun.motion_measurement",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "no banned segment: the name carries none",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.orchestration.scenarios.single_pane.SinglePaneStabilityInputSource",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "no banned segment: the name carries none",
-          "blocked_by": null,
-          "applied_by": null
-        }
-      ],
-      "status": "proposed",
-      "blocked_by": null,
-      "reason": null,
-      "deleted_by": null,
-      "rationale": "review MM-1/MM-2: demo surface, not a composition root; the destination is held for the owner's decision",
-      "executed_by": "PR 10",
-      "type": "move"
-    },
-    {
-      "source": "src/robot_cleaner/orchestration/scenarios/site_navigation.py",
-      "module": "robot_cleaner.orchestration.scenarios.site_navigation",
-      "line_count": 497,
-      "destination": "src/robot_cleaner/scenarios/job_site_navigation.py",
-      "candidates": null,
-      "symbols": null,
-      "leftovers": null,
-      "epic": null,
-      "feature": null,
-      "target_tests": [
-        "tests/policy/features/navigation/test_site_navigation.py"
-      ],
-      "target_docs": null,
-      "renames": [
-        {
-          "old": "robot_cleaner.orchestration.scenarios.site_navigation",
-          "new": "robot_cleaner.scenarios.site_navigation",
-          "tag": "path",
-          "glossary": "orchestration",
-          "keep": null,
-          "blocked_by": null,
-          "applied_by": "PR 10"
-        },
-        {
-          "old": "robot_cleaner.orchestration.scenarios.site_navigation.CurrentOracleTruthJobSiteGeometrySource",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "permitted phrase: oracle truth",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.orchestration.scenarios.site_navigation.CurrentOracleTruthJobSiteGeometrySource.job_site_geometry",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "permitted phrase: job site",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.orchestration.scenarios.site_navigation.JobSiteNavigationMotionMeasurement",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "permitted phrase: job site",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.orchestration.scenarios.site_navigation.JobSiteNavigationScenarioRun",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "permitted phrase: job site",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.orchestration.scenarios.site_navigation.JobSiteNavigationScenarioRun.motion_measurement",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "no banned segment: the name carries none",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.orchestration.scenarios.site_navigation.run_job_site_navigation_scenario",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "permitted phrase: job site",
-          "blocked_by": null,
-          "applied_by": null
-        }
-      ],
-      "status": "proposed",
-      "blocked_by": null,
-      "reason": null,
-      "deleted_by": null,
-      "rationale": "review MM-1/MM-2: demo surface, not a composition root; the destination is held for the owner's decision",
-      "executed_by": "PR 10",
-      "type": "move"
-    },
-    {
-      "source": "src/robot_cleaner/orchestration/windows/__init__.py",
-      "module": "robot_cleaner.orchestration.windows",
-      "line_count": 0,
-      "destination": null,
-      "candidates": null,
-      "symbols": null,
-      "leftovers": null,
-      "epic": null,
-      "feature": null,
-      "target_tests": null,
-      "target_docs": null,
-      "renames": [
-        {
-          "old": "robot_cleaner.orchestration.windows",
-          "new": "robot_cleaner.orchestration.windows",
-          "tag": "path",
-          "glossary": "window order",
-          "applied_by": "PR 14",
-          "keep": "no banned segment: the name carries none"
-        }
-      ],
-      "status": "decided",
-      "blocked_by": null,
-      "reason": "MuJoCo implementation: kept at its path",
-      "deleted_by": null,
-      "rationale": "MuJoCo implementation: kept at its path",
-      "executed_by": null,
-      "type": "keep"
-    },
-    {
-      "source": "src/robot_cleaner/orchestration/windows/window_cleaning.py",
-      "module": "robot_cleaner.orchestration.windows.window_cleaning",
-      "line_count": 573,
-      "destination": null,
-      "candidates": null,
-      "symbols": null,
-      "leftovers": null,
-      "epic": null,
-      "feature": null,
-      "target_tests": null,
-      "target_docs": null,
-      "renames": [
-        {
-          "old": "robot_cleaner.orchestration.windows.window_cleaning.MeasuredMastEnvironment",
-          "new": "MeasuredMastBackend",
-          "tag": "manual",
-          "glossary": "MeasuredMastBackend",
-          "applied_by": "PR 14",
-          "keep": null
-        },
-        {
-          "old": "robot_cleaner.orchestration.windows.window_cleaning.MeasuredMastEnvironment.brush_center_world",
-          "new": "brush_center_world_frame",
-          "tag": "manual",
-          "glossary": "world frame",
-          "applied_by": "PR 14",
-          "keep": null
-        },
-        {
-          "old": "robot_cleaner.orchestration.windows.window_cleaning.WindowCleaningExecutor.surface_depths",
-          "new": "region_depths",
-          "tag": "manual",
-          "glossary": "region depths",
-          "applied_by": "PR 14",
-          "keep": null
-        },
-        {
-          "old": "robot_cleaner.orchestration.windows.window_cleaning.WindowCleaningResult.pane_coverage_ratio",
-          "new": "robot_cleaner.orchestration.windows.window_cleaning.WindowCleaningResult.pane_coverage_ratio",
-          "tag": "manual",
-          "glossary": "pane coverage",
-          "applied_by": "PR 14",
-          "keep": "permitted phrase: pane"
-        },
-        {
-          "old": "robot_cleaner.orchestration.windows.window_cleaning.WindowFrame.glass_surface_depth_m",
-          "new": "glass_depth_m",
-          "tag": "manual",
-          "glossary": "glass depth m",
-          "applied_by": "PR 14",
-          "keep": null
-        },
-        {
-          "old": "robot_cleaner.orchestration.windows.window_cleaning.WindowFrame.to_world",
-          "new": "to_world_frame",
-          "tag": "manual",
-          "glossary": "world frame",
-          "applied_by": "PR 14",
-          "keep": null
-        },
-        {
-          "old": "robot_cleaner.orchestration.windows.window_cleaning.WindowTargetBundle",
-          "new": "WindowTargetSet",
-          "tag": "manual",
-          "glossary": "WindowTargetSet",
-          "applied_by": "PR 14",
-          "keep": null
-        },
-        {
-          "old": "robot_cleaner.orchestration.windows.window_cleaning.build_window_target.world_points",
-          "new": "world_frame_points",
-          "tag": "manual",
-          "glossary": "world frame",
-          "applied_by": "PR 14",
-          "keep": null
-        },
-        {
-          "old": "robot_cleaner.orchestration.windows.window_cleaning",
-          "new": "robot_cleaner.orchestration.windows.window_cleaning",
-          "tag": "path",
-          "glossary": "window order",
-          "applied_by": "PR 14",
-          "keep": "no banned segment: the name carries none"
-        },
-        {
-          "old": "robot_cleaner.orchestration.windows.window_cleaning.WindowParking.meets_minimum_pane_coverage",
-          "new": null,
-          "tag": "symbol",
-          "glossary": null,
-          "keep": "permitted phrase: pane",
-          "blocked_by": null,
-          "applied_by": null
-        },
-        {
-          "old": "robot_cleaner.orchestration.windows.window_cleaning.WindowParking.reachable_coverage_ratio",
-          "new": "reachable_pane_coverage_ratio",
-          "tag": "symbol",
-          "glossary": "pane",
-          "keep": null,
-          "blocked_by": null,
-          "applied_by": "PR 14"
-        },
-        {
-          "old": "robot_cleaner.orchestration.windows.window_cleaning.WindowTargetBundle.surface_proud_of_glass_m",
-          "new": "region_proud_of_glass_m",
-          "tag": "symbol",
-          "glossary": "region proud of glass m",
-          "keep": null,
-          "blocked_by": null,
-          "applied_by": "PR 14"
-        },
-        {
-          "old": "robot_cleaner.orchestration.windows.window_cleaning._surface_proud_of_glass",
-          "new": "_region_proud_of_glass",
-          "tag": "symbol",
-          "glossary": " region proud of glass",
-          "keep": null,
-          "blocked_by": null,
-          "applied_by": "PR 14"
-        }
-      ],
-      "status": "decided",
-      "blocked_by": null,
-      "reason": "MuJoCo implementation: kept at its path",
-      "deleted_by": null,
-      "rationale": "MuJoCo implementation: kept at its path",
-      "executed_by": null,
       "type": "keep"
     },
     {
@@ -3509,7 +3037,7 @@
     {
       "source": "src/robot_cleaner/policy/features/cleaning/pane_cleaning.py",
       "module": "robot_cleaner.policy.features.cleaning.pane_cleaning",
-      "line_count": 427,
+      "line_count": 435,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -3689,20 +3217,238 @@
       "type": "keep"
     },
     {
-      "source": "src/robot_cleaner/policy/features/cleaning/window_models.py",
-      "module": "robot_cleaner.policy.features.cleaning.window_models",
-      "line_count": 273,
+      "source": "src/robot_cleaner/policy/features/cleaning/single_pane.py",
+      "module": "robot_cleaner.policy.features.cleaning.single_pane",
+      "line_count": 192,
       "destination": null,
       "candidates": null,
       "symbols": null,
       "leftovers": null,
-      "epic": null,
-      "feature": null,
-      "target_tests": null,
-      "target_docs": null,
+      "epic": "policy",
+      "feature": "cleaning",
+      "target_tests": [
+        "tests/general/policy/features/cleaning/test_single_pane_scenario.py"
+      ],
+      "target_docs": "docs/policy/features/cleaning/",
       "renames": [
         {
-          "old": "robot_cleaner.policy.features.cleaning.window_models.CleaningStroke.coverage_credit",
+          "old": "robot_cleaner.policy.features.cleaning.single_pane",
+          "new": "robot_cleaner.policy.features.cleaning.single_pane",
+          "tag": "path",
+          "glossary": "orchestration",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 289"
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.single_pane.SinglePaneMotionMeasurement",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "no banned segment: the name carries none",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.single_pane.SinglePaneScenarioRun.motion_measurement",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "no banned segment: the name carries none",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.single_pane.SinglePaneStabilityInputSource",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "no banned segment: the name carries none",
+          "blocked_by": null,
+          "applied_by": null
+        }
+      ],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "PR 289 moved it from src/robot_cleaner/orchestration/scenarios/single_pane.py",
+      "deleted_by": null,
+      "rationale": "ADR 08: the single-pane case joins the cleaning feature; the entry point that runs it passes the simulator backend",
+      "executed_by": "PR 289",
+      "type": "keep"
+    },
+    {
+      "source": "src/robot_cleaner/policy/features/cleaning/window/__init__.py",
+      "module": "robot_cleaner.policy.features.cleaning.window",
+      "line_count": 1,
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": "policy",
+      "feature": "cleaning",
+      "target_tests": null,
+      "target_docs": "docs/policy/features/cleaning/",
+      "renames": [],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "PR 289 created this package root for the whole-window path",
+      "deleted_by": null,
+      "rationale": "PR 289 created this package root for the whole-window path",
+      "executed_by": "PR 289",
+      "type": "keep"
+    },
+    {
+      "source": "src/robot_cleaner/policy/features/cleaning/window/cleaning.py",
+      "module": "robot_cleaner.policy.features.cleaning.window.cleaning",
+      "line_count": 936,
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": "policy",
+      "feature": "cleaning",
+      "target_tests": [
+        "tests/general/policy/features/cleaning/test_waypoint_correction.py",
+        "tests/environment_generation/policy/features/cleaning/test_window_surface_depths.py",
+        "tests/mujoco/policy/features/cleaning/test_window_parking.py"
+      ],
+      "target_docs": "docs/policy/features/cleaning/",
+      "renames": [
+        {
+          "old": "robot_cleaner.policy.features.cleaning.window.cleaning.MeasuredMastEnvironment",
+          "new": "MeasuredMastBackend",
+          "tag": "manual",
+          "glossary": "MeasuredMastBackend",
+          "applied_by": "PR 14",
+          "keep": null
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.window.cleaning.MeasuredMastEnvironment.brush_center_world",
+          "new": "brush_center_world_frame",
+          "tag": "manual",
+          "glossary": "world frame",
+          "applied_by": "PR 14",
+          "keep": null
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.window.cleaning.WindowCleaningExecutor.surface_depths",
+          "new": "region_depths",
+          "tag": "manual",
+          "glossary": "region depths",
+          "applied_by": "PR 14",
+          "keep": null
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.window.cleaning.WindowCleaningResult.pane_coverage_ratio",
+          "new": "robot_cleaner.policy.features.cleaning.window.cleaning.WindowCleaningResult.pane_coverage_ratio",
+          "tag": "manual",
+          "glossary": "pane coverage",
+          "applied_by": "PR 14",
+          "keep": "permitted phrase: pane"
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.window.cleaning.WindowFrame.glass_surface_depth_m",
+          "new": "glass_depth_m",
+          "tag": "manual",
+          "glossary": "glass depth m",
+          "applied_by": "PR 14",
+          "keep": null
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.window.cleaning.WindowFrame.to_world",
+          "new": "to_world_frame",
+          "tag": "manual",
+          "glossary": "world frame",
+          "applied_by": "PR 14",
+          "keep": null
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.window.cleaning.WindowTargetBundle",
+          "new": "WindowTargetSet",
+          "tag": "manual",
+          "glossary": "WindowTargetSet",
+          "applied_by": "PR 14",
+          "keep": null
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.window.cleaning.build_window_target.world_points",
+          "new": "world_frame_points",
+          "tag": "manual",
+          "glossary": "world frame",
+          "applied_by": "PR 14",
+          "keep": null
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.window.cleaning",
+          "new": "robot_cleaner.policy.features.cleaning.window.cleaning",
+          "tag": "path",
+          "glossary": "window order",
+          "applied_by": "PR 289",
+          "keep": "no banned segment: the name carries none"
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.window.cleaning.WindowParking.meets_minimum_pane_coverage",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "permitted phrase: pane",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.window.cleaning.WindowParking.reachable_coverage_ratio",
+          "new": "reachable_pane_coverage_ratio",
+          "tag": "symbol",
+          "glossary": "pane",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 14"
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.window.cleaning.WindowTargetBundle.surface_proud_of_glass_m",
+          "new": "region_proud_of_glass_m",
+          "tag": "symbol",
+          "glossary": "region proud of glass m",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 14"
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.window.cleaning._surface_proud_of_glass",
+          "new": "_region_proud_of_glass",
+          "tag": "symbol",
+          "glossary": " region proud of glass",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 14"
+        }
+      ],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "PR 289 moved it from src/robot_cleaner/orchestration/windows/window_cleaning.py",
+      "deleted_by": null,
+      "rationale": "ADR 08: the whole-window executor joins the cleaning feature, nested beside the window models and planner it uses",
+      "executed_by": "PR 289",
+      "type": "keep"
+    },
+    {
+      "source": "src/robot_cleaner/policy/features/cleaning/window/models.py",
+      "module": "robot_cleaner.policy.features.cleaning.window.models",
+      "line_count": 275,
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": "policy",
+      "feature": "cleaning",
+      "target_tests": [
+        "tests/general/policy/features/cleaning/test_waypoint_correction.py",
+        "tests/general/policy/features/cleaning/test_top_first_window_planner.py"
+      ],
+      "target_docs": "docs/policy/features/cleaning/",
+      "renames": [
+        {
+          "old": "robot_cleaner.policy.features.cleaning.window.models.CleaningStroke.coverage_credit",
           "new": "pane_coverage_credit",
           "tag": "manual",
           "glossary": "pane",
@@ -3710,7 +3456,7 @@
           "keep": null
         },
         {
-          "old": "robot_cleaner.policy.features.cleaning.window_models.CleaningStroke.surface_kind",
+          "old": "robot_cleaner.policy.features.cleaning.window.models.CleaningStroke.surface_kind",
           "new": "contact_region",
           "tag": "manual",
           "glossary": "contact region",
@@ -3718,7 +3464,7 @@
           "keep": null
         },
         {
-          "old": "robot_cleaner.policy.features.cleaning.window_models.CleaningStrokeSurface",
+          "old": "robot_cleaner.policy.features.cleaning.window.models.CleaningStrokeSurface",
           "new": "CleaningStrokeRegion",
           "tag": "manual",
           "glossary": "CleaningStrokeRegion",
@@ -3726,7 +3472,7 @@
           "keep": null
         },
         {
-          "old": "robot_cleaner.policy.features.cleaning.window_models.FrameRegion.surface_kind",
+          "old": "robot_cleaner.policy.features.cleaning.window.models.FrameRegion.surface_kind",
           "new": "contact_region",
           "tag": "manual",
           "glossary": "contact region",
@@ -3734,7 +3480,7 @@
           "keep": null
         },
         {
-          "old": "robot_cleaner.policy.features.cleaning.window_models.PanelCoverage",
+          "old": "robot_cleaner.policy.features.cleaning.window.models.PanelCoverage",
           "new": "PaneCoverage",
           "tag": "manual",
           "glossary": "pane",
@@ -3742,7 +3488,7 @@
           "keep": null
         },
         {
-          "old": "robot_cleaner.policy.features.cleaning.window_models.PanelCoverage.bottom_band_coverage_ratio",
+          "old": "robot_cleaner.policy.features.cleaning.window.models.PanelCoverage.bottom_band_coverage_ratio",
           "new": "bottom_band_pane_coverage_ratio",
           "tag": "manual",
           "glossary": "pane",
@@ -3750,7 +3496,7 @@
           "keep": null
         },
         {
-          "old": "robot_cleaner.policy.features.cleaning.window_models.PanelCoverage.pane_coverage_ratio",
+          "old": "robot_cleaner.policy.features.cleaning.window.models.PanelCoverage.pane_coverage_ratio",
           "new": "pane_coverage_ratio",
           "tag": "manual",
           "glossary": "pane",
@@ -3758,7 +3504,7 @@
           "keep": null
         },
         {
-          "old": "robot_cleaner.policy.features.cleaning.window_models.PanelCoverage.top_band_coverage_ratio",
+          "old": "robot_cleaner.policy.features.cleaning.window.models.PanelCoverage.top_band_coverage_ratio",
           "new": "top_band_pane_coverage_ratio",
           "tag": "manual",
           "glossary": "pane",
@@ -3766,7 +3512,7 @@
           "keep": null
         },
         {
-          "old": "robot_cleaner.policy.features.cleaning.window_models.SurfaceContactDepths",
+          "old": "robot_cleaner.policy.features.cleaning.window.models.SurfaceContactDepths",
           "new": "RegionContactDepths",
           "tag": "manual",
           "glossary": "RegionContactDepths",
@@ -3774,7 +3520,7 @@
           "keep": null
         },
         {
-          "old": "robot_cleaner.policy.features.cleaning.window_models.SurfaceContactDepths.for_surface",
+          "old": "robot_cleaner.policy.features.cleaning.window.models.SurfaceContactDepths.for_surface",
           "new": "for_region",
           "tag": "manual",
           "glossary": "for region",
@@ -3782,15 +3528,15 @@
           "keep": null
         },
         {
-          "old": "robot_cleaner.policy.features.cleaning.window_models.WindowCleaningPathPlan.minimum_pane_coverage_ratio",
-          "new": "robot_cleaner.policy.features.cleaning.window_models.WindowCleaningPathPlan.minimum_pane_coverage_ratio",
+          "old": "robot_cleaner.policy.features.cleaning.window.models.WindowCleaningPathPlan.minimum_pane_coverage_ratio",
+          "new": "robot_cleaner.policy.features.cleaning.window.models.WindowCleaningPathPlan.minimum_pane_coverage_ratio",
           "tag": "manual",
           "glossary": "pane coverage",
           "applied_by": "PR 14",
           "keep": "permitted phrase: pane"
         },
         {
-          "old": "robot_cleaner.policy.features.cleaning.window_models.WindowCleaningPathPlan.planned_coverage_ratio",
+          "old": "robot_cleaner.policy.features.cleaning.window.models.WindowCleaningPathPlan.planned_coverage_ratio",
           "new": "planned_pane_coverage_ratio",
           "tag": "manual",
           "glossary": "pane",
@@ -3798,7 +3544,7 @@
           "keep": null
         },
         {
-          "old": "robot_cleaner.policy.features.cleaning.window_models.WindowCoverageBreakdown",
+          "old": "robot_cleaner.policy.features.cleaning.window.models.WindowCoverageBreakdown",
           "new": "WindowPaneCoverageBreakdown",
           "tag": "manual",
           "glossary": "pane",
@@ -3806,7 +3552,7 @@
           "keep": null
         },
         {
-          "old": "robot_cleaner.policy.features.cleaning.window_models.WindowCoverageBreakdown.mean_coverage_ratio",
+          "old": "robot_cleaner.policy.features.cleaning.window.models.WindowCoverageBreakdown.mean_coverage_ratio",
           "new": "mean_pane_coverage_ratio",
           "tag": "manual",
           "glossary": "pane",
@@ -3814,7 +3560,7 @@
           "keep": null
         },
         {
-          "old": "robot_cleaner.policy.features.cleaning.window_models.WindowCoverageBreakdown.worst_panel_coverage_ratio",
+          "old": "robot_cleaner.policy.features.cleaning.window.models.WindowCoverageBreakdown.worst_panel_coverage_ratio",
           "new": "worst_pane_coverage_ratio",
           "tag": "manual",
           "glossary": "pane",
@@ -3822,7 +3568,7 @@
           "keep": null
         },
         {
-          "old": "robot_cleaner.policy.features.cleaning.window_models.WindowCoverageBreakdown.worst_panel_top_band_coverage_ratio",
+          "old": "robot_cleaner.policy.features.cleaning.window.models.WindowCoverageBreakdown.worst_panel_top_band_coverage_ratio",
           "new": "worst_pane_top_band_pane_coverage_ratio",
           "tag": "manual",
           "glossary": "pane",
@@ -3832,27 +3578,29 @@
       ],
       "status": "decided",
       "blocked_by": null,
-      "reason": "MuJoCo implementation: kept at its path",
+      "reason": "PR 289 moved it from src/robot_cleaner/policy/features/cleaning/window_models.py",
       "deleted_by": null,
-      "rationale": "MuJoCo implementation: kept at its path",
-      "executed_by": null,
+      "rationale": "ADR 08: the whole-window models nest with the executor and planner in the feature's window package",
+      "executed_by": "PR 289",
       "type": "keep"
     },
     {
-      "source": "src/robot_cleaner/policy/features/cleaning/window_planning.py",
-      "module": "robot_cleaner.policy.features.cleaning.window_planning",
-      "line_count": 1033,
+      "source": "src/robot_cleaner/policy/features/cleaning/window/planning.py",
+      "module": "robot_cleaner.policy.features.cleaning.window.planning",
+      "line_count": 1037,
       "destination": null,
       "candidates": null,
       "symbols": null,
       "leftovers": null,
-      "epic": null,
-      "feature": null,
-      "target_tests": null,
-      "target_docs": null,
+      "epic": "policy",
+      "feature": "cleaning",
+      "target_tests": [
+        "tests/general/policy/features/cleaning/test_top_first_window_planner.py"
+      ],
+      "target_docs": "docs/policy/features/cleaning/",
       "renames": [
         {
-          "old": "robot_cleaner.policy.features.cleaning.window_planning.TopFirstWindowPlanner._reachable_coverage_ratio",
+          "old": "robot_cleaner.policy.features.cleaning.window.planning.TopFirstWindowPlanner._reachable_coverage_ratio",
           "new": "_reachable_pane_coverage_ratio",
           "tag": "manual",
           "glossary": "pane",
@@ -3860,7 +3608,7 @@
           "keep": null
         },
         {
-          "old": "robot_cleaner.policy.features.cleaning.window_planning.TopFirstWindowPlanner.coverage_margin_m",
+          "old": "robot_cleaner.policy.features.cleaning.window.planning.TopFirstWindowPlanner.coverage_margin_m",
           "new": "pane_coverage_margin_m",
           "tag": "manual",
           "glossary": "pane",
@@ -3868,7 +3616,7 @@
           "keep": null
         },
         {
-          "old": "robot_cleaner.policy.features.cleaning.window_planning.TopFirstWindowPlanner.coverage_width_fraction",
+          "old": "robot_cleaner.policy.features.cleaning.window.planning.TopFirstWindowPlanner.coverage_width_fraction",
           "new": "pane_coverage_width_fraction",
           "tag": "manual",
           "glossary": "pane",
@@ -3876,7 +3624,7 @@
           "keep": null
         },
         {
-          "old": "robot_cleaner.policy.features.cleaning.window_planning.TopFirstWindowPlanner.measured_coverage_ratio",
+          "old": "robot_cleaner.policy.features.cleaning.window.planning.TopFirstWindowPlanner.measured_coverage_ratio",
           "new": "measured_pane_coverage_ratio",
           "tag": "manual",
           "glossary": "pane",
@@ -3884,15 +3632,15 @@
           "keep": null
         },
         {
-          "old": "robot_cleaner.policy.features.cleaning.window_planning.TopFirstWindowPlanner.minimum_pane_coverage_ratio",
-          "new": "robot_cleaner.policy.features.cleaning.window_planning.TopFirstWindowPlanner.minimum_pane_coverage_ratio",
+          "old": "robot_cleaner.policy.features.cleaning.window.planning.TopFirstWindowPlanner.minimum_pane_coverage_ratio",
+          "new": "robot_cleaner.policy.features.cleaning.window.planning.TopFirstWindowPlanner.minimum_pane_coverage_ratio",
           "tag": "manual",
           "glossary": "pane coverage",
           "applied_by": "PR 14",
           "keep": "permitted phrase: pane"
         },
         {
-          "old": "robot_cleaner.policy.features.cleaning.window_planning.TopFirstWindowPlanner.swept_coverage_breakdown",
+          "old": "robot_cleaner.policy.features.cleaning.window.planning.TopFirstWindowPlanner.swept_coverage_breakdown",
           "new": "swept_pane_coverage_breakdown",
           "tag": "manual",
           "glossary": "pane",
@@ -3900,7 +3648,7 @@
           "keep": null
         },
         {
-          "old": "robot_cleaner.policy.features.cleaning.window_planning.TopFirstWindowPlanner.swept_coverage_ratio",
+          "old": "robot_cleaner.policy.features.cleaning.window.planning.TopFirstWindowPlanner.swept_coverage_ratio",
           "new": "swept_pane_coverage_ratio",
           "tag": "manual",
           "glossary": "pane",
@@ -3910,10 +3658,10 @@
       ],
       "status": "decided",
       "blocked_by": null,
-      "reason": "MuJoCo implementation: kept at its path",
+      "reason": "PR 289 moved it from src/robot_cleaner/policy/features/cleaning/window_planning.py",
       "deleted_by": null,
-      "rationale": "MuJoCo implementation: kept at its path",
-      "executed_by": null,
+      "rationale": "ADR 08: the whole-window planner nests with the executor and models in the feature's window package",
+      "executed_by": "PR 289",
       "type": "keep"
     },
     {
@@ -3940,7 +3688,7 @@
     {
       "source": "src/robot_cleaner/policy/features/navigation/authorization.py",
       "module": "robot_cleaner.policy.features.navigation.authorization",
-      "line_count": 500,
+      "line_count": 533,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -4164,6 +3912,93 @@
       "type": "keep"
     },
     {
+      "source": "src/robot_cleaner/policy/features/navigation/site_navigation.py",
+      "module": "robot_cleaner.policy.features.navigation.site_navigation",
+      "line_count": 201,
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": "policy",
+      "feature": "navigation",
+      "target_tests": [
+        "tests/general/policy/features/navigation/test_site_navigation.py"
+      ],
+      "target_docs": "docs/policy/features/navigation/",
+      "renames": [
+        {
+          "old": "robot_cleaner.policy.features.navigation.site_navigation",
+          "new": "robot_cleaner.policy.features.navigation.site_navigation",
+          "tag": "path",
+          "glossary": "orchestration",
+          "keep": null,
+          "blocked_by": null,
+          "applied_by": "PR 289"
+        },
+        {
+          "old": "robot_cleaner.policy.features.navigation.site_navigation.CurrentOracleTruthJobSiteGeometrySource",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "permitted phrase: oracle truth",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.policy.features.navigation.site_navigation.CurrentOracleTruthJobSiteGeometrySource.job_site_geometry",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "permitted phrase: job site",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.policy.features.navigation.site_navigation.JobSiteNavigationMotionMeasurement",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "permitted phrase: job site",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.policy.features.navigation.site_navigation.JobSiteNavigationScenarioRun",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "permitted phrase: job site",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.policy.features.navigation.site_navigation.JobSiteNavigationScenarioRun.motion_measurement",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "no banned segment: the name carries none",
+          "blocked_by": null,
+          "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.policy.features.navigation.site_navigation.run_job_site_navigation_scenario",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "permitted phrase: job site",
+          "blocked_by": null,
+          "applied_by": null
+        }
+      ],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "PR 289 moved it from src/robot_cleaner/orchestration/scenarios/site_navigation.py",
+      "deleted_by": null,
+      "rationale": "ADR 08: the two-window case joins the navigation feature; the entry point that runs it passes the simulator backend",
+      "executed_by": "PR 289",
+      "type": "keep"
+    },
+    {
       "source": "src/robot_cleaner/policy/features/window_order/__init__.py",
       "module": "robot_cleaner.policy.features.window_order",
       "line_count": 1,
@@ -4320,7 +4155,7 @@
     {
       "source": "src/robot_cleaner/runtime/features/command_authorization/authorization.py",
       "module": "robot_cleaner.runtime.features.command_authorization.authorization",
-      "line_count": 150,
+      "line_count": 210,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -4360,7 +4195,7 @@
     {
       "source": "src/robot_cleaner/runtime/features/command_authorization/controller.py",
       "module": "robot_cleaner.runtime.features.command_authorization.controller",
-      "line_count": 518,
+      "line_count": 558,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -4542,7 +4377,7 @@
     {
       "source": "src/robot_cleaner/runtime/features/command_authorization/models/faults.py",
       "module": "robot_cleaner.runtime.features.command_authorization.models.faults",
-      "line_count": 60,
+      "line_count": 61,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -4837,7 +4672,7 @@
     {
       "source": "src/robot_cleaner/runtime/features/control_loop/contract/simulator_backend.py",
       "module": "robot_cleaner.runtime.features.control_loop.contract.simulator_backend",
-      "line_count": 40,
+      "line_count": 46,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -4877,7 +4712,7 @@
     {
       "source": "src/robot_cleaner/runtime/features/control_loop/manual_loop.py",
       "module": "robot_cleaner.runtime.features.control_loop.manual_loop",
-      "line_count": 508,
+      "line_count": 515,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -4928,7 +4763,7 @@
     {
       "source": "src/robot_cleaner/runtime/features/control_loop/models/manual.py",
       "module": "robot_cleaner.runtime.features.control_loop.models.manual",
-      "line_count": 219,
+      "line_count": 222,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -4951,7 +4786,7 @@
     {
       "source": "src/robot_cleaner/runtime/features/control_loop/models/policy_observation.py",
       "module": "robot_cleaner.runtime.features.control_loop.models.policy_observation",
-      "line_count": 183,
+      "line_count": 189,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -5486,7 +5321,7 @@
     {
       "source": "src/robot_cleaner/shared/geometry/primitives/primitives.py",
       "module": "robot_cleaner.shared.geometry.primitives.primitives",
-      "line_count": 257,
+      "line_count": 261,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -5660,7 +5495,7 @@
     {
       "source": "src/robot_cleaner/simulation/hardware_definition/kinematics.py",
       "module": "robot_cleaner.simulation.hardware_definition.kinematics",
-      "line_count": 158,
+      "line_count": 180,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -5774,7 +5609,7 @@
     {
       "source": "src/robot_cleaner/simulation/infrastructure/assets/store.py",
       "module": "robot_cleaner.simulation.infrastructure.assets.store",
-      "line_count": 388,
+      "line_count": 391,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -6034,7 +5869,7 @@
     {
       "source": "src/robot_cleaner/simulation/infrastructure/bindings/sensor_sequence.py",
       "module": "robot_cleaner.simulation.infrastructure.bindings.sensor_sequence",
-      "line_count": 197,
+      "line_count": 212,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -6184,7 +6019,7 @@
     {
       "source": "src/robot_cleaner/simulation/infrastructure/bindings/trace_binding.py",
       "module": "robot_cleaner.simulation.infrastructure.bindings.trace_binding",
-      "line_count": 43,
+      "line_count": 44,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -6217,7 +6052,7 @@
     {
       "source": "src/robot_cleaner/simulation/infrastructure/bindings/truth_binding.py",
       "module": "robot_cleaner.simulation.infrastructure.bindings.truth_binding",
-      "line_count": 294,
+      "line_count": 303,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -6334,7 +6169,7 @@
     {
       "source": "src/robot_cleaner/simulation/infrastructure/fakes/actuators.py",
       "module": "robot_cleaner.simulation.infrastructure.fakes.actuators",
-      "line_count": 83,
+      "line_count": 92,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -6424,7 +6259,7 @@
     {
       "source": "src/robot_cleaner/simulation/infrastructure/openusd/assets.py",
       "module": "robot_cleaner.simulation.infrastructure.openusd.assets",
-      "line_count": 864,
+      "line_count": 872,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -6477,7 +6312,7 @@
     {
       "source": "src/robot_cleaner/simulation/infrastructure/openusd/backyard_access.py",
       "module": "robot_cleaner.simulation.infrastructure.openusd.backyard_access",
-      "line_count": 70,
+      "line_count": 72,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -6510,7 +6345,7 @@
     {
       "source": "src/robot_cleaner/simulation/infrastructure/openusd/blenderkit_catalog.py",
       "module": "robot_cleaner.simulation.infrastructure.openusd.blenderkit_catalog",
-      "line_count": 440,
+      "line_count": 441,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -6637,7 +6472,7 @@
     {
       "source": "src/robot_cleaner/simulation/infrastructure/openusd/front_garden_access.py",
       "module": "robot_cleaner.simulation.infrastructure.openusd.front_garden_access",
-      "line_count": 94,
+      "line_count": 97,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -6670,7 +6505,7 @@
     {
       "source": "src/robot_cleaner/simulation/infrastructure/openusd/imported_assets.py",
       "module": "robot_cleaner.simulation.infrastructure.openusd.imported_assets",
-      "line_count": 306,
+      "line_count": 314,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -6778,7 +6613,7 @@
     {
       "source": "src/robot_cleaner/simulation/infrastructure/openusd/openusd_stage.py",
       "module": "robot_cleaner.simulation.infrastructure.openusd.openusd_stage",
-      "line_count": 535,
+      "line_count": 548,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -6927,7 +6762,7 @@
     {
       "source": "src/robot_cleaner/simulation/infrastructure/openusd/ordinary_asset_catalog.py",
       "module": "robot_cleaner.simulation.infrastructure.openusd.ordinary_asset_catalog",
-      "line_count": 778,
+      "line_count": 779,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -6973,7 +6808,7 @@
     {
       "source": "src/robot_cleaner/simulation/infrastructure/openusd/polyhaven_catalog.py",
       "module": "robot_cleaner.simulation.infrastructure.openusd.polyhaven_catalog",
-      "line_count": 353,
+      "line_count": 355,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -6996,7 +6831,7 @@
     {
       "source": "src/robot_cleaner/simulation/infrastructure/openusd/presentation.py",
       "module": "robot_cleaner.simulation.infrastructure.openusd.presentation",
-      "line_count": 509,
+      "line_count": 532,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -7093,7 +6928,7 @@
     {
       "source": "src/robot_cleaner/simulation/infrastructure/openusd/terrain_measurement.py",
       "module": "robot_cleaner.simulation.infrastructure.openusd.terrain_measurement",
-      "line_count": 511,
+      "line_count": 513,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -7196,7 +7031,7 @@
     {
       "source": "src/robot_cleaner/simulation/infrastructure/openusd/vegetation.py",
       "module": "robot_cleaner.simulation.infrastructure.openusd.vegetation",
-      "line_count": 447,
+      "line_count": 449,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -7318,7 +7153,9 @@
       "leftovers": null,
       "epic": "simulation",
       "feature": null,
-      "target_tests": ["tests/general/simulation/scene/infrastructure/test_surface_appearance.py"],
+      "target_tests": [
+        "tests/general/simulation/scene/infrastructure/test_surface_appearance.py"
+      ],
       "target_docs": "docs/simulation/backend-mujoco.md",
       "renames": [],
       "status": "decided",
@@ -7332,7 +7169,7 @@
     {
       "source": "src/robot_cleaner/simulation/infrastructure/rendering/blender.py",
       "module": "robot_cleaner.simulation.infrastructure.rendering.blender",
-      "line_count": 410,
+      "line_count": 413,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -7356,7 +7193,7 @@
     {
       "source": "src/robot_cleaner/simulation/infrastructure/rendering/blender_worker.py",
       "module": "robot_cleaner.simulation.infrastructure.rendering.blender_worker",
-      "line_count": 1149,
+      "line_count": 1151,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -7432,7 +7269,7 @@
     {
       "source": "src/robot_cleaner/simulation/infrastructure/rendering/blender_worker_digests.py",
       "module": "robot_cleaner.simulation.infrastructure.rendering.blender_worker_digests",
-      "line_count": 97,
+      "line_count": 99,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -7484,7 +7321,7 @@
     {
       "source": "src/robot_cleaner/simulation/infrastructure/rendering/final_scene_offline.py",
       "module": "robot_cleaner.simulation.infrastructure.rendering.final_scene_offline",
-      "line_count": 243,
+      "line_count": 241,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -7507,7 +7344,7 @@
     {
       "source": "src/robot_cleaner/simulation/infrastructure/rendering/offline.py",
       "module": "robot_cleaner.simulation.infrastructure.rendering.offline",
-      "line_count": 623,
+      "line_count": 637,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -7791,7 +7628,7 @@
     {
       "source": "src/robot_cleaner/simulation/mujoco/backend.py",
       "module": "robot_cleaner.simulation.mujoco.backend",
-      "line_count": 973,
+      "line_count": 990,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -7853,7 +7690,7 @@
     {
       "source": "src/robot_cleaner/simulation/mujoco/binding.py",
       "module": "robot_cleaner.simulation.mujoco.binding",
-      "line_count": 203,
+      "line_count": 204,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -7874,7 +7711,7 @@
     {
       "source": "src/robot_cleaner/simulation/mujoco/kinematics.py",
       "module": "robot_cleaner.simulation.mujoco.kinematics",
-      "line_count": 79,
+      "line_count": 81,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -7988,7 +7825,7 @@
     {
       "source": "src/robot_cleaner/simulation/mujoco/scene.py",
       "module": "robot_cleaner.simulation.mujoco.scene",
-      "line_count": 397,
+      "line_count": 382,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -8034,7 +7871,7 @@
     {
       "source": "src/robot_cleaner/simulation/mujoco/viewer.py",
       "module": "robot_cleaner.simulation.mujoco.viewer",
-      "line_count": 477,
+      "line_count": 517,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -8118,7 +7955,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/backyard/access_geometry.py",
       "module": "robot_cleaner.simulation.scene.features.backyard.access_geometry",
-      "line_count": 309,
+      "line_count": 307,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -8320,7 +8157,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/backyard/access_plan.py",
       "module": "robot_cleaner.simulation.scene.features.backyard.access_plan",
-      "line_count": 877,
+      "line_count": 895,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -8354,7 +8191,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/backyard/backyard.py",
       "module": "robot_cleaner.simulation.scene.features.backyard.backyard",
-      "line_count": 819,
+      "line_count": 1038,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -8385,7 +8222,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/backyard/route_obstacles.py",
       "module": "robot_cleaner.simulation.scene.features.backyard.route_obstacles",
-      "line_count": 140,
+      "line_count": 146,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -8450,7 +8287,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/backyard/spawn_pose.py",
       "module": "robot_cleaner.simulation.scene.features.backyard.spawn_pose",
-      "line_count": 153,
+      "line_count": 157,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -8473,7 +8310,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/backyard/spawn_sampling.py",
       "module": "robot_cleaner.simulation.scene.features.backyard.spawn_sampling",
-      "line_count": 393,
+      "line_count": 391,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -8555,7 +8392,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/front_garden/front_garden.py",
       "module": "robot_cleaner.simulation.scene.features.front_garden.front_garden",
-      "line_count": 715,
+      "line_count": 744,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -8604,7 +8441,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/front_garden/frontage_assembly.py",
       "module": "robot_cleaner.simulation.scene.features.front_garden.frontage_assembly",
-      "line_count": 525,
+      "line_count": 542,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -8689,7 +8526,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/front_garden/garden.py",
       "module": "robot_cleaner.simulation.scene.features.front_garden.garden",
-      "line_count": 480,
+      "line_count": 482,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -8710,7 +8547,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/front_garden/garden_models.py",
       "module": "robot_cleaner.simulation.scene.features.front_garden.garden_models",
-      "line_count": 101,
+      "line_count": 103,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -8802,7 +8639,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/front_garden/operable_gates.py",
       "module": "robot_cleaner.simulation.scene.features.front_garden.operable_gates",
-      "line_count": 208,
+      "line_count": 210,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -8835,7 +8672,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/front_garden/regions.py",
       "module": "robot_cleaner.simulation.scene.features.front_garden.regions",
-      "line_count": 463,
+      "line_count": 468,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -8887,7 +8724,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/front_garden/side_gates.py",
       "module": "robot_cleaner.simulation.scene.features.front_garden.side_gates",
-      "line_count": 103,
+      "line_count": 107,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -8929,7 +8766,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/glazing/decorative_window_grids.py",
       "module": "robot_cleaner.simulation.scene.features.glazing.decorative_window_grids",
-      "line_count": 119,
+      "line_count": 121,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -8981,7 +8818,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/glazing/motion_geometry.py",
       "module": "robot_cleaner.simulation.scene.features.glazing.motion_geometry",
-      "line_count": 255,
+      "line_count": 257,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -9099,7 +8936,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/glazing/operable_windows.py",
       "module": "robot_cleaner.simulation.scene.features.glazing.operable_windows",
-      "line_count": 464,
+      "line_count": 482,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -9150,7 +8987,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/glazing/projected_glazing.py",
       "module": "robot_cleaner.simulation.scene.features.glazing.projected_glazing",
-      "line_count": 795,
+      "line_count": 942,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -9215,7 +9052,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/house_structure/extensions.py",
       "module": "robot_cleaner.simulation.scene.features.house_structure.extensions",
-      "line_count": 664,
+      "line_count": 698,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -9297,7 +9134,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/house_structure/projected_entries.py",
       "module": "robot_cleaner.simulation.scene.features.house_structure.projected_entries",
-      "line_count": 380,
+      "line_count": 382,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -9320,7 +9157,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/house_structure/roofs.py",
       "module": "robot_cleaner.simulation.scene.features.house_structure.roofs",
-      "line_count": 576,
+      "line_count": 578,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -9341,7 +9178,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/house_structure/shell.py",
       "module": "robot_cleaner.simulation.scene.features.house_structure.shell",
-      "line_count": 942,
+      "line_count": 957,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -9453,7 +9290,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/imported_assets/ordinary_objects.py",
       "module": "robot_cleaner.simulation.scene.features.imported_assets.ordinary_objects",
-      "line_count": 187,
+      "line_count": 353,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -9474,7 +9311,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/imported_assets/textures.py",
       "module": "robot_cleaner.simulation.scene.features.imported_assets.textures",
-      "line_count": 482,
+      "line_count": 499,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -9516,7 +9353,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/interior_dressing/interior_background.py",
       "module": "robot_cleaner.simulation.scene.features.interior_dressing.interior_background",
-      "line_count": 628,
+      "line_count": 640,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -9600,7 +9437,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/openings/door_profiles.py",
       "module": "robot_cleaner.simulation.scene.features.openings.door_profiles",
-      "line_count": 228,
+      "line_count": 254,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -9765,7 +9602,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/openings/openings.py",
       "module": "robot_cleaner.simulation.scene.features.openings.openings",
-      "line_count": 1055,
+      "line_count": 1142,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -9817,7 +9654,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/openings/panes.py",
       "module": "robot_cleaner.simulation.scene.features.openings.panes",
-      "line_count": 224,
+      "line_count": 227,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -9869,7 +9706,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/openings/soiling.py",
       "module": "robot_cleaner.simulation.scene.features.openings.soiling",
-      "line_count": 354,
+      "line_count": 358,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -9974,7 +9811,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/street_base/context_property.py",
       "module": "robot_cleaner.simulation.scene.features.street_base.context_property",
-      "line_count": 390,
+      "line_count": 413,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -10005,7 +9842,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/street_base/neighbourhood.py",
       "module": "robot_cleaner.simulation.scene.features.street_base.neighbourhood",
-      "line_count": 669,
+      "line_count": 679,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -10066,7 +9903,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/terrain/models.py",
       "module": "robot_cleaner.simulation.scene.features.terrain.models",
-      "line_count": 209,
+      "line_count": 203,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -10106,7 +9943,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/terrain/terrain.py",
       "module": "robot_cleaner.simulation.scene.features.terrain.terrain",
-      "line_count": 799,
+      "line_count": 1066,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -10139,7 +9976,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/terrain/terrain_kernel.py",
       "module": "robot_cleaner.simulation.scene.features.terrain.terrain_kernel",
-      "line_count": 122,
+      "line_count": 187,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -10204,7 +10041,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/features/vegetation/vegetation.py",
       "module": "robot_cleaner.simulation.scene.features.vegetation.vegetation",
-      "line_count": 496,
+      "line_count": 570,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -10295,7 +10132,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/infrastructure/anchors.py",
       "module": "robot_cleaner.simulation.scene.infrastructure.anchors",
-      "line_count": 302,
+      "line_count": 310,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -10493,7 +10330,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/infrastructure/assembly/aggregates.py",
       "module": "robot_cleaner.simulation.scene.infrastructure.assembly.aggregates",
-      "line_count": 397,
+      "line_count": 410,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -10560,7 +10397,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/infrastructure/assembly/composition.py",
       "module": "robot_cleaner.simulation.scene.infrastructure.assembly.composition",
-      "line_count": 345,
+      "line_count": 353,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -10703,7 +10540,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/infrastructure/assembly/generation.py",
       "module": "robot_cleaner.simulation.scene.infrastructure.assembly.generation",
-      "line_count": 1197,
+      "line_count": 1186,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -10832,7 +10669,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/infrastructure/assembly/terrain_membership.py",
       "module": "robot_cleaner.simulation.scene.infrastructure.assembly.terrain_membership",
-      "line_count": 88,
+      "line_count": 89,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -10874,7 +10711,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/infrastructure/construction/frontage_access.py",
       "module": "robot_cleaner.simulation.scene.infrastructure.construction.frontage_access",
-      "line_count": 423,
+      "line_count": 364,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -10928,7 +10765,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/infrastructure/construction/frontages.py",
       "module": "robot_cleaner.simulation.scene.infrastructure.construction.frontages",
-      "line_count": 1069,
+      "line_count": 1084,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -11001,7 +10838,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/infrastructure/construction/objects.py",
       "module": "robot_cleaner.simulation.scene.infrastructure.construction.objects",
-      "line_count": 54,
+      "line_count": 56,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -11067,7 +10904,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/infrastructure/construction/shell_common.py",
       "module": "robot_cleaner.simulation.scene.infrastructure.construction.shell_common",
-      "line_count": 239,
+      "line_count": 282,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -11227,7 +11064,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/infrastructure/corpus/data_supply_manifests.py",
       "module": "robot_cleaner.simulation.scene.infrastructure.corpus.data_supply_manifests",
-      "line_count": 248,
+      "line_count": 258,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -11261,7 +11098,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/infrastructure/corpus/dqa_render_batch_samples.py",
       "module": "robot_cleaner.simulation.scene.infrastructure.corpus.dqa_render_batch_samples",
-      "line_count": 68,
+      "line_count": 70,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -11285,7 +11122,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/infrastructure/corpus/synthesis.py",
       "module": "robot_cleaner.simulation.scene.infrastructure.corpus.synthesis",
-      "line_count": 258,
+      "line_count": 282,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -11398,7 +11235,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/infrastructure/materials.py",
       "module": "robot_cleaner.simulation.scene.infrastructure.materials",
-      "line_count": 33,
+      "line_count": 186,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -11463,7 +11300,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/infrastructure/queries/spatial.py",
       "module": "robot_cleaner.simulation.scene.infrastructure.queries.spatial",
-      "line_count": 572,
+      "line_count": 575,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -11486,7 +11323,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/infrastructure/queries/surfaces.py",
       "module": "robot_cleaner.simulation.scene.infrastructure.queries.surfaces",
-      "line_count": 196,
+      "line_count": 200,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -11553,7 +11390,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/infrastructure/registration_source.py",
       "module": "robot_cleaner.simulation.scene.infrastructure.registration_source",
-      "line_count": 182,
+      "line_count": 184,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -11635,7 +11472,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/infrastructure/review/data_model_review.py",
       "module": "robot_cleaner.simulation.scene.infrastructure.review.data_model_review",
-      "line_count": 314,
+      "line_count": 319,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -11711,7 +11548,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/infrastructure/scene_artifacts_contracts.py",
       "module": "robot_cleaner.simulation.scene.infrastructure.scene_artifacts_contracts",
-      "line_count": 157,
+      "line_count": 165,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -11772,7 +11609,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/infrastructure/scene_factory.py",
       "module": "robot_cleaner.simulation.scene.infrastructure.scene_factory",
-      "line_count": 662,
+      "line_count": 719,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -12281,7 +12118,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/infrastructure/validation/scene_validator.py",
       "module": "robot_cleaner.simulation.scene.infrastructure.validation.scene_validator",
-      "line_count": 681,
+      "line_count": 726,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -12338,7 +12175,7 @@
     {
       "source": "src/robot_cleaner/simulation/scene/models.py",
       "module": "robot_cleaner.simulation.scene.models",
-      "line_count": 316,
+      "line_count": 330,
       "destination": null,
       "candidates": null,
       "symbols": null,
@@ -12531,15 +12368,6 @@
       "rationale": "PR 10 moved it to the feature path its module now owns"
     },
     {
-      "source": "tests/environment_generation/orchestration/windows/test_window_surface_depths.py",
-      "destination": "tests/environment_generation/orchestration/windows/test_window_surface_depths.py",
-      "candidates": null,
-      "status": "decided",
-      "blocked_by": null,
-      "rationale": "MuJoCo implementation: test at its owner path",
-      "type": "keep"
-    },
-    {
       "source": "tests/environment_generation/policy/features/cleaning/test_complex_pane_boundaries.py",
       "kind": "move",
       "destination": "tests/environment_generation/policy/features/cleaning/test_complex_pane_boundaries.py",
@@ -12547,6 +12375,15 @@
       "status": "decided",
       "blocked_by": null,
       "rationale": "follows the modules it imports most"
+    },
+    {
+      "source": "tests/environment_generation/policy/features/cleaning/test_window_surface_depths.py",
+      "destination": "tests/environment_generation/policy/features/cleaning/test_window_surface_depths.py",
+      "candidates": null,
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "ADR 08: the test follows the whole-window executor into the cleaning feature",
+      "type": "keep"
     },
     {
       "source": "tests/environment_generation/runtime/features/control_loop/test_residential_truth_binding.py",
@@ -12837,13 +12674,13 @@
       "rationale": "PR 10 moved it to the feature path its module now owns"
     },
     {
-      "source": "tests/general/evaluation/features/policy_qualification/test_environment_qualification_command.py",
+      "source": "tests/general/evaluation/features/policy_qualification/test_environment_qualification.py",
       "kind": "move",
-      "destination": "tests/general/evaluation/features/policy_qualification/test_environment_qualification_command.py",
+      "destination": "tests/general/evaluation/features/policy_qualification/test_environment_qualification.py",
       "candidates": null,
       "status": "decided",
       "blocked_by": null,
-      "rationale": "PR 10 moved it to the feature path its module now owns"
+      "rationale": "ADR 08: the console script is gone, so the test calls the evaluator directly"
     },
     {
       "source": "tests/general/evaluation/features/policy_qualification/test_environment_visual_review_records.py",
@@ -12936,15 +12773,6 @@
       "rationale": "PR 10 moved it to the feature path its module now owns"
     },
     {
-      "source": "tests/general/orchestration/windows/test_waypoint_correction.py",
-      "destination": "tests/general/orchestration/windows/test_waypoint_correction.py",
-      "candidates": null,
-      "status": "decided",
-      "blocked_by": null,
-      "rationale": "MuJoCo implementation: test at its owner path",
-      "type": "keep"
-    },
-    {
       "source": "tests/general/policy/features/cleaning/test_complex_glazing_cleaning.py",
       "kind": "move",
       "destination": "tests/general/policy/features/cleaning/test_complex_glazing_cleaning.py",
@@ -12997,6 +12825,15 @@
       "status": "decided",
       "blocked_by": null,
       "rationale": "named by its feature file-trees.md"
+    },
+    {
+      "source": "tests/general/policy/features/cleaning/test_waypoint_correction.py",
+      "destination": "tests/general/policy/features/cleaning/test_waypoint_correction.py",
+      "candidates": null,
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "ADR 08: the test follows the whole-window executor into the cleaning feature",
+      "type": "keep"
     },
     {
       "source": "tests/general/policy/features/navigation/test_site_navigation.py",
@@ -13125,15 +12962,6 @@
       "rationale": "follows the modules it imports most"
     },
     {
-      "source": "tests/general/simulation/infrastructure/test_cli_runtime_assets.py",
-      "kind": "move",
-      "destination": "tests/general/simulation/infrastructure/test_cli_runtime_assets.py",
-      "candidates": null,
-      "status": "decided",
-      "blocked_by": null,
-      "rationale": "follows the modules it imports most"
-    },
-    {
       "source": "tests/general/simulation/infrastructure/test_distributed_asset_pack.py",
       "kind": "move",
       "destination": "tests/general/simulation/infrastructure/test_distributed_asset_pack.py",
@@ -13177,6 +13005,15 @@
       "status": "decided",
       "blocked_by": null,
       "rationale": "follows the modules it imports most"
+    },
+    {
+      "source": "tests/general/simulation/infrastructure/test_prepared_runtime_asset.py",
+      "kind": "move",
+      "destination": "tests/general/simulation/infrastructure/test_prepared_runtime_asset.py",
+      "candidates": null,
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "ADR 08: the console script is gone, so the test calls the preparation function directly"
     },
     {
       "source": "tests/general/simulation/infrastructure/test_sensor_sequence.py",
@@ -13386,6 +13223,15 @@
       "rationale": "repository tooling has no epic; tests/general/tooling stays"
     },
     {
+      "source": "tests/general/tooling/test_plan_tiers.py",
+      "kind": "keep",
+      "destination": null,
+      "candidates": null,
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "unit test of scripts/development/plan_tiers.py"
+    },
+    {
       "source": "tests/general/tooling/test_pyrefly_gate.py",
       "kind": "keep",
       "destination": null,
@@ -13402,15 +13248,6 @@
       "status": "decided",
       "blocked_by": null,
       "rationale": "repository tooling has no epic; tests/general/tooling stays"
-    },
-    {
-      "source": "tests/general/tooling/test_plan_tiers.py",
-      "kind": "keep",
-      "destination": null,
-      "candidates": null,
-      "status": "decided",
-      "blocked_by": null,
-      "rationale": "unit test of scripts/development/plan_tiers.py"
     },
     {
       "source": "tests/general/tooling/test_run_checks.py",
@@ -13431,12 +13268,12 @@
       "type": "keep"
     },
     {
-      "source": "tests/mujoco/orchestration/windows/test_window_parking.py",
-      "destination": "tests/mujoco/orchestration/windows/test_window_parking.py",
+      "source": "tests/mujoco/policy/features/cleaning/test_window_parking.py",
+      "destination": "tests/mujoco/policy/features/cleaning/test_window_parking.py",
       "candidates": null,
       "status": "decided",
       "blocked_by": null,
-      "rationale": "MuJoCo implementation: test at its owner path",
+      "rationale": "ADR 08: the test follows the whole-window executor into the cleaning feature",
       "type": "keep"
     },
     {

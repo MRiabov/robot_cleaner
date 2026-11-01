@@ -32,9 +32,6 @@ sim = [
     "mujoco==3.17.0",
 ]
 
-[project.scripts]
-robot-cleaner = "robot_cleaner.orchestration.cli.main:main"
-
 [tool.uv]
 package = true
 

@@ -6,8 +6,9 @@
   `JobWindow`, `JobPane`, `PaneJobStatus`, `JobSummary`.
 - `src/robot_cleaner/policy/features/window_order/sequencing.py` —
   `JobWorkflow`.
-- `src/robot_cleaner/orchestration/cli/main.py` — the `job-demo` CLI invocation
-  that writes the event stream and the summary.
+- The feature's manual-verification entry point, which runs `JobWorkflow` and
+  writes the event stream and the summary; none exists yet
+  ([manual-verification](manual-verification.md)).
 - `tests/general/policy/features/window_order/test_job_workflow.py`.
 
 ## Documents
@@ -29,11 +30,10 @@
 
 ## Generated
 
-- `job-events.jsonl` — the append-only job event stream written by `job-demo`,
-  one runtime event per transition, by default under the configured log
-  directory.
-- `job-summary.json` — the `JobSummary` data model written by the same
-  invocation.
+- `job-events.jsonl` — the append-only job event stream written by `JobWorkflow`
+  through the runtime `EventLog`, one runtime event per transition, by default
+  under the configured log directory.
+- `job-summary.json` — the `JobSummary` data model written by `JobWorkflow`.
 
-Neither is committed. Both are reproduced by the invocation from the job
+Neither is committed. Both are reproduced by the entry point from the job
 definition, and the event stream is the input to episode replay.

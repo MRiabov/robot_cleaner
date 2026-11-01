@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from robot_cleaner.orchestration.windows.window_cleaning import lateral_correction
-from robot_cleaner.policy.features.cleaning.window_models import (
+from robot_cleaner.policy.features.cleaning.window.cleaning import lateral_correction
+from robot_cleaner.policy.features.cleaning.window.models import (
     CleaningStrokeRegion,
     RegionContactDepths,
 )

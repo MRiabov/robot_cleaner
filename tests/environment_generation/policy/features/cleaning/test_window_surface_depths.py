@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import pytest
 
-from robot_cleaner.orchestration.windows.window_cleaning import (
+from robot_cleaner.policy.features.cleaning.window.cleaning import (
     WindowTargetSet,
     build_window_target,
 )
-from robot_cleaner.policy.features.cleaning.window_models import CleaningStrokeRegion
+from robot_cleaner.policy.features.cleaning.window.models import CleaningStrokeRegion
 from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,

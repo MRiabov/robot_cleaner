@@ -1,4 +1,9 @@
-"""Fixed-seed single-pane scenario for M5's simulator-neutral policy workflow."""
+"""Fixed-seed single-pane case for the simulator-neutral policy workflow.
+
+The case composes one pane-cleaning run. The simulator backend and the clock are
+passed in by the entry point that runs the case, so this module never imports
+another epic's infrastructure.
+"""
 
 from dataclasses import dataclass
 from pathlib import Path
@@ -26,6 +31,9 @@ from robot_cleaner.runtime.features.command_authorization.models.workflow_state 
     WorkflowState,
 )
 from robot_cleaner.runtime.features.control_loop.contract.clock import SimulationClock
+from robot_cleaner.runtime.features.control_loop.contract.simulator_backend import (
+    RuntimeSimulatorBackend,
+)
 from robot_cleaner.runtime.features.control_loop.models.runtime_snapshot import (
     SafetyInputs,
 )
@@ -42,27 +50,23 @@ from robot_cleaner.runtime.features.stability.models import (
     WindProfileType,
 )
 from robot_cleaner.runtime.models import RuntimeEvent
-from robot_cleaner.simulation.infrastructure.fakes.actuators import FakeSimulatorBackend
-from robot_cleaner.simulation.infrastructure.fakes.clock import FakeSimulationClock
 
 
 @dataclass(frozen=True)
 class SinglePaneScenarioRun:
-    """The result against the fake simulator backend and its repeatable event stream."""
+    """The cleaning result and the repeatable event stream the case produced."""
 
     result: PaneCleaningResult
     events: tuple[RuntimeEvent, ...]
 
 
-def run_single_pane_scenario(seed: int) -> SinglePaneScenarioRun:
-    """Complete one pane using only simulation time and M4's stability gate."""
+def run_single_pane_scenario(
+    seed: int, *, simulator_backend: RuntimeSimulatorBackend, clock: SimulationClock
+) -> SinglePaneScenarioRun:
+    """Complete one pane using only simulation time and the stability gate."""
     parameters = load_stability_parameters(stability_parameter_path())
     planner = _planner()
     target = _target()
-    clock = FakeSimulationClock()
-    simulator_backend = FakeSimulatorBackend(
-        clock=clock, seed=seed, actuator_command_duration_s=0.01
-    )
     runtime = RuntimeController(
         simulator_backend=simulator_backend,
         clock=clock,
@@ -138,8 +142,8 @@ class SinglePaneStabilityInputSource:
 
 
 def stability_parameter_path() -> Path:
-    """Return M4's checked-in feasibility configuration without CWD dependence."""
-    return Path(__file__).parents[4] / "config/stability/p0-feasibility-v1.json"
+    """Return the checked-in feasibility configuration without CWD dependence."""
+    return Path(__file__).parents[5] / "config/stability/p0-feasibility-v1.json"
 
 
 def _prepare_for_stabilized_autonomy(

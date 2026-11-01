@@ -1,13 +1,5 @@
-"""Observable M7 acceptance tests for site-bounded autonomous navigation."""
+"""Observable acceptance tests for site-bounded autonomous navigation."""
 
-from pathlib import Path
-
-from typer.testing import CliRunner
-
-from robot_cleaner.orchestration.cli.main import app
-from robot_cleaner.orchestration.scenarios.site_navigation import (
-    run_job_site_navigation_scenario,
-)
 from robot_cleaner.policy.features.navigation.authorization import (
     FixedRuleNavigationGate,
     JobSiteNavigationWorkflow,
@@ -19,6 +11,9 @@ from robot_cleaner.policy.features.navigation.models import (
     NavigationPolicyConfiguration,
     NavigationRejectionReason,
     WindowApproachPose,
+)
+from robot_cleaner.policy.features.navigation.site_navigation import (
+    run_job_site_navigation_scenario,
 )
 from robot_cleaner.runtime.features.command_authorization.controller import (
     RuntimeController,
@@ -249,32 +244,19 @@ def test_completion_fault_and_connectivity_loss_never_create_an_exit_trajectory(
     ]
 
 
-def test_two_window_scenario_completes_panes_and_writes_reproducible_evidence(
-    tmp_path: Path,
-) -> None:
-    run = run_job_site_navigation_scenario(seed=23)
+def test_two_window_scenario_completes_panes_and_writes_reproducible_evidence() -> None:
+    clock = FakeSimulationClock()
+    run = run_job_site_navigation_scenario(
+        23,
+        simulator_backend=FakeSimulatorBackend(
+            clock=clock, seed=23, actuator_command_duration_s=0.05
+        ),
+        clock=clock,
+    )
 
     assert run.visited_windows == ("window.west", "window.east", "job-completion")
     assert run.summary.completed_panes == 2
     assert run.final_position == Point2D(x_m=1.0, y_m=1.0)
     assert '"navigation.arrived"' in run.navigation_events_jsonl
     assert '"job.pane_status"' in run.job_events_jsonl
-
-    result = CliRunner().invoke(
-        app,
-        [
-            "--logs-dir",
-            str(tmp_path / "logs"),
-            "job-site-navigation-demo",
-            "--seed",
-            "23",
-            "--output-dir",
-            str(tmp_path / "artifacts"),
-        ],
-    )
-    assert result.exit_code == 0, result.output
-    assert (tmp_path / "artifacts" / "job-site-navigation-events.jsonl").is_file()
-    assert (tmp_path / "artifacts" / "job-site-navigation-job-events.jsonl").is_file()
-    assert '"completed_panes": 2' in (
-        tmp_path / "artifacts" / "job-site-navigation-summary.json"
-    ).read_text(encoding="utf-8")
+    assert run.summary.job_id == "job.site-navigation"

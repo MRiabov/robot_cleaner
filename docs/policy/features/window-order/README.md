@@ -47,6 +47,7 @@ counted job attempts.
 - `src/robot_cleaner/policy/features/window_order/sequencing.py` —
   `JobWorkflow`: start, next-pane selection, result recording, episode replay,
   and the summary.
-- The `job-demo` CLI invocation that writes a job event stream and a summary.
+- The job event stream and summary that `JobWorkflow` writes when a case runs
+  it.
 - The integration tests in
   `tests/general/policy/features/window_order/test_job_workflow.py`.

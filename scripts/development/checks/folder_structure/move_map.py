@@ -31,8 +31,6 @@ MAP_PATH = (
 )
 GLOSSARY_PATH = Path("docs") / "glossary.md"
 FILE_TREES_PATH = Path("docs") / "general-architecture" / "file-trees.md"
-# The plan's PR 10 places the composition roots outside every epic.
-COMPOSITION_ROOTS = frozenset({"cli", "scenarios"})
 NESTED_EPIC = "simulation/scene"
 DATA_MODEL_BASES = frozenset({"BaseModel"})
 ENUM_BASES = frozenset({"Enum", "IntEnum", "StrEnum"})
@@ -511,8 +509,7 @@ def check_destination(
     if suffix is None:
         out.add(f"{owner}: destination {destination} is outside {SOURCE_ROOT}")
         return
-    root = suffix.split("/", 1)[0]
-    if root not in COMPOSITION_ROOTS and not _in_tree(suffix, tree):
+    if not _in_tree(suffix, tree):
         out.add(f"{owner}: destination {destination} is outside the documented tree")
     for parent in tree.feature_parents:
         if suffix.startswith(parent) and suffix.count("/") == parent.count("/"):
@@ -540,11 +537,7 @@ def check_row_fields(row: Row, tree: Tree, out: Violations) -> None:
     if row.status not in set(RowStatus):
         out.add(f"{row.source}: unknown status {row.status}")
     is_placed = row.type in {RowType.MOVE, RowType.SPLIT}
-    is_composition = bool(
-        row.destination
-        and (package_suffix(row.destination) or "").split("/")[0] in COMPOSITION_ROOTS
-    )
-    if is_placed and not is_composition and row.epic not in tree.epics:
+    if is_placed and row.epic not in tree.epics:
         out.add(f"{row.source}: names no documented epic")
     if row.type == RowType.KEEP and not row.reason:
         out.add(f"{row.source}: keep row has no reason")

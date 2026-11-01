@@ -18,7 +18,7 @@ import numpy as np
 from pydantic import BaseModel, ConfigDict, Field
 
 from robot_cleaner.policy.features.cleaning.models import PanePoint
-from robot_cleaner.policy.features.cleaning.window_models import (
+from robot_cleaner.policy.features.cleaning.window.models import (
     CleaningStrokeRegion,
     ExteriorMemberInterval,
     RegionContactDepths,
@@ -27,7 +27,7 @@ from robot_cleaner.policy.features.cleaning.window_models import (
     WindowPaneCoverageBreakdown,
     WindowPanelGeometry,
 )
-from robot_cleaner.policy.features.cleaning.window_planning import TopFirstWindowPlanner
+from robot_cleaner.policy.features.cleaning.window.planning import TopFirstWindowPlanner
 from robot_cleaner.runtime.features.command_authorization.controller import (
     RuntimeController,
 )

@@ -9,15 +9,33 @@
 - `src/robot_cleaner/policy/features/cleaning/pane_cleaning.py` —
   `PaneCleaningWorkflow`, `PaneCleaningPhase`, `WaterState`,
   `PaneCleaningResult`.
-- `src/robot_cleaner/orchestration/scenarios/single_pane.py` — the fixed-seed
-  single-pane scenario.
+- `src/robot_cleaner/policy/features/cleaning/single_pane.py` — the fixed-seed
+  single-pane case: it composes one pane-cleaning run against the simulator
+  backend and clock its entry point supplies.
+- `src/robot_cleaner/policy/features/cleaning/window/models.py` —
+  `CleaningStrokeRegion`, `RegionContactDepths`, `WindowCleaningPathPlan`, and
+  `WindowPaneCoverageBreakdown`: the window-wide plan and its measured pane
+  coverage.
+- `src/robot_cleaner/policy/features/cleaning/window/planning.py` —
+  `TopFirstWindowPlanner`: the top-first, window-wide stroke plan.
+- `src/robot_cleaner/policy/features/cleaning/window/cleaning.py` —
+  `WindowCleaningExecutor`, `WindowFrame`, `WindowTargetSet`,
+  `build_window_target`, `plan_window_parking`, `prepare_window_cleaning`,
+  `reachable_lower_y_m`, and `lateral_correction`: it derives the window frame
+  and panel geometry from the scene, executes the plan through
+  `RuntimeController`, and measures swept pane coverage from observed contact.
 - `src/robot_cleaner/policy/features/cleaning/models.py` — `PanePoint`,
   `PaneGeometry`, `ExteriorMemberInterval`, `MastTargetPose`, `PaneTarget`,
   `VerticalPass`, `CleaningPathPlan`.
 - `tests/general/policy/features/cleaning/test_vertical_pass_planner.py`,
-  `tests/general/policy/features/cleaning/test_complex_glazing_cleaning.py`, and
+  `tests/general/policy/features/cleaning/test_top_first_window_planner.py`,
+  `tests/general/policy/features/cleaning/test_complex_glazing_cleaning.py`,
   `tests/general/policy/features/cleaning/test_pane_cleaning_workflow.py`,
-  `tests/general/policy/features/cleaning/test_single_pane_scenario.py`.
+  `tests/general/policy/features/cleaning/test_single_pane_scenario.py`, and
+  `tests/general/policy/features/cleaning/test_waypoint_correction.py`.
+- `tests/environment_generation/policy/features/cleaning/test_window_surface_depths.py`
+  and `tests/mujoco/policy/features/cleaning/test_window_parking.py` — the
+  generated-scene and MuJoCo checks of the whole-window path.
 
 ## Documents
 
@@ -45,11 +63,19 @@
   geometry before perception exists.
 - `src/robot_cleaner/runtime/models.py` — `EventName` for the cleaning
   phase, result, and fault events.
+- `src/robot_cleaner/simulation/hardware_definition/kinematics.py` —
+  `MastKinematics`, owned by the hardware-definition feature of the simulation
+  epic; the whole-window executor converts a planned stroke into a reachable
+  mast position.
+- `src/robot_cleaner/simulation/models.py` — `ActuatorId`, owned by the
+  simulation epic.
 
 ## Generated
 
-- `<scenario>.events.jsonl` — the JSONL event stream written by the
-  `single-pane-demo` invocation, by default under the configured log directory.
+- `window-cleaning.json` — the plan, the measured pane coverage, the fault list,
+  and the backend revision the whole-window case wrote, under the `artifacts/`
+  directory beside
+  `scripts/manual-verification/policy/features/cleaning/clean_window.py`.
 
-The event stream is not committed. The fixed seed and the invocation's arguments
+The file is not committed. The fixed seed, the window, and the stand-off
 reproduce it.

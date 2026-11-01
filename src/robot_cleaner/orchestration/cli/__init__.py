@@ -1,1 +1,0 @@
-"""Robot Cleaner CLI composition."""

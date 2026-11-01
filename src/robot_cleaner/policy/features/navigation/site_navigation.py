@@ -1,7 +1,11 @@
-"""Fixed-seed M7 multi-window navigation evidence without a simulator import."""
+"""Fixed-seed two-window navigation case against the runtime's drive port.
+
+The case composes one job-site run. The simulator backend and the clock are
+passed in by the entry point that runs the case, so this module never imports
+another epic's infrastructure.
+"""
 
 from dataclasses import dataclass
-from math import atan2, pi
 
 from robot_cleaner.policy.features.navigation.authorization import (
     FixedRuleNavigationGate,
@@ -31,21 +35,14 @@ from robot_cleaner.runtime.features.command_authorization.models.commands import
 from robot_cleaner.runtime.features.command_authorization.models.workflow_state import (
     WorkflowState,
 )
+from robot_cleaner.runtime.features.control_loop.contract.clock import SimulationClock
+from robot_cleaner.runtime.features.control_loop.contract.simulator_backend import (
+    RuntimeSimulatorBackend,
+)
 from robot_cleaner.runtime.features.control_loop.models.runtime_snapshot import (
     SafetyInputs,
 )
 from robot_cleaner.shared.geometry.primitives.primitives import Point2D, Polygon2D
-from robot_cleaner.simulation.infrastructure.fakes.actuators import FakeSimulatorBackend
-from robot_cleaner.simulation.infrastructure.fakes.clock import FakeSimulationClock
-from robot_cleaner.simulation.models import SensorId
-
-_M7_PHYSICS_SEED = 41
-_WHEEL_CONTACT_SENSORS = (
-    SensorId.WHEEL_FRONT_LEFT_CONTACT,
-    SensorId.WHEEL_REAR_LEFT_CONTACT,
-    SensorId.WHEEL_FRONT_RIGHT_CONTACT,
-    SensorId.WHEEL_REAR_RIGHT_CONTACT,
-)
 
 
 @dataclass(frozen=True)
@@ -67,14 +64,12 @@ class CurrentOracleTruthJobSiteGeometrySource:
         return _scenario_geometry(self.runtime.clock.now_s)
 
 
-def run_job_site_navigation_scenario(seed: int = 23) -> JobSiteNavigationScenarioRun:
-    """Visit two window approaches, finish their panes, and park inside the job job_site."""
+def run_job_site_navigation_scenario(
+    seed: int, *, simulator_backend: RuntimeSimulatorBackend, clock: SimulationClock
+) -> JobSiteNavigationScenarioRun:
+    """Visit two window approaches, finish their panes, and park on the job site."""
     if seed < 0:
         raise ValueError("simulation seed must be non-negative")
-    clock = FakeSimulationClock()
-    simulator_backend = FakeSimulatorBackend(
-        clock=clock, seed=seed, actuator_command_duration_s=0.05
-    )
     runtime = RuntimeController(
         simulator_backend=simulator_backend,
         clock=clock,
@@ -172,27 +167,9 @@ def _approach_poses() -> dict[str, WindowApproachPose]:
     }
 
 
-def _yaw(quaternion_wxyz: tuple[float, float, float, float]) -> float:
-    w, x, y, z = quaternion_wxyz
-    return atan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z))
-
-
-def _wrap_angle(angle: float) -> float:
-    return (angle + pi) % (2.0 * pi) - pi
-
-
-def _refresh_safety_inputs(runtime: RuntimeController) -> None:
-    inputs = runtime.safety_inputs
-    if inputs is None:
-        raise RuntimeError("NAVIGATION_SAFETY_INPUTS_MISSING")
-    runtime.update_safety_inputs(
-        inputs.model_copy(update={"observed_at_s": runtime.clock.now_s})
-    )
-
-
 def _scenario_job() -> CleaningJob:
     return CleaningJob(
-        job_id="job-site-navigation-demo",
+        job_id="job.site-navigation",
         windows=(
             JobWindow(window_id="window.west", pane_ids=("pane.west",)),
             JobWindow(window_id="window.east", pane_ids=("pane.east",)),

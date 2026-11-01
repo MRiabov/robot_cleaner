@@ -46,6 +46,12 @@ is outside this feature.
   `src/robot_cleaner/runtime/features/command_authorization/controller.py`: the
   clock, the event sink, the sequence counter, the workflow state, the active
   authority, and the drive execution.
+- `RuntimeSimulatorBackend` and `SimulationClock` from
+  `src/robot_cleaner/runtime/features/control_loop/contract/`, and
+  `SafetyInputs` from
+  `src/robot_cleaner/runtime/features/control_loop/models/runtime_snapshot.py`,
+  published by the runtime epic. The entry point that runs the two-window case
+  supplies the backend and the clock.
 - `SiteGeometry` from a geometry source: the oracle-backed source today, the
   estimated map when it exists.
 - The window approach poses that window order supplies for the panes it selects.
@@ -62,8 +68,8 @@ is outside this feature.
   `LocalizationEstimate`, `WindowApproachPose`, `Trajectory2D`, `SiteGeometry`,
   `NavigationPolicyConfig`, `NavigationRejectionReason`, and
   `NavigationAuthorization`.
-- `src/robot_cleaner/orchestration/scenarios/site_navigation.py` — the
-  fixed-seed two-window scenario.
-- The `site-navigation-demo` CLI invocation.
+- `src/robot_cleaner/policy/features/navigation/site_navigation.py` — the
+  fixed-seed two-window case; the entry point that runs it supplies the
+  simulator backend and the clock.
 - The tests in
   `tests/general/policy/features/navigation/test_site_navigation.py`.

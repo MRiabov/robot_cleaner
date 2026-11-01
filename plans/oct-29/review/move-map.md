@@ -11,9 +11,16 @@ Checked against the root `README.md`, `docs/docs-conventions.md`,
 
 ## Status
 
-The five demo rows and three fakes rows are `proposed` for the owner's review.
-PR 9 and PR 10 hold them. MM-4 is decided and applied by the stacked pull
-request. No code has moved.
+MM-1 and MM-2 are decided (owner, 2026-11-01): `orchestration/` is deleted and
+its workflows join their policy features
+([general architecture ADR 08](../../../docs/general-architecture/ADR.md#08-the-composition-root-package-and-the-console-script-are-deleted)).
+The console script and the demo commands are removed, `single_pane.py` and
+`window_cleaning.py` live under `policy/features/cleaning/`, and
+`site_navigation.py` lives under `policy/features/navigation/`. The five `move`
+rows that held MM-1 and MM-2 are `decided` and applied by the same pull request.
+MM-3 is decided and applied: the fakes live at
+`simulation/infrastructure/fakes/`. MM-4 is decided and applied by its stacked
+pull request. Every row in the map is now `decided`.
 
 ## Findings
 
@@ -37,10 +44,11 @@ through published surfaces". That is false while the Genesis reference lives:
 `cli/main.py` imports `simulation.genesis.*` directly. The map keeps those
 seventy-nine Genesis modules; PR 9 and PR 10 do not repair the import.
 
-Decision needed: dissolve the demo subcommands into `scripts/<area>/...`
-entry points and delete the package, or keep a documented top-level entry
-point and amend the tree, the glossary, and `general-architecture/ADR.md`
-first. The documents have no third option.
+Decided (owner, 2026-11-01): delete the package, the console script, and the
+fixed-seed demo commands; an operation a person performs is a script under
+`scripts/<area>/...`, and an acceptance is the feature's manual-verification
+entry point ([ADR 08](../../../docs/general-architecture/ADR.md#08-the-composition-root-package-and-the-console-script-are-deleted)).
+Applied by PR 289.
 
 ### MM-2 `scenarios/` is not a composition root
 
@@ -60,9 +68,11 @@ The documents also say a script is an entry point and shared behaviour lives in
 `src/`, and that composition is judged on the whole job, not scripted case by
 case. A demo is not a reason for a top-level package.
 
-Decision needed: keep the runners as published functions of the cleaning and
-navigation features with thin demo scripts, or delete the demos when they stop
-being the recorded demonstration.
+Decided (owner, 2026-11-01): keep the runners as published functions of the
+cleaning and navigation features, delete the console script that wrapped them,
+and let the entry point that runs a case supply the simulator backend and clock
+([ADR 08](../../../docs/general-architecture/ADR.md#08-the-composition-root-package-and-the-console-script-are-deleted)).
+Applied by PR 289.
 
 ### MM-3 `simulation/adapters/` names the wrong thing
 
@@ -76,8 +86,7 @@ name correcting itself in a comment.
 
 `fakes/` is the narrowest true name. The modules are `clock.py` and
 `actuators.py`: a module cannot be `environment.py`, because `environment` is a
-whole-name ban in the Don't say table. The map carries that destination as
-`proposed`.
+whole-name ban in the Don't say table. Applied by PR 9.
 
 ### MM-4 The two scenario manifests duplicate one documented record
 
@@ -97,5 +106,6 @@ that held them.
 
 ## What this review does not decide
 
-The destination of the two demos. That is an owner decision; the map marks the
-rows `proposed` and PR 10 holds them.
+Nothing. MM-1 and MM-2 are resolved by ADR 08: the demo commands are deleted
+rather than dissolved into scripts one for one, and the two case modules join
+the features whose workflows they compose.

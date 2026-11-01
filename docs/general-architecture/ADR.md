@@ -175,8 +175,61 @@ findings to the 43 path segments the ledger names.
 
 2026-11-01
 
+### 08. The composition root package and the console script are deleted
+
+**Decided:** there is no `src/robot_cleaner/orchestration/` package and no
+`robot-cleaner` console script. The code that composes a job attempt belongs to
+the feature whose workflow it is: `policy/features/cleaning` takes the
+single-pane workflow and the mounted cleaning executor;
+`policy/features/navigation` takes the two-window route; and
+`policy/features/window-order` keeps the job sequencing. A fixed seed and a job
+definition are parameters of the case that runs them, not a module of their own.
+The entry point that constructs a backend — the fakes, MuJoCo, or the frozen
+Genesis reference — is a script; a feature receives the simulator backend
+through its port and never imports another epic's `infrastructure/`. An
+operation a person performs is a script under `scripts/<area>/...`, and an
+acceptance a person performs is the feature's
+`scripts/manual-verification/<epic>/.../<feature>/` entry point
+([05](#05-owner-acceptance-is-manual-verification)). The fixed-seed demo
+commands are deleted; the evaluator invocation goes with them. The policy
+qualification runner that replaces it is planned at
+`scripts/evaluation/run_policy_qualification.py`, takes the policy qualification
+suite as its input, and is not built until the MuJoCo executor exists
+([policy qualification testing](../evaluation/features/policy-qualification/testing.md)).
+An entry point that only renders, reviews, or prepares a Genesis scene is not
+ported: it is deleted with Genesis at MJ-5.
+
+**Why:** a demo is a fixed-seed run with a recorded seed, which is what a
+manual-verification case already is, minus the case table and the verdict. Two
+entry points for one action leave one of them unmaintained, and the demo's
+output under `logs/` is neither acceptance nor stored data. The package also
+named no producer: the glossary treats `orchestration` as a Don't-say word, the
+docs give composition two homes (a feature's workflow or the evaluation
+harness), and the folder had already absorbed code no epic owned —
+`orchestration/windows/` landed there on 2026-11-01 because the whole-window
+executor had no other path. Keeping the package would need a second entry-point
+rule in the tree, the glossary, and this ADR for an interface nobody owns.
+
+**Rejected:** a documented top-level `cli/` and `scenarios/` composition root,
+the option the move-map review held open (MM-1 and MM-2). It is a rule change
+for a duplicate interface, and `scenarios/` is a fixture glued to a runner,
+which the tree splits anyway.
+
+Applied 2026-11-01 by PR 289: `single_pane.py` and the whole-window path
+(`window/models.py`, `window/planning.py`, `window/cleaning.py`) moved under
+`policy/features/cleaning/`, `site_navigation.py` moved under
+`policy/features/navigation/`, and the package, the console script, and the
+fixed-seed commands are gone. The two case modules take the simulator backend
+and the clock as parameters, so the feature imports no other epic's
+`infrastructure/`.
+
+2026-11-01
+
 ## Open questions
 
+- [08](#08-the-composition-root-package-and-the-console-script-are-deleted)
+  deletes the Genesis render and review commands with Genesis. Does any of them
+  need a script before MJ-5, and which document would own it?
 - [03](#03-pyrefly-checks-type-compatibility) exempts the Genesis adapter and
   the OpenUSD exporter. When Genesis is removed, does the exemption shrink to
   the exporter only, and is that enforced by the check or by review?

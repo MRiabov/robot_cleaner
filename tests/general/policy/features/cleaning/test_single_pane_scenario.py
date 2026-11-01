@@ -1,45 +1,33 @@
-"""Executable fixed-seed check for the single-pane scenario."""
+"""Executable fixed-seed check for the single-pane case."""
 
-from pathlib import Path
-
-from typer.testing import CliRunner
-
-from robot_cleaner.orchestration.cli.main import app
-from robot_cleaner.orchestration.scenarios.single_pane import (
+from robot_cleaner.policy.features.cleaning.single_pane import (
+    SinglePaneScenarioRun,
     run_single_pane_scenario,
 )
 from robot_cleaner.runtime.models import EventName
+from robot_cleaner.simulation.infrastructure.fakes.actuators import FakeSimulatorBackend
+from robot_cleaner.simulation.infrastructure.fakes.clock import FakeSimulationClock
+
+
+def run(seed: int) -> SinglePaneScenarioRun:
+    """Build the case's backend and clock the way its entry point does."""
+    clock = FakeSimulationClock()
+    return run_single_pane_scenario(
+        seed,
+        simulator_backend=FakeSimulatorBackend(
+            clock=clock, seed=seed, actuator_command_duration_s=0.01
+        ),
+        clock=clock,
+    )
 
 
 def test_single_pane_scenario_is_replayable_and_records_completion_evidence() -> None:
     """A fixed input produces the same ordered event stream and coverage result."""
-    first = run_single_pane_scenario(seed=17)
-    second = run_single_pane_scenario(seed=17)
+    first = run(17)
+    second = run(17)
 
     assert first.result == second.result
     assert first.result.pane_coverage_ratio == 1.0
     assert first.result.edge_or_rinse_completed is True
     assert first.events == second.events
     assert first.events[-1].event_name is EventName.CLEANING_RESULT
-
-
-def test_single_pane_demo_writes_a_jsonl_event_artifact(tmp_path: Path) -> None:
-    """The command exposes M5 evidence without depending on a simulator import."""
-    events_path = tmp_path / "single-pane-events.jsonl"
-
-    result = CliRunner().invoke(
-        app,
-        [
-            "--logs-dir",
-            str(tmp_path),
-            "single-pane-demo",
-            "--seed",
-            "17",
-            "--events-path",
-            str(events_path),
-        ],
-    )
-
-    assert result.exit_code == 0
-    assert "pane coverage" in result.stdout
-    assert '"event_name":"cleaning.result"' in events_path.read_text(encoding="utf-8")

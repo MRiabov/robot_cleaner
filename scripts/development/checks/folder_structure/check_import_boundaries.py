@@ -26,9 +26,7 @@ DOCS_ROOT = REPOSITORY_ROOT / "docs"
 SIMULATOR_BACKENDS = {
     "mujoco": SOURCE_ROOT / "simulation" / "mujoco",
 }
-EPICS = frozenset(
-    {"shared", "evaluation", "policy", "runtime", "simulation", "orchestration"}
-)
+EPICS = frozenset({"shared", "evaluation", "policy", "runtime", "simulation"})
 NESTED_EPICS = frozenset({"simulation/scene"})
 
 # A module outside a backend package must not import the backend package either.

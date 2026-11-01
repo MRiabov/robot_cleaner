@@ -31,7 +31,6 @@ ARCHITECTURE_ROOTS = frozenset(
         "policy",
         "runtime",
         "simulation",
-        "orchestration",
     }
 )
 MILESTONE_NAME = re.compile(r"(?:^|_)(?:m|o|p)\d+_", re.IGNORECASE)
