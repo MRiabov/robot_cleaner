@@ -121,7 +121,7 @@ policy at step 14.
   entry
   point in `scripts/verification/<epic>/.../<feature>/`, so the review is
   repeatable instead of a session someone happened to run
-  ([visual acceptance](general-architecture/verification.md#visual-acceptance)).
+  ([visual acceptance](general-architecture/verification/manual-verification.md#visual-acceptance)).
 - Step 11 has no oracle truth. A planning bound that knows the best job at a
   job site is intractable, so the comparison is a recorded human expert on one
   side and the rule-based reference on the other. An oracle-truth bound is still
@@ -178,8 +178,8 @@ Two tracks run before step 1, and neither is a step.
 - **Each change keeps the repository passing**
   [the stack](general-architecture/stack.md),
   [testing](general-architecture/testing.md), and
-  [verification](general-architecture/verification.md) rules, with fixed seeds
-  and parameters that reproduce a stochastic result.
+  [the checks](general-architecture/verification/doc-and-code-quality-checks.md)
+  rules, with fixed seeds and parameters that reproduce a stochastic result.
 
 ## Settled questions
 

@@ -49,6 +49,7 @@ caches, and the budgets. Two facts shape local work:
 ## What this document does not own
 
 The invocations themselves:
-[verification](../general-architecture/verification.md). The tier rules and
-budgets: [testing](../general-architecture/testing.md). The asset store:
+[doc and code quality checks](../general-architecture/verification/doc-and-code-quality-checks.md).
+The tier rules and budgets: [testing](../general-architecture/testing.md). The
+asset store:
 [assets](assets.md).

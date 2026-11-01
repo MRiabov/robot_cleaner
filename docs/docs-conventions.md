@@ -2,7 +2,9 @@
 
 How `docs/` is structured and written. This is the meta-document: every other
 document follows it, and the scripts under `scripts/development/` enforce the
-parts that can be checked. Read it before adding or editing a document.
+parts that can be checked. Read it before adding or editing a document. The
+automated checks and their invocations are in
+[doc and code quality checks](general-architecture/verification/doc-and-code-quality-checks.md).
 
 The rule behind every other rule is **one fact, one home**. A fact written twice
 will disagree with itself; a fact written once can be found. A document that is
@@ -648,50 +650,11 @@ describes the rule and indexes every ledger; it holds no actions. A task with no
 narrower owner is a finding in the document that owns the behaviour, not a row
 in the central directory.
 
-## The checks
-
-A rule that is not checked is a preference. These checks exist or are added with
-the tree; until a check lands, the rule is enforced by review, and the check is
-added with the rule rather than after it.
-
-| Check | What it proves |
-| --- | --- |
-| `uv run --locked python -m scripts.development.checks.docs.check_glossary` | the Don't say table binds the glossary's own descriptions; every in-document link resolves; every `In code:` reference exists |
-| `uv run --locked python scripts/development/checks/docs/check_dont_say.py --all-tracked --code --baseline scripts/development/checks/docs/dont_say_code_baseline.json` | no governed Markdown file uses an uncovered term from the Don't say table, and no Python file exceeds its allowed count of code findings |
-| `uv run --locked python scripts/development/checks/docs/check_todo_ledgers.py` | the central todo README is an index with no actions; every feature ledger is indexed, and every action has three cells |
-| `scripts/development/checks/docs/check_docs_structure.py` | the documented area set, each area's `README.md` and `ADR.md`, a feature's six documents and their closed `##` sets, router reachability, and the line caps |
-| `uv run --locked python scripts/development/checks/folder_structure/check_directory_fanout.py` | no directory exceeds its fan-out limit, and a grandfathered directory never grows |
-| `rumdl check .`, in the CI `quality` job | Markdown outside `plans/` passes `rumdl check` at 80 columns, and every relative link and heading anchor resolves |
-| `pyrefly check`, last in the CI `quality` job | every annotated call fits its annotation; the legacy Genesis adapter and the OpenUSD exporter are exempt by name |
-| `uv run --locked python scripts/development/checks/folder_structure/check_import_boundaries.py` | a feature imports only `shared/`, its own epic, and another epic's modules or features its `README.md` declares; another epic's `infrastructure/` never crosses; internal imports name the module that owns the name; a simulator API is imported only by its backend, lazily |
-| `uv run --locked python -m scripts.development.checks.folder_structure.check_package_layout` | architecture roots hold no loose module; no filename encodes a milestone; tests are nested by owner; simulator modules use domain names |
-| `uv run --locked python scripts/development/checks/folder_structure/check_dependency_extras.py` | the base install pulls no simulator, render, or machine-learning stack, and each heavy dependency lives in its extra |
-| `uv run --locked python scripts/development/checks/docs/check_docs_images.py --all-tracked` | a tracked image under `docs/` stays under 500 KB, and all of them together under 10 MB |
-
-The pre-commit gate runs the table's repository checks as one job:
-`scripts/development/checks/run_checks.py` holds the list and starts every check
-at once, because each reads the tracked tree and writes nothing. `pytest` is
-not part of that gate; the test tiers are CI's.
-
-A check is a test, a linter, or a script under `scripts/development/` that
-pre-commit, CI, or a documented local invocation runs. It is not part of the
-product CLI: the CLI is a feature of the product, and a documentation rule is
-not. Each check must be able to fail on a real defect; a check that cannot fail
-is decoration.
-
-The checks are grouped by subject, and the fan-out limit keeps the grouping
-real: `checks/docs/` holds the ones that read `docs/`, and
-`checks/folder_structure/` the ones that hold the tracked tree's grouping,
-imports, dependencies, file sizes, the code move map, and the fan-out limit
-itself. A check that reads only its own input stays at the root.
-
-An allowlist (`leftover_*.py`) keeps the check green on the older tree and may
-only shrink. A new gap fails immediately. A stale entry fails with "leftover X
-is gone; remove it", and an entry for something that does not exist fails too.
-
 ## What this document does not own
 
 - The product behaviour and its acceptance: `prd.md`.
+- The automated checks and their invocations:
+  [doc and code quality checks](general-architecture/verification/doc-and-code-quality-checks.md).
 - Where each directory, document, and generated output lives:
   [the file trees](general-architecture/file-trees.md).
 - The words: [glossary.md](glossary.md).

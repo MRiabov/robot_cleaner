@@ -10,8 +10,9 @@ feature directory holds are in [the docs
 conventions](../docs-conventions.md#epics-and-features). This document maps the
 result.
 
-This is the tree. [The structure check](../docs-conventions.md#the-checks) fails
-a top-level entry that is not in it, and a nested directory has to pass the
+This is the tree, and
+[the structure check](verification/doc-and-code-quality-checks.md#what-each-check-proves)
+fails a top-level entry that is not in it; a nested directory has to pass the
 nesting test to be a feature.
 
 ## Owned
@@ -130,13 +131,13 @@ The list is short on purpose. Adding a directory needs a reason, not a heading.
 
 `general-architecture/` holds `README.md`, `ADR.md`, `data-models.md`,
 `file-trees.md`, `record-readers.md`, `stack.md`, `testing.md`, `todo.md`,
-`verification.md`, and `ci-cd.md`. `infrastructure/` holds `README.md`,
-`ADR.md`, `compute.md`, `assets.md`, and `rendering.md`. `hardware/` holds
-`README.md`, `ADR.md`, `architecture.md`, `mechanism.md`, `stability.md`,
-`images/`, and `research/base-internal-mass-layout/`. `todo/` holds
-`README.md` and `ADR.md`; the feature actions live beside their features.
-`paper/` holds `README.md`, the LaTeX source, and `figures/`, the directory its
-LaTeX source names.
+`verification/`, and `ci-cd.md`.
+`infrastructure/` holds `README.md`, `ADR.md`, `compute.md`, `assets.md`, and
+`rendering.md`. `hardware/` holds `README.md`, `ADR.md`, `architecture.md`,
+`mechanism.md`, `stability.md`, `images/`, and
+`research/base-internal-mass-layout/`. `todo/` holds `README.md` and `ADR.md`;
+the feature actions live beside their features. `paper/` holds `README.md`, the
+LaTeX source, and `figures/`, the directory its LaTeX source names.
 
 ## Generated
 

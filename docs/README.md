@@ -26,7 +26,7 @@ document by document is how a review of this tree is meant to run.
 1. [Development principles](development-principles.md): how a reviewed change is
    defined, and the rules every review enforces.
 2. [Docs conventions](docs-conventions.md): the per-feature document set, the
-   headings, and the checks.
+   headings, and the line caps.
 3. [Glossary](glossary.md): the ubiquitous language and the Don't say table.
 4. [Product requirements](prd.md): the problem, the parties, and the observable
    outcome.
@@ -42,7 +42,7 @@ document by document is how a review of this tree is meant to run.
 | --- | --- |
 | Terms, enums, and banned words | [Glossary](glossary.md) |
 | How a reviewed change is defined and reviewed | [Development principles](development-principles.md) |
-| Document structure, headings, line caps, and the doc checks | [Docs conventions](docs-conventions.md) |
+| Document structure, headings, and line caps | [Docs conventions](docs-conventions.md) |
 | Where each directory and document lives | [File trees](general-architecture/file-trees.md) |
 | The rules that bind every epic | [General architecture](general-architecture/README.md) |
 | Shared machinery: compute, assets, rendering | [Infrastructure](infrastructure/README.md) |
@@ -51,7 +51,8 @@ document by document is how a review of this tree is meant to run.
 | What is proven now, what is assumed, and what blocks | [Development context](development-context.md) |
 | Language, libraries, and tool choices | [The stack](general-architecture/stack.md) |
 | Test tiers and what a test proves | [Testing](general-architecture/testing.md) |
-| The commands that check a change | [Verification](general-architecture/verification.md) |
+| The automated documentation and code checks | [Doc and code quality checks](general-architecture/verification/doc-and-code-quality-checks.md) |
+| What a person must see to accept behaviour | [Manual verification](general-architecture/verification/manual-verification.md) |
 | The integration jobs and how a run is planned | [CI and CD](general-architecture/ci-cd.md) |
 | Data-model rules and the index of published data models | [Data models](general-architecture/data-models.md) |
 | Keeping the reader views apart | [Record reader separation](general-architecture/record-readers.md) |
