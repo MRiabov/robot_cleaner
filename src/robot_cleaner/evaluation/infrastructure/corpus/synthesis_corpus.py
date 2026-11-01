@@ -178,16 +178,25 @@ class SynthesisCorpusReport(BaseModel):
         ):
             raise ValueError("SYNTHESIS_REPORT_SIGNATURE_COUNT_MISMATCH")
         expected_job_condition_quotas = {
-            job_condition_quota: sum(job_condition_quota in result.derived_job_condition_quotas for result in generated)
+            job_condition_quota: sum(
+                job_condition_quota in result.derived_job_condition_quotas
+                for result in generated
+            )
             for job_condition_quota in sorted(
-                {job_condition_quota for result in generated for job_condition_quota in result.derived_job_condition_quotas}
+                {
+                    job_condition_quota
+                    for result in generated
+                    for job_condition_quota in result.derived_job_condition_quotas
+                }
             )
         }
         if self.job_condition_quota_counts != expected_job_condition_quotas:
             raise ValueError("SYNTHESIS_REPORT_JOB_CONDITION_QUOTA_COUNT_MISMATCH")
         expected_failures = tuple(
             f"{job_condition_quota}:{self.job_condition_quota_counts.get(job_condition_quota, 0)}<{minimum}"
-            for job_condition_quota, minimum in sorted(self.required_job_condition_quota_minima.items())
+            for job_condition_quota, minimum in sorted(
+                self.required_job_condition_quota_minima.items()
+            )
             if self.job_condition_quota_counts.get(job_condition_quota, 0) < minimum
         )
         if self.pane_coverage_failures != expected_failures:

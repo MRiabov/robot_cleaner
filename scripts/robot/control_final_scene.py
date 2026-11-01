@@ -94,7 +94,9 @@ def main() -> None:
     )
     try:
         runtime_snapshot = loaded.simulator_backend.reset(arguments.seed)
-        settlement = _settle_stationary_reset(loaded.simulator_backend, runtime_snapshot)
+        settlement = _settle_stationary_reset(
+            loaded.simulator_backend, runtime_snapshot
+        )
     except BaseException:
         loaded.simulator_backend.close()
         release_genesis_runtime()

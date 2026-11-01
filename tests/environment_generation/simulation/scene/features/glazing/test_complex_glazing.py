@@ -20,7 +20,9 @@ from robot_cleaner.simulation.scene.infrastructure.construction.shell_common imp
     HouseLevel,
     HouseShellProfile,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 from robot_cleaner.simulation.scene.models import SceneObject, SceneObjectType
 
 

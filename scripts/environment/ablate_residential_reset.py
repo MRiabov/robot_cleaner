@@ -23,11 +23,11 @@ from robot_cleaner.simulation.infrastructure.openusd.openusd_stage import (
 from robot_cleaner.simulation.infrastructure.openusd.street_base import (
     O1_NATIVE_TERRAIN_REGION_IDS,
 )
-from robot_cleaner.simulation.scene.infrastructure.scene_artifacts_contracts import (
-    canonical_json_sha256,
-)
 from robot_cleaner.simulation.scene.infrastructure.registration_source import (
     load_residential_registration_manifest,
+)
+from robot_cleaner.simulation.scene.infrastructure.scene_artifacts_contracts import (
+    canonical_json_sha256,
 )
 from robot_cleaner.simulation.scene.models import InteractionRole, ResidentialSceneSpec
 

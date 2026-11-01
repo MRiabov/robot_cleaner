@@ -21,8 +21,8 @@ from robot_cleaner.runtime.features.command_authorization.models.faults import (
 )
 from robot_cleaner.runtime.features.command_authorization.models.results import (
     ActuatorCommandResult,
-    DriveActuatorCommandResult,
     ActuatorCommandResultStatus,
+    DriveActuatorCommandResult,
 )
 from robot_cleaner.runtime.features.command_authorization.models.workflow_state import (
     PhysicalMode,
@@ -123,7 +123,9 @@ def test_adapter_drive_rejection_is_audited_and_halts_to_paused(
     runtime, simulator_backend, clock = make_runtime()
     enable_mobility(runtime)
 
-    def reject(actuator_command: DriveVelocityActuatorCommand) -> DriveActuatorCommandResult:
+    def reject(
+        actuator_command: DriveVelocityActuatorCommand,
+    ) -> DriveActuatorCommandResult:
         return DriveActuatorCommandResult(
             actuator_command_sequence_id=actuator_command.sequence_id,
             completed_at_s=clock.now_s,
@@ -216,7 +218,9 @@ def test_drive_command_is_rejected_in_mast_operation_without_adapter_execution()
 
     assert result is CommandRejectionReason.INVALID_PHYSICAL_MODE
     assert simulator_backend.received_commands == []
-    assert runtime.event_log.events[-1].event_name is EventName.ACTUATOR_COMMAND_REJECTED
+    assert (
+        runtime.event_log.events[-1].event_name is EventName.ACTUATOR_COMMAND_REJECTED
+    )
     assert (
         runtime.event_log.events[-1].fields["reason"]
         == CommandRejectionReason.INVALID_PHYSICAL_MODE
@@ -238,7 +242,9 @@ def test_drive_command_is_rejected_in_fault_lockout_without_adapter_execution() 
     assert result is CommandRejectionReason.INVALID_PHYSICAL_MODE
     assert runtime.physical_mode is PhysicalMode.FAULT_LOCKOUT
     assert simulator_backend.received_commands == []
-    assert runtime.event_log.events[-1].event_name is EventName.ACTUATOR_COMMAND_REJECTED
+    assert (
+        runtime.event_log.events[-1].event_name is EventName.ACTUATOR_COMMAND_REJECTED
+    )
     assert (
         runtime.event_log.events[-1].fields["reason"]
         == CommandRejectionReason.INVALID_PHYSICAL_MODE
@@ -257,7 +263,9 @@ def test_drive_command_is_rejected_during_e_stop_without_adapter_execution() -> 
 
     assert result is CommandRejectionReason.E_STOP_ACTIVE
     assert simulator_backend.received_commands == []
-    assert runtime.event_log.events[-1].event_name is EventName.ACTUATOR_COMMAND_REJECTED
+    assert (
+        runtime.event_log.events[-1].event_name is EventName.ACTUATOR_COMMAND_REJECTED
+    )
     assert (
         runtime.event_log.events[-1].fields["reason"]
         == CommandRejectionReason.E_STOP_ACTIVE
@@ -288,7 +296,8 @@ def test_invalid_workflow_transition_is_auditable() -> None:
         runtime.transition_workflow(WorkflowState.CLEANING)
 
     assert (
-        runtime.event_log.events[-1].event_name is EventName.WORKFLOW_STATE_TRANSITION_REJECTED
+        runtime.event_log.events[-1].event_name
+        is EventName.WORKFLOW_STATE_TRANSITION_REJECTED
     )
     assert runtime.event_log.events[-1].fields == {
         "from_workflow_state": WorkflowState.BOOTING,
@@ -347,7 +356,7 @@ def test_cli_demo_writes_structured_event_log(tmp_path: Path) -> None:
     lines = events_path.read_text(encoding="utf-8").splitlines()
     assert len(lines) == 8
     assert '"seed": 0' in lines[0]
-    assert '"event_name": "runtime.command_result"' in lines[-1]
+    assert '"event_name": "runtime.actuator_command_result"' in lines[-1]
     application_logs = [
         json.loads(line)
         for line in (tmp_path / "application.jsonl")

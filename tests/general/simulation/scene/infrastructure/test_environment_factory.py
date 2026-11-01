@@ -25,16 +25,18 @@ from robot_cleaner.simulation.models import (
 )
 from robot_cleaner.simulation.scene.infrastructure.scene_artifacts_contracts import (
     ASSET_CLOSURE_SCHEMA_REVISION,
-    USD_SIDECAR_SCHEMA_REVISION,
     OPENUSD_STAGE_INVENTORY_SCHEMA_REVISION,
+    USD_SIDECAR_SCHEMA_REVISION,
     AssetClosureEntry,
-    UsdSidecarEntry,
     UsdSidecar,
+    UsdSidecarEntry,
     canonical_json_sha256,
     write_asset_closure,
 )
 from robot_cleaner.simulation.scene.infrastructure.scene_factory import (
     ArtifactReference,
+    RegisteredSceneArtifacts,
+    RegisteredSceneFactory,
     SceneArtifacts,
     SceneFactoryRejected,
     SceneFactoryRejectionCode,
@@ -42,8 +44,6 @@ from robot_cleaner.simulation.scene.infrastructure.scene_factory import (
     ScenePhase,
     SceneRevisions,
     SceneStepRequest,
-    RegisteredSceneArtifacts,
-    RegisteredSceneFactory,
     canonical_sha256,
 )
 from robot_cleaner.simulation.scene.models import InteractionRole
@@ -98,7 +98,9 @@ class RecordingAdapter:
         self.simulation_time_s += steps * 0.01
         return self.observe()
 
-    def execute_drive(self, actuator_command: DriveVelocityActuatorCommand) -> DriveActuatorCommandResult:
+    def execute_drive(
+        self, actuator_command: DriveVelocityActuatorCommand
+    ) -> DriveActuatorCommandResult:
         self.commands.append(actuator_command)
         self.step()
         return DriveActuatorCommandResult(
@@ -117,7 +119,9 @@ class RecordingAdapter:
             actuator_command_type="mast_position",
         )
 
-    def execute_water(self, actuator_command: WaterSetActuatorCommand) -> ActuatorCommandResult:
+    def execute_water(
+        self, actuator_command: WaterSetActuatorCommand
+    ) -> ActuatorCommandResult:
         self.commands.append(actuator_command)
         self.sequence_id += 1
         return ActuatorCommandResult(
@@ -138,9 +142,7 @@ class RecordingBuilder:
     """Captures private factory inputs that must not reach a session consumer."""
 
     adapter: RecordingAdapter = field(default_factory=RecordingAdapter)
-    admissions: list[tuple[SceneFactoryRequest, str]] = field(
-        default_factory=list
-    )
+    admissions: list[tuple[SceneFactoryRequest, str]] = field(default_factory=list)
 
     def build(
         self, request: SceneFactoryRequest, resolved_spawn_candidate_id: str
@@ -197,7 +199,9 @@ def artifacts(tmp_path: Path) -> SceneArtifacts:
         ),
     )
     return SceneArtifacts(
-        neutral_manifest=_capture_file_entry(tmp_path, "scene.json", "neutral-scene-v1"),
+        neutral_manifest=_capture_file_entry(
+            tmp_path, "scene.json", "neutral-scene-v1"
+        ),
         openusd_stage=openusd_stage,
         canonical_openusd_stage_inventory_digest=openusd_stage_inventory_digest,
         openusd_stage_inventory_schema_revision=OPENUSD_STAGE_INVENTORY_SCHEMA_REVISION,
@@ -285,20 +289,28 @@ def test_equivalent_configurations_have_one_identity_but_distinct_request_ids(
         == second_request.scene_configuration_digest
     )
     assert builder.admissions == [(second_request, "spawn.default")]
-    assert reset.identity == actuator_command.runtime_state_snapshot.identity == stepped.identity
+    assert (
+        reset.identity
+        == actuator_command.runtime_state_snapshot.identity
+        == stepped.identity
+    )
     assert session.identity.model_dump().keys() == {
         "request_digest",
         "scene_configuration_digest",
     }
     assert not hasattr(session, "request")
-    assert actuator_command.runtime_state_snapshot.runtime_state_snapshot.sequence_id == 1
+    assert (
+        actuator_command.runtime_state_snapshot.runtime_state_snapshot.sequence_id == 1
+    )
     assert stepped.runtime_state_snapshot.sequence_id == 4
 
 
 def test_stage_mismatch_fails_before_builder_initialization(tmp_path: Path) -> None:
     """A different valid USD file cannot substitute for the registered stage."""
     registered_request = request(tmp_path)
-    alternate_stage = _capture_file_entry(tmp_path, "alternate.usda", "openusd-stage-v2")
+    alternate_stage = _capture_file_entry(
+        tmp_path, "alternate.usda", "openusd-stage-v2"
+    )
     mismatched = registered_request.model_copy(
         update={
             "artifacts": registered_request.artifacts.model_copy(
@@ -340,13 +352,11 @@ def test_sidecar_inventory_claim_fails_before_builder_initialization(
     """An exact sidecar file cannot contradict the registered stage inventory."""
     request_value = request(tmp_path)
     sidecar_path = Path(request_value.artifacts.sidecar.location)
-    sidecar = UsdSidecar.model_validate_json(
-        sidecar_path.read_text(encoding="utf-8")
-    )
+    sidecar = UsdSidecar.model_validate_json(sidecar_path.read_text(encoding="utf-8"))
     sidecar_path.write_text(
-        sidecar.model_copy(update={"openusd_stage_inventory_digest": "0" * 64}).model_dump_json(
-            indent=2
-        ),
+        sidecar.model_copy(
+            update={"openusd_stage_inventory_digest": "0" * 64}
+        ).model_dump_json(indent=2),
         encoding="utf-8",
     )
     exact_sidecar = request_value.artifacts.sidecar.model_copy(
@@ -550,6 +560,8 @@ def test_termination_does_not_report_task_outcome(tmp_path: Path) -> None:
     assert outcome.termination_reason == "REQUESTED"
     assert builder.adapter.halt_count == 1
     with pytest.raises(RuntimeError, match="not active"):
-        session.execute(WaterSetActuatorCommand(sequence_id=1, issued_at_s=0.0, enabled=False))
+        session.execute(
+            WaterSetActuatorCommand(sequence_id=1, issued_at_s=0.0, enabled=False)
+        )
     assert session.close().phase is ScenePhase.CLOSED
     assert builder.adapter.close_count == 1

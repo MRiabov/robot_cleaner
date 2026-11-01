@@ -31,7 +31,9 @@ from robot_cleaner.simulation.scene.infrastructure.scene_factory import (
     SimulatorBackendActuatorCommandResult,
 )
 
-ControllerCaptureActuatorCommand = DriveVelocityActuatorCommand | MastPositionActuatorCommand | WaterSetActuatorCommand
+ControllerCaptureActuatorCommand = (
+    DriveVelocityActuatorCommand | MastPositionActuatorCommand | WaterSetActuatorCommand
+)
 
 
 class JsonArtifactReference(BaseModel):
@@ -127,11 +129,17 @@ class ControllerSensorBackend(Protocol):
 
     def step(self, steps: int = 1) -> SimulationRuntimeStateSnapshot: ...
 
-    def execute_drive(self, actuator_command: DriveVelocityActuatorCommand) -> DriveActuatorCommandResult: ...
+    def execute_drive(
+        self, actuator_command: DriveVelocityActuatorCommand
+    ) -> DriveActuatorCommandResult: ...
 
-    def execute_mast(self, actuator_command: MastPositionActuatorCommand) -> ActuatorCommandResult: ...
+    def execute_mast(
+        self, actuator_command: MastPositionActuatorCommand
+    ) -> ActuatorCommandResult: ...
 
-    def execute_water(self, actuator_command: WaterSetActuatorCommand) -> ActuatorCommandResult: ...
+    def execute_water(
+        self, actuator_command: WaterSetActuatorCommand
+    ) -> ActuatorCommandResult: ...
 
 
 def execute_capture_action(

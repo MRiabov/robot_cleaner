@@ -61,14 +61,18 @@ class SeedEntry(BaseModel):
     scene_manifest_digest: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     structural_fingerprint_revision: str = Field(min_length=1)
     structural_fingerprint: str = Field(min_length=1)
-    job_specification_digest: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    job_specification_digest: str | None = Field(
+        default=None, pattern=r"^[0-9a-f]{64}$"
+    )
     job_completion_eligible: bool | None = None
     mandatory_job_condition_quotas: tuple[str, ...] = ()
     abnormal_soiling_job_condition_quotas: tuple[str, ...] = ()
 
     @model_validator(mode="after")
     def require_canonical_job_condition_quotas(self) -> "SeedEntry":
-        if self.mandatory_job_condition_quotas != tuple(sorted(set(self.mandatory_job_condition_quotas))):
+        if self.mandatory_job_condition_quotas != tuple(
+            sorted(set(self.mandatory_job_condition_quotas))
+        ):
             raise ValueError("SEED_MANDATORY_JOB_CONDITION_QUOTAS_NONCANONICAL")
         if self.abnormal_soiling_job_condition_quotas != tuple(
             sorted(set(self.abnormal_soiling_job_condition_quotas))

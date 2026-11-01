@@ -15,8 +15,8 @@ from PIL import Image, ImageDraw
 from robot_cleaner.shared.geometry.primitives.primitives import Bounds3D
 from robot_cleaner.simulation.genesis.environment.review.front_garden_access import (
     _collision_colour,
-    _semantic_colours,
     _material_colour,
+    _semantic_colours,
 )
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
     O1ReviewScene,

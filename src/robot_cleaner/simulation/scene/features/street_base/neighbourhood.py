@@ -20,7 +20,9 @@ from robot_cleaner.simulation.scene.features.vegetation.models import (
 from robot_cleaner.simulation.scene.infrastructure.construction.objects import (
     _scene_object,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 from robot_cleaner.simulation.scene.infrastructure.topology import (
     ResidentialJobSiteTopology,
     StreetContextVariant,
@@ -169,7 +171,13 @@ def build_neighbourhood_context(
     )
     far_road_edge_y_m = road_center_y_m - topology.road_width_m / 2.0
     lot_center_x_m = topology.lot_origin.x_m + topology.lot_width_m / 2.0
-    spacing_m = 10.2 if scene_arrangement.inner_urban else 13.0 if scene_arrangement.bungalow_houses else 11.8
+    spacing_m = (
+        10.2
+        if scene_arrangement.inner_urban
+        else 13.0
+        if scene_arrangement.bungalow_houses
+        else 11.8
+    )
     property_results: list[ContextPropertyResult] = []
     canonical_offset = seed % 5
     property_owner_row_y_m = topology.lot_origin.y_m + topology.front_setback_m + 3.2

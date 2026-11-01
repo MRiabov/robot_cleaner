@@ -267,8 +267,7 @@ def run_manual_control_loop(
                             else:
                                 steering_was_active = False
                             if (
-                                combined in {"w", "a", "s", "d"}
-                                and held_press_changed
+                                combined in {"w", "a", "s", "d"} and held_press_changed
                             ) or (combined == "c" and steering_was_active):
                                 drive_transitions.append(
                                     DriveTarget.from_pressed(pressed_keys)
@@ -297,7 +296,9 @@ def run_manual_control_loop(
                     if updated_target != mast_target:
                         mast_target = updated_target
                         sequence_id += 1
-                        _require_mast(runtime, simulator_backend, sequence_id, mast_target)
+                        _require_mast(
+                            runtime, simulator_backend, sequence_id, mast_target
+                        )
                 if controls.continuous:
                     if runtime.physical_mode is PhysicalMode.MOBILITY:
                         drive_target = DriveTarget.from_pressed(pressed_keys)
@@ -331,7 +332,9 @@ def run_manual_control_loop(
                     # one step collapse to an idle target and the robot never moves.
                     for transition in drive_transitions[:-1]:
                         sequence_id += 1
-                        _require_drive(runtime, simulator_backend, sequence_id, transition)
+                        _require_drive(
+                            runtime, simulator_backend, sequence_id, transition
+                        )
                         transition_remaining_steps = max(
                             0,
                             round(CONTROL_PERIOD_S / simulator_backend.time_step_s) - 1,
@@ -347,7 +350,9 @@ def run_manual_control_loop(
                             reason="coalesced_viewer_input",
                         )
                     sequence_id += 1
-                    _require_drive(runtime, simulator_backend, sequence_id, drive_target)
+                    _require_drive(
+                        runtime, simulator_backend, sequence_id, drive_target
+                    )
                     steps_already_advanced = 1
                 elif controls.continuous:
                     sequence_id += 1
@@ -444,7 +449,9 @@ def _run_drive_cycles(
     """Advance one repeatable control phase without wall-clock pacing."""
     speeds_mps: list[float] = []
     runtime_snapshot = simulator_backend.observe()
-    remaining_steps = max(0, round(CONTROL_PERIOD_S / simulator_backend.time_step_s) - 1)
+    remaining_steps = max(
+        0, round(CONTROL_PERIOD_S / simulator_backend.time_step_s) - 1
+    )
     for _ in range(cycles):
         sequence_id += 1
         _require_drive(runtime, simulator_backend, sequence_id, target)
@@ -461,7 +468,9 @@ def _run_drive_cycles(
     return sequence_id, runtime_snapshot, tuple(speeds_mps)
 
 
-def _mobility_runtime(simulator_backend: GenesisBackend, seed: int) -> RuntimeController:
+def _mobility_runtime(
+    simulator_backend: GenesisBackend, seed: int
+) -> RuntimeController:
     runtime = RuntimeController(
         simulator_backend=simulator_backend,
         clock=simulator_backend.clock,
@@ -480,7 +489,9 @@ def _require_drive(
     sequence_id: int,
     target: DriveTarget,
 ) -> None:
-    runtime.update_safety_inputs(SafetyInputs(observed_at_s=simulator_backend.clock.now_s))
+    runtime.update_safety_inputs(
+        SafetyInputs(observed_at_s=simulator_backend.clock.now_s)
+    )
     result = runtime.execute_drive(
         DriveVelocityActuatorCommand(
             sequence_id=sequence_id,

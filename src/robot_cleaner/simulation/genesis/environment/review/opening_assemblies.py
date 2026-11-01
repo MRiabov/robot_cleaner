@@ -19,9 +19,9 @@ from robot_cleaner.simulation.genesis.environment.review.building_structure impo
     house_camera_poses,
     house_collision_colour,
     house_edge_rgb,
+    house_material_colour,
     house_normal_rgb,
     house_review_reference_position,
-    house_material_colour,
 )
 from robot_cleaner.simulation.genesis.environment.soiling_texture import (
     FILM_BOTTOM_OPACITY_FRACTION,
@@ -50,7 +50,9 @@ from robot_cleaner.simulation.scene.features.openings.soiling import (
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec, SceneObject
 
 O3_RUNTIME_REVIEW_REVISION = "m8-o3-runtime-review-v3"
@@ -262,7 +264,9 @@ def render_o3_doors_windows_review(
                         "semantic-id",
                         mapping,
                     )
-                    artifact_reference_digests[semantic_path.name] = _digest_file(semantic_path)
+                    artifact_reference_digests[semantic_path.name] = _digest_file(
+                        semantic_path
+                    )
                     normal_path = output_dir / f"{view_id}-normal.png"
                     _save_runtime_pass(
                         house_normal_rgb(np.asarray(normal)),
@@ -271,7 +275,9 @@ def render_o3_doors_windows_review(
                         "normal",
                         mapping,
                     )
-                    artifact_reference_digests[normal_path.name] = _digest_file(normal_path)
+                    artifact_reference_digests[normal_path.name] = _digest_file(
+                        normal_path
+                    )
                     edge_path = output_dir / f"{view_id}-edge.png"
                     _save_runtime_pass(
                         house_edge_rgb(np.asarray(normal)),

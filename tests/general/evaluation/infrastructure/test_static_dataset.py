@@ -17,8 +17,8 @@ from robot_cleaner.evaluation.infrastructure.corpus.static_dataset import (
 )
 from robot_cleaner.simulation.infrastructure.rendering.offline import (
     Matrix4,
-    RenderPassOutput,
     RenderPass,
+    RenderPassOutput,
     RenderSampleSuccess,
 )
 
@@ -129,8 +129,12 @@ def _sample(tmp_path: Path, *, semantic_fill: float = 2.0) -> RenderSampleSucces
         ),
         artifacts=(
             _capture_file_entry(RenderPass.RGB, rgb_path, "uint8", (HEIGHT, WIDTH, 3)),
-            _capture_file_entry(RenderPass.DEPTH, depth_path, "float32", (HEIGHT, WIDTH)),
-            _capture_file_entry(RenderPass.NORMAL, normal_path, "float16", (HEIGHT, WIDTH, 3)),
+            _capture_file_entry(
+                RenderPass.DEPTH, depth_path, "float32", (HEIGHT, WIDTH)
+            ),
+            _capture_file_entry(
+                RenderPass.NORMAL, normal_path, "float16", (HEIGHT, WIDTH, 3)
+            ),
             _capture_file_entry(
                 RenderPass.SEMANTIC_ID,
                 semantic_path,

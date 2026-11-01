@@ -28,8 +28,8 @@ from robot_cleaner.simulation.scene.features.backyard.access_models import (
     ResidentialAccessRoute,
     RobotSpawnCandidate,
     SpawnAdmissionCheck,
-    SpawnAdmissionMethod,
     SpawnAdmissionCheckResult,
+    SpawnAdmissionMethod,
 )
 from robot_cleaner.simulation.scene.features.backyard.route_obstacles import (
     project_route_obstacles,
@@ -95,7 +95,9 @@ def compile_scene_access(
     require_heightfield_support: bool = False,
 ) -> tuple[Point2D, tuple[WindowApproachPose, ...], ResidentialAccessPlan]:
     """Build scene poses and their robot-bound access plan as one contract."""
-    scene_object_bounds = tuple((item, item.geometry.world_frame_bounds) for item in objects)
+    scene_object_bounds = tuple(
+        (item, item.geometry.world_frame_bounds) for item in objects
+    )
     safe_pose = Point2D(
         x_m=2.0 + house_translation.x_m,
         y_m=max(
@@ -308,7 +310,9 @@ def compile_residential_access_plan(
         )
     )
     support_id = "terrain.job-job_site.heightfield"
-    job_site_edge_clearance_m = point_region_clearance(spawn_xy, stay_region, no_go_regions)
+    job_site_edge_clearance_m = point_region_clearance(
+        spawn_xy, stay_region, no_go_regions
+    )
     if job_site_edge_clearance_m < _RESET_ENVELOPE_RADIUS_M:
         raise ValueError("O5_DEFAULT_SPAWN_INSUFFICIENT_JOB_SITE_EDGE_CLEARANCE")
     measurement = tuple(
@@ -320,7 +324,8 @@ def compile_residential_access_plan(
             minimum_clearance_m=_spawn_check_clearance(
                 check,
                 support_margin_m=support_margin_m,
-                job_site_edge_clearance_m=job_site_edge_clearance_m - _RESET_ENVELOPE_RADIUS_M,
+                job_site_edge_clearance_m=job_site_edge_clearance_m
+                - _RESET_ENVELOPE_RADIUS_M,
                 route_clearance_m=front_route.minimum_clearance_m,
             ),
             support_margin_m=(
@@ -542,9 +547,9 @@ def _grade_bypass_points(
     lower_y_m = min(spawn.y_m, destination.y_m)
     upper_y_m = max(spawn.y_m, destination.y_m)
     for west_id, west in obstacle_regions:
-        if not west_id.startswith("job-job_site.grade.retaining-wall.") or not west_id.endswith(
-            ".west"
-        ):
+        if not west_id.startswith(
+            "job-job_site.grade.retaining-wall."
+        ) or not west_id.endswith(".west"):
             continue
         east = by_id.get(f"{west_id.removesuffix('.west')}.east")
         if east is None:
@@ -592,7 +597,9 @@ def _rear_route(
         deliberate_blocker = "deliberate-blocker" in protrusion.tags
     clearance_m = max((passage_width_m - _CHASSIS_WIDTH_M) / 2.0, 0.0)
     passage_front = Point2D(x_m=passage_x_m, y_m=spawn.y_m)
-    passage_rear = Point2D(x_m=passage_x_m, y_m=house.world_frame_bounds.maximum.y_m + 0.7)
+    passage_rear = Point2D(
+        x_m=passage_x_m, y_m=house.world_frame_bounds.maximum.y_m + 0.7
+    )
     rear_bypass = _rear_region_bypass(no_go_regions, stay_region)
     points = deduplicate_points(
         (
@@ -681,7 +688,9 @@ def _rear_region_bypass(
     )
 
 
-def _spawn_check_involved_ids(check: SpawnAdmissionCheck, support_id: str) -> tuple[str, ...]:
+def _spawn_check_involved_ids(
+    check: SpawnAdmissionCheck, support_id: str
+) -> tuple[str, ...]:
     support_ids = (
         (support_id,)
         if support_id == "terrain.job-job_site.heightfield"

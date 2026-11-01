@@ -274,7 +274,9 @@ def main() -> None:
         if arguments.loop_mode == "full-runtime":
             runtime_snapshot_started = perf_counter()
             final_runtime_snapshot = simulator_backend.observe()
-            final_runtime_snapshot_duration_s = perf_counter() - runtime_snapshot_started
+            final_runtime_snapshot_duration_s = (
+                perf_counter() - runtime_snapshot_started
+            )
             final_sequence_id = final_runtime_snapshot.sequence_id
         else:
             final_runtime_snapshot_duration_s = None
@@ -293,12 +295,18 @@ def main() -> None:
             )
         genesis_step_duration_s = sum(
             phase_timings[openusd_stage].total_duration_s
-            for openusd_stage in (GENESIS_STEP_PHASE, GENESIS_STEP_WITH_VISUALIZER_PHASE)
+            for openusd_stage in (
+                GENESIS_STEP_PHASE,
+                GENESIS_STEP_WITH_VISUALIZER_PHASE,
+            )
             if openusd_stage in phase_timings
         )
         safety_overhead_duration_s = sum(
             phase_timings[openusd_stage].total_duration_s
-            for openusd_stage in (SAFETY_SNAPSHOT_TRANSFER_PHASE, SAFETY_RECONCILIATION_PHASE)
+            for openusd_stage in (
+                SAFETY_SNAPSHOT_TRANSFER_PHASE,
+                SAFETY_RECONCILIATION_PHASE,
+            )
             if openusd_stage in phase_timings
         )
         accounted_duration_s = sum(

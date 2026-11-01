@@ -323,7 +323,9 @@ def render_prepared_runtime_asset_review(
             for pass_id, image in images.items():
                 path = output_dir / f"{view_id}-{pass_id}.png"
                 _save_asset_review_pass(image, path, view_id, pass_id, prepared)
-                artifact_reference_digests[path.name] = sha256(path.read_bytes()).hexdigest()
+                artifact_reference_digests[path.name] = sha256(
+                    path.read_bytes()
+                ).hexdigest()
     finally:
         scene.destroy()
     manifest_path = output_dir / "runtime-asset-review-manifest.json"

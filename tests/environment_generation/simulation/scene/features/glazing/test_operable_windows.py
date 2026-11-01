@@ -14,7 +14,9 @@ from robot_cleaner.simulation.scene.features.house_structure.models import BoxGe
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec, SceneObjectType
 
 
@@ -37,7 +39,9 @@ def test_o4_open_sections_substitute_closed_panes_and_keep_real_hardware(
         if run_state.style is WindowOperatingStyle.SIDE_HUNG_CASEMENT
     )
     top_hung = next(
-        run_state for run_state in states if run_state.style is WindowOperatingStyle.TOP_HUNG_AWNING
+        run_state
+        for run_state in states
+        if run_state.style is WindowOperatingStyle.TOP_HUNG_AWNING
     )
     vertical_sash = next(
         run_state
@@ -50,12 +54,16 @@ def test_o4_open_sections_substitute_closed_panes_and_keep_real_hardware(
     assert vertical_sash.pane_id == "house.window.front.upper.centre.pane"
     for run_state in states:
         assert (
-            sum(item.semantic_id == run_state.pane_id for item in operable_scene.objects)
+            sum(
+                item.semantic_id == run_state.pane_id for item in operable_scene.objects
+            )
             == 1
         )
         pane = by_id[run_state.pane_id]
         assert pane.scene_object_type is SceneObjectType.PANE
-        assert {"open-position", "operable-opening-panel", "do-not-clean"} <= set(pane.tags)
+        assert {"open-position", "operable-opening-panel", "do-not-clean"} <= set(
+            pane.tags
+        )
         assert run_state.pane_id not in operable_scene.job_specification.target_pane_ids
         assert run_state.pane_id not in {
             surface.pane_id for surface in operable_scene.pane_surfaces
@@ -82,7 +90,10 @@ def test_o4_hinged_sections_never_exceed_ninety_degrees_and_move_their_stays(
     assert all(
         run_state.opening_angle_deg is not None
         and run_state.maximum_opening_angle_deg is not None
-        and 0.0 < run_state.opening_angle_deg <= run_state.maximum_opening_angle_deg <= 90.0
+        and 0.0
+        < run_state.opening_angle_deg
+        <= run_state.maximum_opening_angle_deg
+        <= 90.0
         for run_state in hinged
     )
 
@@ -99,7 +110,8 @@ def test_o4_hinged_sections_never_exceed_ninety_degrees_and_move_their_stays(
             ),
         }
         assert all(
-            by_id[semantic_id].geometry.world_frame_bounds.maximum.y_m < fixed_frame_front_y_m
+            by_id[semantic_id].geometry.world_frame_bounds.maximum.y_m
+            < fixed_frame_front_y_m
             for semantic_id in moving_ids
         )
         rebate_ids = {
@@ -138,7 +150,12 @@ def test_o4_vertical_sash_moves_in_tracks_without_becoming_a_rotated_panel(
     opening_panel = by_id[run_state.pane_id].geometry
 
     assert isinstance(opening_panel, BoxGeometry)
-    assert opening_panel.roll_deg == opening_panel.pitch_deg == opening_panel.yaw_deg == 0.0
+    assert (
+        opening_panel.roll_deg
+        == opening_panel.pitch_deg
+        == opening_panel.yaw_deg
+        == 0.0
+    )
     assert run_state.travel_m == pytest.approx(0.28)
     assert run_state.maximum_travel_m == pytest.approx(0.36)
     assert all(
@@ -182,7 +199,12 @@ def test_o4_motion_frames_start_closed_end_at_scene_truth_and_never_clip_frame(
         for run_state in operable_scene.operable_window_states:
             opening_panel = frame[run_state.pane_id]
             if run_state.style is WindowOperatingStyle.VERTICAL_SLIDING_SASH:
-                assert opening_panel.roll_deg == opening_panel.pitch_deg == opening_panel.yaw_deg == 0.0
+                assert (
+                    opening_panel.roll_deg
+                    == opening_panel.pitch_deg
+                    == opening_panel.yaw_deg
+                    == 0.0
+                )
                 continue
             moving = {
                 semantic_id: geometry
@@ -224,6 +246,6 @@ def test_o4_motion_frame_can_isolate_one_operating_section(
         )
 
         assert animated_opening.pane_id in frame
-        assert not {run_state.pane_id for run_state in states if run_state != animated_opening} & set(
-            frame
-        )
+        assert not {
+            run_state.pane_id for run_state in states if run_state != animated_opening
+        } & set(frame)

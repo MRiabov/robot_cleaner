@@ -85,7 +85,9 @@ def test_o3_projecting_sills_span_the_complete_recess_depth() -> None:
     scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
     by_id = {item.semantic_id: item for item in scene.objects}
 
-    front_frame = by_id["house.window.front.left.frame.bottom"].geometry.world_frame_bounds
+    front_frame = by_id[
+        "house.window.front.left.frame.bottom"
+    ].geometry.world_frame_bounds
     front_sill = by_id["house.window.front.left.sill"].geometry.world_frame_bounds
     side_frame = by_id[
         "house.window.side.east.front.frame.bottom"

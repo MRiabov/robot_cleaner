@@ -18,7 +18,9 @@ from robot_cleaner.simulation.scene.features.front_garden.regions import (
     compile_region_tree,
 )
 from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
-from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 from robot_cleaner.simulation.scene.infrastructure.topology import (
     ResidentialJobSiteTopology,
 )

@@ -40,7 +40,9 @@ class RuntimeSafetyGate:
         active_authority: ActuatorCommandAuthority,
     ) -> CommandRejectionReason | None:
         """Authorize drive only in a fresh mobility-safe run state."""
-        common = self._authorize_common(actuator_command, runtime_snapshot, safety, active_authority)
+        common = self._authorize_common(
+            actuator_command, runtime_snapshot, safety, active_authority
+        )
         if common is not None:
             return common
         if runtime_snapshot.physical_mode is not PhysicalMode.MOBILITY:
@@ -61,7 +63,9 @@ class RuntimeSafetyGate:
         active_authority: ActuatorCommandAuthority,
     ) -> CommandRejectionReason | None:
         """Authorize mast only with stopped chassis and loaded front supports."""
-        common = self._authorize_common(actuator_command, runtime_snapshot, safety, active_authority)
+        common = self._authorize_common(
+            actuator_command, runtime_snapshot, safety, active_authority
+        )
         if common is not None:
             return common
         if runtime_snapshot.physical_mode is not PhysicalMode.MAST_OPERATION:
@@ -82,12 +86,17 @@ class RuntimeSafetyGate:
         active_authority: ActuatorCommandAuthority,
     ) -> CommandRejectionReason | None:
         """Authorize water only in a current, loaded mast-operation run state."""
-        common = self._authorize_common(actuator_command, runtime_snapshot, safety, active_authority)
+        common = self._authorize_common(
+            actuator_command, runtime_snapshot, safety, active_authority
+        )
         if common is not None:
             return common
         if runtime_snapshot.physical_mode is not PhysicalMode.MAST_OPERATION:
             return CommandRejectionReason.INVALID_PHYSICAL_MODE
-        if actuator_command.enabled and runtime_snapshot.workflow_state is not WorkflowState.CLEANING:
+        if (
+            actuator_command.enabled
+            and runtime_snapshot.workflow_state is not WorkflowState.CLEANING
+        ):
             return CommandRejectionReason.INVALID_WORKFLOW_STATE
         if not self._workflow_permits_motion(runtime_snapshot):
             return CommandRejectionReason.INVALID_WORKFLOW_STATE
@@ -122,8 +131,13 @@ class RuntimeSafetyGate:
             return CommandRejectionReason.E_STOP_ACTIVE
         if actuator_command.authority is not active_authority:
             return CommandRejectionReason.UNAUTHORIZED_ACTOR
-        actuator_command_age_s = runtime_snapshot.simulation_time_s - actuator_command.issued_at_s
-        if actuator_command_age_s < 0.0 or actuator_command_age_s > self.maximum_actuator_command_age_s:
+        actuator_command_age_s = (
+            runtime_snapshot.simulation_time_s - actuator_command.issued_at_s
+        )
+        if (
+            actuator_command_age_s < 0.0
+            or actuator_command_age_s > self.maximum_actuator_command_age_s
+        ):
             return CommandRejectionReason.STALE_ACTUATOR_COMMAND
         if safety is None:
             return CommandRejectionReason.MISSING_SAFETY_INPUTS

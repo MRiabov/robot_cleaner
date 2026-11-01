@@ -11,7 +11,9 @@ from robot_cleaner.simulation.scene.features.openings.models import (
     PaneSoilingRegion,
     ResidentialPaneSoiling,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 from robot_cleaner.simulation.scene.models import (
     InteractionRole,
     SceneObject,
@@ -139,7 +141,9 @@ def compile_window_soiling(
                     extra_scrub_required=(
                         soiling_class is PaneSoilingClass.ADHERED_SPOT
                     ),
-                    visual_scene_object_ids=tuple(visual.semantic_id for visual in visuals),
+                    visual_scene_object_ids=tuple(
+                        visual.semantic_id for visual in visuals
+                    ),
                 )
             )
     return generated_objects, tuple(sorted(assignments, key=lambda item: item.pane_id))

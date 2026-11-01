@@ -43,7 +43,7 @@ def test_single_pane_demo_writes_a_jsonl_event_artifact(tmp_path: Path) -> None:
     )
 
     assert result.exit_code == 0
-    assert "pane_coverage" in result.stdout
+    assert "pane coverage" in result.stdout
     assert '"event_name":"cleaning.result"' in events_path.read_text(encoding="utf-8")
 
 

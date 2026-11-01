@@ -9,10 +9,10 @@ from robot_cleaner.runtime.features.control_loop.models.policy_observation impor
     CameraCalibration,
     ChannelState,
     MeasuredRobotSample,
+    PolicyObservation,
     PolicyObservationChannel,
     PolicyObservationChannelReason,
     PolicyObservationIdentity,
-    PolicyObservation,
     SensorCaptureStatus,
     SensorChannelCapture,
 )

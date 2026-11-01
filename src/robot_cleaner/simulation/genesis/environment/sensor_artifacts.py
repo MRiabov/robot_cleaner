@@ -9,7 +9,9 @@ from typing import Protocol, cast
 import numpy as np
 from PIL import Image, ImageDraw
 
-from robot_cleaner.evaluation.infrastructure.corpus.render_corpus import CaptureChannelFile
+from robot_cleaner.evaluation.infrastructure.corpus.render_corpus import (
+    CaptureChannelFile,
+)
 from robot_cleaner.evaluation.infrastructure.corpus.robot_sensor_rig import (
     CameraRole,
     RobotMountedCameraCapture,
@@ -44,7 +46,9 @@ def capture_all_camera_channels(
     try:
         output_dir.relative_to(root)
     except ValueError as error:
-        raise ValueError("M9_SENSOR_CAPTURE_OUTPUT_OUTSIDE_SCENE_ARTIFACTS_ROOT") from error
+        raise ValueError(
+            "M9_SENSOR_CAPTURE_OUTPUT_OUTSIDE_SCENE_ARTIFACTS_ROOT"
+        ) from error
     entity_semantics = _entity_semantics(runtime_entities, robot)
     captures: list[RobotMountedCameraCapture] = []
     review_digests: dict[str, str] = {}

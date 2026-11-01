@@ -42,7 +42,9 @@ from robot_cleaner.simulation.scene.infrastructure.assembly.composition_models i
 from robot_cleaner.simulation.scene.infrastructure.construction.generation_profile import (
     SceneDifficulty,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 from robot_cleaner.simulation.scene.infrastructure.topology import (
     ResidentialJobSiteTopology,
 )
@@ -283,7 +285,9 @@ class ResidentialSceneSpec(BaseModel):
             for visual_id in item.visual_scene_object_ids
         ):
             raise ValueError("PANE_SOILING_VISUAL_MISMATCH")
-        operating_pane_ids = [run_state.pane_id for run_state in self.operable_window_states]
+        operating_pane_ids = [
+            run_state.pane_id for run_state in self.operable_window_states
+        ]
         if len(operating_pane_ids) != len(set(operating_pane_ids)):
             raise ValueError("O4_OPERABLE_PANE_POSITION_DUPLICATE")
         if set(operating_pane_ids) - known_ids:
@@ -297,7 +301,9 @@ class ResidentialSceneSpec(BaseModel):
             raise ValueError("O4_OPERABLE_POSITION_UNKNOWN_HARDWARE")
         if set(operating_pane_ids) & set(self.job_specification.target_pane_ids):
             raise ValueError("O4_OPEN_PANE_CANNOT_BE_CLEANING_TARGET")
-        operating_gate_ids = [run_state.gate_id for run_state in self.operable_gate_states]
+        operating_gate_ids = [
+            run_state.gate_id for run_state in self.operable_gate_states
+        ]
         if len(operating_gate_ids) != len(set(operating_gate_ids)):
             raise ValueError("O5_OPERABLE_GATE_POSITION_DUPLICATE")
         if set(operating_gate_ids) - known_ids:
@@ -313,5 +319,7 @@ class ResidentialSceneSpec(BaseModel):
             set(event.affected_scene_object_ids) - known_ids
             for event in self.job_specification.dynamic_job_site_changes
         ):
-            raise ValueError("dynamic job specification references an unknown scene object")
+            raise ValueError(
+                "dynamic job specification references an unknown scene object"
+            )
         return self

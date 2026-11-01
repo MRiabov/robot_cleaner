@@ -49,14 +49,18 @@ def scene_arrangement(tmp_path: Path) -> RepositoryStructure:
     return RepositoryStructure(tmp_path)
 
 
-def test_undeclared_cross_epic_feature_import_is_reported(scene_arrangement: RepositoryStructure) -> None:
+def test_undeclared_cross_epic_feature_import_is_reported(
+    scene_arrangement: RepositoryStructure,
+) -> None:
     problems = _feature_problems(scene_arrangement)
 
     assert len(problems) == 1
     assert "imports undeclared runtime feature" in problems[0]
 
 
-def test_declared_cross_epic_feature_import_passes(scene_arrangement: RepositoryStructure) -> None:
+def test_declared_cross_epic_feature_import_passes(
+    scene_arrangement: RepositoryStructure,
+) -> None:
     readme(
         scene_arrangement.root,
         "policy",
@@ -67,7 +71,9 @@ def test_declared_cross_epic_feature_import_passes(scene_arrangement: Repository
     assert _feature_problems(scene_arrangement) == []
 
 
-def test_another_epics_infrastructure_is_never_importable(scene_arrangement: RepositoryStructure) -> None:
+def test_another_epics_infrastructure_is_never_importable(
+    scene_arrangement: RepositoryStructure,
+) -> None:
     feature(
         scene_arrangement.root,
         "policy",
@@ -87,7 +93,9 @@ def test_another_epics_infrastructure_is_never_importable(scene_arrangement: Rep
     assert "imports runtime infrastructure" in problems[0]
 
 
-def test_own_epic_infrastructure_and_siblings_are_allowed(scene_arrangement: RepositoryStructure) -> None:
+def test_own_epic_infrastructure_and_siblings_are_allowed(
+    scene_arrangement: RepositoryStructure,
+) -> None:
     feature(
         scene_arrangement.root,
         "policy",
@@ -105,7 +113,9 @@ def test_own_epic_infrastructure_and_siblings_are_allowed(scene_arrangement: Rep
     assert _feature_problems(scene_arrangement) == []
 
 
-def test_package_root_import_is_still_reported(scene_arrangement: RepositoryStructure) -> None:
+def test_package_root_import_is_still_reported(
+    scene_arrangement: RepositoryStructure,
+) -> None:
     feature(
         scene_arrangement.root,
         "policy",

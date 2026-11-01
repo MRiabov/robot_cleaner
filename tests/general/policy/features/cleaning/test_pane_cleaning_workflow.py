@@ -39,7 +39,9 @@ def make_workflow(
 ) -> tuple[PaneCleaningWorkflow, RuntimeController, FakeSimulatorBackend]:
     """Build a current, stabilized runtime and its exact single-pane oracle."""
     clock = FakeSimulationClock()
-    simulator_backend = FakeSimulatorBackend(clock=clock, actuator_command_duration_s=0.01)
+    simulator_backend = FakeSimulatorBackend(
+        clock=clock, actuator_command_duration_s=0.01
+    )
     runtime = RuntimeController(
         simulator_backend=simulator_backend,
         clock=clock,
@@ -105,7 +107,10 @@ def test_oracle_pane_completes_with_coverage_and_water_only_during_cleaning() ->
     assert result.pane_coverage_ratio == 1.0
     assert result.completed_passes == 5
     assert simulator_backend.water_enabled is False
-    assert [actuator_command.enabled for actuator_command in simulator_backend.received_water_commands] == [
+    assert [
+        actuator_command.enabled
+        for actuator_command in simulator_backend.received_water_commands
+    ] == [
         True,
         False,
     ]

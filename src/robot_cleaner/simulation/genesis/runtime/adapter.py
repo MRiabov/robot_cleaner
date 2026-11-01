@@ -16,8 +16,8 @@ from robot_cleaner.runtime.features.command_authorization.models.commands import
 )
 from robot_cleaner.runtime.features.command_authorization.models.results import (
     ActuatorCommandResult,
-    DriveActuatorCommandResult,
     ActuatorCommandResultStatus,
+    DriveActuatorCommandResult,
 )
 from robot_cleaner.runtime.features.control_loop.models.manual import ManualInputEvent
 from robot_cleaner.simulation.genesis.robot.cleaning.runtime import GenesisRuntimeBrush
@@ -162,7 +162,9 @@ class GenesisBackend(GenesisStepLoop, GenesisBenchmarkDiagnostics):
     )
     _sequence_id: int = field(default=0, init=False)
     _water_enabled: bool = field(default=False, init=False)
-    _runtime_snapshot_cache: SimulationRuntimeStateSnapshot | None = field(default=None, init=False)
+    _runtime_snapshot_cache: SimulationRuntimeStateSnapshot | None = field(
+        default=None, init=False
+    )
     _mechanism_sample_cache: "GenesisMechanismSample | None" = field(
         default=None, init=False
     )
@@ -484,12 +486,12 @@ class GenesisBackend(GenesisStepLoop, GenesisBenchmarkDiagnostics):
         if self._runtime_snapshot_cache is not None:
             return self._runtime_snapshot_cache.brush_compression_m
         if self._mechanism_sample_cache is not None:
-            return self._brush_compression_m(
-                self._mechanism_sample_cache.dof_positions
-            )
+            return self._brush_compression_m(self._mechanism_sample_cache.dof_positions)
         return self._brush_compression_m(_float_list(self._robot.get_dofs_position()))
 
-    def execute_drive(self, actuator_command: DriveVelocityActuatorCommand) -> DriveActuatorCommandResult:
+    def execute_drive(
+        self, actuator_command: DriveVelocityActuatorCommand
+    ) -> DriveActuatorCommandResult:
         """Persist wheel-derived controller targets and advance one Genesis step."""
         try:
             self._mechanisms.set_drive_target(
@@ -529,7 +531,9 @@ class GenesisBackend(GenesisStepLoop, GenesisBenchmarkDiagnostics):
             applied_angular_velocity_radps=actuator_command.angular_velocity_radps,
         )
 
-    def execute_mast(self, actuator_command: MastPositionActuatorCommand) -> ActuatorCommandResult:
+    def execute_mast(
+        self, actuator_command: MastPositionActuatorCommand
+    ) -> ActuatorCommandResult:
         """Apply bounded mast positions or return a typed joint-limit rejection."""
         targets = {
             ActuatorId.MAST_YAW: actuator_command.yaw_rad,
@@ -616,7 +620,9 @@ class GenesisBackend(GenesisStepLoop, GenesisBenchmarkDiagnostics):
             actuator_command_type="mast_velocity",
         )
 
-    def execute_water(self, actuator_command: WaterSetActuatorCommand) -> ActuatorCommandResult:
+    def execute_water(
+        self, actuator_command: WaterSetActuatorCommand
+    ) -> ActuatorCommandResult:
         """Represent the simulator water contract without detailed fluid physics."""
         elastic_mast = self._mechanism_sample().elastic_mast
         if actuator_command.enabled and not elastic_mast.measurement_valid:

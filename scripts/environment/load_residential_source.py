@@ -29,7 +29,9 @@ def main() -> None:
     source = load_residential_registration_manifest(arguments.registration)
     spawn_id = source.registration.default_spawn_candidate_id
     started = perf_counter()
-    result = load_registered_residential_scene_artifacts(arguments.registration, spawn_id)
+    result = load_registered_residential_scene_artifacts(
+        arguments.registration, spawn_id
+    )
     build_duration_s = perf_counter() - started
     try:
         binding_type_counts = Counter(

@@ -85,9 +85,9 @@ def test_hybrid_requires_explicit_model_ownership() -> None:
     with pytest.raises(ValidationError, match="EVID_MODEL_PROVIDER_ORIGIN_MISMATCH"):
         _validate(document)
 
-    document["invocation"]["model_provider"]["model_provider_owned_responsibility_ids"] = [
-        "coarse_target_selection"
-    ]
+    document["invocation"]["model_provider"][
+        "model_provider_owned_responsibility_ids"
+    ] = ["coarse_target_selection"]
     assert _validate(document).capability.outcome is CapabilityOutcome.FAIL
 
 

@@ -11,7 +11,9 @@ from robot_cleaner.simulation.scene.features.front_garden.regions import (
     CompiledResidentialRegionTree,
     ResidentialRegion,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 
 
 class GardenContentCategory(StrEnum):

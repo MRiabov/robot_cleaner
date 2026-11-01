@@ -69,7 +69,7 @@ def test_unachievable_coverage_configuration_is_rejected() -> None:
         minimum_pane_coverage_ratio=0.99,
     )
 
-    with pytest.raises(ValueError, match="minimum coverage"):
+    with pytest.raises(ValueError, match="minimum pane coverage"):
         planner.plan(pane())
 
 

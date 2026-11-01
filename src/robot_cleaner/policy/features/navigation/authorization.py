@@ -6,11 +6,11 @@ from math import hypot
 from typing import Protocol
 
 from robot_cleaner.policy.features.navigation.models import (
+    JobSiteGeometry,
     LocalizationEstimate,
     NavigationAuthorization,
     NavigationPolicyConfiguration,
     NavigationRejectionReason,
-    JobSiteGeometry,
     Trajectory2D,
     WindowApproachPose,
 )
@@ -74,9 +74,13 @@ class NavigationRuntimePort(Protocol):
     @property
     def active_authority(self) -> ActuatorCommandAuthority: ...
 
-    def execute_drive(self, actuator_command: DriveVelocityActuatorCommand) -> object: ...
+    def execute_drive(
+        self, actuator_command: DriveVelocityActuatorCommand
+    ) -> object: ...
 
-    def pause(self, authority: ActuatorCommandAuthority = ActuatorCommandAuthority.LOCAL) -> None: ...
+    def pause(
+        self, authority: ActuatorCommandAuthority = ActuatorCommandAuthority.LOCAL
+    ) -> None: ...
 
 
 class JobSiteGeometrySource(Protocol):
@@ -135,7 +139,10 @@ class FixedRuleNavigationGate:
         input_reason = self._input_reason(job_site, localization, simulation_time_s)
         if input_reason is not None:
             return _rejected(input_reason)
-        if localization.frame_id != job_site.frame_id or target.frame_id != job_site.frame_id:
+        if (
+            localization.frame_id != job_site.frame_id
+            or target.frame_id != job_site.frame_id
+        ):
             return _rejected(NavigationRejectionReason.FRAME_MISMATCH)
         if trajectory.points[0] != localization.position:
             return _rejected(NavigationRejectionReason.TRAJECTORY_START_MISMATCH)

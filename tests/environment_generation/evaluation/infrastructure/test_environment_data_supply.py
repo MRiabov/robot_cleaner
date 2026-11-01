@@ -1,4 +1,4 @@
-"""M8 generator registration at the M9 data-supply boundary."""
+"""M8 generator registration at the M9 data-supply job_site_edge."""
 
 from robot_cleaner.evaluation.features.policy_qualification.manifest_reservation import (
     SeedSplit,
@@ -29,16 +29,14 @@ def test_residential_generator_registers_measured_unaccepted_supply() -> None:
     assert source.maturity is DataSourceMaturity.IMPLEMENTED_UNACCEPTED
     assert source.generator_revision == scenes[0].generator_revision
     assert len(source.unit_ids) == 2
-    assert set(source.job_condition_quota_unit_ids) == set(scenes[0].feature_tags) | set(
-        scenes[1].feature_tags
-    )
+    assert set(source.job_condition_quota_unit_ids) == set(
+        scenes[0].feature_tags
+    ) | set(scenes[1].feature_tags)
 
 
 def test_unaccepted_residential_supply_cannot_close_a_downstream_gate() -> None:
     scene = ResidentialSceneGenerator().generate(101, "tralee-multi-glazed-bungalow")
-    source = residential_scene_source_manifest(
-        (scene,), split=SeedSplit.SYNTHESIS
-    )
+    source = residential_scene_source_manifest((scene,), split=SeedSplit.SYNTHESIS)
 
     report = audit_downstream_data_supply(
         "dqa-9-current-residential-v1", (source,), fixture_only=False

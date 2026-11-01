@@ -10,14 +10,14 @@ from robot_cleaner.orchestration.scenarios.site_navigation import (
 )
 from robot_cleaner.policy.features.navigation.authorization import (
     FixedRuleNavigationGate,
-    OracleTruthJobSiteGeometrySource,
     JobSiteNavigationWorkflow,
+    OracleTruthJobSiteGeometrySource,
 )
 from robot_cleaner.policy.features.navigation.models import (
+    JobSiteGeometry,
     LocalizationEstimate,
     NavigationPolicyConfiguration,
     NavigationRejectionReason,
-    JobSiteGeometry,
     WindowApproachPose,
 )
 from robot_cleaner.runtime.features.command_authorization.controller import (
@@ -66,10 +66,15 @@ def navigation(
     localization: LocalizationEstimate | None = None,
     geometry: JobSiteGeometry | None = None,
 ) -> tuple[
-    JobSiteNavigationWorkflow, RuntimeController, FakeSimulatorBackend, FakeSimulationClock
+    JobSiteNavigationWorkflow,
+    RuntimeController,
+    FakeSimulatorBackend,
+    FakeSimulationClock,
 ]:
     clock = FakeSimulationClock()
-    simulator_backend = FakeSimulatorBackend(clock=clock, actuator_command_duration_s=0.05)
+    simulator_backend = FakeSimulatorBackend(
+        clock=clock, actuator_command_duration_s=0.05
+    )
     runtime = RuntimeController(
         simulator_backend=simulator_backend,
         clock=clock,
@@ -113,7 +118,8 @@ def test_autonomy_visits_an_in_region_window_approach_and_stops() -> None:
     assert workflow.localization.position == Point2D(x_m=3.0, y_m=1.0)
     assert workflow.visited_windows == ["window.west"]
     assert [
-        actuator_command.linear_velocity_mps for actuator_command in simulator_backend.received_commands
+        actuator_command.linear_velocity_mps
+        for actuator_command in simulator_backend.received_commands
     ] == [
         0.2,
         0.0,
@@ -122,7 +128,10 @@ def test_autonomy_visits_an_in_region_window_approach_and_stops() -> None:
 
 
 def test_autonomous_and_remote_trajectories_cannot_cross_no_go_region() -> None:
-    for authority in (ActuatorCommandAuthority.AUTONOMY, ActuatorCommandAuthority.REMOTE):
+    for authority in (
+        ActuatorCommandAuthority.AUTONOMY,
+        ActuatorCommandAuthority.REMOTE,
+    ):
         workflow, runtime, simulator_backend, _ = navigation(authority=authority)
 
         accepted = workflow.navigate_to(
@@ -192,7 +201,9 @@ def test_low_confidence_stale_localization_and_boundary_buffer_fail_closed() -> 
         )
     )
     assert workflow.last_decision is not None
-    assert workflow.last_decision.reason is NavigationRejectionReason.JOB_SITE_EDGE_BUFFER
+    assert (
+        workflow.last_decision.reason is NavigationRejectionReason.JOB_SITE_EDGE_BUFFER
+    )
 
     workflow, _, _, _ = navigation()
     assert not workflow.navigate_to(
@@ -230,7 +241,8 @@ def test_completion_fault_and_connectivity_loss_never_create_an_exit_trajectory(
     )
     assert workflow.localization.position == safe_position
     assert [
-        actuator_command.linear_velocity_mps for actuator_command in simulator_backend.received_commands
+        actuator_command.linear_velocity_mps
+        for actuator_command in simulator_backend.received_commands
     ] == [
         0.2,
         0.0,

@@ -27,7 +27,9 @@ def compile_operable_side_gate(
     transformed = objects
     states: list[OperableGateMotion] = []
     for index, gate_id in enumerate(gate_ids):
-        transformed, run_state = _compile_one_side_gate(transformed, seed + index, gate_id)
+        transformed, run_state = _compile_one_side_gate(
+            transformed, seed + index, gate_id
+        )
         if run_state is not None:
             states.append(run_state)
     return transformed, tuple(states)

@@ -240,7 +240,8 @@ def _default_runtime_beam() -> ElasticMastParameters:
         revision="m3-r5e-powered-mast-beam-v1",
         mast_assembly_mass_kg=5.0,
         stages=tuple(
-            replace(openusd_stage, wall_thickness_m=0.002) for openusd_stage in reference.stages
+            replace(openusd_stage, wall_thickness_m=0.002)
+            for openusd_stage in reference.stages
         ),
     )
 
@@ -265,9 +266,7 @@ class RuntimeElasticMastParameters:
             or self.timestep_s <= 0.0
             or self.bend_station_count != len(self.beam.stages)
             or len(self.tube_masses_kg) != self.bend_station_count
-            or any(
-                not isfinite(value) or value <= 0.0 for value in self.tube_masses_kg
-            )
+            or any(not isfinite(value) or value <= 0.0 for value in self.tube_masses_kg)
             or self.stiffness_table_intervals < 10
             or not isfinite(self.stiffness_update_tolerance_m)
             or self.stiffness_update_tolerance_m <= 0.0

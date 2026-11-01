@@ -60,7 +60,8 @@ def residential_scene_source_manifest(
         views=frozenset({DataView.TRAINING}),
         unit_ids=frozenset(unit_ids),
         job_condition_quota_unit_ids={
-            job_condition_quota: frozenset(ids) for job_condition_quota, ids in sorted(job_condition_quota_unit_ids.items())
+            job_condition_quota: frozenset(ids)
+            for job_condition_quota, ids in sorted(job_condition_quota_unit_ids.items())
         },
         repeatable_generation=True,
         generator_revision=generator_revision,
@@ -141,7 +142,9 @@ def genesis_render_source_manifest(
     for capture in captures:
         result = neutral_by_id[capture.unit_id]
         for job_condition_quota in result.derived_job_condition_quotas:
-            job_condition_quotas.setdefault(job_condition_quota, set()).add(capture.unit_id)
+            job_condition_quotas.setdefault(job_condition_quota, set()).add(
+                capture.unit_id
+            )
         labels = set(capture.visible_semantic_labels)
         if "PANE" in labels:
             job_condition_quotas.setdefault("window-pane", set()).add(capture.unit_id)

@@ -7,7 +7,9 @@ from robot_cleaner.simulation.scene.features.house_structure.models import BoxGe
 from robot_cleaner.simulation.scene.infrastructure.construction.objects import (
     _scene_object,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 from robot_cleaner.simulation.scene.infrastructure.topology import (
     ResidentialJobSiteTopology,
 )
@@ -213,7 +215,9 @@ def _side_passage_on_side(
             usable_width_m,
             rear_y_m - front_y_m,
             0.07,
-            MountingSurfaceMaterial.PAVING if seed % 2 == 0 else MountingSurfaceMaterial.GRAVEL_COMPACT,
+            MountingSurfaceMaterial.PAVING
+            if seed % 2 == 0
+            else MountingSurfaceMaterial.GRAVEL_COMPACT,
             "property_owner",
             tags=(
                 "side-access",
@@ -309,8 +313,10 @@ def _deck_or_patio(deck: BoxGeometry, seed: int) -> tuple[SceneObject, ...]:
                     f"garden.deck.paving-slab.{index + 1}",
                     SceneObjectType.PATIO,
                     InteractionRole.STATIC_COLLIDABLE,
-                    deck.world_frame_bounds.minimum.x_m + (column + 0.5) * deck.size_x_m / 3,
-                    deck.world_frame_bounds.minimum.y_m + (row + 0.5) * deck.size_y_m / 2,
+                    deck.world_frame_bounds.minimum.x_m
+                    + (column + 0.5) * deck.size_x_m / 3,
+                    deck.world_frame_bounds.minimum.y_m
+                    + (row + 0.5) * deck.size_y_m / 2,
                     deck.world_frame_bounds.maximum.z_m + 0.015,
                     deck.size_x_m / 3 - 0.025,
                     deck.size_y_m / 2 - 0.025,

@@ -32,7 +32,9 @@ from robot_cleaner.simulation.scene.models import (
 
 OFFLINE_RENDER_BENCHMARK_REVISION = "offline-render-benchmark-v1"
 BENCHMARK_CAMERA_IDS = tuple(
-    view_id for view_id in M8_FINAL_VIEW_IDS if view_id != "cleaning-head-front-elevation"
+    view_id
+    for view_id in M8_FINAL_VIEW_IDS
+    if view_id != "cleaning-head-front-elevation"
 )
 
 

@@ -19,7 +19,9 @@ from robot_cleaner.simulation.scene.features.imported_assets.textures import (
     _validated_channel_descriptors,
     load_texture_manifest,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 
 _MANIFEST = (
     Path(__file__).parents[6]
@@ -55,7 +57,8 @@ def test_checked_in_texture_catalog_covers_nineteen_professional_surfaces() -> N
     weathered = next(
         item
         for item in manifest.textures
-        if item.mounting_surface_material is MountingSurfaceMaterial.WEATHERED_PAINTED_MASONRY
+        if item.mounting_surface_material
+        is MountingSurfaceMaterial.WEATHERED_PAINTED_MASONRY
     )
     assert weathered.physical_size_m == (3.0, 3.0)
     assert weathered.visual_scale_multiplier == 2.0

@@ -48,7 +48,7 @@ def main(arguments: list[str] | None = None) -> int:
     )
     parser.add_argument("--review-submission", type=Path)
     options = parser.parse_args(arguments)
-    options.scene_artifacts_dir.mkdir(parents=True, exist_ok=True)
+    options.audit_dir.mkdir(parents=True, exist_ok=True)
     neutral_code = generate_neutral(
         [
             "--plan",
@@ -56,10 +56,10 @@ def main(arguments: list[str] | None = None) -> int:
             "--count",
             str(options.count),
             "--output-dir",
-            str(options.scene_artifacts_dir),
+            str(options.audit_dir),
         ]
     )
-    neutral_report = options.scene_artifacts_dir / "neutral-corpus-report.json"
+    neutral_report = options.audit_dir / "neutral-corpus-report.json"
     corpus_code = (
         execute_corpus(
             [
@@ -68,7 +68,7 @@ def main(arguments: list[str] | None = None) -> int:
                 "--count",
                 str(options.count),
                 "--output-dir",
-                str(options.scene_artifacts_dir),
+                str(options.audit_dir),
                 "--o8-manifest",
                 str(options.o8_manifest),
                 "--o8-profile",
@@ -78,23 +78,25 @@ def main(arguments: list[str] | None = None) -> int:
         if neutral_report.is_file()
         else None
     )
-    reservation_exit_code = reserve_populations(["--output-dir", str(options.scene_artifacts_dir)])
+    reservation_exit_code = reserve_populations(
+        ["--output-dir", str(options.audit_dir)]
+    )
     closure_code = None
     if options.review_submission is not None:
         closure_code = close_review(
             [
                 "--selection",
-                str(options.scene_artifacts_dir / "m8-review-selection.json"),
+                str(options.audit_dir / "m8-review-selection.json"),
                 "--execution",
-                str(options.scene_artifacts_dir / "m8-corpus-execution-report.json"),
+                str(options.audit_dir / "m8-corpus-execution-report.json"),
                 "--submission",
                 str(options.review_submission),
                 "--output",
-                str(options.scene_artifacts_dir / "m8-visual-review-closure.json"),
+                str(options.audit_dir / "m8-visual-review-closure.json"),
             ]
         )
     evaluation, evaluation_code = evaluate_procedural_environments(
-        options.evaluation_dir, scene_artifacts_dir=options.scene_artifacts_dir
+        options.evaluation_dir, scene_artifacts_dir=options.audit_dir
     )
     report = M8PreparationReport(
         neutral_exit_code=neutral_code,

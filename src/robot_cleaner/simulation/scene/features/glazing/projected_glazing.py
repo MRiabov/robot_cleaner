@@ -10,7 +10,9 @@ from robot_cleaner.simulation.scene.infrastructure.construction.shell_common imp
     _eaves_world_frame_z_m,
     _scene_object,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 from robot_cleaner.simulation.scene.models import SceneObject, SceneObjectType
 
 _CANTED_BAY_CONTAINMENT_MARGIN_M = 0.68
@@ -31,7 +33,9 @@ def _contained_canted_bay_centre_x_m(
 ) -> float:
     """Inset a bay far enough to retain a visible 0.5–0.7 m corner reveal."""
     _, back_half_width_m, _ = _canted_bay_dimensions_m(backing_width_m)
-    minimum_x_m = front_elevation_left_x_m + back_half_width_m + _CANTED_BAY_CONTAINMENT_MARGIN_M
+    minimum_x_m = (
+        front_elevation_left_x_m + back_half_width_m + _CANTED_BAY_CONTAINMENT_MARGIN_M
+    )
     maximum_x_m = (
         front_elevation_right_x_m - back_half_width_m - _CANTED_BAY_CONTAINMENT_MARGIN_M
     )

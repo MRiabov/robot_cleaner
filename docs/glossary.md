@@ -848,7 +848,8 @@ The part of a window or a gate that moves: the swinging casement, the sliding
 sash, the gate itself. Its width, its height, and whether it is open decide what
 the brush can reach and what it has to get past.
 
-`In code:` `open_opening_panel`, `closed_opening_panel`, `opening_panel_width_m`.
+`In code:` `open_opening_panel`, `closed_opening_panel`,
+`opening_panel_width_m`.
 
 ---
 
@@ -984,8 +985,8 @@ One predictor may answer several capabilities, and one
 [prediction origin](#prediction-origin) may serve several predictors. A task
 with a fixed-rule answer gets no model-backed predictor.
 
-`In code:` no single type; `PredictionOriginType` records the prediction origin of each
-answer.
+`In code:` no single type; `PredictionOriginType` records the prediction origin
+of each answer.
 
 Distinct from: [model provider](#model-provider), the external adapter that
 serves an origin; a [fixed rule](#fixed-rule), which answers without a
@@ -1234,8 +1235,8 @@ A bounded request to change one actuator's target, with an actor, a sequence, a
 timestamp, and an age limit. It is accepted, rejected with a reason code, or
 dropped for being stale; there is no fourth outcome.
 
-`In code:` `DriveVelocityActuatorCommand`, `MastPositionActuatorCommand`, `MastVelocityActuatorCommand`,
-`WaterSetCommand`, `CommandResult`.
+`In code:` `DriveVelocityActuatorCommand`, `MastPositionActuatorCommand`,
+`MastVelocityActuatorCommand`, `WaterSetCommand`, `CommandResult`.
 
 ---
 
@@ -1307,7 +1308,8 @@ The limit on how long an actuator command, a policy observation, or a
 support-load measurement stays valid. Expiry is a refusal with a reason code,
 never a silent stop, and `FRESHNESS_BOUND_EXPIRED` is the reason it names.
 
-`In code:` `FRESHNESS_BOUND_EXPIRED`, `STALE_ACTUATOR_COMMAND`, `STALE_SAFETY_INPUTS`.
+`In code:` `FRESHNESS_BOUND_EXPIRED`, `STALE_ACTUATOR_COMMAND`,
+`STALE_SAFETY_INPUTS`.
 
 ---
 
@@ -1423,8 +1425,8 @@ condition (`narrow-access`), never by a number, and its minimum is declared with
 the policy qualification suite before any result is seen. "The quota" without a
 named condition is ambiguous.
 
-`In code:` `ENV_012_JOB_CONDITION_QUOTA_MINIMA`, `mandatory_job_condition_quota_counts`,
-`derive_synthesis_strata()`.
+`In code:` `ENV_012_JOB_CONDITION_QUOTA_MINIMA`,
+`mandatory_job_condition_quota_counts`, `derive_synthesis_strata()`.
 
 ---
 

@@ -112,7 +112,9 @@ def test_prepared_glb_and_derived_usd_preserve_mesh_bounds_uv_and_material_slot(
         == first.base_colour_texture.texture_path.name
     )
     assert (
-        openusd_stage.GetPrimAtPath("/Asset").GetCustomDataByKey("m8:runtime_glb_sha256")
+        openusd_stage.GetPrimAtPath("/Asset").GetCustomDataByKey(
+            "m8:runtime_glb_sha256"
+        )
         == first.runtime_glb_sha256
     )
 

@@ -31,8 +31,8 @@ from robot_cleaner.evaluation.features.policy_qualification.visual_review import
     CameraPose,
 )
 from robot_cleaner.simulation.infrastructure.rendering.offline import (
-    RenderPassOutput,
     RenderPass,
+    RenderPassOutput,
     RenderSampleSuccess,
 )
 
@@ -54,7 +54,9 @@ def write_static_dataset_frame(
 
     Returns the frame manifest dict matching the established dataset schema.
     """
-    artifacts = {scene_artifact.pass_id: scene_artifact for scene_artifact in sample.artifacts}
+    artifacts = {
+        scene_artifact.pass_id: scene_artifact for scene_artifact in sample.artifacts
+    }
     _require_passes(artifacts, view_id)
 
     rgb = _read_rgb(artifacts[RenderPass.RGB])
@@ -126,7 +128,9 @@ def semantic_preview(semantic: np.ndarray) -> np.ndarray:
     return output
 
 
-def _require_passes(artifacts: dict[RenderPass, RenderPassOutput], view_id: str) -> None:
+def _require_passes(
+    artifacts: dict[RenderPass, RenderPassOutput], view_id: str
+) -> None:
     required = {
         RenderPass.RGB,
         RenderPass.DEPTH,
@@ -156,7 +160,9 @@ def _read_vector(scene_artifact: RenderPassOutput) -> np.ndarray:
     return _read_exr(scene_artifact.path)[..., :3].astype(np.float32, copy=False)
 
 
-def _read_indexed(scene_artifact: RenderPassOutput) -> tuple[np.ndarray, dict[int, str]]:
+def _read_indexed(
+    scene_artifact: RenderPassOutput,
+) -> tuple[np.ndarray, dict[int, str]]:
     pixels = _read_exr(scene_artifact.path)[..., 0]
     labels = np.rint(pixels).astype(np.int32)
     # Drop antialiased edge pixels that do not resolve to a known index so

@@ -36,7 +36,9 @@ def test_orchestrator_attempts_all_machine_stages_before_fail_closed_evaluation(
         calls.append("populations")
         return 0
 
-    def evaluate(output_dir: Path, *, scene_artifacts_dir: Path) -> tuple[object, object]:
+    def evaluate(
+        output_dir: Path, *, scene_artifacts_dir: Path
+    ) -> tuple[object, object]:
         del output_dir, scene_artifacts_dir
         calls.append("evaluate")
         return SimpleNamespace(

@@ -37,7 +37,9 @@ from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
 def test_coverage_and_review_selection_include_bins_extrema_and_outliers() -> None:
     specification = M8PaneCoverageSpecification(
         revision="fixture-v1",
-        categorical_minima=(M8PaneCoverageMinimum(bucket_id="kind:a", minimum_count=20),),
+        categorical_minima=(
+            M8PaneCoverageMinimum(bucket_id="kind:a", minimum_count=20),
+        ),
         continuous_axes=(
             M8ContinuousAxis(
                 axis_id="grade",
@@ -78,7 +80,9 @@ def test_coverage_and_review_selection_include_bins_extrema_and_outliers() -> No
 def test_review_selection_uses_one_deterministic_member_per_fixed_profile() -> None:
     specification = M8PaneCoverageSpecification(
         revision="fixture-v1",
-        categorical_minima=(M8PaneCoverageMinimum(bucket_id="kind:a", minimum_count=1),),
+        categorical_minima=(
+            M8PaneCoverageMinimum(bucket_id="kind:a", minimum_count=1),
+        ),
         continuous_axes=(
             M8ContinuousAxis(
                 axis_id="grade",
@@ -145,8 +149,13 @@ def test_population_audit_requires_sealed_eligible_stratified_soiling_truth() ->
                     structural_fingerprint=f"{split.value}:{index}",
                     job_specification_digest=f"{index + 1:064x}",
                     job_completion_eligible=True,
-                    mandatory_job_condition_quotas=("required", "soiling:CLEAN_CONTROL"),
-                    abnormal_soiling_job_condition_quotas=("soiling:SOILED",) if index == 0 else (),
+                    mandatory_job_condition_quotas=(
+                        "required",
+                        "soiling:CLEAN_CONTROL",
+                    ),
+                    abnormal_soiling_job_condition_quotas=("soiling:SOILED",)
+                    if index == 0
+                    else (),
                 )
                 for index in range(count)
             ),
@@ -171,7 +180,9 @@ def test_population_audit_requires_sealed_eligible_stratified_soiling_truth() ->
 def test_coverage_rejects_observed_categories_and_axes_omitted_from_contract() -> None:
     specification = M8PaneCoverageSpecification(
         revision="fixture-v1",
-        categorical_minima=(M8PaneCoverageMinimum(bucket_id="kind:a", minimum_count=1),),
+        categorical_minima=(
+            M8PaneCoverageMinimum(bucket_id="kind:a", minimum_count=1),
+        ),
         continuous_axes=(
             M8ContinuousAxis(
                 axis_id="grade",

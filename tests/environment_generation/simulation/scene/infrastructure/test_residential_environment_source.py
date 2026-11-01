@@ -23,9 +23,9 @@ from robot_cleaner.simulation.scene.infrastructure.registration_source import (
     load_residential_registration_manifest,
 )
 from robot_cleaner.simulation.scene.infrastructure.scene_factory import (
+    RegisteredSceneFactory,
     SceneFactoryRejectionCode,
     SceneFactoryRequest,
-    RegisteredSceneFactory,
 )
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 

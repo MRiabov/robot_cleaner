@@ -25,11 +25,13 @@ from robot_cleaner.simulation.scene.features.imported_assets.textures import (
 )
 from robot_cleaner.simulation.scene.features.openings.models import PaneSoilingClass
 from robot_cleaner.simulation.scene.features.terrain.models import HeightFieldTerrain
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 from robot_cleaner.simulation.scene.infrastructure.scene_artifacts_contracts import (
     AssetClosure,
     UsdSidecar,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
 OPENUSD_PRESENTATION_REVISION = "openusd-offline-presentation-v1"
@@ -78,7 +80,9 @@ def _soil_material_key(soiling_class: PaneSoilingClass) -> str:
     distinguishing severity levels. The separator is ``_`` (not ``.``) because
     the id is authored as a USD prim-path segment, which forbids ``.``.
     """
-    return f"{_material_key(MountingSurfaceMaterial.SOIL)}_{soiling_class.value.lower()}"
+    return (
+        f"{_material_key(MountingSurfaceMaterial.SOIL)}_{soiling_class.value.lower()}"
+    )
 
 
 def compose_offline_render_package(
@@ -161,7 +165,8 @@ def compose_offline_render_package(
         openusd_stage,
         specification.terrain,
         UsdShade.Material.Get(
-            openusd_stage, f"/Render/Materials/{_material_key(MountingSurfaceMaterial.GRASS)}"
+            openusd_stage,
+            f"/Render/Materials/{_material_key(MountingSurfaceMaterial.GRASS)}",
         ),
     )
     semantic_prim_paths[specification.terrain.semantic_id] = "/Render/Terrain"
@@ -178,9 +183,7 @@ def compose_offline_render_package(
     asset_closure = _asset_closure_identity(asset_closure_path)
     lighting = RenderLighting(
         lighting_id="irish-overcast-review-v1",
-        sky_map=_artifact_reference_identity(
-            "lighting.sky", sky_texture_path
-        ),
+        sky_map=_artifact_reference_identity("lighting.sky", sky_texture_path),
         sky_strength=0.72,
         sky_rotation_deg=0.0,
         sun_rotation_deg=(28.0, -20.0, -35.0),
@@ -192,7 +195,9 @@ def compose_offline_render_package(
     )
     package_data = {
         "package_revision": OPENUSD_PRESENTATION_REVISION,
-        "openusd-stage": _artifact_reference_identity("presentation.openusd_stage", openusd_stage_path),
+        "openusd-stage": _artifact_reference_identity(
+            "presentation.openusd_stage", openusd_stage_path
+        ),
         "sidecar": _artifact_reference_identity("source.sidecar", source_sidecar_path),
         "asset_closure": asset_closure,
         "source_artifacts": source_artifacts,
@@ -239,7 +244,9 @@ def _presentation_materials(
                 ),
                 textures=(
                     {
-                        RenderTextureChannel(channel.channel.value): _artifact_reference_identity(
+                        RenderTextureChannel(
+                            channel.channel.value
+                        ): _artifact_reference_identity(
                             f"material.{_material_key(material)}."
                             f"{channel.channel.value}",
                             channel.path,
@@ -279,7 +286,9 @@ def _presentation_materials(
     return tuple(sorted(result, key=lambda item: item.material_id))
 
 
-def _author_materials(openusd_stage: Usd.Stage, materials: tuple[RenderMaterial, ...]) -> None:
+def _author_materials(
+    openusd_stage: Usd.Stage, materials: tuple[RenderMaterial, ...]
+) -> None:
     UsdGeom.Scope.Define(openusd_stage, "/Render/Materials")
     for material in materials:
         if material.textures:
@@ -323,7 +332,9 @@ def _author_pbr_material(
     reader.CreateIdAttr("UsdPrimvarReader_float2")
     reader.CreateInput("varname", Sdf.ValueTypeNames.Token).Set("st")
     reader.CreateOutput("result", Sdf.ValueTypeNames.Float2)
-    transform = UsdShade.Shader.Define(openusd_stage, f"/Render/Materials/{key}/st_scale")
+    transform = UsdShade.Shader.Define(
+        openusd_stage, f"/Render/Materials/{key}/st_scale"
+    )
     transform.CreateIdAttr("UsdTransform2d")
     transform.CreateInput("in", Sdf.ValueTypeNames.Float2).ConnectToSource(
         reader.ConnectableAPI(), "result"
@@ -424,7 +435,9 @@ def _author_terrain(
     return minimum, maximum
 
 
-def _source_artifacts(source_openusd_stage_path: Path) -> tuple[ArtifactReferenceIdentity, ...]:
+def _source_artifacts(
+    source_openusd_stage_path: Path,
+) -> tuple[ArtifactReferenceIdentity, ...]:
     paths = {source_openusd_stage_path}
     layers, assets, _unresolved = UsdUtils.ComputeAllDependencies(
         str(source_openusd_stage_path)
@@ -451,7 +464,9 @@ def _asset_closure_identity(path: Path | None) -> ArtifactReferenceIdentity | No
     for entry in closure.entries:
         member = Path(entry.resolved_location)
         if not member.is_file() or _sha256(member) != entry.sha256:
-            raise ValueError(f"RENDER_PACKAGE_ASSET_MISMATCH:{entry.artifact_reference_id}")
+            raise ValueError(
+                f"RENDER_PACKAGE_ASSET_MISMATCH:{entry.artifact_reference_id}"
+            )
     return _artifact_reference_identity("source.asset-closure", resolved)
 
 
@@ -472,18 +487,24 @@ def _retains_authored_material(prim: Usd.Prim) -> bool:
     )
 
 
-def _artifact_reference_identity(artifact_reference_id: str, path: Path) -> ArtifactReferenceIdentity:
+def _artifact_reference_identity(
+    artifact_reference_id: str, path: Path
+) -> ArtifactReferenceIdentity:
     resolved = path.resolve()
     if not resolved.is_file():
         raise ValueError(f"RENDER_PACKAGE_ARTIFACT_MISSING:{artifact_reference_id}")
     return ArtifactReferenceIdentity(
-        artifact_reference_id=artifact_reference_id, path=resolved, sha256=_sha256(resolved)
+        artifact_reference_id=artifact_reference_id,
+        path=resolved,
+        sha256=_sha256(resolved),
     )
 
 
 def _relative_reference(target: Path, referrer_openusd_stage: Path) -> str:
     """Return a USD asset reference to target relative to the referrer OpenUSD stage."""
-    relative = os.path.relpath(target.resolve(), referrer_openusd_stage.resolve().parent)
+    relative = os.path.relpath(
+        target.resolve(), referrer_openusd_stage.resolve().parent
+    )
     posix = Path(relative).as_posix()
     return posix if posix.startswith((".", "/")) else f"./{posix}"
 

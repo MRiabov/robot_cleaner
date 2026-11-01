@@ -92,7 +92,9 @@ def m8_final_camera_poses(
     def passage_entry(semantic_id: str, fallback_side: float) -> CameraPose:
         passage_scene_object = objects.get(semantic_id)
         passage = (
-            passage_scene_object.geometry.world_frame_bounds if passage_scene_object is not None else None
+            passage_scene_object.geometry.world_frame_bounds
+            if passage_scene_object is not None
+            else None
         )
         x_m = (
             (passage.minimum.x_m + passage.maximum.x_m) / 2.0
@@ -342,13 +344,17 @@ class VisualReview(BaseModel):
             if item.disposition is not ReviewDisposition.RESOLVED
         ]
         if failed:
-            raise ValueError("failing review checks cannot receive a complete visual review")
+            raise ValueError(
+                "failing review checks cannot receive a complete visual review"
+            )
         if not_implemented or unresolved:
             raise ValueError(
                 "deferred review checks or defects cannot receive a complete visual review"
             )
         if not self.artifact_reference_digests:
-            raise ValueError("visual reviews require inspected artifact-reference digests")
+            raise ValueError(
+                "visual reviews require inspected artifact-reference digests"
+            )
         return self
 
 

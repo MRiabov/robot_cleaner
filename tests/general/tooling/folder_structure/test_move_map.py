@@ -206,7 +206,9 @@ def test_two_symbols_with_one_path_and_name_are_reported(
     )
 
 
-def test_stale_symbol_is_reported(scene_arrangement: RepositoryStructure, document: dict[str, object]) -> None:
+def test_stale_symbol_is_reported(
+    scene_arrangement: RepositoryStructure, document: dict[str, object]
+) -> None:
     rows_of(document)[1]["leftovers"] = ["site_state", "gone"]
 
     violations = check_document(document, scene_arrangement)
@@ -237,7 +239,10 @@ def test_unassigned_top_level_definition_is_reported(
     ],
 )
 def test_banned_path_segment_is_reported(
-    scene_arrangement: RepositoryStructure, document: dict[str, object], path: str, segment: str
+    scene_arrangement: RepositoryStructure,
+    document: dict[str, object],
+    path: str,
+    segment: str,
 ) -> None:
     destination = f"{SOURCE}/{path}"
     rows_of(document)[0]["destination"] = destination
@@ -350,7 +355,9 @@ def test_blocked_row_keeps_every_candidate_injective(
     )
 
 
-def test_build_is_byte_identical_across_runs(scene_arrangement: RepositoryStructure) -> None:
+def test_build_is_byte_identical_across_runs(
+    scene_arrangement: RepositoryStructure,
+) -> None:
     first = json.dumps(build_source_outline(scene_arrangement), sort_keys=True)
 
     assert first == json.dumps(build_source_outline(scene_arrangement), sort_keys=True)
@@ -358,13 +365,17 @@ def test_build_is_byte_identical_across_runs(scene_arrangement: RepositoryStruct
 
 
 def test_check_exits_non_zero_and_lists_each_violation(
-    scene_arrangement: RepositoryStructure, document: dict[str, object], capsys: pytest.CaptureFixture[str]
+    scene_arrangement: RepositoryStructure,
+    document: dict[str, object],
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     rows_of(document).pop()
     map_path = scene_arrangement.root / "move-map.json"
     map_path.write_text(json.dumps(document), encoding="utf-8")
 
-    status = main(["--root", str(scene_arrangement.root), "check", "--map", str(map_path)])
+    status = main(
+        ["--root", str(scene_arrangement.root), "check", "--map", str(map_path)]
+    )
 
     assert status == 1
     output = capsys.readouterr().out

@@ -83,7 +83,8 @@ def build_runtime_scene(
             enable_self_collision=False,
             **(
                 {}
-                if configuration.brush_capability_mode is BrushCapabilityMode.SOFT_CONTACT
+                if configuration.brush_capability_mode
+                is BrushCapabilityMode.SOFT_CONTACT
                 else {"integrator": genesis.integrator.implicitfast}
             ),
         ),
@@ -156,7 +157,9 @@ def build_runtime_scene(
         else None
     )
     camera = _add_shared_camera(scene, configuration.camera_resolution)
-    review_cameras = _add_review_cameras(scene) if configuration.render_review_frames else {}
+    review_cameras = (
+        _add_review_cameras(scene) if configuration.render_review_frames else {}
+    )
     build_genesis_scene(scene)
     return GenesisBuiltRuntimeScene(
         scene=scene,

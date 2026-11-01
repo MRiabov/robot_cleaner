@@ -108,7 +108,10 @@ def main() -> None:
             driven.chassis_position_m[0] - initial.chassis_position_m[0],
             driven.chassis_position_m[1] - initial.chassis_position_m[1],
         )
-        if drive.status is not ActuatorCommandResultStatus.SUCCEEDED or displacement_m <= 0.005:
+        if (
+            drive.status is not ActuatorCommandResultStatus.SUCCEEDED
+            or displacement_m <= 0.005
+        ):
             raise RuntimeError(
                 "LOAD_DRIVE_MEASURED_MOTION_MISSING:"
                 f"{drive.status}:{drive.failure_reason}:{displacement_m:.9f}"
@@ -156,7 +159,9 @@ def main() -> None:
             "driven_runtime_snapshot": driven.model_dump(mode="json"),
             "stopped_runtime_snapshot": stopped.model_dump(mode="json"),
             "final_runtime_snapshot": final.model_dump(mode="json"),
-            "faults": [fault.model_dump(mode="json") for fault in simulator_backend.faults],
+            "faults": [
+                fault.model_dump(mode="json") for fault in simulator_backend.faults
+            ],
             "not_evaluated": [
                 "route execution",
                 "cleaning contact",

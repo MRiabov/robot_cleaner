@@ -12,11 +12,11 @@ from robot_cleaner.simulation.genesis.environment.review.building_structure impo
 )
 from robot_cleaner.simulation.infrastructure.assets.store import (
     R2Credentials,
+    created_pack_root,
     fetch_manifest,
     load_manifest,
     load_store_configuration,
     make_r2_client,
-    created_pack_root,
 )
 from robot_cleaner.simulation.scene.features.imported_assets.textures import (
     load_prepared_texture_catalog,

@@ -56,9 +56,6 @@ from robot_cleaner.simulation.scene.features.imported_assets.ordinary_objects im
     build_o8_frontage_objects,
     build_o8_ordinary_objects,
 )
-from robot_cleaner.simulation.scene.features.openings.models import (
-    ResidentialPaneSurface,
-)
 from robot_cleaner.simulation.scene.features.openings.panes import (
     compile_o3_pane_surfaces,
 )
@@ -87,6 +84,9 @@ from robot_cleaner.simulation.scene.infrastructure.assembly.composition import (
     _compile_generated_objects,
     _composition_contract,
 )
+from robot_cleaner.simulation.scene.infrastructure.assembly.pane_surfaces import (
+    first_pane_surface_per_window,
+)
 from robot_cleaner.simulation.scene.infrastructure.construction.frontage_access import (
     _frontage_access_outcomes,
     _frontage_drive_support_decision,
@@ -109,7 +109,9 @@ from robot_cleaner.simulation.scene.infrastructure.construction.profiles import 
     FIXED_PROFILES,
     ResidentialProfile,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 from robot_cleaner.simulation.scene.infrastructure.queries.surfaces import (
     SupportQuery,
 )
@@ -126,8 +128,8 @@ from robot_cleaner.simulation.scene.models import (
     DynamicJobSiteChange,
     DynamicJobSiteResponse,
     InteractionRole,
-    ResidentialSceneSpec,
     ResidentialJobSpecification,
+    ResidentialSceneSpec,
     SceneObject,
     SceneObjectType,
     WaterSupplyMode,
@@ -427,7 +429,9 @@ class ResidentialSceneGenerator:
         # surfaces so ownership remains true for their complete bounds.
         property_owner_drive_end_y_m = 3.15 + 7.8 / 2.0 + topology.house_translation.y_m
         property_owner_drive_start_y_m = topology.lot_origin.y_m
-        property_owner_drive_length_m = property_owner_drive_end_y_m - property_owner_drive_start_y_m
+        property_owner_drive_length_m = (
+            property_owner_drive_end_y_m - property_owner_drive_start_y_m
+        )
         if has_driveway:
             add(
                 _scene_object(
@@ -459,7 +463,8 @@ class ResidentialSceneGenerator:
                     SceneObjectType.DRIVEWAY,
                     InteractionRole.STATIC_COLLIDABLE,
                     driveway_center_x_m,
-                    (property_owner_drive_start_y_m + property_owner_drive_end_y_m) / 2.0
+                    (property_owner_drive_start_y_m + property_owner_drive_end_y_m)
+                    / 2.0
                     - topology.house_translation.y_m,
                     0.05,
                     driveway_width_m,
@@ -960,7 +965,9 @@ class ResidentialSceneGenerator:
         )
         objects.extend(neighbourhood.objects)
         neighbourhood_decisions = neighbourhood.decisions
-        objects = _translate_property_owner_scene_objects(objects, topology.house_translation)
+        objects = _translate_property_owner_scene_objects(
+            objects, topology.house_translation
+        )
         if terrain_profile.frontage_grade_deg != 0.0:
             terrain_profile = _bind_frontage_datums(terrain_profile, objects)
         source_reference = (
@@ -1055,7 +1062,7 @@ class ResidentialSceneGenerator:
         target_panes = select_cleanable_panes(compiled_objects, pane_surfaces)
         approach_surfaces = tuple(
             surface
-            for surface in _first_pane_surface_per_window(pane_surfaces)
+            for surface in first_pane_surface_per_window(pane_surfaces)
             if surface.approach_vector.y_m < -0.5
             and ".lower-ground" not in surface.window_id
         )
@@ -1142,15 +1149,6 @@ class ResidentialSceneGenerator:
                 f"generated scene invalid: {report.reasons}; evidence={report.validation_results}"
             )
         return spec
-
-
-def _first_pane_surface_per_window(
-    pane_surfaces: tuple[ResidentialPaneSurface, ...],
-) -> tuple[ResidentialPaneSurface, ...]:
-    first_by_window: dict[str, ResidentialPaneSurface] = {}
-    for surface in pane_surfaces:
-        first_by_window.setdefault(surface.window_id, surface)
-    return tuple(first_by_window[window_id] for window_id in sorted(first_by_window))
 
 
 def _job_specification(

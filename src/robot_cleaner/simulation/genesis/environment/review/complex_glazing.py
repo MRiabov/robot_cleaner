@@ -20,10 +20,10 @@ from robot_cleaner.simulation.genesis.environment.review.building_structure impo
     house_camera_poses,
     house_collision_colour,
     house_edge_rgb,
+    house_material_colour,
     house_normal_rgb,
     house_review_reference_position,
     house_semantic_colours,
-    house_material_colour,
 )
 from robot_cleaner.simulation.genesis.geometry.openusd import (
     RuntimeEntityProtocol,
@@ -43,7 +43,9 @@ from robot_cleaner.simulation.scene.features.house_structure.models import BoxGe
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
 O4_RUNTIME_REVIEW_REVISION = "m8-o4-runtime-review-v6"
@@ -172,7 +174,8 @@ def render_o4_operable_motion(
             specification.objects, specification.operable_window_states, 0.0
         )
         states_by_style = {
-            run_state.style: run_state for run_state in specification.operable_window_states
+            run_state.style: run_state
+            for run_state in specification.operable_window_states
         }
         for view_id, camera in cameras.items():
             camera.start_recording()
@@ -446,7 +449,9 @@ def render_o4_complex_glazing_review(
                         "normal",
                         mapping,
                     )
-                    artifact_reference_digests[normal_path.name] = _digest_file(normal_path)
+                    artifact_reference_digests[normal_path.name] = _digest_file(
+                        normal_path
+                    )
                     edge_path = output_dir / f"{view_id}-edge.png"
                     _save_runtime_pass(
                         house_edge_rgb(np.asarray(normal)),
@@ -586,7 +591,9 @@ def _save_runtime_pass(
     rendered.save(path)
 
 
-def _o4_material_colour(material: MountingSurfaceMaterial | None) -> tuple[float, float, float]:
+def _o4_material_colour(
+    material: MountingSurfaceMaterial | None,
+) -> tuple[float, float, float]:
     if material is MountingSurfaceMaterial.GLASS:
         return (0.16, 0.42, 0.58)
     if material is MountingSurfaceMaterial.UPVC:

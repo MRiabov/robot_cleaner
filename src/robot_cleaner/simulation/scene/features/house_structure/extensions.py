@@ -14,7 +14,9 @@ from robot_cleaner.simulation.scene.infrastructure.construction.profiles import 
     ExtensionWallSpec,
     ExtensionWindowSpec,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 from robot_cleaner.simulation.scene.models import (
     InteractionRole,
     SceneObject,
@@ -523,7 +525,9 @@ def _append_extension_door(
                     opening_panel_bottom_m
                     + (part.bottom_v_fraction + part.height_fraction / 2.0)
                     * opening_panel_height_m,
-                    part.width_fraction * opening_panel.width_fraction * opening_panel_width_m,
+                    part.width_fraction
+                    * opening_panel.width_fraction
+                    * opening_panel_width_m,
                     part.height_fraction * opening_panel_height_m,
                     part.material,
                     SceneObjectType.PANE

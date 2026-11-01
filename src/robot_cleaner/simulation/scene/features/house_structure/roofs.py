@@ -13,7 +13,9 @@ from robot_cleaner.simulation.scene.infrastructure.construction.shell_common imp
     _eaves_world_frame_z_m,
     _scene_object,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 from robot_cleaner.simulation.scene.models import (
     InteractionRole,
     SceneObject,

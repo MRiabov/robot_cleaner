@@ -8,14 +8,14 @@ from pydantic import BaseModel, ConfigDict
 
 from robot_cleaner.policy.features.navigation.authorization import (
     FixedRuleNavigationGate,
-    OracleTruthJobSiteGeometrySource,
-    NavigationRuntimePort,
     JobSiteNavigationWorkflow,
+    NavigationRuntimePort,
+    OracleTruthJobSiteGeometrySource,
 )
 from robot_cleaner.policy.features.navigation.models import (
+    JobSiteGeometry,
     LocalizationEstimate,
     NavigationPolicyConfiguration,
-    JobSiteGeometry,
     Trajectory2D,
     WindowApproachPose,
 )
@@ -270,7 +270,9 @@ def run_job_site_navigation_scenario(seed: int = 23) -> JobSiteNavigationScenari
     if seed < 0:
         raise ValueError("simulation seed must be non-negative")
     clock = FakeSimulationClock()
-    simulator_backend = FakeSimulatorBackend(clock=clock, seed=seed, actuator_command_duration_s=0.05)
+    simulator_backend = FakeSimulatorBackend(
+        clock=clock, seed=seed, actuator_command_duration_s=0.05
+    )
     runtime = RuntimeController(
         simulator_backend=simulator_backend,
         clock=clock,

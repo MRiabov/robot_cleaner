@@ -15,9 +15,13 @@ from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
 
 def test_o4_stage_contains_selected_complex_glazing_branch(tmp_path: Path) -> None:
     specification = ResidentialSceneGenerator().generate(101, "dublin-reference-13")
-    sidecar = export_o4_complex_glazing_openusd_stage(specification, tmp_path / "projected")
+    sidecar = export_o4_complex_glazing_openusd_stage(
+        specification, tmp_path / "projected"
+    )
 
-    validate_fixture_openusd_stage(tmp_path / "projected" / "o4-complex-glazing.usda", sidecar)
+    validate_fixture_openusd_stage(
+        tmp_path / "projected" / "o4-complex-glazing.usda", sidecar
+    )
     ids = {entry.semantic_id for entry in sidecar.entries}
     assert {
         "house.window.gable.front.pane.triangle",
@@ -43,7 +47,9 @@ def test_o4_stage_exports_open_leaves_moving_frames_and_hardware(
     tmp_path: Path,
 ) -> None:
     specification = ResidentialSceneGenerator().generate(801, "dublin-operable-windows")
-    sidecar = export_o4_complex_glazing_openusd_stage(specification, tmp_path / "operable")
+    sidecar = export_o4_complex_glazing_openusd_stage(
+        specification, tmp_path / "operable"
+    )
     ids = {entry.semantic_id for entry in sidecar.entries}
 
     for run_state in specification.operable_window_states:

@@ -17,8 +17,8 @@ from robot_cleaner.simulation.scene.infrastructure.construction.frontages import
     REFERENCE_FRONTAGES,
 )
 from robot_cleaner.simulation.scene.infrastructure.construction.generation_profile import (
-    SceneDifficulty,
     ResidentialGenerationProfile,
+    SceneDifficulty,
 )
 from robot_cleaner.simulation.scene.infrastructure.construction.profiles import (
     FIXED_PROFILES,
@@ -67,7 +67,9 @@ def test_same_seed_and_profile_produce_identical_ordered_scene_manifest() -> Non
 def test_selected_street_drain_is_physical_owned_geometry_not_a_coverage_tag() -> None:
     scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
     drain = next(
-        item for item in scene.objects if item.semantic_id == "job-job_site.drain.frontage"
+        item
+        for item in scene.objects
+        if item.semantic_id == "job-job_site.drain.frontage"
     )
 
     assert drain.scene_object_type is SceneObjectType.DRAIN
@@ -216,9 +218,9 @@ def test_raised_reference_uses_a_broad_enclosed_entry_extension() -> None:
     assert scene.terrain_profile.frontage_grade_deg == 0.0
     assert all(tread.geometry.size_x_m == pytest.approx(3.0) for tread in treads)
     assert treads[-1].geometry.world_frame_bounds.maximum.z_m == pytest.approx(2.8)
-    assert by_id["house.door.front"].geometry.world_frame_bounds.minimum.z_m == pytest.approx(
-        2.84
-    )
+    assert by_id[
+        "house.door.front"
+    ].geometry.world_frame_bounds.minimum.z_m == pytest.approx(2.84)
     assert {
         "house.entry.extension.lower-room.floor",
         "house.entry.extension.lower-room.front-wall",
@@ -248,7 +250,9 @@ def test_raised_reference_uses_a_broad_enclosed_entry_extension() -> None:
         _box_geometry(by_id[f"house.entry.extension.handrail.{side}.rail"])
         for side in ("west", "east")
     )
-    assert lower_room_floor.geometry.world_frame_bounds.minimum.z_m == pytest.approx(0.0)
+    assert lower_room_floor.geometry.world_frame_bounds.minimum.z_m == pytest.approx(
+        0.0
+    )
     assert front_door_pier.geometry.world_frame_bounds.minimum.z_m == pytest.approx(0.0)
     assert rear_door_pier.geometry.world_frame_bounds.minimum.z_m == pytest.approx(0.0)
     assert lower_door.geometry.world_frame_bounds.minimum.z_m == pytest.approx(0.0)
@@ -260,7 +264,9 @@ def test_raised_reference_uses_a_broad_enclosed_entry_extension() -> None:
     )
     assert basement_pane.geometry.world_frame_bounds.minimum.z_m > 0.4
     assert (
-        by_id["house.window.front.lower-ground.sill"].geometry.world_frame_bounds.minimum.z_m
+        by_id[
+            "house.window.front.lower-ground.sill"
+        ].geometry.world_frame_bounds.minimum.z_m
         > 0.2
     )
     assert "enclosed-under-stair-room" in by_id["house.entry.extension.riser.08"].tags
@@ -269,9 +275,9 @@ def test_raised_reference_uses_a_broad_enclosed_entry_extension() -> None:
         pytest.approx(0.1)
     )
     for semantic_id in ("house.party-wall.west", "house.adjoining.west.outer-wall"):
-        assert by_id[semantic_id].geometry.world_frame_bounds.minimum.z_m == pytest.approx(
-            0.1
-        )
+        assert by_id[
+            semantic_id
+        ].geometry.world_frame_bounds.minimum.z_m == pytest.approx(0.1)
     assert not any(
         "adjoining.west.lower-ground" in semantic_id for semantic_id in by_id
     )
@@ -339,9 +345,17 @@ _MIXED_PROFILE_EXPECTATIONS = (
         "dense-topiary|low-wall|near-front-elevation-vehicle|overhead-wire|side-drive",
     ),
     (9, "detached", "low-wall|overhead-wire|side-drive|wide-gate"),
-    (10, "villa", "low-wall|near-front-elevation-vehicle|overhead-wire|side-drive|wide-gate"),
+    (
+        10,
+        "villa",
+        "low-wall|near-front-elevation-vehicle|overhead-wire|side-drive|wide-gate",
+    ),
     (11, "large-semi", "dense-topiary|low-wall|near-front-elevation-vehicle"),
-    (12, "villa", "dense-topiary|hedge|low-wall|near-front-elevation-vehicle|side-drive"),
+    (
+        12,
+        "villa",
+        "dense-topiary|hedge|low-wall|near-front-elevation-vehicle|side-drive",
+    ),
     (13, "glazed-bungalow", "low-wall|side-drive|wide-gate"),
     (14, "large-semi", "hedge|low-wall|near-front-elevation-vehicle|overhead-wire"),
     (15, "glazed-bungalow", "low-wall|side-drive|wide-gate"),
@@ -350,10 +364,22 @@ _MIXED_PROFILE_EXPECTATIONS = (
     (18, "glazed-bungalow", "hedge|low-wall|near-front-elevation-vehicle"),
     (19, "large-semi", "dense-topiary|low-wall|overhead-wire|wide-gate"),
     (20, "villa", "dense-topiary|low-wall|near-front-elevation-vehicle"),
-    (21, "detached", "glazed-porch|hedge|low-wall|near-front-elevation-vehicle|wide-gate"),
-    (22, "villa", "low-wall|near-front-elevation-vehicle|overhead-wire|side-drive|wide-gate"),
+    (
+        21,
+        "detached",
+        "glazed-porch|hedge|low-wall|near-front-elevation-vehicle|wide-gate",
+    ),
+    (
+        22,
+        "villa",
+        "low-wall|near-front-elevation-vehicle|overhead-wire|side-drive|wide-gate",
+    ),
     (23, "detached", "dense-topiary|low-wall|side-drive"),
-    (24, "glazed-bungalow", "dense-topiary|hedge|low-wall|near-front-elevation-vehicle"),
+    (
+        24,
+        "glazed-bungalow",
+        "dense-topiary|hedge|low-wall|near-front-elevation-vehicle",
+    ),
     (
         25,
         "large-semi",
@@ -365,7 +391,11 @@ _MIXED_PROFILE_EXPECTATIONS = (
         "glazed-bungalow",
         "glazed-porch|hedge|low-wall|near-front-elevation-vehicle|side-drive",
     ),
-    (28, "glazed-bungalow", "glazed-porch|low-wall|near-front-elevation-vehicle|wide-gate"),
+    (
+        28,
+        "glazed-bungalow",
+        "glazed-porch|low-wall|near-front-elevation-vehicle|wide-gate",
+    ),
     (29, "detached", "glazed-porch|low-wall|side-drive"),
     (30, "glazed-bungalow", "low-wall|side-drive|wide-gate"),
     (31, "large-semi", "dense-topiary|low-wall|wide-gate"),

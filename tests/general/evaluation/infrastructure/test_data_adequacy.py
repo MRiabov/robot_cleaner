@@ -181,7 +181,10 @@ def test_source_mutations_route_every_supply_insufficiency() -> None:
             {"capabilities": frozenset({DataCapability.SOURCE_ORIGIN})},
             DataAdequacyFailureCode.SOURCE_PANE_COVERAGE_INADEQUATE,
         ),
-        ({"splits": frozenset()}, DataAdequacyFailureCode.SOURCE_PANE_COVERAGE_INADEQUATE),
+        (
+            {"splits": frozenset()},
+            DataAdequacyFailureCode.SOURCE_PANE_COVERAGE_INADEQUATE,
+        ),
         (
             {"views": frozenset({DataView.TRAINING})},
             DataAdequacyFailureCode.LABEL_OR_TRUTH_INVALID,
@@ -278,7 +281,10 @@ def test_supply_enforces_each_stratum_quota_independently() -> None:
     )
 
     pane_coverage = report.requirement_pane_coverage[0]
-    assert pane_coverage.job_condition_quota_unit_counts == {"occluded": 1, "visible": 1}
+    assert pane_coverage.job_condition_quota_unit_counts == {
+        "occluded": 1,
+        "visible": 1,
+    }
     assert pane_coverage.missing_job_condition_quotas == ("occluded", "visible")
     assert DataAdequacyFailureCode.DIVERSITY_INADEQUATE in pane_coverage.failure_codes
 

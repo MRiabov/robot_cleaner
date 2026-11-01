@@ -51,14 +51,18 @@ class SupportQuery:
     """Choose the highest supporting geometry or terrain below a job site frame point."""
 
     def __init__(
-        self, entries: Iterable[SupportCandidate], terrain: HeightFieldTerrain | None = None
+        self,
+        entries: Iterable[SupportCandidate],
+        terrain: HeightFieldTerrain | None = None,
     ) -> None:
         self._entries = tuple(entries)
         self._terrain = terrain
 
     def query(self, coordinate: Vec3, tolerance_m: float = 0.02) -> SupportQueryResult:
         """Return the owning geometry, height/normal/grade, and clearance measurement."""
-        candidates = [self._box_support_candidate(entry, coordinate) for entry in self._entries]
+        candidates = [
+            self._box_support_candidate(entry, coordinate) for entry in self._entries
+        ]
         usable = [candidate for candidate in candidates if candidate is not None]
         if self._terrain is not None and self._inside_terrain(coordinate):
             usable.append(

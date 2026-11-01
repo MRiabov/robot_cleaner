@@ -310,7 +310,9 @@ def is_whole_name_ban(name: str, terms: frozenset[str]) -> bool:
     return "_".join(segment_words(name)) in terms
 
 
-def drift_definitions(scene_arrangement: RepositoryStructure, terms: frozenset[str]) -> dict[str, Definition]:
+def drift_definitions(
+    scene_arrangement: RepositoryStructure, terms: frozenset[str]
+) -> dict[str, Definition]:
     """Return every defined name the Measured drift scan reports, by qualified name."""
     paths = scene_arrangement.python_files()
     trees = {path: parse_source(path) for path in paths}
@@ -401,7 +403,10 @@ def module_facts(scene_arrangement: RepositoryStructure, path: Path) -> ModuleFa
 
 def build_source_outline(scene_arrangement: RepositoryStructure) -> dict[str, object]:
     """Return the outline ``build`` prints, sorted so reruns are byte-identical."""
-    modules = [module_facts(scene_arrangement, path) for path in scene_arrangement.python_files()]
+    modules = [
+        module_facts(scene_arrangement, path)
+        for path in scene_arrangement.python_files()
+    ]
     return {
         "schema_version": SCHEMA_VERSION,
         "modules": [
@@ -574,9 +579,13 @@ def symbol_targets(row: Row) -> Iterator[tuple[str, str, str]]:
             yield f"{row.source}::{symbol.name}", path, symbol.name
 
 
-def check_total(rows: Sequence[Row], scene_arrangement: RepositoryStructure, out: Violations) -> None:
+def check_total(
+    rows: Sequence[Row], scene_arrangement: RepositoryStructure, out: Violations
+) -> None:
     counts = Counter(row.source for row in rows)
-    files = {scene_arrangement.relative(path) for path in scene_arrangement.python_files()}
+    files = {
+        scene_arrangement.relative(path) for path in scene_arrangement.python_files()
+    }
     for path in sorted(files - counts.keys()):
         out.add(f"{path}: module is missing from the map")
     for path in sorted(counts.keys() - files):
@@ -604,7 +613,9 @@ def check_injective(rows: Sequence[Row], out: Violations) -> None:
             out.add(f"duplicate symbol {path}::{name}: {', '.join(sorted(owners))}")
 
 
-def check_split(row: Row, scene_arrangement: RepositoryStructure, out: Violations) -> None:
+def check_split(
+    row: Row, scene_arrangement: RepositoryStructure, out: Violations
+) -> None:
     path = scene_arrangement.root / row.source
     if not path.is_file():
         return
@@ -673,7 +684,10 @@ def current_qualified_name(
 
 
 def check_renames(
-    document: dict[str, object], scene_arrangement: RepositoryStructure, terms: frozenset[str], out: Violations
+    document: dict[str, object],
+    scene_arrangement: RepositoryStructure,
+    terms: frozenset[str],
+    out: Violations,
 ) -> None:
     seen: Counter[str] = Counter()
     for rename in rename_rows(document):
@@ -696,7 +710,9 @@ def check_renames(
         current_qualified_name(module, scope, name, applied)
         for module, scope, name, _ in rename_entries(document)
     }
-    for qualified in sorted(drift_definitions(scene_arrangement, terms).keys() - current):
+    for qualified in sorted(
+        drift_definitions(scene_arrangement, terms).keys() - current
+    ):
         out.add(f"{qualified}: drift name has no rename row")
     for path in scene_arrangement.python_files():
         relative = scene_arrangement.relative(path)
@@ -706,13 +722,18 @@ def check_renames(
             out.add(f"{module}: banned path segment has no rename row")
 
 
-def check_tests(document: dict[str, object], scene_arrangement: RepositoryStructure, out: Violations) -> None:
+def check_tests(
+    document: dict[str, object], scene_arrangement: RepositoryStructure, out: Violations
+) -> None:
     """Hold the test table to the same total and injective rules as the modules."""
     entries = [
         item for item in _sequence(document.get("tests")) if isinstance(item, dict)
     ]
     sources = Counter(str(item.get("source")) for item in entries)
-    files = {scene_arrangement.relative(path) for path in (scene_arrangement.root / "tests").rglob("*.py")}
+    files = {
+        scene_arrangement.relative(path)
+        for path in (scene_arrangement.root / "tests").rglob("*.py")
+    }
     for path in sorted(files - sources.keys()):
         out.add(f"{path}: test module is missing from the map")
     for path in sorted(sources.keys() - files):
@@ -749,7 +770,9 @@ def check_decisions(
             out.add(f"{row.source}: unknown owner decision {row.blocked_by}")
 
 
-def check_document(document: dict[str, object], scene_arrangement: RepositoryStructure) -> list[str]:
+def check_document(
+    document: dict[str, object], scene_arrangement: RepositoryStructure
+) -> list[str]:
     """Return every violation of one parsed map against one repository."""
     out = Violations()
     if document.get("schema_version") != SCHEMA_VERSION:

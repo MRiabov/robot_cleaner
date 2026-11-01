@@ -286,6 +286,7 @@ def test_existing_scene_geometry_migrates_deterministically_to_shared_bounds() -
         item.semantic_id for item in repeated.objects
     ]
     assert all(
-        item.geometry.world_frame_bounds.minimum.z_m <= item.geometry.world_frame_bounds.maximum.z_m
+        item.geometry.world_frame_bounds.minimum.z_m
+        <= item.geometry.world_frame_bounds.maximum.z_m
         for item in scene.objects
     )

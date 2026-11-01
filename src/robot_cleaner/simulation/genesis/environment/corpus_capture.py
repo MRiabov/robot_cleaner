@@ -285,8 +285,12 @@ def _write_capture(
         far_plane_m=_CAMERA_FAR_M,
         rgb=_capture_file_entry(rgb_path, rgb_array, "image/png", root),
         depth=_capture_file_entry(depth_path, depth_array, "application/x-npy", root),
-        semantic=_capture_file_entry(semantic_path, semantic_array, "application/x-npy", root),
-        normal=_capture_file_entry(normal_path, normal_array, "application/x-npy", root),
+        semantic=_capture_file_entry(
+            semantic_path, semantic_array, "application/x-npy", root
+        ),
+        normal=_capture_file_entry(
+            normal_path, normal_array, "application/x-npy", root
+        ),
         semantic_index=semantic_index,
         visible_semantic_labels=tuple(
             sorted(

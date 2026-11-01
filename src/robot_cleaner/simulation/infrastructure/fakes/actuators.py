@@ -23,7 +23,9 @@ class FakeSimulatorBackend:
     seed: int = 0
     actuator_command_duration_s: float = 0.1
     received_commands: list[DriveVelocityActuatorCommand] = field(default_factory=list)
-    received_mast_commands: list[MastPositionActuatorCommand] = field(default_factory=list)
+    received_mast_commands: list[MastPositionActuatorCommand] = field(
+        default_factory=list
+    )
     received_mast_velocity_commands: list[MastVelocityActuatorCommand] = field(
         default_factory=list
     )
@@ -32,11 +34,14 @@ class FakeSimulatorBackend:
     motion_halt_count: int = 0
     drive_active: bool = False
 
-    def execute_drive(self, actuator_command: DriveVelocityActuatorCommand) -> DriveActuatorCommandResult:
+    def execute_drive(
+        self, actuator_command: DriveVelocityActuatorCommand
+    ) -> DriveActuatorCommandResult:
         """Capture an authorized actuator command for drive and return an acknowledgement."""
         self.received_commands.append(actuator_command)
         self.drive_active = (
-            actuator_command.linear_velocity_mps != 0.0 or actuator_command.angular_velocity_radps != 0.0
+            actuator_command.linear_velocity_mps != 0.0
+            or actuator_command.angular_velocity_radps != 0.0
         )
         completed_at_s = self.clock.advance(self.actuator_command_duration_s)
         return DriveActuatorCommandResult(
@@ -46,7 +51,9 @@ class FakeSimulatorBackend:
             applied_angular_velocity_radps=actuator_command.angular_velocity_radps,
         )
 
-    def execute_mast(self, actuator_command: MastPositionActuatorCommand) -> ActuatorCommandResult:
+    def execute_mast(
+        self, actuator_command: MastPositionActuatorCommand
+    ) -> ActuatorCommandResult:
         """Capture an authorized actuator command for the mast."""
         self.received_mast_commands.append(actuator_command)
         return ActuatorCommandResult(
@@ -66,7 +73,9 @@ class FakeSimulatorBackend:
             actuator_command_type="mast_velocity",
         )
 
-    def execute_water(self, actuator_command: WaterSetActuatorCommand) -> ActuatorCommandResult:
+    def execute_water(
+        self, actuator_command: WaterSetActuatorCommand
+    ) -> ActuatorCommandResult:
         """Capture an authorized actuator command for water."""
         self.received_water_commands.append(actuator_command)
         self.water_enabled = actuator_command.enabled

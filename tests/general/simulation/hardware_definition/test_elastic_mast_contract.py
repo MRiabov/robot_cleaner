@@ -115,7 +115,9 @@ def test_r5e_powered_case_keeps_distributed_cable_mechanism_mass() -> None:
 
     assert parameters.beam.mast_assembly_mass_kg == 5.0
     assert parameters.tube_masses_kg == (2.5, 0.8, 0.7, 0.6, 0.4)
-    assert {openusd_stage.wall_thickness_m for openusd_stage in parameters.beam.stages} == {0.002}
+    assert {
+        openusd_stage.wall_thickness_m for openusd_stage in parameters.beam.stages
+    } == {0.002}
     assert parameters.beam.physical_tube_mass_kg == pytest.approx(2.62951305)
     assert (
         sum(parameters.tube_masses_kg) - parameters.beam.physical_tube_mass_kg

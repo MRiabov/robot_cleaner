@@ -10,7 +10,9 @@ from robot_cleaner.simulation.scene.features.front_garden.operable_gates import 
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 from robot_cleaner.simulation.scene.infrastructure.validation.models import (
     SceneValidationReason,
 )
@@ -68,9 +70,9 @@ def test_o5_scene_contains_complete_recognizable_front_access_assemblies() -> No
         assert handle.minimum.z_m > gate.minimum.z_m + 0.20
         assert all(strap.minimum.z_m > gate.minimum.z_m + 0.20 for strap in straps)
     if by_id["job_site_edge.front-wall"].scene_object_type is SceneObjectType.WALL:
-        assert "boundary.front-wall.coping" in by_id
+        assert "job_site_edge.front-wall.coping" in by_id
     else:
-        assert "boundary.front-wall.coping" not in by_id
+        assert "job_site_edge.front-wall.coping" not in by_id
 
 
 def test_o5_gate_variants_keep_distinct_hinged_front_and_side_gates() -> None:
@@ -108,9 +110,9 @@ def test_o5_gate_variants_keep_distinct_hinged_front_and_side_gates() -> None:
             for run_state in scene.operable_gate_states
             if run_state.gate_id == side_gate.semantic_id
         )
-        closed_gate = operable_gate_motion_frame_geometries(scene.objects, run_state, 0.0)[
-            run_state.gate_id
-        ].world_frame_bounds
+        closed_gate = operable_gate_motion_frame_geometries(
+            scene.objects, run_state, 0.0
+        )[run_state.gate_id].world_frame_bounds
         passage_bounds = side_passage.geometry.world_frame_bounds
         assert closed_gate.minimum.x_m < passage_bounds.maximum.x_m
         assert closed_gate.maximum.x_m > passage_bounds.minimum.x_m
@@ -279,12 +281,16 @@ def test_o5_vehicle_capable_driveways_always_have_a_complete_car_gate(
         assert east.geometry.world_frame_bounds.maximum.x_m >= (
             driveway.geometry.world_frame_bounds.maximum.x_m - 1.0e-9
         )
-        assert {"driveway-vehicle-gate", "operable-hinged", "paired-opening-panel"} <= set(
-            west.tags
-        )
-        assert {"driveway-vehicle-gate", "operable-hinged", "paired-opening-panel"} <= set(
-            east.tags
-        )
+        assert {
+            "driveway-vehicle-gate",
+            "operable-hinged",
+            "paired-opening-panel",
+        } <= set(west.tags)
+        assert {
+            "driveway-vehicle-gate",
+            "operable-hinged",
+            "paired-opening-panel",
+        } <= set(east.tags)
         assert all(
             not hedge.geometry.overlaps_xy(west.geometry)
             and not hedge.geometry.overlaps_xy(east.geometry)
@@ -299,8 +305,12 @@ def test_o5_vehicle_and_windows_clear_the_raised_entry_stair() -> None:
     by_id = {item.semantic_id: item for item in scene.objects}
     vehicle = by_id["vehicle.property-owner"].geometry.world_frame_bounds
     stair = by_id["house.entry.extension.tread.01"].geometry.world_frame_bounds
-    left_window = by_id["house.window.front.left.frame.bottom"].geometry.world_frame_bounds
-    right_window = by_id["house.window.front.right.frame.bottom"].geometry.world_frame_bounds
+    left_window = by_id[
+        "house.window.front.left.frame.bottom"
+    ].geometry.world_frame_bounds
+    right_window = by_id[
+        "house.window.front.right.frame.bottom"
+    ].geometry.world_frame_bounds
     window_centres = (
         (left_window.minimum.x_m + left_window.maximum.x_m) / 2.0,
         (right_window.minimum.x_m + right_window.maximum.x_m) / 2.0,
@@ -360,9 +370,9 @@ def test_o5_reference_profiles_preserve_coherent_irish_gate_families() -> None:
         "frontage-style:tralee-rendered-drive"
         in tralee_by_id["access.driveway-gate.opening-panel.west"].tags
     )
-    assert tralee_by_id["access.driveway-gate.opening-panel.west"].geometry.size_z_m == (
-        pytest.approx(0.10)
-    )
+    assert tralee_by_id[
+        "access.driveway-gate.opening-panel.west"
+    ].geometry.size_z_m == (pytest.approx(0.10))
     tralee_gate_height_m = float(
         next(
             tag.removeprefix("gate-opening-panel-height-m:")
@@ -371,7 +381,10 @@ def test_o5_reference_profiles_preserve_coherent_irish_gate_families() -> None:
         )
     )
     assert 1.12 <= tralee_gate_height_m <= 1.38
-    assert tralee_by_id["job_site_edge.front-wall"].material is MountingSurfaceMaterial.RENDER
+    assert (
+        tralee_by_id["job_site_edge.front-wall"].material
+        is MountingSurfaceMaterial.RENDER
+    )
     assert "recessed-timber-side-door" in tralee_by_id["access.side-gate"].tags
     assert tralee_by_id["access.side-gate.fixed-panel"].material == (
         tralee_by_id["access.side-gate"].material
@@ -398,7 +411,7 @@ def test_o5_reference_family_varies_frontage_without_breaking_compatibility() ->
         gate_patterns.update(
             tag for tag in gate.tags if tag.startswith("gate-opening-panel-pattern:")
         )
-        railing = by_id["boundary.front-wall.railing.bar.01"].geometry
+        railing = by_id["job_site_edge.front-wall.railing.bar.01"].geometry
         railing_heights.add(railing.size_z_m)
         gate_height_m = float(
             next(
@@ -411,7 +424,9 @@ def test_o5_reference_family_varies_frontage_without_breaking_compatibility() ->
             gate.geometry.world_frame_bounds.minimum.z_m + gate_height_m + 0.20
         )
         side_gate_heights.add(by_id["access.side-gate"].geometry.size_z_m)
-        assert "boundary-family:low-masonry-iron" in by_id["job_site_edge.front-wall"].tags
+        assert (
+            "boundary-family:low-masonry-iron" in by_id["job_site_edge.front-wall"].tags
+        )
         assert "pier-family:slim-metal-post" in gate.tags
         assert "opening-arrangement:pedestrian-only" in gate.tags
 

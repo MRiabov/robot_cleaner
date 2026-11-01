@@ -24,7 +24,9 @@ from robot_cleaner.simulation.scene.features.house_structure.models import (
     GablePrismGeometry,
 )
 from robot_cleaner.simulation.scene.infrastructure.geometry import world_frame_vertices
-from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 from robot_cleaner.simulation.scene.infrastructure.validation.scene_validator import (
     SceneValidator,
 )

@@ -54,7 +54,9 @@ def _compile_generated_objects(objects: list[SceneObject]) -> tuple[SceneObject,
         item for item in objects if not item.semantic_id.startswith("house.")
     ]
     if not house_records or not job_site_scene_objects:
-        raise ValueError("generated scene must provide house and job site aggregate roots")
+        raise ValueError(
+            "generated scene must provide house and job site aggregate roots"
+        )
     shared_geometry_by_id: dict[str, SceneGeometry] = {
         item.semantic_id: item.geometry.shared_geometry for item in objects
     }
@@ -83,10 +85,16 @@ def _compile_generated_objects(objects: list[SceneObject]) -> tuple[SceneObject,
         for window_id, records in sorted(window_groups.items())
     )
     job_site_root = next(
-        (item for item in job_site_scene_objects if item.semantic_id == "job_site.road"),
+        (
+            item
+            for item in job_site_scene_objects
+            if item.semantic_id == "job_site.road"
+        ),
         job_site_scene_objects[0],
     )
-    garden = _job_site_aggregate(job_site_root, job_site_scene_objects, shared_geometry_by_id)
+    garden = _job_site_aggregate(
+        job_site_root, job_site_scene_objects, shared_geometry_by_id
+    )
     return compile_scene_objects(
         ResidentialAggregateInput(houses=(house,), windows=windows, gardens=(garden,)),
         objects,

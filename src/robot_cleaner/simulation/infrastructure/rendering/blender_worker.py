@@ -57,7 +57,10 @@ def _load_worker_configuration() -> dict[str, Any]:
     if len(arguments) != 2 or arguments[0] != "--configuration":
         raise ValueError("BLENDER_WORKER_CONFIGURATION_ARGUMENT_REQUIRED")
     configuration = json.loads(Path(arguments[1]).read_text(encoding="utf-8"))
-    if not isinstance(configuration, dict) or configuration.get("mode") not in {"prepare", "render"}:
+    if not isinstance(configuration, dict) or configuration.get("mode") not in {
+        "prepare",
+        "render",
+    }:
         raise ValueError("BLENDER_WORKER_CONFIGURATION_INVALID")
     expected = (
         {"mode", "package", "prepared", "result_path", "host_invoked_at_s"}
@@ -409,7 +412,9 @@ def _create_package_material(entry: dict[str, Any]) -> bpy.types.Material:
         for channel, scene_artifact in textures.items():
             texture = tree.nodes.new("ShaderNodeTexImage")
             texture.label = channel
-            texture.image = bpy.data.images.load(scene_artifact["path"], check_existing=True)
+            texture.image = bpy.data.images.load(
+                scene_artifact["path"], check_existing=True
+            )
             texture.image.colorspace_settings.name = (
                 "sRGB" if channel == "diffuse" else "Non-Color"
             )
@@ -677,14 +682,10 @@ def _configure_sky_lighting(lighting: dict[str, Any]) -> None:
     output = tree.nodes.new("ShaderNodeOutputWorld")
     background = tree.nodes.new("ShaderNodeBackground")
     simulator_backend = tree.nodes.new("ShaderNodeTexEnvironment")
-    image = bpy.data.images.load(
-        lighting["sky_map"]["path"], check_existing=True
-    )
+    image = bpy.data.images.load(lighting["sky_map"]["path"], check_existing=True)
     image.colorspace_settings.name = "sRGB"
     simulator_backend.image = image
-    background.inputs["Strength"].default_value = float(
-        lighting["sky_strength"]
-    )
+    background.inputs["Strength"].default_value = float(lighting["sky_strength"])
     tree.links.new(simulator_backend.outputs["Color"], background.inputs["Color"])
     tree.links.new(background.outputs["Background"], output.inputs["Surface"])
     rotation_deg = float(lighting["sky_rotation_deg"])
@@ -904,7 +905,9 @@ def _render_sample(
     # A requested depth pass that yields no finite in-range landmark is a blank or
     # degenerate result, not a valid render; fail the sample closed so it is
     # accounted as a structured failure instead of a success with empty depth.
-    if depth_pass_output is not None and not any(value is not None for value in landmarks):
+    if depth_pass_output is not None and not any(
+        value is not None for value in landmarks
+    ):
         raise ValueError("BLENDER_WORKER_DEPTH_PASS_BLANK")
     semantic_counts = _indexed_pixel_counts(artifacts, "semantic_id", semantic_index)
     material_counts = _indexed_pixel_counts(artifacts, "material_id", material_index)
@@ -1095,7 +1098,9 @@ def _indexed_pixel_counts(
     pass_id: str,
     index: dict[int, str],
 ) -> dict[str, int]:
-    scene_artifact = next((item for item in artifacts if item["pass_id"] == pass_id), None)
+    scene_artifact = next(
+        (item for item in artifacts if item["pass_id"] == pass_id), None
+    )
     if scene_artifact is None:
         return {}
     path = Path(str(scene_artifact["path"]))

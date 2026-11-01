@@ -16,8 +16,8 @@ from robot_cleaner.evaluation.features.policy_qualification.manifest_reservation
 )
 from robot_cleaner.evaluation.infrastructure.corpus.corpus_analysis import (
     analyze_scene,
-    audit_seed_catalog,
     audit_oracle_truth,
+    audit_seed_catalog,
 )
 from robot_cleaner.evaluation.infrastructure.corpus.synthesis_corpus import (
     ENV_012_JOB_CONDITION_QUOTA_MINIMA,
@@ -102,7 +102,9 @@ def main(arguments: list[str] | None = None) -> int:
                     SeedEntry(
                         entry_id=entry_id,
                         source_revision=scene.generator_revision,
-                        artifact_reference_digest=sha256(target.read_bytes()).hexdigest(),
+                        artifact_reference_digest=sha256(
+                            target.read_bytes()
+                        ).hexdigest(),
                         manifest_relative_path=relative_path.as_posix(),
                         scene_manifest_digest=scene_manifest_digest(scene),
                         structural_fingerprint_revision=(
@@ -145,7 +147,9 @@ def main(arguments: list[str] | None = None) -> int:
         catalog_revision=plan.plan_revision, reservations=tuple(reservations)
     )
     audit = audit_seed_catalog(
-        catalog, tuple(ENV_012_JOB_CONDITION_QUOTA_MINIMA), scene_artifacts_root=options.output_dir
+        catalog,
+        tuple(ENV_012_JOB_CONDITION_QUOTA_MINIMA),
+        scene_artifacts_root=options.output_dir,
     )
     (options.output_dir / "m8-seed-catalog.json").write_text(
         catalog.model_dump_json(indent=2) + "\n", encoding="utf-8"

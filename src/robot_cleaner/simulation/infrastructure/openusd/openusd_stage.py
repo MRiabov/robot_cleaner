@@ -13,10 +13,6 @@ from pxr import Usd, UsdGeom
 from pydantic import BaseModel, ConfigDict, Field
 
 from robot_cleaner.shared.geometry.primitives.primitives import OrientedBox
-from robot_cleaner.simulation.scene.infrastructure.scene_artifacts_contracts import (
-    UsdSidecarEntry,
-    UsdSidecar,
-)
 from robot_cleaner.simulation.scene.infrastructure.fixture_geometry import (
     p1_fixture_geometry,
 )
@@ -25,6 +21,10 @@ from robot_cleaner.simulation.scene.infrastructure.geometry import (
     SceneGeometry,
     TriangleMeshGeometry,
     TriangleMeshReference,
+)
+from robot_cleaner.simulation.scene.infrastructure.scene_artifacts_contracts import (
+    UsdSidecar,
+    UsdSidecarEntry,
 )
 from robot_cleaner.simulation.scene.models import InteractionRole
 
@@ -77,7 +77,9 @@ def validate_fixture_openusd_stage(
     if set(roots) & set(geometry_paths):
         raise ValueError("USD_SIDECAR_PATH_COLLISION")
     actual_paths = {
-        str(prim.GetPath()) for prim in openusd_stage.Traverse() if str(prim.GetPath()) != "/M8"
+        str(prim.GetPath())
+        for prim in openusd_stage.Traverse()
+        if str(prim.GetPath()) != "/M8"
     }
     expected_paths = set((*roots, *geometry_paths))
     referenced_asset_roots = {
@@ -137,7 +139,9 @@ def validate_fixture_openusd_stage(
         if entry.geometry_form != geometry_form:
             raise ValueError("USD_SIDECAR_GEOMETRY_FORM_MISMATCH")
     resolved_digest = (
-        inventory.digest() if inventory is not None else _openusd_stage_inventory_digest(openusd_stage)
+        inventory.digest()
+        if inventory is not None
+        else _openusd_stage_inventory_digest(openusd_stage)
     )
     if resolved_digest != sidecar.openusd_stage_inventory_digest:
         raise ValueError("OPENUSD_STAGE_STALE_INVENTORY")
@@ -231,7 +235,9 @@ def export_geometry_openusd_stage(
             )
         )
     openusd_stage.GetRootLayer().Save()
-    inventory = (inventory or ResolvedPrimInventory()).extend_from_openusd_stage(openusd_stage)
+    inventory = (inventory or ResolvedPrimInventory()).extend_from_openusd_stage(
+        openusd_stage
+    )
     sidecar = UsdSidecar(
         export_revision=USD_EXPORT_REVISION,
         inventory_digest=_digest([entry.model_dump(mode="json") for entry in entries]),
@@ -300,7 +306,9 @@ def append_geometry_to_openusd_stage(
         )
     openusd_stage.GetRootLayer().Save()
     entries.sort(key=lambda entry: entry.semantic_id)
-    inventory = (inventory or ResolvedPrimInventory()).extend_from_openusd_stage(openusd_stage)
+    inventory = (inventory or ResolvedPrimInventory()).extend_from_openusd_stage(
+        openusd_stage
+    )
     sidecar = UsdSidecar(
         export_revision=export_revision,
         inventory_digest=_digest([entry.model_dump(mode="json") for entry in entries]),
@@ -356,7 +364,10 @@ def verify_fixture_export_parity(output_dir: Path) -> UsdParityReport:
 
 
 def _define_geometry(
-    openusd_stage: Usd.Stage, root_path: str, geometry_path: str, geometry: SceneGeometry
+    openusd_stage: Usd.Stage,
+    root_path: str,
+    geometry_path: str,
+    geometry: SceneGeometry,
 ) -> None:
     root = UsdGeom.Xform.Define(openusd_stage, root_path)
     _transform(root, geometry, (1.0, 1.0, 1.0))
@@ -496,7 +507,9 @@ class ResolvedPrimInventory:
         self._records: list[dict[str, object]] = []
         self._paths: set[str] = set()
 
-    def extend_from_openusd_stage(self, openusd_stage: Usd.Stage) -> "ResolvedPrimInventory":
+    def extend_from_openusd_stage(
+        self, openusd_stage: Usd.Stage
+    ) -> "ResolvedPrimInventory":
         """Read and append records for prims not yet seen, in traverse order."""
         for prim in openusd_stage.Traverse():
             path = prim.GetPath().pathString

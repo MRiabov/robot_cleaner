@@ -251,7 +251,9 @@ class SceneStepRequest(BaseModel):
 SimulatorBackendActuatorCommand: TypeAlias = (
     DriveVelocityActuatorCommand | MastPositionActuatorCommand | WaterSetActuatorCommand
 )
-SimulatorBackendActuatorCommandResult: TypeAlias = DriveActuatorCommandResult | ActuatorCommandResult
+SimulatorBackendActuatorCommandResult: TypeAlias = (
+    DriveActuatorCommandResult | ActuatorCommandResult
+)
 
 
 class SceneRuntimeActuatorCommandEnvelope(BaseModel):
@@ -277,11 +279,17 @@ class SceneAdapter(Protocol):
 
     def step(self, steps: int = 1) -> SimulationRuntimeStateSnapshot: ...
 
-    def execute_drive(self, actuator_command: DriveVelocityActuatorCommand) -> DriveActuatorCommandResult: ...
+    def execute_drive(
+        self, actuator_command: DriveVelocityActuatorCommand
+    ) -> DriveActuatorCommandResult: ...
 
-    def execute_mast(self, actuator_command: MastPositionActuatorCommand) -> ActuatorCommandResult: ...
+    def execute_mast(
+        self, actuator_command: MastPositionActuatorCommand
+    ) -> ActuatorCommandResult: ...
 
-    def execute_water(self, actuator_command: WaterSetActuatorCommand) -> ActuatorCommandResult: ...
+    def execute_water(
+        self, actuator_command: WaterSetActuatorCommand
+    ) -> ActuatorCommandResult: ...
 
     def halt_motion(self) -> None: ...
 
@@ -301,9 +309,7 @@ class SceneAdapterBuilder(Protocol):
 class FilesystemSceneArtifactsVerifier:
     """Verify the bytes of the M8 scene artifacts, sidecar metadata, and complete asset closure."""
 
-    def verify(
-        self, artifacts: SceneArtifacts
-    ) -> tuple[SceneFactoryRejection, ...]:
+    def verify(self, artifacts: SceneArtifacts) -> tuple[SceneFactoryRejection, ...]:
         """Return every missing or hash-mismatched file with a stable reason."""
         checks = (
             (
@@ -370,7 +376,9 @@ class SceneSession:
         self._require_active()
         return self._envelope(self._adapter.step(request.step_count))
 
-    def execute(self, actuator_command: SimulatorBackendActuatorCommand) -> SceneRuntimeActuatorCommandEnvelope:
+    def execute(
+        self, actuator_command: SimulatorBackendActuatorCommand
+    ) -> SceneRuntimeActuatorCommandEnvelope:
         self._require_active()
         result: SimulatorBackendActuatorCommandResult
         if isinstance(actuator_command, DriveVelocityActuatorCommand):
@@ -435,9 +443,7 @@ class RegisteredSceneFactory:
         self._scene_artifacts_verifier = FilesystemSceneArtifactsVerifier()
         self._adapter_builder = adapter_builder
 
-    def validate(
-        self, request: SceneFactoryRequest
-    ) -> SceneFactoryValidation:
+    def validate(self, request: SceneFactoryRequest) -> SceneFactoryValidation:
         """Verify scene artifacts closure, compatibility, and spawn before the scene is created."""
         registered = self._registered_by_neutral_digest.get(
             request.artifacts.neutral_manifest.sha256
@@ -477,9 +483,7 @@ class RegisteredSceneFactory:
         else:
             resolved_spawn = None
         if rejections:
-            return SceneFactoryValidation(
-                accepted=False, rejections=tuple(rejections)
-            )
+            return SceneFactoryValidation(accepted=False, rejections=tuple(rejections))
         if resolved_spawn is None:
             raise RuntimeError("registered scene must resolve a spawn candidate")
         return SceneFactoryValidation(
@@ -611,7 +615,8 @@ def _verify_sidecar_metadata(
     if (
         sidecar.openusd_stage_inventory_schema_revision
         != artifacts.openusd_stage_inventory_schema_revision
-        or sidecar.openusd_stage_inventory_digest != artifacts.canonical_openusd_stage_inventory_digest
+        or sidecar.openusd_stage_inventory_digest
+        != artifacts.canonical_openusd_stage_inventory_digest
         or sidecar.export_revision != artifacts.openusd_exporter_revision
     ):
         rejections.append(

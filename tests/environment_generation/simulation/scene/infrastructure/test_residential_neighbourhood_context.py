@@ -235,13 +235,23 @@ def test_lane_datum_and_canonical_house_height_are_shared() -> None:
         )
         bases.add(
             round(
-                min(item.geometry.world_frame_bounds.minimum.z_m for item in house_objects), 3
+                min(
+                    item.geometry.world_frame_bounds.minimum.z_m
+                    for item in house_objects
+                ),
+                3,
             )
         )
         heights.add(
             round(
-                max(item.geometry.world_frame_bounds.maximum.z_m for item in house_objects)
-                - min(item.geometry.world_frame_bounds.minimum.z_m for item in house_objects),
+                max(
+                    item.geometry.world_frame_bounds.maximum.z_m
+                    for item in house_objects
+                )
+                - min(
+                    item.geometry.world_frame_bounds.minimum.z_m
+                    for item in house_objects
+                ),
                 3,
             )
         )

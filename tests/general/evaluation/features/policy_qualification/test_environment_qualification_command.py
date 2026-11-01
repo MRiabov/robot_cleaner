@@ -33,7 +33,9 @@ def test_default_command_runs_all_four_suites_and_reports_missing_evidence(
     assert result.exit_code == M8EvaluationExitCode.M8_INCOMPLETE
     document = json.loads(result.stdout)
     assert document["status"] == "M8_INCOMPLETE"
-    assert document["selected_suites"] == [item.value for item in M8PolicyQualificationSuiteName]
+    assert document["selected_suites"] == [
+        item.value for item in M8PolicyQualificationSuiteName
+    ]
     assert set(document["missing_required_artifacts"]) == {
         "neutral",
         "execution",
@@ -44,9 +46,9 @@ def test_default_command_runs_all_four_suites_and_reports_missing_evidence(
         "seed_catalog",
     }
     scene_artifacts_dir = output / document["policy_qualification_input_digest"]
-    assert {path.name for path in (scene_artifacts_dir / "suite-results").glob("*.json")} == {
-        f"{item.value}.json" for item in M8PolicyQualificationSuiteName
-    }
+    assert {
+        path.name for path in (scene_artifacts_dir / "suite-results").glob("*.json")
+    } == {f"{item.value}.json" for item in M8PolicyQualificationSuiteName}
     assert {path.name for path in scene_artifacts_dir.glob("*.json")} >= {
         "scene-artifacts-index.json",
         "pane-coverage-matrix.json",
@@ -55,7 +57,9 @@ def test_default_command_runs_all_four_suites_and_reports_missing_evidence(
         "revisions.json",
         "summary.json",
     }
-    costs = json.loads((scene_artifacts_dir / "cost-report.json").read_text(encoding="utf-8"))
+    costs = json.loads(
+        (scene_artifacts_dir / "cost-report.json").read_text(encoding="utf-8")
+    )
     assert costs == {"execution_aggregate": None, "policy_qualification_suite_count": 4}
 
 
@@ -79,7 +83,9 @@ def test_missing_evidence_runs_are_byte_identical_and_selected_suite_still_fails
     assert second_code is M8EvaluationExitCode.M8_INCOMPLETE
     assert selected_code is M8EvaluationExitCode.M8_INCOMPLETE
     assert first == second
-    assert selected.selected_suites == (M8PolicyQualificationSuiteName.NEUTRAL_PROPERTY,)
+    assert selected.selected_suites == (
+        M8PolicyQualificationSuiteName.NEUTRAL_PROPERTY,
+    )
     for relative_path in (
         "scene-artifacts-index.json",
         "pane-coverage-matrix.json",
@@ -108,4 +114,7 @@ def test_malformed_evidence_is_reported_without_becoming_a_pass(tmp_path: Path) 
 
     assert exit_code is M8EvaluationExitCode.M8_INCOMPLETE
     assert report.invalid_artifacts
-    assert all(result.status.value == "FAIL" for result in report.policy_qualification_suite_results)
+    assert all(
+        result.status.value == "FAIL"
+        for result in report.policy_qualification_suite_results
+    )

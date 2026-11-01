@@ -18,8 +18,8 @@ from robot_cleaner.runtime.features.command_authorization.models.faults import (
 )
 from robot_cleaner.runtime.features.command_authorization.models.results import (
     ActuatorCommandResult,
-    DriveActuatorCommandResult,
     ActuatorCommandResultStatus,
+    DriveActuatorCommandResult,
 )
 from robot_cleaner.runtime.features.command_authorization.models.workflow_state import (
     PhysicalMode,
@@ -92,7 +92,8 @@ class RuntimeController:
         self.e_stop_active = target is WorkflowState.E_STOP
         self._mark_runtime_state_snapshot_changed()
         self._emit(
-            EventName.WORKFLOW_STATE_TRANSITION, {"from_workflow_state": previous, "to_workflow_state": target}
+            EventName.WORKFLOW_STATE_TRANSITION,
+            {"from_workflow_state": previous, "to_workflow_state": target},
         )
 
     def transition_physical_mode(self, target: PhysicalMode) -> None:
@@ -168,7 +169,10 @@ class RuntimeController:
 
     def select_control_source(self, authority: ActuatorCommandAuthority) -> None:
         """Select the current P0 control source through the local control interface."""
-        if authority is ActuatorCommandAuthority.REMOTE and not self.remote_control_enabled:
+        if (
+            authority is ActuatorCommandAuthority.REMOTE
+            and not self.remote_control_enabled
+        ):
             raise ValueError("remote control is not enabled")
         if authority is not self.active_authority:
             self._halt_motion()
@@ -197,7 +201,9 @@ class RuntimeController:
             {"action": "disable_remote", "authority": ActuatorCommandAuthority.LOCAL},
         )
 
-    def pause(self, authority: ActuatorCommandAuthority = ActuatorCommandAuthority.LOCAL) -> None:
+    def pause(
+        self, authority: ActuatorCommandAuthority = ActuatorCommandAuthority.LOCAL
+    ) -> None:
         """Stop motion and require an explicit later resume transition."""
         self._require_authority(authority)
         if self.workflow_state not in {
@@ -210,7 +216,8 @@ class RuntimeController:
         self._halt_motion()
         self.transition_workflow(WorkflowState.PAUSED)
         self._emit(
-            EventName.CONTROL_SOURCE_INTERVENTION, {"action": "pause", "authority": authority}
+            EventName.CONTROL_SOURCE_INTERVENTION,
+            {"action": "pause", "authority": authority},
         )
 
     def resume(
@@ -228,7 +235,9 @@ class RuntimeController:
             {"action": "resume", "authority": authority},
         )
 
-    def abort(self, authority: ActuatorCommandAuthority = ActuatorCommandAuthority.LOCAL) -> None:
+    def abort(
+        self, authority: ActuatorCommandAuthority = ActuatorCommandAuthority.LOCAL
+    ) -> None:
         """Stop all motion and return the workflow to manual recovery."""
         self._require_authority(authority)
         if self.workflow_state is not WorkflowState.PAUSED:
@@ -324,11 +333,17 @@ class RuntimeController:
             self.active_authority,
         )
         if rejection is not None:
-            return self._reject_with_safe_outcome(actuator_command.sequence_id, rejection)
+            return self._reject_with_safe_outcome(
+                actuator_command.sequence_id, rejection
+            )
         self._accept(actuator_command.sequence_id, "drive")
         result = self.simulator_backend.execute_drive(actuator_command)
-        self.motion_active = result.status is ActuatorCommandResultStatus.SUCCEEDED and (
-            actuator_command.linear_velocity_mps != 0.0 or actuator_command.angular_velocity_radps != 0.0
+        self.motion_active = (
+            result.status is ActuatorCommandResultStatus.SUCCEEDED
+            and (
+                actuator_command.linear_velocity_mps != 0.0
+                or actuator_command.angular_velocity_radps != 0.0
+            )
         )
         self.last_motion_keepalive_s = self.clock.now_s if self.motion_active else None
         self._reconcile_adapter_result(result, "drive")
@@ -345,7 +360,9 @@ class RuntimeController:
             self.active_authority,
         )
         if rejection is not None:
-            return self._reject_with_safe_outcome(actuator_command.sequence_id, rejection)
+            return self._reject_with_safe_outcome(
+                actuator_command.sequence_id, rejection
+            )
         self._accept(actuator_command.sequence_id, "mast")
         result = self.simulator_backend.execute_mast(actuator_command)
         self.motion_active = False
@@ -365,15 +382,20 @@ class RuntimeController:
             self.active_authority,
         )
         if rejection is not None:
-            return self._reject_with_safe_outcome(actuator_command.sequence_id, rejection)
+            return self._reject_with_safe_outcome(
+                actuator_command.sequence_id, rejection
+            )
         self._accept(actuator_command.sequence_id, "mast_velocity")
         result = self.simulator_backend.execute_mast_velocity(actuator_command)
-        self.motion_active = result.status is ActuatorCommandResultStatus.SUCCEEDED and any(
-            velocity != 0.0
-            for velocity in (
-                actuator_command.yaw_velocity_radps,
-                actuator_command.elevation_velocity_radps,
-                actuator_command.extension_velocity_mps,
+        self.motion_active = (
+            result.status is ActuatorCommandResultStatus.SUCCEEDED
+            and any(
+                velocity != 0.0
+                for velocity in (
+                    actuator_command.yaw_velocity_radps,
+                    actuator_command.elevation_velocity_radps,
+                    actuator_command.extension_velocity_mps,
+                )
             )
         )
         self.last_motion_keepalive_s = self.clock.now_s if self.motion_active else None
@@ -391,11 +413,14 @@ class RuntimeController:
             self.active_authority,
         )
         if rejection is not None:
-            return self._reject_with_safe_outcome(actuator_command.sequence_id, rejection)
+            return self._reject_with_safe_outcome(
+                actuator_command.sequence_id, rejection
+            )
         self._accept(actuator_command.sequence_id, "water")
         result = self.simulator_backend.execute_water(actuator_command)
         self.water_active = (
-            result.status is ActuatorCommandResultStatus.SUCCEEDED and actuator_command.enabled
+            result.status is ActuatorCommandResultStatus.SUCCEEDED
+            and actuator_command.enabled
         )
         self._reconcile_adapter_result(result, result.actuator_command_type)
         return result
@@ -412,7 +437,10 @@ class RuntimeController:
     def _accept(self, sequence_id: int, actuator_command_type: str) -> None:
         self._emit(
             EventName.ACTUATOR_COMMAND_ACCEPTED,
-            {"actuator_command_sequence_id": sequence_id, "actuator_command_type": actuator_command_type},
+            {
+                "actuator_command_sequence_id": sequence_id,
+                "actuator_command_type": actuator_command_type,
+            },
         )
 
     def _result(

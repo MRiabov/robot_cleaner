@@ -81,7 +81,10 @@ class ArtifactReferenceIdentity(BaseModel):
 
     def content_digest(self) -> dict[str, str]:
         """Return the location-independent entry used by package identities."""
-        return {"artifact_reference_id": self.artifact_reference_id, "sha256": self.sha256}
+        return {
+            "artifact_reference_id": self.artifact_reference_id,
+            "sha256": self.sha256,
+        }
 
 
 class RenderLighting(BaseModel):
@@ -124,7 +127,9 @@ class RenderMaterial(BaseModel):
     metallic: float = Field(ge=0.0, le=1.0)
     emission_strength: float = Field(ge=0.0)
     visual_size_m: tuple[float, float]
-    textures: dict[RenderTextureChannel, ArtifactReferenceIdentity] = Field(default_factory=dict)
+    textures: dict[RenderTextureChannel, ArtifactReferenceIdentity] = Field(
+        default_factory=dict
+    )
 
     @model_validator(mode="after")
     def validate_material(self) -> Self:
@@ -451,12 +456,16 @@ class RenderSampleSuccess(BaseModel):
             RenderPass.SEMANTIC_ID: self.semantic_pixel_counts,
             RenderPass.MATERIAL_ID: self.material_pixel_counts,
         }
-        artifacts = {scene_artifact.pass_id: scene_artifact for scene_artifact in self.artifacts}
+        artifacts = {
+            scene_artifact.pass_id: scene_artifact for scene_artifact in self.artifacts
+        }
         for pass_id, counts in indexed_counts.items():
             scene_artifact = artifacts.get(pass_id)
             if scene_artifact is None:
                 if counts:
-                    raise ValueError("RENDER_SAMPLE_INDEX_COUNTS_WITHOUT_ARTIFACT_REFERENCE")
+                    raise ValueError(
+                        "RENDER_SAMPLE_INDEX_COUNTS_WITHOUT_ARTIFACT_REFERENCE"
+                    )
                 continue
             if not counts or any(value <= 0 for value in counts.values()):
                 raise ValueError("RENDER_SAMPLE_INDEX_PASS_BLANK")

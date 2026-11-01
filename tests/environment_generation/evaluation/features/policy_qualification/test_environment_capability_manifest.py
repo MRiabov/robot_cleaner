@@ -5,22 +5,24 @@ from pathlib import Path
 import pytest
 
 from robot_cleaner.evaluation.features.policy_qualification.procedural_policy_qualification import (
-    SceneArtifactsEntry,
-    SceneArtifactsIndex,
     CapabilityManifest,
+    DeferredApproval,
     PaneCoveragePredicate,
     PaneCoveragePredicateResult,
-    DeferredApproval,
     PolicyQualificationResult,
     PolicyQualificationStatus,
     PolicyQualificationSummary,
+    SceneArtifactsEntry,
+    SceneArtifactsIndex,
     evaluate_pane_coverage_predicate,
     policy_qualification_input_digest,
 )
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 from robot_cleaner.simulation.scene.models import SceneObjectType
 
 

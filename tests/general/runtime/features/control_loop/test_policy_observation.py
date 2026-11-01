@@ -8,9 +8,9 @@ from robot_cleaner.runtime.features.control_loop.models.policy_observation impor
     CameraCalibration,
     ChannelState,
     MeasuredRobotSample,
+    PolicyObservation,
     PolicyObservationChannel,
     PolicyObservationIdentity,
-    PolicyObservation,
     SensorCaptureStatus,
     SensorChannelCapture,
 )
@@ -96,7 +96,9 @@ def test_policy_observation_rejects_truth_injection_and_invalid_channel_payload(
     with pytest.raises(ValidationError):
         PolicyObservation.model_validate(document)
     with pytest.raises(ValidationError, match="unavailable channel"):
-        PolicyObservationChannel(channel_state=ChannelState.OCCLUDED, reference="forbidden")
+        PolicyObservationChannel(
+            channel_state=ChannelState.OCCLUDED, reference="forbidden"
+        )
     with pytest.raises(ValidationError, match="structured reason"):
         PolicyObservationChannel(channel_state=ChannelState.FAILED)
     with pytest.raises(ValidationError, match="structured reason"):
@@ -110,7 +112,7 @@ def test_policy_observation_rejects_cross_frame_or_future_localization() -> None
         PolicyObservation.model_validate(document)
     document = _measurement().model_dump()
     document["localization"]["observed_at_s"] = 1.1
-    with pytest.raises(ValidationError, match="after observation"):
+    with pytest.raises(ValidationError, match="after the policy observation time"):
         PolicyObservation.model_validate(document)
 
 

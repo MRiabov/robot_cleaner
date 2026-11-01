@@ -414,7 +414,9 @@ class GenesisWheelMotionEvaluator:
         )
         steady_samples = samples[1 + ramp_steps : actuator_command_steps + 1]
         if not steady_samples:
-            raise ValueError("actuator command duration must include steady wheel travel")
+            raise ValueError(
+                "actuator command duration must include steady wheel travel"
+            )
 
         stop_steps = self._steps(self.parameters.stop_time_s)
         for step_index in range(stop_steps):

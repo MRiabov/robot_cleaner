@@ -5,7 +5,9 @@ from math import radians, tan
 from typing import Literal
 
 from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
-from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 from robot_cleaner.simulation.scene.models import (
     InteractionRole,
     SceneObject,
@@ -33,7 +35,9 @@ class HouseShellProfile:
     levels: tuple[HouseLevel, ...]
     entrance_level: str
     elevation_material: MountingSurfaceMaterial = MountingSurfaceMaterial.BRICK
-    adjoining_elevation_material: MountingSurfaceMaterial = MountingSurfaceMaterial.RENDER
+    adjoining_elevation_material: MountingSurfaceMaterial = (
+        MountingSurfaceMaterial.RENDER
+    )
     roof_form: str = "gable"
     has_bay: bool = False
     bay_count: int = 0

@@ -287,7 +287,8 @@ class GenesisElasticMastEvaluator:
         for index, (_diameter, _mass, rigidity) in enumerate(mechanics):
             spring = rigidity / segment_length
             downstream_inertia = (
-                parameters.cleaning_head_mass_kg * (length - index * segment_length) ** 2
+                parameters.cleaning_head_mass_kg
+                * (length - index * segment_length) ** 2
             )
             for downstream in range(index, count):
                 arm = (downstream - index + 0.5) * segment_length

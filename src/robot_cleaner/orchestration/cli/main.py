@@ -204,7 +204,9 @@ def demo(
     if not isinstance(drive_result, DriveActuatorCommandResult) or not isinstance(
         stop_result, DriveActuatorCommandResult
     ):
-        msg = "runtime demonstration unexpectedly rejected an authorized actuator command"
+        msg = (
+            "runtime demonstration unexpectedly rejected an authorized actuator command"
+        )
         raise RuntimeError(msg)
     runtime.event_log.write_jsonl(output_path)
 
@@ -264,7 +266,9 @@ def genesis_demo(
         if not isinstance(drive_result, DriveActuatorCommandResult) or not isinstance(
             stop_result, DriveActuatorCommandResult
         ):
-            raise RuntimeError("Genesis runtime demonstration rejected a safe actuator command")
+            raise RuntimeError(
+                "Genesis runtime demonstration rejected a safe actuator command"
+            )
         runtime.event_log.write_jsonl(output_path)
         typer.echo(
             f"completed {steps} Genesis CPU steps at simulation time "
@@ -336,7 +340,7 @@ def single_pane_demo(
     _write_single_pane_artifacts(run, output_path)
     typer.echo(
         f"completed the single-pane demo with {run.result.pane_coverage_ratio:.3f} "
-        f"coverage; wrote {len(run.events)} events to {output_path}"
+        f"pane coverage; wrote {len(run.events)} events to {output_path}"
     )
 
 
@@ -359,7 +363,7 @@ def genesis_single_pane_demo(
     _write_single_pane_artifacts(run, output_path)
     typer.echo(
         f"completed the single-pane demo with {run.result.pane_coverage_ratio:.3f} "
-        f"coverage; wrote {len(run.events)} events to {output_path}"
+        f"pane coverage; wrote {len(run.events)} events to {output_path}"
     )
 
 

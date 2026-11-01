@@ -46,7 +46,9 @@ from robot_cleaner.simulation.scene.features.interior_dressing.interior_backgrou
     INTERIOR_BACKGROUND_TAG,
     interior_background_summary,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 from robot_cleaner.simulation.scene.models import (
     InteractionRole,
     ResidentialSceneSpec,
@@ -206,7 +208,11 @@ def render_o2_house_structural_review(
             ),
             terrain_diffuse_texture=o1_terrain_material_texture(specification),
             terrain_material_resolver=(
-                (lambda gs: genesis_terrain_material(gs, specification, texture_catalog))
+                (
+                    lambda gs: genesis_terrain_material(
+                        gs, specification, texture_catalog
+                    )
+                )
                 if texture_catalog is not None
                 else None
             ),
@@ -287,7 +293,9 @@ def render_o2_house_structural_review(
                         specification,
                         mapping,
                     )
-                    artifact_reference_digests[semantic_path.name] = _digest_file(semantic_path)
+                    artifact_reference_digests[semantic_path.name] = _digest_file(
+                        semantic_path
+                    )
                     normal_path = output_dir / f"{view_id}-normal.png"
                     _save_runtime_pass(
                         _normal_rgb(np.asarray(normal)),
@@ -297,7 +305,9 @@ def render_o2_house_structural_review(
                         specification,
                         mapping,
                     )
-                    artifact_reference_digests[normal_path.name] = _digest_file(normal_path)
+                    artifact_reference_digests[normal_path.name] = _digest_file(
+                        normal_path
+                    )
                     edge_path = output_dir / f"{view_id}-edge.png"
                     _save_runtime_pass(
                         _edge_rgb(np.asarray(normal)),
@@ -316,7 +326,9 @@ def render_o2_house_structural_review(
                         specification,
                         tuple(entry.semantic_id for entry in sidecar.entries),
                     )
-                    artifact_reference_digests[bounds_path.name] = _digest_file(bounds_path)
+                    artifact_reference_digests[bounds_path.name] = _digest_file(
+                        bounds_path
+                    )
             render_elapsed_s += perf_counter() - render_started_s
         finally:
             typed.destroy()
@@ -977,7 +989,9 @@ def _compiled_world_frame_bounds(
     }
 
 
-def _material_colour(material: MountingSurfaceMaterial | None) -> tuple[float, float, float]:
+def _material_colour(
+    material: MountingSurfaceMaterial | None,
+) -> tuple[float, float, float]:
     """Keep structural-glass and frame geometry legible in the Genesis review."""
     if material is MountingSurfaceMaterial.GLASS:
         # Deliberately opaque blue in P2 review: it identifies real pane mesh

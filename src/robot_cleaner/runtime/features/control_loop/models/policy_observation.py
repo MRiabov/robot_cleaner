@@ -99,7 +99,9 @@ class PolicyObservationChannel(BaseModel):
             if self.reason_code is not None:
                 raise ValueError("available channel must not retain a failure reason")
         elif self.reference is not None or self.captured_at_s is not None:
-            raise ValueError("unavailable channel must not retain a capture data reference")
+            raise ValueError(
+                "unavailable channel must not retain a capture data reference"
+            )
         if self.channel_state is ChannelState.FAILED and self.reason_code is None:
             raise ValueError("failed channel requires a structured reason")
         if (
@@ -168,9 +170,13 @@ class PolicyObservation(BaseModel):
     @model_validator(mode="after")
     def validate_time_and_frames(self) -> "PolicyObservation":
         if self.localization.frame_id != self.calibration.job_site_frame_id:
-            raise ValueError("policy localization frame differs from the camera job site frame")
+            raise ValueError(
+                "policy localization frame differs from the camera job site frame"
+            )
         if self.localization.observed_at_s > self.identity.simulation_time_s:
-            raise ValueError("policy localization timestamp is after the policy observation time")
+            raise ValueError(
+                "policy localization timestamp is after the policy observation time"
+            )
         available_times = {
             channel.captured_at_s
             for channel in (self.rgb, self.depth, self.semantic, self.normal)

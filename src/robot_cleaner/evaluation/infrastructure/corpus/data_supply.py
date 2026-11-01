@@ -100,7 +100,11 @@ def downstream_common_data_requirements() -> tuple[ConsumerDataRequirement, ...]
                 DataCapability.VISIBILITY_MISSINGNESS,
             ),
             views=(DataView.POLICY, DataView.TRAINING, DataView.EVALUATOR),
-            job_condition_quotas=("candidate-available", "candidate-missing", "candidate-failed"),
+            job_condition_quotas=(
+                "candidate-available",
+                "candidate-missing",
+                "candidate-failed",
+            ),
         ),
         _requirement(
             DataConsumerGate.DQA_13,
@@ -140,7 +144,12 @@ def downstream_common_data_requirements() -> tuple[ConsumerDataRequirement, ...]
             ),
             splits=(SeedSplit.DEVELOPMENT, SeedSplit.VALIDATION),
             views=(DataView.TRAINING,),
-            job_condition_quotas=("multi-view", "occlusion", "reappearance", "association-change"),
+            job_condition_quotas=(
+                "multi-view",
+                "occlusion",
+                "reappearance",
+                "association-change",
+            ),
         ),
         _requirement(
             DataConsumerGate.DQA_15,
@@ -154,7 +163,12 @@ def downstream_common_data_requirements() -> tuple[ConsumerDataRequirement, ...]
                 DataCapability.DYNAMIC_EVENTS,
             ),
             views=(DataView.POLICY, DataView.TRAINING),
-            job_condition_quotas=("camera-motion", "loop", "relocalization", "changed-scene-object"),
+            job_condition_quotas=(
+                "camera-motion",
+                "loop",
+                "relocalization",
+                "changed-scene-object",
+            ),
             temporal=True,
         ),
         _requirement(
@@ -169,7 +183,14 @@ def downstream_common_data_requirements() -> tuple[ConsumerDataRequirement, ...]
             ),
             splits=(SeedSplit.DEVELOPMENT, SeedSplit.VALIDATION),
             views=(DataView.TRAINING,),
-            job_condition_quotas=("hard", "soft", "uneven", "sloped", "mixed", "unequal-support"),
+            job_condition_quotas=(
+                "hard",
+                "soft",
+                "uneven",
+                "sloped",
+                "mixed",
+                "unequal-support",
+            ),
         ),
         _requirement(
             DataConsumerGate.DQA_17,
@@ -187,7 +208,12 @@ def downstream_common_data_requirements() -> tuple[ConsumerDataRequirement, ...]
                 DataCapability.FAULT_RECOVERY,
             ),
             views=(DataView.POLICY, DataView.TRAINING, DataView.EVALUATOR),
-            job_condition_quotas=("job-completion", "wind-load-contact", "hose", "water"),
+            job_condition_quotas=(
+                "job-completion",
+                "wind-load-contact",
+                "hose",
+                "water",
+            ),
             temporal=True,
         ),
         _requirement(

@@ -88,7 +88,11 @@ def neutral_fixture_checks() -> tuple[RuntimeReviewCheck, ...]:
         ReviewCriterion.GEOMETRY_COHERENCE: ("shaded", "edge", "world-frame-bounds"),
         ReviewCriterion.PROPORTIONS_SCALE: ("shaded", "world-frame-bounds"),
         ReviewCriterion.ATTACHMENT_SUPPORT: ("shaded", "world-frame-bounds"),
-        ReviewCriterion.INTERSECTIONS_FLOATING: ("shaded", "edge", "world-frame-bounds"),
+        ReviewCriterion.INTERSECTIONS_FLOATING: (
+            "shaded",
+            "edge",
+            "world-frame-bounds",
+        ),
         ReviewCriterion.NORMALS_TOPOLOGY: ("normal", "edge"),
         ReviewCriterion.COLLISION_PROXY_FIT: ("collision", "shaded"),
     }

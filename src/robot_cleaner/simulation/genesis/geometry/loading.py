@@ -63,10 +63,11 @@ def load_registered_fixture_scene_artifacts(
     """
     openusd_stage_path = Path(artifacts.openusd_stage.location)
     sidecar_path = Path(artifacts.sidecar.location)
-    sidecar = UsdSidecar.model_validate_json(
-        sidecar_path.read_text(encoding="utf-8")
-    )
-    if sidecar.openusd_stage_inventory_digest != artifacts.canonical_openusd_stage_inventory_digest:
+    sidecar = UsdSidecar.model_validate_json(sidecar_path.read_text(encoding="utf-8"))
+    if (
+        sidecar.openusd_stage_inventory_digest
+        != artifacts.canonical_openusd_stage_inventory_digest
+    ):
         raise ValueError("LOAD_OPENUSD_STAGE_INVENTORY_MISMATCH")
     if sidecar.export_revision != artifacts.openusd_exporter_revision:
         raise ValueError("LOAD_EXPORTER_REVISION_MISMATCH")

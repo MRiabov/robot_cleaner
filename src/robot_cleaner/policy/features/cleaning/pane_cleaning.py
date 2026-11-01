@@ -8,7 +8,9 @@ from robot_cleaner.policy.features.cleaning.models import (
     MastTargetPose,
     PaneTarget,
 )
-from robot_cleaner.policy.features.cleaning.oracle_reference_policy import PaneTargetSource
+from robot_cleaner.policy.features.cleaning.oracle_reference_policy import (
+    PaneTargetSource,
+)
 from robot_cleaner.policy.features.cleaning.planning import VerticalPassPlanner
 from robot_cleaner.policy.features.cleaning.safety import CleaningSafetyGate
 from robot_cleaner.runtime.features.command_authorization.controller import (
@@ -153,7 +155,9 @@ class PaneCleaningWorkflow:
             self.runtime.resume(WorkflowState.MANUAL, ActuatorCommandAuthority.AUTONOMY)
             self.runtime.transition_workflow(WorkflowState.ASSISTED)
         else:
-            self.runtime.resume(WorkflowState.READY_TO_CLEAN, ActuatorCommandAuthority.AUTONOMY)
+            self.runtime.resume(
+                WorkflowState.READY_TO_CLEAN, ActuatorCommandAuthority.AUTONOMY
+            )
         resumed_phase = self._resume_phase
         self._resume_phase = None
         self._resume_workflow_state = None
@@ -204,7 +208,9 @@ class PaneCleaningWorkflow:
     def result(self) -> PaneCleaningResult:
         """Return the pane-completion result only after every pass and retraction succeeds."""
         if self.phase is not PaneCleaningPhase.COMPLETED:
-            raise ValueError("pane-cleaning result is unavailable before pane completion")
+            raise ValueError(
+                "pane-cleaning result is unavailable before pane completion"
+            )
         plan = self._required_plan()
         return PaneCleaningResult(
             pane_id=plan.pane_id,
@@ -265,7 +271,9 @@ class PaneCleaningWorkflow:
         if self.completed_passes < len(plan.passes):
             cleaning_pass = plan.passes[self.completed_passes]
             target = self._required_target()
-            target_pose = self.pane_target_source.mast_target_for(target, cleaning_pass.end)
+            target_pose = self.pane_target_source.mast_target_for(
+                target, cleaning_pass.end
+            )
             if not self._safe_to_clean(target_pose):
                 return
             if not self._execute_mast(target_pose):

@@ -5,7 +5,9 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from robot_cleaner.evaluation.infrastructure.corpus.render_corpus import CaptureChannelFile
+from robot_cleaner.evaluation.infrastructure.corpus.render_corpus import (
+    CaptureChannelFile,
+)
 from robot_cleaner.runtime.features.control_loop.models.policy_observation import (
     CameraCalibration,
 )

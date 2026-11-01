@@ -10,12 +10,12 @@ from pydantic import BaseModel, ConfigDict
 
 from robot_cleaner.simulation.scene.infrastructure.scene_factory import (
     ArtifactReference,
+    FilesystemSceneArtifactsVerifier,
+    RegisteredSceneArtifacts,
     SceneArtifacts,
     SceneFactoryRejection,
     SceneFactoryRejectionCode,
     SceneRevisions,
-    FilesystemSceneArtifactsVerifier,
-    RegisteredSceneArtifacts,
 )
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 

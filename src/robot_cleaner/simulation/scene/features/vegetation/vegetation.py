@@ -13,7 +13,9 @@ from robot_cleaner.simulation.scene.features.vegetation.models import (
     VegetationForm,
     VegetationGeometry,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 from robot_cleaner.simulation.scene.infrastructure.topology import (
     ResidentialJobSiteTopology,
 )
@@ -66,7 +68,8 @@ def _align_side_hedge_with_neighbour_job_site_edge(
 ) -> list[SceneObject]:
     """Move the frontage side hedge onto the neighbour edge, preserving access."""
     east_wall = next(
-        (item for item in objects if item.semantic_id == "job_site_edge.east.wall"), None
+        (item for item in objects if item.semantic_id == "job_site_edge.east.wall"),
+        None,
     )
     if east_wall is None:
         return objects
@@ -138,7 +141,8 @@ def _neighbour_job_site_edge_hedges(
 ) -> tuple[SceneObject, ...]:
     """Add two varied hedge-fence runs along the property-owner/neighbour wall."""
     east_wall = next(
-        (item for item in objects if item.semantic_id == "job_site_edge.east.wall"), None
+        (item for item in objects if item.semantic_id == "job_site_edge.east.wall"),
+        None,
     )
     if east_wall is None:
         return ()
@@ -181,7 +185,8 @@ def _wall_cap_hedges(objects: list[SceneObject], seed: int) -> tuple[SceneObject
         item
         for item in objects
         if item.scene_object_type is SceneObjectType.WALL
-        and item.semantic_id in {"job_site_edge.front-wall", "reference.job_site_edge.low-wall"}
+        and item.semantic_id
+        in {"job_site_edge.front-wall", "reference.job_site_edge.low-wall"}
         and item.geometry.size_z_m <= 1.15
     )
     return tuple(
@@ -343,7 +348,9 @@ def _front_tree(seed: int) -> tuple[SceneObject, ...]:
     )
 
 
-def _rear_tree(topology: ResidentialJobSiteTopology, seed: int) -> tuple[SceneObject, ...]:
+def _rear_tree(
+    topology: ResidentialJobSiteTopology, seed: int
+) -> tuple[SceneObject, ...]:
     x_m = topology.lot_origin.x_m + 8.5 - topology.house_translation.x_m
     y_m = topology.lot_origin.y_m + 18.0 - topology.house_translation.y_m
     root = "tree.rear"

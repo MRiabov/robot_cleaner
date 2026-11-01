@@ -63,7 +63,9 @@ def render_o7_vegetation_review(
     specification = build_o1_runtime_scene_specification(seed, profile_id)
     if include_tree_review:
         tree_openusd_stage_dir = output_dir / "models" / "openusd-stage"
-        tree_openusd_stage_sidecar = export_o7_tree_openusd_stage(specification, tree_openusd_stage_dir)
+        tree_openusd_stage_sidecar = export_o7_tree_openusd_stage(
+            specification, tree_openusd_stage_dir
+        )
         render_outdoor_portfolio(
             specification,
             tree_openusd_stage_sidecar,

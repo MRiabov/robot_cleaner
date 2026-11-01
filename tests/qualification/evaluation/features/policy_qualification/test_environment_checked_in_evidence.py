@@ -10,7 +10,9 @@ from robot_cleaner.evaluation.features.policy_qualification.procedural_policy_qu
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 from robot_cleaner.simulation.scene.models import SceneObjectType
 
 _REPOSITORY_ROOT = Path(__file__).parents[5]

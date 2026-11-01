@@ -17,7 +17,9 @@ from robot_cleaner.simulation.scene.features.imported_assets.textures import (
     PreparedTextureSet,
     TextureChannel,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 from robot_cleaner.simulation.scene.models import (
     ResidentialSceneSpec,
     SceneObject,

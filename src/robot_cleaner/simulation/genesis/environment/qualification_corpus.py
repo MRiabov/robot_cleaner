@@ -206,8 +206,7 @@ def execute_m8_genesis_scene(
                 M8ExecutionPhase.STEP, "M8_RUNTIME_SIMULATION_TIME_DID_NOT_ADVANCE"
             )
         terrain_mapping_is_exact = (
-            loaded.runtime_entities.get(created.terrain.semantic_id)
-            is loaded.terrain
+            loaded.runtime_entities.get(created.terrain.semantic_id) is loaded.terrain
         )
         duplicate_ground_support_count = sum(
             semantic_id in loaded.runtime_entities

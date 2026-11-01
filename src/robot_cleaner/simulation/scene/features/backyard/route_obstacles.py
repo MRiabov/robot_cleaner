@@ -116,7 +116,11 @@ def project_route_obstacles(
 
 def bounds_polygon(source: SceneObject | Bounds3D) -> Polygon2D:
     """Return the axis-aligned plan footprint of a scene object or explicit bounds."""
-    bounds = source.geometry.world_frame_bounds if isinstance(source, SceneObject) else source
+    bounds = (
+        source.geometry.world_frame_bounds
+        if isinstance(source, SceneObject)
+        else source
+    )
     return Polygon2D(
         vertices=(
             Point2D(x_m=bounds.minimum.x_m, y_m=bounds.minimum.y_m),

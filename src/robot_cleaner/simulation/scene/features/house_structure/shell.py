@@ -48,8 +48,12 @@ from robot_cleaner.simulation.scene.infrastructure.construction.shell_common imp
     _Opening,
     _scene_object,
 )
-from robot_cleaner.simulation.scene.infrastructure.geometry import world_frame_bounds_array
-from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.geometry import (
+    world_frame_bounds_array,
+)
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 from robot_cleaner.simulation.scene.models import (
     InteractionRole,
     SceneObject,
@@ -82,7 +86,9 @@ def build_house_shell(
     profile = replace(
         profile,
         rear_extension_rear_y_m=rear_extension_rear_y_m,
-        elevation_material=_sample_elevation_material(profile_id, seed, "property_owner"),
+        elevation_material=_sample_elevation_material(
+            profile_id, seed, "property_owner"
+        ),
         adjoining_elevation_material=_sample_elevation_material(
             profile_id, seed, "adjoining-west"
         ),
@@ -711,7 +717,9 @@ def _validate_window_projection_clearance(objects: list[SceneObject]) -> None:
         )
 
 
-def _scene_object_aabbs(objects: tuple[SceneObject, ...] | list[SceneObject]) -> np.ndarray:
+def _scene_object_aabbs(
+    objects: tuple[SceneObject, ...] | list[SceneObject],
+) -> np.ndarray:
     """Cross the data model edge once into a contiguous ``[N, 2, 3]`` matrix."""
     bounds = np.empty((len(objects), 2, 3), dtype=float)
     for index, item in enumerate(objects):

@@ -562,7 +562,8 @@ def _result_summary(result: OfflineRenderResult) -> ResultSummary:
                 "semantic_pixel_counts": sample.semantic_pixel_counts,
                 "material_pixel_counts": sample.material_pixel_counts,
                 "artifacts": [
-                    scene_artifact.model_dump(mode="json") for scene_artifact in sample.artifacts
+                    scene_artifact.model_dump(mode="json")
+                    for scene_artifact in sample.artifacts
                 ],
             }
             for sample in result.successes

@@ -346,7 +346,8 @@ def prepare_runtime_asset(
         raise ValueError("ASSET_RUNTIME_COMPONENT_COUNT_MISMATCH")
     usd_layer = output_dir / f"{request.asset_id}.runtime.usda"
     job_site_components = tuple(
-        _copy_mesh_z_up_for_job_site(mesh, request.up_axis) for mesh in reloaded_components
+        _copy_mesh_z_up_for_job_site(mesh, request.up_axis)
+        for mesh in reloaded_components
     )
     _write_usd_component_layers(
         job_site_components,
@@ -554,7 +555,10 @@ def _write_usd_component_layers(
 
 
 def _write_usd_mesh_component(
-    openusd_stage: Usd.Stage, component_id: str, mesh: trimesh.Trimesh, texture_file_name: str
+    openusd_stage: Usd.Stage,
+    component_id: str,
+    mesh: trimesh.Trimesh,
+    texture_file_name: str,
 ) -> None:
     """Write one already-decimated mesh/material component without remodelling it."""
     target = UsdGeom.Mesh.Define(openusd_stage, f"/Asset/{component_id}")
@@ -570,7 +574,9 @@ def _write_usd_mesh_component(
         "st", Sdf.ValueTypeNames.TexCoord2fArray, UsdGeom.Tokens.vertex
     ).Set([tuple(float(value) for value in point) for point in uv])
     material_id = "default" if component_id == "mesh" else component_id
-    material = UsdShade.Material.Define(openusd_stage, f"/Asset/Materials/{material_id}")
+    material = UsdShade.Material.Define(
+        openusd_stage, f"/Asset/Materials/{material_id}"
+    )
     texture = UsdShade.Shader.Define(
         openusd_stage, f"/Asset/Materials/{material_id}/base_colour"
     )
@@ -595,7 +601,9 @@ def _write_usd_mesh_component(
     UsdShade.MaterialBindingAPI(target).Bind(material)
 
 
-def _copy_mesh_z_up_for_job_site(mesh: trimesh.Trimesh, up_axis: str) -> trimesh.Trimesh:
+def _copy_mesh_z_up_for_job_site(
+    mesh: trimesh.Trimesh, up_axis: str
+) -> trimesh.Trimesh:
     """Return a Z-up copy for compiled OpenUSD job site geometry without changing the GLB."""
     job_site_mesh = mesh.copy()
     if up_axis == "Y":

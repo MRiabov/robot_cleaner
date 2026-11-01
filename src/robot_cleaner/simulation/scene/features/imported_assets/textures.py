@@ -20,7 +20,9 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from robot_cleaner.simulation.infrastructure.rendering.runtime_profile import (
     RuntimeRenderProfile,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 
 _API_ROOT = "https://api.polyhaven.com/files"
 _DOWNLOAD_ROOT = "https://dl.polyhaven.org/"
@@ -97,7 +99,10 @@ class PolyHavenTextureSelection(BaseModel):
             raise ValueError("M8_TEXTURE_PHYSICAL_SIZE_INVALID")
         if set(self.channels) != set(TextureChannel):
             raise ValueError("M8_TEXTURE_CHANNEL_SET_INVALID")
-        if POLYHAVEN_TEXTURE_SET_IDS.get(self.mounting_surface_material) != self.texture_set_id:
+        if (
+            POLYHAVEN_TEXTURE_SET_IDS.get(self.mounting_surface_material)
+            != self.texture_set_id
+        ):
             raise ValueError("M8_TEXTURE_SET_BINDING_MISMATCH")
         return self
 
@@ -210,7 +215,9 @@ class PreparedResidentialTextureCatalog(BaseModel):
         """Resolve one semantic material to its exact prepared appearance."""
         try:
             return next(
-                item for item in self.textures if item.mounting_surface_material is material
+                item
+                for item in self.textures
+                if item.mounting_surface_material is material
             )
         except StopIteration as error:
             raise ValueError(f"M8_TEXTURE_MATERIAL_UNPREPARED:{material}") from error
@@ -361,7 +368,9 @@ def _prepare_texture_set(
 
 
 def _api_descriptor(asset_id: str) -> dict[str, Any]:
-    request = Request(f"{_API_ROOT}/{asset_id}", headers={"User-Agent": _CATALOG_REQUEST_CLIENT_LABEL})
+    request = Request(
+        f"{_API_ROOT}/{asset_id}", headers={"User-Agent": _CATALOG_REQUEST_CLIENT_LABEL}
+    )
     document = loads(_read_url_with_retries(request, timeout=60))
     if not isinstance(document, dict):
         raise ValueError(f"M8_TEXTURE_API_INVALID:{asset_id}")

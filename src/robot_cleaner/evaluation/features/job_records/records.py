@@ -156,7 +156,9 @@ class _PredictionOriginIdentityBase(BaseModel):
 class ModelProviderIdentity(_PredictionOriginIdentityBase):
     """Exact model-provider execution identity."""
 
-    prediction_origin_type: Literal[PredictionOriginType.MODEL_PROVIDER] = PredictionOriginType.MODEL_PROVIDER
+    prediction_origin_type: Literal[PredictionOriginType.MODEL_PROVIDER] = (
+        PredictionOriginType.MODEL_PROVIDER
+    )
     model_provider_revision: str = Field(min_length=1)
     weights_digest: str = Field(pattern=SHA256_PATTERN)
     license_id: str = Field(min_length=1)
@@ -177,7 +179,9 @@ class OracleReferencePolicyIdentity(_PredictionOriginIdentityBase):
 class RuleBasedIdentity(_PredictionOriginIdentityBase):
     """Exact rule-based algorithm and parameter identity."""
 
-    prediction_origin_type: Literal[PredictionOriginType.RULE_BASED] = PredictionOriginType.RULE_BASED
+    prediction_origin_type: Literal[PredictionOriginType.RULE_BASED] = (
+        PredictionOriginType.RULE_BASED
+    )
     algorithm_revision: str = Field(min_length=1)
     parameter_digest: str = Field(pattern=SHA256_PATTERN)
 
@@ -185,13 +189,18 @@ class RuleBasedIdentity(_PredictionOriginIdentityBase):
 class EpisodeReplayIdentity(_PredictionOriginIdentityBase):
     """Recorded invocation replayed without new model-provider inference."""
 
-    prediction_origin_type: Literal[PredictionOriginType.EPISODE_REPLAY] = PredictionOriginType.EPISODE_REPLAY
+    prediction_origin_type: Literal[PredictionOriginType.EPISODE_REPLAY] = (
+        PredictionOriginType.EPISODE_REPLAY
+    )
     source_invocation_id: str = Field(min_length=1)
     episode_replay_artifact_reference: ArtifactReferenceIdentity
 
     @model_validator(mode="after")
     def require_model_provider_output_artifact_reference(self) -> EpisodeReplayIdentity:
-        if self.episode_replay_artifact_reference.artifact_reference_type is not SceneArtifactsType.MODEL_PROVIDER_OUTPUT:
+        if (
+            self.episode_replay_artifact_reference.artifact_reference_type
+            is not SceneArtifactsType.MODEL_PROVIDER_OUTPUT
+        ):
             raise ValueError("EVID_EPISODE_REPLAY_ARTIFACT_REFERENCE_TYPE_INVALID")
         return self
 
@@ -199,7 +208,9 @@ class EpisodeReplayIdentity(_PredictionOriginIdentityBase):
 class StubIdentity(_PredictionOriginIdentityBase):
     """Credential-free stub or worker fixture identity."""
 
-    prediction_origin_type: Literal[PredictionOriginType.STUB] = PredictionOriginType.STUB
+    prediction_origin_type: Literal[PredictionOriginType.STUB] = (
+        PredictionOriginType.STUB
+    )
     stub_revision: str = Field(min_length=1)
     configured_behavior_code: str = Field(pattern=CODE_PATTERN)
 
@@ -207,7 +218,9 @@ class StubIdentity(_PredictionOriginIdentityBase):
 class HybridIdentity(_PredictionOriginIdentityBase):
     """Composition whose model-provider-owned responsibilities remain explicit."""
 
-    prediction_origin_type: Literal[PredictionOriginType.HYBRID] = PredictionOriginType.HYBRID
+    prediction_origin_type: Literal[PredictionOriginType.HYBRID] = (
+        PredictionOriginType.HYBRID
+    )
     responsibility_map_revision: str = Field(min_length=1)
     component_invocation_ids: tuple[str, ...] = Field(min_length=2)
     model_provider_owned_responsibility_ids: tuple[str, ...] = ()
@@ -305,7 +318,10 @@ class InvocationResult(BaseModel):
         if self.status is InvocationStatus.COMPLETED:
             if self.output_artifact_reference is None or self.failure is not None:
                 raise ValueError("EVID_INVOCATION_COMPLETED_SHAPE_INVALID")
-            if self.output_artifact_reference.artifact_reference_type is not SceneArtifactsType.MODEL_PROVIDER_OUTPUT:
+            if (
+                self.output_artifact_reference.artifact_reference_type
+                is not SceneArtifactsType.MODEL_PROVIDER_OUTPUT
+            ):
                 raise ValueError("EVID_INVOCATION_OUTPUT_TYPE_INVALID")
             if self.measured_latency_ms is None:
                 raise ValueError("EVID_INVOCATION_LATENCY_MISSING")
@@ -484,12 +500,17 @@ class JobEvaluation(BaseModel):
         return self
 
 
+# pyrefly 1.4.0 rejects a module constant inside Literal; the alias keeps the line short
+# enough for the ignore comment to sit on it.
+_RECORD_SCHEMA = EXPERIMENT_RECORD_SCHEMA_REVISION
+
+
 class ExperimentResultRecord(BaseModel):
     """One complete, replayable view from invocation through job effect."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    schema_revision: Literal[EXPERIMENT_RECORD_SCHEMA_REVISION] = EXPERIMENT_RECORD_SCHEMA_REVISION  # pyrefly: ignore[not-a-type] — pyrefly 1.4.0 rejects a constant inside Literal.
+    schema_revision: Literal[_RECORD_SCHEMA] = _RECORD_SCHEMA  # pyrefly: ignore[not-a-type]
     result_id: str = Field(min_length=1)
     experiment_id: str = Field(min_length=1)
     origin: ExperimentContext
@@ -550,21 +571,27 @@ class ExperimentResultRecord(BaseModel):
         prediction_origin = self.invocation.model_provider
         required = self.capability.required_origin
         if required is PredictionOriginRequirement.MODEL_PROVIDER:
-            model_provider_backed = prediction_origin.prediction_origin_type is PredictionOriginType.MODEL_PROVIDER or (
-                isinstance(prediction_origin, HybridIdentity)
-                and self.capability.responsibility_id
-                in prediction_origin.model_provider_owned_responsibility_ids
+            model_provider_backed = (
+                prediction_origin.prediction_origin_type
+                is PredictionOriginType.MODEL_PROVIDER
+                or (
+                    isinstance(prediction_origin, HybridIdentity)
+                    and self.capability.responsibility_id
+                    in prediction_origin.model_provider_owned_responsibility_ids
+                )
             )
             if not model_provider_backed:
                 raise ValueError("EVID_MODEL_PROVIDER_ORIGIN_MISMATCH")
         elif (
             required is PredictionOriginRequirement.ORACLE_REFERENCE_POLICY
-            and prediction_origin.prediction_origin_type is not (PredictionOriginType.ORACLE_REFERENCE_POLICY)
+            and prediction_origin.prediction_origin_type
+            is not (PredictionOriginType.ORACLE_REFERENCE_POLICY)
         ):
             raise ValueError("EVID_ORACLE_REFERENCE_POLICY_ORIGIN_MISMATCH")
         elif (
             required is PredictionOriginRequirement.RULE_BASED
-            and prediction_origin.prediction_origin_type is not (PredictionOriginType.RULE_BASED)
+            and prediction_origin.prediction_origin_type
+            is not (PredictionOriginType.RULE_BASED)
         ):
             raise ValueError("EVID_RULE_BASED_ORIGIN_MISMATCH")
 
@@ -607,9 +634,7 @@ def _require_canonical_unique_entries(
     references: tuple[EntryReference, ...], reason: str
 ) -> None:
     entry_ids = tuple(reference.entry_id for reference in references)
-    if entry_ids != tuple(sorted(entry_ids)) or len(entry_ids) != len(
-        set(entry_ids)
-    ):
+    if entry_ids != tuple(sorted(entry_ids)) or len(entry_ids) != len(set(entry_ids)):
         raise ValueError(reason)
 
 
@@ -626,8 +651,10 @@ def _require_canonical_unique_metrics(
 def _require_canonical_unique_artifacts(
     artifacts: tuple[ArtifactReferenceIdentity, ...], reason: str
 ) -> None:
-    artifact_reference_ids = tuple(scene_artifact.artifact_reference_id for scene_artifact in artifacts)
-    if artifact_reference_ids != tuple(sorted(artifact_reference_ids)) or len(artifact_reference_ids) != len(
-        set(artifact_reference_ids)
-    ):
+    artifact_reference_ids = tuple(
+        scene_artifact.artifact_reference_id for scene_artifact in artifacts
+    )
+    if artifact_reference_ids != tuple(sorted(artifact_reference_ids)) or len(
+        artifact_reference_ids
+    ) != len(set(artifact_reference_ids)):
         raise ValueError(reason)

@@ -105,7 +105,10 @@ def _default_review_scene() -> ResidentialSceneSpec:
 
 
 def write_fixture_review(
-    unit: ReviewUnit, scene_artifacts_dir: Path, visual_review_path: Path, reviewer_run_id: str
+    unit: ReviewUnit,
+    scene_artifacts_dir: Path,
+    visual_review_path: Path,
+    reviewer_run_id: str,
 ) -> VisualReview:
     """Reject attempts to promote optional bounds diagrams into review records."""
     del unit, scene_artifacts_dir, visual_review_path, reviewer_run_id
@@ -221,7 +224,9 @@ def _scene_shape(
 
     palette = ("#8ba9c3", "#d3a06e", "#6d7f92", "#62aac4", "#92b86f", "#b58b62")
     drawn = 0
-    for item in sorted(scene.objects, key=lambda scene_object: scene_object.semantic_id):
+    for item in sorted(
+        scene.objects, key=lambda scene_object: scene_object.semantic_id
+    ):
         bounds = world_frame_bounds(item.geometry.shared_geometry)
         if bounds is None:
             continue

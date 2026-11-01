@@ -173,8 +173,8 @@ def main() -> None:
         keyboard = X11Keyboard(display_name)
         window_id = keyboard.focus_genesis_window()
         initial_pose = _wait_for_pose(controller, console_path, _BUILD_TIMEOUT_S)
-        input_to_actuator_command_latencies_s = _measure_input_to_actuator_command_latencies(
-            keyboard, structured_log
+        input_to_actuator_command_latencies_s = (
+            _measure_input_to_actuator_command_latencies(keyboard, structured_log)
         )
         initial_frame = scene_artifacts_dir / "01-before-w.png"
         _capture_display(display_name, initial_frame)
@@ -241,8 +241,12 @@ def main() -> None:
             "input_to_actuator_command_latency_source": (
                 "X11 C press/release edge to simulation.manual_input_applied"
             ),
-            "input_to_actuator_command_latency_sample_count": len(input_to_actuator_command_latencies_s),
-            "input_to_actuator_command_latency_p50_s": median(input_to_actuator_command_latencies_s),
+            "input_to_actuator_command_latency_sample_count": len(
+                input_to_actuator_command_latencies_s
+            ),
+            "input_to_actuator_command_latency_p50_s": median(
+                input_to_actuator_command_latencies_s
+            ),
             "input_to_actuator_command_latency_p95_s": _percentile(
                 input_to_actuator_command_latencies_s, 0.95
             ),
@@ -289,7 +293,9 @@ def _parser() -> ArgumentParser:
     parser.add_argument(
         "--runtime-dir",
         type=Path,
-        default=Path("artifacts/milestone-8/final-runtime-keyboard-measurement/runtime"),
+        default=Path(
+            "artifacts/milestone-8/final-runtime-keyboard-measurement/runtime"
+        ),
     )
     parser.add_argument(
         "--output-dir",
@@ -380,7 +386,9 @@ def _measure_input_to_actuator_command_latencies(
     return tuple(samples)
 
 
-def _wait_for_applied_actuator_command(path: Path, *, offset: int, timeout_s: float) -> None:
+def _wait_for_applied_actuator_command(
+    path: Path, *, offset: int, timeout_s: float
+) -> None:
     deadline = time.monotonic() + timeout_s
     while time.monotonic() < deadline:
         with path.open("r", encoding="utf-8") as stream:

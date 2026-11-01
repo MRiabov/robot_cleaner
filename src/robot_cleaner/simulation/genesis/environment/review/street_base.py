@@ -908,7 +908,8 @@ def _mount_o1_property_owner_objects_to_built_terrain(
     for item in objects:
         tree_id = tree_assembly_id(item.semantic_id, tree_lifts)
         if tree_id is None and (
-            item.owner != "property_owner" or item.semantic_id.startswith(excluded_prefixes)
+            item.owner != "property_owner"
+            or item.semantic_id.startswith(excluded_prefixes)
         ):
             mounted.append(item)
             continue

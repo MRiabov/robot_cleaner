@@ -68,9 +68,9 @@ class UsdSidecar(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     schema_revision: Literal[USD_SIDECAR_SCHEMA_REVISION] = USD_SIDECAR_SCHEMA_REVISION  # pyrefly: ignore[not-a-type] — pyrefly 1.4.0 rejects a constant inside Literal.
-    openusd_stage_inventory_schema_revision: Literal[OPENUSD_STAGE_INVENTORY_SCHEMA_REVISION] = (  # pyrefly: ignore[not-a-type] — pyrefly 1.4.0 rejects a constant inside Literal.
-        OPENUSD_STAGE_INVENTORY_SCHEMA_REVISION
-    )
+    openusd_stage_inventory_schema_revision: Literal[
+        "m8-resolved-openusd-stage-inventory-v1"
+    ] = OPENUSD_STAGE_INVENTORY_SCHEMA_REVISION
     export_revision: str
     inventory_digest: str = Field(pattern=SHA256_PATTERN)
     openusd_stage_inventory_digest: str = Field(pattern=SHA256_PATTERN)
@@ -118,15 +118,18 @@ class AssetClosure(BaseModel):
     def validate_resolver_context(self) -> AssetClosure:
         """Require one canonical mapping from authored references to exact bytes."""
         keys = tuple(
-            (entry.authored_reference, entry.artifact_reference_id) for entry in self.entries
+            (entry.authored_reference, entry.artifact_reference_id)
+            for entry in self.entries
         )
         if keys != tuple(sorted(keys)):
             raise ValueError("ASSET_CLOSURE_NONCANONICAL_ORDER")
         references = tuple(entry.authored_reference for entry in self.entries)
-        artifact_reference_ids = tuple(entry.artifact_reference_id for entry in self.entries)
-        if len(references) != len(set(references)) or len(artifact_reference_ids) != len(
-            set(artifact_reference_ids)
-        ):
+        artifact_reference_ids = tuple(
+            entry.artifact_reference_id for entry in self.entries
+        )
+        if len(references) != len(set(references)) or len(
+            artifact_reference_ids
+        ) != len(set(artifact_reference_ids)):
             raise ValueError("ASSET_CLOSURE_REFERENCE_COLLISION")
         if self.resolver_context_digest != asset_resolver_context_digest(self.entries):
             raise ValueError("ASSET_CLOSURE_RESOLVER_CONTEXT_MISMATCH")
@@ -143,12 +146,17 @@ def write_asset_closure(
 ) -> AssetClosure:
     """Write a repeatable closure after sorting and verifying every member."""
     ordered = tuple(
-        sorted(entries, key=lambda item: (item.authored_reference, item.artifact_reference_id))
+        sorted(
+            entries,
+            key=lambda item: (item.authored_reference, item.artifact_reference_id),
+        )
     )
     for entry in ordered:
         path = Path(entry.resolved_location)
         if not path.is_file() or sha256(path.read_bytes()).hexdigest() != entry.sha256:
-            raise ValueError(f"ASSET_CLOSURE_MEMBER_MISMATCH:{entry.artifact_reference_id}")
+            raise ValueError(
+                f"ASSET_CLOSURE_MEMBER_MISMATCH:{entry.artifact_reference_id}"
+            )
     closure = AssetClosure(
         resolver_context_digest=asset_resolver_context_digest(ordered), entries=ordered
     )

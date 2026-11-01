@@ -11,10 +11,12 @@ from random import Random
 
 from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
 from robot_cleaner.simulation.scene.infrastructure.construction.generation_profile import (
-    SceneDifficulty,
     ResidentialGenerationProfile,
+    SceneDifficulty,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 from robot_cleaner.simulation.scene.infrastructure.topology import (
     ResidentialJobSiteTopology,
 )
@@ -257,7 +259,12 @@ REFERENCE_FRONTAGES: tuple[ReferenceFrontage, ...] = (
         "tralee-reference-04",
         "tralee-04",
         "compact-semi",
-        ("road-edge", "hardscape-forecourt", "near-front-elevation-vehicle", "paired-entry"),
+        (
+            "road-edge",
+            "hardscape-forecourt",
+            "near-front-elevation-vehicle",
+            "paired-entry",
+        ),
         SceneDifficulty(access=2, vehicle_proximity=3),
     ),
     ReferenceFrontage(
@@ -523,7 +530,12 @@ def build_frontage_context(
             )
         )
 
-    if features & {"low-wall", "masonry-job_site_edge", "divider-wall", "raised-planter"}:
+    if features & {
+        "low-wall",
+        "masonry-job_site_edge",
+        "divider-wall",
+        "raised-planter",
+    }:
         objects.append(
             _scene_object(
                 "reference.job_site_edge.low-wall",
@@ -898,7 +910,10 @@ def _vehicles(recipe: FrontageRecipe, tags: tuple[str, ...]) -> tuple[SceneObjec
         MountingSurfaceMaterial.METAL,
         protected=True,
         tags=tags
-        + ("vehicle", "front-elevation-occlusion" if near_front_elevation else "drive-occupation"),
+        + (
+            "vehicle",
+            "front-elevation-occlusion" if near_front_elevation else "drive-occupation",
+        ),
     )
     if "dual-drive" not in recipe.features:
         return (primary,)

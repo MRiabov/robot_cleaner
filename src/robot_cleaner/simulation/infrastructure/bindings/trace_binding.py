@@ -23,9 +23,7 @@ def policy_observation_episode_trace(
     calibration = runtime_snapshot.calibration
     return RawTraceEntry(
         identity=TraceIdentity(
-            scene_configuration_digest=(
-                identity.scene_configuration_digest
-            ),
+            scene_configuration_digest=(identity.scene_configuration_digest),
             openusd_stage_inventory_digest=identity.openusd_stage_inventory_digest,
             sidecar_inventory_digest=identity.sidecar_inventory_digest,
             runtime_mapping_revision=identity.runtime_mapping_revision,

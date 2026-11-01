@@ -11,11 +11,11 @@ from robot_cleaner.simulation.infrastructure.assets.distributed_catalog import (
 )
 from robot_cleaner.simulation.infrastructure.assets.store import (
     R2Credentials,
+    created_pack_root,
     fetch_manifest,
     load_manifest,
     load_store_configuration,
     make_r2_client,
-    created_pack_root,
 )
 from robot_cleaner.simulation.infrastructure.openusd.ordinary_asset_catalog import (
     O8CatalogProfile,
@@ -111,9 +111,7 @@ def create_final_scene_assets(
         raise ValueError("ASSET_STORE_CONFIGURATION_MANIFEST_MISMATCH")
     client = make_r2_client(R2Credentials(_env_file=credential_files(root)))
     fetch_manifest(client=client, manifest=texture_manifest, output_root=cache_root)
-    texture_root = created_pack_root(
-        output_root=cache_root, manifest=texture_manifest
-    )
+    texture_root = created_pack_root(output_root=cache_root, manifest=texture_manifest)
     texture_catalog = load_prepared_texture_catalog(
         texture_root / "prepared-texture-catalog.json"
     )

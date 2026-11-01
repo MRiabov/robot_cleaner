@@ -17,11 +17,15 @@ from robot_cleaner.runtime.features.command_authorization.models.results import 
 class RuntimeSimulatorBackend(Protocol):
     """Execute only already-authorized semantic commands."""
 
-    def execute_drive(self, actuator_command: DriveVelocityActuatorCommand) -> DriveActuatorCommandResult:
+    def execute_drive(
+        self, actuator_command: DriveVelocityActuatorCommand
+    ) -> DriveActuatorCommandResult:
         """Apply a drive actuator command and return its typed result."""
         ...
 
-    def execute_mast(self, actuator_command: MastPositionActuatorCommand) -> ActuatorCommandResult:
+    def execute_mast(
+        self, actuator_command: MastPositionActuatorCommand
+    ) -> ActuatorCommandResult:
         """Apply an authorized mast actuator command."""
         ...
 
@@ -31,7 +35,9 @@ class RuntimeSimulatorBackend(Protocol):
         """Apply an authorized persistent mast velocity or hold actuator command."""
         ...
 
-    def execute_water(self, actuator_command: WaterSetActuatorCommand) -> ActuatorCommandResult:
+    def execute_water(
+        self, actuator_command: WaterSetActuatorCommand
+    ) -> ActuatorCommandResult:
         """Apply an authorized water actuator command."""
         ...
 

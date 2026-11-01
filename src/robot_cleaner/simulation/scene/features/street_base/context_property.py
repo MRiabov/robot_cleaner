@@ -14,7 +14,9 @@ from robot_cleaner.simulation.scene.features.house_structure.shell import (
 from robot_cleaner.simulation.scene.infrastructure.construction.objects import (
     _scene_object,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 from robot_cleaner.simulation.scene.infrastructure.topology import StreetContextVariant
 from robot_cleaner.simulation.scene.models import (
     InteractionRole,
@@ -107,7 +109,11 @@ def build_context_property(
     elevation_material = random.choice(
         (MountingSurfaceMaterial.BRICK, MountingSurfaceMaterial.RENDER)
         if scene_arrangement.city == "dublin"
-        else (MountingSurfaceMaterial.RENDER, MountingSurfaceMaterial.STONE, MountingSurfaceMaterial.BRICK)
+        else (
+            MountingSurfaceMaterial.RENDER,
+            MountingSurfaceMaterial.STONE,
+            MountingSurfaceMaterial.BRICK,
+        )
     )
     id_map = {item.semantic_id: f"{semantic_id}.{item.semantic_id}" for item in source}
     adapted = _adapt_house_objects(
@@ -141,7 +147,8 @@ def build_context_property(
             InteractionRole.KINEMATIC_VISUAL,
             center_x_m,
             center_y_m,
-            ((elevation_min_z_m + elevation_max_z_m) / 2.0 - source_min_z_m) * height_scale,
+            ((elevation_min_z_m + elevation_max_z_m) / 2.0 - source_min_z_m)
+            * height_scale,
             source_root.geometry.size_x_m,
             source_root.geometry.size_y_m,
             (elevation_max_z_m - elevation_min_z_m) * height_scale,
@@ -218,7 +225,8 @@ def _adapt_house_objects(
         )
         material = (
             elevation_material
-            if item.material in {MountingSurfaceMaterial.BRICK, MountingSurfaceMaterial.RENDER}
+            if item.material
+            in {MountingSurfaceMaterial.BRICK, MountingSurfaceMaterial.RENDER}
             else item.material
         )
         adapted.append(
@@ -288,7 +296,9 @@ def _append_lot_lod(
                 min(3.0, lot_width_m * 0.28),
                 lot_depth_m * 0.56,
                 0.08,
-                random.choice((MountingSurfaceMaterial.PAVING, MountingSurfaceMaterial.CONCRETE)),
+                random.choice(
+                    (MountingSurfaceMaterial.PAVING, MountingSurfaceMaterial.CONCRETE)
+                ),
                 "neighbour",
                 parent_id=lot_id,
                 tags=(*common_tags, "simplified-drive-lod"),
@@ -304,7 +314,9 @@ def _append_lot_lod(
                     0.20,
                     lot_depth_m,
                     0.70,
-                    random.choice((MountingSurfaceMaterial.RENDER, MountingSurfaceMaterial.STONE)),
+                    random.choice(
+                        (MountingSurfaceMaterial.RENDER, MountingSurfaceMaterial.STONE)
+                    ),
                     "neighbour",
                     parent_id=lot_id,
                     tags=(*common_tags, "simplified-job_site_edge-lod", side),
@@ -315,7 +327,9 @@ def _append_lot_lod(
     )
 
 
-def _house_form_family(scene_arrangement: ContextArrangement) -> tuple[str, tuple[str, ...]]:
+def _house_form_family(
+    scene_arrangement: ContextArrangement,
+) -> tuple[str, tuple[str, ...]]:
     if scene_arrangement.bungalow_houses:
         return "partitioned-bungalow", ("glazed-bungalow", "topiary-bungalow")
     if scene_arrangement.inner_urban:

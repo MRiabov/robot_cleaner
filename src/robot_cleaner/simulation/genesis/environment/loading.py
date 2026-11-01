@@ -51,12 +51,12 @@ from robot_cleaner.simulation.infrastructure.openusd.openusd_stage import (
 from robot_cleaner.simulation.scene.features.backyard.access_models import (
     RobotSpawnCandidate,
 )
-from robot_cleaner.simulation.scene.infrastructure.scene_artifacts_contracts import (
-    canonical_json_sha256,
-)
 from robot_cleaner.simulation.scene.infrastructure.registration_source import (
     ResidentialSceneRegistrationManifest,
     load_residential_registration_manifest,
+)
+from robot_cleaner.simulation.scene.infrastructure.scene_artifacts_contracts import (
+    canonical_json_sha256,
 )
 from robot_cleaner.simulation.scene.infrastructure.scene_factory import (
     SceneFactoryRequest,

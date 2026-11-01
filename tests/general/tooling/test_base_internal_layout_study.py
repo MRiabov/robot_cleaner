@@ -60,12 +60,16 @@ def test_full_tank_moves_rear_biased_empty_base_to_balanced_axle_loads(
     assert full["front_axle_load_fraction"] > empty["front_axle_load_fraction"]
 
 
-def test_invalid_tank_fraction_fails_closed(scene_arrangement: dict[str, object]) -> None:
+def test_invalid_tank_fraction_fails_closed(
+    scene_arrangement: dict[str, object],
+) -> None:
     with pytest.raises(ValueError, match="within"):
         scenario_summary(scene_arrangement, 1.01)
 
 
-def test_battery_cartridge_clears_yaw_servo(scene_arrangement: dict[str, object]) -> None:
+def test_battery_cartridge_clears_yaw_servo(
+    scene_arrangement: dict[str, object],
+) -> None:
     clearances = build_analysis(scene_arrangement)["clearances_m"]
 
     assert clearances["battery_cartridge_to_servo"] >= 0.01 - 1e-9

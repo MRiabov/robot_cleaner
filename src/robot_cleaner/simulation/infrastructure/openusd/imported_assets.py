@@ -11,8 +11,8 @@ from pxr import Usd, UsdGeom
 
 from robot_cleaner.simulation.infrastructure.openusd.openusd_stage import (
     ResolvedPrimInventory,
-    UsdSidecarEntry,
     UsdSidecar,
+    UsdSidecarEntry,
     validate_fixture_openusd_stage,
 )
 from robot_cleaner.simulation.infrastructure.openusd.ordinary_asset_catalog import (
@@ -146,7 +146,9 @@ def export_o8_catalog_openusd_stage(
             )
         )
     openusd_stage.GetRootLayer().Save()
-    return _write_sidecar(openusd_stage, entries, output_dir / "o8-asset-catalog.sidecar.json")
+    return _write_sidecar(
+        openusd_stage, entries, output_dir / "o8-asset-catalog.sidecar.json"
+    )
 
 
 def load_o8_runtime_meshes(
@@ -283,7 +285,9 @@ def _write_sidecar(
     path: Path,
     inventory: ResolvedPrimInventory | None = None,
 ) -> UsdSidecar:
-    inventory = (inventory or ResolvedPrimInventory()).extend_from_openusd_stage(openusd_stage)
+    inventory = (inventory or ResolvedPrimInventory()).extend_from_openusd_stage(
+        openusd_stage
+    )
     sidecar = UsdSidecar(
         export_revision=O8_ASSET_CATALOG_REVISION,
         inventory_digest=_entry_digest(entries),
@@ -291,7 +295,9 @@ def _write_sidecar(
         entries=tuple(sorted(entries, key=lambda entry: entry.semantic_id)),
     )
     path.write_text(sidecar.model_dump_json(indent=2) + "\n", encoding="utf-8")
-    validate_fixture_openusd_stage(Path(openusd_stage.GetRootLayer().realPath), sidecar, inventory)
+    validate_fixture_openusd_stage(
+        Path(openusd_stage.GetRootLayer().realPath), sidecar, inventory
+    )
     return sidecar
 
 

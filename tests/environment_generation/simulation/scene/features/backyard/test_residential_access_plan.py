@@ -244,7 +244,8 @@ def test_spawn_sampling_replays_one_seed_and_varies_across_scene_seeds() -> None
     assert replay == first
     assert different.sampling_seed != first.sampling_seed
     assert (
-        different.initial_pose.position_job_site_m != first.initial_pose.position_job_site_m
+        different.initial_pose.position_job_site_m
+        != first.initial_pose.position_job_site_m
     )
 
 

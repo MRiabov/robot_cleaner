@@ -11,7 +11,9 @@ from robot_cleaner.simulation.scene.features.front_garden.garden_models import (
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 
 
 def test_garden_material_and_content_axes_have_nonconstant_pairwise_evidence() -> None:

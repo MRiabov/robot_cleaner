@@ -17,7 +17,9 @@ from robot_cleaner.simulation.scene.infrastructure.construction.shell_common imp
     _Opening,
     _scene_object,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 from robot_cleaner.simulation.scene.models import SceneObject, SceneObjectType
 
 _DOOR_PRIVACY_GLAZING_PROBABILITY = 0.85

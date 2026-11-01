@@ -6,7 +6,9 @@ from pathlib import Path
 import pytest
 
 from robot_cleaner.evaluation.features.job_records.truth import PolicyObservationJoinKey
-from robot_cleaner.evaluation.infrastructure.corpus.render_corpus import CaptureChannelFile
+from robot_cleaner.evaluation.infrastructure.corpus.render_corpus import (
+    CaptureChannelFile,
+)
 from robot_cleaner.evaluation.infrastructure.corpus.robot_sensor_rig import (
     CameraRole,
     RobotMountedCameraCapture,
@@ -17,9 +19,9 @@ from robot_cleaner.runtime.features.control_loop.models.policy_observation impor
     CameraCalibration,
     ChannelState,
     MeasuredRobotSample,
+    PolicyObservation,
     PolicyObservationChannel,
     PolicyObservationIdentity,
-    PolicyObservation,
 )
 from robot_cleaner.shared.geometry.primitives.primitives import Point2D
 from robot_cleaner.simulation.infrastructure.bindings.truth_binding import (
@@ -31,14 +33,14 @@ from robot_cleaner.simulation.infrastructure.bindings.truth_binding import (
 from robot_cleaner.simulation.infrastructure.openusd.residential_source import (
     write_development_residential_source,
 )
-from robot_cleaner.simulation.scene.infrastructure.scene_artifacts_contracts import (
-    UsdSidecar,
-)
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
 )
 from robot_cleaner.simulation.scene.infrastructure.registration_source import (
     load_residential_registration_manifest,
+)
+from robot_cleaner.simulation.scene.infrastructure.scene_artifacts_contracts import (
+    UsdSidecar,
 )
 from robot_cleaner.simulation.scene.infrastructure.scene_factory import (
     SceneFactoryRequest,
@@ -226,7 +228,11 @@ def test_policy_record_and_evaluator_truth_share_only_the_join_key(
         spawn_id,
     )
 
-    assert policy.join_key == evaluator.join_key == policy_observation_join_key(runtime_snapshot)
+    assert (
+        policy.join_key
+        == evaluator.join_key
+        == policy_observation_join_key(runtime_snapshot)
+    )
     assert evaluator.spawn_qualified
     assert evaluator.job_specification_reference.endswith("#/job_specification")
     assert evaluator.expected_outcome_reference.endswith(
@@ -311,7 +317,9 @@ def test_training_truth_binds_verified_sensor_pose_and_opaque_semantic_digest(
             position.z_m + expected_rotated_x[2],
         )
     )
-    assert truth.exact_job_site_from_sensor_quaternion_wxyz == pytest.approx((w, x, y, z))
+    assert truth.exact_job_site_from_sensor_quaternion_wxyz == pytest.approx(
+        (w, x, y, z)
+    )
     assert truth.semantic_labels_reference == (
         f"artifact:m9-training-semantic:sha256:{capture.semantic.digest}"
     )
@@ -346,7 +354,9 @@ def test_training_truth_rejects_identity_or_semantic_byte_mismatch(
 
     semantic_path = manifest_path.parent / capture.semantic.relative_path
     semantic_path.write_bytes(b"tampered")
-    with pytest.raises(ValueError, match="TRUTH_SEMANTIC_ARTIFACT_REFERENCE_DIGEST_MISMATCH"):
+    with pytest.raises(
+        ValueError, match="TRUTH_SEMANTIC_ARTIFACT_REFERENCE_DIGEST_MISMATCH"
+    ):
         residential_training_truth(
             registration_path,
             manifest_path,

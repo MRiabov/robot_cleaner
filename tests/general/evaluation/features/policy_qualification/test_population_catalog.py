@@ -21,9 +21,7 @@ def _entry(entry_id: str, fingerprint: str) -> SeedEntry:
     )
 
 
-def _reservation(
-    split: SeedSplit, *entries: SeedEntry
-) -> SeedReservation:
+def _reservation(split: SeedSplit, *entries: SeedEntry) -> SeedReservation:
     return SeedReservation(
         reservation_id=f"fixture-{split.value}", split=split, entries=entries
     )
@@ -63,6 +61,4 @@ def test_catalog_rejects_entry_overlap_across_splits() -> None:
     first = _reservation(SeedSplit.DEVELOPMENT, _entry("one", "one"))
     second = _reservation(SeedSplit.VALIDATION, _entry("one", "different"))
     with pytest.raises(ValidationError, match="SEED_SPLIT_OVERLAP"):
-        SeedCatalog(
-            catalog_revision="m9-pop-fixture-v1", reservations=(first, second)
-        )
+        SeedCatalog(catalog_revision="m9-pop-fixture-v1", reservations=(first, second))

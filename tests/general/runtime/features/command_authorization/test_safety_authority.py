@@ -83,7 +83,9 @@ def test_cross_mode_drive_mast_and_water_commands_never_reach_adapter() -> None:
         elevation_rad=0.5,
         extension_m=1.0,
     )
-    water = WaterSetActuatorCommand(sequence_id=2, issued_at_s=clock.now_s, enabled=True)
+    water = WaterSetActuatorCommand(
+        sequence_id=2, issued_at_s=clock.now_s, enabled=True
+    )
 
     assert controller.execute_mast(mast) is CommandRejectionReason.INVALID_PHYSICAL_MODE
     assert (
@@ -176,7 +178,9 @@ def test_e_stop_preempts_every_actuator_path_and_explicit_reset_is_required() ->
     )
     assert (
         controller.execute_water(
-            WaterSetActuatorCommand(sequence_id=3, issued_at_s=clock.now_s, enabled=True)
+            WaterSetActuatorCommand(
+                sequence_id=3, issued_at_s=clock.now_s, enabled=True
+            )
         )
         is CommandRejectionReason.E_STOP_ACTIVE
     )
@@ -258,7 +262,7 @@ def test_pause_resume_abort_and_watchdog_stop_motion() -> None:
 def test_resume_and_fault_reset_require_explicit_authorized_transitions() -> None:
     """The runtime cannot silently resume or clear a fault lockout."""
     controller, _, clock = runtime()
-    with pytest.raises(ValueError, match="resume requires PAUSED"):
+    with pytest.raises(ValueError, match="resume requires the PAUSED workflow state"):
         controller.resume(WorkflowState.MANUAL)
     controller.raise_fault(
         RuntimeFault(code=RuntimeFaultCode.SIMULATED_FAULT, occurred_at_s=clock.now_s)

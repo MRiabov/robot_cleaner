@@ -65,7 +65,9 @@ def build_o1_terrain(
     return HeightFieldTerrain(
         semantic_id="terrain.job-job_site.heightfield",
         origin_x_m=(
-            _GRADE_WORLD_FRAME_MIN_X_M if profile.frontage_grade_deg != 0.0 else _ORIGIN_M[0]
+            _GRADE_WORLD_FRAME_MIN_X_M
+            if profile.frontage_grade_deg != 0.0
+            else _ORIGIN_M[0]
         ),
         origin_y_m=(
             _frontage_datums(profile)[3] - _GRADE_LOWER_PAD_DEPTH_M
@@ -242,7 +244,10 @@ def _compile_frontage_height_map(
     returned array is the sole terrain source for visual passes and rigid measurement.
     """
     origin_y_m = _frontage_datums(profile)[3] - _GRADE_LOWER_PAD_DEPTH_M
-    x_m = _GRADE_WORLD_FRAME_MIN_X_M + np.arange(native_relief.shape[0]) * _HORIZONTAL_SCALE_M
+    x_m = (
+        _GRADE_WORLD_FRAME_MIN_X_M
+        + np.arange(native_relief.shape[0]) * _HORIZONTAL_SCALE_M
+    )
     y_m = origin_y_m + np.arange(native_relief.shape[1]) * _HORIZONTAL_SCALE_M
     grid_x_m, grid_y_m = np.meshgrid(x_m, y_m, indexing="ij")
     (
@@ -282,7 +287,9 @@ def _compile_frontage_height_map(
             return 0
         if candidate.semantic_id.startswith("job_site.grade.entrance-step."):
             return 2
-        if candidate.semantic_id.startswith("job-job_site.grade.entrance-step-support."):
+        if candidate.semantic_id.startswith(
+            "job-job_site.grade.entrance-step-support."
+        ):
             return 3
         if candidate.semantic_id.startswith("job_site.grade."):
             return 3

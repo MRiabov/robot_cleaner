@@ -38,7 +38,9 @@ from robot_cleaner.simulation.scene.infrastructure.construction.shell_common imp
     HouseShellProfile,
 )
 from robot_cleaner.simulation.scene.infrastructure.geometry import TriangleMeshGeometry
-from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 from robot_cleaner.simulation.scene.models import (
     ResidentialSceneSpec,
     SceneObject,
@@ -151,7 +153,9 @@ def test_door_and_bathroom_privacy_glazing_is_seeded_and_usually_obscured() -> N
             item for item in objects if "room-use:bathroom" in item.tags
         )
         assert bathroom_panes
-        assert all(item.material is MountingSurfaceMaterial.GLASS for item in bathroom_panes)
+        assert all(
+            item.material is MountingSurfaceMaterial.GLASS for item in bathroom_panes
+        )
         assert all(
             "rear-glazing" in item.tags or "east-glazing" in item.tags
             for item in bathroom_panes
@@ -254,10 +258,15 @@ def test_o2_fixed_settlement_forms_change_compiled_structural_geometry(
             tmp_path / profile_id,
         )
         stages.append(
-            {entry.semantic_id: entry.geometry_digest for entry in openusd_stage.entries}
+            {
+                entry.semantic_id: entry.geometry_digest
+                for entry in openusd_stage.entries
+            }
         )
 
-    assert len({tuple(sorted(openusd_stage.items())) for openusd_stage in stages}) == len(profiles)
+    assert len(
+        {tuple(sorted(openusd_stage.items())) for openusd_stage in stages}
+    ) == len(profiles)
     assert all("house.roof.west" in openusd_stage for openusd_stage in stages)
 
 
@@ -400,7 +409,9 @@ def test_o2_terrace_and_semi_detached_forms_compile_physical_party_walls(
             seed, profile_id, frontage_grade_deg=0.0
         )
         objects = {item.semantic_id: item for item in specification.objects}
-        openusd_stage = export_o2_house_structural_openusd_stage(specification, tmp_path / profile_id)
+        openusd_stage = export_o2_house_structural_openusd_stage(
+            specification, tmp_path / profile_id
+        )
         semantic_ids = {entry.semantic_id for entry in openusd_stage.entries}
         party_wall = objects["house.party-wall.west"].geometry.world_frame_bounds
         adjoining_front = [
@@ -665,7 +676,9 @@ def test_o2_bungalow_extension_keeps_default_wall_height_without_upper_sills() -
         205, "tralee-reference-10", frontage_grade_deg=0.0
     )
     objects = {item.semantic_id: item for item in specification.objects}
-    floor_z_m = objects["house.foundation.plinth"].geometry.world_frame_bounds.maximum.z_m
+    floor_z_m = objects[
+        "house.foundation.plinth"
+    ].geometry.world_frame_bounds.maximum.z_m
 
     assert not any(
         item.semantic_id.startswith("house.window.rear.upper.")
@@ -683,7 +696,9 @@ def test_o2_extension_height_fails_closed_when_upper_sill_is_too_low() -> None:
     )
     objects = {item.semantic_id: item for item in specification.objects}
     extension = objects["rear.extension"].geometry.world_frame_bounds
-    floor_z_m = objects["house.foundation.plinth"].geometry.world_frame_bounds.maximum.z_m
+    floor_z_m = objects[
+        "house.foundation.plinth"
+    ].geometry.world_frame_bounds.maximum.z_m
     lowered_objects = [
         item.model_copy(
             update={
@@ -729,7 +744,8 @@ def test_o2_extension_window_is_a_shallow_framed_wall_local_assembly() -> None:
     assert pane.geometry.size_x_m == pytest.approx(0.035)
     assert frame.geometry.world_frame_bounds.maximum.x_m < wall_outer_x_m
     assert (
-        pane.geometry.world_frame_bounds.maximum.x_m < frame.geometry.world_frame_bounds.minimum.x_m
+        pane.geometry.world_frame_bounds.maximum.x_m
+        < frame.geometry.world_frame_bounds.minimum.x_m
     )
     assert sill.geometry.world_frame_bounds.maximum.x_m > wall_outer_x_m
     assert {
@@ -847,7 +863,9 @@ def test_o2_structural_relationships_keep_apertures_roofs_extensions_and_drainag
         assert fascia.maximum.z_m > extension_roof.minimum.z_m
 
     rear_gutter = objects["rear.extension.gutter.rear"].geometry.world_frame_bounds
-    rear_downpipe = objects["rear.extension.downpipe.rear.east"].geometry.world_frame_bounds
+    rear_downpipe = objects[
+        "rear.extension.downpipe.rear.east"
+    ].geometry.world_frame_bounds
     assert rear_gutter.minimum.z_m <= extension_roof.maximum.z_m
     assert rear_gutter.maximum.z_m >= extension_roof.minimum.z_m
     assert rear_downpipe.maximum.z_m >= rear_gutter.minimum.z_m

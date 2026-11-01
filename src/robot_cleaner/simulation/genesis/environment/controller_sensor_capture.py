@@ -153,7 +153,9 @@ def _capture_frame(
     )
 
 
-def require_safe_initial_capture_snapshot(runtime_snapshot: SimulationRuntimeStateSnapshot) -> None:
+def require_safe_initial_capture_snapshot(
+    runtime_snapshot: SimulationRuntimeStateSnapshot,
+) -> None:
     """Apply LOAD-1's reset gate before producing an episode-shaped capture."""
     planar_speed = (
         sum(value * value for value in runtime_snapshot.chassis_velocity[:2]) ** 0.5

@@ -61,7 +61,9 @@ class _SmokeEnvironment:
         self.motion_halt_count = 0
         self.faults: tuple[object, ...] = ()
 
-    def execute_drive(self, actuator_command: DriveVelocityActuatorCommand) -> DriveActuatorCommandResult:
+    def execute_drive(
+        self, actuator_command: DriveVelocityActuatorCommand
+    ) -> DriveActuatorCommandResult:
         self.received_commands.append(actuator_command)
         self.linear_velocity_mps = actuator_command.linear_velocity_mps
         self.angular_velocity_radps = actuator_command.angular_velocity_radps
@@ -406,7 +408,9 @@ def test_mode_switches_stop_drive_and_park_mast_before_mobility() -> None:
         sequence_id=3,
         target=MastVelocityTarget(yaw_radps=-0.3),
     )
-    assert simulator_backend.received_mast_velocity_commands[-1].yaw_velocity_radps == -0.3
+    assert (
+        simulator_backend.received_mast_velocity_commands[-1].yaw_velocity_radps == -0.3
+    )
 
     sequence_id = _enter_mobility_mode(runtime, genesis_environment, sequence_id=3)
 

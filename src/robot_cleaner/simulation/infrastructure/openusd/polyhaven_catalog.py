@@ -249,7 +249,9 @@ def _verify_retained_file(path: Path, expected_md5: str) -> None:
 
 
 def _api_descriptor(asset_id: str) -> dict[str, Any]:
-    request = Request(f"{_API_ROOT}/{asset_id}", headers={"User-Agent": _CATALOG_REQUEST_CLIENT_LABEL})
+    request = Request(
+        f"{_API_ROOT}/{asset_id}", headers={"User-Agent": _CATALOG_REQUEST_CLIENT_LABEL}
+    )
     with urlopen(request, timeout=60) as response:  # noqa: S310 - pinned HTTPS host
         document = loads(response.read())
     if not isinstance(document, dict):

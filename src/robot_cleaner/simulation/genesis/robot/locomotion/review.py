@@ -130,11 +130,19 @@ def render_wheel_motion_review(
 
     forward = results["forward"]
     reverse = results["reverse"]
-    episode_replay_dx = repeated_forward.settled.position_m[0] - forward.settled.position_m[0]
-    episode_replay_dy = repeated_forward.settled.position_m[1] - forward.settled.position_m[1]
+    episode_replay_dx = (
+        repeated_forward.settled.position_m[0] - forward.settled.position_m[0]
+    )
+    episode_replay_dy = (
+        repeated_forward.settled.position_m[1] - forward.settled.position_m[1]
+    )
     episode_replay_planar_error = sqrt(episode_replay_dx**2 + episode_replay_dy**2)
-    episode_replay_yaw_error = abs(repeated_forward.yaw_change_rad - forward.yaw_change_rad)
-    episode_replay_pass = episode_replay_planar_error <= 1.0e-4 and episode_replay_yaw_error <= 1.0e-4
+    episode_replay_yaw_error = abs(
+        repeated_forward.yaw_change_rad - forward.yaw_change_rad
+    )
+    episode_replay_pass = (
+        episode_replay_planar_error <= 1.0e-4 and episode_replay_yaw_error <= 1.0e-4
+    )
     reverse_ratio = abs(reverse.longitudinal_displacement_m) / abs(
         forward.longitudinal_displacement_m
     )

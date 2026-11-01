@@ -13,8 +13,8 @@ from robot_cleaner.simulation.scene.infrastructure.anchors import (
     AnchorValidationError,
     AnchorValidationReason,
     DoorThresholdAnchor,
-    ExtensionAttachmentAnchor,
     ElevationOpeningAnchor,
+    ExtensionAttachmentAnchor,
     FoundationAnchor,
     GateAnchor,
     PathAnchor,
@@ -86,7 +86,7 @@ def _anchors() -> tuple[ResidentialAnchor, ...]:
         ),
         GateAnchor(
             anchor_id="entry.gate",
-            owner_id="boundary.a",
+            owner_id="job_site_edge.a",
             position=_point(0.0, 3.0, 0.0),
             outward_normal=outward,
         ),
@@ -142,7 +142,7 @@ def _connections() -> tuple[AnchorConnection, ...]:
             anchor_connection_type=AnchorConnectionType.GATE_PATH,
             source_anchor_id="entry.gate",
             target_anchor_id="entry.path.gate",
-            source_owner_id="boundary.a",
+            source_owner_id="job_site_edge.a",
             target_owner_id="entry.a",
         ),
         AnchorConnection(

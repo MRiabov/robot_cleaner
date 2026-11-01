@@ -21,7 +21,10 @@ def test_structlog_writes_jsonl_to_the_configured_persistent_file(
         EventLog().emit(
             EventName.ACTUATOR_COMMAND_REJECTED,
             simulation_time_s=1.25,
-            fields={"actuator_command_sequence_id": 7, "reason": "STALE_ACTUATOR_COMMAND"},
+            fields={
+                "actuator_command_sequence_id": 7,
+                "reason": "STALE_ACTUATOR_COMMAND",
+            },
         )
     finally:
         structlog.reset_defaults()
@@ -48,7 +51,10 @@ def test_event_log_mirrors_a_durable_runtime_event_to_structlog() -> None:
         event_log.emit(
             EventName.ACTUATOR_COMMAND_REJECTED,
             simulation_time_s=1.25,
-            fields={"actuator_command_sequence_id": 7, "reason": "STALE_ACTUATOR_COMMAND"},
+            fields={
+                "actuator_command_sequence_id": 7,
+                "reason": "STALE_ACTUATOR_COMMAND",
+            },
         )
 
     assert logs == [

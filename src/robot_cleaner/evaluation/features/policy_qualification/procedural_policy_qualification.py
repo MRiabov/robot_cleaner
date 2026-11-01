@@ -15,9 +15,9 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from robot_cleaner.simulation.scene.models import (
+    MountingSurfaceMaterial,
     ResidentialSceneSpec,
     SceneObjectType,
-    MountingSurfaceMaterial,
 )
 
 
@@ -244,7 +244,9 @@ class PolicyQualificationResult(BaseModel):
             deferred=counts[PolicyQualificationStatus.DEFERRED],
         )
         if self.summary != expected:
-            raise ValueError("policy qualification summary does not match result statuses")
+            raise ValueError(
+                "policy qualification summary does not match result statuses"
+            )
         return self
 
 
@@ -271,7 +273,9 @@ class SceneArtifactsIndex(BaseModel):
     @model_validator(mode="after")
     def validate_artifact_reference_order(self) -> "SceneArtifactsIndex":
         """Keep the index of scene artifacts stable across filesystem iteration order."""
-        artifact_reference_ids = tuple(item.artifact_reference_id for item in self.artifacts)
+        artifact_reference_ids = tuple(
+            item.artifact_reference_id for item in self.artifacts
+        )
         if artifact_reference_ids != tuple(sorted(artifact_reference_ids)):
             raise ValueError("scene artifacts must be ordered by artifact-reference ID")
         if len(artifact_reference_ids) != len(set(artifact_reference_ids)):

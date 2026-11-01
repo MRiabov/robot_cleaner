@@ -13,13 +13,13 @@ from robot_cleaner.evaluation.features.policy_qualification.manifest_reservation
 )
 from robot_cleaner.evaluation.features.policy_qualification.scene_policy_qualification import (
     M8CorpusExecutionReport,
+    M8OracleTruthAudit,
     M8PaneCoverageReport,
     M8PaneCoverageSpecification,
-    M8SeedAudit,
     M8ReviewSelection,
     M8ReviewVerdict,
     M8SceneAnalysis,
-    M8OracleTruthAudit,
+    M8SeedAudit,
     M8VisualReviewClosure,
     M8VisualReviewSubmission,
     canonical_digest,
@@ -129,7 +129,9 @@ def audit_oracle_truth(unit_id: str, scene: ResidentialSceneSpec) -> M8OracleTru
             failures.append("ORACLE_TRUTH_NOMINAL_TARGET_HEIGHT_BANDS_MISSING")
     oracle_truth_fields = {
         "access_plan": access.model_dump(mode="json"),
-        "safe_job_completion_pose": scene.safe_job_completion_pose.model_dump(mode="json"),
+        "safe_job_completion_pose": scene.safe_job_completion_pose.model_dump(
+            mode="json"
+        ),
         "approach_poses": [
             item.model_dump(mode="json") for item in scene.approach_poses
         ],
@@ -156,7 +158,9 @@ def analyze_scene(
 ) -> M8SceneAnalysis:
     """Derive pane coverage only from compiled geometry, relations, and the job specification."""
     audit = audit_oracle_truth(unit_id, scene)
-    buckets = {f"stratum:{item}" for item in derive_synthesis_job_condition_quotas(scene)}
+    buckets = {
+        f"stratum:{item}" for item in derive_synthesis_job_condition_quotas(scene)
+    }
     buckets.add(f"profile:{scene.profile_id}")
     buckets.add(f"water:{scene.job_specification.water_supply_mode.value}")
     topology = scene.topology
@@ -517,7 +521,10 @@ def audit_seed_catalog(
                         f"population:{split.value}:{entry.entry_id}:artifact-missing"
                     )
                     continue
-                if sha256(path.read_bytes()).hexdigest() != entry.artifact_reference_digest:
+                if (
+                    sha256(path.read_bytes()).hexdigest()
+                    != entry.artifact_reference_digest
+                ):
                     failures.append(
                         f"population:{split.value}:{entry.entry_id}:artifact-digest-stale"
                     )
@@ -536,7 +543,9 @@ def audit_seed_catalog(
                         f"population:{split.value}:{entry.entry_id}:scene-digest-stale"
                     )
         eligible = tuple(
-            entry for entry in reservation.entries if entry.job_completion_eligible is True
+            entry
+            for entry in reservation.entries
+            if entry.job_completion_eligible is True
         )
         eligible_counts[split.value] = len(eligible)
         if split in {
@@ -548,13 +557,17 @@ def audit_seed_catalog(
                     f"population:{split.value}:eligible:{len(eligible)}<100"
                 )
             for job_condition_quota in mandatory_job_condition_quotas:
-                count = sum(job_condition_quota in entry.mandatory_job_condition_quotas for entry in eligible)
+                count = sum(
+                    job_condition_quota in entry.mandatory_job_condition_quotas
+                    for entry in eligible
+                )
                 key = f"{split.value}:{job_condition_quota}"
                 mandatory_counts[key] = count
                 if count < 20:
                     failures.append(f"population:{key}:{count}<20")
         abnormal = sum(
-            bool(entry.abnormal_soiling_job_condition_quotas) for entry in reservation.entries
+            bool(entry.abnormal_soiling_job_condition_quotas)
+            for entry in reservation.entries
         )
         clean = sum(
             "soiling:CLEAN_CONTROL" in entry.mandatory_job_condition_quotas

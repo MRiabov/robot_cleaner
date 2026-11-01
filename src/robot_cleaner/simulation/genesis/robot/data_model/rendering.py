@@ -345,7 +345,9 @@ def render_robot_review(
 
     blended_image_path = output_dir / "neutral-collision-pass.png"
     _blend_collision_pass(
-        output_dir / "neutral-oblique_front_right.png", collision_path, blended_image_path
+        output_dir / "neutral-oblique_front_right.png",
+        collision_path,
+        blended_image_path,
     )
     outputs.append(blended_image_path.name)
 
@@ -484,9 +486,7 @@ def _blend_collision_pass(
         ).save(output_path)
 
 
-def _write_edge_pass(
-    neutral_path: Path, normal_path: Path, output_path: Path
-) -> None:
+def _write_edge_pass(neutral_path: Path, normal_path: Path, output_path: Path) -> None:
     """Derive a high-contrast geometry-edge diagnostic from the Genesis normal pass."""
     with (
         Image.open(neutral_path) as neutral_image,
@@ -495,7 +495,9 @@ def _write_edge_pass(
         edges = normal_image.convert("RGB").filter(ImageFilter.FIND_EDGES).convert("L")
         mask = edges.point(lambda value: 255 if value >= 32 else 0)
         blended_image = neutral_image.convert("RGB")
-        blended_image.paste(Image.new("RGB", blended_image.size, (20, 20, 20)), mask=mask)
+        blended_image.paste(
+            Image.new("RGB", blended_image.size, (20, 20, 20)), mask=mask
+        )
         blended_image.save(output_path)
 
 

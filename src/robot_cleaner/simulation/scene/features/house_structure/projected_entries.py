@@ -6,7 +6,9 @@ from robot_cleaner.simulation.scene.infrastructure.construction.shell_common imp
     HouseShellProfile,
     _scene_object,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 from robot_cleaner.simulation.scene.models import SceneObject, SceneObjectType
 
 _CANTED_BAY_CONTAINMENT_MARGIN_M = 0.68

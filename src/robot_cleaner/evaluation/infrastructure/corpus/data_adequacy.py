@@ -146,7 +146,9 @@ class DataSourceManifest(BaseModel):
     splits: frozenset[SeedSplit] = frozenset()
     views: frozenset[DataView] = frozenset()
     unit_ids: frozenset[str] = Field(min_length=1)
-    job_condition_quota_unit_ids: dict[str, frozenset[str]] = Field(default_factory=dict)
+    job_condition_quota_unit_ids: dict[str, frozenset[str]] = Field(
+        default_factory=dict
+    )
     temporal_continuity: bool = False
     repeatable_generation: bool = False
     generator_revision: str | None = Field(default=None, min_length=1)
@@ -375,7 +377,9 @@ def _audit_requirement(
             {
                 unit_id
                 for source in eligible
-                for unit_id in source.job_condition_quota_unit_ids.get(job_condition_quota, frozenset())
+                for unit_id in source.job_condition_quota_unit_ids.get(
+                    job_condition_quota, frozenset()
+                )
             }
         )
         for job_condition_quota in sorted(requirement.required_job_condition_quotas)

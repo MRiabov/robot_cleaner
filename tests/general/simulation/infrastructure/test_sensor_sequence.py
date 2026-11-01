@@ -37,7 +37,9 @@ class FakeControllerEnvironment:
         self.time_s += steps * 0.01
         return self.observe()
 
-    def execute_drive(self, actuator_command: DriveVelocityActuatorCommand) -> DriveActuatorCommandResult:
+    def execute_drive(
+        self, actuator_command: DriveVelocityActuatorCommand
+    ) -> DriveActuatorCommandResult:
         self.step()
         return DriveActuatorCommandResult(
             actuator_command_sequence_id=actuator_command.sequence_id,
@@ -58,7 +60,9 @@ def test_capture_action_uses_controller_then_simulator_owned_steps() -> None:
 
     result, runtime_snapshot = execute_capture_action(
         cast(ControllerSensorBackend, simulator_backend),
-        ControllerCaptureAction(actuator_command=actuator_command, post_actuator_command_steps=4),
+        ControllerCaptureAction(
+            actuator_command=actuator_command, post_actuator_command_steps=4
+        ),
     )
 
     assert result.actuator_command_sequence_id == actuator_command.sequence_id

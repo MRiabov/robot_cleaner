@@ -678,7 +678,8 @@ def build_usd_fixture_scene(
             )
             colour = (
                 material_colours[entry.semantic_id]
-                if material_colours is not None and entry.semantic_id in material_colours
+                if material_colours is not None
+                and entry.semantic_id in material_colours
                 else None
             )
             # A lean build keeps flat colours only: collapse every textured

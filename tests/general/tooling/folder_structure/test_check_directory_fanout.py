@@ -9,10 +9,10 @@ from scripts.development.checks.folder_structure.check_directory_fanout import (
     FANOUT_LIMIT,
     FEATURE_CONTAINER_LIMIT,
     GrandfatheredDirectory,
+    entry_problems,
     fanout_count,
     fanout_limit,
     is_exempt,
-    entry_problems,
     tracked_directory_entries,
     violations,
 )

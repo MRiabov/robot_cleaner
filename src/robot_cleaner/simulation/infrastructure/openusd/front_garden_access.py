@@ -67,7 +67,9 @@ def export_o5_front_garden_access_openusd_stage(
     front elevation and the public street.  Rear structures, vegetation,
     vehicles, and clutter stay out of this selection; those are owned by O6--O8.
     """
-    o4 = export_o4_complex_glazing_openusd_stage(specification, output_dir / "o4-context")
+    o4 = export_o4_complex_glazing_openusd_stage(
+        specification, output_dir / "o4-context"
+    )
     by_id = {item.semantic_id: item for item in specification.objects}
     selected_ids = {entry.semantic_id for entry in o4.entries}
     selected_ids.update(
@@ -78,7 +80,8 @@ def export_o5_front_garden_access_openusd_stage(
     )
     if missing := _O5_REQUIRED_IDS - selected_ids:
         raise ValueError(
-            "O5_FRONT_GARDEN_ACCESS_OPENUSD_STAGE_MISSING_GEOMETRY:" + ",".join(sorted(missing))
+            "O5_FRONT_GARDEN_ACCESS_OPENUSD_STAGE_MISSING_GEOMETRY:"
+            + ",".join(sorted(missing))
         )
     return export_geometry_openusd_stage(
         output_dir,

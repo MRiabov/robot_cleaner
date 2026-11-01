@@ -188,8 +188,7 @@ class M8SceneExecutionResult(BaseModel):
             passed
             and self.runtime is not None
             and self.render is not None
-            and self.runtime.compiled_scene_digest
-            != self.render.compiled_scene_digest
+            and self.runtime.compiled_scene_digest != self.render.compiled_scene_digest
         ):
             raise ValueError("M8_EXECUTION_RENDER_RUNTIME_SCENE_MISMATCH")
         return self
@@ -340,7 +339,9 @@ class M8PaneCoverageSpecification(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     revision: Annotated[str, Field(min_length=1)]
-    categorical_minima: Annotated[tuple[M8PaneCoverageMinimum, ...], Field(min_length=1)]
+    categorical_minima: Annotated[
+        tuple[M8PaneCoverageMinimum, ...], Field(min_length=1)
+    ]
     compatible_pair_minima: tuple[M8CompatiblePairMinimum, ...] = ()
     continuous_axes: Annotated[tuple[M8ContinuousAxis, ...], Field(min_length=1)]
     required_bucket_prefixes: Annotated[tuple[str, ...], Field(min_length=1)]
@@ -351,7 +352,9 @@ class M8PaneCoverageSpecification(BaseModel):
     minimum_reviews_per_bucket: Annotated[int, Field(ge=2)] = 2
 
     @model_validator(mode="after")
-    def require_unique_pane_coverage_declarations(self) -> "M8PaneCoverageSpecification":
+    def require_unique_pane_coverage_declarations(
+        self,
+    ) -> "M8PaneCoverageSpecification":
         bucket_ids = tuple(item.bucket_id for item in self.categorical_minima)
         axis_ids = tuple(item.axis_id for item in self.continuous_axes)
         if len(bucket_ids) != len(set(bucket_ids)):

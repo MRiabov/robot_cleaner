@@ -7,8 +7,8 @@ from robot_cleaner.simulation.scene.infrastructure.construction.frontages import
     reference_grammar_profiles,
 )
 from robot_cleaner.simulation.scene.infrastructure.construction.generation_profile import (
-    SceneDifficulty,
     ResidentialGenerationProfile,
+    SceneDifficulty,
 )
 from robot_cleaner.simulation.scene.infrastructure.topology import StreetContextVariant
 

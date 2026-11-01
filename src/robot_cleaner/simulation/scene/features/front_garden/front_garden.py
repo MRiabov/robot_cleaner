@@ -8,7 +8,9 @@ from robot_cleaner.simulation.scene.features.house_structure.models import BoxGe
 from robot_cleaner.simulation.scene.infrastructure.construction.objects import (
     _scene_object,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 from robot_cleaner.simulation.scene.infrastructure.topology import (
     ResidentialJobSiteTopology,
 )
@@ -57,7 +59,9 @@ def build_front_garden_objects(
         - 0.35,
     )
     lawn_front_m = topology.lot_origin.y_m - topology.house_translation.y_m + 0.35
-    lawn_rear_m = max(lawn_front_m + 0.8, foundation.world_frame_bounds.minimum.y_m - 0.35)
+    lawn_rear_m = max(
+        lawn_front_m + 0.8, foundation.world_frame_bounds.minimum.y_m - 0.35
+    )
     if lawn_right_m - lawn_left_m > 0.5:
         result.append(
             _scene_object(
@@ -172,7 +176,9 @@ def _gate_assembly(
     along_x = gate.size_x_m > gate.size_y_m
     half_span_m = (gate.size_x_m if along_x else gate.size_y_m) / 2.0
     post_is_metal = style == "dublin-iron-terrace"
-    post_height_m = opening_panel_height_m + (0.10 if post_is_metal or recessed_timber else 0.22)
+    post_height_m = opening_panel_height_m + (
+        0.10 if post_is_metal or recessed_timber else 0.22
+    )
     post_width_m = 0.10 if post_is_metal else 0.12 if recessed_timber else 0.22
     post_material = (
         MountingSurfaceMaterial.METAL
@@ -274,16 +280,23 @@ def _driveway_gate_assembly(leaves: tuple[SceneObject, ...]) -> tuple[SceneObjec
             tags=("gate-post", "driveway-vehicle-gate"),
         )
     ]
-    for side, gate_panel_scene_object in (("west", west_scene_object), ("east", east_scene_object)):
+    for side, gate_panel_scene_object in (
+        ("west", west_scene_object),
+        ("east", east_scene_object),
+    ):
         opening_panel = _box_geometry(gate_panel_scene_object)
         semantic_id = f"access.driveway-gate.opening-panel.{side}"
         result.extend(
             _gate_opening_panel_details(
                 semantic_id,
                 opening_panel,
-                opening_panel_height_m=_gate_opening_panel_height_m(gate_panel_scene_object),
+                opening_panel_height_m=_gate_opening_panel_height_m(
+                    gate_panel_scene_object
+                ),
                 open_bar_opening_panel=True,
-                pattern=_tag_value(gate_panel_scene_object.tags, "gate-opening-panel-pattern:"),
+                pattern=_tag_value(
+                    gate_panel_scene_object.tags, "gate-opening-panel-pattern:"
+                ),
             )
         )
         latch_direction = 1.0 if side == "west" else -1.0
@@ -292,7 +305,8 @@ def _driveway_gate_assembly(leaves: tuple[SceneObject, ...]) -> tuple[SceneObjec
                 f"access.driveway-gate.latch.{side}",
                 SceneObjectType.GATE,
                 InteractionRole.STATIC_COLLIDABLE,
-                opening_panel.center_x_m + latch_direction * (opening_panel.size_x_m / 2.0 - 0.12),
+                opening_panel.center_x_m
+                + latch_direction * (opening_panel.size_x_m / 2.0 - 0.12),
                 opening_panel.center_y_m - 0.07,
                 opening_panel_height_m * 0.55,
                 0.12,
@@ -320,7 +334,11 @@ def _gate_opening_panel_details(
     stile_offset_m = max(gate.size_x_m / 2.0 - 0.075, 0.0)
     rail_offset_m = opening_panel_height_m / 2.0 - 0.09
     members: list[SceneObject] = []
-    frame_material = MountingSurfaceMaterial.METAL if open_bar_opening_panel else MountingSurfaceMaterial.TIMBER
+    frame_material = (
+        MountingSurfaceMaterial.METAL
+        if open_bar_opening_panel
+        else MountingSurfaceMaterial.TIMBER
+    )
     for side, direction in (("west", -1.0), ("east", 1.0)):
         members.append(
             _scene_object(
@@ -370,7 +388,9 @@ def _gate_opening_panel_details(
                     f"{semantic_id}.bar.{index + 1:02d}",
                     SceneObjectType.GATE,
                     InteractionRole.STATIC_COLLIDABLE,
-                    gate.world_frame_bounds.minimum.x_m + 0.10 + fraction * clear_width_m,
+                    gate.world_frame_bounds.minimum.x_m
+                    + 0.10
+                    + fraction * clear_width_m,
                     face_y_m,
                     bar_height_m / 2.0,
                     0.035,
@@ -414,7 +434,8 @@ def _gate_opening_panel_details(
                     f"{semantic_id}.board-joint.{index:02d}",
                     SceneObjectType.GATE,
                     InteractionRole.STATIC_COLLIDABLE,
-                    gate.world_frame_bounds.minimum.x_m + index * gate.size_x_m / board_count,
+                    gate.world_frame_bounds.minimum.x_m
+                    + index * gate.size_x_m / board_count,
                     face_y_m - 0.015,
                     opening_panel_height_m / 2.0,
                     0.018,
@@ -512,7 +533,9 @@ def _path_and_entrance_assembly(
                 path.size_x_m - 0.08,
                 max(paver_length_m - 0.025, 0.08),
                 0.024,
-                MountingSurfaceMaterial.PAVING if seed % 2 == 0 else MountingSurfaceMaterial.STONE,
+                MountingSurfaceMaterial.PAVING
+                if seed % 2 == 0
+                else MountingSurfaceMaterial.STONE,
                 "property_owner",
                 parent_id="terrain.entrance-path",
                 tags=("path-finish", "physical-joint"),
@@ -527,7 +550,8 @@ def _front_job_site_edge_details(
     front_gate = by_id["access.front-gate"]
     front_gate_geometry = _box_geometry(front_gate)
     gate_opening_panel_top_z_m = (
-        front_gate_geometry.world_frame_bounds.minimum.z_m + _gate_opening_panel_height_m(front_gate)
+        front_gate_geometry.world_frame_bounds.minimum.z_m
+        + _gate_opening_panel_height_m(front_gate)
     )
     security_railing_top_z_m = gate_opening_panel_top_z_m + 0.20
     result: list[SceneObject] = []
@@ -563,7 +587,9 @@ def _front_job_site_edge_details(
         )
         if "iron-railing-plinth" not in job_site_edge.tags:
             continue
-        railing_height_m = security_railing_top_z_m - geometry.world_frame_bounds.maximum.z_m
+        railing_height_m = (
+            security_railing_top_z_m - geometry.world_frame_bounds.maximum.z_m
+        )
         if railing_height_m <= 0.20:
             raise ValueError("O5_FRONT_RAILING_GATE_HEIGHT_INVALID")
         result.append(
@@ -592,7 +618,8 @@ def _front_job_site_edge_details(
                     f"{semantic_id}.railing.bar.{index + 1:02d}",
                     SceneObjectType.RAILING,
                     InteractionRole.STATIC_COLLIDABLE,
-                    geometry.world_frame_bounds.minimum.x_m + fraction * geometry.size_x_m,
+                    geometry.world_frame_bounds.minimum.x_m
+                    + fraction * geometry.size_x_m,
                     geometry.center_y_m,
                     geometry.world_frame_bounds.maximum.z_m + railing_height_m / 2.0,
                     0.035,

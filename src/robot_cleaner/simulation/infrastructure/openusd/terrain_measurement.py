@@ -155,7 +155,8 @@ def collect_o1_terrain_measurement(
         sorted(
             item.semantic_id
             for item in objects.values()
-            if item.owner == "property_owner" and item.scene_object_type in _GROUND_KINDS
+            if item.owner == "property_owner"
+            and item.scene_object_type in _GROUND_KINDS
         )
     )
     foundation = _foundation_support_bounds(objects)
@@ -281,7 +282,8 @@ def collect_o1_terrain_measurement(
                 *(
                     _join(
                         f"moderate-stair-{index}-to-{index + 1}",
-                        _top_support_max_y(steps[index - 1]) - _top_support_min_y(steps[index]),
+                        _top_support_max_y(steps[index - 1])
+                        - _top_support_min_y(steps[index]),
                     )
                     for index in range(1, len(steps))
                 ),

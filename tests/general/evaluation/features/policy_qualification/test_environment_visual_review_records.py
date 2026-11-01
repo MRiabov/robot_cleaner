@@ -105,9 +105,7 @@ def test_missing_view_or_any_non_passing_defect_cannot_receive_a_complete_record
             for check in entry.checks
         )
         with pytest.raises(ValueError, match="failing review checks"):
-            VisualReview.model_validate(
-                {**entry.model_dump(), "checks": failed_checks}
-            )
+            VisualReview.model_validate({**entry.model_dump(), "checks": failed_checks})
     with pytest.raises(ValueError, match="deferred review checks or defects"):
         VisualReview.model_validate(
             {

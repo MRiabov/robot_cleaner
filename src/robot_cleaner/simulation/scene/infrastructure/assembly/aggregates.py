@@ -174,7 +174,9 @@ def compile_aggregate_scene(
         house_members[house.aggregate_id] = set(members)
         compiled.extend(
             _compiled_objects(
-                house.aggregate_id, members.values(), CompiledSceneObjectOriginType.HOUSE_MEMBER
+                house.aggregate_id,
+                members.values(),
+                CompiledSceneObjectOriginType.HOUSE_MEMBER,
             )
         )
 
@@ -186,7 +188,9 @@ def compile_aggregate_scene(
         garden_regions[garden.aggregate_id] = set(regions)
         compiled.extend(
             _compiled_objects(
-                garden.aggregate_id, regions.values(), CompiledSceneObjectOriginType.GARDEN_REGION
+                garden.aggregate_id,
+                regions.values(),
+                CompiledSceneObjectOriginType.GARDEN_REGION,
             )
         )
 
@@ -220,7 +224,9 @@ def compile_aggregate_scene(
                 )
         compiled.extend(
             _compiled_objects(
-                window.aggregate_id, members.values(), CompiledSceneObjectOriginType.WINDOW_MEMBER
+                window.aggregate_id,
+                members.values(),
+                CompiledSceneObjectOriginType.WINDOW_MEMBER,
             )
         )
 

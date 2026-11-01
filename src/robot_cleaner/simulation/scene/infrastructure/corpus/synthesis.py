@@ -7,8 +7,8 @@ from pathlib import Path
 from typing import cast
 
 from robot_cleaner.evaluation.infrastructure.corpus.synthesis_corpus import (
-    ENV_012_REQUIRED_COUNT,
     ENV_012_JOB_CONDITION_QUOTA_MINIMA,
+    ENV_012_REQUIRED_COUNT,
     StructuralDiversitySignature,
     SynthesisCorpusReport,
     SynthesisPlan,
@@ -21,7 +21,9 @@ from robot_cleaner.shared.geometry.primitives.primitives import Bounds3D, Polygo
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 from robot_cleaner.simulation.scene.infrastructure.validation.scene_validator import (
     SceneValidator,
 )
@@ -80,7 +82,9 @@ def generate_synthesis_corpus(
                     manifest_relative_path=relative_path.as_posix(),
                     manifest_digest=manifest_digest,
                     structural_signature=structural_diversity_signature(scene),
-                    derived_job_condition_quotas=derive_synthesis_job_condition_quotas(scene),
+                    derived_job_condition_quotas=derive_synthesis_job_condition_quotas(
+                        scene
+                    ),
                 )
             )
         except Exception as error:  # noqa: BLE001 - failures are recorded in the corpus report
@@ -101,7 +105,9 @@ def generate_synthesis_corpus(
     return report
 
 
-def derive_synthesis_job_condition_quotas(scene: ResidentialSceneSpec) -> tuple[str, ...]:
+def derive_synthesis_job_condition_quotas(
+    scene: ResidentialSceneSpec,
+) -> tuple[str, ...]:
     """Derive only job condition quotas shown by compiled topology, geometry, and materials."""
     job_condition_quotas: set[str] = set()
     topology = scene.topology
@@ -233,12 +239,19 @@ def _report(
     generated = tuple(
         result for result in results if result.status is SynthesisSceneStatus.GENERATED
     )
-    job_condition_quotas = sorted({item for result in generated for item in result.derived_job_condition_quotas})
+    job_condition_quotas = sorted(
+        {item for result in generated for item in result.derived_job_condition_quotas}
+    )
     job_condition_quota_counts = {
-        job_condition_quota: sum(job_condition_quota in result.derived_job_condition_quotas for result in generated)
+        job_condition_quota: sum(
+            job_condition_quota in result.derived_job_condition_quotas
+            for result in generated
+        )
         for job_condition_quota in job_condition_quotas
     }
-    required_minima = ENV_012_JOB_CONDITION_QUOTA_MINIMA if count == ENV_012_REQUIRED_COUNT else {}
+    required_minima = (
+        ENV_012_JOB_CONDITION_QUOTA_MINIMA if count == ENV_012_REQUIRED_COUNT else {}
+    )
     return SynthesisCorpusReport(
         report_revision=_REPORT_REVISION,
         plan_revision=plan.plan_revision,

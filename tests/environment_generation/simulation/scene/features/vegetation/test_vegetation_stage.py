@@ -53,7 +53,9 @@ def test_o7_stage_keeps_distinct_tree_members_and_visual_only_context(
     assert len(root_mesh.GetPointsAttr().Get()) > 8
     assert root_mesh.GetPointsAttr().Get() != trunk_mesh.GetPointsAttr().Get()
 
-    tree_openusd_stage_sidecar = export_o7_tree_openusd_stage(scene, tmp_path / "models")
+    tree_openusd_stage_sidecar = export_o7_tree_openusd_stage(
+        scene, tmp_path / "models"
+    )
     assert {entry.semantic_id for entry in tree_openusd_stage_sidecar.entries} == {
         semantic_id for semantic_id in entries if semantic_id.startswith("tree.front.")
     }

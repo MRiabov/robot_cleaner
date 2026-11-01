@@ -39,7 +39,9 @@ class GenesisStepProfiler:
         return perf_counter_ns()
 
     def sample(self, openusd_stage: str, started_ns: int) -> None:
-        self._samples_ns.setdefault(openusd_stage, []).append(perf_counter_ns() - started_ns)
+        self._samples_ns.setdefault(openusd_stage, []).append(
+            perf_counter_ns() - started_ns
+        )
 
     def snapshot(self) -> GenesisStepProfile:
         return GenesisStepProfile(

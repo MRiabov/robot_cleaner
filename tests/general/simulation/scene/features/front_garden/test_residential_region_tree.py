@@ -17,7 +17,9 @@ from robot_cleaner.simulation.scene.features.front_garden.regions import (
     ResidentialRegionTree,
     compile_region_tree,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 
 
 def _rectangle(left: float, bottom: float, right: float, top: float) -> Polygon2D:
@@ -124,7 +126,9 @@ def test_relationships_are_derived_for_nested_touching_separated_multilevel_and_
     nested = _relationship(tree, "lawn", "nested-bed")
 
     assert (
-        touching.adjacent and touching.connected and touching.shared_job_site_edge_m == 5.0
+        touching.adjacent
+        and touching.connected
+        and touching.shared_job_site_edge_m == 5.0
     )
     assert not separated.adjacent and not separated.connected
     assert multilevel.adjacent and multilevel.connected and not multilevel.visible
@@ -191,13 +195,22 @@ def test_relationships_are_derived_for_nested_touching_separated_multilevel_and_
                 root_region_id="job-site",
                 regions=(
                     _region(
-                        "first", "job-site", _rectangle(0.0, 0.0, 6.0, 5.0), RegionUse.LAWN
+                        "first",
+                        "job-site",
+                        _rectangle(0.0, 0.0, 6.0, 5.0),
+                        RegionUse.LAWN,
                     ),
                     _region(
-                        "job-site", None, _rectangle(0.0, 0.0, 10.0, 8.0), RegionUse.FRONT
+                        "job-site",
+                        None,
+                        _rectangle(0.0, 0.0, 10.0, 8.0),
+                        RegionUse.FRONT,
                     ),
                     _region(
-                        "second", "job-site", _rectangle(5.0, 0.0, 8.0, 5.0), RegionUse.BED
+                        "second",
+                        "job-site",
+                        _rectangle(5.0, 0.0, 8.0, 5.0),
+                        RegionUse.BED,
                     ),
                 ),
                 capability_manifest=RegionCapabilityManifest(

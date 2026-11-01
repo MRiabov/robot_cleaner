@@ -113,7 +113,9 @@ def test_index_computes_each_immutable_world_bound_once(
         calls[id(geometry)] = calls.get(id(geometry), 0) + 1
         return original(geometry)
 
-    monkeypatch.setattr(spatial_queries, "world_frame_bounds_array", counted_world_bounds)
+    monkeypatch.setattr(
+        spatial_queries, "world_frame_bounds_array", counted_world_bounds
+    )
     index = SpatialIndex(entries)
 
     index.broad_phase_pairs()

@@ -16,8 +16,12 @@ from robot_cleaner.simulation.scene.infrastructure.construction.shell_common imp
     _Opening,
     _scene_object,
 )
-from robot_cleaner.simulation.scene.infrastructure.geometry import world_frame_bounds_array
-from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.geometry import (
+    world_frame_bounds_array,
+)
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 from robot_cleaner.simulation.scene.models import (
     InteractionRole,
     SceneObject,
@@ -403,7 +407,9 @@ def _add_lamp_and_decor(
         )
     )
     decor_opening = openings[(openings.index(selected) + 1) % len(openings)]
-    decor_x_m, decor_y_m, _ = plane.world_frame_center(decor_opening.centre_u_m, 0.0, -1.45)
+    decor_x_m, decor_y_m, _ = plane.world_frame_center(
+        decor_opening.centre_u_m, 0.0, -1.45
+    )
     plant_x_m = min(
         decor_x_m + 0.24,
         6.0 + profile.width_m / 2.0 - _ROOM_SHELL_INSET_M - 0.25,
@@ -544,7 +550,9 @@ def centre_y_for_room(profile: HouseShellProfile, elevation: str) -> float:
     """Return a stable deep-room furniture line for front or rear views."""
     direction = 1.0 if elevation == "front" else -1.0
     elevation_y_m = (
-        profile.front_y_m if elevation == "front" else profile.front_y_m + profile.depth_m
+        profile.front_y_m
+        if elevation == "front"
+        else profile.front_y_m + profile.depth_m
     )
     return elevation_y_m + direction * min(profile.depth_m * 0.38, 2.05)
 
@@ -624,7 +632,8 @@ def _bounds_matrix(objects: Iterable[SceneObject]) -> np.ndarray:
     bounds = tuple(
         value
         for item in items
-        if (value := world_frame_bounds_array(item.geometry.shared_geometry)) is not None
+        if (value := world_frame_bounds_array(item.geometry.shared_geometry))
+        is not None
     )
     if not items or len(bounds) != len(items):
         raise ValueError("M8_INTERIOR_BACKGROUND_BOUNDS_UNAVAILABLE")

@@ -18,11 +18,11 @@ from robot_cleaner.evaluation.infrastructure.corpus.robot_sensor_rig import (
 from robot_cleaner.runtime.features.control_loop.models.policy_observation import (
     PolicyObservation,
 )
-from robot_cleaner.simulation.scene.infrastructure.scene_artifacts_contracts import (
-    UsdSidecar,
-)
 from robot_cleaner.simulation.scene.infrastructure.registration_source import (
     load_residential_registration_manifest,
+)
+from robot_cleaner.simulation.scene.infrastructure.scene_artifacts_contracts import (
+    UsdSidecar,
 )
 from robot_cleaner.simulation.scene.infrastructure.scene_factory import (
     SceneFactoryRequest,
@@ -31,7 +31,9 @@ from robot_cleaner.simulation.scene.infrastructure.scene_factory import (
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
 
-def policy_observation_join_key(runtime_snapshot: PolicyObservation) -> PolicyObservationJoinKey:
+def policy_observation_join_key(
+    runtime_snapshot: PolicyObservation,
+) -> PolicyObservationJoinKey:
     """Derive the sole authorized cross-store identity from a policy frame."""
     return PolicyObservationJoinKey(
         scene_configuration_digest=(
@@ -104,7 +106,9 @@ def residential_evaluator_truth(
             artifacts.neutral_manifest.sha256,
             "/job_specification/target_pane_ids",
         ),
-        job_completion_counted_attempts_id=canonical_data_model_digest(scene.job_specification),
+        job_completion_counted_attempts_id=canonical_data_model_digest(
+            scene.job_specification
+        ),
     )
 
 
@@ -293,5 +297,7 @@ def _xyzw_to_wxyz(
     return (w, x, y, z)
 
 
-def _artifact_reference_fragment(artifact_reference_id: str, digest: str, pointer: str) -> str:
+def _artifact_reference_fragment(
+    artifact_reference_id: str, digest: str, pointer: str
+) -> str:
     return f"artifact:{artifact_reference_id}:sha256:{digest}#{pointer}"

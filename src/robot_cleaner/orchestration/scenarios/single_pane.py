@@ -100,7 +100,9 @@ def run_single_pane_scenario(seed: int) -> SinglePaneScenarioRun:
     planner = _planner()
     target = _target()
     clock = FakeSimulationClock()
-    simulator_backend = FakeSimulatorBackend(clock=clock, seed=seed, actuator_command_duration_s=0.01)
+    simulator_backend = FakeSimulatorBackend(
+        clock=clock, seed=seed, actuator_command_duration_s=0.01
+    )
     runtime = RuntimeController(
         simulator_backend=simulator_backend,
         clock=clock,

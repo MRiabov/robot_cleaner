@@ -276,7 +276,9 @@ def _apply_frontage_grade(
     if target_rise_m is None:
         raise ValueError("O1_FRONTAGE_GRADE_UNBOUND_TARGET_RISE")
     pad_rise_m = road.geometry.world_frame_bounds.maximum.z_m + target_rise_m
-    support_translation_m = pad_rise_m - foundation.geometry.world_frame_bounds.minimum.z_m
+    support_translation_m = (
+        pad_rise_m - foundation.geometry.world_frame_bounds.minimum.z_m
+    )
 
     def translate_up(item: SceneObject) -> SceneObject:
         geometry = item.geometry.model_copy(
@@ -430,7 +432,8 @@ def _apply_frontage_grade(
     if profile.frontage_access_start_y_m is None:
         raise ValueError("O1_FRONTAGE_GRADE_UNBOUND_ACCESS_START")
     apron_length_m = (
-        profile.frontage_access_start_y_m - drive.geometry.world_frame_bounds.minimum.y_m
+        profile.frontage_access_start_y_m
+        - drive.geometry.world_frame_bounds.minimum.y_m
     )
     if not 0.0 < apron_length_m <= drive.geometry.size_y_m:
         raise ValueError("O1_FRONTAGE_GRADE_INVALID_COMPILED_APRON")
@@ -491,7 +494,9 @@ def _apply_no_drive_frontage_grade(
     )
     if not footpaths:
         raise ValueError("O1_NO_DRIVE_ACCESS_MISSING_PUBLIC_FOOTPATH")
-    access_start_y_m = max(item.geometry.world_frame_bounds.maximum.y_m for item in footpaths)
+    access_start_y_m = max(
+        item.geometry.world_frame_bounds.maximum.y_m for item in footpaths
+    )
     house_pad_y_m = foundation.geometry.world_frame_bounds.minimum.y_m
     if access_start_y_m >= house_pad_y_m:
         raise ValueError("O1_NO_DRIVE_ACCESS_NON_POSITIVE_RUN")
@@ -754,7 +759,9 @@ def _mount_property_owner_components_to_frontage(
                     "roll_deg": grade_deg,
                 }
             )
-        elif item.semantic_id.startswith("job_site_edge.") and item.scene_object_type in {
+        elif item.semantic_id.startswith(
+            "job_site_edge."
+        ) and item.scene_object_type in {
             SceneObjectType.FENCE,
             SceneObjectType.HEDGE,
             SceneObjectType.WALL,

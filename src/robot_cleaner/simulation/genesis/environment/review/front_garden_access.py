@@ -79,7 +79,9 @@ def render_o5_front_garden_access_review(
     specification = build_o1_runtime_scene_specification(seed, profile_id)
     output_dir.mkdir(parents=True, exist_ok=True)
     openusd_stage_dir = output_dir / "openusd-stage"
-    sidecar = export_o5_front_garden_access_openusd_stage(specification, openusd_stage_dir)
+    sidecar = export_o5_front_garden_access_openusd_stage(
+        specification, openusd_stage_dir
+    )
     semantic_colours = _semantic_colours(
         tuple(entry.semantic_id for entry in sidecar.entries)
     )

@@ -367,7 +367,9 @@ def _measure_runtime_pass(output_dir: Path, label: str) -> _RuntimePass:
             render_image_sha256=_digest_file(image_path),
             rendered_entity_count=rendered_entity_count,
         )
-        return _RuntimePass(measurement, bindings, sidecar, openusd_stage_path, comparison)
+        return _RuntimePass(
+            measurement, bindings, sidecar, openusd_stage_path, comparison
+        )
     finally:
         scene.destroy()
 
@@ -778,7 +780,11 @@ def validate_p2_fixture_budget(measurement: P2PhaseMeasurement) -> None:
             measurement.runtime_pass_peak_rss_growth_bytes,
             P2_FIXTURE_BUDGET.max_runtime_pass_peak_rss_growth_bytes,
         ),
-        ("openusd_stage_bytes", measurement.openusd_stage_bytes, P2_FIXTURE_BUDGET.max_openusd_stage_bytes),
+        (
+            "openusd_stage_bytes",
+            measurement.openusd_stage_bytes,
+            P2_FIXTURE_BUDGET.max_openusd_stage_bytes,
+        ),
         (
             "sidecar_bytes",
             measurement.sidecar_bytes,

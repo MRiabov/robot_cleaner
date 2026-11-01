@@ -779,7 +779,10 @@ def _reset_errors(
         dy = item.settled_position_job_site_m[1] - first.settled_position_job_site_m[1]
         planar_errors.append(sqrt(dx**2 + dy**2))
         height_errors.append(
-            abs(item.settled_position_job_site_m[2] - first.settled_position_job_site_m[2])
+            abs(
+                item.settled_position_job_site_m[2]
+                - first.settled_position_job_site_m[2]
+            )
         )
         rpy = _roll_pitch_yaw(item.settled_quaternion_wxyz)
         attitude_errors.append(

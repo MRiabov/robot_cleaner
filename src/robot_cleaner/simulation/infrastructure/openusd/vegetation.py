@@ -75,7 +75,9 @@ def export_o7_vegetation_openusd_stage(
     asset_root: Path | None = None,
 ) -> UsdSidecar:
     """Export every vegetation member as its exact shared runtime geometry."""
-    o6 = export_o6_backyard_access_openusd_stage(specification, output_dir / "o6-context")
+    o6 = export_o6_backyard_access_openusd_stage(
+        specification, output_dir / "o6-context"
+    )
     by_id = {item.semantic_id: item for item in specification.objects}
     if missing := _REQUIRED_IDS - set(by_id):
         raise ValueError(

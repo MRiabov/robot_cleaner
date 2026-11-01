@@ -9,7 +9,9 @@ from typing import Annotated, Iterable
 from pydantic import BaseModel, ConfigDict, Field
 
 from robot_cleaner.shared.geometry.primitives.primitives import Point2D, Polygon2D
-from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 
 
 class RegionUse(StrEnum):
@@ -340,11 +342,9 @@ def _point_in_polygon(
 
 def _positive_overlap(first: Polygon2D, second: Polygon2D) -> bool:
     return any(
-        _point_in_polygon(point, second, include_edge=False)
-        for point in first.vertices
+        _point_in_polygon(point, second, include_edge=False) for point in first.vertices
     ) or any(
-        _point_in_polygon(point, first, include_edge=False)
-        for point in second.vertices
+        _point_in_polygon(point, first, include_edge=False) for point in second.vertices
     )
 
 
@@ -364,7 +364,9 @@ def _segment_within_parent(start: Point2D, end: Point2D, parent: Polygon2D) -> b
     parameters = {0.0, 1.0}
     for parent_edge_start, parent_edge_end in _edges(parent):
         parameters.update(
-            _segment_intersection_parameters(start, end, parent_edge_start, parent_edge_end)
+            _segment_intersection_parameters(
+                start, end, parent_edge_start, parent_edge_end
+            )
         )
     ordered = tuple(sorted(parameters))
     return all(
@@ -396,7 +398,10 @@ def _segment_intersection_parameters(
     cross_product = dx * by - dy * bx
     if abs(cross_product) <= 1.0e-12:
         return ()
-    offset_x, offset_y = parent_edge_start.x_m - start.x_m, parent_edge_start.y_m - start.y_m
+    offset_x, offset_y = (
+        parent_edge_start.x_m - start.x_m,
+        parent_edge_start.y_m - start.y_m,
+    )
     child_parameter = (offset_x * by - offset_y * bx) / cross_product
     parent_edge_parameter = (offset_x * dy - offset_y * dx) / cross_product
     if (

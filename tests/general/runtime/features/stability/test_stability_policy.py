@@ -12,8 +12,8 @@ from robot_cleaner.runtime.features.stability.evaluator import (
     sample_wind,
 )
 from robot_cleaner.runtime.features.stability.models import (
-    MastMassCase,
     MastMassApproximation,
+    MastMassCase,
     Point3D,
     StabilityInput,
     StabilityParameters,

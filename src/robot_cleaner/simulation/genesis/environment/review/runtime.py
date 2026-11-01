@@ -13,8 +13,8 @@ from PIL import Image, ImageDraw
 
 from robot_cleaner.shared.geometry.primitives.primitives import Bounds3D
 from robot_cleaner.simulation.genesis.environment.review.contracts import (
-    RuntimeReviewResult,
     ReviewImageSource,
+    RuntimeReviewResult,
     neutral_fixture_checks,
 )
 from robot_cleaner.simulation.genesis.geometry.openusd import (
@@ -245,7 +245,9 @@ def render_runtime_fixture_review(
                         raise RuntimeError("GENESIS_RUNTIME_REVIEW_NO_NORMAL_PASS")
                     normal_path = output_dir / f"{view_id}-normal.png"
                     _save_normal(np.asarray(normal), normal_path, view_id)
-                    artifact_reference_digests[normal_path.name] = _digest_file(normal_path)
+                    artifact_reference_digests[normal_path.name] = _digest_file(
+                        normal_path
+                    )
                     edge_path = output_dir / f"{view_id}-edge.png"
                     _save_edge(np.asarray(normal), edge_path, view_id)
                     artifact_reference_digests[edge_path.name] = _digest_file(edge_path)
@@ -253,7 +255,9 @@ def render_runtime_fixture_review(
                     _save_bounds_pass(
                         np.asarray(rgb), bounds_path, view_id, fixture_bounds
                     )
-                    artifact_reference_digests[bounds_path.name] = _digest_file(bounds_path)
+                    artifact_reference_digests[bounds_path.name] = _digest_file(
+                        bounds_path
+                    )
         finally:
             scene.destroy()
     runtime_manifest["semantic_colours"] = semantic_colours
@@ -269,7 +273,9 @@ def render_runtime_fixture_review(
             {
                 "fixture_geometry_digest": runtime_manifest["fixture_geometry_digest"],
                 "native_terrain_digest": runtime_manifest["native_terrain_digest"],
-                "openusd_stage_inventory_digest": runtime_manifest["openusd_stage_inventory_digest"],
+                "openusd_stage_inventory_digest": runtime_manifest[
+                    "openusd_stage_inventory_digest"
+                ],
                 "sidecar_inventory_digest": runtime_manifest[
                     "sidecar_inventory_digest"
                 ],

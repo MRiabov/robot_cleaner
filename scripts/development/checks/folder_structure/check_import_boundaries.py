@@ -134,7 +134,9 @@ def _declared(text: str, target: Location) -> bool:
     return _epic_declared(text, target.epic)
 
 
-def _robot_cleaner_imports(path: Path, scene_arrangement: RepositoryStructure) -> tuple[str, ...]:
+def _robot_cleaner_imports(
+    path: Path, scene_arrangement: RepositoryStructure
+) -> tuple[str, ...]:
     tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
     imports: list[str] = []
     for node in ast.walk(tree):
@@ -145,7 +147,9 @@ def _robot_cleaner_imports(path: Path, scene_arrangement: RepositoryStructure) -
     return tuple(name for name in imports if name.startswith("robot_cleaner."))
 
 
-def _absolute(module: str, level: int, path: Path, scene_arrangement: RepositoryStructure) -> str:
+def _absolute(
+    module: str, level: int, path: Path, scene_arrangement: RepositoryStructure
+) -> str:
     if level == 0:
         return module
     package = list(path.relative_to(scene_arrangement.source_root).parts[:-1])

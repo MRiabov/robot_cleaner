@@ -9,9 +9,9 @@ from robot_cleaner.runtime.features.control_loop.models.policy_observation impor
     CameraCalibration,
     ChannelState,
     MeasuredRobotSample,
+    PolicyObservation,
     PolicyObservationChannel,
     PolicyObservationIdentity,
-    PolicyObservation,
 )
 from robot_cleaner.shared.geometry.primitives.primitives import Point2D
 from robot_cleaner.simulation.infrastructure.bindings.trace_binding import (

@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import numpy as np
 
-from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
 _MATERIAL_COLOURS: dict[MountingSurfaceMaterial, tuple[int, int, int]] = {

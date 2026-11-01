@@ -131,7 +131,9 @@ def _validate_structural_relationships(objects: dict[str, SceneObject]) -> None:
         ):
             raise ValueError("O2_STRUCTURAL_EXTENSION_JOIN_INVALID")
         if extension_roof is None or not _bounds_covers_plan(
-            extension_roof.geometry.world_frame_bounds, extension_bounds, tolerance_m=0.05
+            extension_roof.geometry.world_frame_bounds,
+            extension_bounds,
+            tolerance_m=0.05,
         ):
             raise ValueError("O2_STRUCTURAL_EXTENSION_ROOF_PLAN_EXTENT_INVALID")
 

@@ -13523,6 +13523,37 @@
       "type": "keep"
     },
     {
+      "source": "src/robot_cleaner/simulation/scene/infrastructure/assembly/pane_surfaces.py",
+      "module": "robot_cleaner.simulation.scene.infrastructure.assembly.pane_surfaces",
+      "line_count": 22,
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": "simulation",
+      "feature": null,
+      "target_tests": null,
+      "target_docs": null,
+      "renames": [
+        {
+          "old": "robot_cleaner.simulation.scene.infrastructure.assembly.pane_surfaces.first_pane_surface_per_window",
+          "new": null,
+          "tag": "symbol",
+          "glossary": null,
+          "keep": "the glossary's own pane surface phrase; the name states which surface it records",
+          "blocked_by": null,
+          "applied_by": null
+        }
+      ],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "one pane surface per window, split out of generation.py when it crossed the file-size limit",
+      "deleted_by": null,
+      "rationale": "one pane surface per window, split out of generation.py when it crossed the file-size limit",
+      "executed_by": "glossary sweep",
+      "type": "keep"
+    },
+    {
       "source": "src/robot_cleaner/simulation/scene/infrastructure/construction/__init__.py",
       "module": "robot_cleaner.simulation.scene.infrastructure.construction",
       "line_count": 1,

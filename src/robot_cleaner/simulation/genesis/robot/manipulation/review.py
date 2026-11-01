@@ -12,6 +12,11 @@ import numpy as np
 from PIL import Image
 from pydantic import BaseModel, ConfigDict
 
+from robot_cleaner.simulation.genesis.robot.data_model.rendering import (
+    ROBOT_INITIAL_HEIGHT_M,
+    _pose_robot,
+    _write_collision_review_urdf,
+)
 from robot_cleaner.simulation.genesis.robot.manipulation.motion import (
     ArticulationMotionResult,
     ArticulationParameters,
@@ -22,11 +27,6 @@ from robot_cleaner.simulation.genesis.robot.manipulation.motion import (
     planar_drift_m,
     roll_pitch_rad,
     run_nominal_sequence,
-)
-from robot_cleaner.simulation.genesis.robot.data_model.rendering import (
-    ROBOT_INITIAL_HEIGHT_M,
-    _pose_robot,
-    _write_collision_review_urdf,
 )
 from robot_cleaner.simulation.genesis.runtime.adapter import (
     get_genesis_module,
@@ -104,7 +104,9 @@ class ArticulationMotionReviewManifest(BaseModel):
     parameters: dict[str, object]
     genesis_revision: str = "1.2.2"
     physics_backend: str = "Genesis rigid-body dynamics and joint PD controllers"
-    actuator_command_source: str = "persistent bounded position targets; no snapshot assignment"
+    actuator_command_source: str = (
+        "persistent bounded position targets; no snapshot assignment"
+    )
     camera_frames: tuple[str, str, str] = (
         "fixed world-frame wide articulation sequence",
         "fixed world-frame support and mast-base detail",
@@ -206,7 +208,9 @@ def render_articulation_motion_review(
                 robot_image.convert("RGB"), collision_image.convert("RGB"), 0.42
             ).save(blended_image_path)
         frame_names.append(blended_image_path.name)
-        frame_digests[blended_image_path.name] = sha256(blended_image_path.read_bytes()).hexdigest()
+        frame_digests[blended_image_path.name] = sha256(
+            blended_image_path.read_bytes()
+        ).hexdigest()
 
     max_drift, max_roll, max_pitch = _stability_metrics(sequence)
     failures = {
@@ -306,7 +310,9 @@ def _axis(parameters: ArticulationParameters, name: str) -> AxisParameters:
     return next(axis for axis in parameters.axes if axis.name == name)
 
 
-def _actuator_command_result(result: ArticulationMotionResult) -> ArticulationActuatorCommandResult:
+def _actuator_command_result(
+    result: ArticulationMotionResult,
+) -> ArticulationActuatorCommandResult:
     return ArticulationActuatorCommandResult(
         axis=result.axis,
         requested_target=result.requested_target,

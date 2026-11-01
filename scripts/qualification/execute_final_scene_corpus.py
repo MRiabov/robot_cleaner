@@ -8,8 +8,8 @@ from functools import partial
 from pathlib import Path
 
 from robot_cleaner.evaluation.features.policy_qualification.scene_policy_qualification import (
-    M8PaneCoverageSpecification,
     M8ExecutionPhase,
+    M8PaneCoverageSpecification,
     M8PerformanceBudget,
     M8SceneExecutionResult,
 )
@@ -34,8 +34,8 @@ from robot_cleaner.simulation.infrastructure.openusd.ordinary_asset_catalog impo
     O8CatalogProfile,
 )
 from robot_cleaner.simulation.scene.infrastructure.corpus.corpus_execution import (
-    M8SceneExecutor,
     M8PhaseFailure,
+    M8SceneExecutor,
     execute_m8_corpus,
 )
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
@@ -148,7 +148,9 @@ def main(arguments: list[str] | None = None) -> int:
             )
         except Exception:
             continue
-    pane_coverage = build_pane_coverage_report(pane_coverage_specification, tuple(analyses))
+    pane_coverage = build_pane_coverage_report(
+        pane_coverage_specification, tuple(analyses)
+    )
     review = select_visual_review_sample(pane_coverage_specification, pane_coverage)
     (options.output_dir / "m8-pane-coverage-report.json").write_text(
         pane_coverage.model_dump_json(indent=2) + "\n", encoding="utf-8"

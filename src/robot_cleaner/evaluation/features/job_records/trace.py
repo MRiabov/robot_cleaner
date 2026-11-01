@@ -37,7 +37,9 @@ class RawTraceEntry(BaseModel):
 
     @model_validator(mode="after")
     def require_observable_aligned_entry(self) -> "RawTraceEntry":
-        if (self.actuator_command_reference is None) != (self.actuator_command_result_reference is None):
+        if (self.actuator_command_reference is None) != (
+            self.actuator_command_result_reference is None
+        ):
             raise ValueError("TRACE_ACTUATOR_COMMAND_RESULT_ALIGNMENT")
         if not any(
             (

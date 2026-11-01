@@ -285,7 +285,8 @@ def _resolve_blender(executable: str) -> tuple[Path, str]:
 
 def _asset_descriptor(asset_id: str) -> dict[str, Any]:
     request = Request(
-        f"{_API_ROOT}/assets/{asset_id}/", headers={"User-Agent": _CATALOG_REQUEST_CLIENT_LABEL}
+        f"{_API_ROOT}/assets/{asset_id}/",
+        headers={"User-Agent": _CATALOG_REQUEST_CLIENT_LABEL},
     )
     with urlopen(request, timeout=60) as response:  # noqa: S310 - fixed HTTPS host
         document = loads(response.read())

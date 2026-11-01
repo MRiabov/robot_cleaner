@@ -126,7 +126,9 @@ class SceneValidator:
                     "rear.extension",
                 }
             ):
-                reject(SceneValidationReason.PANE_OUTSIDE_ELEVATION, (item.semantic_id,))
+                reject(
+                    SceneValidationReason.PANE_OUTSIDE_ELEVATION, (item.semantic_id,)
+                )
             if (
                 item.interaction_role is InteractionRole.KINEMATIC_VISUAL
                 and _intersects_task_envelope(item.geometry)
@@ -228,7 +230,9 @@ class SceneValidator:
                 trunk.geometry.center_x_m, trunk.geometry.center_y_m
             )
             for grounded in (trunk, root):
-                gap_m = abs(grounded.geometry.world_frame_bounds.minimum.z_m - support_z_m)
+                gap_m = abs(
+                    grounded.geometry.world_frame_bounds.minimum.z_m - support_z_m
+                )
                 if gap_m > 0.08:
                     reject(
                         SceneValidationReason.INVALID_VEGETATION_ASSEMBLY,
@@ -255,7 +259,8 @@ class SceneValidator:
             actual_pane_surface = actual[pane_id]
             if (
                 actual_pane_surface.window_id != expected_pane_surface.window_id
-                or actual_pane_surface.elevation_id != expected_pane_surface.elevation_id
+                or actual_pane_surface.elevation_id
+                != expected_pane_surface.elevation_id
             ):
                 reject(
                     SceneValidationReason.INVALID_PANE_OWNERSHIP,
@@ -264,8 +269,10 @@ class SceneValidator:
             if (
                 actual_pane_surface.pane_surface_outline
                 != expected_pane_surface.pane_surface_outline
-                or actual_pane_surface.approach_vector != expected_pane_surface.approach_vector
-                or actual_pane_surface.cleanability != expected_pane_surface.cleanability
+                or actual_pane_surface.approach_vector
+                != expected_pane_surface.approach_vector
+                or actual_pane_surface.cleanability
+                != expected_pane_surface.cleanability
             ):
                 reject(
                     SceneValidationReason.INVALID_PANE_GEOMETRY,
@@ -485,7 +492,8 @@ class SceneValidator:
         for requirement in composition.support_expectations:
             if requirement.scene_object_id not in objects:
                 reject(
-                    SceneValidationReason.MISSING_REFERENCE, (requirement.scene_object_id,)
+                    SceneValidationReason.MISSING_REFERENCE,
+                    (requirement.scene_object_id,),
                 )
                 continue
             result = surface.query(requirement.contact_point, requirement.tolerance_m)
@@ -523,7 +531,10 @@ class SceneValidator:
             ):
                 reject(
                     SceneValidationReason.MISSING_REFERENCE,
-                    (requirement.first_scene_object_id, requirement.second_scene_object_id),
+                    (
+                        requirement.first_scene_object_id,
+                        requirement.second_scene_object_id,
+                    ),
                 )
                 continue
             result = index.query(
@@ -532,7 +543,10 @@ class SceneValidator:
             if result.distance_m < requirement.minimum_clearance_m:
                 reject(
                     SceneValidationReason.CLEARANCE_FAILURE,
-                    (requirement.first_scene_object_id, requirement.second_scene_object_id),
+                    (
+                        requirement.first_scene_object_id,
+                        requirement.second_scene_object_id,
+                    ),
                     distance_m=result.distance_m,
                     minimum_clearance_m=requirement.minimum_clearance_m,
                 )
@@ -546,7 +560,9 @@ class SceneValidator:
                     (requirement.scene_object_id, requirement.support_scene_object_id),
                 )
                 continue
-            result = index.query(requirement.scene_object_id, requirement.support_scene_object_id)
+            result = index.query(
+                requirement.scene_object_id, requirement.support_scene_object_id
+            )
             if result.distance_m > requirement.maximum_standoff_m:
                 reject(
                     SceneValidationReason.INVALID_SCENE_OBJECT_ADJACENCY,

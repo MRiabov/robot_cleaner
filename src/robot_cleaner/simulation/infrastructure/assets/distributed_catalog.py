@@ -12,8 +12,8 @@ from robot_cleaner.simulation.infrastructure.assets.store import (
     AssetSourceFacts,
     AssetStoreConfiguration,
     S3Client,
-    fetch_manifest,
     created_pack_root,
+    fetch_manifest,
     publish_files,
 )
 from robot_cleaner.simulation.infrastructure.openusd.assets import (

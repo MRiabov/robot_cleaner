@@ -165,10 +165,12 @@ class ProbeSample(BaseModel):
             self.condition_ids
         ) != len(set(self.condition_ids)):
             raise ValueError("DQA10_SAMPLE_CONDITIONS_NONCANONICAL")
-        artifact_reference_ids = tuple(scene_artifact.artifact_reference_id for scene_artifact in self.artifacts)
-        if artifact_reference_ids != tuple(sorted(artifact_reference_ids)) or len(artifact_reference_ids) != len(
-            set(artifact_reference_ids)
-        ):
+        artifact_reference_ids = tuple(
+            scene_artifact.artifact_reference_id for scene_artifact in self.artifacts
+        )
+        if artifact_reference_ids != tuple(sorted(artifact_reference_ids)) or len(
+            artifact_reference_ids
+        ) != len(set(artifact_reference_ids)):
             raise ValueError("DQA10_SAMPLE_ARTIFACTS_NONCANONICAL")
         return self
 
@@ -604,9 +606,9 @@ def _audit_sample(
                         (scene_artifact,),
                     )
                 )
-            if (role_requirement.requires_frame and scene_artifact.frame_id is None) or (
-                role_requirement.requires_unit and scene_artifact.unit is None
-            ):
+            if (
+                role_requirement.requires_frame and scene_artifact.frame_id is None
+            ) or (role_requirement.requires_unit and scene_artifact.unit is None):
                 failures.append(
                     _sample_failure(
                         requirement,
@@ -632,7 +634,8 @@ def _audit_sample(
                     )
                 )
             if (
-                role_requirement.requires_sequence and scene_artifact.sequence_id is None
+                role_requirement.requires_sequence
+                and scene_artifact.sequence_id is None
             ) or (
                 role_requirement.requires_timestamp
                 and scene_artifact.simulation_time_s is None
@@ -702,7 +705,8 @@ def _audit_synchronization(
         artifacts = tuple(
             scene_artifact
             for scene_artifact in sample.artifacts
-            if scene_artifact.role in roles and scene_artifact.probe_channel_state is ChannelState.AVAILABLE
+            if scene_artifact.role in roles
+            and scene_artifact.probe_channel_state is ChannelState.AVAILABLE
         )
         times = {scene_artifact.simulation_time_s for scene_artifact in artifacts}
         sequences = {scene_artifact.sequence_id for scene_artifact in artifacts}
@@ -727,7 +731,8 @@ def _audit_action_alignment(
         role: tuple(
             scene_artifact
             for scene_artifact in sample.artifacts
-            if scene_artifact.role is role and scene_artifact.probe_channel_state is ChannelState.AVAILABLE
+            if scene_artifact.role is role
+            and scene_artifact.probe_channel_state is ChannelState.AVAILABLE
         )
         for role in (
             ProbeInputRole.ACTUATOR_COMMAND,
@@ -739,7 +744,9 @@ def _audit_action_alignment(
     if not all(by_role.values()):
         return []
     ordered_times = tuple(
-        scene_artifact.simulation_time_s for values in by_role.values() for scene_artifact in values
+        scene_artifact.simulation_time_s
+        for values in by_role.values()
+        for scene_artifact in values
     )
     if any(value is None for value in ordered_times):
         return []
@@ -761,7 +768,9 @@ def _audit_action_alignment(
     )
     if actuator_command_time <= result_time <= terminal_time:
         return []
-    artifacts = tuple(scene_artifact for values in by_role.values() for scene_artifact in values)
+    artifacts = tuple(
+        scene_artifact for values in by_role.values() for scene_artifact in values
+    )
     return [
         _sample_failure(
             requirement,
@@ -805,7 +814,9 @@ def _sample_failure(
         detail_code=detail_code,
         earliest_owner=owner,
         sample_id=sample.sample_id,
-        artifact_reference_ids=tuple(sorted(scene_artifact.artifact_reference_id for scene_artifact in artifacts)),
+        artifact_reference_ids=tuple(
+            sorted(scene_artifact.artifact_reference_id for scene_artifact in artifacts)
+        ),
         invalidates=requirement.invalidates,
     )
 
@@ -981,7 +992,11 @@ def m10_probe_requirements() -> tuple[ProbeRequirement, ...]:
                     observed=True,
                 ),
                 _role(
-                    ProbeInputRole.JOB_RUN_STATE, trace, DataView.POLICY, job, observed=True
+                    ProbeInputRole.JOB_RUN_STATE,
+                    trace,
+                    DataView.POLICY,
+                    job,
+                    observed=True,
                 ),
                 _role(
                     ProbeInputRole.MISSION_CONTEXT,

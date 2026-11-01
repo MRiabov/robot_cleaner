@@ -46,7 +46,9 @@ def export_o6_backyard_access_openusd_stage(
     specification: ResidentialSceneSpec, output_dir: Path
 ) -> UsdSidecar:
     """Export O6 geometry with the complete O1--O5 property context visible."""
-    o5 = export_o5_front_garden_access_openusd_stage(specification, output_dir / "o5-context")
+    o5 = export_o5_front_garden_access_openusd_stage(
+        specification, output_dir / "o5-context"
+    )
     by_id = {item.semantic_id: item for item in specification.objects}
     selected_ids = {entry.semantic_id for entry in o5.entries} | _O6_IDS
     selected_ids.update(

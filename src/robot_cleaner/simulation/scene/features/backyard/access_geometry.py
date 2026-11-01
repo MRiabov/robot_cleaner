@@ -148,9 +148,7 @@ def point_region_clearance(
         y_gap_m = max(minimum_y_m - point.y_m, 0.0, point.y_m - maximum_y_m)
         if hypot(x_gap_m, y_gap_m) >= clearance_m:
             continue
-        clearance_m = min(
-            clearance_m, _point_to_polygon_edge_distance(point, region)
-        )
+        clearance_m = min(clearance_m, _point_to_polygon_edge_distance(point, region))
     return clearance_m
 
 

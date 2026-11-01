@@ -117,7 +117,9 @@ class _ContentAddressedEntryStore(Generic[EntryT]):
                 fsync(stream.fileno())
         except FileExistsError:
             if destination.read_bytes() != document:
-                raise RuntimeError("M9_CONTENT_ADDRESSED_ENTRY_DIGEST_COLLISION") from None
+                raise RuntimeError(
+                    "M9_CONTENT_ADDRESSED_ENTRY_DIGEST_COLLISION"
+                ) from None
         return StoredContentReference(namespace=self.namespace, sha256=digest)
 
     def read(self, reference: StoredContentReference) -> EntryT:

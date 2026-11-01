@@ -185,7 +185,9 @@ def _prepared(cache_path: Path) -> PreparedRenderScene:
 
 
 def _package(tmp_path: Path) -> RenderScenePackage:
-    openusd_stage = _identity("openusd-stage", _write(tmp_path / "stage.usda", "openusd-stage"))
+    openusd_stage = _identity(
+        "openusd-stage", _write(tmp_path / "stage.usda", "openusd-stage")
+    )
     sidecar = _identity("sidecar", _write(tmp_path / "sidecar.json", "{}"))
     sky = _identity("sky", _write(tmp_path / "sky.png", "sky"))
     lighting = RenderLighting(
@@ -239,7 +241,9 @@ def _package(tmp_path: Path) -> RenderScenePackage:
 
 def _identity(artifact_reference_id: str, path: Path) -> ArtifactReferenceIdentity:
     return ArtifactReferenceIdentity(
-        artifact_reference_id=artifact_reference_id, path=path.resolve(), sha256=_digest(path)
+        artifact_reference_id=artifact_reference_id,
+        path=path.resolve(),
+        sha256=_digest(path),
     )
 
 

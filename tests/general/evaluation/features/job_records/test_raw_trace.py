@@ -37,7 +37,8 @@ def _entity_entry(
 
 def test_replay_preserves_all_raw_records_and_canonical_digest() -> None:
     trace = RawTrace(
-        trace_id="fixture-episode", records=(_entity_entry(1, 0.1), _entity_entry(2, 0.2))
+        trace_id="fixture-episode",
+        records=(_entity_entry(1, 0.1), _entity_entry(2, 0.2)),
     )
     assert episode_replay_raw_trace(trace) == trace.records
     assert trace.digest == RawTrace.model_validate_json(trace.model_dump_json()).digest
@@ -46,7 +47,10 @@ def test_replay_preserves_all_raw_records_and_canonical_digest() -> None:
 @pytest.mark.parametrize(
     ("records", "reason"),
     (
-        ((_entity_entry(2, 0.1), _entity_entry(1, 0.2)), "TRACE_SEQUENCE_NOT_APPEND_ONLY"),
+        (
+            (_entity_entry(2, 0.1), _entity_entry(1, 0.2)),
+            "TRACE_SEQUENCE_NOT_APPEND_ONLY",
+        ),
         ((_entity_entry(1, 0.2), _entity_entry(2, 0.1)), "TRACE_TIME_REORDERED"),
         (
             (_entity_entry(1, 0.1), _entity_entry(2, 0.2, frame_id="other")),

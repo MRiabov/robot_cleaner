@@ -13,7 +13,9 @@ from robot_cleaner.simulation.scene.features.openings.door_profiles import (
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 from robot_cleaner.simulation.scene.models import SceneObject
 
 
@@ -100,9 +102,17 @@ def test_door_profile_rejects_an_opaque_slab_behind_glazing() -> None:
         DoorOpeningPanelProfile(
             "full-light",
             (
-                DoorOpeningPanelPart("", "solid", 0.0, 0.0, 1.0, 1.0, MountingSurfaceMaterial.TIMBER),
                 DoorOpeningPanelPart(
-                    "glazing", "glazing", 0.0, 0.2, 0.5, 0.6, MountingSurfaceMaterial.GLASS
+                    "", "solid", 0.0, 0.0, 1.0, 1.0, MountingSurfaceMaterial.TIMBER
+                ),
+                DoorOpeningPanelPart(
+                    "glazing",
+                    "glazing",
+                    0.0,
+                    0.2,
+                    0.5,
+                    0.6,
+                    MountingSurfaceMaterial.GLASS,
                 ),
             ),
         )
@@ -110,7 +120,9 @@ def test_door_profile_rejects_an_opaque_slab_behind_glazing() -> None:
 
 def test_unknown_door_arrangement_fails_closed() -> None:
     with pytest.raises(ValueError, match="DOOR_ARRANGEMENT_UNSUPPORTED"):
-        extension_door_opening_panel_arrangement(cast(DoorArrangementId, "folding-wall"))
+        extension_door_opening_panel_arrangement(
+            cast(DoorArrangementId, "folding-wall")
+        )
 
 
 def _overlaps_in_leaf_plane(first: SceneObject, second: SceneObject) -> bool:

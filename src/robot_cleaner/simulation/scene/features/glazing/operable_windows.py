@@ -19,7 +19,9 @@ from robot_cleaner.simulation.scene.features.house_structure.models import BoxGe
 from robot_cleaner.simulation.scene.infrastructure.construction.shell_common import (
     _scene_object,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 from robot_cleaner.simulation.scene.models import SceneObject, SceneObjectType
 
 OPERABLE_WINDOW_PROFILE_IDS = frozenset({"dublin-operable-windows"})
@@ -151,7 +153,8 @@ def operable_motion_frame_geometries(
                 raise ValueError("O4_SLIDING_SASH_TRAVEL_REQUIRED")
             closed_opening_panel = final_opening_panel.model_copy(
                 update={
-                    "center_y_m": final_opening_panel.center_y_m - _VERTICAL_SASH_TRACK_OFFSET_M,
+                    "center_y_m": final_opening_panel.center_y_m
+                    - _VERTICAL_SASH_TRACK_OFFSET_M,
                     "center_z_m": final_opening_panel.center_z_m - run_state.travel_m,
                 }
             )
@@ -163,14 +166,18 @@ def operable_motion_frame_geometries(
             )
             opening_panel = motion.open_opening_panel
         else:
-            closed_opening_panel = _closed_opening_panel_from_rebate(by_id, run_state.pane_id, final_opening_panel)
+            closed_opening_panel = _closed_opening_panel_from_rebate(
+                by_id, run_state.pane_id, final_opening_panel
+            )
             if (
                 run_state.opening_angle_deg is None
                 or run_state.maximum_opening_angle_deg is None
             ):
                 raise ValueError("O4_HINGED_WINDOW_ANGLE_REQUIRED")
             if run_state.style is WindowOperatingStyle.SIDE_HUNG_CASEMENT:
-                signed_final_angle_deg = final_opening_panel.yaw_deg - closed_opening_panel.yaw_deg
+                signed_final_angle_deg = (
+                    final_opening_panel.yaw_deg - closed_opening_panel.yaw_deg
+                )
                 motion = derive_casement_motion_geometry(
                     closed_opening_panel,
                     hinge_local_x_m=(
@@ -265,11 +272,18 @@ def _replace_with_open_opening_panel(
         update={
             "geometry": open_opening_panel,
             "protected": True,
-            "tags": (*current.tags, "open-position", "operable-opening-panel", style_tag),
+            "tags": (
+                *current.tags,
+                "open-position",
+                "operable-opening-panel",
+                style_tag,
+            ),
         }
     )
     if style_tag != "vertical-sliding-sash":
-        objects.extend(_closed_sash_rebate(source.semantic_id, closed_opening_panel, style_tag))
+        objects.extend(
+            _closed_sash_rebate(source.semantic_id, closed_opening_panel, style_tag)
+        )
     objects.extend(_sash_frame(source.semantic_id, open_opening_panel, style_tag))
     hardware_ids: list[str] = []
     for suffix, geometry in hardware:
@@ -338,7 +352,10 @@ def _closed_sash_rebate(
             )
         )
     for edge, center_z_m in (
-        ("bottom", closed_opening_panel.center_z_m - closed_opening_panel.size_z_m / 2.0),
+        (
+            "bottom",
+            closed_opening_panel.center_z_m - closed_opening_panel.size_z_m / 2.0,
+        ),
         ("top", closed_opening_panel.center_z_m + closed_opening_panel.size_z_m / 2.0),
     ):
         members.append(

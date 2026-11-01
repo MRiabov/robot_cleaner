@@ -34,12 +34,12 @@ from robot_cleaner.simulation.infrastructure.openusd.backyard_access import (
 from robot_cleaner.simulation.scene.features.backyard.access_models import (
     RobotSpawnCandidate,
 )
+from robot_cleaner.simulation.scene.infrastructure.registration_source import (
+    load_residential_registration_manifest,
+)
 from robot_cleaner.simulation.scene.infrastructure.scene_artifacts_contracts import (
     UsdSidecar,
     canonical_json_sha256,
-)
-from robot_cleaner.simulation.scene.infrastructure.registration_source import (
-    load_residential_registration_manifest,
 )
 from robot_cleaner.simulation.scene.infrastructure.scene_factory import (
     canonical_data_model_digest,
@@ -147,9 +147,7 @@ def render_registered_residential_preview(
         build_genesis_scene(typed)
         build_duration_s = perf_counter() - build_started
         _require_kinematic((robot, *runtime_entities.values()))
-        apply_robot_initial_pose(
-            cast(InitialPoseRobot, robot), candidate.initial_pose
-        )
+        apply_robot_initial_pose(cast(InitialPoseRobot, robot), candidate.initial_pose)
         typed.step()
         render_started = perf_counter()
         paths: list[Path] = []
@@ -179,7 +177,9 @@ def render_registered_residential_preview(
         "sidecar_inventory_digest": sidecar.inventory_digest,
         "preview_mapping_digest": canonical_json_sha256(mapping),
         "spawn_candidate_id": candidate.candidate_id,
-        "spawn_initial_pose_digest": canonical_data_model_digest(candidate.initial_pose),
+        "spawn_initial_pose_digest": canonical_data_model_digest(
+            candidate.initial_pose
+        ),
         "views": list(poses),
         "resolution_px": list(resolution),
         "camera_poses": poses,

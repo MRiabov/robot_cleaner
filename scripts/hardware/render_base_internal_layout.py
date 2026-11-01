@@ -19,7 +19,9 @@ from matplotlib import pyplot as plt  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
 from matplotlib.patches import Patch, Rectangle  # noqa: E402
 
-DEFAULT_STRUCTURE = Path("docs/hardware/research/base-internal-mass-layout/layout-v0.json")
+DEFAULT_STRUCTURE = Path(
+    "docs/hardware/research/base-internal-mass-layout/layout-v0.json"
+)
 DEFAULT_OUTPUT = Path("docs/hardware/research/base-internal-mass-layout/generated")
 GROUP_ORDER = (
     "battery",
@@ -94,7 +96,9 @@ def base_mass_items(
     return items
 
 
-def mast_mass_items(scene_arrangement: dict[str, Any], case_name: str) -> list[MassItem]:
+def mast_mass_items(
+    scene_arrangement: dict[str, Any], case_name: str
+) -> list[MassItem]:
     """Build the mast and head point masses for a documented pose."""
     mast_cases = scene_arrangement["mast_cases"]
     case = mast_cases[case_name]
@@ -123,7 +127,9 @@ def mass_properties(items: list[MassItem]) -> tuple[float, tuple[float, float, f
 
 
 def scenario_summary(
-    scene_arrangement: dict[str, Any], tank_fill_fraction: float, mast_case: str | None = None
+    scene_arrangement: dict[str, Any],
+    tank_fill_fraction: float,
+    mast_case: str | None = None,
 ) -> ScenarioSummary:
     """Calculate mass, centre of mass, wheel trim and static support margins."""
     items = base_mass_items(scene_arrangement, tank_fill_fraction)
@@ -307,7 +313,9 @@ def _drawable_components(scene_arrangement: dict[str, Any]) -> list[dict[str, An
 def _legend(scene_arrangement: dict[str, Any]) -> list[Patch]:
     colors = {
         group: next(
-            item["color"] for item in scene_arrangement["components"] if item["group"] == group
+            item["color"]
+            for item in scene_arrangement["components"]
+            if item["group"] == group
         )
         for group in GROUP_ORDER
     }
@@ -316,7 +324,9 @@ def _legend(scene_arrangement: dict[str, Any]) -> list[Patch]:
     ]
 
 
-def render_plan(scene_arrangement: dict[str, Any], analysis: dict[str, Any], output: Path) -> None:
+def render_plan(
+    scene_arrangement: dict[str, Any], analysis: dict[str, Any], output: Path
+) -> None:
     """Render a dimensioned top view."""
     figure, axis = plt.subplots(figsize=(12, 8), constrained_layout=True)
     axis.set_facecolor("#f5f7fa")
@@ -397,7 +407,9 @@ def render_plan(scene_arrangement: dict[str, Any], analysis: dict[str, Any], out
         Line2D([], [], marker="+", ls="", color="#004d40", label="CoM full"),
         Line2D([], [], marker="*", ls="", color="#1a237e", label="CoM travel/full"),
     ]
-    axis.legend(handles=_legend(scene_arrangement) + com_handles, ncol=3, loc="lower center")
+    axis.legend(
+        handles=_legend(scene_arrangement) + com_handles, ncol=3, loc="lower center"
+    )
     figure.savefig(output, dpi=220)
     plt.close(figure)
 

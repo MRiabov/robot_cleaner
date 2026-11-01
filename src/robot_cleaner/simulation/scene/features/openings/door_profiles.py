@@ -3,7 +3,9 @@
 from dataclasses import dataclass
 from typing import Literal
 
-from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 
 DoorPartRole = Literal["solid", "glazing"]
 DoorProfileId = Literal["paired-upper-lights", "full-light", "narrow-side-light"]
@@ -192,13 +194,33 @@ _PROFILES: dict[DoorProfileId, DoorOpeningPanelProfile] = {
         "paired-upper-lights",
         (
             _part("", "solid", 0.0, 0.0, 1.0, 0.12, _TIMBER),
-            _part("opening-panel.stile.west", "solid", -0.45, 0.12, 0.10, 0.88, _TIMBER),
+            _part(
+                "opening-panel.stile.west", "solid", -0.45, 0.12, 0.10, 0.88, _TIMBER
+            ),
             _part("opening-panel.stile.east", "solid", 0.45, 0.12, 0.10, 0.88, _TIMBER),
             _part("opening-panel.rail.middle", "solid", 0.0, 0.46, 0.80, 0.08, _TIMBER),
             _part("opening-panel.rail.top", "solid", 0.0, 0.90, 0.80, 0.10, _TIMBER),
-            _part("opening-panel.panel.lower.west", "solid", -0.21, 0.12, 0.38, 0.34, _TIMBER),
-            _part("opening-panel.panel.lower.east", "solid", 0.21, 0.12, 0.38, 0.34, _TIMBER),
-            _part("opening-panel.muntin.upper", "solid", 0.0, 0.54, 0.06, 0.36, _TIMBER),
+            _part(
+                "opening-panel.panel.lower.west",
+                "solid",
+                -0.21,
+                0.12,
+                0.38,
+                0.34,
+                _TIMBER,
+            ),
+            _part(
+                "opening-panel.panel.lower.east",
+                "solid",
+                0.21,
+                0.12,
+                0.38,
+                0.34,
+                _TIMBER,
+            ),
+            _part(
+                "opening-panel.muntin.upper", "solid", 0.0, 0.54, 0.06, 0.36, _TIMBER
+            ),
             _part("glazing", "glazing", -0.215, 0.54, 0.37, 0.36, _GLASS),
             _part("glazing.east", "glazing", 0.215, 0.54, 0.37, 0.36, _GLASS),
         ),
@@ -217,11 +239,15 @@ _PROFILES: dict[DoorProfileId, DoorOpeningPanelProfile] = {
         "narrow-side-light",
         (
             _part("", "solid", 0.0, 0.0, 1.0, 0.12, _TIMBER),
-            _part("opening-panel.stile.west", "solid", -0.45, 0.12, 0.10, 0.88, _TIMBER),
+            _part(
+                "opening-panel.stile.west", "solid", -0.45, 0.12, 0.10, 0.88, _TIMBER
+            ),
             _part("opening-panel.stile.east", "solid", 0.45, 0.12, 0.10, 0.88, _TIMBER),
             _part("opening-panel.rail.top", "solid", 0.0, 0.90, 0.80, 0.10, _TIMBER),
             _part("opening-panel.divider", "solid", 0.14, 0.12, 0.08, 0.78, _TIMBER),
-            _part("opening-panel.panel.main", "solid", -0.155, 0.12, 0.51, 0.78, _TIMBER),
+            _part(
+                "opening-panel.panel.main", "solid", -0.155, 0.12, 0.51, 0.78, _TIMBER
+            ),
             _part("glazing", "glazing", 0.29, 0.12, 0.22, 0.78, _GLASS),
         ),
     ),

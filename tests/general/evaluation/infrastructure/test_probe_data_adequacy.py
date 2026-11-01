@@ -25,11 +25,11 @@ from robot_cleaner.evaluation.infrastructure.corpus.probe_adequacy import (
     LegacyExampleAssessment,
     LegacyExampleDisposition,
     M10DataAdequacyReport,
-    M10ProbeType,
     M10ProbeProgram,
-    ProbeInputFile,
+    M10ProbeType,
     ProbeAuditFailureCode,
     ProbeDataset,
+    ProbeInputFile,
     ProbeInputRole,
     ProbeSample,
     RoleRequirement,
@@ -323,7 +323,10 @@ def test_unaccepted_source_prevents_complete_samples() -> None:
     )
 
     assert not report.passes
-    assert all(not pane_coverage.complete_sample_ids for pane_coverage in report.probe_pane_coverage)
+    assert all(
+        not pane_coverage.complete_sample_ids
+        for pane_coverage in report.probe_pane_coverage
+    )
     assert ProbeAuditFailureCode.SOURCE_UNACCEPTED in {
         failure.code for failure in report.failures
     }

@@ -75,5 +75,7 @@ def resolve_contact_link_indices(
     }
     required_links = {*required.values(), *required_frames.values()}
     if any(link_name not in links for link_name in required_links):
-        raise ValueError("Genesis mechanism description missing required semantic links")
+        raise ValueError(
+            "Genesis mechanism description missing required semantic links"
+        )
     return {sensor_id: links[link_name] for sensor_id, link_name in required.items()}

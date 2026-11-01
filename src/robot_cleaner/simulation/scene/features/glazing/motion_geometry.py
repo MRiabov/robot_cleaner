@@ -216,7 +216,9 @@ def derive_vertical_sash_motion_geometry(
     )
 
 
-def _bounds_envelope(closed_opening_panel: BoxGeometry, open_opening_panel: BoxGeometry) -> BoxGeometry:
+def _bounds_envelope(
+    closed_opening_panel: BoxGeometry, open_opening_panel: BoxGeometry
+) -> BoxGeometry:
     closed_bounds = closed_opening_panel.world_frame_bounds
     open_bounds = open_opening_panel.world_frame_bounds
     minimum_x_m = min(closed_bounds.minimum.x_m, open_bounds.minimum.x_m)

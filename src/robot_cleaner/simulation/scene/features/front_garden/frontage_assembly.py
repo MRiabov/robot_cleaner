@@ -7,7 +7,9 @@ from random import Random
 from robot_cleaner.simulation.scene.infrastructure.construction.objects import (
     _scene_object,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 from robot_cleaner.simulation.scene.infrastructure.topology import (
     ResidentialJobSiteTopology,
 )
@@ -65,7 +67,10 @@ _FRONTAGE_PALETTES = {
     FrontageStyle.DUBLIN_IRON_TERRACE: FrontagePalette(
         "low-masonry-iron",
         "slim-metal-post",
-        (GateOpeningPanelPattern.PLAIN_VERTICAL, GateOpeningPanelPattern.DIAMOND_BRACED),
+        (
+            GateOpeningPanelPattern.PLAIN_VERTICAL,
+            GateOpeningPanelPattern.DIAMOND_BRACED,
+        ),
         MountingSurfaceMaterial.STONE,
         (0.36, 0.52),
         (1.12, 1.34),
@@ -83,7 +88,10 @@ _FRONTAGE_PALETTES = {
     FrontageStyle.TRALEE_RENDERED_DRIVE: FrontagePalette(
         "low-rendered-pier",
         "rendered-capped-pier",
-        (GateOpeningPanelPattern.DIAMOND_BRACED, GateOpeningPanelPattern.GRADUATED_VERTICAL),
+        (
+            GateOpeningPanelPattern.DIAMOND_BRACED,
+            GateOpeningPanelPattern.GRADUATED_VERTICAL,
+        ),
         MountingSurfaceMaterial.RENDER,
         (0.62, 0.84),
         (1.12, 1.38),
@@ -100,7 +108,10 @@ _FRONTAGE_PALETTES = {
     FrontageStyle.IRISH_LOW_WALL: FrontagePalette(
         "low-masonry-iron",
         "brick-or-stone-pier",
-        (GateOpeningPanelPattern.PLAIN_VERTICAL, GateOpeningPanelPattern.GRADUATED_VERTICAL),
+        (
+            GateOpeningPanelPattern.PLAIN_VERTICAL,
+            GateOpeningPanelPattern.GRADUATED_VERTICAL,
+        ),
         MountingSurfaceMaterial.STONE,
         (0.55, 0.90),
         (1.05, 1.30),
@@ -164,7 +175,9 @@ def build_front_job_site_edge_assembly(
     palette = _FRONTAGE_PALETTES[style]
     gate_pattern = random.choice(palette.opening_panel_patterns)
     gate_post_width_m = palette.gate_post_width_m
-    job_site_edge_height_m = round(random.uniform(*palette.job_site_edge_height_range_m), 2)
+    job_site_edge_height_m = round(
+        random.uniform(*palette.job_site_edge_height_range_m), 2
+    )
     side_job_site_edge_height_m = round(random.uniform(1.45, 1.90), 2)
     lot_right_local_x_m = (
         topology.lot_origin.x_m + topology.lot_width_m - topology.house_translation.x_m
@@ -460,7 +473,9 @@ def _append_driveway_gate(
     opening_panel_min_x_m = driveway_center_x_m - driveway_width_m / 2.0
     opening_panel_max_x_m = front_gate_left_x_m - shared_post_width_m
     opening_panel_gap_m = 0.04
-    opening_panel_width_m = (opening_panel_max_x_m - opening_panel_min_x_m - opening_panel_gap_m) / 2.0
+    opening_panel_width_m = (
+        opening_panel_max_x_m - opening_panel_min_x_m - opening_panel_gap_m
+    ) / 2.0
     if opening_panel_width_m <= 0.0:
         raise ValueError("O5_DRIVEWAY_GATE_NO_CLEAR_OPENING")
     for side, center_x_m, hinge_tag in (

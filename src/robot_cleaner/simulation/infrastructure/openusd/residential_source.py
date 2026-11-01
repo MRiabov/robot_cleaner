@@ -7,16 +7,16 @@ from pathlib import Path
 from robot_cleaner.simulation.infrastructure.openusd.backyard_access import (
     export_o6_backyard_access_openusd_stage,
 )
-from robot_cleaner.simulation.scene.infrastructure.scene_artifacts_contracts import (
-    ASSET_CLOSURE_SCHEMA_REVISION,
-    USD_SIDECAR_SCHEMA_REVISION,
-    OPENUSD_STAGE_INVENTORY_SCHEMA_REVISION,
-    write_asset_closure,
-)
 from robot_cleaner.simulation.scene.infrastructure.registration_source import (
     USD_NATIVE_LOADER_REVISION,
     artifact_reference,
     write_residential_registration_manifest,
+)
+from robot_cleaner.simulation.scene.infrastructure.scene_artifacts_contracts import (
+    ASSET_CLOSURE_SCHEMA_REVISION,
+    OPENUSD_STAGE_INVENTORY_SCHEMA_REVISION,
+    USD_SIDECAR_SCHEMA_REVISION,
+    write_asset_closure,
 )
 from robot_cleaner.simulation.scene.infrastructure.scene_factory import (
     SceneArtifacts,

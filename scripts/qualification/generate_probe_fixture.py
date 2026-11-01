@@ -8,14 +8,12 @@ from pathlib import Path
 
 from robot_cleaner.evaluation.features.job_records.records import (
     ArtifactReferenceIdentity,
-    SceneArtifactsType,
     AuthorizationEvaluation,
     AuthorizationOutcome,
     CapabilityAssessment,
     CapabilityOutcome,
-    EntryType,
-    PredictionOriginRequirement,
     EntryReference,
+    EntryType,
     ExperimentContext,
     ExperimentResultRecord,
     InvocationResult,
@@ -26,6 +24,8 @@ from robot_cleaner.evaluation.features.job_records.records import (
     ModelProviderIdentity,
     PolicyDecisionEffect,
     PolicyEffectOutcome,
+    PredictionOriginRequirement,
+    SceneArtifactsType,
 )
 
 
@@ -33,7 +33,9 @@ def _digest(label: str) -> str:
     return sha256(label.encode("utf-8")).hexdigest()
 
 
-def _capture_file_entry(artifact_reference_id: str, type: SceneArtifactsType) -> ArtifactReferenceIdentity:
+def _capture_file_entry(
+    artifact_reference_id: str, type: SceneArtifactsType
+) -> ArtifactReferenceIdentity:
     return ArtifactReferenceIdentity(
         artifact_reference_id=artifact_reference_id,
         artifact_reference_type=type,
@@ -54,16 +56,24 @@ def _entry(entry_id: str, type: EntryType) -> EntryReference:
 
 def build_example_experiment_record() -> ExperimentResultRecord:
     """Build a failed model-provider selection example with a safe rejection."""
-    model_provider_input = _capture_file_entry("file-entry.model-provider-input.001", SceneArtifactsType.MODEL_PROVIDER_INPUT)
+    model_provider_input = _capture_file_entry(
+        "file-entry.model-provider-input.001", SceneArtifactsType.MODEL_PROVIDER_INPUT
+    )
     model_provider_output = _capture_file_entry(
         "file-entry.model-provider-output.001", SceneArtifactsType.MODEL_PROVIDER_OUTPUT
     )
     artifacts = tuple(
         sorted(
             (
-                _capture_file_entry("file-entry.policy-decision.001", SceneArtifactsType.POLICY_DECISION),
-                _capture_file_entry("file-entry.policy-proposal.001", SceneArtifactsType.POLICY_PROPOSAL),
-                _capture_file_entry("file-entry.job-event.001", SceneArtifactsType.JOB_EVENT),
+                _capture_file_entry(
+                    "file-entry.policy-decision.001", SceneArtifactsType.POLICY_DECISION
+                ),
+                _capture_file_entry(
+                    "file-entry.policy-proposal.001", SceneArtifactsType.POLICY_PROPOSAL
+                ),
+                _capture_file_entry(
+                    "file-entry.job-event.001", SceneArtifactsType.JOB_EVENT
+                ),
                 model_provider_output,
             ),
             key=lambda scene_artifact: scene_artifact.artifact_reference_id,
@@ -92,7 +102,9 @@ def build_example_experiment_record() -> ExperimentResultRecord:
                 weights_digest=_digest("example-model-provider-weights"),
                 license_id="example-license-for-fixture-only",
                 prompt_revision="example-prompt-revision",
-                inference_configuration_digest=_digest("example-inference-configuration"),
+                inference_configuration_digest=_digest(
+                    "example-inference-configuration"
+                ),
             ),
             status=InvocationStatus.COMPLETED,
             output_artifact_reference=model_provider_output,
@@ -111,9 +123,7 @@ def build_example_experiment_record() -> ExperimentResultRecord:
                 ),
             ),
             reason_codes=("WRONG_TARGET",),
-            entry_references=(
-                _entry("entry.capability.001", EntryType.CAPABILITY),
-            ),
+            entry_references=(_entry("entry.capability.001", EntryType.CAPABILITY),),
         ),
         policy_effect=PolicyDecisionEffect(
             outcome=PolicyEffectOutcome.CHANGED,
@@ -136,9 +146,7 @@ def build_example_experiment_record() -> ExperimentResultRecord:
         job=JobEvaluation(
             outcome=JobOutcome.INCOMPLETE,
             job_id="job.001",
-            terminal_event=_entry(
-                "entry.job.terminal.001", EntryType.JOB_OUTCOME
-            ),
+            terminal_event=_entry("entry.job.terminal.001", EntryType.JOB_OUTCOME),
             reason_codes=("AUTONOMOUSLY_INCOMPLETE",),
         ),
         artifacts=artifacts,
