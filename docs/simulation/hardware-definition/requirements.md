@@ -49,8 +49,9 @@ and the chassis reports none.
 
 The reverse case produces negative displacement within 25% of the forward
 magnitude with the same drift and heading bounds. `0.15 m/s` with `+0.30 rad/s`
-and with `-0.30 rad/s` each produce the matching yaw sign, a heading change
-between `0.35 rad` and `0.85 rad`, and at least `0.15 m` of planar travel.
+and with `-0.30 rad/s` each produce the matching yaw sign, at least `1.5 rad`
+of heading change within `5.0 s` on the declared ground, and at least `0.15 m`
+of planar travel.
 
 Proves `ROB-003` and `MOB-017`.
 
