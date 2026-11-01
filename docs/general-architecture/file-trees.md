@@ -11,7 +11,7 @@ conventions](../docs-conventions.md#epics-and-features). This document maps the
 result.
 
 This is the tree, and
-[the structure check](verification/doc-and-code-quality-checks.md#what-each-check-proves)
+[the structure check](verification/docs-and-code-quality-checks.md#what-each-check-proves)
 fails a top-level entry that is not in it; a nested directory has to pass the
 nesting test to be a feature.
 
@@ -39,8 +39,8 @@ docs/
     geometry/primitives/     the shapes every epic composes from
 ```
 
-The code, test, script, and verification trees carry the same epic and feature
-suffix as the document tree;
+The code, test, script, and manual-verification trees carry the same epic and
+feature suffix as the document tree;
 [verticality](../docs-conventions.md#epics-and-features) is the rule that keeps
 them aligned.
 
@@ -141,8 +141,10 @@ LaTeX source, and `figures/`, the directory its LaTeX source names.
 
 ## Generated
 
-Run output is not in the tree. An entry point writes to
-`artifacts/verification/<epic>/.../<feature>/<name>/`, the same suffix with the
-output directory named for the script, and Git ignores it. A curated file that
-a document cites is copied into `docs/` with its source and stops being run
-output.
+Run output sits in the tree but outside Git: an entry point writes to
+`scripts/manual-verification/<epic>/.../<feature>/artifacts/<name>/`, the
+output directory named for the script, and the `artifacts/` name keeps it out
+of every commit. The output stays beside its script so the next run can reuse
+it as an incremental cache and the owner can re-read the case it recorded. A
+curated file that a document cites is copied into `docs/` with its source and
+stops being run output.

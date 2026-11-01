@@ -31,7 +31,7 @@
 | `contract.md` | what other features may import, and what they may not |
 | `ADR.md` | the control-authority decision |
 | `testing.md` | the end-to-end and integration tests |
-| `verification.md` | the manual acceptance cases and their verdicts |
+| `manual-verification.md` | the manual acceptance cases and their verdicts |
 | `file-trees.md` | this file |
 
 ## Shared

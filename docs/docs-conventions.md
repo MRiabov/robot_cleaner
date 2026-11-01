@@ -4,7 +4,7 @@ How `docs/` is structured and written. This is the meta-document: every other
 document follows it, and the scripts under `scripts/development/` enforce the
 parts that can be checked. Read it before adding or editing a document. The
 automated checks and their invocations are in
-[doc and code quality checks](general-architecture/verification/doc-and-code-quality-checks.md).
+[docs and code quality checks](general-architecture/verification/docs-and-code-quality-checks.md).
 
 The rule behind every other rule is **one fact, one home**. A fact written twice
 will disagree with itself; a fact written once can be found. A document that is
@@ -77,14 +77,15 @@ it. It does not repeat the tree; it points into it.
 ## Epics and features
 
 **Verticality.** When working on feature A, its code, tests, documents, and
-verification scripts are all at `.../<epic>/.../feature-a/...`, and nothing
-about A lives anywhere else. The same path suffix appears in all four trees:
+manual-verification scripts are all at `.../<epic>/.../feature-a/...`, and
+nothing about A lives anywhere else. The same path suffix appears in all four
+trees:
 
 ```text
 docs/simulation/scene/features/openings/
 src/robot_cleaner/simulation/scene/features/openings/
 tests/<tier>/simulation/scene/features/openings/
-scripts/verification/simulation/scene/features/openings/
+scripts/manual-verification/simulation/scene/features/openings/
 ```
 
 **The test tree keeps the tier first.** A test lives at
@@ -100,8 +101,9 @@ because `scripts/development/` is not a package. The module
 is [Testing](general-architecture/testing.md#tiers)'s rule; this rule fixes
 only where inside that tier the file sits.
 
-Run output is not in the tree. An entry point writes to
-`artifacts/verification/<epic>/.../<feature>/<name>/`, and
+Run output sits in the tree but outside Git. An entry point writes to
+`scripts/manual-verification/<epic>/.../<feature>/artifacts/<name>/`, beside
+the script that produced it, and
 [the file trees](general-architecture/file-trees.md#generated) own the rule.
 
 A feature's name comes from the domain, not from the work that delivered it.
@@ -116,8 +118,8 @@ slice from its requirements through its code and tests.
 
 1. it has its own scene-object family or semantic-id prefix, or its own
    published data models and reason codes;
-2. it has its own pre-proof: a `scripts/verification/<feature>/` entry point, or
-   a named end-to-end test in its `testing.md`;
+2. it has its own pre-proof: a `scripts/manual-verification/<feature>/` entry
+   point, or a named end-to-end test in its `testing.md`;
 3. it has at least one numbered decision in its own `ADR.md`;
 4. it has enough content that one document set would exceed the line cap.
 
@@ -202,7 +204,7 @@ These files are added only when the feature has that content:
 | `architecture.md` | the logic: entities, flows, and what changes when; add it when the requirements and data models do not make the machinery obvious |
 | `contract.md` | the feature publishes data models or functions to another feature |
 | `storage.md` | the feature writes stored data |
-| `verification.md` | a person accepts the feature by running cases, not only by reading a measured result |
+| `manual-verification.md` | a person accepts the feature by running cases and recording a status, not only by reading a measured result |
 | `behaviour.md` | a person can see the feature, or it moves the machine |
 | `steps/` | the feature has a staged flow of stored data |
 | `experiments/` | the feature measures something |
@@ -324,13 +326,13 @@ depth moves into sub-step documents that own their own data models.
 A step document points at `io-contracts.md`; it never copies the table. It names
 the function that does the work in the first sentence of `## Do`.
 
-`testing/` and `verification/` mirror the steps one for one, software tests and
-manual acceptance respectively. Each mirror names the
-`scripts/verification/<epic>/.../<feature>/` entry points that pre-prove it in
-isolation, and is their index; when the step is a document, its scripts sit in
-the document's own directory, beside their peers rather than in a flat
-`scripts/verification/`. A script with no document, or a document naming a
-script that does not exist, fails the docs check.
+`testing/` and `manual-verification/` mirror the steps one for one, software
+tests and manual acceptance respectively. Each mirror names the
+`scripts/manual-verification/<epic>/.../<feature>/` entry points that pre-prove
+it in isolation, and is their index; when the step is a document, its scripts
+sit in the document's own directory, beside their peers rather than in a flat
+`scripts/manual-verification/`. A script with no document, or a document naming
+a script that does not exist, fails the docs check.
 
 A step stays a file until it earns a directory: it has its own sub-steps, its
 own stored data, and enough content that one document would exceed the line
@@ -378,10 +380,13 @@ subtree under it.
 required in that order; **Fail**, **Mocked**, and **Teardown** are optional
 after Verify, in that relative order, at most one each.
 
-**`verification.md`** — the manual acceptance, run by a person. `## Cases` is
-the table of scenarios from the feature's acceptance criteria, one row each;
-`## Verdict` names the entry point, the output directory, and where the owner's
-verdict is kept. Software tests belong in `testing.md`, not here.
+**`manual-verification.md`** — the manual acceptance, run by a person.
+`## Cases` is the table of scenarios from the feature's acceptance criteria, one
+row each, with a `Status` of `Not run`, `Accepted`, or `Correction`; only the
+owner writes it. `## Verdict` names the entry point under
+`scripts/manual-verification/<epic>/.../<feature>/`, the `artifacts/` directory
+beside it, and where the owner's verdict is kept. Software tests belong in
+`testing.md`, not here.
 
 **`file-trees.md`** — `## Owned`, `## Documents`, `## Shared`, `## Generated`.
 
@@ -553,8 +558,9 @@ a document; name the data model and its fields in a table. Do not say "uses" or
 5. Code names only documented data models, functions, stored data, and paths. A
    documented but unimplemented name is held in a `leftover_*.py` list that may
    only shrink.
-6. A `scripts/verification/<epic>/.../<feature>/` entry point names the
-   `verification.md` that names it back, and neither exists without the other.
+6. A `scripts/manual-verification/<epic>/.../<feature>/` entry point names the
+   `manual-verification.md` that names it back, and neither exists without the
+   other.
 
 ## Markdown
 
@@ -654,7 +660,7 @@ in the central directory.
 
 - The product behaviour and its acceptance: `prd.md`.
 - The automated checks and their invocations:
-  [doc and code quality checks](general-architecture/verification/doc-and-code-quality-checks.md).
+  [docs and code quality checks](general-architecture/verification/docs-and-code-quality-checks.md).
 - Where each directory, document, and generated output lives:
   [the file trees](general-architecture/file-trees.md).
 - The words: [glossary.md](glossary.md).

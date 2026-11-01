@@ -1,12 +1,12 @@
 # Testing
 
 How the repository is tested, which tier owns which test, and what a passing
-test proves. These tests run in CI; what a person has to see before a behaviour
-is accepted is the feature's own `verification.md` and
-[manual verification](verification/manual-verification.md); the CLI invocations
-are in
-[doc and code quality checks](verification/doc-and-code-quality-checks.md), and
-the tools are in [the stack](stack.md).
+test proves. These tests run in CI; the acceptance a person performs is the
+feature's own `manual-verification.md`, whose rules are in
+[manual verification](verification/manual-verification.md). The commands that
+check a change are in
+[docs and code quality checks](verification/docs-and-code-quality-checks.md),
+and the tools are in [the stack](stack.md).
 
 ## Tiers
 

@@ -51,7 +51,7 @@ document by document is how a review of this tree is meant to run.
 | What is proven now, what is assumed, and what blocks | [Development context](development-context.md) |
 | Language, libraries, and tool choices | [The stack](general-architecture/stack.md) |
 | Test tiers and what a test proves | [Testing](general-architecture/testing.md) |
-| The automated documentation and code checks | [Doc and code quality checks](general-architecture/verification/doc-and-code-quality-checks.md) |
+| The automated documentation and code checks | [Docs and code quality checks](general-architecture/verification/docs-and-code-quality-checks.md) |
 | What a person must see to accept behaviour | [Manual verification](general-architecture/verification/manual-verification.md) |
 | The integration jobs and how a run is planned | [CI and CD](general-architecture/ci-cd.md) |
 | Data-model rules and the index of published data models | [Data models](general-architecture/data-models.md) |

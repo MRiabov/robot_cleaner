@@ -45,16 +45,19 @@ Blender worker. A base-only `uv sync --locked` omits those and the `ml` stack;
 add `--extra sim`, `--extra render`, or `--extra ml` when an invocation needs
 one.
 
-Run the local gate, which formats, lints, checks Markdown, vocabulary, file and
-image sizes, repository rules, and the general tier:
+The `pre-commit` hook runs the docs and code quality checks on the staged files
+of every commit and refuses the commit on a failure; a fresh checkout installs
+it once with `uv run --locked pre-commit install`. The whole-tree form, for
+files that changed outside a commit:
 
 ```bash
 uv run --locked pre-commit run --all-files
 ```
 
-The same gate runs on staged files automatically. CI runs it, plus the complete
-environment-generation tier, on hosted `ubuntu-latest` runners; see
-`.github/workflows/ci.yml`.
+CI runs the same checks, plus the general and environment-generation tiers, on
+hosted `ubuntu-latest` runners; see `.github/workflows/ci.yml`. What each check
+proves is in
+[docs and code quality checks](docs/general-architecture/verification/docs-and-code-quality-checks.md).
 
 ## Demos
 

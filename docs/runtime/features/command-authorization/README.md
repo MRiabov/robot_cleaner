@@ -20,7 +20,7 @@ architecture](../../architecture.md#flow).
 - [Contract](contract.md)
 - [ADR](ADR.md)
 - [Testing](testing.md)
-- [Verification](verification.md)
+- [Manual verification](manual-verification.md)
 - [File trees](file-trees.md)
 
 ## Consumes

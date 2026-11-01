@@ -21,9 +21,9 @@ a check or a reviewer can reject.
 - `docs/` is the specification. Code conforms to it, and generated output is a
   derived view, never a source of names.
 - Every changeset starts in `docs/`. The owning feature's `requirements.md`,
-  `data-models.md`, `testing.md`, `verification.md`, and `file-trees.md` are
-  written or corrected before the code, with `contract.md`, `storage.md`, and
-  `behaviour.md` where the feature has them.
+  `data-models.md`, `testing.md`, `manual-verification.md`, and `file-trees.md`
+  are written or corrected before the code, with `contract.md`, `storage.md`,
+  and `behaviour.md` where the feature has them.
 - If code needs a data model, stored data, path, or function the documents do
   not carry, the fix is a document change first.
 - A bug fix that restores documented behaviour is still a document change when
@@ -109,12 +109,13 @@ A script that does none is deleted. Git keeps it.
 - A script that writes stored data names what it writes and the invocation
   that reproduces it.
 - Scripts that pre-prove how a feature behaves live in
-  `scripts/verification/<epic>/.../<feature>/`, the same path suffix as its
-  code, tests, and documents, and write their run output to
-  `artifacts/verification/<epic>/.../<feature>/<name>/`, which Git ignores. The
-  feature's `verification.md` names its scripts, and the docs check fails drift
-  in either direction. A verification script that belongs to no feature is
-  either a check, a measurement run, or dead.
+  `scripts/manual-verification/<epic>/.../<feature>/`, the same path suffix as
+  its code, tests, and documents, and write their run output to the `artifacts/`
+  directory beside the script, which Git ignores. The feature's
+  `manual-verification.md` names its scripts, and
+  [the conventions](docs-conventions.md#pairing-rules) require each to name the
+  other. A script that belongs to no feature is either a check, a measurement
+  run, or dead.
 - A pre-proof is of that feature alone. How the features compose is judged on
   the whole job, not scripted case by case in advance; the composition is fixed
   when a real failure shows what it needs, not before.
@@ -199,6 +200,11 @@ learned model provider meets its bar.
 - New hot-loop work needs profile or benchmark measurements: frequency, wall
   time, synchronization and transfer count, and allocation. Add a regression
   test that counts expensive simulator reads and writes or bounds step time.
+- A change to scene build, entity creation, solver participation, or a step-time
+  budget reports its measurement with the change: scene setup and build time,
+  total duration, peak memory, the machine, the seed, and the scenario
+  parameters. A number without its conditions cannot be compared with the next
+  one.
 - Prefer two rates: a fixed-rate mechanism and safety loop, and slower
   event-driven policy, telemetry, diagnostics, and stored results. Cross-rate
   data carries simulation sequence and time, validity, freshness, and rejection

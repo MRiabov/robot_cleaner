@@ -1,4 +1,4 @@
-# Doc and code quality checks
+# Docs and code quality checks
 
 The automated checks a change runs: the invocation that runs each one, what it
 proves, and the rule that admits a check at all. What a person has to see before
@@ -19,8 +19,13 @@ ledgers, then `pyrefly check` at its `strict` preset. The fixers run first and
 alone, because every later check reads the tree. The repository checks follow as
 one parallel job, because each reads the tracked tree and writes nothing, and
 the type check runs last because its findings take the longest to read. It does
-not run a pytest tier: the test tiers belong to CI. It is the check to run
-before every commit, and the installed hook runs the same gate on staged files.
+not run a pytest tier: the test tiers belong to CI.
+
+The `pre-commit` hook runs the same checks over the staged files on every
+commit and refuses the commit on a failure, so the commit is the run; a fresh
+checkout installs it once with `uv run --locked pre-commit install`. The
+`--all-files` form above is the whole-tree run, for files that changed outside
+a commit.
 
 Focused tests run as:
 

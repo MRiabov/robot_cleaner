@@ -49,7 +49,7 @@ caches, and the budgets. Two facts shape local work:
 ## What this document does not own
 
 The invocations themselves:
-[doc and code quality checks](../general-architecture/verification/doc-and-code-quality-checks.md).
+[docs and code quality checks](../general-architecture/verification/docs-and-code-quality-checks.md).
 The tier rules and budgets: [testing](../general-architecture/testing.md). The
 asset store:
 [assets](assets.md).
