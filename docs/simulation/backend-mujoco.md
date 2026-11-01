@@ -91,6 +91,56 @@ substeps inside each `0.01 s` tick, so control, safety, and presentation keep
 the rates [timing](simulation-loop/timing.md) defines
 ([simulation ADR 09](ADR.md#09-the-control-tick-is-fixed-and-physics-substeps-under-it)).
 
+## Wheel traction
+
+MuJoCo's contact uses one friction coefficient for both tangent directions. A
+four-wheel skid steer needs the opposite: the patch grips along its rolling
+direction and gives way sideways, and that difference is the mechanism by which
+it turns. With an isotropic `μ = 1.0` the cone spends itself opposing the turn
+and produces no drive torque, so a `0.30 rad/s` target reaches `2.2°/s` against
+the `18°/s` that `1.5 rad` in `5.0 s` needs. Instrumenting the contacts during a
+commanded spin puts the loss in the friction rather than the drive: all four
+wheels touch, they reach their `±0.825 rad/s` targets, the servo uses under
+`1 N·m` of its `35 N·m`, the yaw inertia is `1.32 kg·m²`, and the net yaw moment
+from the contacts stays inside `±4 N·m`. The measured rate tracks wheel slip
+instead: `2.2`, `5.7`, `13.1`, and `29.7°/s` at `1`, `2`, `4`, and `8` times the
+kinematic wheel rate.
+
+The backend therefore takes the tyre back from the contact solver. Two hooks are
+enough, and both are verified against the pinned build:
+
+- **A frictionless wheel contact that still carries load.** Setting
+  `geom_priority = 1` and `friction = [0, 0, 0]` on the tyre cylinders makes the
+  resolved contact friction zero and leaves the normal force unchanged, `11.8`
+  to `17.3 N` per contact point before and after, because the higher-priority
+  geom's parameters win over the ground's. The wheels then carry weight and
+  nothing else.
+- **Force injected at the contact every substep.** `data.xfrc_applied` on the
+  wheel body takes the tyre wrench. As a check, `5 N·m` on the chassis for
+  `0.1 s` produced `0.35 rad/s`, which matches the measured `1.32 kg·m²`.
+
+The force calculation reads each wheel's contact point, normal force, and
+velocity from the solver, splits the velocity into rolling and sideways
+components, and returns longitudinal and lateral force from slip ratio and slip
+angle, inside one friction ellipse of `μ·N`. Reading the normal force from the
+contact instead of modelling suspension means load transfer, slopes, and a wheel
+leaving the ground need no separate treatment. The wheel velocity servo stays as
+it is: the tyre force resists it, which is what gives a wheel its slip.
+
+Two consequences belong to the design rather than to tuning. A steady spin needs
+longitudinal slip of `ω·a²/b` on top of the kinematic `ω·b`, where `a` is the
+half wheelbase and `b` the half track, so even a correct tyre turns at about
+`1.6` times the kinematic wheel rate rather than exactly it. The commanded
+angular velocity is therefore a target, and a yaw-rate loop setting the wheel
+differential from the measured yaw rate is what makes the achieved rate match it
+on any ground. The traction force comes first: a loop over a mechanism that
+cannot produce drive force only spins the wheels harder.
+
+The tyre force calculation lives with the mechanism in
+`src/robot_cleaner/simulation/mujoco/`, its parameters beside the wheel
+dimensions in `models.py`, and it is measured by the wheel-driven travel case in
+[hardware-definition/testing.md](hardware-definition/testing.md#wheel-contact-moves-the-chassis).
+
 ## What it owns
 
 - **Reset.** The scene is created once, reset to the validated spawn and the
