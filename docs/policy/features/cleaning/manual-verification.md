@@ -25,7 +25,7 @@ The brush-contact case is a mechanism case and it is **not accepted**
 No case in this document has ever been accepted; earlier "accepted" statements
 were agents reporting their own runs and are false positives. The pane sweep has
 an entry point at
-`scripts/verification/policy/features/cleaning/clean_window.py`, but the
+`scripts/manual-verification/policy/features/cleaning/clean_window.py`, but the
 physical pass over the whole plan is not accepted: the recorded run reached
 contact without sweeping the pane. The cases remain open until the owner watches
 a run and records a verdict.

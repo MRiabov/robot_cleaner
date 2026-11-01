@@ -80,14 +80,14 @@ The manual control key table and the articulation parameter set.
 
 `tests/mujoco/simulation/mujoco/test_viewer.py::test_key_codes_map_onto_the_manual_vocabulary`
 covers the key mapping. The held-key and mode-switch behaviour is exercised by
-the manual acceptance run,
-`scripts/verification/runtime/features/command-authorization/drive_robot.py --scripted`;
-it has no focused general-tier test yet, so every commanded yaw, elevation, and
-extension target staying inside the accepted limits, a held key producing a
-persistent velocity target rather than chained settles, released keys installing
-a hold, opposed drive keys producing a zero target, and a mode switch stopping
-the chassis and parking the mast before mobility resumes remain unverified by a
-test.
+the manual acceptance run
+`scripts/manual-verification/runtime/features/command-authorization/drive_robot.py`
+with `--scripted`; it has no focused general-tier test yet, so every commanded
+yaw, elevation, and extension target staying inside the accepted limits, a held
+key producing a persistent velocity target rather than chained settles, released
+keys installing a hold, opposed drive keys producing a zero target, and a mode
+switch stopping the chassis and parking the mast before mobility resumes remain
+unverified by a test.
 
 #### Fail
 
