@@ -250,12 +250,15 @@ keep the margin positive: losing contact is a safe load case.
 
 The permitted stroke falls as the mast comes down, because the forward offset of
 the mast grows as `cos θ` while the support line does not. The criterion is a
-required centre-of-mass clearance inside the front support line, not an absolute
-moment: `20 N·m` at about `40 kg` is `5 cm` of travel, which allows full stroke
-at `50°` where the centre of mass is `6 cm` inside the line. With a `0.15 m`
-clearance the machine allows full stroke only from about `60°`, falling to about
-`2.5 m` of the `5 m` at the bottom of the band.
-[The reach study](research/mast-reach-limits/README.md) holds the table, and
+required `0.15 m` centre-of-mass clearance inside the front support line, not an
+absolute moment
+([ADR 08](ADR.md#08-full-stroke-is-available-only-at-the-top-of-the-band)). On
+the packaging-study machine the full `5 m` is available from about `46°`,
+falling to about `4.2 m` of the `5 m` at the bottom of the band. The shipped
+`p0-feasibility-v1` parameter set and the `p0-mast-stroke-v1` curve use a
+`10 kg` chassis, so they are more conservative at every angle: full stroke only
+from about `60°`, and `3.6 m` at the bottom.
+[The reach study](research/mast-reach-limits/README.md) holds both tables, and
 [the hardware decisions](ADR.md#08-full-stroke-is-available-only-at-the-top-of-the-band)
 set out the rule.
 

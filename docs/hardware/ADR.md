@@ -133,20 +133,21 @@ the best-effort strip.
 ### 08. Full stroke is available only at the top of the band
 
 **Decided:** the permitted stroke depends on the elevation. The full `5 m` is
-available from about `50` degrees upward, and the stroke falls as the mast comes
-down, to about `4.0 m` at the bottom of the band. The limit is a required
+available from about `46` degrees upward, and the stroke falls as the mast comes
+down, to about `4.2 m` at the bottom of the band. The limit is a required
 `0.15 m` centre-of-mass clearance inside the front support line, not a fixed
 maximum extension.
 
 **Why:** the mast's forward offset grows as `cos θ` while the support line does
 not, so a pose that is stable at the top of the band tips the machine at the
-bottom of it. At `30` degrees the full stroke puts the centre of mass `128 mm`
-beyond the `0.15 m` line; at `50` degrees it sits on the line.
+bottom of it. At `30` degrees the full stroke puts the centre of mass `94 mm`
+beyond the `0.15 m` line; at `46` degrees it sits on the line.
 
 **Rejected:** one maximum extension for every angle, which the shipped
 parameter set expresses as a `20 N·m` minimum margin. At about `40 kg` that
-margin is `5 cm` of centre-of-mass travel, and it allows full stroke at `50`
-degrees where the machine is `6 cm` from tipping.
+margin is `5 cm` of centre-of-mass travel, and it allows full stroke from about
+`40` degrees, where the centre of mass is `11 cm` inside the line against the
+required `15`.
 
 Amended 2026-11-01 by [11](#11-the-mast-extends-sequentially): the stroke
 numbers above are recomputed for the `4.5 kg` sequential design mast. Under the
@@ -232,11 +233,12 @@ case for forward stability.
 ## Open questions
 
 - What are the section masses and strokes of the `4.5 kg` mast? P0 and P1 assume
-  four equal `1.25 m` sections of `1.125 kg` each; a supplier breakdown replaces
-  that assumption without reopening
+  four `1.25 m` sections at `0.72`, `1.08`, `1.26`, and `1.44 kg` from the top
+  down, which is the URDF tube proportion scaled to `4.5 kg`; a supplier
+  breakdown replaces that assumption without reopening
   ([11](#11-the-mast-extends-sequentially)).
 - Is `0.15 m` the right centre-of-mass clearance? `0.10 m` opens full stroke
-  from `54` degrees and `0.20 m` pushes it to `63`
+  from `38` degrees and `0.20 m` pushes it to `53`
   ([08](#08-full-stroke-is-available-only-at-the-top-of-the-band)).
 - Does the head articulate? The face swings `73` degrees across the band and a
   fixed mounting covers about `20`, so either a passive swivel or a narrower

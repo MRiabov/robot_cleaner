@@ -109,8 +109,8 @@ upper-storey work.
 The `6.5 m` is the whole mast: about `1.5 m` contracted plus `5 m` of stroke. At
 `75°` it puts the brush about `6.5 m` above the ground, which is what reaches
 the `5.5 m` head of a period two-storey. Full stroke is available only from
-about `60°`; below that, forward stability limits the stroke, down to about
-`3 m` at `40°`.
+about `46°`; below that, forward stability limits the stroke, down to about
+`4.2 m` at the bottom of the band.
 
 The candidate approaches are an off-the-shelf carbon water-fed mast with a
 motorised extension retrofit, pneumatic extension, an antenna-style telescopic

@@ -162,11 +162,10 @@ moment.
 
 | Elevation | Allowed stroke | Mast length | Brush height | Horizontal reach |
 | --- | --- | --- | --- | --- |
-| `30°` | `3.95 m` | `5.45 m` | `2.96 m` | `4.72 m` |
-| `35°` | `4.13 m` | `5.63 m` | `3.47 m` | `4.61 m` |
-| `40°` | `4.37 m` | `5.87 m` | `4.01 m` | `4.50 m` |
-| `45°` | `4.67 m` | `6.17 m` | `4.60 m` | `4.36 m` |
-| `50°` | `5.00 m` | `6.50 m` | `5.22 m` | `4.18 m` |
+| `30°` | `4.23 m` | `5.73 m` | `3.10 m` | `4.96 m` |
+| `35°` | `4.41 m` | `5.91 m` | `3.63 m` | `4.84 m` |
+| `40°` | `4.65 m` | `6.15 m` | `4.19 m` | `4.71 m` |
+| `45°` | `4.95 m` | `6.45 m` | `4.80 m` | `4.56 m` |
 | `50°` | `5.00 m` | `6.50 m` | `5.22 m` | `4.18 m` |
 | `55°` | `5.00 m` | `6.50 m` | `5.56 m` | `3.73 m` |
 | `60°` | `5.00 m` | `6.50 m` | `5.87 m` | `3.25 m` |
@@ -177,14 +176,16 @@ moment.
 
 The machine is `1.5 m` contracted, so the stroke column is the `5 m` semantic
 extension and the mast length is `1.5 m` plus it. Full stroke is available from
-about `50°`; below that the stroke falls slowly, to about `4.0 m` at the bottom
+about `46°`; below that the stroke falls slowly, to about `4.2 m` at the bottom
 of the band.
 
 The table uses the packaging study's `21.8 kg` chassis, a full tank, and the
 `4.5 kg` sequential design mast
 ([ADR 11](../../ADR.md#11-the-mast-extends-sequentially)) at the required
-`0.15 m` clearance. The shipped `p0-feasibility-v1` uses a `10 kg` chassis, so
-it is more conservative at every angle.
+`0.15 m` clearance. Its four sections are `0.72`, `1.08`, `1.26`, and `1.44 kg`
+from the top down, the URDF tube proportion scaled to `4.5 kg`. The shipped
+`p0-feasibility-v1` uses a `10 kg` chassis, so it is more conservative at every
+angle.
 
 ## Reach At Each Clearance
 
@@ -235,8 +236,8 @@ the top of the band and not at the bottom.
 | Best-effort strip `0.15 m` instead of `0.25 m` | `0.09 m` of glass falls outside it |
 | Best-effort strip `0.30 m` | the whole gap is inside it |
 | Closest clearance `1.0 m` instead of `0.6 m` | top of the band falls to `76°` |
-| Required clearance `0.10 m` | full stroke from `43°` instead of `50°` |
-| Required clearance `0.20 m` | full stroke from `55°` |
+| Required clearance `0.10 m` | full stroke from `38°` instead of `46°` |
+| Required clearance `0.20 m` | full stroke from `53°` |
 | Heavier base | more stroke at every angle, because the restoring moment grows |
 | Reach `7.2 m` instead of `6.5 m` | covers a `7.1 m` raised-basement head; adds mast mass, wind area, and stiffness cost |
 
@@ -278,7 +279,7 @@ the extension in `1 cm` steps and keep the largest one whose
 - Which mass does the stability gate use? This table uses the packaging study;
   `p0-feasibility-v1` uses a `10 kg` chassis and no water.
 - Is `0.15 m` the required centre-of-mass clearance? `0.10 m` allows full stroke
-  from `43°`, `0.20 m` from `55°`.
+  from `38°`, `0.20 m` from `53°`.
 - Are garden-level windows at `0.45 m` in scope? They are excluded today, and
   including them pushes the bottom of the band to about `8°`.
 - What lateral wind is the band expected to work in? At full stroke the lateral
