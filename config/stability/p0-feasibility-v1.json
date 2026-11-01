@@ -22,20 +22,20 @@
     "mast_1_5kg": {
       "mass_kg": 1.5,
       "sections": [
-        { "stroke_m": 1.25, "mass_kg": 0.375 },
-        { "stroke_m": 1.25, "mass_kg": 0.375 },
-        { "stroke_m": 1.25, "mass_kg": 0.375 },
-        { "stroke_m": 1.25, "mass_kg": 0.375 }
+        { "stroke_m": 1.25, "mass_kg": 0.24 },
+        { "stroke_m": 1.25, "mass_kg": 0.36 },
+        { "stroke_m": 1.25, "mass_kg": 0.42 },
+        { "stroke_m": 1.25, "mass_kg": 0.48 }
       ],
       "center_fraction": 0.5
     },
     "mast_4_5kg": {
       "mass_kg": 4.5,
       "sections": [
-        { "stroke_m": 1.25, "mass_kg": 1.125 },
-        { "stroke_m": 1.25, "mass_kg": 1.125 },
-        { "stroke_m": 1.25, "mass_kg": 1.125 },
-        { "stroke_m": 1.25, "mass_kg": 1.125 }
+        { "stroke_m": 1.25, "mass_kg": 0.72 },
+        { "stroke_m": 1.25, "mass_kg": 1.08 },
+        { "stroke_m": 1.25, "mass_kg": 1.26 },
+        { "stroke_m": 1.25, "mass_kg": 1.44 }
       ],
       "center_fraction": 0.5
     }

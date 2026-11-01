@@ -167,3 +167,24 @@ least `1000` by `500` pixels.
 #### Teardown
 
 The temporary directory is removed by the test fixture.
+
+### PHY-010: the mast mass centre is the first moment of its sections
+
+`tests/general/runtime/features/stability/test_stability_policy.py::test_the_mast_mass_centre_is_the_first_moment_of_its_sections`
+
+#### Setup
+
+A `4.5 kg` mast of four `1.25 m` sections at `0.72`, `1.08`, `1.26`, and
+`1.44 kg` from the top down, as
+[hardware ADR 11](../../../hardware/ADR.md#11-the-mast-extends-sequentially)
+records it.
+
+#### Exercise
+
+Compute the mass centre at a `1.25 m` extension and at `2.8 m`.
+
+#### Verify
+
+At `1.25 m` only the topmost, lightest section has moved, so the centre is
+`0.95 m`; at `2.8 m` it is `1.654 m`. Both sit below one point mass at half the
+extended length, which is the approximation the decision replaced.

@@ -345,3 +345,23 @@ def test_generated_support_geometry_and_wind_ranges_are_evaluable(
 
     assert 0.0 <= result.maximum_extension_m <= varied.maximum_extension_m
     assert result.parameter_revision == varied.revision
+
+
+def test_the_mast_mass_centre_is_the_first_moment_of_its_sections() -> None:
+    """PHY-010: the lightest section extends first, so the mass stays low."""
+    mast = MastMassApproximation(
+        mass_kg=4.5,
+        sections=(
+            MastSectionMass(stroke_m=1.25, mass_kg=0.72),
+            MastSectionMass(stroke_m=1.25, mass_kg=1.08),
+            MastSectionMass(stroke_m=1.25, mass_kg=1.26),
+            MastSectionMass(stroke_m=1.25, mass_kg=1.44),
+        ),
+    )
+
+    # One section out: only the topmost, lightest section has moved.
+    assert mast.center_offset_m(1.25, 1.5) == pytest.approx(0.95)
+    # 2.8 m out: the top two are at their stops and the third is part-way.
+    assert mast.center_offset_m(2.8, 1.5) == pytest.approx(1.654)
+    # The sequential centre sits below one point mass at half the length.
+    assert mast.center_offset_m(2.8, 1.5) < (1.5 + 2.8) / 2.0

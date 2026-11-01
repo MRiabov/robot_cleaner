@@ -73,12 +73,12 @@ class MastStrokeEnvelope(BaseModel):
 P0_MAST_STROKE_ENVELOPE = MastStrokeEnvelope(
     revision="p0-mast-stroke-v1",
     points=(
-        MastStrokePoint(tilt_deg=30.0, stroke_m=3.22),
-        MastStrokePoint(tilt_deg=35.0, stroke_m=3.41),
-        MastStrokePoint(tilt_deg=40.0, stroke_m=3.64),
-        MastStrokePoint(tilt_deg=45.0, stroke_m=3.90),
-        MastStrokePoint(tilt_deg=50.0, stroke_m=4.20),
-        MastStrokePoint(tilt_deg=55.0, stroke_m=4.61),
+        MastStrokePoint(tilt_deg=30.0, stroke_m=3.59),
+        MastStrokePoint(tilt_deg=35.0, stroke_m=3.77),
+        MastStrokePoint(tilt_deg=40.0, stroke_m=3.96),
+        MastStrokePoint(tilt_deg=45.0, stroke_m=4.19),
+        MastStrokePoint(tilt_deg=50.0, stroke_m=4.49),
+        MastStrokePoint(tilt_deg=55.0, stroke_m=4.90),
         MastStrokePoint(tilt_deg=60.0, stroke_m=5.00),
         MastStrokePoint(tilt_deg=65.0, stroke_m=5.00),
         MastStrokePoint(tilt_deg=70.0, stroke_m=5.00),
