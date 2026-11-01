@@ -22,6 +22,18 @@ on a tick schedule for a recording. The whole-window cleaning entry point is
 `scripts/manual-verification/policy/features/cleaning/clean_window.py`; its plan is
 plotted by `plot_window_plan.py` beside it.
 
+`--viewer` opens the window implemented in `simulation/mujoco/viewer.py`. It is
+both the input adapter and the presentation adapter: keys are held rather than
+stepped, so `w` drives while it is held, and the image refreshes on exactly `30`
+of every `100` mechanism ticks
+([timing](simulation-loop/timing.md#two-rates)). The camera tracks the chassis
+from behind its heading; the left button orbits and the wheel zooms. Closing the
+window quits, and `--scripted --viewer` watches the scripted key schedule
+without taking keys from it. Presentation is optional in the strongest sense:
+the simulation, the runtime, and a recording are identical with the window open
+or closed, so the test tier never opens one, and reviewing the window stays an
+owner action.
+
 ## What it builds from
 
 **The robot comes from the canonical URDF.** `p0_robot.urdf` is loaded through

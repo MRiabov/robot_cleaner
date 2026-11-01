@@ -3,7 +3,7 @@
 
 The loop is the simulator-neutral :class:`ManualDriveLoop`: it owns the control
 tick, refreshes measured safety inputs, sends every command through
-`RuntimeController`, and steps the environment. `--scripted` replays the same
+`RuntimeController`, and steps the machine. `--scripted` replays the same
 key contract on a tick schedule so a recording can be produced without an
 operator.
 
@@ -12,7 +12,10 @@ Controls (terminal, incremental targets):
   MAST      J/L yaw, I/K elevation, U/O extension, 0 home, V return to mobility
   GLOBAL    Q/Esc stop and quit
 
-Controls (viewer, held keys): the same letters as held keys.
+Controls (viewer, held keys): the same letters as held keys, so W drives while
+it is held and releasing it stops the dead-man target. `--viewer` takes the keys
+from the window instead of the terminal; with `--scripted` the window only
+watches. The left button orbits, the wheel zooms, and closing the window quits.
 """
 
 from __future__ import annotations
@@ -20,6 +23,7 @@ from __future__ import annotations
 import json
 import sys
 from argparse import ArgumentParser
+from collections.abc import Callable
 from pathlib import Path
 
 import structlog
@@ -32,6 +36,7 @@ from robot_cleaner.runtime.features.command_authorization.models.workflow_state 
 )
 from robot_cleaner.runtime.features.control_loop.manual_loop import (
     ManualDriveLoop,
+    ManualInputSource,
     RawTerminal,
     ScriptedInput,
     mobility_safety_inputs,
@@ -51,6 +56,7 @@ from robot_cleaner.simulation.mujoco.recording import (
     MuJoCoRecorder,
     follow_camera,
 )
+from robot_cleaner.simulation.mujoco.viewer import MuJoCoViewer, presenting
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
 )
@@ -74,26 +80,26 @@ def main() -> int:
         if scene is not None
         else "Building the MuJoCo flat-ground scene..."
     )
-    environment = build_mujoco_environment(
+    machine = build_mujoco_environment(
         scene=scene,
         spawn=(None if scene is not None else MuJoCoSpawn(x_m=0.0, y_m=0.0, z_m=0.16)),
         seed=arguments.seed,
     )
     print(
-        f"Built {environment.scene_stats.body_count} bodies, "
-        f"{environment.scene_stats.geom_count} geoms, "
-        f"{environment.scene_stats.degree_of_freedom_count} dof in "
-        f"{environment.scene_stats.compile_seconds:.3f}s."
+        f"Built {machine.scene_stats.body_count} bodies, "
+        f"{machine.scene_stats.geom_count} geoms, "
+        f"{machine.scene_stats.degree_of_freedom_count} dof in "
+        f"{machine.scene_stats.compile_seconds:.3f}s."
     )
-    runtime = _mobility_runtime(environment)
+    runtime = _mobility_runtime(machine)
     recorder = (
         MuJoCoRecorder(
-            environment,
+            machine,
             Path(arguments.video),
             "MuJoCo DRIVE",
             (
                 lambda observation: follow_camera(
-                    environment,
+                    machine,
                     observation,
                     distance_m=8.0,
                     azimuth_offset_deg=180.0,
@@ -101,7 +107,7 @@ def main() -> int:
                     height_offset_m=1.0,
                 ),
                 lambda observation: follow_camera(
-                    environment,
+                    machine,
                     observation,
                     distance_m=3.5,
                     azimuth_offset_deg=-60.0,
@@ -114,6 +120,7 @@ def main() -> int:
         else None
     )
     scripted = _scripted_input(arguments) if arguments.scripted else None
+    viewer = MuJoCoViewer(machine) if arguments.viewer else None
     printed_at = [-1]
 
     def status(
@@ -139,29 +146,42 @@ def main() -> int:
 
     loop = ManualDriveLoop(
         runtime=runtime,
-        machine=environment,
+        machine=machine,
         real_time_pacing=not arguments.scripted,
         status=status,
-        on_tick=recorder,
+        on_tick=recorder if viewer is None else presenting(viewer, recorder),
+        should_stop=None if viewer is None else _until_closed(viewer),
     )
+    if viewer is not None:
+        viewer.open()
+    if viewer is not None and scripted is None:
+        source: ManualInputSource = viewer
+    elif scripted is not None:
+        source = ScriptedInput(())
+    else:
+        source = RawTerminal(sys.stdin)
     ticks = 0
     try:
         ticks = loop.run(
-            ScriptedInput(()) if scripted is not None else RawTerminal(sys.stdin),
+            source,
             scripted=scripted,
             maximum_ticks=arguments.max_ticks,
         )
     except KeyboardInterrupt:
         ticks = loop.sequence_id
     finally:
+        if viewer is not None:
+            viewer.close()
         summary: dict[str, object] = {
-            "backend": environment.backend_revision,
-            "seed": environment.seed,
+            "backend": machine.backend_revision,
+            "seed": machine.seed,
             "ticks": ticks,
-            "simulation_time_s": environment.clock.now_s,
-            "scene": environment.scene_stats.model_dump(mode="json"),
-            "faults": [fault.model_dump(mode="json") for fault in environment.faults],
+            "simulation_time_s": machine.clock.now_s,
+            "scene": machine.scene_stats.model_dump(mode="json"),
+            "faults": [fault.model_dump(mode="json") for fault in machine.faults],
         }
+        if viewer is not None:
+            summary["viewer_presented_frames"] = viewer.presented
         if recorder is not None:
             summary["recording"] = recorder.close()
             summary["video"] = str(Path(arguments.video).resolve())
@@ -174,23 +194,28 @@ def main() -> int:
             if recorder is not None:
                 target = directory / Path(arguments.video).name
                 Path(arguments.video).replace(target)
-        environment.close()
+        machine.close()
     print("\nStopped and closed the MuJoCo scene.")
     print(json.dumps(summary, indent=2, default=str))
     return 0
 
 
-def _mobility_runtime(environment: MuJoCoEnvironment) -> RuntimeController:
+def _mobility_runtime(machine: MuJoCoEnvironment) -> RuntimeController:
     runtime = RuntimeController(
-        simulator_backend=environment,
-        clock=environment.clock,
-        safety_inputs=mobility_safety_inputs(environment.clock.now_s),
+        simulator_backend=machine,
+        clock=machine.clock,
+        safety_inputs=mobility_safety_inputs(machine.clock.now_s),
     )
-    runtime.persist_run_seed(environment.seed)
+    runtime.persist_run_seed(machine.seed)
     runtime.boot_complete()
     runtime.enable_manual()
     runtime.enter_mobility()
     return runtime
+
+
+def _until_closed(viewer: MuJoCoViewer) -> Callable[[], bool]:
+    """Stop a run that takes its keys elsewhere when the window is closed."""
+    return lambda: viewer.closed
 
 
 def _scripted_input(arguments: object) -> ScriptedInput:
@@ -225,6 +250,14 @@ def _parser() -> ArgumentParser:
         "--flat",
         action="store_true",
         help="use a flat test ground instead of the generated scene",
+    )
+    parser.add_argument(
+        "--viewer",
+        action="store_true",
+        help=(
+            "open the MuJoCo window and take keys from it instead of the "
+            "terminal; with --scripted it only watches"
+        ),
     )
     parser.add_argument(
         "--scripted",

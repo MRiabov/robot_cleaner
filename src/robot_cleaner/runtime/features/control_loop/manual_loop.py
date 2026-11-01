@@ -195,6 +195,7 @@ class ManualDriveLoop:
         | None
     ) = None
     on_tick: Callable[[int, SimulationRuntimeStateSnapshot], None] | None = None
+    should_stop: Callable[[], bool] | None = None
 
     _sequence_id: int = field(default=0, init=False)
     _pressed: set[str] = field(default_factory=set, init=False)
@@ -216,6 +217,8 @@ class ManualDriveLoop:
         try:
             with input_source:
                 while maximum_ticks is None or tick < maximum_ticks:
+                    if self.should_stop is not None and self.should_stop():
+                        break
                     started_at = time.monotonic()
                     events = (
                         scripted.events_for(tick)

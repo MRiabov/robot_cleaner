@@ -1,0 +1,370 @@
+"""The interactive MuJoCo window: presentation and held-key edges.
+
+Presentation is a display adapter, never a control input: the window refreshes
+on exactly `30` of every `100` mechanism ticks while physics keeps the `100 Hz`
+tick, and key press and release edges reach the drive loop on every tick
+independently of that cadence
+([timing](../../../../docs/simulation/simulation-loop/timing.md#two-rates)).
+
+The window owns its key edges so the same window can drive the robot or just
+watch a scripted key schedule. A frame can never change which step the runtime
+accepts; dropping the presentation drops nothing else.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from types import TracebackType
+from typing import Any
+
+from robot_cleaner.runtime.features.control_loop.models.manual import ManualInputEvent
+from robot_cleaner.simulation.models import SimulationRuntimeStateSnapshot
+from robot_cleaner.simulation.mujoco.recording import follow_camera
+
+CONTROL_HZ = 100
+PRESENTATION_HZ = 30
+
+TickCallback = Callable[[int, SimulationRuntimeStateSnapshot], None]
+
+# GLFW key codes are ASCII for the printable range and 256 upwards for the
+# named keys, so the vocabulary is mapped without importing GLFW for it.
+_GLFW_KEY_SPACE = 32
+_GLFW_KEY_0 = 48
+_GLFW_KEY_9 = 57
+_GLFW_KEY_A = 65
+_GLFW_KEY_Z = 90
+_GLFW_KEY_ESCAPE = 256
+
+_ESCAPE = "\x1b"
+_MINIMUM_DISTANCE_M = 1.0
+_MAXIMUM_DISTANCE_M = 40.0
+
+
+def viewer_key_name(key: int) -> str | None:
+    """Map one GLFW key code onto the manual key vocabulary, or ignore it."""
+    if key == _GLFW_KEY_ESCAPE:
+        return _ESCAPE
+    if key == _GLFW_KEY_SPACE:
+        return " "
+    if _GLFW_KEY_A <= key <= _GLFW_KEY_Z:
+        return chr(key).lower()
+    if _GLFW_KEY_0 <= key <= _GLFW_KEY_9:
+        return chr(key)
+    return None
+
+
+class PresentationCadence:
+    """Exactly `presentation_hz` refreshes in every `control_hz` ticks.
+
+    The integer phase keeps the count exact over a whole second instead of
+    rounding `control_hz / presentation_hz` into `33` or `34` refreshes, and it
+    never accumulates drift: tick 100 is the same decision on every run.
+    """
+
+    def __init__(
+        self,
+        control_hz: int = CONTROL_HZ,
+        presentation_hz: int = PRESENTATION_HZ,
+    ) -> None:
+        if control_hz <= 0 or presentation_hz <= 0:
+            raise ValueError("both rates must be positive")
+        if presentation_hz > control_hz:
+            raise ValueError("the presentation rate cannot exceed the control rate")
+        self.control_hz = control_hz
+        self.presentation_hz = presentation_hz
+        self._tick = 0
+        self.presented = 0
+
+    def due(self) -> bool:
+        """Advance one mechanism tick and say whether to refresh the window."""
+        self._tick += 1
+        before = ((self._tick - 1) * self.presentation_hz) // self.control_hz
+        after = (self._tick * self.presentation_hz) // self.control_hz
+        if after == before:
+            return False
+        self.presented += 1
+        return True
+
+
+class ViewerKeyEdges:
+    """Press and release edges from the window, without the window.
+
+    A key that autorepeats is still held, and releasing a key that was never
+    pressed is not an edge, so the drive loop sees one edge per real transition.
+    """
+
+    def __init__(self) -> None:
+        self._pending: list[ManualInputEvent] = []
+        self._held: set[str] = set()
+
+    @property
+    def held(self) -> frozenset[str]:
+        return frozenset(self._held)
+
+    def handle(self, name: str | None, pressed: bool) -> None:
+        if name is None:
+            return
+        if pressed:
+            if name in self._held:
+                return
+            self._held.add(name)
+        else:
+            if name not in self._held:
+                return
+            self._held.discard(name)
+        self._pending.append(ManualInputEvent(name, pressed))
+
+    def drain(self) -> tuple[ManualInputEvent, ...]:
+        events = tuple(self._pending)
+        self._pending.clear()
+        return events
+
+
+class MuJoCoViewer:
+    """An interactive window over one built machine.
+
+    It is both the presentation adapter and the input adapter: the drive loop
+    drains :meth:`read_available` every tick and calls :meth:`present`, which
+    refreshes the image only on the presentation cadence. The camera tracks the
+    chassis from behind its heading; the left button orbits and the wheel zooms.
+    """
+
+    continuous = True
+
+    def __init__(
+        self,
+        machine: Any,
+        *,
+        title: str = "MuJoCo robot",
+        width: int = 1280,
+        height: int = 720,
+        control_hz: int = CONTROL_HZ,
+        presentation_hz: int = PRESENTATION_HZ,
+    ) -> None:
+        self._machine = machine
+        self._title = title
+        self._width = width
+        self._height = height
+        self._cadence = PresentationCadence(control_hz, presentation_hz)
+        self._keys = ViewerKeyEdges()
+        self._orbit_deg = 0.0
+        self._elevation_deg = -20.0
+        self._distance_m = 8.0
+        self._dragging = False
+        self._cursor: tuple[float, float] | None = None
+        self._mj: Any | None = None
+        self._mujoco: Any | None = None
+        self._glfw: Any | None = None
+        self._window: Any | None = None
+        self._scene: Any | None = None
+        self._context: Any | None = None
+        self._camera: Any | None = None
+        self._options: Any | None = None
+        self._perturbation: Any | None = None
+
+    @property
+    def presented(self) -> int:
+        """How many frames reached the screen."""
+        return self._cadence.presented
+
+    @property
+    def closed(self) -> bool:
+        """The window is gone, whether it was closed or never opened."""
+        return self._window is None
+
+    @property
+    def held(self) -> frozenset[str]:
+        return self._keys.held
+
+    def open(self) -> "MuJoCoViewer":
+        """Create the window on first use and do nothing when already open."""
+        if self._window is not None:
+            return self
+        import glfw
+        import mujoco
+
+        if not glfw.init():
+            raise RuntimeError(
+                "the viewer could not initialise GLFW; use a session with a "
+                "display or run without --viewer"
+            )
+        window = glfw.create_window(self._width, self._height, self._title, None, None)
+        if not window:
+            glfw.terminate()
+            raise RuntimeError(
+                "the viewer could not create a window; use a session with a "
+                "display or run without --viewer"
+            )
+        glfw.make_context_current(window)
+        glfw.set_key_callback(window, self._on_key)
+        glfw.set_mouse_button_callback(window, self._on_mouse_button)
+        glfw.set_cursor_pos_callback(window, self._on_cursor)
+        glfw.set_scroll_callback(window, self._on_scroll)
+        mj = self._machine.mj_model
+        camera = mujoco.MjvCamera()
+        mujoco.mjv_defaultFreeCamera(mj, camera)
+        self._mj = mj
+        self._glfw = glfw
+        self._mujoco = mujoco
+        self._window = window
+        self._camera = camera
+        self._options = mujoco.MjvOption()
+        self._perturbation = mujoco.MjvPerturb()
+        self._scene = mujoco.MjvScene(mj, maxgeom=20000)
+        self._context = mujoco.MjrContext(mj, mujoco.mjtFontScale.mjFONTSCALE_150.value)
+        return self
+
+    def close(self) -> None:
+        if self._window is None:
+            return
+        glfw = self._glfw
+        assert glfw is not None
+        glfw.destroy_window(self._window)
+        glfw.terminate()
+        self._window = None
+        self._glfw = None
+        self._scene = None
+        self._context = None
+        self._camera = None
+
+    def __enter__(self) -> "MuJoCoViewer":
+        return self.open()
+
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc_value: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> None:
+        del exc_type, exc_value, traceback
+        self.close()
+
+    def read_available(self) -> tuple[ManualInputEvent, ...]:
+        """Return every key edge since the previous tick."""
+        if self._window is not None:
+            self._pump()
+        return self._keys.drain()
+
+    def present(self, tick: int, measured: SimulationRuntimeStateSnapshot) -> None:
+        """Pump the window and refresh the image on the presentation cadence."""
+        del tick
+        if self._window is None:
+            return
+        self._pump()
+        if self._window is not None and self._cadence.due():
+            self._draw(measured)
+
+    def _pump(self) -> None:
+        glfw = self._glfw
+        window = self._window
+        assert glfw is not None and window is not None
+        glfw.poll_events()
+        if glfw.window_should_close(window):
+            # A closed window is the same edge as Esc, fresh even if Esc was
+            # already held when the frame was closed.
+            self._keys.handle(_ESCAPE, False)
+            self._keys.handle(_ESCAPE, True)
+            self.close()
+
+    def _draw(self, measured: SimulationRuntimeStateSnapshot) -> None:
+        mujoco = self._mujoco
+        mj = self._mj
+        glfw = self._glfw
+        window = self._window
+        scene = self._scene
+        context = self._context
+        camera = self._camera
+        options = self._options
+        perturbation = self._perturbation
+        assert (
+            mujoco is not None
+            and mj is not None
+            and glfw is not None
+            and window is not None
+            and scene is not None
+            and context is not None
+            and camera is not None
+            and options is not None
+            and perturbation is not None
+        )
+        follow = follow_camera(
+            self._machine,
+            measured,
+            distance_m=self._distance_m,
+            azimuth_offset_deg=180.0 + self._orbit_deg,
+            elevation_deg=self._elevation_deg,
+            height_offset_m=1.0,
+        )
+        camera.lookat[:] = follow.lookat
+        camera.distance = follow.distance_m
+        camera.azimuth = follow.azimuth_deg
+        camera.elevation = follow.elevation_deg
+        mujoco.mjv_updateScene(
+            mj,
+            self._machine.data,
+            options,
+            perturbation,
+            camera,
+            mujoco.mjtCatBit.mjCAT_ALL.value,
+            scene,
+        )
+        width, height = glfw.get_framebuffer_size(window)
+        mujoco.mjr_render(mujoco.MjrRect(0, 0, width, height), scene, context)
+        glfw.swap_buffers(window)
+
+    def _on_key(
+        self,
+        _window: Any,
+        key: int,
+        _scancode: int,
+        action: int,
+        _mods: int,
+    ) -> None:
+        glfw = self._glfw
+        assert glfw is not None
+        if action == glfw.REPEAT:
+            return
+        self._keys.handle(viewer_key_name(key), action == glfw.PRESS)
+
+    def _on_mouse_button(
+        self, _window: Any, button: int, action: int, _mods: int
+    ) -> None:
+        glfw = self._glfw
+        assert glfw is not None
+        if button != glfw.MOUSE_BUTTON_LEFT:
+            return
+        self._dragging = action == glfw.PRESS
+        self._cursor = None
+
+    def _on_cursor(self, _window: Any, x: float, y: float) -> None:
+        if not self._dragging:
+            self._cursor = None
+            return
+        if self._cursor is None:
+            self._cursor = (x, y)
+            return
+        delta_x = x - self._cursor[0]
+        delta_y = y - self._cursor[1]
+        self._cursor = (x, y)
+        self._orbit_deg = (self._orbit_deg - delta_x * 0.4) % 360.0
+        self._elevation_deg = max(-89.0, min(-1.0, self._elevation_deg - delta_y * 0.3))
+
+    def _on_scroll(self, _window: Any, _x_offset: float, y_offset: float) -> None:
+        self._distance_m = max(
+            _MINIMUM_DISTANCE_M,
+            min(_MAXIMUM_DISTANCE_M, self._distance_m * 0.9**y_offset),
+        )
+
+
+def presenting(
+    viewer: MuJoCoViewer,
+    then: TickCallback | None = None,
+) -> TickCallback:
+    """Compose one tick: run any other tick callback, then present the frame."""
+
+    def tick_callback(tick: int, measured: SimulationRuntimeStateSnapshot) -> None:
+        if then is not None:
+            then(tick, measured)
+        viewer.present(tick, measured)
+
+    return tick_callback
