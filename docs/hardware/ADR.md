@@ -236,15 +236,18 @@ case for forward stability.
 
 ### 12. The brush tips lie on a convex bed, not a flat face
 
-**Decided:** the brush is a tuft bed whose tips lie on a convex tip envelope of
-radius `0.127 m` (5 in), rooted on a `0.0508 m` (2 in) carrier, with the
-bristles standing `0.0762 m` (3 in) radially between the two. The bed spans
-`130` degrees, which exceeds the `120` degrees that the `60` degree maximum tilt
-of the working band needs, so the tangent point stays inside the bed at every
-pose and the tips meet a vertical pane along the local normal. The contact patch
+**Decided:** the brush is a tuft bed on a quarter-cylinder carrier. The
+cross-section is a `90` degree sector of radius `0.0508 m` (2 in); the tufts on
+its curved face stand `0.0762 m` (3 in) radially, so their tips lie on a convex
+envelope of radius `0.127 m` (5 in), and both flat side faces carry tufts as
+well. The tips therefore meet a pane along the local normal across about `180`
+degrees of head pitch: `45` degrees each way on the curved face, and out to `90`
+on the two side faces. That covers the `60` degree maximum tilt of the working
+band, so the carrier does not articulate. On the curved face the contact patch
 is the engaged band `2√(2Rδ)`: `0.045 m` at the `0.002 m` compression floor,
 `0.101 m` at the `0.010 m` working compression, and `0.143 m` at the `0.020 m`
-ceiling. The carrier does not articulate.
+ceiling. A side-face contact is a patch bounded by the tuft length, not by the
+radius.
 
 **Why:**
 [07](#07-the-working-elevation-band-is-30-to-80-degrees-above-the-ground) fixes

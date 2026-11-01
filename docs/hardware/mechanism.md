@@ -79,6 +79,16 @@ load, end stops, and near-singularity behaviour, but the brush would then sit
 above the pivot and could reach no wall the chassis does not touch first. The
 band stops at `80°`.
 
+The drive is sized for the gravity moment plus a bounded brush press, and its
+declared ceiling is `100 N·m`
+([the articulation parameters](../simulation/hardware-definition/data-models.md#articulationparameters)).
+The gravity moment alone reached `58 N·m` in the measured run at `0.82 rad` and
+saturates the servo before the mast is fully extended, so the press the brush
+may apply falls as the mast extends. Raising the ceiling is not the repair:
+actuator strength is mass, and the packaging study is already over its
+requirement. The press-versus-reach envelope is measured on the built mechanism
+and recorded beside the articulation parameters.
+
 The elevation mechanism needs position feedback, limit switches or hard end-stop
 detection, current or load sensing, a linkage sized for the worst-case moment at
 full extension, low-speed controllability near glass, and fail-safe behaviour on
@@ -209,11 +219,16 @@ perfectly, so a compliant mount reduces the risk of striking glass or frame and
 keeps contact through small base and mast error. A rigid mount is the wrong
 default.
 
-The face also has to stay on the glass across the band, which is `73°` of face
-travel: at `30°` the face is `60°` from the glass and at `80°` it is `10°`. A
-fixed mounting angle covers about `20°`, so the head needs a swivel or the band
-narrows to what a fixed mount can hold. Passive compliance absorbs a few degrees
-of positioning error; it does not substitute for the swivel.
+The brush has to stay on the glass across the band, which is `73°` of pitch: at
+`30°` above the ground the head is `60°` off the glass, and at `80°` it is
+`10°`. A flat face would be parallel at one angle only. The tips therefore lie
+on a quarter-cylinder bed of radius `0.127 m`, with tufts on the curved face and
+on both flat sides, so the tangent point moves around the arc and out onto a
+side face as the mast pitches
+([hardware ADR 12](ADR.md#12-the-brush-tips-lie-on-a-convex-bed-not-a-flat-face)).
+The brush stays on the glass without a swivel. Passive compliance absorbs a few
+degrees of positioning error and is still required; it is not what provides the
+`73°`.
 
 Head mass is assembled from parts, not assumed as one number:
 

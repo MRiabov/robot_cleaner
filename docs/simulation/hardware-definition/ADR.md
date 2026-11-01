@@ -212,9 +212,10 @@ describes: roots on a `0.0508 m` carrier, tips at `0.127 m`, bristles `0.0762 m`
 radial, and every tuft slides along its own radial axis. A tuft's measured
 compression is its slide displacement; the measured contact point is the
 centroid of the *engaged* tips; and a run reports the engaged band beside the
-compression. The tip arc is the collision envelope, about `0.25 m` across the
-bed, and the engaged band is the contact envelope, `0.101 m` at the `0.010 m`
-working compression. The two are different numbers and are not interchangeable.
+compression. The tip envelope — the `0.127 m` arc over `90` degrees plus the
+tufts on the two flat sides — is the collision envelope, and the engaged band on
+the curved face is the contact envelope, `0.101 m` at the `0.010 m` working
+compression. The two are different numbers and are not interchangeable.
 
 **Why:** the URDF joint is `cleaning_head_fixed`, so a flat array shares the
 boom's elevation. Measured on seed 801, the flat array touched on all three rows

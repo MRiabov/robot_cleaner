@@ -92,8 +92,9 @@ The versioned brush geometry, compliance, capability, and acceptance set.
 | `tip_radius_m` | `0.127` | radius of the convex tip envelope (5 in) |
 | `root_radius_m` | `0.0508` | radius of the carrier the tufts stand on (2 in) |
 | `bristle_length_m` | `0.0762` | radial bristle between the two (3 in) |
-| `tuft_span_width_m` | `0.36` | the bed's extent across the brush |
-| `tuft_span_angle_deg` | `130` | the bed's extent around the arc; it must exceed twice the largest tilt in the working band (`120`) |
+| `tuft_span_width_m` | `0.36` | the bed's extent along the brush; a measured starting point |
+| `carrier_arc_deg` | `90` | the carrier's quarter-cylinder cross-section |
+| `side_face_tufts` | yes | both flat faces carry tufts, which is what covers tilt beyond `45` degrees |
 | `tuft_count`, `tuft_sphere_radius_m` | `40`, `0.006` | tufts and the sphere that stands for one bristle cluster |
 | `tuft_stiffness_n_m`, `tuft_damping_ratio` | `100.0`, `0.5` | the compliance one tuft reports |
 | `tuft_slide_travel_m` | `0.030` | the travel a tuft may compress along its own axis |
@@ -106,9 +107,10 @@ The versioned brush geometry, compliance, capability, and acceptance set.
 | `maximum_base_drift_m`, `maximum_tilt_rad` | `0.02`, `0.0873` | chassis bounds during contact |
 
 The bed has two envelopes and a run must keep them apart. The collision
-envelope is the tip arc, about `2·tip_radius_m·sin(tuft_span_angle_deg/2)`
-across; the contact envelope is `engaged_band_m`. A reach or clearance check
-uses the first, and a pane-coverage plan uses the second
+envelope is the tip envelope — the `tip_radius_m` arc over `carrier_arc_deg`,
+plus the tufts on the two flat sides — and the contact envelope is
+`engaged_band_m` on the curved face. A reach or clearance check uses the first,
+and a pane-coverage plan uses the second
 ([hardware ADR 12](../../hardware/ADR.md#12-the-brush-tips-lie-on-a-convex-bed-not-a-flat-face)).
 
 `revision` names the set that a run keeps, and `BrushCapabilityMode` states
