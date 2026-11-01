@@ -159,14 +159,13 @@ def main() -> int:
     if recorder is not None:
         summary["recording"] = recorder.close()
         summary["video"] = str(Path(arguments.video).resolve())
-    if arguments.evidence_dir:
-        directory = Path(arguments.evidence_dir)
-        directory.mkdir(parents=True, exist_ok=True)
-        (directory / "window-cleaning.json").write_text(
-            json.dumps(summary, indent=2) + "\n", encoding="utf-8"
-        )
-        if recorder is not None:
-            Path(arguments.video).replace(directory / Path(arguments.video).name)
+    directory = arguments.artifacts_dir
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / "window-cleaning.json").write_text(
+        json.dumps(summary, indent=2) + "\n", encoding="utf-8"
+    )
+    if recorder is not None:
+        Path(arguments.video).replace(directory / Path(arguments.video).name)
     environment.close()
     print(json.dumps(summary, indent=2))
     return 0 if result.pane_coverage_ratio >= arguments.minimum_coverage else 1
@@ -194,7 +193,7 @@ def _choose_parking(
         target.geometry,
         kinematics,
         obstacles=target.approach_obstacles,
-        minimum_coverage_ratio=arguments.minimum_coverage,
+        minimum_pane_coverage_ratio=arguments.minimum_coverage,
     )
 
 
@@ -263,7 +262,12 @@ def _parser() -> ArgumentParser:
     parser.add_argument("--waypoint-spacing", type=float, default=0.16)
     parser.add_argument("--max-strokes", type=int, default=0)
     parser.add_argument("--video", default="")
-    parser.add_argument("--evidence-dir", default="")
+    parser.add_argument(
+        "--artifacts-dir",
+        type=Path,
+        default=Path(__file__).resolve().parent / "artifacts" / "clean-window",
+        help="write the run summary under this directory",
+    )
     parser.add_argument(
         "--logs-path", type=Path, default=Path("logs/mujoco-clean.jsonl")
     )

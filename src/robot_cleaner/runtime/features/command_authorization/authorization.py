@@ -68,7 +68,8 @@ class RuntimeSafetyGate:
             return CommandRejectionReason.DRIVE_PRECONDITION_FAILED
         if (
             abs(actuator_command.linear_velocity_mps) > MAXIMUM_LINEAR_MPS + 1.0e-9
-            or abs(actuator_command.angular_velocity_radps) > MAXIMUM_ANGULAR_RADPS + 1.0e-9
+            or abs(actuator_command.angular_velocity_radps)
+            > MAXIMUM_ANGULAR_RADPS + 1.0e-9
         ):
             return CommandRejectionReason.COMMAND_EXCEEDS_MECHANISM
         return self._accept_sequence(actuator_command)

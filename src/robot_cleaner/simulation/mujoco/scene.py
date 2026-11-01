@@ -22,6 +22,9 @@ from robot_cleaner.simulation.scene.features.house_structure.models import (
     GablePrismGeometry,
     HipRoofGeometry,
 )
+from robot_cleaner.simulation.scene.infrastructure.assembly.terrain_membership import (
+    terrain_region_ids,
+)
 from robot_cleaner.simulation.scene.infrastructure.geometry import (
     ExtrudedPolygon,
     TriangleMeshGeometry,
@@ -30,9 +33,6 @@ from robot_cleaner.simulation.scene.infrastructure.materials import (
     P0_SCENE_PHYSICS,
     MaterialPhysics,
     ScenePhysicsParameters,
-)
-from robot_cleaner.simulation.scene.infrastructure.assembly.terrain_membership import (
-    terrain_region_ids,
 )
 from robot_cleaner.simulation.scene.models import (
     InteractionRole,

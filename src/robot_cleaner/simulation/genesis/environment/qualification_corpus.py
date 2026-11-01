@@ -51,13 +51,13 @@ from robot_cleaner.simulation.infrastructure.openusd.residential_source import (
 from robot_cleaner.simulation.scene.features.imported_assets.textures import (
     PreparedResidentialTextureCatalog,
 )
+from robot_cleaner.simulation.scene.infrastructure.assembly.terrain_membership import (
+    terrain_region_ids,
+)
 from robot_cleaner.simulation.scene.infrastructure.corpus.corpus_execution import (
     M8PhaseFailure,
 )
 from robot_cleaner.simulation.scene.infrastructure.geometry import TriangleMeshGeometry
-from robot_cleaner.simulation.scene.infrastructure.assembly.terrain_membership import (
-    terrain_region_ids,
-)
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
 _BACKEND_REVISION = "genesis-1.2.2-cpu"
@@ -211,7 +211,7 @@ def execute_m8_genesis_scene(
         duplicate_ground_support_count = sum(
             semantic_id in loaded.runtime_entities
             and loaded.runtime_entities[semantic_id] is not loaded.terrain
-            for semantic_id in terrain_region_ids(materialized.objects)
+            for semantic_id in terrain_region_ids(created.objects)
         )
         try:
             runtime = M8RuntimeMeasurement(

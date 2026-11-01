@@ -285,7 +285,7 @@ class MuJoCoEnvironment:
         )
         self._stabilizer_target = self.spawn.stabilizer_m
         self._reset_data_to_spawn()
-        logger.info("simulation.environment_reset", backend="mujoco", seed=self.seed)
+        logger.info("simulation.scene_reset", backend="mujoco", seed=self.seed)
         return self.observe()
 
     def close(self) -> None:
@@ -293,7 +293,7 @@ class MuJoCoEnvironment:
             self._renderer.close()
             self._renderer = None
         logger.info(
-            "simulation.environment_closed",
+            "simulation.scene_closed",
             backend="mujoco",
             seed=self.seed,
             simulation_time_s=self.clock.now_s,
@@ -345,7 +345,8 @@ class MuJoCoEnvironment:
         self.set_outrigger_anchor(False)
         if (
             abs(actuator_command.linear_velocity_mps) > MAXIMUM_LINEAR_MPS + 1.0e-9
-            or abs(actuator_command.angular_velocity_radps) > MAXIMUM_ANGULAR_RADPS + 1.0e-9
+            or abs(actuator_command.angular_velocity_radps)
+            > MAXIMUM_ANGULAR_RADPS + 1.0e-9
         ):
             return self._reject_drive(
                 actuator_command,
@@ -354,7 +355,8 @@ class MuJoCoEnvironment:
                 f"{actuator_command.angular_velocity_radps:.2f} rad/s",
             )
         self._set_wheel_targets(
-            actuator_command.linear_velocity_mps, actuator_command.angular_velocity_radps
+            actuator_command.linear_velocity_mps,
+            actuator_command.angular_velocity_radps,
         )
         return DriveActuatorCommandResult(
             actuator_command_sequence_id=actuator_command.sequence_id,
@@ -363,10 +365,14 @@ class MuJoCoEnvironment:
             applied_angular_velocity_radps=actuator_command.angular_velocity_radps,
         )
 
-    def execute_mast(self, actuator_command: MastPositionActuatorCommand) -> ActuatorCommandResult:
+    def execute_mast(
+        self, actuator_command: MastPositionActuatorCommand
+    ) -> ActuatorCommandResult:
         """Apply a bounded mast pose; advance no time."""
         failure = self._mast_limit_failure(
-            actuator_command.yaw_rad, actuator_command.elevation_rad, actuator_command.extension_m
+            actuator_command.yaw_rad,
+            actuator_command.elevation_rad,
+            actuator_command.extension_m,
         )
         if failure is not None:
             self._faults.append(failure)
@@ -398,7 +404,8 @@ class MuJoCoEnvironment:
             abs(actuator_command.yaw_velocity_radps) > MAXIMUM_MAST_YAW_RADPS + 1.0e-9
             or abs(actuator_command.elevation_velocity_radps)
             > MAXIMUM_MAST_ELEVATION_RADPS + 1.0e-9
-            or abs(actuator_command.extension_velocity_mps) > MAXIMUM_MAST_EXTENSION_MPS + 1.0e-9
+            or abs(actuator_command.extension_velocity_mps)
+            > MAXIMUM_MAST_EXTENSION_MPS + 1.0e-9
         ):
             failure = SimulationFault(
                 code=SimulationFaultCode.ACTUATOR_LIMIT,
@@ -425,7 +432,9 @@ class MuJoCoEnvironment:
             actuator_command_type="mast_velocity",
         )
 
-    def execute_water(self, actuator_command: WaterSetActuatorCommand) -> ActuatorCommandResult:
+    def execute_water(
+        self, actuator_command: WaterSetActuatorCommand
+    ) -> ActuatorCommandResult:
         self._water_enabled = actuator_command.enabled
         self._sequence_id += 1
         self._observation_cache = None

@@ -31,6 +31,9 @@ from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_sce
 from robot_cleaner.simulation.scene.features.backyard.access_models import (
     RobotSpawnCandidate,
 )
+from robot_cleaner.simulation.scene.infrastructure.assembly.terrain_membership import (
+    terrain_region_ids,
+)
 from robot_cleaner.simulation.scene.infrastructure.registration_source import (
     load_residential_registration_manifest,
 )
@@ -40,9 +43,6 @@ from robot_cleaner.simulation.scene.infrastructure.scene_artifacts_contracts imp
 )
 from robot_cleaner.simulation.scene.infrastructure.scene_factory import (
     canonical_data_model_digest,
-)
-from robot_cleaner.simulation.scene.infrastructure.assembly.terrain_membership import (
-    terrain_region_ids,
 )
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 

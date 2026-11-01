@@ -189,15 +189,14 @@ def main() -> int:
         if recorder is not None:
             summary["recording"] = recorder.close()
             summary["video"] = str(Path(arguments.video).resolve())
-        if arguments.evidence_dir:
-            directory = Path(arguments.evidence_dir)
-            directory.mkdir(parents=True, exist_ok=True)
-            (directory / "drive-summary.json").write_text(
-                json.dumps(summary, indent=2, default=str) + "\n", encoding="utf-8"
-            )
-            if recorder is not None:
-                target = directory / Path(arguments.video).name
-                Path(arguments.video).replace(target)
+        directory = arguments.artifacts_dir
+        directory.mkdir(parents=True, exist_ok=True)
+        (directory / "drive-summary.json").write_text(
+            json.dumps(summary, indent=2, default=str) + "\n", encoding="utf-8"
+        )
+        if recorder is not None:
+            target = directory / Path(arguments.video).name
+            Path(arguments.video).replace(target)
         machine.close()
     print("\nStopped and closed the MuJoCo scene.")
     print(json.dumps(summary, indent=2, default=str))
@@ -279,8 +278,9 @@ def _parser() -> ArgumentParser:
     parser.add_argument("--max-ticks", type=int, default=None)
     parser.add_argument("--video", default="", help="MP4 output path")
     parser.add_argument(
-        "--evidence-dir",
-        default="",
+        "--artifacts-dir",
+        type=Path,
+        default=Path(__file__).resolve().parent / "artifacts" / "drive",
         help="write the run summary and recording under this directory",
     )
     parser.add_argument(

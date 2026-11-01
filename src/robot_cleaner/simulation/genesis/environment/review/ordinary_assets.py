@@ -25,11 +25,11 @@ from robot_cleaner.simulation.infrastructure.openusd.ordinary_asset_catalog impo
     O8CatalogProfile,
     load_o8_asset_catalog,
 )
-from robot_cleaner.simulation.scene.infrastructure.scene_artifacts_contracts import (
-    UsdSidecar,
-)
 from robot_cleaner.simulation.scene.infrastructure.assembly.terrain_membership import (
     terrain_region_ids,
+)
+from robot_cleaner.simulation.scene.infrastructure.scene_artifacts_contracts import (
+    UsdSidecar,
 )
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 

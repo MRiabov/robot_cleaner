@@ -58,7 +58,7 @@ def test_the_projection_sill_pushes_the_parking_back_to_reach_the_glass() -> Non
     )
     assert parked.standoff_m < 0.0
     assert parked.reachable_lower_y_m < 0.35
-    assert parked.meets_minimum_coverage
+    assert parked.meets_minimum_pane_coverage
 
 
 def test_without_a_projecting_member_the_qualified_approach_is_kept() -> None:

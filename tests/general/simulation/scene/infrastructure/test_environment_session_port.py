@@ -15,7 +15,10 @@ from robot_cleaner.runtime.features.command_authorization.models.results import 
     ActuatorCommandResult,
     DriveActuatorCommandResult,
 )
-from robot_cleaner.simulation.models import SimulationFault, SimulationRuntimeStateSnapshot
+from robot_cleaner.simulation.models import (
+    SimulationFault,
+    SimulationRuntimeStateSnapshot,
+)
 from robot_cleaner.simulation.scene.infrastructure.scene_factory import (
     SceneIdentity,
     SceneSession,
@@ -53,7 +56,9 @@ class _Adapter:
         del actuator_command
         raise NotImplementedError
 
-    def execute_mast(self, actuator_command: MastPositionActuatorCommand) -> ActuatorCommandResult:
+    def execute_mast(
+        self, actuator_command: MastPositionActuatorCommand
+    ) -> ActuatorCommandResult:
         del actuator_command
         raise NotImplementedError
 
@@ -63,7 +68,9 @@ class _Adapter:
         self.velocity_commands.append(actuator_command.sequence_id)
         return _result(actuator_command.sequence_id, "mast_velocity")
 
-    def execute_water(self, actuator_command: WaterSetActuatorCommand) -> ActuatorCommandResult:
+    def execute_water(
+        self, actuator_command: WaterSetActuatorCommand
+    ) -> ActuatorCommandResult:
         del actuator_command
         raise NotImplementedError
 

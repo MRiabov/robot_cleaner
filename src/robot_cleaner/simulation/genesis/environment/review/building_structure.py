@@ -43,9 +43,11 @@ from robot_cleaner.simulation.scene.features.interior_dressing.interior_backgrou
     INTERIOR_BACKGROUND_TAG,
     interior_background_summary,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import MountingSurfaceMaterial
 from robot_cleaner.simulation.scene.infrastructure.assembly.terrain_membership import (
     terrain_region_ids,
+)
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
 )
 from robot_cleaner.simulation.scene.models import (
     InteractionRole,

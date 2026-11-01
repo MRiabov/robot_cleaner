@@ -501,7 +501,7 @@ class WindowParking(BaseModel):
     standoff_m: float
     reachable_lower_y_m: Annotated[float, Field(ge=0.0)]
     reachable_coverage_ratio: Annotated[float, Field(ge=0.0, le=1.0)]
-    meets_minimum_coverage: bool = False
+    meets_minimum_pane_coverage: bool = False
 
 
 def plan_window_parking(
@@ -510,7 +510,7 @@ def plan_window_parking(
     kinematics: MastKinematics,
     *,
     obstacles: Sequence[WindowApproachObstacle] = (),
-    minimum_coverage_ratio: float = 0.80,
+    minimum_pane_coverage_ratio: float = 0.80,
     step_m: float = 0.10,
     maximum_toward_m: float = 0.80,
     maximum_away_m: float = 4.00,
@@ -551,7 +551,7 @@ def plan_window_parking(
             standoff_m=standoff_m,
             reachable_lower_y_m=lower_y_m,
             reachable_coverage_ratio=min(1.0, ratio),
-            meets_minimum_coverage=ratio + 1.0e-9 >= minimum_coverage_ratio,
+            meets_minimum_pane_coverage=ratio + 1.0e-9 >= minimum_pane_coverage_ratio,
         )
         # Lowest floor wins, and the smaller parking change breaks a tie: the
         # measured pose after settling differs from this estimate by a few

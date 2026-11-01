@@ -79,7 +79,9 @@ class ScenePhysicsParameters(BaseModel):
 
     revision: Annotated[str, Field(min_length=1)] = "p0-scene-physics-v1"
     default: MaterialPhysics = MaterialPhysics()
-    materials: Mapping[MountingSurfaceMaterial, MaterialPhysics] = Field(default_factory=dict)
+    materials: Mapping[MountingSurfaceMaterial, MaterialPhysics] = Field(
+        default_factory=dict
+    )
 
     def for_material(self, material: MountingSurfaceMaterial | None) -> MaterialPhysics:
         """Return the declared parameters for a material, or the default."""

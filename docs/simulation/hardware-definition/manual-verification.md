@@ -34,7 +34,8 @@ brush-contact, passive-mast, and motion-not-caused-by-the-mechanism cases are
 **not yet accepted**, because the owner has not watched the recording and
 recorded a verdict. The mechanism currently uses the URDF's five spring
 stations for telescoping runs and the 26-segment reduced beam for the compliance
-measurement; the model needs the reduced beam on a telescope before the
+measurement; the mechanism description needs the reduced beam on a telescope
+before the
 mechanism case can close. The Genesis scripts under `scripts/robot/` are a
 frozen reference and never accept a mechanism case
 ([hardware ADR 09](../../hardware/ADR.md#09-the-robots-mechanism-proof-comes-from-the-p0-backend)).

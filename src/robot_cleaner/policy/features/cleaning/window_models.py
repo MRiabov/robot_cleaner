@@ -253,7 +253,9 @@ class WindowCoverageBreakdown(BaseModel):
 
     @property
     def mean_coverage_ratio(self) -> float:
-        return sum(panel.pane_coverage_ratio for panel in self.panels) / len(self.panels)
+        return sum(panel.pane_coverage_ratio for panel in self.panels) / len(
+            self.panels
+        )
 
 
 class WindowCleaningPathPlan(BaseModel):

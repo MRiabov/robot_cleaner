@@ -189,7 +189,12 @@ class ManualDriveLoop:
     real_time_pacing: bool = True
     status: (
         Callable[
-            [PhysicalMode, DriveTarget, MastVelocityTarget, SimulationRuntimeStateSnapshot],
+            [
+                PhysicalMode,
+                DriveTarget,
+                MastVelocityTarget,
+                SimulationRuntimeStateSnapshot,
+            ],
             None,
         ]
         | None

@@ -101,7 +101,7 @@ measurement of this machine.
    measurement means anything.
 2. **The backend migration is unfinished.** The MuJoCo package exists and the
    interactive drive and cleaning entry points run, but the mechanism re-proof,
-   the first motion-backed cleaning and navigation acceptance, the loading
+   the first motion-backed cleaning and navigation acceptance, the scene loading
    stage, and the removal of Genesis all still wait on measured acceptance.
 3. **Scene content is behind.** The scene generator produces structure; the
    scene-object families that make a scene legible, and the review that accepts

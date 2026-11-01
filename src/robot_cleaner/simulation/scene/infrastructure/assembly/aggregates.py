@@ -22,11 +22,11 @@ from robot_cleaner.simulation.scene.features.openings.aggregates import (
     WindowAssemblyInput,
     WindowMember,
 )
-from robot_cleaner.simulation.scene.infrastructure.geometry import (
-    SceneGeometry,
-)
 from robot_cleaner.simulation.scene.infrastructure.assembly.terrain_membership import (
     declare_terrain_membership,
+)
+from robot_cleaner.simulation.scene.infrastructure.geometry import (
+    SceneGeometry,
 )
 from robot_cleaner.simulation.scene.models import InteractionRole, SceneObject
 

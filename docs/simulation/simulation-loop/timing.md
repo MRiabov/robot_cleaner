@@ -71,12 +71,12 @@ index, the simulation time, the scene and revision identity it was measured
 under, and whether it is valid. Without all four it is not a measurement.
 
 - A value from an earlier step is stale for the consumer, and the consumer
-  refuses it with `STALE_SAFETY_INPUTS`, `STALE_ACTUATOR_COMMAND`, or `FRESHNESS_BOUND_EXPIRED`
-  rather than using the last good value.
-- A cached `SimulationRuntimeStateSnapshot` stays valid only until the next step, reset,
-  or direct change to actuator targets. Reusing a cached snapshot never extends
-  its freshness and never replaces a measured contact, stability, clearance, or
-  fault check.
+  refuses it with `STALE_SAFETY_INPUTS`, `STALE_ACTUATOR_COMMAND`, or
+  `FRESHNESS_BOUND_EXPIRED` rather than using the last good value.
+- A cached `SimulationRuntimeStateSnapshot` stays valid only until the next
+  step, reset, or direct change to actuator targets. Reusing a cached snapshot
+  never extends its freshness and never replaces a measured contact, stability,
+  clearance, or fault check.
 - A sensor capture older than the step it is joined to becomes `STALE` and loses
   its reference to the captured bytes; a capture from the future is refused
   rather than clamped.

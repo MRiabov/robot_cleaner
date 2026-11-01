@@ -48,6 +48,9 @@ from robot_cleaner.simulation.infrastructure.openusd.openusd_stage import (
 from robot_cleaner.simulation.scene.features.backyard.access_models import (
     RobotSpawnCandidate,
 )
+from robot_cleaner.simulation.scene.infrastructure.assembly.terrain_membership import (
+    terrain_region_ids,
+)
 from robot_cleaner.simulation.scene.infrastructure.registration_source import (
     ResidentialSceneRegistrationManifest,
     load_residential_registration_manifest,
@@ -58,9 +61,6 @@ from robot_cleaner.simulation.scene.infrastructure.scene_artifacts_contracts imp
 from robot_cleaner.simulation.scene.infrastructure.scene_factory import (
     SceneFactoryRequest,
     canonical_data_model_digest,
-)
-from robot_cleaner.simulation.scene.infrastructure.assembly.terrain_membership import (
-    terrain_region_ids,
 )
 from robot_cleaner.simulation.scene.models import InteractionRole, ResidentialSceneSpec
 
@@ -502,7 +502,7 @@ def _validated_bindings(
 ) -> tuple[ResidentialRuntimeBinding, ...]:
     expected_ids = {entry.semantic_id for entry in sidecar.entries}
     terrain_ids = terrain_ids.intersection(expected_ids)
-    expected_entity_ids = expected_ids | {"terrain.site.heightfield"}
+    expected_entity_ids = expected_ids | {"terrain.job_site.heightfield"}
     if set(mapping) != expected_ids:
         raise RuntimeError("LOAD_RUNTIME_MAPPING_SET_MISMATCH")
     if set(entities) != expected_entity_ids:
@@ -512,7 +512,7 @@ def _validated_bindings(
         entity = entities[entry.semantic_id]
         terrain_bound = entry.semantic_id in terrain_ids
         expected_locator = (
-            "terrain.site.heightfield"
+            "terrain.job_site.heightfield"
             if terrain_bound
             else STATIC_COLLIDABLE_AGGREGATE_NAME
             if entry.interaction_role is InteractionRole.STATIC_COLLIDABLE
@@ -523,7 +523,7 @@ def _validated_bindings(
                 f"LOAD_RUNTIME_MAPPING_PATH_MISMATCH:{entry.semantic_id}"
             )
         expected_name = (
-            "terrain.site.heightfield"
+            "terrain.job_site.heightfield"
             if terrain_bound
             else STATIC_COLLIDABLE_AGGREGATE_NAME
             if entry.interaction_role is InteractionRole.STATIC_COLLIDABLE

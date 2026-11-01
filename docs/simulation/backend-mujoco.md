@@ -7,20 +7,20 @@ contracts in [the architecture](architecture.md), and it is where a P0 job runs.
 
 The package now exists at `src/robot_cleaner/simulation/mujoco/`, `mujoco` is
 the locked `mujoco` extra, and it builds the canonical URDF and a generated
-`ResidentialSceneSpec` into one model that resets settled, steps at the fixed
-tick, and returns measured observations. The measurement that justified the
-choice, and its own limits, are in
+`ResidentialSceneSpec` into one physics description that resets settled, steps
+at the fixed tick, and returns a measured runtime state snapshot each tick. The
+measurement that justified the choice, and its own limits, are in
 [the CPU benchmark](experiments/2026-10-29-mujoco-cpu-benchmark.md). What is
 implemented and what is still open is recorded in
 [the MuJoCo implementation report](../../plans/oct-31/mujoco-implementation-report.md).
 
 The interactive drive entry point is
 `scripts/manual-verification/runtime/features/command-authorization/drive_robot.py`.
-It drives the MuJoCo session through `RuntimeController` with the existing
-`w`, `a`, `s`, `d`, stop, and quit keys, and `--scripted` replays the same keys
-on a tick schedule for a recording. The whole-window cleaning entry point is
-`scripts/manual-verification/policy/features/cleaning/clean_window.py`; its plan is
-plotted by `plot_window_plan.py` beside it.
+It drives the MuJoCo session through `RuntimeController` with the existing `w`,
+`a`, `s`, `d`, stop, and quit keys, and `--scripted` replays the same keys on a
+tick schedule for a recording. The whole-window cleaning entry point is
+`scripts/manual-verification/policy/features/cleaning/clean_window.py`; its plan
+is plotted by `plot_window_plan.py` beside it.
 
 `--viewer` opens the window implemented in `simulation/mujoco/viewer.py`. It is
 both the input adapter and the presentation adapter: keys are held rather than
@@ -179,9 +179,10 @@ is what measures whichever drive is in place.
 - **Stepping.** Simulation time advances only when the caller asks for steps.
   One actuator command does not step the scene by itself, and no wall-clock
   delay advances a job.
-- **Simulation time.** Every `SimulationRuntimeStateSnapshot` carries the step index and
-  the simulation timestamp, and every fault carries the simulation time at which
-  it was raised. The two-rate split is in [timing](simulation-loop/timing.md).
+- **Simulation time.** Every `SimulationRuntimeStateSnapshot` carries the step
+  index and the simulation timestamp, and every fault carries the simulation
+  time at which it was raised. The two-rate split is in
+  [timing](simulation-loop/timing.md).
 - **Measurement.** Contact on each wheel and each outrigger foot, chassis pose
   and velocity, joint positions and limits, brush compression, and mast
   deflection are read from the solver and returned as measured values. The
