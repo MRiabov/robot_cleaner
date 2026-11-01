@@ -137,7 +137,11 @@ class StabilityEvaluator:
         mast_length = self.parameters.mast_retracted_length_m + inputs.extension_m
         direction = _mast_direction(inputs.yaw_rad, inputs.elevation_rad)
         mast_com = _advance(
-            self.parameters.mast_base_m, direction, mast_length * mast.center_fraction
+            self.parameters.mast_base_m,
+            direction,
+            mast.center_offset_m(
+                inputs.extension_m, self.parameters.mast_retracted_length_m
+            ),
         )
         head_com = _advance(self.parameters.mast_base_m, direction, mast_length)
         return [
@@ -152,11 +156,12 @@ class StabilityEvaluator:
 
     def _wind_application_point(self, inputs: StabilityInput) -> Point3D:
         mast = self.parameters.mast_cases[inputs.mast_case]
-        mast_length = self.parameters.mast_retracted_length_m + inputs.extension_m
         return _advance(
             self.parameters.mast_base_m,
             _mast_direction(inputs.yaw_rad, inputs.elevation_rad),
-            mast_length * mast.center_fraction,
+            mast.center_offset_m(
+                inputs.extension_m, self.parameters.mast_retracted_length_m
+            ),
         )
 
     def _maximums(

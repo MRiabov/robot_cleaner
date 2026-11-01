@@ -103,7 +103,7 @@ class SinglePaneStabilityInputSource:
     """Exact scenario inputs supplied to M4; M5 never derives stability itself."""
 
     parameters: StabilityParameters
-    mast_case: MastMassCase = MastMassCase.NOMINAL
+    mast_case: MastMassCase = MastMassCase.DESIGN
 
     def stability_input_for(
         self,

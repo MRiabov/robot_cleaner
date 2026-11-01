@@ -21,17 +21,17 @@ def test_full_stroke_is_available_at_the_top_of_the_band() -> None:
 
 
 def test_the_bottom_of_the_band_carries_the_short_stroke() -> None:
-    """Thirty degrees above the ground is the reach study's 2.46 m pose."""
+    """Thirty degrees above the ground is the shipped set's 3.22 m pose."""
     assert P0_MAST_STROKE_ENVELOPE.allowed_stroke_m(
         radians(90.0 - 30.0)
-    ) == pytest.approx(2.46)
+    ) == pytest.approx(3.22)
 
 
 def test_between_two_points_the_limit_interpolates() -> None:
     """The table is a piecewise line, not a step."""
     assert P0_MAST_STROKE_ENVELOPE.allowed_stroke_m(
         radians(90.0 - 37.5)
-    ) == pytest.approx((2.68 + 2.97) / 2.0)
+    ) == pytest.approx((3.41 + 3.64) / 2.0)
 
 
 def test_below_the_band_no_stroke_is_permitted() -> None:
@@ -41,7 +41,7 @@ def test_below_the_band_no_stroke_is_permitted() -> None:
 
 def test_a_pose_outside_the_joint_band_is_refused() -> None:
     assert not P0_MAST_STROKE_ENVELOPE.permits(radians(70.0), 0.0)
-    assert P0_MAST_STROKE_ENVELOPE.permits(radians(90.0 - 45.0), 3.0)
+    assert P0_MAST_STROKE_ENVELOPE.permits(radians(90.0 - 45.0), 3.5)
 
 
 def test_the_extension_limit_is_refused_above_the_curve() -> None:

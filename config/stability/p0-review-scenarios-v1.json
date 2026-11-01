@@ -6,7 +6,7 @@
       "seed": 101,
       "inputs": {
         "evaluated_at_s": 1.0,
-        "mast_case": "mast_5kg",
+        "mast_case": "mast_4_5kg",
         "extension_m": 1.0,
         "yaw_rad": 0.0,
         "elevation_rad": 0.9,
@@ -50,7 +50,7 @@
       "seed": 102,
       "inputs": {
         "evaluated_at_s": 1.0,
-        "mast_case": "mast_8kg",
+        "mast_case": "mast_4_5kg",
         "extension_m": 3.0,
         "yaw_rad": 0.4,
         "elevation_rad": 0.9,
@@ -94,7 +94,7 @@
       "seed": 103,
       "inputs": {
         "evaluated_at_s": 1.0,
-        "mast_case": "mast_5kg",
+        "mast_case": "mast_4_5kg",
         "extension_m": 1.0,
         "yaw_rad": 0.0,
         "elevation_rad": 0.9,

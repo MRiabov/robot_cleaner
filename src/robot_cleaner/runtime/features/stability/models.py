@@ -3,15 +3,14 @@
 from enum import StrEnum
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class MastMassCase(StrEnum):
     """Measurement-backed mast mass cases used during P0 feasibility work."""
 
     LIGHT = "mast_1_5kg"
-    NOMINAL = "mast_5kg"
-    HEAVY = "mast_8kg"
+    DESIGN = "mast_4_5kg"
 
 
 class WindProfileType(StrEnum):
@@ -58,13 +57,56 @@ class SupportPoint(Point2D):
     minimum_load_n: Annotated[float, Field(ge=0.0)] = 0.0
 
 
+class MastSectionMass(BaseModel):
+    """One telescopic section, counted from the top (lightest) down."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    stroke_m: Annotated[float, Field(gt=0.0)]
+    mass_kg: Annotated[float, Field(gt=0.0)]
+
+
 class MastMassApproximation(BaseModel):
-    """A deliberately simple extension-dependent mast mass approximation."""
+    """A telescopic mast that extends its lightest section first.
+
+    The sections above a section ride inside it, so extracting a lower section
+    moves every section above it as well. The mass centre is the first moment of
+    the section masses, not one point at half the extended length.
+    """
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     mass_kg: Annotated[float, Field(gt=0.0)]
+    sections: Annotated[tuple[MastSectionMass, ...], Field(min_length=1)]
+    # The nested sections sit near the middle of the retracted mast.
     center_fraction: Annotated[float, Field(ge=0.0, le=1.0)] = 0.5
+
+    @model_validator(mode="after")
+    def validate_section_masses(self) -> "MastMassApproximation":
+        if abs(sum(section.mass_kg for section in self.sections) - self.mass_kg) > 1e-9:
+            raise ValueError("MAST_SECTION_MASSES_DO_NOT_SUM")
+        return self
+
+    @property
+    def stroke_m(self) -> float:
+        return sum(section.stroke_m for section in self.sections)
+
+    def center_offset_m(self, extension_m: float, retracted_length_m: float) -> float:
+        """Return the mass centre along the boom, measured from the mast base."""
+        remaining_m = max(0.0, extension_m)
+        extractions: list[float] = []
+        for section in self.sections:
+            extraction_m = min(remaining_m, section.stroke_m)
+            extractions.append(extraction_m)
+            remaining_m -= extraction_m
+        base_m = retracted_length_m * self.center_fraction
+        moment = 0.0
+        for index, section in enumerate(self.sections):
+            # A section moves by its own extraction and by every extraction
+            # below it, because the sections above ride inside the ones below.
+            displacement_m = sum(extractions[index:])
+            moment += section.mass_kg * (base_m + displacement_m)
+        return moment / self.mass_kg
 
 
 class StabilityParameters(BaseModel):

@@ -14,6 +14,7 @@ from robot_cleaner.runtime.features.stability.evaluator import (
 from robot_cleaner.runtime.features.stability.models import (
     MastMassApproximation,
     MastMassCase,
+    MastSectionMass,
     Point3D,
     StabilityInput,
     StabilityParameters,
@@ -23,6 +24,14 @@ from robot_cleaner.runtime.features.stability.models import (
     WindProfile,
     WindProfileType,
 )
+
+
+def _mast(mass_kg: float) -> MastMassApproximation:
+    """One section per case: these tests set the stroke, not the sequencing."""
+    return MastMassApproximation(
+        mass_kg=mass_kg,
+        sections=(MastSectionMass(stroke_m=5.0, mass_kg=mass_kg),),
+    )
 
 
 def parameters() -> StabilityParameters:
@@ -36,9 +45,8 @@ def parameters() -> StabilityParameters:
         mast_base_m=Point3D(x_m=0.0, y_m=0.0, z_m=0.5),
         mast_retracted_length_m=0.0,
         mast_cases={
-            MastMassCase.LIGHT: MastMassApproximation(mass_kg=1.5),
-            MastMassCase.NOMINAL: MastMassApproximation(mass_kg=5.0),
-            MastMassCase.HEAVY: MastMassApproximation(mass_kg=8.0),
+            MastMassCase.LIGHT: _mast(1.5),
+            MastMassCase.DESIGN: _mast(4.5),
         },
         cleaning_head_mass_kg=0.5,
         support_points=(

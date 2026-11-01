@@ -21,14 +21,22 @@
   "mast_cases": {
     "mast_1_5kg": {
       "mass_kg": 1.5,
+      "sections": [
+        { "stroke_m": 1.25, "mass_kg": 0.375 },
+        { "stroke_m": 1.25, "mass_kg": 0.375 },
+        { "stroke_m": 1.25, "mass_kg": 0.375 },
+        { "stroke_m": 1.25, "mass_kg": 0.375 }
+      ],
       "center_fraction": 0.5
     },
-    "mast_5kg": {
-      "mass_kg": 5.0,
-      "center_fraction": 0.5
-    },
-    "mast_8kg": {
-      "mass_kg": 8.0,
+    "mast_4_5kg": {
+      "mass_kg": 4.5,
+      "sections": [
+        { "stroke_m": 1.25, "mass_kg": 1.125 },
+        { "stroke_m": 1.25, "mass_kg": 1.125 },
+        { "stroke_m": 1.25, "mass_kg": 1.125 },
+        { "stroke_m": 1.25, "mass_kg": 1.125 }
+      ],
       "center_fraction": 0.5
     }
   },
@@ -61,7 +69,7 @@
   ],
   "minimum_margin_nm": 20.0,
   "minimum_support_load_n": 10.0,
-  "maximum_extension_m": 6.0,
+  "maximum_extension_m": 5.0,
   "maximum_yaw_rad": 1.57,
   "maximum_elevation_rad": 1.57,
   "mobility_max_extension_m": 0.05,

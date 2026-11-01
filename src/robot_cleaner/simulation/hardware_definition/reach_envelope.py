@@ -3,12 +3,12 @@
 Hardware ADR 08 permits less stroke as the mast comes down. The forward offset
 of the mass grows with the cosine of the elevation above the ground while the
 support line does not, so a pose that is stable at the top of the band tips the
-machine at the bottom of it. The points below are the reach study's derived
-limit, not a fitted curve: the policy plans inside them, and a pose outside them
-is refused rather than swept.
+machine at the bottom of it. The curve is evaluated on the shipped feasibility
+parameter set, which describes the more conservative `10 kg` chassis; the reach
+study's table describes the packaging-study chassis and is more permissive.
 
-The joint's elevation is a forward tilt from vertical; the reach study measures
-the same pose above the ground, so the conversion happens once here.
+The joint's elevation is a forward tilt from vertical; the curve is measured
+above the ground, so the conversion happens once here.
 """
 
 from __future__ import annotations
@@ -67,18 +67,18 @@ class MastStrokeEnvelope(BaseModel):
         return extension_m <= self.allowed_stroke_m(elevation_rad) + 1.0e-9
 
 
-# The reach study's table, from docs/hardware/research/mast-reach-limits. Full
-# stroke is available from about 60 degrees above the ground; below that the
-# permitted stroke falls with the forward offset of the mass.
+# The `0.15 m` clearance curve on the shipped feasibility set, with the `4.5 kg`
+# sequential design mast at full tank. Full stroke from about 60 degrees above
+# the ground; below that the permitted stroke falls with the forward offset.
 P0_MAST_STROKE_ENVELOPE = MastStrokeEnvelope(
     revision="p0-mast-stroke-v1",
     points=(
-        MastStrokePoint(tilt_deg=30.0, stroke_m=2.46),
-        MastStrokePoint(tilt_deg=35.0, stroke_m=2.68),
-        MastStrokePoint(tilt_deg=40.0, stroke_m=2.97),
-        MastStrokePoint(tilt_deg=45.0, stroke_m=3.35),
-        MastStrokePoint(tilt_deg=50.0, stroke_m=3.83),
-        MastStrokePoint(tilt_deg=55.0, stroke_m=4.47),
+        MastStrokePoint(tilt_deg=30.0, stroke_m=3.22),
+        MastStrokePoint(tilt_deg=35.0, stroke_m=3.41),
+        MastStrokePoint(tilt_deg=40.0, stroke_m=3.64),
+        MastStrokePoint(tilt_deg=45.0, stroke_m=3.90),
+        MastStrokePoint(tilt_deg=50.0, stroke_m=4.20),
+        MastStrokePoint(tilt_deg=55.0, stroke_m=4.61),
         MastStrokePoint(tilt_deg=60.0, stroke_m=5.00),
         MastStrokePoint(tilt_deg=65.0, stroke_m=5.00),
         MastStrokePoint(tilt_deg=70.0, stroke_m=5.00),
