@@ -1,5 +1,7 @@
 """O4 complex glazing regression coverage."""
 
+from math import radians, sin
+
 import pytest
 
 from robot_cleaner.shared.geometry.primitives.primitives import Bounds3D
@@ -384,6 +386,13 @@ def test_o4_conservatory_retains_non_target_panes_and_physical_mullions() -> Non
     assert sorted(geometry.pitch_deg for geometry in roof_boxes) == [-20.0, 20.0]
 
 
+def _slope_end_z_m(geometry: BoxGeometry, end: float) -> float:
+    """Return the world z of a pitched pane's edge: +1 is its +x end."""
+    return geometry.center_z_m - end * geometry.size_x_m / 2.0 * sin(
+        radians(geometry.pitch_deg)
+    )
+
+
 def test_o4_conservatory_panes_and_roof_close_their_members() -> None:
     scene = ResidentialSceneGenerator().generate(101, "tralee-multi-glazed-bungalow")
     by_id = {item.semantic_id: item for item in scene.objects}
@@ -417,6 +426,18 @@ def test_o4_conservatory_panes_and_roof_close_their_members() -> None:
     assert west_roof.minimum.x_m <= west_eave_rail.maximum.x_m
     assert ridge.minimum.x_m <= west_roof.maximum.x_m <= ridge.maximum.x_m
     assert ridge.minimum.x_m <= east_roof.minimum.x_m <= ridge.maximum.x_m
+    # The roof rises to the ridge. A pair pitched the other way reads as a
+    # valley with the ridge cap floating over it, which is what a reviewer saw.
+    ridge_centre_x_m = (ridge.minimum.x_m + ridge.maximum.x_m) / 2.0
+    for geometry in (
+        by_id["house.conservatory.roof.pane.1"].geometry,
+        by_id["house.conservatory.roof.pane.2"].geometry,
+    ):
+        assert isinstance(geometry, BoxGeometry)
+        outer_end = -1.0 if geometry.center_x_m < ridge_centre_x_m else 1.0
+        assert _slope_end_z_m(geometry, -outer_end) > _slope_end_z_m(
+            geometry, outer_end
+        )
     assert west_roof.maximum.z_m == pytest.approx(east_roof.maximum.z_m)
     assert ridge.maximum.z_m >= west_roof.maximum.z_m
     assert eave_rail.minimum.z_m <= eave <= eave_rail.maximum.z_m

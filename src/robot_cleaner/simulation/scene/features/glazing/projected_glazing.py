@@ -649,7 +649,7 @@ def _add_rear_conservatory(
                     "non-target",
                     side,
                 ),
-                pitch_deg=-direction * _CONSERVATORY_ROOF_PITCH_DEG,
+                pitch_deg=direction * _CONSERVATORY_ROOF_PITCH_DEG,
             )
         )
         objects.append(
@@ -666,7 +666,7 @@ def _add_rear_conservatory(
                 parent_id="house.main",
                 protected=True,
                 tags=("conservatory", "exterior-member", "gable-member", side),
-                pitch_deg=-direction * _CONSERVATORY_ROOF_PITCH_DEG,
+                pitch_deg=direction * _CONSERVATORY_ROOF_PITCH_DEG,
             )
         )
     objects.append(
