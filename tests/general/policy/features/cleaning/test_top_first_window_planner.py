@@ -141,7 +141,12 @@ def test_observed_contact_sweeps_the_same_glass() -> None:
                     + (stroke.end.y_m - stroke.start.y_m) * index / 20,
                 )
             )
-    assert planner.swept_coverage_ratio(window, tuple(points)) >= 0.80
+    assert (
+        planner.swept_coverage_ratio(
+            window, tuple(points), samples_across=32, samples_up=32
+        )
+        >= 0.80
+    )
 
 
 def test_unreachable_upper_glass_is_refused_not_swept() -> None:
