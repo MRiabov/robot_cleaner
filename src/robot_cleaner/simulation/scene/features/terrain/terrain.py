@@ -99,7 +99,7 @@ def sample_frontage_grade_deg(seed: int) -> float:
         grade_deg = random.gauss(0.0, 10.0)
         if -30.0 <= grade_deg <= 30.0:
             # Quantization keeps manifests and review captions legible without
-            # adding an artificial spike at either hard boundary.
+            # adding an artificial height discontinuity at either hard boundary.
             return round(grade_deg, 1)
 
 

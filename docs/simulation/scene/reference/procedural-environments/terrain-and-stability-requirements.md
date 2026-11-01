@@ -206,7 +206,7 @@ or other built-in relief algorithms.
 - [ ] Validate finite bounded heights, maximum gradient, curvature/roughness,
   height discontinuities, region-blend continuity, sample dimensions, scale
   divisibility, origin/orientation, and absence of unintended needle-like height
-  spikes or pits.
+  discontinuity or pits.
 - [ ] Validate that terrain simplification and simulator backend construction
       preserve sampled support heights/normals within documented tolerances at
       all wheel, stabilizer, route, approach, recovery, and collision-test
