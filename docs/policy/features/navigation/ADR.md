@@ -67,6 +67,46 @@ that scores pane coverage only.
 two heights; scoring candidates by pane coverage alone, which is what the
 policy did before this entry.
 
+**Superseded in part 2026-11-01 by**
+[04](#04-the-working-position-cost-is-a-lexicographic-order-not-a-weighted-score):
+the choice among feasible working positions is the lexicographic order in that
+entry, not the smallest change from the approach pose.
+
+2026-11-01
+
+### 04. The working-position cost is a lexicographic order, not a weighted score
+
+**Decided:** a working position is feasible only when the cleaning planner can
+seat every stroke in the brush band, the mast reaches it, the boom and brush
+envelope clear the building, it keeps the per-edge tipping margin, and it lies
+in the stay region. Among the feasible plans the choice is lexicographic: the
+highest worst-edge margin, then the smallest support-cycle and travel cost, then
+the boom angle nearest the field technician's `20` to `40` degrees from the
+pane. The number of working positions is derived from the region cover and
+priced by the support-cycle cost; it is not a separate criterion.
+
+**Why:** the field technician's practice is not the closest stand-off. About
+`20` to `40` degrees from the pane — `50` to `70` degrees above the ground —
+keeps the head observable, clears the sill, and lets the rinse water run down.
+The closest position puts the mast steep, hides the head, and gives no sill
+clearance. The criteria are ordered rather than weighted because no one can
+defend a weight vector: a failure can be a margin that is too small or a cycle
+that is too long, and the order makes the tie-break explicit. The number is not
+an objective: for each region the feasible positions cover a span set by the yaw
+tolerance and the brush width, the number is the size of that cover, and each
+position's retract-drive-deploy cycle is already in the travel cost.
+
+**Rejected:** the smallest change from the approach pose, which optimizes for
+proximity and is the reason the earlier search chose a stand-off that bore on
+the wall; a weighted sum of margin, travel, angle, and count, which needs
+weights nobody can defend; "fewest working positions" as a tie-break, because
+the number is derived and the cycle cost already prices it.
+
+**Consequence:** [03](#03-the-working-position-is-derived-not-a-constant)'s
+"smallest change" is superseded in part. The search returns the feasible set or
+plan and the cost order selects from it; the measured outputs are the margin,
+the cycle and travel, and the angle.
+
 2026-11-01
 
 ## Open questions
@@ -75,19 +115,30 @@ policy did before this entry.
   stops the robot where it is. Near the job site edge, is pausing safer than a
   bounded retreat into the region, and does a retreat risk contradicting the
   field technician's intent?
-- A window is worked from one stand-off or a sequence of stations? The fixed
-  head makes base yaw brush obliquity, so a wide pane may need several base
-  positions in the same window; the answer changes
+- A window is worked from one stand-off or a sequence of working positions? The
+  fixed head makes base yaw brush obliquity, so a wide pane may need several
+  working positions in the same window; the answer changes
   [03](#03-the-working-position-is-derived-not-a-constant), `WorkingPosition`,
   and the route target.
-- What cost selects among the feasible stations — worst-edge margin, travel, the
-  support cycle between stations, brush obliquity, or stroke count? The answer
-  replaces [03](#03-the-working-position-is-derived-not-a-constant)'s smallest
-  change from the approach pose and changes the navigation policy and the
-  working-position data model.
-- Is the preferred working angle the middle of the feasible elevation band, or a
-  stated band? It changes
-  [03](#03-the-working-position-is-derived-not-a-constant) and the data model.
 - Does the working-position search consume the stay region, or does the route
-  gate refuse a station outside it? It changes whether the refusal belongs to
-  the route check or to the stand-off search.
+  gate refuse a working position outside it? It changes whether the refusal
+  belongs to the route check or to the stand-off search.
+
+## Resolved questions
+
+- What cost selects among the feasible working positions — worst-edge margin,
+  travel, the support cycle between working positions, brush obliquity, or
+  stroke count? *Answered (owner, 2026-11-01):* a lexicographic order — feasible
+  plans only, then the highest worst-edge margin, then the smallest
+  support-cycle and travel cost, then the boom angle nearest the field
+  technician's `20` to `40` degrees from the pane. The number of working
+  positions is derived from the region cover and priced by the support-cycle
+  cost, not a tie-break
+  ([04](#04-the-working-position-cost-is-a-lexicographic-order-not-a-weighted-score)).
+- Is the preferred working angle the middle of the feasible elevation band, or a
+  stated band? *Answered (owner, 2026-11-01):* the field technician's practice
+  is `20` to `40` degrees from the pane, `50` to `70` degrees above the ground,
+  for observability, sill clearance, and the rinse path; the fixed head's pitch
+  tolerance covers the vertical component and the horizontal yaw is the
+  working-position constraint
+  ([04](#04-the-working-position-cost-is-a-lexicographic-order-not-a-weighted-score)).

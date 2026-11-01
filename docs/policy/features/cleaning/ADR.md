@@ -69,6 +69,38 @@ the nominal footprint.
 
 2026-11-01
 
+### 04. The water path orders the working positions
+
+**Decided:** the plan is top-first over the cleanable regions, not over the
+working positions. Within a region the strokes run top to bottom; the top frame
+and lintel are cleaned before the glass, and the sill and runoff strip last.
+Across working positions the order is a topological order of that precedence: a
+region above another that shares its water path runs first, while side-by-side
+columns that do not share a water path are unordered and the support-cycle and
+travel cost decides their order. A working position that covers an upper band
+therefore precedes one that covers a lower overlapping band, whatever its index
+is.
+
+**Why:** the rinse water runs down, so glass cleaned before the region above it
+is re-wetted and streaked. `TopFirstWindowPlanner` already runs top-first for a
+single position; a wide window with several working positions breaks that rule
+if the position loop runs before the water precedence. The field technician's
+practice is the same: start at the top and let the water work down. The
+precedence is over regions because the working positions are columns, not rows;
+re-starting at the top of every column is not the same rule.
+
+**Rejected:** re-running top-first from the top of every working position, which
+still allows an upper column to run after a lower one; a fixed left-to-right or
+nearest-first order that ignores the water path; treating the working-position
+index as the cleaning order.
+
+**Consequence:** the plan publishes the region precedence and the
+working-position sequence, and the number of working positions is derived from
+the cover and priced by the support-cycle cost
+([navigation ADR 04](../navigation/ADR.md#04-the-working-position-cost-is-a-lexicographic-order-not-a-weighted-score)).
+
+2026-11-01
+
 ## Open questions
 
 - [02](#02-water-is-enabled-only-inside-an-authorized-cleaning-pass) leaves a
@@ -84,7 +116,7 @@ the nominal footprint.
   pose cannot reach it, part of P0 cleaning, or is pane completion glass-only?
   It changes
   [03](#03-the-executor-measures-the-engaged-tips-not-the-brush-centre) and the
-  pane-coverage requirement.
+  pane coverage requirement.
 - Does the P0 cleaning acceptance run the water and rinse path, or is the dry
   whole-window mechanism pass a separate case? It changes the acceptance case in
   [testing](testing.md) and the executor's water handling.
@@ -93,3 +125,9 @@ the nominal footprint.
   design compression, and the answer changes
   [03](#03-the-executor-measures-the-engaged-tips-not-the-brush-centre) and the
   reported swath.
+- For a large or cluttered window, what is the cleaning target: a set of
+  cleanable regions, each required or best-effort, rather than one rectangle?
+  What derives the set from the panels and the exterior members, and what does
+  "complete" mean over it? It changes
+  [03](#03-the-executor-measures-the-engaged-tips-not-the-brush-centre) and the
+  pane coverage requirement.
