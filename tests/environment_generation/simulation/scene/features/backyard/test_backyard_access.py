@@ -4,7 +4,11 @@ from __future__ import annotations
 
 import pytest
 
-from robot_cleaner.shared.geometry.primitives.primitives import Point2D, Polygon2D
+from robot_cleaner.shared.geometry.primitives.primitives import (
+    Bounds3D,
+    Point2D,
+    Polygon2D,
+)
 from robot_cleaner.simulation.scene.features.backyard.access_models import (
     AccessRouteMode,
     AccessRouteReason,
@@ -53,6 +57,41 @@ def test_o6_scene_contains_every_named_backyard_object_family() -> None:
         is SceneObjectType.GREENHOUSE
     )
     assert by_id["rear.greenhouse.glazing.front"].protected
+
+
+def test_o6_greenhouse_glazing_is_framed_from_base_to_ridge() -> None:
+    scene = ResidentialSceneGenerator().generate(
+        1944685605, "tralee-multi-glazed-bungalow"
+    )
+    by_id = {item.semantic_id: item for item in scene.objects}
+
+    def bounds(identifier: str) -> Bounds3D:
+        return by_id[identifier].geometry.world_frame_bounds
+
+    base = bounds("rear.greenhouse")
+    walls = tuple(
+        bounds(f"rear.greenhouse.glazing.{side}")
+        for side in ("front", "rear", "west", "east")
+    )
+    eaves = tuple(
+        bounds(f"rear.greenhouse.frame.{member}")
+        for member in ("eave.west", "eave.east", "wall-plate.front", "wall-plate.rear")
+    )
+    roof = tuple(bounds(f"rear.greenhouse.roof.{side}") for side in ("west", "east"))
+    ridge = bounds("rear.greenhouse.frame.ridge")
+
+    # The glazing starts on the base and stops at the eave rail: an open skirt or
+    # a slot under the roof shows through the wall as a line.
+    assert all(wall.minimum.z_m == pytest.approx(base.maximum.z_m) for wall in walls)
+    eave_z_m = max(wall.maximum.z_m for wall in walls)
+    assert all(eave.minimum.z_m <= eave_z_m <= eave.maximum.z_m for eave in eaves)
+    # The roof sits on that rail and its two panes meet under the ridge cap, so
+    # a reviewer sees a roof instead of an open tub.
+    assert all(roof_pane.minimum.z_m <= eave_z_m for roof_pane in roof)
+    assert ridge.minimum.x_m <= roof[0].maximum.x_m + 0.05
+    assert roof[1].minimum.x_m <= ridge.maximum.x_m + 0.05
+    assert ridge.maximum.z_m >= max(roof_pane.maximum.z_m for roof_pane in roof)
+    assert "greenhouse-frame" in by_id["rear.greenhouse.frame.ridge"].tags
 
 
 def test_o6_rear_door_connects_to_deck_and_closed_rear_boundary() -> None:

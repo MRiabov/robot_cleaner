@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from math import cos, radians, tan
+
 from robot_cleaner.shared.geometry.primitives.primitives import Point2D, Polygon2D
 from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
 from robot_cleaner.simulation.scene.infrastructure.construction.objects import (
@@ -20,6 +22,10 @@ from robot_cleaner.simulation.scene.models import (
 )
 
 _MINIMUM_STRUCTURAL_ACCESS_WIDTH_M = 1.05
+_GREENHOUSE_EAVE_HEIGHT_M = 1.75
+_GREENHOUSE_ROOF_PITCH_DEG = 25.0
+_GREENHOUSE_ROOF_OVERHANG_M = 0.06
+_GREENHOUSE_MEMBER_M = 0.07
 
 
 def build_backyard_objects(
@@ -416,8 +422,18 @@ def _shed_assembly(shed: BoxGeometry) -> tuple[SceneObject, ...]:
 
 
 def _greenhouse_assembly(greenhouse: BoxGeometry) -> tuple[SceneObject, ...]:
+    """Frame and glaze one lean-to ridged greenhouse, base to ridge.
+
+    Glass alone reads as an open tub: a 45 %-opacity pane has no edge, so a
+    reviewer cannot tell a glazed roof from a missing one, and nothing closes the
+    joint at the ridge, the eaves, or the skirt. Every pane therefore sits in a
+    metal member: the walls run from the base to the eave and stop there, the two
+    roof panes run eave to ridge, and each joint carries a member that covers it.
+    """
     base_z_m = greenhouse.world_frame_bounds.maximum.z_m
-    frame_height_m = 1.75
+    eave_z_m = base_z_m + _GREENHOUSE_EAVE_HEIGHT_M
+    rise_m = greenhouse.size_x_m / 2.0 * tan(radians(_GREENHOUSE_ROOF_PITCH_DEG))
+    slope_m = greenhouse.size_x_m / 2.0 / cos(radians(_GREENHOUSE_ROOF_PITCH_DEG))
     result: list[SceneObject] = []
     corners = (
         (
@@ -441,6 +457,7 @@ def _greenhouse_assembly(greenhouse: BoxGeometry) -> tuple[SceneObject, ...]:
             greenhouse.world_frame_bounds.maximum.y_m,
         ),
     )
+    wall_height_m = eave_z_m - base_z_m
     for name, x_m, y_m in corners:
         result.append(
             _scene_object(
@@ -449,10 +466,10 @@ def _greenhouse_assembly(greenhouse: BoxGeometry) -> tuple[SceneObject, ...]:
                 InteractionRole.STATIC_COLLIDABLE,
                 x_m,
                 y_m,
-                base_z_m + frame_height_m / 2.0,
+                base_z_m + wall_height_m / 2.0,
                 0.055,
                 0.055,
-                frame_height_m,
+                wall_height_m,
                 MountingSurfaceMaterial.METAL,
                 "property_owner",
                 parent_id="rear.greenhouse",
@@ -460,6 +477,9 @@ def _greenhouse_assembly(greenhouse: BoxGeometry) -> tuple[SceneObject, ...]:
                 tags=("greenhouse-frame", name),
             )
         )
+    # The glazing runs the full storey and starts on the base: a pane that stops
+    # short of the eave leaves a slot under the roof, and one that starts above
+    # the base leaves an open skirt.
     for side, x_m, y_m, size_x_m, size_y_m in (
         (
             "west",
@@ -497,10 +517,10 @@ def _greenhouse_assembly(greenhouse: BoxGeometry) -> tuple[SceneObject, ...]:
                 InteractionRole.STATIC_COLLIDABLE,
                 x_m,
                 y_m,
-                base_z_m + frame_height_m / 2.0,
+                base_z_m + wall_height_m / 2.0,
                 size_x_m,
                 size_y_m,
-                frame_height_m - 0.12,
+                wall_height_m,
                 None,
                 "property_owner",
                 parent_id="rear.greenhouse",
@@ -509,24 +529,117 @@ def _greenhouse_assembly(greenhouse: BoxGeometry) -> tuple[SceneObject, ...]:
                 tags=("greenhouse-glazing", "non-target", side),
             )
         )
+    for member, side, x_m, y_m, size_x_m, size_y_m in (
+        (
+            "eave.west",
+            "west",
+            greenhouse.world_frame_bounds.minimum.x_m,
+            greenhouse.center_y_m,
+            _GREENHOUSE_MEMBER_M,
+            greenhouse.size_y_m + _GREENHOUSE_MEMBER_M,
+        ),
+        (
+            "eave.east",
+            "east",
+            greenhouse.world_frame_bounds.maximum.x_m,
+            greenhouse.center_y_m,
+            _GREENHOUSE_MEMBER_M,
+            greenhouse.size_y_m + _GREENHOUSE_MEMBER_M,
+        ),
+        (
+            "wall-plate.front",
+            "front",
+            greenhouse.center_x_m,
+            greenhouse.world_frame_bounds.minimum.y_m,
+            greenhouse.size_x_m + _GREENHOUSE_MEMBER_M,
+            _GREENHOUSE_MEMBER_M,
+        ),
+        (
+            "wall-plate.rear",
+            "rear",
+            greenhouse.center_x_m,
+            greenhouse.world_frame_bounds.maximum.y_m,
+            greenhouse.size_x_m + _GREENHOUSE_MEMBER_M,
+            _GREENHOUSE_MEMBER_M,
+        ),
+    ):
+        result.append(
+            _scene_object(
+                f"rear.greenhouse.frame.{member}",
+                SceneObjectType.GREENHOUSE,
+                InteractionRole.STATIC_COLLIDABLE,
+                x_m,
+                y_m,
+                eave_z_m,
+                size_x_m,
+                size_y_m,
+                _GREENHOUSE_MEMBER_M,
+                MountingSurfaceMaterial.METAL,
+                "property_owner",
+                parent_id="rear.greenhouse",
+                protected=True,
+                tags=("greenhouse-frame", "eave-member", side),
+            )
+        )
+    result.append(
+        _scene_object(
+            "rear.greenhouse.frame.ridge",
+            SceneObjectType.GREENHOUSE,
+            InteractionRole.STATIC_COLLIDABLE,
+            greenhouse.center_x_m,
+            greenhouse.center_y_m,
+            eave_z_m + rise_m,
+            _GREENHOUSE_MEMBER_M * 1.6,
+            greenhouse.size_y_m + _GREENHOUSE_MEMBER_M,
+            _GREENHOUSE_MEMBER_M,
+            MountingSurfaceMaterial.METAL,
+            "property_owner",
+            parent_id="rear.greenhouse",
+            protected=True,
+            tags=("greenhouse-frame", "ridge-member"),
+        )
+    )
     for side, direction in (("west", -1.0), ("east", 1.0)):
         result.append(
             _scene_object(
                 f"rear.greenhouse.roof.{side}",
                 SceneObjectType.GREENHOUSE,
                 InteractionRole.STATIC_COLLIDABLE,
-                greenhouse.center_x_m + direction * greenhouse.size_x_m * 0.245,
+                greenhouse.center_x_m
+                + direction * slope_m / 2.0 * cos(radians(_GREENHOUSE_ROOF_PITCH_DEG)),
                 greenhouse.center_y_m,
-                base_z_m + frame_height_m + 0.2,
-                greenhouse.size_x_m * 0.57,
-                greenhouse.size_y_m + 0.12,
+                eave_z_m + rise_m / 2.0,
+                slope_m,
+                greenhouse.size_y_m + _GREENHOUSE_ROOF_OVERHANG_M,
                 0.035,
                 None,
                 "property_owner",
                 parent_id="rear.greenhouse",
                 protected=True,
                 tags=("greenhouse-glazing", "pitched-roof", side),
-                pitch_deg=direction * 25.0,
+                pitch_deg=direction * _GREENHOUSE_ROOF_PITCH_DEG,
+            )
+        )
+        # One glazing bar per slope splits the roof into readable panes and gives
+        # an edge-on pane something to sit against.
+        result.append(
+            _scene_object(
+                f"rear.greenhouse.frame.roof-bar.{side}",
+                SceneObjectType.GREENHOUSE,
+                InteractionRole.STATIC_COLLIDABLE,
+                greenhouse.center_x_m
+                + direction * slope_m / 2.0 * cos(radians(_GREENHOUSE_ROOF_PITCH_DEG)),
+                greenhouse.center_y_m,
+                eave_z_m + rise_m / 2.0 + _GREENHOUSE_MEMBER_M / 2.0,
+                _GREENHOUSE_MEMBER_M,
+                greenhouse.size_y_m + _GREENHOUSE_ROOF_OVERHANG_M,
+                _GREENHOUSE_MEMBER_M,
+                MountingSurfaceMaterial.METAL,
+                "property_owner",
+                parent_id="rear.greenhouse",
+                protected=True,
+                tags=("greenhouse-frame", "roof-bar", side),
+                pitch_deg=direction * _GREENHOUSE_ROOF_PITCH_DEG,
             )
         )
     return tuple(result)
