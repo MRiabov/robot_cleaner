@@ -63,6 +63,8 @@ from robot_cleaner.simulation.scene.models import InteractionRole, SceneObject
 ACCESS_CONTRACT_REVISION = "m8-o5-o6-access-v6"
 _ROUTE_ENVELOPE_RADIUS_M = _CHASSIS_WIDTH_M / 2.0
 _ROUTE_OBSTACLE_CLEARANCE_M = _ROUTE_ENVELOPE_RADIUS_M + _JOB_SITE_EDGE_MARGIN_M + 0.02
+_APPROACH_DISTANCES_M = (1.65, 1.9, 2.15, 2.4)
+_APPROACH_TIGHT_DISTANCES_M = (1.5, 1.35)
 _APPROACH_LATERAL_OFFSETS_M = (
     0.0,
     -0.25,
@@ -723,13 +725,21 @@ def _bounded_approach_position(
     origin = surface.pane_surface_outline.transform.translation
     tangent_x_m = -surface.approach_vector.y_m
     tangent_y_m = surface.approach_vector.x_m
+    # The wider standoffs are tried first, so a front garden with room keeps the
+    # pose it had. The two tight ones come last: they are what a narrow front
+    # garden needs when a kerb or a path leaves no room to stand further out, and
+    # the 6.5 m mast reach makes the shorter standoff a geometry question only.
     candidate_parameters = (
         *(
             (distance_m, lateral_m)
-            for distance_m in (1.65, 1.9, 2.15, 2.4)
+            for distance_m in _APPROACH_DISTANCES_M
             for lateral_m in _APPROACH_LATERAL_OFFSETS_M
         ),
-        *((1.5, lateral_m) for lateral_m in (*_APPROACH_LATERAL_OFFSETS_M, -2.0, 2.0)),
+        *(
+            (distance_m, lateral_m)
+            for distance_m in _APPROACH_TIGHT_DISTANCES_M
+            for lateral_m in (*_APPROACH_LATERAL_OFFSETS_M, -2.0, 2.0)
+        ),
     )
     candidates = tuple(
         Point2D(
