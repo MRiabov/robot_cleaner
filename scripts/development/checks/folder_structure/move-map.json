@@ -3320,10 +3320,42 @@
           "keep": true
         },
         {
+          "old": "robot_cleaner.orchestration.windows.window_cleaning._surface_proud_of_glass",
+          "new": "robot_cleaner.orchestration.windows.window_cleaning._surface_proud_of_glass",
+          "tag": "manual",
+          "glossary": "pane surface",
+          "applied_by": "PR 14",
+          "keep": true
+        },
+        {
           "old": "robot_cleaner.orchestration.windows.window_cleaning",
           "new": "robot_cleaner.orchestration.windows.window_cleaning",
           "tag": "path",
           "glossary": "window order",
+          "applied_by": "PR 14",
+          "keep": true
+        },
+        {
+          "old": "robot_cleaner.orchestration.windows.window_cleaning.WindowParking.reachable_coverage_ratio",
+          "new": "robot_cleaner.orchestration.windows.window_cleaning.WindowParking.reachable_coverage_ratio",
+          "tag": "manual",
+          "glossary": "pane coverage",
+          "applied_by": "PR 14",
+          "keep": true
+        },
+        {
+          "old": "robot_cleaner.orchestration.windows.window_cleaning.WindowParking.meets_minimum_pane_coverage",
+          "new": "robot_cleaner.orchestration.windows.window_cleaning.WindowParking.meets_minimum_pane_coverage",
+          "tag": "manual",
+          "glossary": "pane coverage",
+          "applied_by": "PR 14",
+          "keep": true
+        },
+        {
+          "old": "robot_cleaner.orchestration.windows.window_cleaning.WindowTargetBundle.surface_proud_of_glass_m",
+          "new": "robot_cleaner.orchestration.windows.window_cleaning.WindowTargetBundle.surface_proud_of_glass_m",
+          "tag": "manual",
+          "glossary": "pane surface",
           "applied_by": "PR 14",
           "keep": true
         }
@@ -11494,6 +11526,27 @@
       "type": "keep"
     },
     {
+      "source": "src/robot_cleaner/simulation/mujoco/viewer.py",
+      "module": "robot_cleaner.simulation.mujoco.viewer",
+      "line_count": 477,
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": null,
+      "feature": null,
+      "target_tests": null,
+      "target_docs": null,
+      "renames": [],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "MuJoCo implementation: kept at its path",
+      "deleted_by": null,
+      "rationale": "MuJoCo implementation: kept at its path",
+      "executed_by": null,
+      "type": "keep"
+    },
+    {
       "source": "src/robot_cleaner/simulation/scene/__init__.py",
       "module": "robot_cleaner.simulation.scene",
       "line_count": 1,
@@ -15949,6 +16002,15 @@
       "rationale": "PR 10 moved it to the feature path its module now owns"
     },
     {
+      "source": "tests/environment_generation/orchestration/windows/test_window_surface_depths.py",
+      "destination": "tests/environment_generation/orchestration/windows/test_window_surface_depths.py",
+      "candidates": null,
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "MuJoCo implementation: test at its owner path",
+      "type": "keep"
+    },
+    {
       "source": "tests/environment_generation/policy/features/cleaning/test_complex_pane_boundaries.py",
       "kind": "move",
       "destination": "tests/environment_generation/policy/features/cleaning/test_complex_pane_boundaries.py",
@@ -16352,6 +16414,15 @@
       "status": "decided",
       "blocked_by": null,
       "rationale": "PR 10 moved it to the feature path its module now owns"
+    },
+    {
+      "source": "tests/general/orchestration/windows/test_waypoint_correction.py",
+      "destination": "tests/general/orchestration/windows/test_waypoint_correction.py",
+      "candidates": null,
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "MuJoCo implementation: test at its owner path",
+      "type": "keep"
     },
     {
       "source": "tests/general/policy/features/cleaning/test_complex_glazing_cleaning.py",
@@ -16858,6 +16929,15 @@
       "type": "keep"
     },
     {
+      "source": "tests/mujoco/orchestration/windows/test_window_parking.py",
+      "destination": "tests/mujoco/orchestration/windows/test_window_parking.py",
+      "candidates": null,
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "MuJoCo implementation: test at its owner path",
+      "type": "keep"
+    },
+    {
       "source": "tests/mujoco/simulation/mujoco/test_backend.py",
       "destination": "tests/mujoco/simulation/mujoco/test_backend.py",
       "candidates": null,
@@ -16869,6 +16949,15 @@
     {
       "source": "tests/mujoco/simulation/mujoco/test_package_boundaries.py",
       "destination": "tests/mujoco/simulation/mujoco/test_package_boundaries.py",
+      "candidates": null,
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "MuJoCo implementation: test at its owner path",
+      "type": "keep"
+    },
+    {
+      "source": "tests/mujoco/simulation/mujoco/test_viewer.py",
+      "destination": "tests/mujoco/simulation/mujoco/test_viewer.py",
       "candidates": null,
       "status": "decided",
       "blocked_by": null,
