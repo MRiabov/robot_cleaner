@@ -10902,6 +10902,29 @@
       "type": "keep"
     },
     {
+      "source": "src/robot_cleaner/simulation/scene/infrastructure/construction/rear_garden.py",
+      "module": "robot_cleaner.simulation.scene.infrastructure.construction.rear_garden",
+      "line_count": 128,
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": "simulation",
+      "feature": null,
+      "target_tests": [
+        "tests/environment_generation/simulation/scene/features/backyard/test_backyard_access.py"
+      ],
+      "target_docs": "docs/simulation/scene/features/backyard/",
+      "renames": [],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "PR 292 split it out of src/robot_cleaner/simulation/scene/infrastructure/assembly/generation.py",
+      "deleted_by": null,
+      "rationale": "PR 292 split it out of src/robot_cleaner/simulation/scene/infrastructure/assembly/generation.py to keep the assembly file inside its size budget",
+      "executed_by": "PR 292",
+      "type": "keep"
+    },
+    {
       "source": "src/robot_cleaner/simulation/scene/infrastructure/construction/shell_common.py",
       "module": "robot_cleaner.simulation.scene.infrastructure.construction.shell_common",
       "line_count": 282,
