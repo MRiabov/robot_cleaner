@@ -6,9 +6,9 @@ from robot_cleaner.runtime.features.command_authorization.authorization import (
     RuntimeSafetyGate,
 )
 from robot_cleaner.runtime.features.command_authorization.models.commands import (
-    CommandAuthority,
-    DriveVelocityCommand,
-    MastPositionCommand,
+    ActuatorCommandAuthority,
+    DriveVelocityActuatorCommand,
+    MastPositionActuatorCommand,
 )
 from robot_cleaner.runtime.features.command_authorization.models.faults import (
     CommandRejectionReason,
@@ -18,13 +18,13 @@ from robot_cleaner.runtime.features.command_authorization.models.workflow_state 
     WorkflowState,
 )
 from robot_cleaner.runtime.features.control_loop.models.runtime_snapshot import (
-    RuntimeObservation,
+    RuntimeStateSnapshot,
     SafetyInputs,
 )
 
 
-def _observation(mode: PhysicalMode) -> RuntimeObservation:
-    return RuntimeObservation(
+def _observation(mode: PhysicalMode) -> RuntimeStateSnapshot:
+    return RuntimeStateSnapshot(
         sequence_id=0,
         simulation_time_s=1.0,
         workflow_state=WorkflowState.READY_TO_CLEAN,
@@ -36,7 +36,7 @@ def _observation(mode: PhysicalMode) -> RuntimeObservation:
 def test_drive_above_the_mechanism_limit_is_rejected() -> None:
     gate = RuntimeSafetyGate()
     result = gate.authorize_drive(
-        DriveVelocityCommand(
+        DriveVelocityActuatorCommand(
             sequence_id=1,
             issued_at_s=1.0,
             linear_velocity_mps=0.21,
@@ -48,7 +48,7 @@ def test_drive_above_the_mechanism_limit_is_rejected() -> None:
             mast_head_mobility_safe=True,
             stabilizers_retracted=True,
         ),
-        CommandAuthority.LOCAL,
+        ActuatorCommandAuthority.LOCAL,
     )
     assert result is CommandRejectionReason.COMMAND_EXCEEDS_MECHANISM
 
@@ -56,7 +56,7 @@ def test_drive_above_the_mechanism_limit_is_rejected() -> None:
 def test_mast_elevation_above_the_mechanism_limit_is_rejected() -> None:
     gate = RuntimeSafetyGate()
     result = gate.authorize_mast(
-        MastPositionCommand(
+        MastPositionActuatorCommand(
             sequence_id=1,
             issued_at_s=1.0,
             yaw_rad=0.0,
@@ -74,6 +74,6 @@ def test_mast_elevation_above_the_mechanism_limit_is_rejected() -> None:
             left_support_load_n=60.0,
             right_support_load_n=60.0,
         ),
-        CommandAuthority.LOCAL,
+        ActuatorCommandAuthority.LOCAL,
     )
     assert result is CommandRejectionReason.COMMAND_EXCEEDS_MECHANISM

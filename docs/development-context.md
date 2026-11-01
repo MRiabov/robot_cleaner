@@ -20,7 +20,7 @@ policy is not started.
 | Scene generation | Built: the residential scene specification, one terrain height map, OpenUSD export with a sidecar, imported-asset preparation, and a review harness |
 | Evaluation | Built as contracts: job record, episode trace, the three readers, policy qualification and challenge sets, counted job attempts |
 | The articulated robot | **Not proven.** The simulator robot is still a partial placeholder: wheels are visual only, the support bodies are invisible, the base is moved by direct velocity writes, and the mast is set by assigning its end joints |
-| MuJoCo backend | **Not started.** The decision is recorded, the benchmark is done, and the package does not exist yet |
+| MuJoCo backend | **Built, not accepted.** The package builds the URDF and a generated scene, resets settled, steps, observes, drives from the keyboard, and executes a whole-window plan. The mechanism, cleaning, and navigation cases are not accepted |
 | Scene content | **Not accepted.** No batch of 3D scene objects has passed its review, and earlier schematic reviews are not scene measurements |
 | Policy-ready data handoff | **In progress, nothing accepted.** Scene validation, policy observation binding, reader separation, and raw episode recording exist as contracts behind the runtime contract |
 | Prediction-origin contracts | **Not started.** No prediction-origin contract has been accepted |
@@ -99,9 +99,10 @@ measurement of this machine.
    its wheels through contact and its mast moves under bounded control, the
    cleaning and navigation acceptance cannot be closed, and no later policy
    measurement means anything.
-2. **The backend migration is unfinished.** No MuJoCo package exists, so the
-   robot re-proof, the mechanism checks, the CI tier, and the removal of Genesis
-   all wait on it.
+2. **The backend migration is unfinished.** The MuJoCo package exists and the
+   interactive drive and cleaning entry points run, but the mechanism re-proof,
+   the first motion-backed cleaning and navigation acceptance, the loading
+   stage, and the removal of Genesis all still wait on measured acceptance.
 3. **Scene content is behind.** The scene generator produces structure; the
    scene-object families that make a scene legible, and the review that accepts
    them, are not delivered.

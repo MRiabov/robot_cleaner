@@ -46,7 +46,7 @@ from robot_cleaner.simulation.scene.infrastructure.scene_artifacts_contracts imp
 from robot_cleaner.simulation.scene.infrastructure.scene_factory import (
     SceneFactoryRequest,
 )
-from robot_cleaner.simulation.scene.infrastructure.terrain_membership import (
+from robot_cleaner.simulation.scene.infrastructure.assembly.terrain_membership import (
     terrain_region_ids,
 )
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec

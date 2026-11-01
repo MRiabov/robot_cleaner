@@ -133,7 +133,7 @@ def test_internal_backend_import_outside_the_package_is_reported() -> None:
         _internal_backend_problems,
     )
 
-    layout = Layout(Path(__file__).resolve().parents[4])
-    problems = _internal_backend_problems(layout)
+    scene_arrangement = RepositoryStructure(Path(__file__).resolve().parents[4])
+    problems = _internal_backend_problems(scene_arrangement)
     assert all("outside its package" in problem for problem in problems)
     assert not any("mujoco" in problem for problem in problems)

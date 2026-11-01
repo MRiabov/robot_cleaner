@@ -66,7 +66,7 @@ from robot_cleaner.simulation.scene.features.imported_assets.textures import (
     PreparedResidentialTextureCatalog,
     prepared_catalog_digest,
 )
-from robot_cleaner.simulation.scene.infrastructure.terrain_membership import (
+from robot_cleaner.simulation.scene.infrastructure.assembly.terrain_membership import (
     terrain_region_ids,
 )
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec

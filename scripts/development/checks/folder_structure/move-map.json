@@ -3213,6 +3213,130 @@
       "type": "move"
     },
     {
+      "source": "src/robot_cleaner/orchestration/windows/__init__.py",
+      "module": "robot_cleaner.orchestration.windows",
+      "line_count": 0,
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": null,
+      "feature": null,
+      "target_tests": null,
+      "target_docs": null,
+      "renames": [
+        {
+          "old": "robot_cleaner.orchestration.windows",
+          "new": "robot_cleaner.orchestration.windows",
+          "tag": "path",
+          "glossary": "window order",
+          "applied_by": "PR 14",
+          "keep": true
+        }
+      ],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "MuJoCo implementation: kept at its path",
+      "deleted_by": null,
+      "rationale": "MuJoCo implementation: kept at its path",
+      "executed_by": null,
+      "type": "keep"
+    },
+    {
+      "source": "src/robot_cleaner/orchestration/windows/window_cleaning.py",
+      "module": "robot_cleaner.orchestration.windows.window_cleaning",
+      "line_count": 573,
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": null,
+      "feature": null,
+      "target_tests": null,
+      "target_docs": null,
+      "renames": [
+        {
+          "old": "robot_cleaner.orchestration.windows.window_cleaning.MeasuredMastEnvironment",
+          "new": "robot_cleaner.orchestration.windows.window_cleaning.MeasuredMastEnvironment",
+          "tag": "manual",
+          "glossary": "simulator backend",
+          "applied_by": "PR 14",
+          "keep": true
+        },
+        {
+          "old": "robot_cleaner.orchestration.windows.window_cleaning.MeasuredMastEnvironment.brush_center_world",
+          "new": "robot_cleaner.orchestration.windows.window_cleaning.MeasuredMastEnvironment.brush_center_world",
+          "tag": "manual",
+          "glossary": "world frame",
+          "applied_by": "PR 14",
+          "keep": true
+        },
+        {
+          "old": "robot_cleaner.orchestration.windows.window_cleaning.WindowCleaningExecutor.surface_depths",
+          "new": "robot_cleaner.orchestration.windows.window_cleaning.WindowCleaningExecutor.surface_depths",
+          "tag": "manual",
+          "glossary": "pane surface",
+          "applied_by": "PR 14",
+          "keep": true
+        },
+        {
+          "old": "robot_cleaner.orchestration.windows.window_cleaning.WindowCleaningResult.pane_coverage_ratio",
+          "new": "robot_cleaner.orchestration.windows.window_cleaning.WindowCleaningResult.pane_coverage_ratio",
+          "tag": "manual",
+          "glossary": "pane coverage",
+          "applied_by": "PR 14",
+          "keep": true
+        },
+        {
+          "old": "robot_cleaner.orchestration.windows.window_cleaning.WindowFrame.glass_surface_depth_m",
+          "new": "robot_cleaner.orchestration.windows.window_cleaning.WindowFrame.glass_surface_depth_m",
+          "tag": "manual",
+          "glossary": "pane surface",
+          "applied_by": "PR 14",
+          "keep": true
+        },
+        {
+          "old": "robot_cleaner.orchestration.windows.window_cleaning.WindowFrame.to_world",
+          "new": "robot_cleaner.orchestration.windows.window_cleaning.WindowFrame.to_world",
+          "tag": "manual",
+          "glossary": "world frame",
+          "applied_by": "PR 14",
+          "keep": true
+        },
+        {
+          "old": "robot_cleaner.orchestration.windows.window_cleaning.WindowTargetBundle",
+          "new": "robot_cleaner.orchestration.windows.window_cleaning.WindowTargetBundle",
+          "tag": "manual",
+          "glossary": "scene",
+          "applied_by": "PR 14",
+          "keep": true
+        },
+        {
+          "old": "robot_cleaner.orchestration.windows.window_cleaning.build_window_target.world_points",
+          "new": "robot_cleaner.orchestration.windows.window_cleaning.build_window_target.world_points",
+          "tag": "manual",
+          "glossary": "world frame",
+          "applied_by": "PR 14",
+          "keep": true
+        },
+        {
+          "old": "robot_cleaner.orchestration.windows.window_cleaning",
+          "new": "robot_cleaner.orchestration.windows.window_cleaning",
+          "tag": "path",
+          "glossary": "window order",
+          "applied_by": "PR 14",
+          "keep": true
+        }
+      ],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "MuJoCo implementation: kept at its path",
+      "deleted_by": null,
+      "rationale": "MuJoCo implementation: kept at its path",
+      "executed_by": null,
+      "type": "keep"
+    },
+    {
       "source": "src/robot_cleaner/policy/__init__.py",
       "module": "robot_cleaner.policy",
       "line_count": 1,
@@ -3583,6 +3707,234 @@
       "deleted_by": null,
       "rationale": "PR 8 moved it from src/robot_cleaner/policy/cleaning/safety.py",
       "executed_by": "PR 8",
+      "type": "keep"
+    },
+    {
+      "source": "src/robot_cleaner/policy/features/cleaning/window_models.py",
+      "module": "robot_cleaner.policy.features.cleaning.window_models",
+      "line_count": 273,
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": null,
+      "feature": null,
+      "target_tests": null,
+      "target_docs": null,
+      "renames": [
+        {
+          "old": "robot_cleaner.policy.features.cleaning.window_models.CleaningStroke.coverage_credit",
+          "new": "robot_cleaner.policy.features.cleaning.window_models.CleaningStroke.coverage_credit",
+          "tag": "manual",
+          "glossary": "pane coverage",
+          "applied_by": "PR 14",
+          "keep": true
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.window_models.CleaningStroke.surface_kind",
+          "new": "robot_cleaner.policy.features.cleaning.window_models.CleaningStroke.surface_kind",
+          "tag": "manual",
+          "glossary": "pane surface",
+          "applied_by": "PR 14",
+          "keep": true
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.window_models.CleaningStrokeSurface",
+          "new": "robot_cleaner.policy.features.cleaning.window_models.CleaningStrokeSurface",
+          "tag": "manual",
+          "glossary": "pane surface",
+          "applied_by": "PR 14",
+          "keep": true
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.window_models.FrameRegion.surface_kind",
+          "new": "robot_cleaner.policy.features.cleaning.window_models.FrameRegion.surface_kind",
+          "tag": "manual",
+          "glossary": "pane surface",
+          "applied_by": "PR 14",
+          "keep": true
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.window_models.PanelCoverage",
+          "new": "robot_cleaner.policy.features.cleaning.window_models.PanelCoverage",
+          "tag": "manual",
+          "glossary": "pane coverage",
+          "applied_by": "PR 14",
+          "keep": true
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.window_models.PanelCoverage.bottom_band_coverage_ratio",
+          "new": "robot_cleaner.policy.features.cleaning.window_models.PanelCoverage.bottom_band_coverage_ratio",
+          "tag": "manual",
+          "glossary": "pane coverage",
+          "applied_by": "PR 14",
+          "keep": true
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.window_models.PanelCoverage.pane_coverage_ratio",
+          "new": "robot_cleaner.policy.features.cleaning.window_models.PanelCoverage.pane_coverage_ratio",
+          "tag": "manual",
+          "glossary": "pane coverage",
+          "applied_by": "PR 14",
+          "keep": true
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.window_models.PanelCoverage.top_band_coverage_ratio",
+          "new": "robot_cleaner.policy.features.cleaning.window_models.PanelCoverage.top_band_coverage_ratio",
+          "tag": "manual",
+          "glossary": "pane coverage",
+          "applied_by": "PR 14",
+          "keep": true
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.window_models.SurfaceContactDepths",
+          "new": "robot_cleaner.policy.features.cleaning.window_models.SurfaceContactDepths",
+          "tag": "manual",
+          "glossary": "pane surface",
+          "applied_by": "PR 14",
+          "keep": true
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.window_models.SurfaceContactDepths.for_surface",
+          "new": "robot_cleaner.policy.features.cleaning.window_models.SurfaceContactDepths.for_surface",
+          "tag": "manual",
+          "glossary": "pane surface",
+          "applied_by": "PR 14",
+          "keep": true
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.window_models.WindowCleaningPathPlan.minimum_pane_coverage_ratio",
+          "new": "robot_cleaner.policy.features.cleaning.window_models.WindowCleaningPathPlan.minimum_pane_coverage_ratio",
+          "tag": "manual",
+          "glossary": "pane coverage",
+          "applied_by": "PR 14",
+          "keep": true
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.window_models.WindowCleaningPathPlan.planned_coverage_ratio",
+          "new": "robot_cleaner.policy.features.cleaning.window_models.WindowCleaningPathPlan.planned_coverage_ratio",
+          "tag": "manual",
+          "glossary": "pane coverage",
+          "applied_by": "PR 14",
+          "keep": true
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.window_models.WindowCoverageBreakdown",
+          "new": "robot_cleaner.policy.features.cleaning.window_models.WindowCoverageBreakdown",
+          "tag": "manual",
+          "glossary": "pane coverage",
+          "applied_by": "PR 14",
+          "keep": true
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.window_models.WindowCoverageBreakdown.mean_coverage_ratio",
+          "new": "robot_cleaner.policy.features.cleaning.window_models.WindowCoverageBreakdown.mean_coverage_ratio",
+          "tag": "manual",
+          "glossary": "pane coverage",
+          "applied_by": "PR 14",
+          "keep": true
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.window_models.WindowCoverageBreakdown.worst_panel_coverage_ratio",
+          "new": "robot_cleaner.policy.features.cleaning.window_models.WindowCoverageBreakdown.worst_panel_coverage_ratio",
+          "tag": "manual",
+          "glossary": "pane coverage",
+          "applied_by": "PR 14",
+          "keep": true
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.window_models.WindowCoverageBreakdown.worst_panel_top_band_coverage_ratio",
+          "new": "robot_cleaner.policy.features.cleaning.window_models.WindowCoverageBreakdown.worst_panel_top_band_coverage_ratio",
+          "tag": "manual",
+          "glossary": "pane coverage",
+          "applied_by": "PR 14",
+          "keep": true
+        }
+      ],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "MuJoCo implementation: kept at its path",
+      "deleted_by": null,
+      "rationale": "MuJoCo implementation: kept at its path",
+      "executed_by": null,
+      "type": "keep"
+    },
+    {
+      "source": "src/robot_cleaner/policy/features/cleaning/window_planning.py",
+      "module": "robot_cleaner.policy.features.cleaning.window_planning",
+      "line_count": 1033,
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": null,
+      "feature": null,
+      "target_tests": null,
+      "target_docs": null,
+      "renames": [
+        {
+          "old": "robot_cleaner.policy.features.cleaning.window_planning.TopFirstWindowPlanner._reachable_coverage_ratio",
+          "new": "robot_cleaner.policy.features.cleaning.window_planning.TopFirstWindowPlanner._reachable_coverage_ratio",
+          "tag": "manual",
+          "glossary": "pane coverage",
+          "applied_by": "PR 14",
+          "keep": true
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.window_planning.TopFirstWindowPlanner.coverage_margin_m",
+          "new": "robot_cleaner.policy.features.cleaning.window_planning.TopFirstWindowPlanner.coverage_margin_m",
+          "tag": "manual",
+          "glossary": "pane coverage",
+          "applied_by": "PR 14",
+          "keep": true
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.window_planning.TopFirstWindowPlanner.coverage_width_fraction",
+          "new": "robot_cleaner.policy.features.cleaning.window_planning.TopFirstWindowPlanner.coverage_width_fraction",
+          "tag": "manual",
+          "glossary": "pane coverage",
+          "applied_by": "PR 14",
+          "keep": true
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.window_planning.TopFirstWindowPlanner.measured_coverage_ratio",
+          "new": "robot_cleaner.policy.features.cleaning.window_planning.TopFirstWindowPlanner.measured_coverage_ratio",
+          "tag": "manual",
+          "glossary": "pane coverage",
+          "applied_by": "PR 14",
+          "keep": true
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.window_planning.TopFirstWindowPlanner.minimum_pane_coverage_ratio",
+          "new": "robot_cleaner.policy.features.cleaning.window_planning.TopFirstWindowPlanner.minimum_pane_coverage_ratio",
+          "tag": "manual",
+          "glossary": "pane coverage",
+          "applied_by": "PR 14",
+          "keep": true
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.window_planning.TopFirstWindowPlanner.swept_coverage_breakdown",
+          "new": "robot_cleaner.policy.features.cleaning.window_planning.TopFirstWindowPlanner.swept_coverage_breakdown",
+          "tag": "manual",
+          "glossary": "pane coverage",
+          "applied_by": "PR 14",
+          "keep": true
+        },
+        {
+          "old": "robot_cleaner.policy.features.cleaning.window_planning.TopFirstWindowPlanner.swept_coverage_ratio",
+          "new": "robot_cleaner.policy.features.cleaning.window_planning.TopFirstWindowPlanner.swept_coverage_ratio",
+          "tag": "manual",
+          "glossary": "pane coverage",
+          "applied_by": "PR 14",
+          "keep": true
+        }
+      ],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "MuJoCo implementation: kept at its path",
+      "deleted_by": null,
+      "rationale": "MuJoCo implementation: kept at its path",
+      "executed_by": null,
       "type": "keep"
     },
     {
@@ -4274,6 +4626,15 @@
           "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
           "blocked_by": null,
           "applied_by": null
+        },
+        {
+          "old": "robot_cleaner.runtime.features.command_authorization.models.faults.CommandRejectionReason.COMMAND_EXCEEDS_MECHANISM",
+          "new": null,
+          "tag": "serialized",
+          "glossary": null,
+          "keep": "compound: the glossary bans a word as a whole name, never inside a longer compound",
+          "blocked_by": null,
+          "applied_by": null
         }
       ],
       "status": "decided",
@@ -4532,6 +4893,36 @@
       "deleted_by": null,
       "rationale": "PR 8 moved it from src/robot_cleaner/runtime/ports/environment.py",
       "executed_by": "PR 8",
+      "type": "keep"
+    },
+    {
+      "source": "src/robot_cleaner/runtime/features/control_loop/manual_loop.py",
+      "module": "robot_cleaner.runtime.features.control_loop.manual_loop",
+      "line_count": 508,
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": null,
+      "feature": null,
+      "target_tests": null,
+      "target_docs": null,
+      "renames": [
+        {
+          "old": "robot_cleaner.runtime.features.control_loop.manual_loop.SteppableEnvironment",
+          "new": "robot_cleaner.runtime.features.control_loop.manual_loop.SteppableEnvironment",
+          "tag": "manual",
+          "glossary": "simulator backend",
+          "applied_by": "PR 14",
+          "keep": true
+        }
+      ],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "MuJoCo implementation: kept at its path",
+      "deleted_by": null,
+      "rationale": "MuJoCo implementation: kept at its path",
+      "executed_by": null,
       "type": "keep"
     },
     {
@@ -8750,6 +9141,36 @@
       "type": "keep"
     },
     {
+      "source": "src/robot_cleaner/simulation/hardware_definition/kinematics.py",
+      "module": "robot_cleaner.simulation.hardware_definition.kinematics",
+      "line_count": 158,
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": null,
+      "feature": null,
+      "target_tests": null,
+      "target_docs": null,
+      "renames": [
+        {
+          "old": "robot_cleaner.simulation.hardware_definition.kinematics.MastKinematics.pivot_world",
+          "new": "robot_cleaner.simulation.hardware_definition.kinematics.MastKinematics.pivot_world",
+          "tag": "manual",
+          "glossary": "world frame",
+          "applied_by": "PR 14",
+          "keep": true
+        }
+      ],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "MuJoCo implementation: kept at its path",
+      "deleted_by": null,
+      "rationale": "MuJoCo implementation: kept at its path",
+      "executed_by": null,
+      "type": "keep"
+    },
+    {
       "source": "src/robot_cleaner/simulation/infrastructure/__init__.py",
       "module": "robot_cleaner.simulation.infrastructure.__init__",
       "line_count": 1,
@@ -10806,6 +11227,270 @@
       "deleted_by": null,
       "rationale": "PR 9 moved it from src/robot_cleaner/simulation/environment/contracts.py",
       "executed_by": "PR 9",
+      "type": "keep"
+    },
+    {
+      "source": "src/robot_cleaner/simulation/mujoco/__init__.py",
+      "module": "robot_cleaner.simulation.mujoco",
+      "line_count": 15,
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": null,
+      "feature": null,
+      "target_tests": null,
+      "target_docs": null,
+      "renames": [],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "MuJoCo implementation: kept at its path",
+      "deleted_by": null,
+      "rationale": "MuJoCo implementation: kept at its path",
+      "executed_by": null,
+      "type": "keep"
+    },
+    {
+      "source": "src/robot_cleaner/simulation/mujoco/backend.py",
+      "module": "robot_cleaner.simulation.mujoco.backend",
+      "line_count": 973,
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": null,
+      "feature": null,
+      "target_tests": null,
+      "target_docs": null,
+      "renames": [
+        {
+          "old": "robot_cleaner.simulation.mujoco.backend.MuJoCoEnvironment",
+          "new": "robot_cleaner.simulation.mujoco.backend.MuJoCoEnvironment",
+          "tag": "manual",
+          "glossary": "simulator backend",
+          "applied_by": "PR 14",
+          "keep": true
+        },
+        {
+          "old": "robot_cleaner.simulation.mujoco.backend.MuJoCoEnvironment.__init__._observation_cache",
+          "new": "robot_cleaner.simulation.mujoco.backend.MuJoCoEnvironment.__init__._observation_cache",
+          "tag": "manual",
+          "glossary": "simulator backend",
+          "applied_by": "PR 14",
+          "keep": true
+        },
+        {
+          "old": "robot_cleaner.simulation.mujoco.backend.MuJoCoEnvironment.brush_center_world",
+          "new": "robot_cleaner.simulation.mujoco.backend.MuJoCoEnvironment.brush_center_world",
+          "tag": "manual",
+          "glossary": "world frame",
+          "applied_by": "PR 14",
+          "keep": true
+        },
+        {
+          "old": "robot_cleaner.simulation.mujoco.backend.MuJoCoEnvironment.mj_model",
+          "new": "robot_cleaner.simulation.mujoco.backend.MuJoCoEnvironment.mj_model",
+          "tag": "manual",
+          "glossary": "simulator backend",
+          "applied_by": "PR 14",
+          "keep": true
+        },
+        {
+          "old": "robot_cleaner.simulation.mujoco.backend.build_mujoco_environment",
+          "new": "robot_cleaner.simulation.mujoco.backend.build_mujoco_environment",
+          "tag": "manual",
+          "glossary": "simulator backend",
+          "applied_by": "PR 14",
+          "keep": true
+        }
+      ],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "MuJoCo implementation: kept at its path",
+      "deleted_by": null,
+      "rationale": "MuJoCo implementation: kept at its path",
+      "executed_by": null,
+      "type": "keep"
+    },
+    {
+      "source": "src/robot_cleaner/simulation/mujoco/binding.py",
+      "module": "robot_cleaner.simulation.mujoco.binding",
+      "line_count": 203,
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": null,
+      "feature": null,
+      "target_tests": null,
+      "target_docs": null,
+      "renames": [],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "MuJoCo implementation: kept at its path",
+      "deleted_by": null,
+      "rationale": "MuJoCo implementation: kept at its path",
+      "executed_by": null,
+      "type": "keep"
+    },
+    {
+      "source": "src/robot_cleaner/simulation/mujoco/kinematics.py",
+      "module": "robot_cleaner.simulation.mujoco.kinematics",
+      "line_count": 79,
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": null,
+      "feature": null,
+      "target_tests": null,
+      "target_docs": null,
+      "renames": [],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "MuJoCo implementation: kept at its path",
+      "deleted_by": null,
+      "rationale": "MuJoCo implementation: kept at its path",
+      "executed_by": null,
+      "type": "keep"
+    },
+    {
+      "source": "src/robot_cleaner/simulation/mujoco/models.py",
+      "module": "robot_cleaner.simulation.mujoco.models",
+      "line_count": 104,
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": null,
+      "feature": null,
+      "target_tests": null,
+      "target_docs": null,
+      "renames": [
+        {
+          "old": "robot_cleaner.simulation.mujoco.models.MuJoCoSceneStats.object_count",
+          "new": "robot_cleaner.simulation.mujoco.models.MuJoCoSceneStats.object_count",
+          "tag": "manual",
+          "glossary": "scene object",
+          "applied_by": "PR 14",
+          "keep": true
+        }
+      ],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "MuJoCo implementation: kept at its path",
+      "deleted_by": null,
+      "rationale": "MuJoCo implementation: kept at its path",
+      "executed_by": null,
+      "type": "keep"
+    },
+    {
+      "source": "src/robot_cleaner/simulation/mujoco/native.py",
+      "module": "robot_cleaner.simulation.mujoco.native",
+      "line_count": 14,
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": null,
+      "feature": null,
+      "target_tests": null,
+      "target_docs": null,
+      "renames": [],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "MuJoCo implementation: kept at its path",
+      "deleted_by": null,
+      "rationale": "MuJoCo implementation: kept at its path",
+      "executed_by": null,
+      "type": "keep"
+    },
+    {
+      "source": "src/robot_cleaner/simulation/mujoco/recording.py",
+      "module": "robot_cleaner.simulation.mujoco.recording",
+      "line_count": 142,
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": null,
+      "feature": null,
+      "target_tests": null,
+      "target_docs": null,
+      "renames": [],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "MuJoCo implementation: kept at its path",
+      "deleted_by": null,
+      "rationale": "MuJoCo implementation: kept at its path",
+      "executed_by": null,
+      "type": "keep"
+    },
+    {
+      "source": "src/robot_cleaner/simulation/mujoco/robot.py",
+      "module": "robot_cleaner.simulation.mujoco.robot",
+      "line_count": 352,
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": null,
+      "feature": null,
+      "target_tests": null,
+      "target_docs": null,
+      "renames": [],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "MuJoCo implementation: kept at its path",
+      "deleted_by": null,
+      "rationale": "MuJoCo implementation: kept at its path",
+      "executed_by": null,
+      "type": "keep"
+    },
+    {
+      "source": "src/robot_cleaner/simulation/mujoco/scene.py",
+      "module": "robot_cleaner.simulation.mujoco.scene",
+      "line_count": 397,
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": null,
+      "feature": null,
+      "target_tests": null,
+      "target_docs": null,
+      "renames": [
+        {
+          "old": "robot_cleaner.simulation.mujoco.scene._GeomShape.shape_kind",
+          "new": "robot_cleaner.simulation.mujoco.scene._GeomShape.shape_kind",
+          "tag": "manual",
+          "glossary": "the kind of the thing",
+          "applied_by": "PR 14",
+          "keep": true
+        },
+        {
+          "old": "robot_cleaner.simulation.mujoco.scene._kind_rgba",
+          "new": "robot_cleaner.simulation.mujoco.scene._kind_rgba",
+          "tag": "manual",
+          "glossary": "the kind of the thing",
+          "applied_by": "PR 14",
+          "keep": true
+        },
+        {
+          "old": "robot_cleaner.simulation.mujoco.scene.add_scene.world_position_by_id",
+          "new": "robot_cleaner.simulation.mujoco.scene.add_scene.world_position_by_id",
+          "tag": "manual",
+          "glossary": "world frame",
+          "applied_by": "PR 14",
+          "keep": true
+        }
+      ],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "MuJoCo implementation: kept at its path",
+      "deleted_by": null,
+      "rationale": "MuJoCo implementation: kept at its path",
+      "executed_by": null,
       "type": "keep"
     },
     {
@@ -13554,6 +14239,27 @@
       "type": "keep"
     },
     {
+      "source": "src/robot_cleaner/simulation/scene/infrastructure/assembly/terrain_membership.py",
+      "module": "robot_cleaner.simulation.scene.infrastructure.assembly.terrain_membership",
+      "line_count": 88,
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": null,
+      "feature": null,
+      "target_tests": null,
+      "target_docs": null,
+      "renames": [],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "MuJoCo implementation",
+      "deleted_by": null,
+      "rationale": "MuJoCo implementation",
+      "executed_by": null,
+      "type": "keep"
+    },
+    {
       "source": "src/robot_cleaner/simulation/scene/infrastructure/construction/__init__.py",
       "module": "robot_cleaner.simulation.scene.infrastructure.construction",
       "line_count": 1,
@@ -15684,6 +16390,15 @@
       "rationale": "named by its feature file-trees.md"
     },
     {
+      "source": "tests/general/policy/features/cleaning/test_top_first_window_planner.py",
+      "destination": "tests/general/policy/features/cleaning/test_top_first_window_planner.py",
+      "candidates": null,
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "MuJoCo implementation: test at its owner path",
+      "type": "keep"
+    },
+    {
       "source": "tests/general/policy/features/cleaning/test_vertical_pass_planner.py",
       "kind": "move",
       "destination": "tests/general/policy/features/cleaning/test_vertical_pass_planner.py",
@@ -15709,6 +16424,15 @@
       "status": "decided",
       "blocked_by": null,
       "rationale": "follows a feature whose name is an open owner decision"
+    },
+    {
+      "source": "tests/general/runtime/features/command_authorization/test_mechanism_envelope.py",
+      "destination": "tests/general/runtime/features/command_authorization/test_mechanism_envelope.py",
+      "candidates": null,
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "MuJoCo implementation: test at its owner path",
+      "type": "keep"
     },
     {
       "source": "tests/general/runtime/features/command_authorization/test_runtime_command_lifecycle.py",
@@ -15738,18 +16462,18 @@
       "rationale": "follows the modules it imports most"
     },
     {
-      "source": "tests/general/runtime/features/control_loop/test_policy_observation_binding.py",
+      "source": "tests/general/runtime/features/control_loop/test_policy_observation.py",
       "kind": "move",
-      "destination": "tests/general/runtime/features/control_loop/test_policy_observation_binding.py",
+      "destination": "tests/general/runtime/features/control_loop/test_policy_observation.py",
       "candidates": null,
       "status": "decided",
       "blocked_by": null,
       "rationale": "named by its feature file-trees.md"
     },
     {
-      "source": "tests/general/runtime/features/control_loop/test_policy_observation.py",
+      "source": "tests/general/runtime/features/control_loop/test_policy_observation_binding.py",
       "kind": "move",
-      "destination": "tests/general/runtime/features/control_loop/test_policy_observation.py",
+      "destination": "tests/general/runtime/features/control_loop/test_policy_observation_binding.py",
       "candidates": null,
       "status": "decided",
       "blocked_by": null,
@@ -15954,6 +16678,15 @@
       "rationale": "follows the modules it imports most"
     },
     {
+      "source": "tests/general/simulation/scene/infrastructure/test_environment_session_port.py",
+      "destination": "tests/general/simulation/scene/infrastructure/test_environment_session_port.py",
+      "candidates": null,
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "MuJoCo implementation: test at its owner path",
+      "type": "keep"
+    },
+    {
       "source": "tests/general/simulation/scene/infrastructure/test_model_review_debug_only.py",
       "kind": "move",
       "destination": "tests/general/simulation/scene/infrastructure/test_model_review_debug_only.py",
@@ -16114,6 +16847,33 @@
       "status": "decided",
       "blocked_by": null,
       "rationale": "unit test of scripts/development/checks/run_checks.py"
+    },
+    {
+      "source": "tests/mujoco/conftest.py",
+      "destination": "tests/mujoco/conftest.py",
+      "candidates": null,
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "MuJoCo implementation: test at its owner path",
+      "type": "keep"
+    },
+    {
+      "source": "tests/mujoco/simulation/mujoco/test_backend.py",
+      "destination": "tests/mujoco/simulation/mujoco/test_backend.py",
+      "candidates": null,
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "MuJoCo implementation: test at its owner path",
+      "type": "keep"
+    },
+    {
+      "source": "tests/mujoco/simulation/mujoco/test_package_boundaries.py",
+      "destination": "tests/mujoco/simulation/mujoco/test_package_boundaries.py",
+      "candidates": null,
+      "status": "decided",
+      "blocked_by": null,
+      "rationale": "MuJoCo implementation: test at its owner path",
+      "type": "keep"
     },
     {
       "source": "tests/qualification/evaluation/features/policy_qualification/test_environment_checked_in_evidence.py",

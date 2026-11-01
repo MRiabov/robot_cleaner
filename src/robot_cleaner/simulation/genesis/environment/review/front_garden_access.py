@@ -32,7 +32,7 @@ from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_sce
 from robot_cleaner.simulation.infrastructure.openusd.front_garden_access import (
     export_o5_front_garden_access_openusd_stage,
 )
-from robot_cleaner.simulation.scene.infrastructure.terrain_membership import (
+from robot_cleaner.simulation.scene.infrastructure.assembly.terrain_membership import (
     terrain_region_ids,
 )
 from robot_cleaner.simulation.scene.models import (

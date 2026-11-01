@@ -127,10 +127,10 @@ class RuntimeSafetyGate:
         return self._accept_sequence(actuator_command)
 
     def _mast_envelope_permits(
-        self, command: MastPositionCommand | MastVelocityCommand
+        self, command: MastPositionActuatorCommand | MastVelocityActuatorCommand
     ) -> bool:
         """Reject a structurally valid command outside this mechanism's envelope."""
-        if isinstance(command, MastPositionCommand):
+        if isinstance(command, MastPositionActuatorCommand):
             return (
                 MAST_YAW_MIN_RAD - 1.0e-9
                 <= command.yaw_rad

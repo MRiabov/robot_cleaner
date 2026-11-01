@@ -54,7 +54,7 @@ from robot_cleaner.simulation.scene.features.vegetation.vegetation import (
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
 )
-from robot_cleaner.simulation.scene.infrastructure.terrain_membership import (
+from robot_cleaner.simulation.scene.infrastructure.assembly.terrain_membership import (
     terrain_region_ids,
 )
 from robot_cleaner.simulation.scene.models import (

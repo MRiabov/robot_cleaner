@@ -21,11 +21,22 @@ detail.
 
 ## Verdict
 
-No entry point exists. The mechanism cases run on the P0 backend through the
-backend-neutral entry points that [file trees](file-trees.md) names, and they
-live at `scripts/manual-verification/simulation/hardware-definition/` when that
-tree exists. The Genesis scripts under `scripts/robot/` are a frozen reference
-and never accept a mechanism case
+The interactive entry point is
+`scripts/manual-verification/runtime/features/command-authorization/drive_robot.py`.
+It drives the MuJoCo robot through `RuntimeController` with `w`, `a`, `s`, `d`,
+stop, and `q`; `m` deploys the outriggers and enters mast operation, and `j`,
+`l`, `i`, `k`, `u`, `o`, `0`, and `v` articulate and park the mast. A recorded
+run is produced with `--scripted --video <path>` and writes its summary beside
+the recording.
+
+The wheel-driven travel and stopping cases are measured; the articulation,
+brush-contact, passive-mast, and motion-not-caused-by-the-mechanism cases are
+**not yet accepted**, because the owner has not watched the recording and
+recorded a verdict. The mechanism currently uses the URDF's five spring
+stations for telescoping runs and the 26-segment reduced beam for the compliance
+measurement; the model needs the reduced beam on a telescope before the
+mechanism case can close. The Genesis scripts under `scripts/robot/` are a
+frozen reference and never accept a mechanism case
 ([hardware ADR 09](../../hardware/ADR.md#09-the-robots-mechanism-proof-comes-from-the-p0-backend)).
 
 The verdict is kept with the recorded output: accepted, or a correction that

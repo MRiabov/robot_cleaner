@@ -10,19 +10,19 @@ loader, and the MuJoCo builder cannot drift into three different answers.
 from collections.abc import Iterable
 
 from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
-from robot_cleaner.simulation.scene.models import SceneObject, SceneObjectKind
+from robot_cleaner.simulation.scene.models import SceneObject, SceneObjectType
 
 # Finishes that are painted onto the ground: the terrain sample is their
 # surface. Steps, kerbs, patios, decking, and edging stay solid structures even
 # when their model kind reuses a ground family.
 TERRAIN_REGION_KINDS = frozenset(
     {
-        SceneObjectKind.ROAD,
-        SceneObjectKind.FOOTPATH,
-        SceneObjectKind.PATH,
-        SceneObjectKind.DRIVEWAY,
-        SceneObjectKind.LAWN,
-        SceneObjectKind.GRAVEL,
+        SceneObjectType.ROAD,
+        SceneObjectType.FOOTPATH,
+        SceneObjectType.PATH,
+        SceneObjectType.DRIVEWAY,
+        SceneObjectType.LAWN,
+        SceneObjectType.GRAVEL,
     }
 )
 
@@ -54,7 +54,7 @@ def is_terrain_region(item: SceneObject) -> bool:
         return True
     if item.semantic_id.startswith(_TERRAIN_REGION_PREFIXES):
         return True
-    if item.scene_object_kind not in TERRAIN_REGION_KINDS:
+    if item.scene_object_type not in TERRAIN_REGION_KINDS:
         return False
     if _STRUCTURAL_TAGS & set(item.tags):
         return False

@@ -1,0 +1,975 @@
+"""The MuJoCo environment adapter behind the simulator-neutral contracts.
+
+It owns reset, stepping, simulation time, measurement, and rendering. Commands
+only apply targets; time advances only when the caller asks for steps.
+"""
+
+from __future__ import annotations
+
+from math import atan2, isfinite
+from time import perf_counter
+from typing import Annotated, Any
+
+import numpy as np
+import structlog
+from pydantic import BaseModel, ConfigDict, Field
+
+from robot_cleaner.runtime.features.command_authorization.models.commands import (
+    DriveVelocityActuatorCommand,
+    MastPositionActuatorCommand,
+    MastVelocityActuatorCommand,
+    WaterSetActuatorCommand,
+)
+from robot_cleaner.runtime.features.command_authorization.models.results import (
+    ActuatorCommandResult,
+    ActuatorCommandResultStatus,
+    DriveActuatorCommandResult,
+)
+from robot_cleaner.runtime.features.control_loop.models.manual import (
+    MAST_ELEVATION_MAX_RAD,
+    MAST_ELEVATION_MIN_RAD,
+    MAST_ENTRY_ELEVATION_RAD,
+    MAST_EXTENSION_MAX_M,
+    MAST_EXTENSION_MIN_M,
+    MAST_YAW_MAX_RAD,
+    MAST_YAW_MIN_RAD,
+    MAXIMUM_ANGULAR_RADPS,
+    MAXIMUM_LINEAR_MPS,
+    MAXIMUM_MAST_ELEVATION_RADPS,
+    MAXIMUM_MAST_EXTENSION_MPS,
+    MAXIMUM_MAST_YAW_RADPS,
+)
+from robot_cleaner.simulation.hardware_definition.brush import (
+    BrushCapabilityMode,
+    BrushParameters,
+)
+from robot_cleaner.simulation.hardware_definition.elastic_mast import (
+    ElasticMastParameters,
+)
+from robot_cleaner.simulation.models import (
+    ActuatorId,
+    SensorId,
+    SimulationFault,
+    SimulationFaultCode,
+    SimulationRuntimeStateSnapshot,
+)
+from robot_cleaner.simulation.mujoco.binding import MuJoCoBinding
+from robot_cleaner.simulation.mujoco.models import (
+    CONTROL_TICK_S,
+    MUJOCO_BACKEND_REVISION,
+    PHYSICS_SUBSTEP_S,
+    SETTLE_TICKS,
+    SUBSTEPS_PER_TICK,
+    WHEEL_HALF_TRACK_M,
+    WHEEL_RADIUS_M,
+    BrushRepresentation,
+    MastRepresentation,
+    MuJoCoSceneStats,
+    RobotBuildOptions,
+)
+from robot_cleaner.simulation.mujoco.native import native_mujoco
+from robot_cleaner.simulation.mujoco.robot import build_robot_spec
+from robot_cleaner.simulation.mujoco.scene import (
+    STATIC_CONAFFINITY,
+    STATIC_CONTYPE,
+    add_scene,
+)
+from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
+
+logger = structlog.get_logger(__name__)
+
+# The chassis centre sits this high above the support when its wheels rest.
+BASE_CLEARANCE_M = 0.160
+# Measured on the built URDF: a positive wheel angular target about the +Y axle
+# drives the chassis along +X. The sign is a model fact, verified by
+# `test_wheel_direction_matches_the_command`.
+WHEEL_DIRECTION = 1.0
+
+
+class MuJoCoSpawn(BaseModel):
+    """A validated spawn pose and initial mechanism state."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    x_m: float
+    y_m: float
+    z_m: Annotated[float, Field(ge=0.0)]
+    yaw_rad: float = 0.0
+    mast_yaw_rad: float = 0.0
+    mast_elevation_rad: Annotated[float, Field(ge=0.0, le=0.61)] = (
+        MAST_ENTRY_ELEVATION_RAD
+    )
+    mast_extension_m: Annotated[float, Field(ge=0.0, le=5.0)] = 0.0
+    stabilizer_m: Annotated[float, Field(ge=0.0, le=0.3)] = 0.0
+
+    @classmethod
+    def for_scene(cls, scene: ResidentialSceneSpec) -> "MuJoCoSpawn":
+        """Use the scene's qualified spawn candidate, with its initial joints."""
+        candidate = scene.access_plan.spawn_candidates[0]
+        state = candidate.initial_pose
+        x, y, z, w = state.quaternion_xyzw
+        yaw = atan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z))
+        positions = state.actuator_positions
+        return cls(
+            x_m=state.position_job_site_m.x_m,
+            y_m=state.position_job_site_m.y_m,
+            z_m=scene.terrain.height_at_m(
+                state.position_job_site_m.x_m, state.position_job_site_m.y_m
+            )
+            + BASE_CLEARANCE_M,
+            yaw_rad=yaw,
+            mast_yaw_rad=positions.get("mast.yaw", 0.0),
+            mast_elevation_rad=positions.get("mast.elevation", 0.26),
+            mast_extension_m=positions.get("mast.extension", 0.0),
+            stabilizer_m=positions.get("stabilizer.left", 0.0),
+        )
+
+    @classmethod
+    def in_front_of_window(
+        cls,
+        *,
+        x_m: float,
+        y_m: float,
+        ground_z_m: float,
+        heading_rad: float,
+        standoff_m: float = 0.0,
+        mast_extension_m: float = 0.0,
+        mast_elevation_rad: float = MAST_ENTRY_ELEVATION_RAD,
+    ) -> "MuJoCoSpawn":
+        """Return a setup pose on the window's outward normal.
+
+        `standoff_m` is signed toward the facade; zero is the qualified approach
+        pose. The base is not teleported during a run: this is where a job starts.
+        """
+        normal_x = float(np.cos(heading_rad))
+        normal_y = float(np.sin(heading_rad))
+        return cls(
+            x_m=x_m + normal_x * standoff_m,
+            y_m=y_m + normal_y * standoff_m,
+            z_m=ground_z_m + BASE_CLEARANCE_M,
+            yaw_rad=heading_rad,
+            mast_yaw_rad=0.0,
+            mast_elevation_rad=mast_elevation_rad,
+            mast_extension_m=mast_extension_m,
+        )
+
+
+class MuJoCoCamera(BaseModel):
+    """A free-camera view used by recordings and review frames."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    lookat: tuple[float, float, float]
+    distance_m: Annotated[float, Field(gt=0.0)] = 4.0
+    azimuth_deg: float = 130.0
+    elevation_deg: float = -20.0
+
+
+class MuJoCoSimulationClock:
+    """Simulator-owned time; only a step advances it."""
+
+    def __init__(self, time_step_s: float = CONTROL_TICK_S) -> None:
+        self.time_step_s = time_step_s
+        self._now_s = 0.0
+
+    @property
+    def now_s(self) -> float:
+        return self._now_s
+
+    def reset(self) -> None:
+        self._now_s = 0.0
+
+    def advanced(self, ticks: int = 1) -> None:
+        self._now_s = round(self._now_s + ticks * self.time_step_s, 12)
+
+
+class MuJoCoEnvironment:
+    """A built MuJoCo scene implementing the backend and runtime ports."""
+
+    def __init__(
+        self,
+        *,
+        spec: Any,
+        spawn: MuJoCoSpawn,
+        seed: int,
+        brush_parameters: BrushParameters,
+        brush_representation: BrushRepresentation,
+        mast_representation: MastRepresentation,
+        scene_stats: MuJoCoSceneStats,
+        elastic_mast: ElasticMastParameters,
+    ) -> None:
+        mujoco = native_mujoco()
+        compile_started = perf_counter()
+        self._model = spec.compile()
+        compile_seconds = perf_counter() - compile_started
+        self._data = mujoco.MjData(self._model)
+        self.time_step_s = CONTROL_TICK_S
+        self.clock = MuJoCoSimulationClock(CONTROL_TICK_S)
+        self.binding = MuJoCoBinding.resolve(self._model)
+        self.seed = seed
+        self.spawn = spawn
+        self.brush_parameters = brush_parameters
+        self.brush_representation = brush_representation
+        self.mast_representation = mast_representation
+        self.elastic_mast = elastic_mast
+        self.scene_stats = scene_stats.model_copy(
+            update={
+                "body_count": int(self._model.nbody),
+                "geom_count": int(self._model.ngeom),
+                "degree_of_freedom_count": int(self._model.nv),
+                "compile_seconds": compile_seconds,
+            }
+        )
+        self._faults: list[SimulationFault] = []
+        self._sequence_id = 0
+        self._water_enabled = False
+        self._mast_velocity_target = (0.0, 0.0, 0.0)
+        self._mast_target = (
+            spawn.mast_yaw_rad,
+            spawn.mast_elevation_rad,
+            spawn.mast_extension_m,
+        )
+        self._stabilizer_target = spawn.stabilizer_m
+        self._observation_cache: SimulationRuntimeStateSnapshot | None = None
+        self._anchor_eq_id = int(self._model.equality("outrigger_anchor").id)
+        self._renderer: Any | None = None
+        self._render_options: Any | None = None
+        self._last_head_position = np.asarray(
+            self._data.xpos[self.binding.cleaning_head_body_id], dtype=float
+        )
+        self._last_head_time_s = 0.0
+        self._head_speed_m_s: float | None = None
+        self._reset_data_to_spawn()
+
+    @property
+    def faults(self) -> tuple[SimulationFault, ...]:
+        return tuple(self._faults)
+
+    @property
+    def mj_model(self) -> Any:
+        return self._model
+
+    @property
+    def data(self) -> Any:
+        return self._data
+
+    @property
+    def backend_revision(self) -> str:
+        return MUJOCO_BACKEND_REVISION
+
+    @property
+    def physics_substep_s(self) -> float:
+        return PHYSICS_SUBSTEP_S
+
+    @property
+    def substeps_per_tick(self) -> int:
+        return SUBSTEPS_PER_TICK
+
+    # -- lifecycle ---------------------------------------------------------
+
+    def reset(self, seed: int | None = None) -> SimulationRuntimeStateSnapshot:
+        """Return to the validated spawn, settle, and clear every run record."""
+        if seed is not None and seed < 0:
+            raise ValueError("MuJoCo seed must be non-negative")
+        if seed is not None:
+            self.seed = seed
+        self._faults.clear()
+        self._sequence_id = 0
+        self._water_enabled = False
+        self._observation_cache = None
+        self._mast_velocity_target = (0.0, 0.0, 0.0)
+        self._mast_target = (
+            self.spawn.mast_yaw_rad,
+            self.spawn.mast_elevation_rad,
+            self.spawn.mast_extension_m,
+        )
+        self._stabilizer_target = self.spawn.stabilizer_m
+        self._reset_data_to_spawn()
+        logger.info("simulation.environment_reset", backend="mujoco", seed=self.seed)
+        return self.observe()
+
+    def close(self) -> None:
+        if self._renderer is not None:
+            self._renderer.close()
+            self._renderer = None
+        logger.info(
+            "simulation.environment_closed",
+            backend="mujoco",
+            seed=self.seed,
+            simulation_time_s=self.clock.now_s,
+        )
+
+    def step(self, steps: int = 1) -> SimulationRuntimeStateSnapshot:
+        """Advance exactly `steps` control ticks, each five physics substeps."""
+        if steps <= 0:
+            raise ValueError("steps must be positive")
+        mujoco = native_mujoco()
+        started_head = np.asarray(
+            self._data.xpos[self.binding.cleaning_head_body_id], dtype=float
+        )
+        for _ in range(steps):
+            self._apply_mast_velocity()
+            for _ in range(SUBSTEPS_PER_TICK):
+                mujoco.mj_step(self._model, self._data)
+            self.clock.advanced()
+            self._sequence_id += 1
+        self._observation_cache = None
+        elapsed_s = steps * CONTROL_TICK_S
+        displacement = (
+            np.asarray(self._data.xpos[self.binding.cleaning_head_body_id], dtype=float)
+            - started_head
+        )
+        self._head_speed_m_s = (
+            float(np.linalg.norm(displacement)) / elapsed_s if elapsed_s > 0.0 else None
+        )
+        return self.observe()
+
+    def halt_motion(self) -> None:
+        """Zero wheel targets and hold the measured mast pose without stepping."""
+        self.set_outrigger_anchor(False)
+        self._set_wheel_targets(0.0, 0.0)
+        self._mast_velocity_target = (0.0, 0.0, 0.0)
+        yaw, elevation, extension = self._measured_mast()
+        self._mast_target = (yaw, elevation, extension)
+        self._apply_mast_target()
+        self._water_enabled = False
+        self._sequence_id += 1
+        self._observation_cache = None
+
+    # -- commands ----------------------------------------------------------
+
+    def execute_drive(
+        self, actuator_command: DriveVelocityActuatorCommand
+    ) -> DriveActuatorCommandResult:
+        """Apply a bounded wheel target; advance no time."""
+        self.set_outrigger_anchor(False)
+        if (
+            abs(actuator_command.linear_velocity_mps) > MAXIMUM_LINEAR_MPS + 1.0e-9
+            or abs(actuator_command.angular_velocity_radps) > MAXIMUM_ANGULAR_RADPS + 1.0e-9
+        ):
+            return self._reject_drive(
+                actuator_command,
+                f"drive target exceeds mechanism envelope: "
+                f"{actuator_command.linear_velocity_mps:.2f} m/s, "
+                f"{actuator_command.angular_velocity_radps:.2f} rad/s",
+            )
+        self._set_wheel_targets(
+            actuator_command.linear_velocity_mps, actuator_command.angular_velocity_radps
+        )
+        return DriveActuatorCommandResult(
+            actuator_command_sequence_id=actuator_command.sequence_id,
+            completed_at_s=self.clock.now_s,
+            applied_linear_velocity_mps=actuator_command.linear_velocity_mps,
+            applied_angular_velocity_radps=actuator_command.angular_velocity_radps,
+        )
+
+    def execute_mast(self, actuator_command: MastPositionActuatorCommand) -> ActuatorCommandResult:
+        """Apply a bounded mast pose; advance no time."""
+        failure = self._mast_limit_failure(
+            actuator_command.yaw_rad, actuator_command.elevation_rad, actuator_command.extension_m
+        )
+        if failure is not None:
+            self._faults.append(failure)
+            return ActuatorCommandResult(
+                actuator_command_sequence_id=actuator_command.sequence_id,
+                completed_at_s=self.clock.now_s,
+                actuator_command_type="mast_position",
+                status=ActuatorCommandResultStatus.REJECTED,
+                failure_reason=failure.code,
+            )
+        self._mast_velocity_target = (0.0, 0.0, 0.0)
+        self._mast_target = (
+            actuator_command.yaw_rad,
+            actuator_command.elevation_rad,
+            actuator_command.extension_m,
+        )
+        self._apply_mast_target()
+        return ActuatorCommandResult(
+            actuator_command_sequence_id=actuator_command.sequence_id,
+            completed_at_s=self.clock.now_s,
+            actuator_command_type="mast_position",
+        )
+
+    def execute_mast_velocity(
+        self, actuator_command: MastVelocityActuatorCommand
+    ) -> ActuatorCommandResult:
+        """Install a persistent bounded mast jog; advance no time."""
+        if (
+            abs(actuator_command.yaw_velocity_radps) > MAXIMUM_MAST_YAW_RADPS + 1.0e-9
+            or abs(actuator_command.elevation_velocity_radps)
+            > MAXIMUM_MAST_ELEVATION_RADPS + 1.0e-9
+            or abs(actuator_command.extension_velocity_mps) > MAXIMUM_MAST_EXTENSION_MPS + 1.0e-9
+        ):
+            failure = SimulationFault(
+                code=SimulationFaultCode.ACTUATOR_LIMIT,
+                simulation_time_s=self.clock.now_s,
+                detail="mast velocity exceeds mechanism envelope",
+            )
+            self._faults.append(failure)
+            return ActuatorCommandResult(
+                actuator_command_sequence_id=actuator_command.sequence_id,
+                completed_at_s=self.clock.now_s,
+                actuator_command_type="mast_velocity",
+                status=ActuatorCommandResultStatus.REJECTED,
+                failure_reason=failure.code,
+            )
+        self._mast_target = self._measured_mast()
+        self._mast_velocity_target = (
+            actuator_command.yaw_velocity_radps,
+            actuator_command.elevation_velocity_radps,
+            actuator_command.extension_velocity_mps,
+        )
+        return ActuatorCommandResult(
+            actuator_command_sequence_id=actuator_command.sequence_id,
+            completed_at_s=self.clock.now_s,
+            actuator_command_type="mast_velocity",
+        )
+
+    def execute_water(self, actuator_command: WaterSetActuatorCommand) -> ActuatorCommandResult:
+        self._water_enabled = actuator_command.enabled
+        self._sequence_id += 1
+        self._observation_cache = None
+        return ActuatorCommandResult(
+            actuator_command_sequence_id=actuator_command.sequence_id,
+            completed_at_s=self.clock.now_s,
+            actuator_command_type="water_set",
+        )
+
+    # -- measurement -------------------------------------------------------
+
+    def observe(self) -> SimulationRuntimeStateSnapshot:
+        if self._observation_cache is not None:
+            return self._observation_cache.model_copy(deep=True)
+        base = self.binding.base_qpos_address
+        base_dof = self.binding.base_dof_address
+        qpos = self._data.qpos
+        qvel = self._data.qvel
+        joint_positions = {
+            semantic_id: sum(float(qpos[address]) for address in binding.qpos_addresses)
+            for semantic_id, binding in self.binding.joints.items()
+        }
+        contacts = self._contact_channels()
+        compression = self._brush_compression()
+        deflection = self._mast_deflection()
+        observation = SimulationRuntimeStateSnapshot(
+            sequence_id=self._sequence_id,
+            simulation_time_s=self.clock.now_s,
+            chassis_position_m=(
+                float(qpos[base]),
+                float(qpos[base + 1]),
+                float(qpos[base + 2]),
+            ),
+            chassis_quaternion_wxyz=(
+                float(qpos[base + 3]),
+                float(qpos[base + 4]),
+                float(qpos[base + 5]),
+                float(qpos[base + 6]),
+            ),
+            chassis_velocity=(
+                float(qvel[base_dof]),
+                float(qvel[base_dof + 1]),
+                float(qvel[base_dof + 2]),
+                float(qvel[base_dof + 3]),
+                float(qvel[base_dof + 4]),
+                float(qvel[base_dof + 5]),
+            ),
+            joint_positions=joint_positions,
+            joint_limits=self.binding.joint_limits,
+            contacts=contacts,
+            water_enabled=self._water_enabled,
+            brush_capability_mode=(
+                BrushCapabilityMode.SOFT_CONTACT
+                if self.brush_representation is BrushRepresentation.TUFT_ARRAY
+                else BrushCapabilityMode.VISUAL_ONLY
+            ),
+            brush_revision=self.brush_parameters.revision,
+            brush_compression_m=compression,
+            elastic_mast_revision=self.elastic_mast.revision,
+            elastic_mast_deflection_m=deflection[0],
+            elastic_mast_deflection_magnitude_m=deflection[1],
+            elastic_mast_maximum_curvature_rad_m=deflection[2],
+            elastic_mast_head_speed_m_s=self._head_speed_m_s,
+            elastic_mast_measurement_valid=(
+                deflection[1] is not None
+                and deflection[1] <= self.elastic_mast.maximum_head_deflection_m
+            ),
+        )
+        self._observation_cache = observation
+        return observation.model_copy(deep=True)
+
+    def observe_joint_positions(self) -> dict[ActuatorId, float]:
+        return self.observe().joint_positions
+
+    def observe_base_pose(
+        self,
+    ) -> tuple[tuple[float, float, float], tuple[float, float, float, float]]:
+        observation = self.observe()
+        return observation.chassis_position_m, observation.chassis_quaternion_wxyz
+
+    def observe_brush_compression(self) -> float | None:
+        return self.observe().brush_compression_m
+
+    def brush_center_world(self) -> tuple[float, float, float]:
+        """Return the mean brush-face position in world coordinates."""
+        positions = [
+            np.asarray(self._data.geom_xpos[index], dtype=float)
+            for index in range(int(self._model.ngeom))
+            if (
+                self._model.body(int(self._model.geom_bodyid[index])).name or ""
+            ).startswith("tuft_")
+        ]
+        if not positions:
+            head = np.asarray(
+                self._data.xpos[self.binding.cleaning_head_body_id], dtype=float
+            )
+            return (float(head[0]), float(head[1]), float(head[2]))
+        mean = np.mean(positions, axis=0)
+        return (float(mean[0]), float(mean[1]), float(mean[2]))
+
+    def support_loads_n(self) -> tuple[float, float]:
+        """Return the measured normal load carried by each outrigger pad.
+
+        The sum is over the active contact constraints that touch the foot body,
+        so a retracted or hovering outrigger reads zero instead of a declared
+        constant.
+        """
+        mujoco = native_mujoco()
+        left = self.binding.contact_geom_ids[SensorId.STABILIZER_LEFT_CONTACT]
+        right = self.binding.contact_geom_ids[SensorId.STABILIZER_RIGHT_CONTACT]
+        loads = [0.0, 0.0]
+        force = np.zeros(6, dtype=float)
+        for index in range(int(self._data.ncon)):
+            contact = self._data.contact[index]
+            geoms = {int(contact.geom1), int(contact.geom2)}
+            if not geoms & (left | right):
+                continue
+            mujoco.mj_contactForce(self._model, self._data, index, force)
+            if geoms & left:
+                loads[0] += max(0.0, float(force[0]))
+            if geoms & right:
+                loads[1] += max(0.0, float(force[0]))
+        return (loads[0], loads[1])
+
+    def prime_support(self, *, extension_m: float, elevation_rad: float) -> None:
+        """Setup action: preload the outriggers with a small mast pose.
+
+        A spring foot carries load only while it is compressed. The mast's own
+        weight provides that compression, so the support interlock is measured
+        after a bounded preload pose, not against an unloaded mast. This never
+        advances time and never bypasses the runtime's command authority for a
+        cleaning stroke.
+        """
+        self._mast_velocity_target = (0.0, 0.0, 0.0)
+        self._mast_target = (0.0, elevation_rad, extension_m)
+        self._apply_mast_target()
+        self._observation_cache = None
+
+    def set_outrigger_anchor(self, engaged: bool) -> None:
+        """Clamp or release the chassis for mast operation; never moves it."""
+        self._data.eq_active[self._anchor_eq_id] = 1 if engaged else 0
+        self._observation_cache = None
+
+    def set_parking_brake(self, engaged: bool) -> None:
+        """Engage a wheel hold brake for mast operation; never moves the base."""
+        damping = 800.0 if engaged else 0.0
+        for name in self.binding.wheel_dof_addresses:
+            address = self.binding.wheel_dof_addresses[name]
+            self._model.dof_damping[address] = damping
+        self._observation_cache = None
+
+    def set_stabilizers(self, extension_m: float) -> None:
+        """Setup action: deploy or retract the outriggers; never advances time."""
+        self._stabilizer_target = max(0.0, min(0.3, extension_m))
+        self._apply_stabilizer_target()
+        self._observation_cache = None
+
+    # -- rendering ---------------------------------------------------------
+
+    def render_rgb(
+        self,
+        camera: MuJoCoCamera,
+        *,
+        width: int = 640,
+        height: int = 360,
+    ) -> np.ndarray:
+        """Render one frame through MuJoCo's OpenGL renderer."""
+        mujoco = native_mujoco()
+        if self._renderer is None:
+            self._renderer = mujoco.Renderer(self._model, height, width)
+            options = mujoco.MjvOption()
+            options.flags[mujoco.mjtVisFlag.mjVIS_CONTACTPOINT] = True
+            self._render_options = options
+        free = mujoco.MjvCamera()
+        free.type = mujoco.mjtCamera.mjCAMERA_FREE
+        free.lookat[:] = camera.lookat
+        free.distance = camera.distance_m
+        free.azimuth = camera.azimuth_deg
+        free.elevation = camera.elevation_deg
+        self._renderer.update_scene(self._data, free, self._render_options)
+        return np.asarray(self._renderer.render()).copy()
+
+    # -- internals ---------------------------------------------------------
+
+    def _reset_data_to_spawn(self) -> None:
+        mujoco = native_mujoco()
+        mujoco.mj_resetData(self._model, self._data)
+        data = self._data
+        base = self.binding.base_qpos_address
+        half_yaw = self.spawn.yaw_rad / 2.0
+        data.qpos[base : base + 7] = [
+            self.spawn.x_m,
+            self.spawn.y_m,
+            self.spawn.z_m,
+            float(np.cos(half_yaw)),
+            0.0,
+            0.0,
+            float(np.sin(half_yaw)),
+        ]
+        self._assign_joint("mast_yaw", self.spawn.mast_yaw_rad)
+        self._assign_joint("mast_elevation", self.spawn.mast_elevation_rad)
+        self._assign_extension(self.spawn.mast_extension_m)
+        self._assign_joint("stabilizer_left", self.spawn.stabilizer_m)
+        self._assign_joint("stabilizer_right", self.spawn.stabilizer_m)
+
+        self._assign_joint("elevated_camera_extension", 0.0)
+        mujoco.mj_forward(self._model, self._data)
+        self._set_wheel_targets(0.0, 0.0)
+        self._apply_mast_target()
+        self._apply_stabilizer_target()
+        self.clock.reset()
+        for _ in range(SETTLE_TICKS * SUBSTEPS_PER_TICK):
+            mujoco.mj_step(self._model, self._data)
+        mujoco.mj_forward(self._model, self._data)
+        self._mast_target = self._measured_mast()
+        self._last_head_position = np.asarray(
+            self._data.xpos[self.binding.cleaning_head_body_id], dtype=float
+        )
+        self._last_head_time_s = 0.0
+        self._head_speed_m_s = None
+        self._observation_cache = None
+
+    def _assign_joint(self, name: str, value: float) -> None:
+        joint = self._model.joint(name)
+        self._data.qpos[int(joint.qposadr[0])] = value
+
+    def _assign_extension(self, total_m: float) -> None:
+        per_stage = min(total_m / 4.0, 1.25)
+        for name in (
+            "mast_extension",
+            "mast_extension_stage_2",
+            "mast_extension_stage_3",
+            "mast_extension_stage_4",
+        ):
+            joint = self._model.joint(name)
+            if joint is not None:
+                self._data.qpos[int(joint.qposadr[0])] = per_stage
+
+    def _measured_mast(self) -> tuple[float, float, float]:
+        addresses = {
+            ActuatorId.MAST_YAW: "mast_yaw",
+            ActuatorId.MAST_ELEVATION: "mast_elevation",
+        }
+        values = {
+            semantic_id: sum(
+                float(self._data.qpos[address])
+                for address in self.binding.joints[semantic_id].qpos_addresses
+            )
+            for semantic_id in addresses
+        }
+        extension_binding = self.binding.joints.get(ActuatorId.MAST_EXTENSION)
+        extension = (
+            sum(
+                float(self._data.qpos[address])
+                for address in extension_binding.qpos_addresses
+            )
+            if extension_binding is not None
+            else 0.0
+        )
+        return (
+            values[ActuatorId.MAST_YAW],
+            values[ActuatorId.MAST_ELEVATION],
+            extension,
+        )
+
+    def _set_wheel_targets(self, linear_mps: float, angular_radps: float) -> None:
+        left = linear_mps - angular_radps * WHEEL_HALF_TRACK_M
+        right = linear_mps + angular_radps * WHEEL_HALF_TRACK_M
+        targets = {
+            "wheel_front_left": left,
+            "wheel_rear_left": left,
+            "wheel_front_right": right,
+            "wheel_rear_right": right,
+        }
+        for name, speed in targets.items():
+            self._data.ctrl[self._model.actuator(name).id] = (
+                WHEEL_DIRECTION * speed / WHEEL_RADIUS_M
+            )
+
+    def _apply_mast_target(self) -> None:
+        yaw, elevation, extension = self._mast_target
+        ctrl = self._data.ctrl
+        ctrl[self._actuator_id("mast_yaw")] = yaw
+        ctrl[self._actuator_id("mast_elevation")] = elevation
+        per_stage = min(extension / 4.0, 1.25)
+        for name in (
+            "mast_extension",
+            "mast_extension_stage_2",
+            "mast_extension_stage_3",
+            "mast_extension_stage_4",
+        ):
+            actuator_id = self._actuator_id(name)
+            if actuator_id >= 0:
+                ctrl[actuator_id] = per_stage
+
+    def _apply_stabilizer_target(self) -> None:
+        for name in ("stabilizer_left", "stabilizer_right"):
+            actuator_id = self._actuator_id(name)
+            if actuator_id >= 0:
+                self._data.ctrl[actuator_id] = self._stabilizer_target
+
+    def _actuator_id(self, name: str) -> int:
+        actuator = self._model.actuator(name)
+        return -1 if actuator is None else int(actuator.id)
+
+    def _apply_mast_velocity(self) -> None:
+        yaw_velocity, elevation_velocity, extension_velocity = (
+            self._mast_velocity_target
+        )
+        if (
+            yaw_velocity == 0.0
+            and elevation_velocity == 0.0
+            and extension_velocity == 0.0
+        ):
+            return
+        yaw, elevation, extension = self._mast_target
+        yaw = _clamp(
+            yaw + yaw_velocity * CONTROL_TICK_S, MAST_YAW_MIN_RAD, MAST_YAW_MAX_RAD
+        )
+        elevation = _clamp(
+            elevation + elevation_velocity * CONTROL_TICK_S,
+            MAST_ELEVATION_MIN_RAD,
+            MAST_ELEVATION_MAX_RAD,
+        )
+        extension = _clamp(
+            extension + extension_velocity * CONTROL_TICK_S,
+            MAST_EXTENSION_MIN_M,
+            MAST_EXTENSION_MAX_M,
+        )
+        self._mast_target = (yaw, elevation, extension)
+        self._apply_mast_target()
+
+    def _contact_channels(self) -> dict[SensorId, bool]:
+        active: set[int] = set()
+        for index in range(int(self._data.ncon)):
+            contact = self._data.contact[index]
+            active.add(int(contact.geom1))
+            active.add(int(contact.geom2))
+        return {
+            sensor_id: bool(geom_ids & active)
+            for sensor_id, geom_ids in self.binding.contact_geom_ids.items()
+        }
+
+    def _brush_compression(self) -> float | None:
+        addresses = self.binding.brush_tuft_qpos_addresses
+        if not addresses:
+            return None
+        displacements = [
+            max(0.0, -float(self._data.qpos[address])) for address in addresses
+        ]
+        return float(np.mean(displacements))
+
+    def _mast_deflection(
+        self,
+    ) -> tuple[tuple[float, float, float] | None, float | None, float | None]:
+        if self.binding.mast_pivot_body_id < 0:
+            return None, None, None
+        pivot = np.asarray(
+            self._data.xpos[self.binding.mast_pivot_body_id], dtype=float
+        )
+        head = np.asarray(
+            self._data.xpos[self.binding.cleaning_head_body_id], dtype=float
+        )
+        rotation = np.asarray(
+            self._data.xmat[self.binding.mast_pivot_body_id], dtype=float
+        ).reshape(3, 3)
+        axis = rotation[:, 2]
+        length = float(np.linalg.norm(head - pivot))
+        rigid_tip = pivot + axis * length
+        deflection = head - rigid_tip
+        magnitude = float(np.linalg.norm(deflection))
+        curvature: float | None = None
+        addresses = self.binding.beam_hinge_qpos_addresses
+        segment_lengths = self.binding.beam_hinge_segment_lengths_m
+        if addresses and segment_lengths:
+            angles = [abs(float(self._data.qpos[address])) for address in addresses]
+            curvature = max(angle / max(segment_lengths[0], 1.0e-6) for angle in angles)
+        return (
+            (float(deflection[0]), float(deflection[1]), float(deflection[2])),
+            magnitude,
+            curvature,
+        )
+
+    def _mast_limit_failure(
+        self, yaw: float, elevation: float, extension: float
+    ) -> SimulationFault | None:
+        checks = (
+            (ActuatorId.MAST_YAW, yaw, self.binding.joints[ActuatorId.MAST_YAW].limits),
+            (
+                ActuatorId.MAST_ELEVATION,
+                elevation,
+                self.binding.joints[ActuatorId.MAST_ELEVATION].limits,
+            ),
+            (
+                ActuatorId.MAST_EXTENSION,
+                extension,
+                self.binding.joints[ActuatorId.MAST_EXTENSION].limits
+                if ActuatorId.MAST_EXTENSION in self.binding.joints
+                else (MAST_EXTENSION_MIN_M, MAST_EXTENSION_MAX_M),
+            ),
+        )
+        for semantic_id, value, (lower, upper) in checks:
+            if not isfinite(value) or value < lower - 1.0e-9 or value > upper + 1.0e-9:
+                return SimulationFault(
+                    code=SimulationFaultCode.JOINT_LIMIT,
+                    simulation_time_s=self.clock.now_s,
+                    semantic_id=semantic_id,
+                    detail=f"target {value:.4f} outside [{lower:.4f}, {upper:.4f}]",
+                )
+        return None
+
+    def _reject_drive(
+        self, command: DriveVelocityActuatorCommand, detail: str
+    ) -> DriveActuatorCommandResult:
+        failure = SimulationFault(
+            code=SimulationFaultCode.ACTUATOR_LIMIT,
+            simulation_time_s=self.clock.now_s,
+            semantic_id=ActuatorId.CHASSIS_LINEAR,
+            detail=detail,
+        )
+        self._faults.append(failure)
+        self._set_wheel_targets(0.0, 0.0)
+        return DriveActuatorCommandResult(
+            actuator_command_sequence_id=command.sequence_id,
+            completed_at_s=self.clock.now_s,
+            applied_linear_velocity_mps=0.0,
+            applied_angular_velocity_radps=0.0,
+            status=ActuatorCommandResultStatus.REJECTED,
+            failure_reason=failure.code,
+        )
+
+
+def build_mujoco_environment(
+    *,
+    scene: ResidentialSceneSpec | None = None,
+    spawn: MuJoCoSpawn | None = None,
+    seed: int = 0,
+    robot_options: RobotBuildOptions | None = None,
+    brush: BrushParameters | None = None,
+    elastic_mast: ElasticMastParameters | None = None,
+) -> MuJoCoEnvironment:
+    """Build the robot and, optionally, a generated scene into one environment."""
+    robot = build_robot_spec(robot_options, brush=brush)
+    spec = robot.spec
+    _add_lighting(spec)
+    _add_outrigger_anchor(spec)
+    if scene is not None:
+        scene_build = add_scene(spec, scene)
+        resolved_spawn = spawn or MuJoCoSpawn.for_scene(scene)
+        scene_stats = scene_build.stats
+        resolved_seed = seed if seed else scene.seed
+    else:
+        _add_flat_ground(spec)
+        resolved_spawn = spawn or MuJoCoSpawn(x_m=0.0, y_m=0.0, z_m=BASE_CLEARANCE_M)
+        scene_stats = MuJoCoSceneStats(
+            scene_id="flat-ground",
+            seed=seed,
+            object_count=1,
+            static_geom_count=1,
+            dynamic_body_count=0,
+            visual_geom_count=0,
+            terrain_region_count=1,
+            mesh_count=0,
+            body_count=0,
+            geom_count=0,
+            degree_of_freedom_count=0,
+            compile_seconds=0.0,
+        )
+        resolved_seed = seed
+    _set_free_base_reference(spec, resolved_spawn)
+    return MuJoCoEnvironment(
+        spec=spec,
+        spawn=resolved_spawn,
+        seed=resolved_seed,
+        brush_parameters=brush or BrushParameters(),
+        brush_representation=(
+            robot_options.brush_representation
+            if robot_options is not None
+            else BrushRepresentation.TUFT_ARRAY
+        ),
+        mast_representation=robot.mast_representation,
+        scene_stats=scene_stats,
+        elastic_mast=elastic_mast or ElasticMastParameters(),
+    )
+
+
+def _set_free_base_reference(spec: Any, spawn: MuJoCoSpawn) -> None:
+    """Make the compiled rest pose the spawn, so the outrigger weld anchors there."""
+    chassis = spec.body("chassis")
+    half_yaw = spawn.yaw_rad / 2.0
+    chassis.pos = [spawn.x_m, spawn.y_m, spawn.z_m]
+    chassis.quat = [
+        float(np.cos(half_yaw)),
+        0.0,
+        0.0,
+        float(np.sin(half_yaw)),
+    ]
+
+
+def _add_outrigger_anchor(spec: Any) -> None:
+    """Add an inactive world-to-chassis weld that models deployed outriggers.
+
+    A deployed outrigger clamps the chassis to the ground. The URDF's spring feet
+    cannot carry the mast's moment on their own, and a free base slides under the
+    brush reaction. The weld is released for every drive command, so it never
+    becomes a way to move the base.
+    """
+    mujoco = native_mujoco()
+    equality = spec.add_equality(type=mujoco.mjtEq.mjEQ_WELD, name="outrigger_anchor")
+    equality.objtype = mujoco.mjtObj.mjOBJ_BODY
+    equality.name1 = "chassis"
+    equality.name2 = "world"
+    equality.active = 0
+    equality.solref = [0.004, 1.0]
+    equality.solimp = [0.9, 0.95, 0.001, 0.5, 2.0]
+
+
+def _add_lighting(spec: Any) -> None:
+    """One directional sun plus a soft headlight, independent of the renderer."""
+    sun = spec.worldbody.add_light(
+        name="sun",
+        pos=[0.0, 0.0, 12.0],
+        dir=[-0.35, 0.35, -1.0],
+        diffuse=[0.9, 0.9, 0.85],
+        specular=[0.15, 0.15, 0.15],
+        castshadow=True,
+    )
+    sun.type = native_mujoco().mjtLightType.mjLIGHT_DIRECTIONAL
+    spec.visual.headlight.ambient = [0.35, 0.35, 0.35]
+    spec.visual.headlight.diffuse = [0.45, 0.45, 0.45]
+    spec.visual.headlight.specular = [0.05, 0.05, 0.05]
+
+
+def _add_flat_ground(spec: Any) -> None:
+    mujoco = native_mujoco()
+    spec.worldbody.add_geom(
+        name="terrain",
+        type=mujoco.mjtGeom.mjGEOM_PLANE,
+        size=[40.0, 40.0, 0.1],
+        rgba=[0.45, 0.42, 0.34, 1.0],
+        contype=STATIC_CONTYPE,
+        conaffinity=STATIC_CONAFFINITY,
+    )
+
+
+def _clamp(value: float, lower: float, upper: float) -> float:
+    return round(max(lower, min(upper, value)), 10)

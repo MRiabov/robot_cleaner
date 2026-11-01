@@ -1,0 +1,203 @@
+"""Semantic identifiers resolved once against one compiled MuJoCo model.
+
+The binding is the only place model indexes exist. The adapter reads measured
+values through it and returns semantic ids, so no index crosses the neutral
+contract.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from types import ModuleType
+
+from robot_cleaner.simulation.models import ActuatorId, SensorId
+from robot_cleaner.simulation.mujoco.models import (
+    MAST_EXTENSION_JOINTS,
+    MAST_EXTENSION_TOTAL_MAX_M,
+)
+
+# Body names whose geoms count as a contact channel. A contact is reported when
+# any of the body's collidable geoms appears in an active contact pair.
+_CONTACT_BODIES: dict[SensorId, str] = {
+    SensorId.STABILIZER_LEFT_CONTACT: "stabilizer_left_foot",
+    SensorId.STABILIZER_RIGHT_CONTACT: "stabilizer_right_foot",
+    SensorId.WHEEL_FRONT_LEFT_CONTACT: "wheel_front_left",
+    SensorId.WHEEL_FRONT_RIGHT_CONTACT: "wheel_front_right",
+    SensorId.WHEEL_REAR_LEFT_CONTACT: "wheel_rear_left",
+    SensorId.WHEEL_REAR_RIGHT_CONTACT: "wheel_rear_right",
+    SensorId.CHASSIS_CONTACT: "chassis",
+}
+
+_CAMERA_BODIES: dict[SensorId, str] = {
+    SensorId.CAMERA_FRONT_FRAME: "front_chassis_camera",
+    SensorId.CAMERA_REAR_FRAME: "rear_chassis_camera",
+    SensorId.CAMERA_ELEVATED_FRAME: "elevated_camera",
+    SensorId.CAMERA_CLEANING_HEAD_FRAME: "cleaning_head_camera",
+}
+
+# One actuator drives each of these joints. Extension is distributed across the
+# four telescope stages.
+_ACTUATED_JOINTS: dict[ActuatorId, tuple[str, ...]] = {
+    ActuatorId.MAST_YAW: ("mast_yaw",),
+    ActuatorId.MAST_ELEVATION: ("mast_elevation",),
+    ActuatorId.MAST_EXTENSION: MAST_EXTENSION_JOINTS,
+    ActuatorId.STABILIZER_LEFT: ("stabilizer_left",),
+    ActuatorId.STABILIZER_RIGHT: ("stabilizer_right",),
+    ActuatorId.CAMERA_ELEVATED_EXTENSION: ("elevated_camera_extension",),
+}
+
+WHEEL_JOINTS: tuple[str, ...] = (
+    "wheel_front_left",
+    "wheel_front_right",
+    "wheel_rear_left",
+    "wheel_rear_right",
+)
+
+
+def _is_descendant(body: int, ancestor: int, parent_of: dict[int, int]) -> bool:
+    if ancestor == 0:
+        return True
+    current = body
+    while current > 0:
+        if current == ancestor:
+            return True
+        current = parent_of.get(current, 0)
+    return False
+
+
+def _body_id(model: ModuleType, name: str) -> int:
+    """Return a body id, or -1 when the optional body is absent."""
+    body = model.body(name)
+    return -1 if body is None else int(body.id)
+
+
+@dataclass(frozen=True)
+class JointAddress:
+    """Every qpos address one semantic actuator reads."""
+
+    qpos_addresses: tuple[int, ...]
+    dof_addresses: tuple[int, ...]
+    limits: tuple[float, float]
+
+
+@dataclass(frozen=True)
+class MuJoCoBinding:
+    """Resolved semantic ids for one compiled model."""
+
+    base_qpos_address: int
+    base_dof_address: int
+    joints: dict[ActuatorId, JointAddress]
+    contact_geom_ids: dict[SensorId, frozenset[int]]
+    camera_ids: dict[SensorId, int]
+    wheel_dof_addresses: dict[str, int]
+    brush_tuft_qpos_addresses: tuple[int, ...]
+    brush_tuft_ranges: tuple[float, ...]
+    chassis_body_id: int
+    cleaning_head_body_id: int
+    mast_pivot_body_id: int
+    beam_hinge_qpos_addresses: tuple[int, ...]
+    beam_hinge_segment_lengths_m: tuple[float, ...]
+
+    @property
+    def joint_limits(self) -> dict[ActuatorId, tuple[float, float]]:
+        return {
+            semantic_id: address.limits for semantic_id, address in self.joints.items()
+        }
+
+    @classmethod
+    def resolve(cls, model: ModuleType) -> "MuJoCoBinding":
+        """Resolve every semantic id against a compiled model, failing loudly."""
+        base = model.joint("base")
+        base_qpos = int(base.qposadr[0])
+        base_dof = int(base.dofadr[0])
+        joints: dict[ActuatorId, JointAddress] = {}
+        for semantic_id, names in _ACTUATED_JOINTS.items():
+            try:
+                resolved = tuple(model.joint(name) for name in names)
+            except KeyError:
+                if semantic_id is ActuatorId.MAST_EXTENSION:
+                    # The reduced beam has no telescope; the compliance model
+                    # does not expose a semantic extension axis.
+                    continue
+                raise
+            qpos_addresses = tuple(int(joint.qposadr[0]) for joint in resolved)
+            if semantic_id is ActuatorId.MAST_EXTENSION:
+                limits = (0.0, MAST_EXTENSION_TOTAL_MAX_M)
+            else:
+                first = resolved[0]
+                if not bool(first.limited[0]):
+                    raise ValueError(f"MUJOCO_JOINT_UNLIMITED:{first.name}")
+                limits = (float(first.range[0]), float(first.range[1]))
+            joints[semantic_id] = JointAddress(
+                qpos_addresses=qpos_addresses,
+                dof_addresses=tuple(int(joint.dofadr[0]) for joint in resolved),
+                limits=limits,
+            )
+        contact_geom_ids: dict[SensorId, frozenset[int]] = {}
+        parent_of = {
+            index: int(model.body_parentid[index]) for index in range(model.nbody)
+        }
+        for sensor_id, body_name in _CONTACT_BODIES.items():
+            body_id = int(model.body(body_name).id)
+            subtree = {
+                index
+                for index in range(model.nbody)
+                if _is_descendant(index, body_id, parent_of)
+            }
+            geom_ids = frozenset(
+                index
+                for index in range(model.ngeom)
+                if int(model.geom_bodyid[index]) in subtree
+                and int(model.geom_contype[index]) != 0
+            )
+            contact_geom_ids[sensor_id] = geom_ids
+        camera_ids: dict[SensorId, int] = {}
+        for sensor_id, body_name in _CAMERA_BODIES.items():
+            body = model.body(body_name)
+            camera_id = next(
+                (
+                    index
+                    for index in range(model.ncam)
+                    if int(model.cam_bodyid[index]) == body.id
+                ),
+                -1,
+            )
+            camera_ids[sensor_id] = camera_id
+        wheel_dof_addresses = {
+            name: int(model.joint(name).dofadr[0]) for name in WHEEL_JOINTS
+        }
+        tuft_joints = [
+            model.joint(index)
+            for index in range(model.njnt)
+            if (model.joint(index).name or "").startswith("tuft_")
+        ]
+        beam_joints = [
+            model.joint(index)
+            for index in range(model.njnt)
+            if (model.joint(index).name or "").startswith("beam_")
+        ]
+        return cls(
+            base_qpos_address=base_qpos,
+            base_dof_address=base_dof,
+            joints=joints,
+            contact_geom_ids=contact_geom_ids,
+            camera_ids=camera_ids,
+            wheel_dof_addresses=wheel_dof_addresses,
+            brush_tuft_qpos_addresses=tuple(
+                int(joint.qposadr[0]) for joint in tuft_joints
+            ),
+            brush_tuft_ranges=tuple(
+                float(joint.range[0]) for joint in tuft_joints if bool(joint.limited[0])
+            ),
+            chassis_body_id=int(model.body("chassis").id),
+            cleaning_head_body_id=int(model.body("cleaning_head").id),
+            mast_pivot_body_id=_body_id(model, "mast_elastic_y_0"),
+            beam_hinge_qpos_addresses=tuple(
+                int(joint.qposadr[0]) for joint in beam_joints
+            ),
+            beam_hinge_segment_lengths_m=tuple(
+                abs(float(model.body(f"beam_{index}").pos[2]))
+                for index in range(1, len(beam_joints) // 2)
+                if _body_id(model, f"beam_{index}") != -1
+            ),
+        )

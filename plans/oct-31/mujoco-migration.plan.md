@@ -1,10 +1,13 @@
 # MuJoCo migration plan
 
-Status (2026-10-31): **preliminary, not started.** This plan is written ahead of
-the initiative because the decisions and the documents that bound it now exist.
-Nothing under `src/robot_cleaner/simulation/mujoco/` exists, `mujoco` is not a
-locked dependency, and every scene still runs on the frozen Genesis adapter. The
-trigger to start is code-restructure PR 13
+Status (2026-11-01): **MJ-0 through MJ-1a implemented; MJ-1b partial.** The
+package, its tier, the interactive drive entry point, the wheel/travel checks,
+the whole-window planner, and a cleaning executor exist. There is no accepted
+mechanism, cleaning, or navigation verdict yet. The measurements, the faults
+found, and what remains are in
+[the implementation report](mujoco-implementation-report.md). The plan was
+written when this file was the only MuJoCo artifact; the original trigger text
+is kept below for that record. The trigger to start is code-restructure PR 13
 ([code restructure](../oct-29/code-restructure.plan.md#pr-13---add-pyrefly-and-enforce-it-as-the-last-check)):
 PRs 11-12 rename symbols and serialized names first, so the backend is written
 once, in its final paths and final names. Until then this file is a reviewed
@@ -296,7 +299,7 @@ inside its bounds" and keeps its refusal and interruption cases. Navigation
 starts with "Two reachable windows are visited and the job ends inside" and
 keeps its no-go, stale, stop-buffer, frame, and fault cases.
 
-The entry point is a script under `scripts/verification/<epic>/.../<feature>/`
+The entry point is a script under `scripts/manual-verification/<epic>/.../<feature>/`
 (the path conflict with hardware ADR 09 is Open question 1), and it writes to
 `artifacts/verification/<epic>/.../<feature>/<name>/`. The output is the case
 table with its parameters and expected observable, the recording or frame set,
@@ -395,7 +398,7 @@ In scope:
   writes and no pose setters. The versioned wheel parameter set supplies the
   radius, gearing, limits, and contact properties.
 - Add the backend-neutral interactive drive entry point
-  `scripts/verification/runtime/features/command-authorization/drive_robot.py`
+  `scripts/manual-verification/runtime/features/command-authorization/drive_robot.py`
   (path per Open question 1) with the existing `DriveTarget` keys: `w`, `a`,
   `s`, `d`, stop, and quit. It drives the MuJoCo session through
   `RuntimeController` and the actuator command path, exactly as the Genesis
@@ -846,7 +849,7 @@ decisions survive it.
 1. **Where do the backend-neutral entry points live?** Hardware ADR 09 names
    `scripts/robot/evaluate_wheel_motion.py` and the other five; the verification
    rule puts an entry point at
-   `scripts/verification/<epic>/.../<feature>/`
+   `scripts/manual-verification/<epic>/.../<feature>/`
    ([visual acceptance](../../docs/general-architecture/verification.md#visual-acceptance)).
    *Recommendation:* follow the verification rule and update ADR 09's sentence
    in the same PR that creates the first entry point. The ADR names the
