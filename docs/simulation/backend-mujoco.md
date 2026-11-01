@@ -27,12 +27,14 @@ both the input adapter and the presentation adapter: keys are held rather than
 stepped, so `w` drives while it is held, and the image refreshes on exactly `30`
 of every `100` mechanism ticks
 ([timing](simulation-loop/timing.md#two-rates)). The camera tracks the chassis
-from behind its heading; the left button orbits and the wheel zooms. Closing the
-window quits, and `--scripted --viewer` watches the scripted key schedule
-without taking keys from it. Presentation is optional in the strongest sense:
-the simulation, the runtime, and a recording are identical with the window open
-or closed, so the test tier never opens one, and reviewing the window stays an
-owner action.
+from behind its heading; the left button orbits and the wheel zooms. Every frame
+carries a controls legend in the bottom-left corner, and `H` expands or hides
+it, so the window says how to work the machine without reading the script.
+Closing the window quits, and `--scripted --viewer` watches the scripted key
+schedule without taking keys from it. Presentation is optional in the strongest
+sense: the simulation, the runtime, and a recording are identical with the
+window open or closed, so the test tier never opens one, and reviewing the
+window stays an owner action.
 
 ## What it builds from
 

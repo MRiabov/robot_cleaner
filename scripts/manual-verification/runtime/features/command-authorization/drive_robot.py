@@ -15,7 +15,9 @@ Controls (terminal, incremental targets):
 Controls (viewer, held keys): the same letters as held keys, so W drives while
 it is held and releasing it stops the dead-man target. `--viewer` takes the keys
 from the window instead of the terminal; with `--scripted` the window only
-watches. The left button orbits, the wheel zooms, and closing the window quits.
+watches. The window prints this list in its bottom-left corner and `H` expands
+or hides it. The left button orbits, the wheel zooms, and closing the window
+quits.
 """
 
 from __future__ import annotations

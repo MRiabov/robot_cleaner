@@ -32,12 +32,85 @@ _GLFW_KEY_SPACE = 32
 _GLFW_KEY_0 = 48
 _GLFW_KEY_9 = 57
 _GLFW_KEY_A = 65
+_GLFW_KEY_H = 72
 _GLFW_KEY_Z = 90
 _GLFW_KEY_ESCAPE = 256
 
 _ESCAPE = "\x1b"
 _MINIMUM_DISTANCE_M = 1.0
 _MAXIMUM_DISTANCE_M = 40.0
+_LEGEND_MARGIN_PX = 12
+
+# The controls legend, expanded and collapsed. `H` expands and hides it, so the
+# window says how to work the machine before anyone has read the script.
+LEGEND_EXPANDED: tuple[str, ...] = (
+    "CONTROLS   H hides this",
+    "",
+    "MOBILITY   W/S drive   A/D steer   C straighten",
+    "           Space/X stop   M mast mode",
+    "MAST       J/L yaw   I/K elevation   U/O extension",
+    "           0 home   V back to mobility",
+    "VIEW       left-drag orbit   wheel zoom",
+    "GLOBAL     Q / Esc / close window   stop and quit",
+)
+LEGEND_COLLAPSED: tuple[str, ...] = ("H  controls",)
+
+
+def legend_lines(expanded: bool) -> tuple[str, ...]:
+    """Return the controls legend in its expanded or collapsed form."""
+    return LEGEND_EXPANDED if expanded else LEGEND_COLLAPSED
+
+
+def _font_choice(mujoco: Any, height_px: int) -> tuple[Any, int]:
+    """Pick a font scale and glyph advance for a frame height.
+
+    The advance is the measured `mjFONT_SHADOW` character pitch at scale 150 plus
+    a little slack, scaled with the font so the legend keeps its proportions on a
+    large display.
+    """
+    if height_px <= 900:
+        return mujoco.mjtFontScale.mjFONTSCALE_150, 10
+    if height_px <= 1400:
+        return mujoco.mjtFontScale.mjFONTSCALE_200, 13
+    return mujoco.mjtFontScale.mjFONTSCALE_250, 16
+
+
+def draw_legend(
+    mujoco: Any,
+    context: Any,
+    viewport: Any,
+    *,
+    expanded: bool,
+    advance_px: int,
+) -> None:
+    """Draw the controls legend in the bottom-left of one frame.
+
+    Each line is one MuJoCo 2D text call, because a bare `mjr_text` draws under
+    the 3D projection and lands nowhere; only the former initialises the 2D
+    projection. The per-line rect also positions the row.
+    """
+    lines = legend_lines(expanded)
+    line_height = (advance_px * 5) // 2
+    padding = advance_px
+    width = max(len(line) for line in lines) * advance_px + 4 * padding
+    height = len(lines) * line_height + 2 * padding
+    x = y = _LEGEND_MARGIN_PX
+    mujoco.mjr_rectangle(mujoco.MjrRect(x, y, width, height), 0.02, 0.02, 0.03, 0.72)
+    font = mujoco.mjtFont.mjFONT_SHADOW.value
+    for row, line in enumerate(lines):
+        if not line:
+            continue
+        top_margin = padding + row * line_height
+        mujoco.mjr_overlay(
+            font,
+            mujoco.mjtGridPos.mjGRID_BOTTOMLEFT.value,
+            mujoco.MjrRect(
+                x, y + height - top_margin - line_height, width, line_height
+            ),
+            line,
+            "",
+            context,
+        )
 
 
 def viewer_key_name(key: int) -> str | None:
@@ -152,6 +225,8 @@ class MuJoCoViewer:
         self._distance_m = 8.0
         self._dragging = False
         self._cursor: tuple[float, float] | None = None
+        self._legend_expanded = True
+        self._advance_px = 10
         self._mj: Any | None = None
         self._mujoco: Any | None = None
         self._glfw: Any | None = None
@@ -175,6 +250,16 @@ class MuJoCoViewer:
     @property
     def held(self) -> frozenset[str]:
         return self._keys.held
+
+    @property
+    def legend_expanded(self) -> bool:
+        """Whether the controls legend shows every key group."""
+        return self._legend_expanded
+
+    def toggle_legend(self) -> bool:
+        """Expand or hide the controls legend; return whether it is expanded."""
+        self._legend_expanded = not self._legend_expanded
+        return self._legend_expanded
 
     def open(self) -> "MuJoCoViewer":
         """Create the window on first use and do nothing when already open."""
@@ -211,7 +296,10 @@ class MuJoCoViewer:
         self._options = mujoco.MjvOption()
         self._perturbation = mujoco.MjvPerturb()
         self._scene = mujoco.MjvScene(mj, maxgeom=20000)
-        self._context = mujoco.MjrContext(mj, mujoco.mjtFontScale.mjFONTSCALE_150.value)
+        font_scale, self._advance_px = _font_choice(
+            mujoco, glfw.get_framebuffer_size(window)[1]
+        )
+        self._context = mujoco.MjrContext(mj, font_scale.value)
         return self
 
     def close(self) -> None:
@@ -310,6 +398,13 @@ class MuJoCoViewer:
         )
         width, height = glfw.get_framebuffer_size(window)
         mujoco.mjr_render(mujoco.MjrRect(0, 0, width, height), scene, context)
+        draw_legend(
+            mujoco,
+            context,
+            mujoco.MjrRect(0, 0, width, height),
+            expanded=self._legend_expanded,
+            advance_px=self._advance_px,
+        )
         glfw.swap_buffers(window)
 
     def _on_key(
@@ -323,6 +418,10 @@ class MuJoCoViewer:
         glfw = self._glfw
         assert glfw is not None
         if action == glfw.REPEAT:
+            return
+        if key == _GLFW_KEY_H:
+            if action == glfw.PRESS:
+                self.toggle_legend()
             return
         self._keys.handle(viewer_key_name(key), action == glfw.PRESS)
 

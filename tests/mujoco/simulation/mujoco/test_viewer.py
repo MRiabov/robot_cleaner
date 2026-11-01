@@ -16,8 +16,10 @@ from robot_cleaner.runtime.features.control_loop.models.manual import (
     ManualInputEvent,
 )
 from robot_cleaner.simulation.mujoco.viewer import (
+    MuJoCoViewer,
     PresentationCadence,
     ViewerKeyEdges,
+    legend_lines,
     viewer_key_name,
 )
 
@@ -82,3 +84,27 @@ def test_held_viewer_keys_produce_the_dead_man_target() -> None:
         linear_mps=MAXIMUM_LINEAR_MPS,
         angular_radps=MAXIMUM_ANGULAR_RADPS,
     )
+
+
+def test_legend_lists_every_key_group() -> None:
+    text = "\n".join(legend_lines(expanded=True))
+    for group in ("MOBILITY", "MAST", "VIEW", "GLOBAL"):
+        assert group in text
+    for key in ("W/S", "A/D", "J/L", "I/K", "U/O", "V", "Q", "H"):
+        assert key in text
+
+
+def test_collapsed_legend_is_shorter_and_says_how_to_expand() -> None:
+    expanded = legend_lines(expanded=True)
+    collapsed = legend_lines(expanded=False)
+    assert len(collapsed) < len(expanded)
+    assert "H" in collapsed[0]
+
+
+def test_the_legend_starts_expanded_and_toggles() -> None:
+    viewer = MuJoCoViewer(machine=None)
+    assert viewer.legend_expanded
+    assert viewer.toggle_legend() is False
+    assert not viewer.legend_expanded
+    assert viewer.toggle_legend() is True
+    assert viewer.legend_expanded
