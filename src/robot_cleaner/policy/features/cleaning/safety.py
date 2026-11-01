@@ -17,7 +17,7 @@ class StabilityAssessmentEvaluator(Protocol):
     def evaluate(self, inputs: StabilityInput) -> StabilityAssessment: ...
 
 
-class StabilityInputProvider(Protocol):
+class StabilityInputSource(Protocol):
     """Supplies current scenario/runtime input for M4's stability evaluator."""
 
     def stability_input_for(
@@ -50,7 +50,7 @@ class M4CleaningSafetyGate:
     """Delegate every M5 cleaning authorization to M4 without new stability logic."""
 
     evaluator: StabilityAssessmentEvaluator
-    input_provider: StabilityInputProvider
+    stability_input_source: StabilityInputSource
 
     def evaluate(
         self,
@@ -60,7 +60,7 @@ class M4CleaningSafetyGate:
         simulation_time_s: float,
     ) -> StabilityAssessment:
         return self.evaluator.evaluate(
-            self.input_provider.stability_input_for(
+            self.stability_input_source.stability_input_for(
                 pane_id=pane_id,
                 target_pose=target_pose,
                 simulation_time_s=simulation_time_s,

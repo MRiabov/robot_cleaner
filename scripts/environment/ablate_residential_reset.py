@@ -18,16 +18,16 @@ from robot_cleaner.simulation.genesis.environment.review.spawn_qualification imp
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import release_genesis_runtime
 from robot_cleaner.simulation.infrastructure.openusd.openusd_stage import (
-    UsdStageSidecar,
+    UsdSidecar,
 )
 from robot_cleaner.simulation.infrastructure.openusd.street_base import (
-    O1_TERRAIN_BOUND_SURFACE_IDS,
-)
-from robot_cleaner.simulation.scene.infrastructure.artifact_contracts import (
-    canonical_json_sha256,
+    O1_NATIVE_TERRAIN_REGION_IDS,
 )
 from robot_cleaner.simulation.scene.infrastructure.registration_source import (
     load_residential_registration_manifest,
+)
+from robot_cleaner.simulation.scene.infrastructure.scene_artifacts_contracts import (
+    canonical_json_sha256,
 )
 from robot_cleaner.simulation.scene.models import InteractionRole, ResidentialSceneSpec
 
@@ -37,10 +37,10 @@ _MAXIMUM_ANGULAR_SPEED_RAD_S = 0.05
 
 @dataclass(frozen=True)
 class ResetAblationSelection:
-    """One deterministic prefix comparison against the O5 neighborhood."""
+    """One repeatable prefix comparison against the O5 neighborhood."""
 
     mode: str
-    qualification_neighborhood_ids: tuple[str, ...]
+    policy_qualification_neighborhood_ids: tuple[str, ...]
     missing_neighborhood_ids: tuple[str, ...]
     additional_ids: tuple[str, ...]
     selected_ids: tuple[str, ...]
@@ -63,7 +63,7 @@ def main() -> None:
     specification = ResidentialSceneSpec.model_validate_json(
         Path(artifacts.neutral_manifest.location).read_text(encoding="utf-8")
     )
-    sidecar = UsdStageSidecar.model_validate_json(
+    sidecar = UsdSidecar.model_validate_json(
         Path(artifacts.sidecar.location).read_text(encoding="utf-8")
     )
     candidate = next(
@@ -71,7 +71,7 @@ def main() -> None:
         for item in specification.access_plan.spawn_candidates
         if item.candidate_id == source.registration.default_spawn_candidate_id
     )
-    terrain_ids = O1_TERRAIN_BOUND_SURFACE_IDS.intersection(
+    terrain_ids = O1_NATIVE_TERRAIN_REGION_IDS.intersection(
         entry.semantic_id for entry in sidecar.entries
     )
     static_ids = tuple(
@@ -80,13 +80,13 @@ def main() -> None:
         if entry.interaction_role is InteractionRole.STATIC_COLLIDABLE
         and entry.semantic_id not in terrain_ids
     )
-    neighborhood_object_ids = tuple(
+    neighborhood_scene_object_ids = tuple(
         item.semantic_id
         for item in reset_neighborhood_objects(specification, candidate)
     )
     selection = select_reset_ablation_members(
         static_ids,
-        neighborhood_object_ids,
+        neighborhood_scene_object_ids,
         mode=arguments.mode,
         additional_prefix_count=arguments.additional_prefix_count,
     )
@@ -95,11 +95,11 @@ def main() -> None:
         candidate.candidate_id,
         selected_static_collidable_ids=frozenset(selection.selected_ids),
     )
-    environment = bind_loaded_residential_reset_ablation(loaded)
+    simulator_backend = bind_loaded_residential_reset_ablation(loaded)
     try:
-        observation = environment.reset(loaded.seed)
-        planar_speed_m_s = hypot(*observation.chassis_velocity[:2])
-        angular_speed_rad_s = hypot(*observation.chassis_velocity[3:])
+        runtime_snapshot = simulator_backend.reset(loaded.seed)
+        planar_speed_m_s = hypot(*runtime_snapshot.chassis_velocity[:2])
+        angular_speed_rad_s = hypot(*runtime_snapshot.chassis_velocity[3:])
         stationary_pass = (
             planar_speed_m_s <= _MAXIMUM_PLANAR_SPEED_M_S
             and angular_speed_rad_s <= _MAXIMUM_ANGULAR_SPEED_RAD_S
@@ -107,15 +107,15 @@ def main() -> None:
         report = {
             "report_revision": "m9-load1-reset-ablation-v1",
             "outcome": "OBSERVED",
-            "claim_boundary": "DIAGNOSTIC_PARTIAL_COLLIDER_RESET_ONLY",
+            "claim_limits": "DIAGNOSTIC_PARTIAL_COLLIDER_RESET_ONLY",
             "mode": selection.mode,
-            "artifact_bundle_digest": artifacts.digest,
+            "scene_artifacts_digest": artifacts.digest,
             "spawn_candidate_id": candidate.candidate_id,
-            "qualification_neighborhood_ids": (
-                selection.qualification_neighborhood_ids
+            "policy_qualification_neighborhood_ids": (
+                selection.policy_qualification_neighborhood_ids
             ),
-            "qualification_neighborhood_count": len(
-                selection.qualification_neighborhood_ids
+            "policy_qualification_neighborhood_count": len(
+                selection.policy_qualification_neighborhood_ids
             ),
             "missing_neighborhood_ids": selection.missing_neighborhood_ids,
             "missing_neighborhood_count": len(selection.missing_neighborhood_ids),
@@ -139,7 +139,7 @@ def main() -> None:
                 "maximum_angular_speed_rad_s": _MAXIMUM_ANGULAR_SPEED_RAD_S,
                 "settle_time_s": 1.5,
             },
-            "initial_observation": observation.model_dump(mode="json"),
+            "initial_runtime_snapshot": runtime_snapshot.model_dump(mode="json"),
             "not_evaluated": [
                 "excluded static collider behavior",
                 "full-scene reset acceptance",
@@ -159,31 +159,31 @@ def main() -> None:
         )
         print(arguments.report)
     finally:
-        environment.close()
+        simulator_backend.close()
         release_genesis_runtime()
 
 
 def select_reset_ablation_members(
     static_ids: tuple[str, ...],
-    neighborhood_object_ids: tuple[str, ...],
+    neighborhood_scene_object_ids: tuple[str, ...],
     *,
     mode: str,
     additional_prefix_count: int | None,
 ) -> ResetAblationSelection:
     """Select one ordered monotonic prefix without changing source ordering."""
     static_id_set = frozenset(static_ids)
-    neighborhood_object_id_set = frozenset(neighborhood_object_ids)
+    neighborhood_scene_object_id_set = frozenset(neighborhood_scene_object_ids)
     neighborhood_ids = tuple(
         semantic_id
         for semantic_id in static_ids
-        if semantic_id in neighborhood_object_id_set
+        if semantic_id in neighborhood_scene_object_id_set
     )
     if not neighborhood_ids:
         raise ValueError("LOAD_RESET_ABLATION_NEIGHBORHOOD_EMPTY")
     additional_ids = tuple(
         semantic_id
         for semantic_id in static_ids
-        if semantic_id not in neighborhood_object_id_set
+        if semantic_id not in neighborhood_scene_object_id_set
     )
     if mode == "terrain":
         if additional_prefix_count is not None:
@@ -212,10 +212,10 @@ def select_reset_ablation_members(
     selected = frozenset((*included_neighborhood_ids, *additional_ids[:prefix_count]))
     return ResetAblationSelection(
         mode=mode,
-        qualification_neighborhood_ids=neighborhood_ids,
+        policy_qualification_neighborhood_ids=neighborhood_ids,
         missing_neighborhood_ids=tuple(
             semantic_id
-            for semantic_id in neighborhood_object_ids
+            for semantic_id in neighborhood_scene_object_ids
             if semantic_id not in static_id_set
         ),
         additional_ids=additional_ids,

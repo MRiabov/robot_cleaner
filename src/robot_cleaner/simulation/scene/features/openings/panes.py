@@ -12,28 +12,28 @@ from robot_cleaner.simulation.scene.features.openings.models import (
     ResidentialPaneSurface,
 )
 from robot_cleaner.simulation.scene.features.openings.surfaces import (
-    PaneSurfaceBoundary,
+    PaneSurfaceOutline,
 )
 from robot_cleaner.simulation.scene.features.openings.window_grid import (
     rectangular_window_grid,
     window_grid_weights,
 )
-from robot_cleaner.simulation.scene.models import SceneObject, SceneObjectKind
+from robot_cleaner.simulation.scene.models import SceneObject, SceneObjectType
 
 
 def compile_o3_pane_surfaces(
     objects: tuple[SceneObject, ...],
 ) -> tuple[ResidentialPaneSurface, ...]:
-    """Return deterministic exact truth for ordinary rectangular O3 windows.
+    """Return repeatable exact truth for ordinary rectangular O3 windows.
 
     O4 projected, shaped, open, and decorative glazing stays outside this
     authority even when it is represented by a box. This prevents an O4 tag or
-    the legacy ``reachable`` field from silently entering the O3 denominator.
+    the legacy ``reachable`` field from entering the counted job attempts.
     """
     surfaces = (
-        _compile_rectangular_surface(item)
+        _compile_rectangular_pane_surface(item)
         for item in objects
-        if item.scene_object_kind is SceneObjectKind.PANE
+        if item.scene_object_type is SceneObjectType.PANE
         and item.semantic_id.startswith("house.window.")
         and "cleanable" in item.tags
         and "complex-glazing" not in item.tags
@@ -51,7 +51,7 @@ def invalid_o3_window_partitions(
         {
             item.semantic_id.split(".pane", maxsplit=1)[0]
             for item in objects
-            if item.scene_object_kind is SceneObjectKind.PANE
+            if item.scene_object_type is SceneObjectType.PANE
             and item.semantic_id.startswith("house.window.")
             and "cleanable" in item.tags
             and "complex-glazing" not in item.tags
@@ -72,7 +72,7 @@ def _window_partition_matches(
     panes = tuple(
         item
         for item in objects
-        if item.scene_object_kind is SceneObjectKind.PANE
+        if item.scene_object_type is SceneObjectType.PANE
         and item.semantic_id.startswith(f"{window_id}.pane")
     )
     edges = tuple(
@@ -86,8 +86,8 @@ def _window_partition_matches(
         isinstance(item.geometry, BoxGeometry) for item in (*panes, *resolved_edges)
     ):
         return False
-    facade = _facade_from_tags(panes[0])
-    lateral_axis = "y" if facade in {"east", "west"} else "x"
+    elevation = _elevation_from_tags(panes[0])
+    lateral_axis = "y" if elevation in {"east", "west"} else "x"
     west, east, bottom, _top = edges
     assert west is not None and east is not None and bottom is not None
     assert isinstance(west.geometry, BoxGeometry)
@@ -146,17 +146,17 @@ def _window_partition_matches(
     return len(mullions) == len(grid.mullions) and len(transoms) == len(grid.transoms)
 
 
-def _compile_rectangular_surface(pane: SceneObject) -> ResidentialPaneSurface:
+def _compile_rectangular_pane_surface(pane: SceneObject) -> ResidentialPaneSurface:
     geometry = pane.geometry
     if not isinstance(geometry, BoxGeometry):
         raise ValueError(f"O3_RECTANGULAR_PANE_GEOMETRY_REQUIRED:{pane.semantic_id}")
-    facade = _facade_from_tags(pane)
-    yaw_deg = _facade_yaw_deg(facade)
-    width_m = geometry.size_y_m if facade in {"east", "west"} else geometry.size_x_m
+    elevation = _elevation_from_tags(pane)
+    yaw_deg = _elevation_yaw_deg(elevation)
+    width_m = geometry.size_y_m if elevation in {"east", "west"} else geometry.size_x_m
     half_width_m = width_m / 2.0
     half_height_m = geometry.size_z_m / 2.0
     outward_normal = _outward_normal(yaw_deg)
-    boundary = PaneSurfaceBoundary(
+    job_site_edge = PaneSurfaceOutline(
         pane_id=pane.semantic_id,
         vertices=(
             PanePoint(x_m=-half_width_m, y_m=-half_height_m),
@@ -178,14 +178,14 @@ def _compile_rectangular_surface(pane: SceneObject) -> ResidentialPaneSurface:
     return ResidentialPaneSurface(
         pane_id=pane.semantic_id,
         window_id=pane.semantic_id.split(".pane", maxsplit=1)[0],
-        facade_id=f"house.facade.{facade}",
-        pane_surface_boundary=boundary,
+        elevation_id=f"house.elevation.{elevation}",
+        pane_surface_outline=job_site_edge,
         approach_vector=outward_normal,
         cleanability=PaneCleanability.CLEANABLE,
     )
 
 
-def _facade_from_tags(pane: SceneObject) -> str:
+def _elevation_from_tags(pane: SceneObject) -> str:
     facades = tuple(
         tag.removesuffix("-glazing")
         for tag in pane.tags
@@ -197,8 +197,8 @@ def _facade_from_tags(pane: SceneObject) -> str:
     return facades[0]
 
 
-def _facade_yaw_deg(facade: str) -> float:
-    return {"front": 0.0, "east": 90.0, "rear": 180.0, "west": -90.0}[facade]
+def _elevation_yaw_deg(elevation: str) -> float:
+    return {"front": 0.0, "east": 90.0, "rear": 180.0, "west": -90.0}[elevation]
 
 
 def _outward_normal(yaw_deg: float) -> Vec3:

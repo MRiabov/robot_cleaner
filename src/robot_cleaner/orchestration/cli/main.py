@@ -1,4 +1,4 @@
-"""Scriptable command-line demonstrations for the P0 runtime foundation."""
+"""Scriptable CLI demonstrations for the P0 runtime foundation."""
 
 from hashlib import sha256
 from json import dumps
@@ -7,7 +7,7 @@ from pathlib import Path
 import typer
 
 from robot_cleaner.evaluation.features.policy_qualification.procedural_scene_evaluator import (
-    M8SuiteName,
+    M8PolicyQualificationSuiteName,
     evaluate_procedural_environments,
 )
 from robot_cleaner.orchestration.scenarios.single_pane import (
@@ -16,9 +16,9 @@ from robot_cleaner.orchestration.scenarios.single_pane import (
     run_single_pane_scenario,
 )
 from robot_cleaner.orchestration.scenarios.site_navigation import (
-    SiteNavigationScenarioRun,
-    run_site_navigation_genesis_scenario,
-    run_site_navigation_scenario,
+    JobSiteNavigationScenarioRun,
+    run_job_site_navigation_genesis_scenario,
+    run_job_site_navigation_scenario,
 )
 from robot_cleaner.policy.features.window_order.models import (
     CleaningJob,
@@ -31,10 +31,10 @@ from robot_cleaner.runtime.features.command_authorization.controller import (
     RuntimeController,
 )
 from robot_cleaner.runtime.features.command_authorization.models.commands import (
-    DriveVelocityCommand,
+    DriveVelocityActuatorCommand,
 )
 from robot_cleaner.runtime.features.command_authorization.models.results import (
-    CommandResult,
+    DriveActuatorCommandResult,
 )
 from robot_cleaner.runtime.features.control_loop.models.runtime_snapshot import (
     SafetyInputs,
@@ -48,12 +48,12 @@ from robot_cleaner.runtime.features.stability.models import (
     StabilityInput,
     SupportLoad,
     WindProfile,
-    WindProfileKind,
+    WindProfileType,
 )
 from robot_cleaner.runtime.infrastructure.telemetry.events import configure_logging
 from robot_cleaner.simulation.genesis.environment.assets.review import (
     render_prepared_runtime_asset_review,
-    render_runtime_asset_evidence,
+    render_runtime_asset_verification,
 )
 from robot_cleaner.simulation.genesis.environment.procedural import (
     render_procedural_scene,
@@ -87,7 +87,7 @@ from robot_cleaner.simulation.genesis.environment.review.runtime import (
     render_runtime_fixture_review,
 )
 from robot_cleaner.simulation.genesis.environment.review.spawn_qualification import (
-    render_o5_rigid_spawn_qualification,
+    render_o5_rigid_spawn_admission,
 )
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
     render_o1_rigid_collision_review,
@@ -101,11 +101,11 @@ from robot_cleaner.simulation.genesis.geometry.fixture import render_p1_fixture
 from robot_cleaner.simulation.genesis.geometry.parity import (
     verify_p2_fixture_parity,
 )
-from robot_cleaner.simulation.genesis.runtime.adapter import GenesisEnvironment
+from robot_cleaner.simulation.genesis.runtime.adapter import GenesisBackend
 from robot_cleaner.simulation.genesis.runtime.safety_schedule import (
     GenesisExecutionProfile,
 )
-from robot_cleaner.simulation.infrastructure.fakes.actuators import FakeEnvironment
+from robot_cleaner.simulation.infrastructure.fakes.actuators import FakeSimulatorBackend
 from robot_cleaner.simulation.infrastructure.fakes.clock import FakeSimulationClock
 from robot_cleaner.simulation.infrastructure.openusd.assets import (
     PreparedRuntimeAsset,
@@ -114,7 +114,7 @@ from robot_cleaner.simulation.infrastructure.openusd.assets import (
     write_tiny_project_owned_runtime_fixture,
 )
 from robot_cleaner.simulation.infrastructure.openusd.openusd_stage import (
-    export_fixture_stage,
+    export_fixture_openusd_stage,
 )
 from robot_cleaner.simulation.scene.features.imported_assets.textures import (
     load_prepared_texture_catalog,
@@ -126,11 +126,11 @@ from robot_cleaner.simulation.scene.infrastructure.construction.generation_profi
     ResidentialGenerationProfile,
 )
 from robot_cleaner.simulation.scene.infrastructure.review.data_model_review import (
-    render_m8_model_review,
+    render_m8_review_unit,
     write_fixture_review,
 )
 from robot_cleaner.simulation.scene.infrastructure.review.procedural_review import (
-    write_coverage_report,
+    write_feature_tag_report,
 )
 from robot_cleaner.simulation.scene.infrastructure.validation.scene_validator import (
     SceneValidator,
@@ -160,7 +160,7 @@ def demo(
         0,
         "--seed",
         min=0,
-        help="Fixed simulation seed recorded in the event artifact.",
+        help="Fixed simulation seed recorded in the runtime event stream.",
     ),
     events_path: Path | None = typer.Option(
         None,
@@ -168,15 +168,15 @@ def demo(
         help="Destination for the structured runtime event stream; defaults to logs/.",
     ),
 ) -> None:
-    """Boot, enable mobility, drive, stop, and persist deterministic events."""
+    """Boot, enable mobility, drive, stop, and persist repeatable events."""
     if not isinstance(context.obj, Path):
         msg = "persistent log directory was not configured"
         raise RuntimeError(msg)
     output_path = events_path or context.obj / "runtime-events.jsonl"
     clock = FakeSimulationClock()
-    environment = FakeEnvironment(clock=clock, seed=seed)
+    simulator_backend = FakeSimulatorBackend(clock=clock, seed=seed)
     runtime = RuntimeController(
-        simulator_backend=environment,
+        simulator_backend=simulator_backend,
         clock=clock,
         safety_inputs=SafetyInputs(observed_at_s=clock.now_s),
     )
@@ -186,7 +186,7 @@ def demo(
     runtime.enable_manual()
     runtime.enter_mobility()
     drive_result = runtime.execute_drive(
-        DriveVelocityCommand(
+        DriveVelocityActuatorCommand(
             sequence_id=1,
             issued_at_s=clock.now_s,
             linear_velocity_mps=0.3,
@@ -194,17 +194,19 @@ def demo(
         )
     )
     stop_result = runtime.execute_drive(
-        DriveVelocityCommand(
+        DriveVelocityActuatorCommand(
             sequence_id=2,
             issued_at_s=clock.now_s,
             linear_velocity_mps=0.0,
             angular_velocity_radps=0.0,
         )
     )
-    if not isinstance(drive_result, CommandResult) or not isinstance(
-        stop_result, CommandResult
+    if not isinstance(drive_result, DriveActuatorCommandResult) or not isinstance(
+        stop_result, DriveActuatorCommandResult
     ):
-        msg = "runtime demonstration unexpectedly rejected an authorized command"
+        msg = (
+            "runtime demonstration unexpectedly rejected an authorized actuator command"
+        )
         raise RuntimeError(msg)
     runtime.event_log.write_jsonl(output_path)
 
@@ -225,54 +227,56 @@ def genesis_demo(
         msg = "persistent log directory was not configured"
         raise RuntimeError(msg)
     output_path = events_path or context.obj / "genesis-runtime-events.jsonl"
-    environment = GenesisEnvironment(
+    simulator_backend = GenesisBackend(
         seed=seed,
         execution_profile=GenesisExecutionProfile.PRODUCTION,
     )
     try:
-        environment.reset(seed)
+        simulator_backend.reset(seed)
         runtime = RuntimeController(
-            simulator_backend=environment,
-            clock=environment.clock,
-            safety_inputs=SafetyInputs(observed_at_s=environment.clock.now_s),
+            simulator_backend=simulator_backend,
+            clock=simulator_backend.clock,
+            safety_inputs=SafetyInputs(observed_at_s=simulator_backend.clock.now_s),
         )
         runtime.persist_run_seed(seed)
         runtime.boot_complete()
         runtime.enable_manual()
         runtime.enter_mobility()
         drive_result = runtime.execute_drive(
-            DriveVelocityCommand(
+            DriveVelocityActuatorCommand(
                 sequence_id=1,
-                issued_at_s=environment.clock.now_s,
+                issued_at_s=simulator_backend.clock.now_s,
                 linear_velocity_mps=0.1,
                 angular_velocity_radps=0.05,
             )
         )
         if steps > 2:
-            environment.step(steps - 2)
+            simulator_backend.step(steps - 2)
         runtime.update_safety_inputs(
-            SafetyInputs(observed_at_s=environment.clock.now_s)
+            SafetyInputs(observed_at_s=simulator_backend.clock.now_s)
         )
         stop_result = runtime.execute_drive(
-            DriveVelocityCommand(
+            DriveVelocityActuatorCommand(
                 sequence_id=2,
-                issued_at_s=environment.clock.now_s,
+                issued_at_s=simulator_backend.clock.now_s,
                 linear_velocity_mps=0.0,
                 angular_velocity_radps=0.0,
             )
         )
-        if not isinstance(drive_result, CommandResult) or not isinstance(
-            stop_result, CommandResult
+        if not isinstance(drive_result, DriveActuatorCommandResult) or not isinstance(
+            stop_result, DriveActuatorCommandResult
         ):
-            raise RuntimeError("Genesis runtime demonstration rejected a safe command")
+            raise RuntimeError(
+                "Genesis runtime demonstration rejected a safe actuator command"
+            )
         runtime.event_log.write_jsonl(output_path)
         typer.echo(
             f"completed {steps} Genesis CPU steps at simulation time "
-            f"{environment.clock.now_s:.3f}s; wrote {len(runtime.event_log.events)} events "
+            f"{simulator_backend.clock.now_s:.3f}s; wrote {len(runtime.event_log.events)} events "
             f"to {output_path}"
         )
     finally:
-        environment.close()
+        simulator_backend.close()
 
 
 @app.command("stability-demo")
@@ -287,7 +291,7 @@ def stability_demo(
     mast_case: MastMassCase = typer.Option(MastMassCase.NOMINAL, "--mast-case"),
     wind_force_n: float = typer.Option(0.0, "--wind-force-n", min=0.0),
 ) -> None:
-    """Evaluate one deterministic, fully instrumented P0 feasibility snapshot."""
+    """Evaluate one repeatable, fully instrumented P0 feasibility snapshot."""
     parameters = load_stability_parameters(parameter_path)
     now_s = 0.0
     result = StabilityEvaluator(parameters).evaluate(
@@ -304,7 +308,7 @@ def stability_demo(
                 for support in parameters.support_points
             ),
             wind=WindProfile(
-                wind_profile_kind=WindProfileKind.MEAN,
+                wind_profile_type=WindProfileType.MEAN,
                 observed_at_s=now_s,
                 started_at_s=now_s,
                 mean_force_n=wind_force_n,
@@ -327,7 +331,7 @@ def single_pane_demo(
         help="Single-pane event stream destination; defaults to logs/.",
     ),
 ) -> None:
-    """Run the deterministic M4-gated fake-environment workflow and write evidence."""
+    """Run the fixed-seed M4-gated workflow against the fake simulator backend and write the measurement."""
     if not isinstance(context.obj, Path):
         msg = "persistent log directory was not configured"
         raise RuntimeError(msg)
@@ -335,8 +339,8 @@ def single_pane_demo(
     run = run_single_pane_scenario(seed)
     _write_single_pane_artifacts(run, output_path)
     typer.echo(
-        f"completed the single-pane demo with {run.result.coverage_ratio:.3f} "
-        f"coverage; wrote {len(run.events)} events to {output_path}"
+        f"completed the single-pane demo with {run.result.pane_coverage_ratio:.3f} "
+        f"pane coverage; wrote {len(run.events)} events to {output_path}"
     )
 
 
@@ -358,8 +362,8 @@ def genesis_single_pane_demo(
     run = run_single_pane_genesis_scenario(seed)
     _write_single_pane_artifacts(run, output_path)
     typer.echo(
-        f"completed the single-pane demo with {run.result.coverage_ratio:.3f} "
-        f"coverage; wrote {len(run.events)} events to {output_path}"
+        f"completed the single-pane demo with {run.result.pane_coverage_ratio:.3f} "
+        f"pane coverage; wrote {len(run.events)} events to {output_path}"
     )
 
 
@@ -377,7 +381,7 @@ def job_demo(
         help="Machine-readable job summary destination; defaults to logs/.",
     ),
 ) -> None:
-    """Run a deterministic multi-window job and write replayable evidence."""
+    """Run a fixed-seed multi-window job and write the job record and event stream."""
     if not isinstance(context.obj, Path):
         msg = "persistent log directory was not configured"
         raise RuntimeError(msg)
@@ -393,7 +397,7 @@ def job_demo(
             pane.pane_id,
             PaneJobStatus.COMPLETE,
             simulation_time_s,
-            "COVERAGE_MET",
+            "PANE_COVERAGE_MET",
         )
         pane = workflow.next_pane(simulation_time_s + 1.0)
         simulation_time_s += 1.0
@@ -407,41 +411,41 @@ def job_demo(
     )
 
 
-@app.command("site-navigation-demo")
-def site_navigation_demo(
+@app.command("job-site-navigation-demo")
+def job_site_navigation_demo(
     context: typer.Context,
-    seed: int = typer.Option(23, "--seed", min=0, help="Fixed site scenario seed."),
+    seed: int = typer.Option(23, "--seed", min=0, help="Fixed job site scenario seed."),
     output_dir: Path | None = typer.Option(
         None,
         "--output-dir",
         help="Directory for the navigation event streams and the job summary; defaults to logs/.",
     ),
-    environment: str = typer.Option(
-        "fake", "--environment", help="Execution environment: fake or genesis."
+    simulator_backend: str = typer.Option(
+        "fake", "--simulator-backend", help="Simulator backend: fake or genesis."
     ),
 ) -> None:
-    """Run M7's fixed-seed two-window site-bounded navigation scenario."""
+    """Run M7's fixed-seed two-window navigation within the job site edge."""
     if not isinstance(context.obj, Path):
         msg = "persistent log directory was not configured"
         raise RuntimeError(msg)
-    artifact_dir = output_dir or context.obj
-    if environment == "genesis":
-        run = run_site_navigation_genesis_scenario(seed)
-    elif environment == "fake":
-        run = run_site_navigation_scenario(seed)
+    scene_artifacts_dir = output_dir or context.obj
+    if simulator_backend == "genesis":
+        run = run_job_site_navigation_genesis_scenario(seed)
+    elif simulator_backend == "fake":
+        run = run_job_site_navigation_scenario(seed)
     else:
-        raise typer.BadParameter("environment must be 'fake' or 'genesis'")
-    _write_site_navigation_artifacts(run, artifact_dir)
+        raise typer.BadParameter("simulator backend must be 'fake' or 'genesis'")
+    _write_job_site_navigation_outputs(run, scene_artifacts_dir)
     typer.echo(
         f"completed site navigation: visited {len(run.visited_windows) - 1} "
         f"window approaches, completed {run.summary.completed_panes} panes, and "
         f"parked at ({run.final_position.x_m:.1f}, {run.final_position.y_m:.1f}); "
-        f"wrote artifacts to {artifact_dir}"
+        f"wrote artifacts to {scene_artifacts_dir}"
     )
 
 
-@app.command("residential-environment-demo")
-def residential_environment_demo(
+@app.command("residential-scene-demo")
+def residential_scene_demo(
     context: typer.Context,
     seed: int = typer.Option(101, "--seed", min=0, help="Fixed generator seed."),
     profile: str = typer.Option(
@@ -459,10 +463,10 @@ def residential_environment_demo(
     output_dir: Path | None = typer.Option(
         None,
         "--output-dir",
-        help="Directory for M8 manifest, validation, coverage, and review artifacts.",
+        help="Directory for the M8 scene manifest, validation, feature-tag report, and overview render.",
     ),
 ) -> None:
-    """Generate, validate, and render one seeded M8 residential environment."""
+    """Generate, validate, and render one seeded M8 residential scene."""
     if not isinstance(context.obj, Path):
         msg = "persistent log directory was not configured"
         raise RuntimeError(msg)
@@ -489,7 +493,7 @@ def residential_environment_demo(
         report.model_dump_json(indent=2) + "\n", encoding="utf-8"
     )
     render_procedural_scene(scene, artifacts / "residential-scene-overview.png")
-    write_coverage_report(artifacts / "residential-coverage.csv")
+    write_feature_tag_report(artifacts / "residential-feature-tags.csv")
     typer.echo(
         f"generated {scene.profile_id} with {len(scene.objects)} semantic objects; "
         f"wrote manifest, validation, coverage, and overview to {artifacts}"
@@ -501,40 +505,40 @@ def evaluate_m8_procedural_environments(
     output_dir: Path = typer.Option(
         Path("artifacts/milestone-8"),
         "--output-dir",
-        help="Directory for deterministic M8 qualification artifacts.",
+        help="Directory for the fixed-seed M8 policy qualification results.",
     ),
-    suite: M8SuiteName | None = typer.Option(
+    policy_qualification_suite: M8PolicyQualificationSuiteName | None = typer.Option(
         None,
-        "--suite",
-        help="One development suite; omit to run all required suites.",
+        "--policy-qualification-suite",
+        help="One development policy qualification suite; omit to run all required policy qualification suites.",
     ),
-    evidence_dir: Path = typer.Option(
-        Path("artifacts/milestone-8/final-qualification"),
-        "--evidence-dir",
-        help="Directory containing the exact corpus and reservation evidence.",
+    scene_artifacts_dir: Path = typer.Option(
+        Path("artifacts/milestone-8/final-policy-qualification"),
+        "--audit-dir",
+        help="Directory holding the exact corpus and the reservation audit.",
     ),
 ) -> None:
-    """Run M8 qualification suites and return explicit completion truth."""
+    """Run the M8 policy qualification suites and return the explicit job completion decision."""
     report, exit_code = evaluate_procedural_environments(
-        output_dir, suite, evidence_dir=evidence_dir
+        output_dir, policy_qualification_suite, scene_artifacts_dir=scene_artifacts_dir
     )
     typer.echo(report.model_dump_json(indent=2))
     raise typer.Exit(code=int(exit_code))
 
 
-@app.command("render-m8-model-review")
+@app.command("render-m8-review-unit")
 def render_m8_review(
-    model_id: str = typer.Argument(
+    fixture_id: str = typer.Argument(
         help="Fixture review unit: box, sloped-gable, imported-mesh-proxy, or complete-scene."
     ),
     output_dir: Path = typer.Option(
-        Path("artifacts/milestone-8/model-review"),
+        Path("artifacts/milestone-8/review-unit"),
         "--output-dir",
         help="Directory for canonical review views and camera manifest.",
     ),
 ) -> None:
-    """Render deterministic canonical views for one M8 review unit."""
-    unit = render_m8_model_review(model_id, output_dir / model_id)
+    """Render repeatable canonical views for one M8 review unit."""
+    unit = render_m8_review_unit(fixture_id, output_dir / fixture_id)
     typer.echo(unit.model_dump_json(indent=2))
 
 
@@ -555,11 +559,11 @@ def export_m8_p2_usd_fixture(
     output_dir: Path = typer.Option(
         Path("artifacts/milestone-8/p2-usd-fixture"),
         "--output-dir",
-        help="Directory for generated P2 OpenUSD fixture evidence.",
+        help="Directory for the generated P2 OpenUSD fixture file and its sidecar.",
     ),
 ) -> None:
-    """Export deterministic P1 fixture geometry to USDA and a sidecar mapping."""
-    typer.echo(export_fixture_stage(output_dir).model_dump_json(indent=2))
+    """Export repeatable P1 fixture geometry to USDA and a sidecar mapping."""
+    typer.echo(export_fixture_openusd_stage(output_dir).model_dump_json(indent=2))
 
 
 @app.command("check-m8-p2-usd-parity")
@@ -567,10 +571,10 @@ def check_m8_p2_usd_parity(
     output_dir: Path = typer.Option(
         Path("artifacts/milestone-8/p2-usd-parity"),
         "--output-dir",
-        help="Directory for deterministic P2 USD parity evidence.",
+        help="Directory for the repeatable P2 USD parity check.",
     ),
 ) -> None:
-    """Verify deterministic USD and observed Genesis P2 fixture parity."""
+    """Verify repeatable USD and observed Genesis P2 fixture parity."""
     typer.echo(verify_p2_fixture_parity(output_dir).model_dump_json(indent=2))
 
 
@@ -674,13 +678,13 @@ def render_m8_runtime_asset(
     output_dir: Path = typer.Option(
         Path("artifacts/milestone-8/p4-runtime-asset"), "--output-dir"
     ),
-    include_rigid_collision_evidence: bool = typer.Option(
+    include_rigid_collision_verification: bool = typer.Option(
         False,
-        "--include-rigid-collision-evidence",
-        help="Also run the separate slow rigid collision-evidence tier; visual review stays Kinematic.",
+        "--include-rigid-collision-verification",
+        help="Also run the separate slow rigid collision verification tier; visual review stays Kinematic.",
     ),
 ) -> None:
-    """Render Kinematic visual review; rigid collision evidence is an explicit separate tier."""
+    """Render Kinematic visual review; rigid collision verification is an explicit separate tier."""
     if not prepared_manifest.is_file():
         raise typer.BadParameter(
             "prepared runtime asset manifest does not exist",
@@ -692,8 +696,8 @@ def render_m8_runtime_asset(
     review = render_prepared_runtime_asset_review(prepared, output_dir / "review")
     direct: Path | None = None
     referenced: Path | None = None
-    if include_rigid_collision_evidence:
-        direct, referenced = render_runtime_asset_evidence(prepared, output_dir)
+    if include_rigid_collision_verification:
+        direct, referenced = render_runtime_asset_verification(prepared, output_dir)
     typer.echo(
         dumps(
             {
@@ -850,7 +854,7 @@ def render_m8_o4_operable_motion(
         Path("artifacts/milestone-8/o4-operable-motion"), "--output-dir"
     ),
 ) -> None:
-    """Record O4 side-hung, top-hung, and vertical-sash motion in Genesis."""
+    """Capture O4 side-hung, top-hung, and vertical-sash motion in Genesis."""
     typer.echo(render_o4_operable_motion(seed, profile, output_dir))
 
 
@@ -875,7 +879,7 @@ def qualify_m8_o5_rigid_spawn(
     ),
 ) -> None:
     """Qualify O5's full articulated-robot reset on exact collision terrain."""
-    typer.echo(render_o5_rigid_spawn_qualification(seed, profile, output_dir))
+    typer.echo(render_o5_rigid_spawn_admission(seed, profile, output_dir))
 
 
 @app.command("render-m8-o6-backyard-access")
@@ -899,9 +903,9 @@ def render_m8_o7_vegetation(
         "--asset-root",
         help="Prepared pinned Poly Haven bush/vine catalog.",
     ),
-    include_tree_model: bool = typer.Option(
+    include_tree_review: bool = typer.Option(
         True,
-        "--include-tree-model/--skip-tree-model",
+        "--include-tree-review/--skip-tree-review",
         help="Also regenerate the unchanged isolated tree portfolio.",
     ),
     output_dir: Path = typer.Option(
@@ -915,7 +919,7 @@ def render_m8_o7_vegetation(
             profile,
             output_dir,
             asset_root=asset_root,
-            include_tree_model=include_tree_model,
+            include_tree_review=include_tree_review,
         )
     )
 
@@ -928,7 +932,7 @@ def render_m8_o8_local_fixtures(
         Path("artifacts/milestone-8/o8-local-fixtures"), "--output-dir"
     ),
 ) -> None:
-    """Render lightweight O8 fixtures as non-acceptance pipeline diagnostics."""
+    """Render lightweight O8 fixtures as non-acceptance diagnostic renders."""
     typer.echo(render_o8_local_asset_fixtures(seed, profile, output_dir))
 
 
@@ -943,7 +947,7 @@ def render_m8_o8_imported_development(
         Path("artifacts/milestone-8/o8-imported-development"), "--output-dir"
     ),
 ) -> None:
-    """Render a prepared mixed-provider O8 catalog in actual Genesis."""
+    """Render a prepared mixed-source O8 catalog in actual Genesis."""
     typer.echo(
         render_o8_imported_development_assets(
             seed, profile, output_dir, asset_root=asset_root
@@ -951,27 +955,27 @@ def render_m8_o8_imported_development(
     )
 
 
-@app.command("record-m8-fixture-review")
+@app.command("write-m8-fixture-review")
 def write_m8_fixture_review(
-    model_id: str = typer.Argument(help="Previously rendered fixture review unit."),
-    artifact_dir: Path = typer.Option(
+    fixture_id: str = typer.Argument(help="Previously rendered fixture review unit."),
+    scene_artifacts_dir: Path = typer.Option(
         Path("artifacts/reviews/contact-sheets"),
-        "--artifact-dir",
+        "--contact-sheet-dir",
     ),
-    record_dir: Path = typer.Option(
+    visual_review_dir: Path = typer.Option(
         Path("artifacts/reviews/visual-reviews"),
-        "--record-dir",
+        "--visual-review-dir",
     ),
 ) -> None:
-    """Record a completed inspection of a canonical fixture portfolio."""
-    unit = render_m8_model_review(model_id, artifact_dir / model_id)
-    record = write_fixture_review(
+    """Write a completed inspection of a canonical fixture portfolio as a visual review."""
+    unit = render_m8_review_unit(fixture_id, scene_artifacts_dir / fixture_id)
+    entry = write_fixture_review(
         unit,
-        artifact_dir / model_id,
-        record_dir / f"fixture-{model_id}.json",
+        scene_artifacts_dir / fixture_id,
+        visual_review_dir / f"fixture-{fixture_id}.json",
         "codex-m8-site3-v7-original-detail",
     )
-    typer.echo(record.model_dump_json(indent=2))
+    typer.echo(entry.model_dump_json(indent=2))
 
 
 def _demo_job() -> CleaningJob:
@@ -1022,36 +1026,36 @@ def _demo_job() -> CleaningJob:
 
 
 def _write_single_pane_artifacts(run: SinglePaneScenarioRun, output_path: Path) -> None:
-    """Write the deterministic event stream and the measured motion record."""
+    """Write the repeatable event stream and the motion measurement."""
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(
         "".join(event.model_dump_json() + "\n" for event in run.events),
         encoding="utf-8",
     )
-    if run.motion_evidence is not None:
-        evidence_path = output_path.with_suffix(".motion.json")
-        evidence_path.write_text(
-            run.motion_evidence.model_dump_json(indent=2) + "\n", encoding="utf-8"
+    if run.motion_measurement is not None:
+        measurement_path = output_path.with_suffix(".motion.json")
+        measurement_path.write_text(
+            run.motion_measurement.model_dump_json(indent=2) + "\n", encoding="utf-8"
         )
 
 
-def _write_site_navigation_artifacts(
-    run: SiteNavigationScenarioRun, output_dir: Path
+def _write_job_site_navigation_outputs(
+    run: JobSiteNavigationScenarioRun, output_dir: Path
 ) -> None:
     """Write M7's separated append-only navigation/job streams and summary."""
     output_dir.mkdir(parents=True, exist_ok=True)
-    (output_dir / "site-navigation-events.jsonl").write_text(
+    (output_dir / "job-site-navigation-events.jsonl").write_text(
         run.navigation_events_jsonl, encoding="utf-8"
     )
-    (output_dir / "site-navigation-job-events.jsonl").write_text(
+    (output_dir / "job-site-navigation-job-events.jsonl").write_text(
         run.job_events_jsonl, encoding="utf-8"
     )
-    (output_dir / "site-navigation-summary.json").write_text(
+    (output_dir / "job-site-navigation-summary.json").write_text(
         run.summary.model_dump_json(indent=2) + "\n", encoding="utf-8"
     )
-    if run.motion_evidence is not None:
-        (output_dir / "site-navigation-motion.json").write_text(
-            run.motion_evidence.model_dump_json(indent=2) + "\n", encoding="utf-8"
+    if run.motion_measurement is not None:
+        (output_dir / "job-site-navigation-motion.json").write_text(
+            run.motion_measurement.model_dump_json(indent=2) + "\n", encoding="utf-8"
         )
 
 

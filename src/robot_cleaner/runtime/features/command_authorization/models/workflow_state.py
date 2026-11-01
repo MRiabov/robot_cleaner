@@ -1,10 +1,10 @@
-"""Workflow and physical-mode state contracts."""
+"""Workflow state and physical-mode contracts."""
 
 from enum import StrEnum
 
 
 class WorkflowState(StrEnum):
-    """The job-control state visible to operators and policy."""
+    """The job-control workflow state visible to every control source and to policy."""
 
     BOOTING = "BOOTING"
     DISABLED = "DISABLED"

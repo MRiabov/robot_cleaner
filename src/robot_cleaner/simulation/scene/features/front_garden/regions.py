@@ -1,4 +1,4 @@
-"""Rooted residential region trees with geometry-derived site relationships."""
+"""Rooted residential region trees with geometry-derived job-site relationships."""
 
 from __future__ import annotations
 
@@ -9,11 +9,13 @@ from typing import Annotated, Iterable
 from pydantic import BaseModel, ConfigDict, Field
 
 from robot_cleaner.shared.geometry.primitives.primitives import Point2D, Polygon2D
-from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 
 
 class RegionUse(StrEnum):
-    """Semantic use of a site region; relationships are never keyed by this value."""
+    """Semantic use of a job-site region; relationships are never keyed on it."""
 
     FRONT = "FRONT"
     SIDE = "SIDE"
@@ -47,7 +49,7 @@ class RegionTreeReason(StrEnum):
 
 
 class RegionTreeError(ValueError):
-    """Named rejection with all relevant input identities retained for evidence."""
+    """Named rejection with all relevant input identities retained for review."""
 
     def __init__(self, reason: RegionTreeReason, involved_ids: Iterable[str]) -> None:
         self.reason = reason
@@ -56,7 +58,7 @@ class RegionTreeError(ValueError):
 
 
 class ElevationBand(BaseModel):
-    """Closed vertical band in site metres, independent from terrain sampling."""
+    """Closed vertical band in job-site metres, independent from terrain sampling."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -79,7 +81,7 @@ class ResidentialRegion(BaseModel):
     parent_region_id: str | None = None
     polygon: Polygon2D
     elevation_band: ElevationBand
-    material: SurfaceMaterial
+    material: MountingSurfaceMaterial
     use: RegionUse
     traversable: bool
     contents: tuple[Annotated[str, Field(min_length=1)], ...] = ()
@@ -102,7 +104,7 @@ class DeliberateRegionConnection(BaseModel):
 
 
 class RegionCapabilityManifest(BaseModel):
-    """Capability-owned overlap policy without semantic-kind geometry dispatch."""
+    """Capability-owned overlap policy without dispatching on the semantic type."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -116,7 +118,7 @@ class RegionCapabilityManifest(BaseModel):
 
 
 class ResidentialRegionTree(BaseModel):
-    """Bounded rooted site input; adjacency and connectivity are not stored here."""
+    """Bounded rooted job-site input; adjacency and connectivity are not stored."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -129,13 +131,13 @@ class ResidentialRegionTree(BaseModel):
 
 
 class DerivedRegionRelationship(BaseModel):
-    """Geometry-derived relationship plus its shared-boundary evidence."""
+    """Geometry-derived relationship plus the job site edge both regions share."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     first_region_id: str
     second_region_id: str
-    shared_boundary_m: float
+    shared_job_site_edge_m: float
     adjacent: bool
     visible: bool
     connected: bool
@@ -143,7 +145,7 @@ class DerivedRegionRelationship(BaseModel):
 
 
 class CompiledResidentialRegionTree(BaseModel):
-    """Immutable validated tree and pairwise relationships for site consumers."""
+    """Kept validated tree and pairwise relationships for job-site consumers."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -235,7 +237,7 @@ def compile_region_tree(tree: ResidentialRegionTree) -> CompiledResidentialRegio
     ordered = tuple(sorted(tree.regions, key=lambda item: item.region_id))
     for index, first in enumerate(ordered):
         for second in ordered[index + 1 :]:
-            shared = _shared_boundary_length(first.polygon, second.polygon)
+            shared = _shared_job_site_edge_length(first.polygon, second.polygon)
             adjacent = shared > 1.0e-6
             pair_connections = tuple(
                 connection_by_pair.get((first.region_id, second.region_id), ())
@@ -257,7 +259,7 @@ def compile_region_tree(tree: ResidentialRegionTree) -> CompiledResidentialRegio
                 DerivedRegionRelationship(
                     first_region_id=first.region_id,
                     second_region_id=second.region_id,
-                    shared_boundary_m=shared,
+                    shared_job_site_edge_m=shared,
                     adjacent=adjacent,
                     visible=visible,
                     connected=connected,
@@ -322,12 +324,12 @@ def _valid_polygon(polygon: Polygon2D) -> bool:
 
 
 def _point_in_polygon(
-    point: Point2D, polygon: Polygon2D, *, include_boundary: bool
+    point: Point2D, polygon: Polygon2D, *, include_edge: bool
 ) -> bool:
     crossings = 0
     vertices = polygon.vertices
     for first, second in zip(vertices, (*vertices[1:], vertices[0])):
-        if include_boundary and _on_segment(point, first, second):
+        if include_edge and _on_segment(point, first, second):
             return True
         if (first.y_m > point.y_m) != (second.y_m > point.y_m):
             x_at_y = (second.x_m - first.x_m) * (point.y_m - first.y_m) / (
@@ -340,11 +342,9 @@ def _point_in_polygon(
 
 def _positive_overlap(first: Polygon2D, second: Polygon2D) -> bool:
     return any(
-        _point_in_polygon(point, second, include_boundary=False)
-        for point in first.vertices
+        _point_in_polygon(point, second, include_edge=False) for point in first.vertices
     ) or any(
-        _point_in_polygon(point, first, include_boundary=False)
-        for point in second.vertices
+        _point_in_polygon(point, first, include_edge=False) for point in second.vertices
     )
 
 
@@ -352,8 +352,8 @@ def _polygon_within_parent(child: Polygon2D, parent: Polygon2D) -> bool:
     """Require every child edge to remain inside a possibly concave parent.
 
     Vertex-only checks admit a chord which leaves an L-shaped parent and later
-    creates an invalid site surface.  Splitting each child edge at parent-boundary
-    crossings lets the midpoint of every open subsegment prove containment.
+    creates an invalid job-site mounting surface.  Splitting each child edge at
+    parent-edge crossings proves containment from every open subsegment midpoint.
     """
     return all(
         _segment_within_parent(start, end, parent) for start, end in _edges(child)
@@ -362,9 +362,11 @@ def _polygon_within_parent(child: Polygon2D, parent: Polygon2D) -> bool:
 
 def _segment_within_parent(start: Point2D, end: Point2D, parent: Polygon2D) -> bool:
     parameters = {0.0, 1.0}
-    for boundary_start, boundary_end in _edges(parent):
+    for parent_edge_start, parent_edge_end in _edges(parent):
         parameters.update(
-            _segment_intersection_parameters(start, end, boundary_start, boundary_end)
+            _segment_intersection_parameters(
+                start, end, parent_edge_start, parent_edge_end
+            )
         )
     ordered = tuple(sorted(parameters))
     return all(
@@ -374,7 +376,7 @@ def _segment_within_parent(start: Point2D, end: Point2D, parent: Polygon2D) -> b
                 y_m=start.y_m + (end.y_m - start.y_m) * ((low + high) / 2.0),
             ),
             parent,
-            include_boundary=True,
+            include_edge=True,
         )
         for low, high in zip(ordered, ordered[1:])
         if high - low > 1.0e-9
@@ -384,30 +386,33 @@ def _segment_within_parent(start: Point2D, end: Point2D, parent: Polygon2D) -> b
 def _segment_intersection_parameters(
     start: Point2D,
     end: Point2D,
-    boundary_start: Point2D,
-    boundary_end: Point2D,
+    parent_edge_start: Point2D,
+    parent_edge_end: Point2D,
 ) -> tuple[float, ...]:
-    """Return child-segment parameters at non-collinear boundary crossings."""
+    """Return child-segment parameters at non-collinear parent-edge crossings."""
     dx, dy = end.x_m - start.x_m, end.y_m - start.y_m
     bx, by = (
-        boundary_end.x_m - boundary_start.x_m,
-        boundary_end.y_m - boundary_start.y_m,
+        parent_edge_end.x_m - parent_edge_start.x_m,
+        parent_edge_end.y_m - parent_edge_start.y_m,
     )
-    denominator = dx * by - dy * bx
-    if abs(denominator) <= 1.0e-12:
+    cross_product = dx * by - dy * bx
+    if abs(cross_product) <= 1.0e-12:
         return ()
-    offset_x, offset_y = boundary_start.x_m - start.x_m, boundary_start.y_m - start.y_m
-    child_parameter = (offset_x * by - offset_y * bx) / denominator
-    boundary_parameter = (offset_x * dy - offset_y * dx) / denominator
+    offset_x, offset_y = (
+        parent_edge_start.x_m - start.x_m,
+        parent_edge_start.y_m - start.y_m,
+    )
+    child_parameter = (offset_x * by - offset_y * bx) / cross_product
+    parent_edge_parameter = (offset_x * dy - offset_y * dx) / cross_product
     if (
         -1.0e-9 <= child_parameter <= 1.0 + 1.0e-9
-        and -1.0e-9 <= boundary_parameter <= 1.0 + 1.0e-9
+        and -1.0e-9 <= parent_edge_parameter <= 1.0 + 1.0e-9
     ):
         return (max(0.0, min(1.0, child_parameter)),)
     return ()
 
 
-def _shared_boundary_length(first: Polygon2D, second: Polygon2D) -> float:
+def _shared_job_site_edge_length(first: Polygon2D, second: Polygon2D) -> float:
     length = 0.0
     for first_start, first_end in _edges(first):
         for second_start, second_end in _edges(second):

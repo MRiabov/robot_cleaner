@@ -75,7 +75,7 @@ CHECKS: tuple[Check, ...] = (
     ),
     Check(
         id="package-layout",
-        name="Package layout",
+        name="Package structure",
         argv=(
             "-m",
             "scripts.development.checks.folder_structure.check_package_layout",
@@ -133,7 +133,7 @@ class UnknownCheckError(ValueError):
 
 
 def run_check(check: Check) -> CheckResult:
-    """Run *check* to completion and capture everything it wrote."""
+    """Run *check* to the end and capture everything it wrote."""
     completed = subprocess.run(
         (sys.executable, *check.argv),
         cwd=REPOSITORY_ROOT,
@@ -163,7 +163,7 @@ def run_checks(
 
 
 def reproduce(check: Check) -> str:
-    """Return the command that runs *check* alone."""
+    """Return the argument list that runs *check* alone."""
     return shlex.join(("uv", "run", "--locked", "python", *check.argv))
 
 

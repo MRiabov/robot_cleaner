@@ -13,40 +13,40 @@ from robot_cleaner.simulation.scene.infrastructure.validation.models import (
 from robot_cleaner.simulation.scene.infrastructure.validation.scene_validator import (
     SceneValidator,
 )
-from robot_cleaner.simulation.scene.models import InteractionRole, SceneObjectKind
+from robot_cleaner.simulation.scene.models import InteractionRole, SceneObjectType
 
 
 def test_o7_tree_members_are_distinct_grounded_runtime_meshes() -> None:
     scene = ResidentialSceneGenerator().generate(3, "dublin-raised-basement-terrace")
     members = {
-        item.scene_object_kind: item
+        item.scene_object_type: item
         for item in scene.objects
         if item.semantic_id.startswith("tree.front.")
     }
 
     assert {
-        SceneObjectKind.TREE_ROOT,
-        SceneObjectKind.TREE_TRUNK,
-        SceneObjectKind.TREE_BRANCH,
-        SceneObjectKind.TREE_CANOPY,
+        SceneObjectType.TREE_ROOT,
+        SceneObjectType.TREE_TRUNK,
+        SceneObjectType.TREE_BRANCH,
+        SceneObjectType.TREE_CANOPY,
     } <= set(members)
     for member in members.values():
         assert isinstance(member.geometry, VegetationGeometry)
         assert len(member.geometry.shared_geometry.vertices) > 8
     support_z_m = scene.terrain.height_at_m(
-        members[SceneObjectKind.TREE_TRUNK].geometry.center_x_m,
-        members[SceneObjectKind.TREE_TRUNK].geometry.center_y_m,
+        members[SceneObjectType.TREE_TRUNK].geometry.center_x_m,
+        members[SceneObjectType.TREE_TRUNK].geometry.center_y_m,
     )
     assert (
         abs(
-            members[SceneObjectKind.TREE_ROOT].geometry.world_bounds.minimum.z_m
+            members[SceneObjectType.TREE_ROOT].geometry.world_frame_bounds.minimum.z_m
             - support_z_m
         )
         < 0.08
     )
     assert (
-        members[SceneObjectKind.TREE_CANOPY].geometry.center_z_m
-        > members[SceneObjectKind.TREE_TRUNK].geometry.center_z_m + 2.5
+        members[SceneObjectType.TREE_CANOPY].geometry.center_z_m
+        > members[SceneObjectType.TREE_TRUNK].geometry.center_z_m + 2.5
     )
 
 
@@ -55,7 +55,7 @@ def test_o7_root_envelope_changes_fixed_front_approach_position() -> None:
     without_roots = tuple(
         item
         for item in scene.objects
-        if item.scene_object_kind is not SceneObjectKind.TREE_ROOT
+        if item.scene_object_type is not SceneObjectType.TREE_ROOT
     )
     first_surfaces = []
     window_ids: set[str] = set()
@@ -113,38 +113,38 @@ def test_o7_neighbour_boundaries_use_grounded_hedges_and_wall_caps() -> None:
     scene = ResidentialSceneGenerator().generate(3, "tralee-reference-12")
     by_id = {item.semantic_id: item for item in scene.objects}
     neighbour_hedges = tuple(
-        by_id[f"boundary.east.neighbour-hedge.{index}"] for index in (1, 2)
+        by_id[f"job_site_edge.east.neighbour-hedge.{index}"] for index in (1, 2)
     )
-    wall_cap = by_id["reference.boundary.low-wall.hedge-cap"]
-    east_wall = by_id["boundary.east.wall"]
-    low_wall = by_id["reference.boundary.low-wall"]
+    wall_cap = by_id["reference.job_site_edge.low-wall.hedge-cap"]
+    east_wall = by_id["job_site_edge.east.wall"]
+    low_wall = by_id["reference.job_site_edge.low-wall"]
     side_hedge = by_id["reference.vegetation.hedge.side"]
     side_passage = by_id["access.side-passage"]
     side_passage_protrusion = by_id["access.side-passage.protrusion"]
 
     assert all(
-        hedge.scene_object_kind is SceneObjectKind.HEDGE
+        hedge.scene_object_type is SceneObjectType.HEDGE
         and hedge.interaction_role is InteractionRole.STATIC_COLLIDABLE
-        and {"garden-fence", "neighbour-boundary"} <= set(hedge.tags)
+        and {"garden-fence", "neighbour-job_site_edge"} <= set(hedge.tags)
         and hedge.parent_id == east_wall.semantic_id
         for hedge in neighbour_hedges
     )
     assert side_hedge.geometry.center_x_m == east_wall.geometry.center_x_m
     assert side_hedge.parent_id == east_wall.semantic_id
-    assert {"garden-fence", "neighbour-boundary"} <= set(side_hedge.tags)
+    assert {"garden-fence", "neighbour-job_site_edge"} <= set(side_hedge.tags)
     assert (
-        side_hedge.geometry.world_bounds.minimum.x_m
-        - side_passage.geometry.world_bounds.minimum.x_m
+        side_hedge.geometry.world_frame_bounds.minimum.x_m
+        - side_passage.geometry.world_frame_bounds.minimum.x_m
         >= 1.8
     )
     assert all(
-        hedge.geometry.world_bounds.minimum.x_m
-        > side_passage_protrusion.geometry.world_bounds.maximum.x_m
+        hedge.geometry.world_frame_bounds.minimum.x_m
+        > side_passage_protrusion.geometry.world_frame_bounds.maximum.x_m
         for hedge in neighbour_hedges
     )
     assert all(
         abs(
-            hedge.geometry.world_bounds.minimum.z_m
+            hedge.geometry.world_frame_bounds.minimum.z_m
             - scene.terrain.height_at_m(
                 hedge.geometry.center_x_m, hedge.geometry.center_y_m
             )
@@ -156,8 +156,8 @@ def test_o7_neighbour_boundaries_use_grounded_hedges_and_wall_caps() -> None:
     assert "wall-mounted" in wall_cap.tags
     assert (
         abs(
-            wall_cap.geometry.world_bounds.minimum.z_m
-            - low_wall.geometry.world_bounds.maximum.z_m
+            wall_cap.geometry.world_frame_bounds.minimum.z_m
+            - low_wall.geometry.world_frame_bounds.maximum.z_m
         )
         < 0.02
     )

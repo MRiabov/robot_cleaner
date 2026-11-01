@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Materialize locked assets and render one integrated non-flat M8 scene."""
+"""Create the locked assets and render one integrated non-flat M8 scene."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from scripts.assets.asset_store import (
 )
 from scripts.qualification.final_scene_assets import (
     add_m8_final_asset_arguments,
-    materialize_m8_final_scene_assets,
+    create_m8_final_scene_assets,
 )
 
 
@@ -38,7 +38,7 @@ def main() -> int:
     root = repository_root()
     primary = primary_checkout(root)
     configure_logging(primary / "artifacts/development/asset-store/application.jsonl")
-    assets = materialize_m8_final_scene_assets(arguments)
+    assets = create_m8_final_scene_assets(arguments)
     result = render_m8_final_scene(
         arguments.seed,
         arguments.profile,
@@ -50,7 +50,7 @@ def main() -> int:
         o8_catalog_profile=arguments.o8_profile,
         resolution=(arguments.width, arguments.height),
     )
-    print(result)  # noqa: T201 - command result
+    print(result)  # noqa: T201 - run output
     return 0
 
 

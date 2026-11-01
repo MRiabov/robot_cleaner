@@ -3,13 +3,13 @@
   "store": {
     "schema_version": 1,
     "bucket": "robot-cleaner-development-assets",
-    "object_prefix": "v1"
+    "storage_key_prefix": "v1"
   },
   "logical_root": "prepared-catalogs/m8/o8/development-v1",
   "objects": [
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/bench.catalog.json",
-      "object_key": "v1/sha256/a0/a01395c21fcac45e37ded25ad40845542010d88b53bb8ac5bbbec2ee22fe3647",
+      "storage_key": "v1/sha256/a0/a01395c21fcac45e37ded25ad40845542010d88b53bb8ac5bbbec2ee22fe3647",
       "sha256": "a01395c21fcac45e37ded25ad40845542010d88b53bb8ac5bbbec2ee22fe3647",
       "size_bytes": 2348,
       "media_type": "application/json",
@@ -24,7 +24,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/bicycle.catalog.json",
-      "object_key": "v1/sha256/ce/cefae9d5431a48adf72a735a72b8a6a3c61f1f86062713e813894bec80381096",
+      "storage_key": "v1/sha256/ce/cefae9d5431a48adf72a735a72b8a6a3c61f1f86062713e813894bec80381096",
       "sha256": "cefae9d5431a48adf72a735a72b8a6a3c61f1f86062713e813894bec80381096",
       "size_bytes": 2465,
       "media_type": "application/json",
@@ -39,7 +39,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/garden-gloves.catalog.json",
-      "object_key": "v1/sha256/e2/e2e90713b22982a4567a1003364fffc7bd18658a92597cad54f9cfb709d3862d",
+      "storage_key": "v1/sha256/e2/e2e90713b22982a4567a1003364fffc7bd18658a92597cad54f9cfb709d3862d",
       "sha256": "e2e90713b22982a4567a1003364fffc7bd18658a92597cad54f9cfb709d3862d",
       "size_bytes": 2425,
       "media_type": "application/json",
@@ -54,7 +54,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/hose-reel.catalog.json",
-      "object_key": "v1/sha256/3b/3b59df220a21eb75a7606bab767dc26daa81951d69531b0c1613820d2a39d674",
+      "storage_key": "v1/sha256/3b/3b59df220a21eb75a7606bab767dc26daa81951d69531b0c1613820d2a39d674",
       "sha256": "3b59df220a21eb75a7606bab767dc26daa81951d69531b0c1613820d2a39d674",
       "size_bytes": 2941,
       "media_type": "application/json",
@@ -69,7 +69,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/patio-chair.catalog.json",
-      "object_key": "v1/sha256/d6/d6805df7fa0c557106103bbaad1a7d3ece7440937d3b604afa240d1262a839d1",
+      "storage_key": "v1/sha256/d6/d6805df7fa0c557106103bbaad1a7d3ece7440937d3b604afa240d1262a839d1",
       "sha256": "d6805df7fa0c557106103bbaad1a7d3ece7440937d3b604afa240d1262a839d1",
       "size_bytes": 2420,
       "media_type": "application/json",
@@ -84,7 +84,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/patio-table.catalog.json",
-      "object_key": "v1/sha256/b4/b4b57f05333aed2366e39b76667033f10325f4c36da26aeb59950bc5bad1f754",
+      "storage_key": "v1/sha256/b4/b4b57f05333aed2366e39b76667033f10325f4c36da26aeb59950bc5bad1f754",
       "sha256": "b4b57f05333aed2366e39b76667033f10325f4c36da26aeb59950bc5bad1f754",
       "size_bytes": 2423,
       "media_type": "application/json",
@@ -99,7 +99,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/planter-pot.catalog.json",
-      "object_key": "v1/sha256/0f/0f3bf022f04cde0b102bd2a2f038632b3c239f37b688397030b8e9292af06d2e",
+      "storage_key": "v1/sha256/0f/0f3bf022f04cde0b102bd2a2f038632b3c239f37b688397030b8e9292af06d2e",
       "sha256": "0f3bf022f04cde0b102bd2a2f038632b3c239f37b688397030b8e9292af06d2e",
       "size_bytes": 2401,
       "media_type": "application/json",
@@ -114,7 +114,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/bench/o8.bench.component-000.base-colour.png",
-      "object_key": "v1/sha256/9c/9c6536519d40cf117ac8b5aba1357af6e964af5d290d3cdf2a44327f9946ed73",
+      "storage_key": "v1/sha256/9c/9c6536519d40cf117ac8b5aba1357af6e964af5d290d3cdf2a44327f9946ed73",
       "sha256": "9c6536519d40cf117ac8b5aba1357af6e964af5d290d3cdf2a44327f9946ed73",
       "size_bytes": 97604,
       "media_type": "image/png",
@@ -129,7 +129,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/bench/o8.bench.runtime.glb",
-      "object_key": "v1/sha256/58/586439395d9e3f25bcbe6b22cb2b1926ea09c447b2b450bb98fad56a64e7f1d0",
+      "storage_key": "v1/sha256/58/586439395d9e3f25bcbe6b22cb2b1926ea09c447b2b450bb98fad56a64e7f1d0",
       "sha256": "586439395d9e3f25bcbe6b22cb2b1926ea09c447b2b450bb98fad56a64e7f1d0",
       "size_bytes": 120140,
       "media_type": "model/gltf-binary",
@@ -144,7 +144,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/bench/o8.bench.runtime.manifest.json",
-      "object_key": "v1/sha256/e3/e3deb37b394a3eafaa2eec30bc21f50b0e2939a3168900ccb5b0a804583d897c",
+      "storage_key": "v1/sha256/e3/e3deb37b394a3eafaa2eec30bc21f50b0e2939a3168900ccb5b0a804583d897c",
       "sha256": "e3deb37b394a3eafaa2eec30bc21f50b0e2939a3168900ccb5b0a804583d897c",
       "size_bytes": 1992,
       "media_type": "application/json",
@@ -159,7 +159,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/bench/o8.bench.runtime.usda",
-      "object_key": "v1/sha256/e7/e7b8939fb4537faaffb77acc32060a613932f8e41f788c671d63437a11756cca",
+      "storage_key": "v1/sha256/e7/e7b8939fb4537faaffb77acc32060a613932f8e41f788c671d63437a11756cca",
       "sha256": "e7b8939fb4537faaffb77acc32060a613932f8e41f788c671d63437a11756cca",
       "size_bytes": 55550,
       "media_type": "model/vnd.usda",
@@ -174,7 +174,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/bicycle/o8.bicycle.component-000.base-colour.png",
-      "object_key": "v1/sha256/80/807f25e6cde4be16513d39f2985afe288e81831f1e75f26ed9ec50187e2729a6",
+      "storage_key": "v1/sha256/80/807f25e6cde4be16513d39f2985afe288e81831f1e75f26ed9ec50187e2729a6",
       "sha256": "807f25e6cde4be16513d39f2985afe288e81831f1e75f26ed9ec50187e2729a6",
       "size_bytes": 107,
       "media_type": "image/png",
@@ -189,7 +189,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/bicycle/o8.bicycle.runtime.glb",
-      "object_key": "v1/sha256/60/604fece1a3e9fd5ac7c965ba9a02f6fb098f6e33f19ab055058f313dd387db34",
+      "storage_key": "v1/sha256/60/604fece1a3e9fd5ac7c965ba9a02f6fb098f6e33f19ab055058f313dd387db34",
       "sha256": "604fece1a3e9fd5ac7c965ba9a02f6fb098f6e33f19ab055058f313dd387db34",
       "size_bytes": 34280,
       "media_type": "model/gltf-binary",
@@ -204,7 +204,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/bicycle/o8.bicycle.runtime.manifest.json",
-      "object_key": "v1/sha256/fb/fb134a9add1b63e94180216593e4e27271a1974e6858265cce4ccd229261bb10",
+      "storage_key": "v1/sha256/fb/fb134a9add1b63e94180216593e4e27271a1974e6858265cce4ccd229261bb10",
       "sha256": "fb134a9add1b63e94180216593e4e27271a1974e6858265cce4ccd229261bb10",
       "size_bytes": 2105,
       "media_type": "application/json",
@@ -219,7 +219,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/bicycle/o8.bicycle.runtime.usda",
-      "object_key": "v1/sha256/ca/ca69297cd5ad672a2bcadb37af573d1afd0f3c8ad59edc5f0af1f70f19227672",
+      "storage_key": "v1/sha256/ca/ca69297cd5ad672a2bcadb37af573d1afd0f3c8ad59edc5f0af1f70f19227672",
       "sha256": "ca69297cd5ad672a2bcadb37af573d1afd0f3c8ad59edc5f0af1f70f19227672",
       "size_bytes": 77861,
       "media_type": "model/vnd.usda",
@@ -234,7 +234,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/garden-gloves/o8.garden-gloves.component-000.base-colour.png",
-      "object_key": "v1/sha256/2b/2bb574b4aab14e420b731a63f2b5d65188e0176181d02ad2cd19fc8e358ea228",
+      "storage_key": "v1/sha256/2b/2bb574b4aab14e420b731a63f2b5d65188e0176181d02ad2cd19fc8e358ea228",
       "sha256": "2bb574b4aab14e420b731a63f2b5d65188e0176181d02ad2cd19fc8e358ea228",
       "size_bytes": 34109,
       "media_type": "image/png",
@@ -249,7 +249,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/garden-gloves/o8.garden-gloves.runtime.glb",
-      "object_key": "v1/sha256/3c/3c6ed63b55c20050d9bc8bdb01bf5c21a4ac6395a17ada805af08e6ed6b8c17e",
+      "storage_key": "v1/sha256/3c/3c6ed63b55c20050d9bc8bdb01bf5c21a4ac6395a17ada805af08e6ed6b8c17e",
       "sha256": "3c6ed63b55c20050d9bc8bdb01bf5c21a4ac6395a17ada805af08e6ed6b8c17e",
       "size_bytes": 42148,
       "media_type": "model/gltf-binary",
@@ -264,7 +264,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/garden-gloves/o8.garden-gloves.runtime.manifest.json",
-      "object_key": "v1/sha256/9c/9cf2bd529a963248deb83398e742027ed39fa9379b44f7a67e8ed2eee2499a64",
+      "storage_key": "v1/sha256/9c/9cf2bd529a963248deb83398e742027ed39fa9379b44f7a67e8ed2eee2499a64",
       "sha256": "9cf2bd529a963248deb83398e742027ed39fa9379b44f7a67e8ed2eee2499a64",
       "size_bytes": 2061,
       "media_type": "application/json",
@@ -279,7 +279,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/garden-gloves/o8.garden-gloves.runtime.usda",
-      "object_key": "v1/sha256/fe/feeca9bf534e078cd54e7986d6a366f2c923a3f5d71a14444191b47312b1a1f5",
+      "storage_key": "v1/sha256/fe/feeca9bf534e078cd54e7986d6a366f2c923a3f5d71a14444191b47312b1a1f5",
       "sha256": "feeca9bf534e078cd54e7986d6a366f2c923a3f5d71a14444191b47312b1a1f5",
       "size_bytes": 16657,
       "media_type": "model/vnd.usda",
@@ -294,7 +294,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/hose-reel/o8.hose-reel.component-000.base-colour.png",
-      "object_key": "v1/sha256/14/143c1ef040b5f4616ca07d836a6fad84781e66f23bd5e5c24728068fd90d39ad",
+      "storage_key": "v1/sha256/14/143c1ef040b5f4616ca07d836a6fad84781e66f23bd5e5c24728068fd90d39ad",
       "sha256": "143c1ef040b5f4616ca07d836a6fad84781e66f23bd5e5c24728068fd90d39ad",
       "size_bytes": 110018,
       "media_type": "image/png",
@@ -309,7 +309,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/hose-reel/o8.hose-reel.component-001.base-colour.png",
-      "object_key": "v1/sha256/14/143c1ef040b5f4616ca07d836a6fad84781e66f23bd5e5c24728068fd90d39ad",
+      "storage_key": "v1/sha256/14/143c1ef040b5f4616ca07d836a6fad84781e66f23bd5e5c24728068fd90d39ad",
       "sha256": "143c1ef040b5f4616ca07d836a6fad84781e66f23bd5e5c24728068fd90d39ad",
       "size_bytes": 110018,
       "media_type": "image/png",
@@ -324,7 +324,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/hose-reel/o8.hose-reel.runtime.glb",
-      "object_key": "v1/sha256/b9/b93a890e5b517e7f33abbb7144738997ed1976bb896c907f8e84061cf8a3ce0a",
+      "storage_key": "v1/sha256/b9/b93a890e5b517e7f33abbb7144738997ed1976bb896c907f8e84061cf8a3ce0a",
       "sha256": "b93a890e5b517e7f33abbb7144738997ed1976bb896c907f8e84061cf8a3ce0a",
       "size_bytes": 131948,
       "media_type": "model/gltf-binary",
@@ -339,7 +339,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/hose-reel/o8.hose-reel.runtime.manifest.json",
-      "object_key": "v1/sha256/ba/bacc64f956f04c6a6899d09aa2990d75fe7dc8b17b2af0f6e6f81c5d237b0c71",
+      "storage_key": "v1/sha256/ba/bacc64f956f04c6a6899d09aa2990d75fe7dc8b17b2af0f6e6f81c5d237b0c71",
       "sha256": "bacc64f956f04c6a6899d09aa2990d75fe7dc8b17b2af0f6e6f81c5d237b0c71",
       "size_bytes": 2552,
       "media_type": "application/json",
@@ -354,7 +354,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/hose-reel/o8.hose-reel.runtime.usda",
-      "object_key": "v1/sha256/77/77f6e814370e1fdcfb750bc8a69cc5d6a875defd9c9c4f82b62caefe34e211c3",
+      "storage_key": "v1/sha256/77/77f6e814370e1fdcfb750bc8a69cc5d6a875defd9c9c4f82b62caefe34e211c3",
       "sha256": "77f6e814370e1fdcfb750bc8a69cc5d6a875defd9c9c4f82b62caefe34e211c3",
       "size_bytes": 47501,
       "media_type": "model/vnd.usda",
@@ -369,7 +369,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/patio-chair/o8.patio-chair.component-000.base-colour.png",
-      "object_key": "v1/sha256/29/29d84bbd7703c3690698841b906345f1dd00d6b8703147ec58b9acf98451b77e",
+      "storage_key": "v1/sha256/29/29d84bbd7703c3690698841b906345f1dd00d6b8703147ec58b9acf98451b77e",
       "sha256": "29d84bbd7703c3690698841b906345f1dd00d6b8703147ec58b9acf98451b77e",
       "size_bytes": 113003,
       "media_type": "image/png",
@@ -384,7 +384,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/patio-chair/o8.patio-chair.runtime.glb",
-      "object_key": "v1/sha256/b6/b68bd1757a3f6c3d352d71190a27fbb37f63de64209d983236ec560ed764ab14",
+      "storage_key": "v1/sha256/b6/b68bd1757a3f6c3d352d71190a27fbb37f63de64209d983236ec560ed764ab14",
       "sha256": "b68bd1757a3f6c3d352d71190a27fbb37f63de64209d983236ec560ed764ab14",
       "size_bytes": 133788,
       "media_type": "model/gltf-binary",
@@ -399,7 +399,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/patio-chair/o8.patio-chair.runtime.manifest.json",
-      "object_key": "v1/sha256/f8/f847b7539b6b13cab2ee9aa4f34faf6463872e750278d38a435d7cb44e4158c8",
+      "storage_key": "v1/sha256/f8/f847b7539b6b13cab2ee9aa4f34faf6463872e750278d38a435d7cb44e4158c8",
       "sha256": "f847b7539b6b13cab2ee9aa4f34faf6463872e750278d38a435d7cb44e4158c8",
       "size_bytes": 2057,
       "media_type": "application/json",
@@ -414,7 +414,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/patio-chair/o8.patio-chair.runtime.usda",
-      "object_key": "v1/sha256/37/37911376ccae6e03e402c3174eea0dedccce9a383580dca6324d63aba00e59ac",
+      "storage_key": "v1/sha256/37/37911376ccae6e03e402c3174eea0dedccce9a383580dca6324d63aba00e59ac",
       "sha256": "37911376ccae6e03e402c3174eea0dedccce9a383580dca6324d63aba00e59ac",
       "size_bytes": 44686,
       "media_type": "model/vnd.usda",
@@ -429,7 +429,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/patio-table/o8.patio-table.component-000.base-colour.png",
-      "object_key": "v1/sha256/d6/d602b7ca2b684122fa7909d7341fc38e1097b88d41e3fda6000cc8ad8a0ac2a6",
+      "storage_key": "v1/sha256/d6/d602b7ca2b684122fa7909d7341fc38e1097b88d41e3fda6000cc8ad8a0ac2a6",
       "sha256": "d602b7ca2b684122fa7909d7341fc38e1097b88d41e3fda6000cc8ad8a0ac2a6",
       "size_bytes": 88977,
       "media_type": "image/png",
@@ -444,7 +444,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/patio-table/o8.patio-table.runtime.glb",
-      "object_key": "v1/sha256/d8/d807487799937bd5b3a5742b9122e7aadff3ee439e5d3c8d1470bd17d055c547",
+      "storage_key": "v1/sha256/d8/d807487799937bd5b3a5742b9122e7aadff3ee439e5d3c8d1470bd17d055c547",
       "sha256": "d807487799937bd5b3a5742b9122e7aadff3ee439e5d3c8d1470bd17d055c547",
       "size_bytes": 111952,
       "media_type": "model/gltf-binary",
@@ -459,7 +459,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/patio-table/o8.patio-table.runtime.manifest.json",
-      "object_key": "v1/sha256/aa/aaeb47407ef21475b3e258676e8bd04374b9ceaf59918124c1ee8a3b5f7b190a",
+      "storage_key": "v1/sha256/aa/aaeb47407ef21475b3e258676e8bd04374b9ceaf59918124c1ee8a3b5f7b190a",
       "sha256": "aaeb47407ef21475b3e258676e8bd04374b9ceaf59918124c1ee8a3b5f7b190a",
       "size_bytes": 2060,
       "media_type": "application/json",
@@ -474,7 +474,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/patio-table/o8.patio-table.runtime.usda",
-      "object_key": "v1/sha256/29/2919f61f905e1ba4d42de0750f20f1d8cd963e05167d0956d2f69353577bdb69",
+      "storage_key": "v1/sha256/29/2919f61f905e1ba4d42de0750f20f1d8cd963e05167d0956d2f69353577bdb69",
       "sha256": "2919f61f905e1ba4d42de0750f20f1d8cd963e05167d0956d2f69353577bdb69",
       "size_bytes": 52051,
       "media_type": "model/vnd.usda",
@@ -489,7 +489,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/planter-pot/o8.planter-pot.component-000.base-colour.png",
-      "object_key": "v1/sha256/a9/a96a41e982587b0e8fc818889401faa25c1b66a5f445b3ad7db658a8abec7267",
+      "storage_key": "v1/sha256/a9/a96a41e982587b0e8fc818889401faa25c1b66a5f445b3ad7db658a8abec7267",
       "sha256": "a96a41e982587b0e8fc818889401faa25c1b66a5f445b3ad7db658a8abec7267",
       "size_bytes": 27953,
       "media_type": "image/png",
@@ -504,7 +504,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/planter-pot/o8.planter-pot.runtime.glb",
-      "object_key": "v1/sha256/f7/f7363136f13204f5cc3538d95ec44be06a9c05f4fbfddd287cfb57fa291418c4",
+      "storage_key": "v1/sha256/f7/f7363136f13204f5cc3538d95ec44be06a9c05f4fbfddd287cfb57fa291418c4",
       "sha256": "f7363136f13204f5cc3538d95ec44be06a9c05f4fbfddd287cfb57fa291418c4",
       "size_bytes": 35892,
       "media_type": "model/gltf-binary",
@@ -519,7 +519,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/planter-pot/o8.planter-pot.runtime.manifest.json",
-      "object_key": "v1/sha256/9d/9d77ddacd7f0a1a539f39c495f81568e6681d41abe709ca7632235d5e93ff0a2",
+      "storage_key": "v1/sha256/9d/9d77ddacd7f0a1a539f39c495f81568e6681d41abe709ca7632235d5e93ff0a2",
       "sha256": "9d77ddacd7f0a1a539f39c495f81568e6681d41abe709ca7632235d5e93ff0a2",
       "size_bytes": 2038,
       "media_type": "application/json",
@@ -534,7 +534,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/planter-pot/o8.planter-pot.runtime.usda",
-      "object_key": "v1/sha256/a8/a89a769f6661d13f2ec85274fb3719713989bb812e529a22a520fbe14fcac69c",
+      "storage_key": "v1/sha256/a8/a89a769f6661d13f2ec85274fb3719713989bb812e529a22a520fbe14fcac69c",
       "sha256": "a89a769f6661d13f2ec85274fb3719713989bb812e529a22a520fbe14fcac69c",
       "size_bytes": 16168,
       "media_type": "model/vnd.usda",
@@ -549,7 +549,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/sedan/o8.sedan.component-000.base-colour.png",
-      "object_key": "v1/sha256/c2/c254e3e3cf4e93e6eac64e492898b413db678f1846acaa92d910b7f616c20175",
+      "storage_key": "v1/sha256/c2/c254e3e3cf4e93e6eac64e492898b413db678f1846acaa92d910b7f616c20175",
       "sha256": "c254e3e3cf4e93e6eac64e492898b413db678f1846acaa92d910b7f616c20175",
       "size_bytes": 98509,
       "media_type": "image/png",
@@ -564,7 +564,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/sedan/o8.sedan.component-001.base-colour.png",
-      "object_key": "v1/sha256/c2/c254e3e3cf4e93e6eac64e492898b413db678f1846acaa92d910b7f616c20175",
+      "storage_key": "v1/sha256/c2/c254e3e3cf4e93e6eac64e492898b413db678f1846acaa92d910b7f616c20175",
       "sha256": "c254e3e3cf4e93e6eac64e492898b413db678f1846acaa92d910b7f616c20175",
       "size_bytes": 98509,
       "media_type": "image/png",
@@ -579,7 +579,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/sedan/o8.sedan.component-002.base-colour.png",
-      "object_key": "v1/sha256/c2/c254e3e3cf4e93e6eac64e492898b413db678f1846acaa92d910b7f616c20175",
+      "storage_key": "v1/sha256/c2/c254e3e3cf4e93e6eac64e492898b413db678f1846acaa92d910b7f616c20175",
       "sha256": "c254e3e3cf4e93e6eac64e492898b413db678f1846acaa92d910b7f616c20175",
       "size_bytes": 98509,
       "media_type": "image/png",
@@ -594,7 +594,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/sedan/o8.sedan.component-003.base-colour.png",
-      "object_key": "v1/sha256/c2/c254e3e3cf4e93e6eac64e492898b413db678f1846acaa92d910b7f616c20175",
+      "storage_key": "v1/sha256/c2/c254e3e3cf4e93e6eac64e492898b413db678f1846acaa92d910b7f616c20175",
       "sha256": "c254e3e3cf4e93e6eac64e492898b413db678f1846acaa92d910b7f616c20175",
       "size_bytes": 98509,
       "media_type": "image/png",
@@ -609,7 +609,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/sedan/o8.sedan.component-004.base-colour.png",
-      "object_key": "v1/sha256/c2/c254e3e3cf4e93e6eac64e492898b413db678f1846acaa92d910b7f616c20175",
+      "storage_key": "v1/sha256/c2/c254e3e3cf4e93e6eac64e492898b413db678f1846acaa92d910b7f616c20175",
       "sha256": "c254e3e3cf4e93e6eac64e492898b413db678f1846acaa92d910b7f616c20175",
       "size_bytes": 98509,
       "media_type": "image/png",
@@ -624,7 +624,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/sedan/o8.sedan.runtime.glb",
-      "object_key": "v1/sha256/d7/d78da1411d32d873e437d1278e5fb99de122e8324eb0cbcd8552aac901d5824d",
+      "storage_key": "v1/sha256/d7/d78da1411d32d873e437d1278e5fb99de122e8324eb0cbcd8552aac901d5824d",
       "sha256": "d78da1411d32d873e437d1278e5fb99de122e8324eb0cbcd8552aac901d5824d",
       "size_bytes": 132612,
       "media_type": "model/gltf-binary",
@@ -639,7 +639,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/sedan/o8.sedan.runtime.manifest.json",
-      "object_key": "v1/sha256/cb/cbd422bbb96b31c357c9ab3e86621f0867de300b91d5be47330f25607070f123",
+      "storage_key": "v1/sha256/cb/cbd422bbb96b31c357c9ab3e86621f0867de300b91d5be47330f25607070f123",
       "sha256": "cbd422bbb96b31c357c9ab3e86621f0867de300b91d5be47330f25607070f123",
       "size_bytes": 3976,
       "media_type": "application/json",
@@ -654,7 +654,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/sedan/o8.sedan.runtime.usda",
-      "object_key": "v1/sha256/31/31be2872ec94a2fe49ca01d7219d5dca6d1d7c59d43b1874f56b24391d7226af",
+      "storage_key": "v1/sha256/31/31be2872ec94a2fe49ca01d7219d5dca6d1d7c59d43b1874f56b24391d7226af",
       "sha256": "31be2872ec94a2fe49ca01d7219d5dca6d1d7c59d43b1874f56b24391d7226af",
       "size_bytes": 83660,
       "media_type": "model/vnd.usda",
@@ -669,7 +669,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/shovel/o8.shovel.component-000.base-colour.png",
-      "object_key": "v1/sha256/1e/1ee91f23ebe1e65c8f59835fd4eb62ad94859ef41d290187a186368ec1a7fdb0",
+      "storage_key": "v1/sha256/1e/1ee91f23ebe1e65c8f59835fd4eb62ad94859ef41d290187a186368ec1a7fdb0",
       "sha256": "1ee91f23ebe1e65c8f59835fd4eb62ad94859ef41d290187a186368ec1a7fdb0",
       "size_bytes": 109618,
       "media_type": "image/png",
@@ -684,7 +684,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/shovel/o8.shovel.runtime.glb",
-      "object_key": "v1/sha256/92/9209f64e7316e1a7925551ff2b7d3ace354ee19c842ebf170841bf24c0ac413d",
+      "storage_key": "v1/sha256/92/9209f64e7316e1a7925551ff2b7d3ace354ee19c842ebf170841bf24c0ac413d",
       "sha256": "9209f64e7316e1a7925551ff2b7d3ace354ee19c842ebf170841bf24c0ac413d",
       "size_bytes": 130884,
       "media_type": "model/gltf-binary",
@@ -699,7 +699,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/shovel/o8.shovel.runtime.manifest.json",
-      "object_key": "v1/sha256/c2/c2c7acc2ac56b26640590bfd236d90df812ad40a6493ce97e8d8d86f4b90b2f7",
+      "storage_key": "v1/sha256/c2/c2c7acc2ac56b26640590bfd236d90df812ad40a6493ce97e8d8d86f4b90b2f7",
       "sha256": "c2c7acc2ac56b26640590bfd236d90df812ad40a6493ce97e8d8d86f4b90b2f7",
       "size_bytes": 1997,
       "media_type": "application/json",
@@ -714,7 +714,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/shovel/o8.shovel.runtime.usda",
-      "object_key": "v1/sha256/56/56d1696c971a93c220a2d997e16bb8f11343fbd44898be2de2efb00928dbf641",
+      "storage_key": "v1/sha256/56/56d1696c971a93c220a2d997e16bb8f11343fbd44898be2de2efb00928dbf641",
       "sha256": "56d1696c971a93c220a2d997e16bb8f11343fbd44898be2de2efb00928dbf641",
       "size_bytes": 47622,
       "media_type": "model/vnd.usda",
@@ -729,7 +729,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/storage-crate/o8.storage-crate.component-000.base-colour.png",
-      "object_key": "v1/sha256/b9/b933fc9f6bdc574d4a0fa94d5fb9127a022efc314bf89f84f86a2eb497262520",
+      "storage_key": "v1/sha256/b9/b933fc9f6bdc574d4a0fa94d5fb9127a022efc314bf89f84f86a2eb497262520",
       "sha256": "b933fc9f6bdc574d4a0fa94d5fb9127a022efc314bf89f84f86a2eb497262520",
       "size_bytes": 87619,
       "media_type": "image/png",
@@ -744,7 +744,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/storage-crate/o8.storage-crate.runtime.glb",
-      "object_key": "v1/sha256/c2/c2aaee2cf96df993dcf814032b9e9643333a385cc21a905a4ab26a090b3c31d3",
+      "storage_key": "v1/sha256/c2/c2aaee2cf96df993dcf814032b9e9643333a385cc21a905a4ab26a090b3c31d3",
       "sha256": "c2aaee2cf96df993dcf814032b9e9643333a385cc21a905a4ab26a090b3c31d3",
       "size_bytes": 107308,
       "media_type": "model/gltf-binary",
@@ -759,7 +759,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/storage-crate/o8.storage-crate.runtime.manifest.json",
-      "object_key": "v1/sha256/fc/fc312ff0ef3191895ce4478a20287966c82895222df12d82eaed2b0805dc23d2",
+      "storage_key": "v1/sha256/fc/fc312ff0ef3191895ce4478a20287966c82895222df12d82eaed2b0805dc23d2",
       "sha256": "fc312ff0ef3191895ce4478a20287966c82895222df12d82eaed2b0805dc23d2",
       "size_bytes": 2061,
       "media_type": "application/json",
@@ -774,7 +774,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/storage-crate/o8.storage-crate.runtime.usda",
-      "object_key": "v1/sha256/a5/a51a33a76e8b3a1229dd7e88fc5849d9d9f9ce0a346b8111b2beeaa2fd605dad",
+      "storage_key": "v1/sha256/a5/a51a33a76e8b3a1229dd7e88fc5849d9d9f9ce0a346b8111b2beeaa2fd605dad",
       "sha256": "a51a33a76e8b3a1229dd7e88fc5849d9d9f9ce0a346b8111b2beeaa2fd605dad",
       "size_bytes": 41206,
       "media_type": "model/vnd.usda",
@@ -789,7 +789,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/toy-ball/o8.toy-ball.component-000.base-colour.png",
-      "object_key": "v1/sha256/d8/d85c2f7c846cc20dd103bdfe5f675bd4c324710e0f4b4489fb0f6c22e0c1de2e",
+      "storage_key": "v1/sha256/d8/d85c2f7c846cc20dd103bdfe5f675bd4c324710e0f4b4489fb0f6c22e0c1de2e",
       "sha256": "d85c2f7c846cc20dd103bdfe5f675bd4c324710e0f4b4489fb0f6c22e0c1de2e",
       "size_bytes": 23710,
       "media_type": "image/png",
@@ -804,7 +804,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/toy-ball/o8.toy-ball.runtime.glb",
-      "object_key": "v1/sha256/b0/b044e037f41a8d66b80a8cbca4d1c0143bb9c60359cdcd289e569c10b5449b63",
+      "storage_key": "v1/sha256/b0/b044e037f41a8d66b80a8cbca4d1c0143bb9c60359cdcd289e569c10b5449b63",
       "sha256": "b044e037f41a8d66b80a8cbca4d1c0143bb9c60359cdcd289e569c10b5449b63",
       "size_bytes": 31692,
       "media_type": "model/gltf-binary",
@@ -819,7 +819,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/toy-ball/o8.toy-ball.runtime.manifest.json",
-      "object_key": "v1/sha256/5f/5fce377b261aba822bf8ced3a7965345ceecbca496a592caf27964f7e759391f",
+      "storage_key": "v1/sha256/5f/5fce377b261aba822bf8ced3a7965345ceecbca496a592caf27964f7e759391f",
       "sha256": "5fce377b261aba822bf8ced3a7965345ceecbca496a592caf27964f7e759391f",
       "size_bytes": 2013,
       "media_type": "application/json",
@@ -834,7 +834,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/toy-ball/o8.toy-ball.runtime.usda",
-      "object_key": "v1/sha256/fb/fbea91aca8357e9f5dd4535cc827e67790d487223463c8a53cdccd8bf67e0761",
+      "storage_key": "v1/sha256/fb/fbea91aca8357e9f5dd4535cc827e67790d487223463c8a53cdccd8bf67e0761",
       "sha256": "fbea91aca8357e9f5dd4535cc827e67790d487223463c8a53cdccd8bf67e0761",
       "size_bytes": 16237,
       "media_type": "model/vnd.usda",
@@ -849,7 +849,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/tyre/o8.tyre.component-000.base-colour.png",
-      "object_key": "v1/sha256/06/06fb3a4fb6f161639ffe12ad4ed00c4b496548659f3255f0ed4626fac36c914c",
+      "storage_key": "v1/sha256/06/06fb3a4fb6f161639ffe12ad4ed00c4b496548659f3255f0ed4626fac36c914c",
       "sha256": "06fb3a4fb6f161639ffe12ad4ed00c4b496548659f3255f0ed4626fac36c914c",
       "size_bytes": 88961,
       "media_type": "image/png",
@@ -864,7 +864,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/tyre/o8.tyre.runtime.glb",
-      "object_key": "v1/sha256/bf/bfc066a5b183efb0f985d2b5097bbb3a7d72c0e76bf4d7338ea6fa9f8f7d897c",
+      "storage_key": "v1/sha256/bf/bfc066a5b183efb0f985d2b5097bbb3a7d72c0e76bf4d7338ea6fa9f8f7d897c",
       "sha256": "bfc066a5b183efb0f985d2b5097bbb3a7d72c0e76bf4d7338ea6fa9f8f7d897c",
       "size_bytes": 110112,
       "media_type": "model/gltf-binary",
@@ -879,7 +879,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/tyre/o8.tyre.runtime.manifest.json",
-      "object_key": "v1/sha256/98/983f7b0f7b3f4e1b2de11dbccacabdc571486b872ca3f0dd4172766511e966bf",
+      "storage_key": "v1/sha256/98/983f7b0f7b3f4e1b2de11dbccacabdc571486b872ca3f0dd4172766511e966bf",
       "sha256": "983f7b0f7b3f4e1b2de11dbccacabdc571486b872ca3f0dd4172766511e966bf",
       "size_bytes": 1963,
       "media_type": "application/json",
@@ -894,7 +894,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/tyre/o8.tyre.runtime.usda",
-      "object_key": "v1/sha256/90/9087c6ec9ea656064f6c2a47d2d9cc82e8e8c4e60abf2cb07ce7b995b413a29b",
+      "storage_key": "v1/sha256/90/9087c6ec9ea656064f6c2a47d2d9cc82e8e8c4e60abf2cb07ce7b995b413a29b",
       "sha256": "9087c6ec9ea656064f6c2a47d2d9cc82e8e8c4e60abf2cb07ce7b995b413a29b",
       "size_bytes": 46454,
       "media_type": "model/vnd.usda",
@@ -909,7 +909,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/van/o8.van.component-000.base-colour.png",
-      "object_key": "v1/sha256/97/973b5d9976d93f194f813f3f6c9b5899fa7865c243612d8753888492786adc0e",
+      "storage_key": "v1/sha256/97/973b5d9976d93f194f813f3f6c9b5899fa7865c243612d8753888492786adc0e",
       "sha256": "973b5d9976d93f194f813f3f6c9b5899fa7865c243612d8753888492786adc0e",
       "size_bytes": 95,
       "media_type": "image/png",
@@ -924,7 +924,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/van/o8.van.component-001.base-colour.png",
-      "object_key": "v1/sha256/84/849edba698dc355c8bdbadb1b93bd3c6110868ce303835067588de16ec6749b6",
+      "storage_key": "v1/sha256/84/849edba698dc355c8bdbadb1b93bd3c6110868ce303835067588de16ec6749b6",
       "sha256": "849edba698dc355c8bdbadb1b93bd3c6110868ce303835067588de16ec6749b6",
       "size_bytes": 95,
       "media_type": "image/png",
@@ -939,7 +939,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/van/o8.van.component-002.base-colour.png",
-      "object_key": "v1/sha256/10/100756421103983b0fb2dc58f85e2fe64038cda894cf9f3e9db4817429759d22",
+      "storage_key": "v1/sha256/10/100756421103983b0fb2dc58f85e2fe64038cda894cf9f3e9db4817429759d22",
       "sha256": "100756421103983b0fb2dc58f85e2fe64038cda894cf9f3e9db4817429759d22",
       "size_bytes": 95,
       "media_type": "image/png",
@@ -954,7 +954,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/van/o8.van.component-003.base-colour.png",
-      "object_key": "v1/sha256/1b/1bd2cce6ab29f64b0a49a5e9e621c3b3aba70a687fdd3aa434e3e86ef3a48394",
+      "storage_key": "v1/sha256/1b/1bd2cce6ab29f64b0a49a5e9e621c3b3aba70a687fdd3aa434e3e86ef3a48394",
       "sha256": "1bd2cce6ab29f64b0a49a5e9e621c3b3aba70a687fdd3aa434e3e86ef3a48394",
       "size_bytes": 95,
       "media_type": "image/png",
@@ -969,7 +969,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/van/o8.van.runtime.glb",
-      "object_key": "v1/sha256/54/549faedb3fd2a5bb2ad4de7752bf0ac43c81b393b1ad3d8c20d43c42a48240e5",
+      "storage_key": "v1/sha256/54/549faedb3fd2a5bb2ad4de7752bf0ac43c81b393b1ad3d8c20d43c42a48240e5",
       "sha256": "549faedb3fd2a5bb2ad4de7752bf0ac43c81b393b1ad3d8c20d43c42a48240e5",
       "size_bytes": 12108,
       "media_type": "model/gltf-binary",
@@ -984,7 +984,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/van/o8.van.runtime.manifest.json",
-      "object_key": "v1/sha256/57/5720f049ce9ca2f2ea5884d98e26a4fa4f82d8786026f8c811a8618a12ef47cc",
+      "storage_key": "v1/sha256/57/5720f049ce9ca2f2ea5884d98e26a4fa4f82d8786026f8c811a8618a12ef47cc",
       "sha256": "5720f049ce9ca2f2ea5884d98e26a4fa4f82d8786026f8c811a8618a12ef47cc",
       "size_bytes": 3355,
       "media_type": "application/json",
@@ -999,7 +999,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/van/o8.van.runtime.usda",
-      "object_key": "v1/sha256/42/42c99f091035b6843c633fe693f0c655c7d3e99e5086dc49197c92658714a335",
+      "storage_key": "v1/sha256/42/42c99f091035b6843c633fe693f0c655c7d3e99e5086dc49197c92658714a335",
       "sha256": "42c99f091035b6843c633fe693f0c655c7d3e99e5086dc49197c92658714a335",
       "size_bytes": 17230,
       "media_type": "model/vnd.usda",
@@ -1014,7 +1014,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/watering-can/o8.watering-can.component-000.base-colour.png",
-      "object_key": "v1/sha256/35/35e18af9b8ccd13886a595c0552b762721b4898a6acc1d7644e05b8f04aabee6",
+      "storage_key": "v1/sha256/35/35e18af9b8ccd13886a595c0552b762721b4898a6acc1d7644e05b8f04aabee6",
       "sha256": "35e18af9b8ccd13886a595c0552b762721b4898a6acc1d7644e05b8f04aabee6",
       "size_bytes": 102721,
       "media_type": "image/png",
@@ -1029,7 +1029,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/watering-can/o8.watering-can.runtime.glb",
-      "object_key": "v1/sha256/17/1716eb25c87bc9f48d19dbcba68757a7b6eeb711ef2b82801f4286dac828f524",
+      "storage_key": "v1/sha256/17/1716eb25c87bc9f48d19dbcba68757a7b6eeb711ef2b82801f4286dac828f524",
       "sha256": "1716eb25c87bc9f48d19dbcba68757a7b6eeb711ef2b82801f4286dac828f524",
       "size_bytes": 124276,
       "media_type": "model/gltf-binary",
@@ -1044,7 +1044,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/watering-can/o8.watering-can.runtime.manifest.json",
-      "object_key": "v1/sha256/77/77da64186aab2404fff778fac611a41efed231492d7625bde95b8da2df95f474",
+      "storage_key": "v1/sha256/77/77da64186aab2404fff778fac611a41efed231492d7625bde95b8da2df95f474",
       "sha256": "77da64186aab2404fff778fac611a41efed231492d7625bde95b8da2df95f474",
       "size_bytes": 2061,
       "media_type": "application/json",
@@ -1059,7 +1059,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/watering-can/o8.watering-can.runtime.usda",
-      "object_key": "v1/sha256/ab/ab743999af8d820278a95d9003ba0d9ecbb05a381a13097c64786350bba33050",
+      "storage_key": "v1/sha256/ab/ab743999af8d820278a95d9003ba0d9ecbb05a381a13097c64786350bba33050",
       "sha256": "ab743999af8d820278a95d9003ba0d9ecbb05a381a13097c64786350bba33050",
       "size_bytes": 48515,
       "media_type": "model/vnd.usda",
@@ -1074,7 +1074,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/wheelie-bin/o8.wheelie-bin.component-000.base-colour.png",
-      "object_key": "v1/sha256/cc/ccbed7c737cc37abc5ff5ddcf72231de95c7cc3d06086f95036969ce94c7ea14",
+      "storage_key": "v1/sha256/cc/ccbed7c737cc37abc5ff5ddcf72231de95c7cc3d06086f95036969ce94c7ea14",
       "sha256": "ccbed7c737cc37abc5ff5ddcf72231de95c7cc3d06086f95036969ce94c7ea14",
       "size_bytes": 95,
       "media_type": "image/png",
@@ -1089,7 +1089,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/wheelie-bin/o8.wheelie-bin.component-001.base-colour.png",
-      "object_key": "v1/sha256/4a/4a9318a814b2e68b1271b6f261a3189aaf34660d57d39f588d5ef58e544c47a2",
+      "storage_key": "v1/sha256/4a/4a9318a814b2e68b1271b6f261a3189aaf34660d57d39f588d5ef58e544c47a2",
       "sha256": "4a9318a814b2e68b1271b6f261a3189aaf34660d57d39f588d5ef58e544c47a2",
       "size_bytes": 95,
       "media_type": "image/png",
@@ -1104,7 +1104,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/wheelie-bin/o8.wheelie-bin.runtime.glb",
-      "object_key": "v1/sha256/ae/ae90b9e7afc5e0f9ea035cbf26a15574bed6334c7ca4b543e4f0083f3159f949",
+      "storage_key": "v1/sha256/ae/ae90b9e7afc5e0f9ea035cbf26a15574bed6334c7ca4b543e4f0083f3159f949",
       "sha256": "ae90b9e7afc5e0f9ea035cbf26a15574bed6334c7ca4b543e4f0083f3159f949",
       "size_bytes": 5416,
       "media_type": "model/gltf-binary",
@@ -1119,7 +1119,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/wheelie-bin/o8.wheelie-bin.runtime.manifest.json",
-      "object_key": "v1/sha256/e4/e4ce67a95648bff25f541ab96adf2bf337ffb7ebd3151d1df456c3fa80bdb73c",
+      "storage_key": "v1/sha256/e4/e4ce67a95648bff25f541ab96adf2bf337ffb7ebd3151d1df456c3fa80bdb73c",
       "sha256": "e4ce67a95648bff25f541ab96adf2bf337ffb7ebd3151d1df456c3fa80bdb73c",
       "size_bytes": 2474,
       "media_type": "application/json",
@@ -1134,7 +1134,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/prepared/wheelie-bin/o8.wheelie-bin.runtime.usda",
-      "object_key": "v1/sha256/d7/d7edd1cb0ca36d7427beb0d94e090b960d88e7bb9662d10bee05f92b73818cec",
+      "storage_key": "v1/sha256/d7/d7edd1cb0ca36d7427beb0d94e090b960d88e7bb9662d10bee05f92b73818cec",
       "sha256": "d7edd1cb0ca36d7427beb0d94e090b960d88e7bb9662d10bee05f92b73818cec",
       "size_bytes": 6844,
       "media_type": "model/vnd.usda",
@@ -1149,7 +1149,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/sedan.catalog.json",
-      "object_key": "v1/sha256/0f/0f011e9d23b94f928f26406ceda3259ec3285a2947efecff5b2a978b92755b57",
+      "storage_key": "v1/sha256/0f/0f011e9d23b94f928f26406ceda3259ec3285a2947efecff5b2a978b92755b57",
       "sha256": "0f011e9d23b94f928f26406ceda3259ec3285a2947efecff5b2a978b92755b57",
       "size_bytes": 4446,
       "media_type": "application/json",
@@ -1164,7 +1164,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/shovel.catalog.json",
-      "object_key": "v1/sha256/a7/a7e22721149db0159f3eae90013fcd17b2a2df80309bfa35c2d84b7f22f668ed",
+      "storage_key": "v1/sha256/a7/a7e22721149db0159f3eae90013fcd17b2a2df80309bfa35c2d84b7f22f668ed",
       "sha256": "a7e22721149db0159f3eae90013fcd17b2a2df80309bfa35c2d84b7f22f668ed",
       "size_bytes": 2354,
       "media_type": "application/json",
@@ -1179,7 +1179,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/storage-crate.catalog.json",
-      "object_key": "v1/sha256/8d/8d4eba7beaa8c75de3f345272f7f3cb07b9e093abf3440b0d63a79ba40052594",
+      "storage_key": "v1/sha256/8d/8d4eba7beaa8c75de3f345272f7f3cb07b9e093abf3440b0d63a79ba40052594",
       "sha256": "8d4eba7beaa8c75de3f345272f7f3cb07b9e093abf3440b0d63a79ba40052594",
       "size_bytes": 2425,
       "media_type": "application/json",
@@ -1194,7 +1194,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/toy-ball.catalog.json",
-      "object_key": "v1/sha256/38/38d24a828a25b5ba69b4aca1771ebe0038bb492eda61396a728b684e3c854a34",
+      "storage_key": "v1/sha256/38/38d24a828a25b5ba69b4aca1771ebe0038bb492eda61396a728b684e3c854a34",
       "sha256": "38d24a828a25b5ba69b4aca1771ebe0038bb492eda61396a728b684e3c854a34",
       "size_bytes": 2373,
       "media_type": "application/json",
@@ -1209,7 +1209,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/tyre.catalog.json",
-      "object_key": "v1/sha256/8e/8e81a2c7a833d056f4de7dca75f2dbdb1b06ffe7a47763e0108ad5f041122b6e",
+      "storage_key": "v1/sha256/8e/8e81a2c7a833d056f4de7dca75f2dbdb1b06ffe7a47763e0108ad5f041122b6e",
       "sha256": "8e81a2c7a833d056f4de7dca75f2dbdb1b06ffe7a47763e0108ad5f041122b6e",
       "size_bytes": 2318,
       "media_type": "application/json",
@@ -1224,7 +1224,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/van.catalog.json",
-      "object_key": "v1/sha256/f7/f7d49d7e83fbf9d91ecdd09f6dc59e2e6660b9acc634556a01f43752a283ce31",
+      "storage_key": "v1/sha256/f7/f7d49d7e83fbf9d91ecdd09f6dc59e2e6660b9acc634556a01f43752a283ce31",
       "sha256": "f7d49d7e83fbf9d91ecdd09f6dc59e2e6660b9acc634556a01f43752a283ce31",
       "size_bytes": 3805,
       "media_type": "application/json",
@@ -1239,7 +1239,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/watering-can.catalog.json",
-      "object_key": "v1/sha256/8b/8b9ac1e0d34ab52bc68ff3fcee875bffcb0276e83220fbdff122a0e8be373ab9",
+      "storage_key": "v1/sha256/8b/8b9ac1e0d34ab52bc68ff3fcee875bffcb0276e83220fbdff122a0e8be373ab9",
       "sha256": "8b9ac1e0d34ab52bc68ff3fcee875bffcb0276e83220fbdff122a0e8be373ab9",
       "size_bytes": 2424,
       "media_type": "application/json",
@@ -1254,7 +1254,7 @@
     },
     {
       "logical_path": "prepared-catalogs/m8/o8/development-v1/wheelie-bin.catalog.json",
-      "object_key": "v1/sha256/d5/d58d62641c594ea6470023fc42aba4f5aec3613f3bda09166542528200718ab8",
+      "storage_key": "v1/sha256/d5/d58d62641c594ea6470023fc42aba4f5aec3613f3bda09166542528200718ab8",
       "sha256": "d58d62641c594ea6470023fc42aba4f5aec3613f3bda09166542528200718ab8",
       "size_bytes": 2875,
       "media_type": "application/json",

@@ -9,13 +9,13 @@ from sys import executable
 import pytest
 
 from robot_cleaner.evaluation.features.policy_qualification.manifest_reservation import (
-    PopulationSplit,
+    SeedSplit,
 )
 from robot_cleaner.evaluation.infrastructure.corpus.data_adequacy import (
     DataSourceMaturity,
 )
 from robot_cleaner.evaluation.infrastructure.corpus.synthesis_corpus import (
-    ENV_012_STRATUM_MINIMA,
+    ENV_012_JOB_CONDITION_QUOTA_MINIMA,
     HORIZONTAL_QUANTIZATION_M,
     SynthesisPlan,
     SynthesisPlanEntry,
@@ -48,7 +48,7 @@ def _plan(count: int = 2) -> SynthesisPlan:
     return SynthesisPlan(
         schema_version=1,
         plan_revision="test-synthesis-plan-v1",
-        split=PopulationSplit.SYNTHESIS,
+        split=SeedSplit.SYNTHESIS,
         entries=tuple(
             SynthesisPlanEntry(
                 ordinal=index,
@@ -65,7 +65,7 @@ def test_neutral_corpus_writes_every_pinned_scene_and_exact_source_units(
 ) -> None:
     report = generate_synthesis_corpus(_plan(), tmp_path, count=2)
 
-    assert report.neutral_stage_complete
+    assert report.neutral_phase_complete
     assert report.consumed_count == report.generated_count == 2
     assert report.unique_manifest_count == 2
     assert report.unique_structural_signature_count == 2
@@ -77,13 +77,13 @@ def test_neutral_corpus_writes_every_pinned_scene_and_exact_source_units(
     source = synthesis_corpus_source_manifest(report)
     assert source.maturity is DataSourceMaturity.IMPLEMENTED_UNACCEPTED
     assert source.unit_ids == frozenset(result.unit_id for result in report.results)
-    assert source.evidence_digest == report.digest
+    assert source.source_data_digest == report.digest
     spatial = synthesis_spatial_truth_source_manifest(report)
     terrain = synthesis_terrain_truth_source_manifest(report)
     assert spatial.source_id == "m8.spatial-truth-generator"
     assert terrain.source_id == "m8.terrain-truth-generator"
     assert spatial.unit_ids == terrain.unit_ids == source.unit_ids
-    assert spatial.evidence_digest == terrain.evidence_digest == report.digest
+    assert spatial.source_data_digest == terrain.source_data_digest == report.digest
 
 
 def test_generation_failure_is_retained_without_retry_or_replacement(
@@ -111,7 +111,7 @@ def test_generation_failure_is_retained_without_retry_or_replacement(
     assert report.results[1].failure_reason == (
         "RuntimeError:deliberate generation failure"
     )
-    assert not report.neutral_stage_complete
+    assert not report.neutral_phase_complete
 
 
 def test_structural_signature_excludes_identity_order_and_subthreshold_change() -> None:
@@ -185,7 +185,7 @@ def test_plan_rejects_duplicate_seed_or_noncontiguous_ordinal() -> None:
             SynthesisPlan(
                 schema_version=1,
                 plan_revision="invalid-plan",
-                split=PopulationSplit.SYNTHESIS,
+                split=SeedSplit.SYNTHESIS,
                 entries=entries,
             )
 
@@ -205,7 +205,7 @@ def test_checked_in_plan_preregisters_exactly_one_thousand_unique_seeds() -> Non
     assert profile_counts["tralee-wide-gated-semi"] >= 200
     assert profile_counts["tralee-multi-glazed-bungalow"] >= 200
     assert profile_counts["tralee-mature-tree-gravel"] >= 200
-    assert ENV_012_STRATUM_MINIMA["solvable-dynamic-site-change"] == 100
+    assert ENV_012_JOB_CONDITION_QUOTA_MINIMA["solvable-dynamic-job-site-change"] == 100
     assert (
         sum(
             abs(sample_frontage_grade_deg(entry.seed)) >= 27.0 for entry in plan.entries
@@ -222,9 +222,9 @@ def test_generated_task_truth_supplies_both_water_modes_and_replayable_change() 
     assert dynamic.job_specification.water_supply_mode != (
         alternate_water.job_specification.water_supply_mode
     )
-    assert dynamic.job_specification.dynamic_site_changes
-    event = dynamic.job_specification.dynamic_site_changes[0]
-    assert event.affected_object_ids[0] in {
+    assert dynamic.job_specification.dynamic_job_site_changes
+    event = dynamic.job_specification.dynamic_job_site_changes[0]
+    assert event.affected_scene_object_ids[0] in {
         item.semantic_id for item in dynamic.objects
     }
     assert dynamic.job_specification.required_pane_count == len(

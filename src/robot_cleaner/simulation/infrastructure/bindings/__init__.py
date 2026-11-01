@@ -1,1 +1,1 @@
-"""Observation, truth, trace, and sensor bindings."""
+"""Policy observation, truth, trace, and sensor bindings."""

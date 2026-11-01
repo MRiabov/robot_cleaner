@@ -1,11 +1,13 @@
-"""Versioned M9 robot-mounted camera rig and capture evidence contracts."""
+"""Versioned M9 robot-mounted camera rig and capture measurement contracts."""
 
 from enum import StrEnum
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from robot_cleaner.evaluation.infrastructure.corpus.render_corpus import CaptureArtifact
+from robot_cleaner.evaluation.infrastructure.corpus.render_corpus import (
+    CaptureChannelFile,
+)
 from robot_cleaner.runtime.features.control_loop.models.policy_observation import (
     CameraCalibration,
 )
@@ -50,7 +52,7 @@ class RobotMountedSensorRig(BaseModel):
     revision: str = Field(min_length=1)
     robot_revision: str = Field(min_length=1)
     robot_frame_id: str = Field(min_length=1)
-    site_frame_id: str = Field(min_length=1)
+    job_site_frame_id: str = Field(min_length=1)
     cameras: tuple[RobotMountedCameraSpec, ...]
 
     @model_validator(mode="after")
@@ -63,8 +65,8 @@ class RobotMountedSensorRig(BaseModel):
             ((camera.sensor_frame_id for camera in self.cameras), "FRAME_DUPLICATE"),
             ((camera.link_name for camera in self.cameras), "LINK_DUPLICATE"),
         ):
-            materialized = tuple(values)
-            if len(materialized) != len(set(materialized)):
+            created = tuple(values)
+            if len(created) != len(set(created)):
                 raise ValueError(f"M9_SENSOR_RIG_{reason}")
         return self
 
@@ -76,10 +78,10 @@ class RobotMountedCameraCapture(BaseModel):
 
     role: CameraRole
     calibration: CameraCalibration
-    rgb: CaptureArtifact
-    depth: CaptureArtifact
-    semantic: CaptureArtifact
-    normal: CaptureArtifact
+    rgb: CaptureChannelFile
+    depth: CaptureChannelFile
+    semantic: CaptureChannelFile
+    normal: CaptureChannelFile
     semantic_index: dict[int, str]
     visible_semantic_labels: tuple[str, ...]
     render_elapsed_s: float = Field(ge=0.0)
@@ -90,8 +92,8 @@ class RobotMountedCameraCapture(BaseModel):
             raise ValueError("M9_SENSOR_CAPTURE_ROLE_ID_MISMATCH")
         expected = (self.calibration.height_px, self.calibration.width_px)
         if any(
-            artifact.shape[:2] != expected
-            for artifact in (self.rgb, self.depth, self.semantic, self.normal)
+            scene_artifact.shape[:2] != expected
+            for scene_artifact in (self.rgb, self.depth, self.semantic, self.normal)
         ):
             raise ValueError("M9_SENSOR_CAPTURE_RESOLUTION_MISMATCH")
         if self.visible_semantic_labels != tuple(
@@ -110,11 +112,11 @@ class RobotMountedSensorCaptureManifest(BaseModel):
 
     manifest_revision: str = "m9-robot-mounted-capture-manifest-v1"
     capture_mode: Literal["FAST_VISUAL_ONLY_SENSOR_CAPTURE"]
-    claim_boundary: str = Field(min_length=1)
+    claim_limits: str = Field(min_length=1)
     sensor_rig_revision: str = Field(min_length=1)
     robot_revision: str = Field(min_length=1)
-    environment_configuration_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
-    stage_inventory_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
+    scene_configuration_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
+    openusd_stage_inventory_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
     sidecar_inventory_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
     runtime_mapping_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
     scene_id: str = Field(min_length=1)
@@ -122,21 +124,21 @@ class RobotMountedSensorCaptureManifest(BaseModel):
     sequence_id: int = Field(ge=0)
     simulation_time_s: float = Field(ge=0.0)
     captures: tuple[RobotMountedCameraCapture, ...]
-    review_artifact_digests: dict[str, str]
-    environment_kinematic_entity_count: int = Field(ge=1)
+    review_artifact_reference_digests: dict[str, str]
+    scene_kinematic_entity_count: int = Field(ge=1)
     robot_kinematic_entity_count: int = Field(ge=1)
     rigid_entity_count: int = Field(ge=0)
     build_elapsed_s: float = Field(ge=0.0)
     total_elapsed_s: float = Field(ge=0.0)
     policy_observation_emitted: Literal[False]
-    measured_robot_state: Literal["NOT_EVALUATED"]
+    measured_robot_run_state: Literal["NOT_EVALUATED"]
     review_status: str = Field(min_length=1)
 
     @model_validator(mode="after")
     def require_visual_only_complete_rig(self) -> "RobotMountedSensorCaptureManifest":
         if self.rigid_entity_count:
             raise ValueError("M9_SENSOR_CAPTURE_RIGID_ENTITY_PRESENT")
-        if not self.review_artifact_digests:
+        if not self.review_artifact_reference_digests:
             raise ValueError("M9_SENSOR_CAPTURE_REVIEW_ARTIFACTS_MISSING")
         roles = tuple(capture.role for capture in self.captures)
         if set(roles) != set(CameraRole) or len(roles) != len(CameraRole):

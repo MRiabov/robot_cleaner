@@ -19,7 +19,9 @@ from matplotlib import pyplot as plt  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
 from matplotlib.patches import Patch, Rectangle  # noqa: E402
 
-DEFAULT_LAYOUT = Path("docs/hardware/research/base-internal-mass-layout/layout-v0.json")
+DEFAULT_STRUCTURE = Path(
+    "docs/hardware/research/base-internal-mass-layout/layout-v0.json"
+)
 DEFAULT_OUTPUT = Path("docs/hardware/research/base-internal-mass-layout/generated")
 GROUP_ORDER = (
     "battery",
@@ -55,48 +57,50 @@ class MassItem:
     center_m: tuple[float, float, float]
 
 
-def load_layout(path: Path) -> dict[str, Any]:
+def load_structure(path: Path) -> dict[str, Any]:
     """Load the study input without silently accepting a missing file."""
     with path.open(encoding="utf-8") as handle:
         return json.load(handle)
 
 
-def tank_geometric_capacity_l(layout: dict[str, Any]) -> float:
+def tank_geometric_capacity_l(scene_arrangement: dict[str, Any]) -> float:
     """Return the gross rectangular tank volume in litres."""
-    tank = component(layout, "tank_shell")
+    tank = component(scene_arrangement, "tank_shell")
     return float(np.prod(tank["size_m"]) * 1000.0)
 
 
-def component(layout: dict[str, Any], item_id: str) -> dict[str, Any]:
+def component(scene_arrangement: dict[str, Any], item_id: str) -> dict[str, Any]:
     """Resolve a component by stable identifier."""
-    for item in layout["components"]:
+    for item in scene_arrangement["components"]:
         if item["id"] == item_id:
             return item
     raise KeyError(item_id)
 
 
 def base_mass_items(
-    layout: dict[str, Any], tank_fill_fraction: float
+    scene_arrangement: dict[str, Any], tank_fill_fraction: float
 ) -> list[MassItem]:
-    """Build base mass items for one tank-fill state."""
+    """Build base mass items for one tank-fill level."""
     if not 0.0 <= tank_fill_fraction <= 1.0:
         raise ValueError("tank_fill_fraction must be within [0, 1]")
     items = [
         MassItem(item["id"], float(item["mass_kg"]), tuple(item["center_m"]))
-        for item in layout["components"]
+        for item in scene_arrangement["components"]
     ]
-    tank = component(layout, "tank_shell")
-    usable_l = float(layout["tank"]["usable_capacity_l"])
-    density = float(layout["tank"]["water_density_kg_per_l"])
+    tank = component(scene_arrangement, "tank_shell")
+    usable_l = float(scene_arrangement["tank"]["usable_capacity_l"])
+    density = float(scene_arrangement["tank"]["water_density_kg_per_l"])
     water_mass = usable_l * density * tank_fill_fraction
     if water_mass:
         items.append(MassItem("tank_water", water_mass, tuple(tank["center_m"])))
     return items
 
 
-def mast_mass_items(layout: dict[str, Any], case_name: str) -> list[MassItem]:
+def mast_mass_items(
+    scene_arrangement: dict[str, Any], case_name: str
+) -> list[MassItem]:
     """Build the mast and head point masses for a documented pose."""
-    mast_cases = layout["mast_cases"]
+    mast_cases = scene_arrangement["mast_cases"]
     case = mast_cases[case_name]
     angle = math.radians(float(case["elevation_deg"]))
     direction = np.array((math.cos(angle), 0.0, math.sin(angle)))
@@ -123,15 +127,17 @@ def mass_properties(items: list[MassItem]) -> tuple[float, tuple[float, float, f
 
 
 def scenario_summary(
-    layout: dict[str, Any], tank_fill_fraction: float, mast_case: str | None = None
+    scene_arrangement: dict[str, Any],
+    tank_fill_fraction: float,
+    mast_case: str | None = None,
 ) -> ScenarioSummary:
     """Calculate mass, centre of mass, wheel trim and static support margins."""
-    items = base_mass_items(layout, tank_fill_fraction)
+    items = base_mass_items(scene_arrangement, tank_fill_fraction)
     if mast_case:
-        items.extend(mast_mass_items(layout, mast_case))
+        items.extend(mast_mass_items(scene_arrangement, mast_case))
     total_mass, center = mass_properties(items)
-    rear_x = float(layout["chassis"]["rear_axle_x_m"])
-    front_x = float(layout["chassis"]["front_axle_x_m"])
+    rear_x = float(scene_arrangement["chassis"]["rear_axle_x_m"])
+    front_x = float(scene_arrangement["chassis"]["front_axle_x_m"])
     front_fraction = (center[0] - rear_x) / (front_x - rear_x)
     gravity = 9.81
     front_support_x = 0.55
@@ -154,14 +160,14 @@ def scenario_summary(
     }
 
 
-def power_summary(layout: dict[str, Any]) -> dict[str, float]:
+def power_summary(scene_arrangement: dict[str, Any]) -> dict[str, float]:
     """Calculate average energy and conservative required nominal capacity."""
     average_w = sum(
         float(load["rated_w"]) * float(load["duty_fraction"])
-        for load in layout["power_budget"]
+        for load in scene_arrangement["power_budget"]
     )
     energy_wh = average_w * 4.0
-    battery = layout["battery"]
+    battery = scene_arrangement["battery"]
     retained = float(battery["end_of_life_capacity_fraction"])
     usable = 1.0 - float(battery["operational_reserve_fraction"])
     required_wh = energy_wh / (retained * usable)
@@ -213,7 +219,7 @@ def spatial_clearance(first: dict[str, Any], second: dict[str, Any]) -> float:
     return float(np.linalg.norm(axis_gap(first, second)))
 
 
-def build_analysis(layout: dict[str, Any]) -> dict[str, Any]:
+def build_analysis(scene_arrangement: dict[str, Any]) -> dict[str, Any]:
     """Build the stable machine-readable report used by drawings and LaTeX."""
     scenario_specs = (
         ("base_empty", 0.0, None),
@@ -225,20 +231,20 @@ def build_analysis(layout: dict[str, Any]) -> dict[str, Any]:
         ("cleaning_full", 1.0, "cleaning"),
     )
     scenarios = {
-        name: scenario_summary(layout, fill, mast)
+        name: scenario_summary(scene_arrangement, fill, mast)
         for name, fill, mast in scenario_specs
     }
-    battery = component(layout, "battery_cartridge")
-    servo = component(layout, "yaw_servo")
-    tank = component(layout, "tank_shell")
-    pump = component(layout, "pump")
-    hose_coupler = component(layout, "rear_hose_coupler")
-    supply_line = component(layout, "external_supply_line")
-    rear_motor = component(layout, "motor_rear_right")
+    battery = component(scene_arrangement, "battery_cartridge")
+    servo = component(scene_arrangement, "yaw_servo")
+    tank = component(scene_arrangement, "tank_shell")
+    pump = component(scene_arrangement, "pump")
+    hose_coupler = component(scene_arrangement, "rear_hose_coupler")
+    supply_line = component(scene_arrangement, "external_supply_line")
+    rear_motor = component(scene_arrangement, "motor_rear_right")
     return {
-        "revision": layout["revision"],
-        "tank_gross_geometric_capacity_l": tank_geometric_capacity_l(layout),
-        "power": power_summary(layout),
+        "revision": scene_arrangement["revision"],
+        "tank_gross_geometric_capacity_l": tank_geometric_capacity_l(scene_arrangement),
+        "power": power_summary(scene_arrangement),
         "scenarios": scenarios,
         "clearances_m": {
             "battery_cartridge_to_servo": horizontal_clearance(battery, servo),
@@ -269,10 +275,10 @@ def _cylinder_mesh(item: dict[str, Any]) -> trimesh.Trimesh:
     return mesh
 
 
-def export_glb(layout: dict[str, Any], output: Path) -> None:
+def export_glb(scene_arrangement: dict[str, Any], output: Path) -> None:
     """Export the concept as a named-component GLB scene."""
     scene = trimesh.Scene()
-    for item in layout["components"]:
+    for item in scene_arrangement["components"]:
         if item.get("render") == "mass_only":
             continue
         if item["shape"] == "box":
@@ -296,18 +302,20 @@ def export_glb(layout: dict[str, Any], output: Path) -> None:
     scene.export(output, file_type="glb")
 
 
-def _drawable_components(layout: dict[str, Any]) -> list[dict[str, Any]]:
+def _drawable_components(scene_arrangement: dict[str, Any]) -> list[dict[str, Any]]:
     return [
         item
-        for item in layout["components"]
+        for item in scene_arrangement["components"]
         if item.get("render") not in {"mass_only", "wireframe"}
     ]
 
 
-def _legend(layout: dict[str, Any]) -> list[Patch]:
+def _legend(scene_arrangement: dict[str, Any]) -> list[Patch]:
     colors = {
         group: next(
-            item["color"] for item in layout["components"] if item["group"] == group
+            item["color"]
+            for item in scene_arrangement["components"]
+            if item["group"] == group
         )
         for group in GROUP_ORDER
     }
@@ -316,7 +324,9 @@ def _legend(layout: dict[str, Any]) -> list[Patch]:
     ]
 
 
-def render_plan(layout: dict[str, Any], analysis: dict[str, Any], output: Path) -> None:
+def render_plan(
+    scene_arrangement: dict[str, Any], analysis: dict[str, Any], output: Path
+) -> None:
     """Render a dimensioned top view."""
     figure, axis = plt.subplots(figsize=(12, 8), constrained_layout=True)
     axis.set_facecolor("#f5f7fa")
@@ -334,7 +344,7 @@ def render_plan(layout: dict[str, Any], analysis: dict[str, Any], output: Path) 
         "extension_drive": (0.0, -0.015),
         "rear_hose_coupler": (0.015, 0.0),
     }
-    for item in _drawable_components(layout):
+    for item in _drawable_components(scene_arrangement):
         if item["shape"] == "cylinder_z":
             circle = plt.Circle(item["center_m"][:2], item["size_m"][0] / 2.0)
             circle.set(facecolor=item["color"], edgecolor="white", alpha=0.88)
@@ -397,17 +407,19 @@ def render_plan(layout: dict[str, Any], analysis: dict[str, Any], output: Path) 
         Line2D([], [], marker="+", ls="", color="#004d40", label="CoM full"),
         Line2D([], [], marker="*", ls="", color="#1a237e", label="CoM travel/full"),
     ]
-    axis.legend(handles=_legend(layout) + com_handles, ncol=3, loc="lower center")
+    axis.legend(
+        handles=_legend(scene_arrangement) + com_handles, ncol=3, loc="lower center"
+    )
     figure.savefig(output, dpi=220)
     plt.close(figure)
 
 
-def render_side(layout: dict[str, Any], output: Path) -> None:
+def render_side(scene_arrangement: dict[str, Any], output: Path) -> None:
     """Render a longitudinal section showing vertical packaging."""
     figure, axis = plt.subplots(figsize=(12, 6), constrained_layout=True)
     axis.set_facecolor("#f5f7fa")
     axis.add_patch(Rectangle((-0.375, 0.0), 0.75, 0.18, fill=False, lw=2.0))
-    for item in _drawable_components(layout):
+    for item in _drawable_components(scene_arrangement):
         x, _, z = item["center_m"]
         length, _, height = item["size_m"]
         if item["shape"] == "cylinder_y":
@@ -431,17 +443,17 @@ def render_side(layout: dict[str, Any], output: Path) -> None:
     axis.set_xlabel("X forward [m]")
     axis.set_ylabel("Z up [m]")
     axis.set_title("Longitudinal section - heavy items remain below the axle-top plane")
-    axis.legend(handles=_legend(layout), ncol=3, loc="upper right")
+    axis.legend(handles=_legend(scene_arrangement), ncol=3, loc="upper right")
     figure.savefig(output, dpi=220)
     plt.close(figure)
 
 
-def render_isometric(layout: dict[str, Any], output: Path) -> None:
+def render_isometric(scene_arrangement: dict[str, Any], output: Path) -> None:
     """Render a lightweight isometric packaging view."""
     figure = plt.figure(figsize=(11, 8), constrained_layout=True)
     axis = figure.add_subplot(111, projection="3d")
     axis.set_facecolor("#f5f7fa")
-    for item in _drawable_components(layout):
+    for item in _drawable_components(scene_arrangement):
         if item["shape"] == "box":
             center = np.asarray(item["center_m"])
             size = np.asarray(item["size_m"])
@@ -472,15 +484,15 @@ def render_isometric(layout: dict[str, Any], output: Path) -> None:
     plt.close(figure)
 
 
-def render_balance(layout: dict[str, Any], output: Path) -> None:
+def render_balance(scene_arrangement: dict[str, Any], output: Path) -> None:
     """Render tank-fill sensitivity and the assumed average power budget."""
     fills = np.linspace(0.0, 1.0, 21)
-    summaries = [scenario_summary(layout, float(fill)) for fill in fills]
+    summaries = [scenario_summary(scene_arrangement, float(fill)) for fill in fills]
     centers_mm = [summary["center_of_mass_m"][0] * 1000.0 for summary in summaries]
     front_percent = [
         summary["front_axle_load_fraction"] * 100.0 for summary in summaries
     ]
-    loads = layout["power_budget"]
+    loads = scene_arrangement["power_budget"]
     labels = [load["load"] for load in loads]
     average = [load["rated_w"] * load["duty_fraction"] for load in loads]
 
@@ -494,7 +506,7 @@ def render_balance(layout: dict[str, Any], output: Path) -> None:
     balance_axis.set_xlabel("Tank fill [%]")
     balance_axis.set_ylabel("CoM X [mm], + forward")
     twin.set_ylabel("Front axle static load [%]", color="#e67e22")
-    balance_axis.set_title("Fill-state sensitivity")
+    balance_axis.set_title("Fill-level sensitivity")
     balance_axis.grid(alpha=0.25)
 
     order = np.argsort(average)
@@ -509,7 +521,7 @@ def render_balance(layout: dict[str, Any], output: Path) -> None:
 
 
 def write_report_values(analysis: dict[str, Any], output: Path) -> None:
-    """Write LaTeX macros so report numbers cannot drift from the model."""
+    """Write LaTeX macros so report numbers cannot drift from the data model."""
     power = analysis["power"]
     empty = analysis["scenarios"]["base_empty"]
     full = analysis["scenarios"]["base_full"]
@@ -533,19 +545,19 @@ def write_report_values(analysis: dict[str, Any], output: Path) -> None:
     output.write_text("\n".join(lines) + "\n", encoding="ascii")
 
 
-def render_all(layout_path: Path, output_dir: Path) -> dict[str, Any]:
+def render_all(structure_path: Path, output_dir: Path) -> dict[str, Any]:
     """Generate all review artifacts from one source dataset."""
-    layout = load_layout(layout_path)
+    scene_arrangement = load_structure(structure_path)
     output_dir.mkdir(parents=True, exist_ok=True)
-    analysis = build_analysis(layout)
+    analysis = build_analysis(scene_arrangement)
     (output_dir / "analysis.json").write_text(
         json.dumps(analysis, indent=2) + "\n", encoding="utf-8"
     )
-    export_glb(layout, output_dir / "layout-v0.glb")
-    render_plan(layout, analysis, output_dir / "layout-plan.png")
-    render_side(layout, output_dir / "layout-side.png")
-    render_isometric(layout, output_dir / "layout-isometric.png")
-    render_balance(layout, output_dir / "mass-power-balance.png")
+    export_glb(scene_arrangement, output_dir / "arrangement-v0.glb")
+    render_plan(scene_arrangement, analysis, output_dir / "arrangement-plan.png")
+    render_side(scene_arrangement, output_dir / "arrangement-side.png")
+    render_isometric(scene_arrangement, output_dir / "arrangement-isometric.png")
+    render_balance(scene_arrangement, output_dir / "mass-power-balance.png")
     write_report_values(analysis, output_dir / "report-values.tex")
     return analysis
 
@@ -553,10 +565,10 @@ def render_all(layout_path: Path, output_dir: Path) -> dict[str, Any]:
 def main() -> None:
     """CLI entry point."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--layout", type=Path, default=DEFAULT_LAYOUT)
+    parser.add_argument("--arrangement", type=Path, default=DEFAULT_STRUCTURE)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
     args = parser.parse_args()
-    analysis = render_all(args.layout, args.output_dir)
+    analysis = render_all(args.scene_arrangement, args.output_dir)
     print(json.dumps(analysis, indent=2))
 
 

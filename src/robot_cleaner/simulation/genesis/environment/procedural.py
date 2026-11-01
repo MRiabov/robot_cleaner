@@ -1,4 +1,4 @@
-"""Genesis-only materialization of simulator-neutral procedural scene specifications."""
+"""Genesis-only build of simulator-neutral procedural scene specifications."""
 
 from dataclasses import dataclass, field
 from hashlib import sha256
@@ -23,8 +23,10 @@ from robot_cleaner.simulation.scene.features.house_structure.models import (
     BoxGeometry,
     GablePrismGeometry,
 )
-from robot_cleaner.simulation.scene.infrastructure.geometry import world_vertices
-from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.geometry import world_frame_vertices
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 from robot_cleaner.simulation.scene.infrastructure.validation.scene_validator import (
     SceneValidator,
 )
@@ -37,7 +39,7 @@ from robot_cleaner.simulation.scene.models import (
 _SKY_DOME_TEXTURE = (
     Path(__file__).resolve().parents[5]
     / "assets"
-    / "environment"
+    / "scene"
     / "irish-overcast-sky-dome-v1.png"
 )
 
@@ -163,18 +165,18 @@ class GenesisProceduralScene:
         build_genesis_scene(self._scene)
 
     def step(self) -> None:
-        """Advance one owned Genesis step for a materialization smoke test."""
+        """Advance one owned Genesis step for a scene-build smoke test."""
         self._scene.step()
 
     def close(self) -> None:
-        """Release Genesis resources owned by this materialized scene."""
+        """Release Genesis resources owned by this built scene."""
         self._scene.destroy()
 
 
 def render_procedural_scene(
     specification: ResidentialSceneSpec, output_path: Path
 ) -> Path:
-    """Render a real Genesis perspective view of one generated site specification."""
+    """Render a real Genesis perspective view of one generated job site specification."""
     report = SceneValidator().validate(specification)
     if not report.valid:
         raise ValueError(f"invalid procedural scene: {report.reasons}")
@@ -418,7 +420,7 @@ def _geometry_mesh_data(
     if not _is_batchable_geometry(geometry):
         raise TypeError(f"unsupported batch geometry: {type(geometry).__name__}")
     shared = geometry.shared_geometry
-    shared_vertices = world_vertices(shared)
+    shared_vertices = world_frame_vertices(shared)
     if shared_vertices is None:
         raise RuntimeError("geometry has no materializable vertices")
     if isinstance(geometry, BoxGeometry) and geometry.geometry_type == "BOX":
@@ -461,7 +463,7 @@ def _geometry_mesh_data(
 def composite_review_panorama(rgb: _ImageArray) -> np.ndarray[Any, Any]:
     """Apply the review panorama where Rasterizer emitted its flat background.
 
-    Genesis Rasterizer has no HDRI environment-map contract.  The panorama is
+    Genesis Rasterizer has no HDRI backdrop contract.  The panorama is
     intentionally post-composited for human visual review only: it cannot
     affect scene lighting, collision geometry, terrain, sensors, or safety.
     """
@@ -488,7 +490,7 @@ def _morph_for_geometry(
     *,
     collision_enabled: bool,
 ) -> object:
-    """Materialize a neutral box or watertight gable mesh at the Genesis edge."""
+    """Build a neutral box or watertight gable mesh at the Genesis edge."""
     collision = (
         collision_enabled and interaction_role is not InteractionRole.KINEMATIC_VISUAL
     )
@@ -523,7 +525,7 @@ def _material_for_role(
 
 
 def _gable_mesh_path(geometry: GablePrismGeometry) -> Path:
-    """Write one deterministic low-poly watertight OBJ in the local cache."""
+    """Write one repeatable low-poly watertight OBJ in the local cache."""
     digest = sha256(geometry.model_dump_json().encode()).hexdigest()[:16]
     path = Path(gettempdir()) / "robot-cleaner" / "gable-meshes" / f"{digest}.obj"
     if path.is_file():
@@ -553,7 +555,7 @@ def _gable_mesh_path(geometry: GablePrismGeometry) -> Path:
 
 
 def _polygon_pane_mesh_path(geometry: PolygonPaneGeometry) -> Path:
-    """Materialize the exact O4 outline as a cached watertight Genesis mesh."""
+    """Build the exact O4 outline as a cached watertight Genesis mesh."""
     digest = sha256(geometry.model_dump_json().encode()).hexdigest()[:16]
     path = (
         Path(gettempdir()) / "robot-cleaner" / "polygon-pane-meshes" / f"{digest}.obj"
@@ -561,7 +563,7 @@ def _polygon_pane_mesh_path(geometry: PolygonPaneGeometry) -> Path:
     if path.is_file():
         return path
     shared = geometry.shared_geometry
-    vertices = world_vertices(shared)
+    vertices = world_frame_vertices(shared)
     if vertices is None:
         raise RuntimeError("polygon pane has no materializable vertices")
     count = len(shared.vertices_xy_m)
@@ -592,21 +594,21 @@ def _polygon_pane_mesh_path(geometry: PolygonPaneGeometry) -> Path:
     return path
 
 
-def _color(material: SurfaceMaterial | None) -> tuple[float, float, float]:
-    """Select adapter color from neutral physical material, never semantic kind."""
+def _color(material: MountingSurfaceMaterial | None) -> tuple[float, float, float]:
+    """Select adapter color from neutral physical material, never semantic type."""
     colors = {
-        SurfaceMaterial.BRICK: (0.68, 0.42, 0.24),
-        SurfaceMaterial.RENDER: (0.75, 0.55, 0.35),
-        SurfaceMaterial.SLATE: (0.15, 0.18, 0.22),
-        SurfaceMaterial.GLASS: (0.15, 0.65, 0.9),
-        SurfaceMaterial.CONCRETE: (0.38, 0.38, 0.38),
-        SurfaceMaterial.PAVING: (0.65, 0.62, 0.55),
-        SurfaceMaterial.TARMAC: (0.12, 0.14, 0.16),
-        SurfaceMaterial.GRASS: (0.18, 0.55, 0.2),
-        SurfaceMaterial.SOIL: (0.26, 0.13, 0.06),
-        SurfaceMaterial.TIMBER: (0.40, 0.26, 0.14),
-        SurfaceMaterial.METAL: (0.12, 0.14, 0.16),
-        SurfaceMaterial.UPVC: (0.92, 0.92, 0.88),
+        MountingSurfaceMaterial.BRICK: (0.68, 0.42, 0.24),
+        MountingSurfaceMaterial.RENDER: (0.75, 0.55, 0.35),
+        MountingSurfaceMaterial.SLATE: (0.15, 0.18, 0.22),
+        MountingSurfaceMaterial.GLASS: (0.15, 0.65, 0.9),
+        MountingSurfaceMaterial.CONCRETE: (0.38, 0.38, 0.38),
+        MountingSurfaceMaterial.PAVING: (0.65, 0.62, 0.55),
+        MountingSurfaceMaterial.TARMAC: (0.12, 0.14, 0.16),
+        MountingSurfaceMaterial.GRASS: (0.18, 0.55, 0.2),
+        MountingSurfaceMaterial.SOIL: (0.26, 0.13, 0.06),
+        MountingSurfaceMaterial.TIMBER: (0.40, 0.26, 0.14),
+        MountingSurfaceMaterial.METAL: (0.12, 0.14, 0.16),
+        MountingSurfaceMaterial.UPVC: (0.92, 0.92, 0.88),
     }
     return (
         (0.55, 0.40, 0.65)

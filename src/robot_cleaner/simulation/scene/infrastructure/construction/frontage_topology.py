@@ -1,16 +1,16 @@
-"""Compatibility constraints between reference features and sampled site topology."""
+"""Compatibility constraints between reference features and sampled job site topology."""
 
 from robot_cleaner.simulation.scene.infrastructure.topology import (
-    ResidentialSiteTopology,
+    ResidentialJobSiteTopology,
 )
 
 
 def constrain_frontage_topology(
-    topology: ResidentialSiteTopology,
+    topology: ResidentialJobSiteTopology,
     *,
     profile_id: str,
     features: tuple[str, ...],
-) -> ResidentialSiteTopology:
+) -> ResidentialJobSiteTopology:
     """Preserve observed categorical relationships while dimensions still vary."""
     feature_set = set(features)
     raised_iron_terrace = (
@@ -30,7 +30,7 @@ def constrain_frontage_topology(
             "side-drive",
             "dual-drive",
             "wide-gate",
-            "near-facade-vehicle",
+            "near-front-elevation-vehicle",
         }
     ) or profile_id in {
         "dublin-occupied-shallow-drive",
@@ -51,7 +51,7 @@ def constrain_frontage_topology(
     if raised_iron_terrace:
         return topology.model_copy(
             update={
-                "boundary_variant": "LOW_WALL",
+                "job_site_edge_variant": "LOW_WALL",
                 "drive_variant": "NONE",
                 "gate_variant": "FRONT",
             }
@@ -59,7 +59,7 @@ def constrain_frontage_topology(
     if wide_gated_drive:
         return topology.model_copy(
             update={
-                "boundary_variant": "LOW_WALL",
+                "job_site_edge_variant": "LOW_WALL",
                 "drive_variant": "SINGLE",
                 "gate_variant": "WIDE",
             }

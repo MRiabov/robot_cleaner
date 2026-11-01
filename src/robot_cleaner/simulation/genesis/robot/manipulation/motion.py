@@ -24,9 +24,9 @@ from robot_cleaner.simulation.genesis.runtime.protocols import _ArrayLike, _Tens
 
 EXTENSION_JOINT_NAMES = (
     "mast_extension",
-    "mast_extension_stage_2",
-    "mast_extension_stage_3",
-    "mast_extension_stage_4",
+    "mast_extension_tube_2",
+    "mast_extension_tube_3",
+    "mast_extension_tube_4",
 )
 STABILIZER_JOINT_NAMES = ("stabilizer_left", "stabilizer_right")
 STABILIZER_FOOT_LINK_NAMES = ("stabilizer_left_foot", "stabilizer_right_foot")
@@ -119,7 +119,7 @@ class _Scene(Protocol):
 
 
 class MotionStatus(StrEnum):
-    """Terminal reason for one bounded articulation command."""
+    """Terminal reason for one bounded articulation actuator command."""
 
     COMPLETED = "completed"
     STOPPED = "stopped"
@@ -365,7 +365,7 @@ class ArticulationSample:
     physical_positions: dict[str, tuple[float, ...]]
     stabilizer_foot_contacts: tuple[bool, bool]
 
-    def has_finite_state(self) -> bool:
+    def has_finite_values(self) -> bool:
         """Return whether every sampled numeric Genesis value is finite."""
         values = (
             *self.base_position_m,
@@ -440,7 +440,7 @@ class ArticulationMotionResult:
 
 @dataclass(frozen=True)
 class ArticulationSequenceResult:
-    """Ordered nominal R3 deployment, work pose, and retraction evidence."""
+    """Ordered nominal R3 deployment, work pose, and retraction measurement."""
 
     start: ArticulationSample
     commands: tuple[ArticulationMotionResult, ...]
@@ -569,21 +569,21 @@ class GenesisArticulationEvaluator:
             axis.name: axis.controller_target(axis.home)
             for axis in self.parameters.axes
         }
-        self._command_all_targets()
+        self._write_all_targets()
         self._robot.control_dofs_velocity(
             [0.0] * len(self._wheel_indices), dofs_idx_local=self._wheel_indices
         )
         self._step_count(self.parameters.settle_time_s)
         return self.sample()
 
-    def command(
+    def actuator_command(
         self,
         axis_name: str,
         target: float,
         *,
         timeout_s: float | None = None,
         stop_after_s: float | None = None,
-        frame_handler: Callable[[str, object], None] | None = None,
+        frame_writer: Callable[[str, object], None] | None = None,
     ) -> ArticulationMotionResult:
         """Run one bounded persistent target and return its sampled trajectory."""
         axis = self._axis(axis_name)
@@ -617,7 +617,7 @@ class GenesisArticulationEvaluator:
         setpoint = start.semantic_positions[axis.name]
         midpoint = (setpoint + effective_target) / 2.0
         midpoint_captured = False
-        self._capture_frame("start", frame_handler)
+        self._capture_frame("start", frame_writer)
         status = MotionStatus.TIMED_OUT
         for step_index in range(self._steps(selected_timeout)):
             elapsed = step_index * self.parameters.timestep_s
@@ -630,12 +630,12 @@ class GenesisArticulationEvaluator:
                 axis.maximum_velocity * self.parameters.timestep_s,
             )
             self._targets[axis.name] = setpoint
-            self._command_all_targets()
+            self._write_all_targets()
             commanded_targets.append(setpoint)
             self._step_once()
             samples.append(self.sample())
             if len(samples) == 2:
-                self._capture_frame("first_step", frame_handler)
+                self._capture_frame("first_step", frame_writer)
             if not midpoint_captured and (
                 (
                     effective_target >= start.semantic_positions[axis.name]
@@ -646,7 +646,7 @@ class GenesisArticulationEvaluator:
                     and setpoint <= midpoint
                 )
             ):
-                self._capture_frame("midpoint", frame_handler)
+                self._capture_frame("midpoint", frame_writer)
                 midpoint_captured = True
             if (
                 abs(samples[-1].semantic_positions[axis.name] - target)
@@ -662,7 +662,7 @@ class GenesisArticulationEvaluator:
             terminal_hold_positions = self._hold_measured_positions()
             self._step_count(self.parameters.stop_settle_time_s)
             samples.append(self.sample())
-        self._capture_frame(status.value, frame_handler)
+        self._capture_frame(status.value, frame_writer)
         return ArticulationMotionResult(
             axis=axis.name,
             requested_target=target,
@@ -712,12 +712,12 @@ class GenesisArticulationEvaluator:
         )
 
     def capture_frame(
-        self, phase: str, frame_handler: Callable[[str, object], None]
+        self, phase: str, frame_writer: Callable[[str, object], None]
     ) -> None:
-        self._capture_frame(phase, frame_handler)
+        self._capture_frame(phase, frame_writer)
 
     def capture_detail_frame(
-        self, phase: str, frame_handler: Callable[[str, object], None]
+        self, phase: str, frame_writer: Callable[[str, object], None]
     ) -> None:
         """Capture the fixed close view of supports and mast mechanisms."""
         if self._detail_camera is None:
@@ -725,10 +725,10 @@ class GenesisArticulationEvaluator:
         rgb, _, _, _ = self._detail_camera.render(rgb=True, force_render=True)
         if rgb is None:
             raise RuntimeError("Genesis detail camera did not return an RGB frame")
-        frame_handler(phase, rgb)
+        frame_writer(phase, rgb)
 
     def capture_support_frame(
-        self, phase: str, frame_handler: Callable[[str, object], None]
+        self, phase: str, frame_writer: Callable[[str, object], None]
     ) -> None:
         """Capture the low fixed view of both stabilizer legs and feet."""
         if self._support_camera is None:
@@ -736,7 +736,7 @@ class GenesisArticulationEvaluator:
         rgb, _, _, _ = self._support_camera.render(rgb=True, force_render=True)
         if rgb is None:
             raise RuntimeError("Genesis support camera did not return an RGB frame")
-        frame_handler(phase, rgb)
+        frame_writer(phase, rgb)
 
     def _configure_controllers(self) -> None:
         for axis in self.parameters.axes:
@@ -753,7 +753,7 @@ class GenesisArticulationEvaluator:
                 dofs_idx_local=indices,
             )
 
-    def _command_all_targets(self) -> None:
+    def _write_all_targets(self) -> None:
         for axis in self.parameters.axes:
             self._robot.control_dofs_position(
                 list(axis.physical_targets(self._targets[axis.name])),
@@ -810,16 +810,16 @@ class GenesisArticulationEvaluator:
     def _capture_frame(
         self,
         phase: str,
-        frame_handler: Callable[[str, object], None] | None,
+        frame_writer: Callable[[str, object], None] | None,
     ) -> None:
-        if frame_handler is None:
+        if frame_writer is None:
             return
         if self._camera is None:
             raise ValueError("frame capture requires render_frames=True")
         rgb, _, _, _ = self._camera.render(rgb=True, force_render=True)
         if rgb is None:
             raise RuntimeError("Genesis camera did not return an RGB frame")
-        frame_handler(phase, rgb)
+        frame_writer(phase, rgb)
 
 
 def move_towards(current: float, target: float, maximum_delta: float) -> float:
@@ -838,7 +838,7 @@ def run_nominal_sequence(
     evaluator: GenesisArticulationEvaluator,
     *,
     extension_target_m: float = 5.0,
-    frame_handler_factory: Callable[[str], Callable[[str, object], None] | None]
+    frame_writer_factory: Callable[[str], Callable[[str, object], None] | None]
     | None = None,
 ) -> ArticulationSequenceResult:
     """Deploy, articulate to a work pose, and return every mechanism home."""
@@ -854,12 +854,12 @@ def run_nominal_sequence(
         ("stabilizers", 0.0),
     )
     results = tuple(
-        evaluator.command(
+        evaluator.actuator_command(
             axis,
             target,
-            frame_handler=(
-                frame_handler_factory(f"{index:02d}-{axis}")
-                if frame_handler_factory is not None
+            frame_writer=(
+                frame_writer_factory(f"{index:02d}-{axis}")
+                if frame_writer_factory is not None
                 else None
             ),
         )

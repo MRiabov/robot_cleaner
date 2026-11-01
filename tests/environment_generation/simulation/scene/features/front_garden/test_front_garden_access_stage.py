@@ -3,11 +3,11 @@
 from pathlib import Path
 
 from robot_cleaner.simulation.infrastructure.openusd.front_garden_access import (
-    O5_TERRAIN_BOUND_SURFACE_IDS,
-    export_o5_front_garden_access_stage,
+    O5_NATIVE_TERRAIN_REGION_IDS,
+    export_o5_front_garden_access_openusd_stage,
 )
 from robot_cleaner.simulation.infrastructure.openusd.openusd_stage import (
-    validate_fixture_stage,
+    validate_fixture_openusd_stage,
 )
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
@@ -22,21 +22,21 @@ def test_o5_stage_keeps_front_access_in_its_actual_house_and_street_context(
         3012, "dublin-raised-basement-terrace"
     )
 
-    sidecar = export_o5_front_garden_access_stage(specification, tmp_path)
+    sidecar = export_o5_front_garden_access_openusd_stage(specification, tmp_path)
 
-    validate_fixture_stage(tmp_path / "o5-front-garden-access.usda", sidecar)
+    validate_fixture_openusd_stage(tmp_path / "o5-front-garden-access.usda", sidecar)
     identifiers = {entry.semantic_id for entry in sidecar.entries}
     assert {
-        "site.road",
+        "job_site.road",
         "house.main",
         "house.door.front.threshold",
         "terrain.entrance-path",
         "terrain.front-gate-path",
         "access.front-gate",
         "access.side-gate",
-        "boundary.front-wall",
-        "boundary.west.front-wall",
-        "boundary.east.wall",
+        "job_site_edge.front-wall",
+        "job_site_edge.west.front-wall",
+        "job_site_edge.east.wall",
         "garden.bed",
         "garden.retaining-edge",
     } <= identifiers
@@ -46,19 +46,19 @@ def test_o5_stage_keeps_front_access_in_its_actual_house_and_street_context(
             "access.side-passage.split-level-step",
             "rear.shed",
             "tree.front.trunk",
-            "vehicle.customer",
+            "vehicle.property-owner",
             "clutter.1",
         }
         & identifiers
     )
     assert {
-        "site.road",
+        "job_site.road",
         "access.side-passage",
         "garden.bed",
         "garden.lawn.front",
         "terrain.entrance-path",
         "terrain.front-gate-path",
-    } <= O5_TERRAIN_BOUND_SURFACE_IDS.intersection(identifiers)
+    } <= O5_NATIVE_TERRAIN_REGION_IDS.intersection(identifiers)
 
 
 def test_no_drive_variant_removes_driveway_and_restores_public_surfaces(
@@ -73,8 +73,8 @@ def test_no_drive_variant_removes_driveway_and_restores_public_surfaces(
     assert specification.topology.drive_variant == "NONE"
     identifiers = {item.semantic_id for item in specification.objects}
     assert "terrain.driveway" not in identifiers
-    assert "site.driveway.crossing" not in identifiers
-    for prefix in ("site.kerb", "site.footpath", "site.verge"):
+    assert "job_site.driveway.crossing" not in identifiers
+    for prefix in ("job_site.kerb", "job_site.footpath", "job_site.verge"):
         members = [
             item
             for item in specification.objects
@@ -83,5 +83,5 @@ def test_no_drive_variant_removes_driveway_and_restores_public_surfaces(
         assert members
         assert all(item.geometry.size_x_m > 0.0 for item in members)
 
-    sidecar = export_o5_front_garden_access_stage(specification, tmp_path)
+    sidecar = export_o5_front_garden_access_openusd_stage(specification, tmp_path)
     assert "terrain.driveway" not in {entry.semantic_id for entry in sidecar.entries}

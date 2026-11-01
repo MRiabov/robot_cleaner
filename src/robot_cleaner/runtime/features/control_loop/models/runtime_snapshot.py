@@ -1,4 +1,4 @@
-"""Typed runtime state used when authorizing commands."""
+"""Typed runtime state snapshot used when authorizing actuator commands."""
 
 from typing import Annotated
 
@@ -10,12 +10,12 @@ from robot_cleaner.runtime.features.command_authorization.models.workflow_state 
 )
 
 
-class RuntimeObservation(BaseModel):
-    """The minimum current state needed for the Milestone 1 drive gate."""
+class RuntimeStateSnapshot(BaseModel):
+    """The minimum current run state needed for the Milestone 1 drive gate."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    # Monotonic revision incremented whenever authoritative runtime state changes.
+    # Monotonic revision incremented whenever authoritative run state changes.
     sequence_id: Annotated[int, Field(ge=0)]
     simulation_time_s: Annotated[float, Field(ge=0.0)]
     workflow_state: WorkflowState
@@ -24,7 +24,7 @@ class RuntimeObservation(BaseModel):
 
 
 class SafetyInputs(BaseModel):
-    """Fresh deterministic safety telemetry required before actuator authorization."""
+    """Fresh safety telemetry with a fixed freshness bound required before actuator authorization."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 

@@ -10,8 +10,8 @@ from pydantic import ValidationError
 
 from robot_cleaner.simulation.infrastructure.assets.store import (
     AssetPackManifest,
-    AssetProvenance,
-    AssetStoreConfig,
+    AssetSourceFacts,
+    AssetStoreConfiguration,
     fetch_manifest,
     publish_tree,
     verify_remote_manifest,
@@ -27,14 +27,14 @@ class FakeS3Client:
 
     def head_object(self, *, Bucket: str, Key: str) -> dict[str, object]:
         try:
-            payload, metadata, content_type = self.objects[(Bucket, Key)]
+            document, metadata, content_type = self.objects[(Bucket, Key)]
         except KeyError:
             raise ClientError(
                 {"Error": {"Code": "404", "Message": "not found"}},
                 "HeadObject",
             ) from None
         return {
-            "ContentLength": len(payload),
+            "ContentLength": len(document),
             "Metadata": metadata,
             "ContentType": content_type,
         }
@@ -55,16 +55,16 @@ class FakeS3Client:
 
     def download_file(self, bucket: str, key: str, destination: str) -> None:
         self.download_count += 1
-        payload, _, _ = self.objects[(bucket, key)]
-        Path(destination).write_bytes(payload)
+        document, _, _ = self.objects[(bucket, key)]
+        Path(destination).write_bytes(document)
 
 
-def _store() -> AssetStoreConfig:
-    return AssetStoreConfig(bucket="robot-cleaner-development-assets")
+def _store() -> AssetStoreConfiguration:
+    return AssetStoreConfiguration(bucket="robot-cleaner-development-assets")
 
 
-def _provenance() -> AssetProvenance:
-    return AssetProvenance(
+def _provenance() -> AssetSourceFacts:
+    return AssetSourceFacts(
         upstream_source="poly_haven",
         asset_id="tree_small_02",
         license_id="CC0-1.0",
@@ -87,7 +87,7 @@ def test_publish_tree_creates_sorted_content_addressed_lock(tmp_path: Path) -> N
         store=_store(),
         source_root=source,
         logical_prefix="models/tree-small-02/lod0",
-        provenance=_provenance(),
+        source_facts=_provenance(),
     )
 
     assert [item.logical_path for item in manifest.objects] == [
@@ -96,8 +96,8 @@ def test_publish_tree_creates_sorted_content_addressed_lock(tmp_path: Path) -> N
     ]
     assert client.upload_count == 2
     for item in manifest.objects:
-        assert item.object_key == f"v1/sha256/{item.sha256[:2]}/{item.sha256}"
-        assert client.head_object(Bucket=manifest.store.bucket, Key=item.object_key)[
+        assert item.storage_key == f"v1/sha256/{item.sha256[:2]}/{item.sha256}"
+        assert client.head_object(Bucket=manifest.store.bucket, Key=item.storage_key)[
             "Metadata"
         ] == {"sha256": item.sha256}
 
@@ -112,7 +112,7 @@ def test_publish_reuses_matching_content_addressed_objects(tmp_path: Path) -> No
         "store": _store(),
         "source_root": source,
         "logical_prefix": "models/tree/lod0",
-        "provenance": _provenance(),
+        "source_facts": _provenance(),
     }
 
     first = publish_tree(**arguments)
@@ -132,12 +132,12 @@ def test_remote_verification_rejects_metadata_mismatch(tmp_path: Path) -> None:
         store=_store(),
         source_root=source,
         logical_prefix="models/tree/lod0",
-        provenance=_provenance(),
+        source_facts=_provenance(),
     )
     item = manifest.objects[0]
-    payload, _, media_type = client.objects[(manifest.store.bucket, item.object_key)]
-    client.objects[(manifest.store.bucket, item.object_key)] = (
-        payload,
+    document, _, media_type = client.objects[(manifest.store.bucket, item.storage_key)]
+    client.objects[(manifest.store.bucket, item.storage_key)] = (
+        document,
         {"sha256": "0" * 64},
         media_type,
     )
@@ -156,7 +156,7 @@ def test_fetch_is_explicit_hash_verified_and_cache_reusing(tmp_path: Path) -> No
         store=_store(),
         source_root=source,
         logical_prefix="models/tree/lod0",
-        provenance=_provenance(),
+        source_facts=_provenance(),
     )
     output = tmp_path / "checkout"
 
@@ -180,10 +180,10 @@ def test_fetch_rejects_corrupt_download_without_installing_it(tmp_path: Path) ->
         store=_store(),
         source_root=source,
         logical_prefix="models/tree/lod0",
-        provenance=_provenance(),
+        source_facts=_provenance(),
     )
     item = manifest.objects[0]
-    client.objects[(manifest.store.bucket, item.object_key)] = (
+    client.objects[(manifest.store.bucket, item.storage_key)] = (
         b"corrupt mesh",
         {"sha256": item.sha256},
         item.media_type,
@@ -198,7 +198,7 @@ def test_fetch_rejects_corrupt_download_without_installing_it(tmp_path: Path) ->
 
 def test_manifest_rejects_escaping_paths_and_non_cc0_marketplace_assets() -> None:
     with pytest.raises(ValidationError, match="LICENSE_NOT_ALLOWED"):
-        AssetProvenance(
+        AssetSourceFacts(
             upstream_source="blenderkit",
             asset_id="car",
             license_id="ROYALTY-FREE",
@@ -207,13 +207,13 @@ def test_manifest_rejects_escaping_paths_and_non_cc0_marketplace_assets() -> Non
             derivation_revision="derived-v1",
         )
 
-    payload = {
+    document = {
         "store": _store().model_dump(),
         "logical_root": "models/tree/lod0",
         "objects": (
             {
                 "logical_path": "../escape.glb",
-                "object_key": "v1/sha256/00/" + "0" * 64,
+                "storage_key": "v1/sha256/00/" + "0" * 64,
                 "sha256": sha256(b"").hexdigest(),
                 "size_bytes": 0,
                 "media_type": "model/gltf-binary",
@@ -222,7 +222,7 @@ def test_manifest_rejects_escaping_paths_and_non_cc0_marketplace_assets() -> Non
         ),
     }
     with pytest.raises(ValidationError, match="LOGICAL_PATH_INVALID"):
-        AssetPackManifest.model_validate(payload)
+        AssetPackManifest.model_validate(document)
 
 
 def test_manifest_requires_nonempty_objects_under_its_logical_root() -> None:
@@ -233,13 +233,13 @@ def test_manifest_requires_nonempty_objects_under_its_logical_root() -> None:
             objects=(),
         )
 
-    payload = {
+    document = {
         "store": _store().model_dump(),
         "logical_root": "models/tree/lod0",
         "objects": (
             {
                 "logical_path": "models/other/runtime.glb",
-                "object_key": "v1/sha256/00/" + "0" * 64,
+                "storage_key": "v1/sha256/00/" + "0" * 64,
                 "sha256": sha256(b"").hexdigest(),
                 "size_bytes": 0,
                 "media_type": "model/gltf-binary",
@@ -247,8 +247,8 @@ def test_manifest_requires_nonempty_objects_under_its_logical_root() -> None:
             },
         ),
     }
-    with pytest.raises(ValidationError, match="OBJECT_OUTSIDE_LOGICAL_ROOT"):
-        AssetPackManifest.model_validate(payload)
+    with pytest.raises(ValidationError, match="ASSET_STORE_FILE_OUTSIDE_LOGICAL_ROOT"):
+        AssetPackManifest.model_validate(document)
 
 
 def test_root_discovery_supports_sync_trees_without_git(

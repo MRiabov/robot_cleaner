@@ -99,7 +99,7 @@ def terrain_aligned_reset(
     root_axis_vertical = cos(roll_rad) * cos(pitch_rad)
     wheel_axis_vertical = cos(pitch_rad) * sin(roll_rad)
     # Each represented M3 wheel is a finite cylinder whose axle follows the
-    # chassis-local Y axis. Its lowest world-space point therefore includes
+    # chassis-local Y axis. Its lowest world-frame point therefore includes
     # both the radial support extent and the cylinder half-width when rolled.
     wheel_vertical_extent_m = _WHEEL_RADIUS_M * (
         1.0 - wheel_axis_vertical**2

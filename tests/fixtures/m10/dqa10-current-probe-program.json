@@ -1,1 +1,41 @@
-{"datasets":[{"dataset_revision":"current-m9-image-space-v1","probe":"IMAGE_SPACE_2D","samples":[]},{"dataset_revision":"current-m9-spatial-3d-v1","probe":"SPATIAL_3D","samples":[]},{"dataset_revision":"current-m9-slow-reasoning-v1","probe":"SLOW_REASONING","samples":[]},{"dataset_revision":"current-m9-fast-action-v1","probe":"FAST_EMBODIED_ACTION","samples":[]}],"legacy_examples":{"assessment_digest":"d37ad8a6dd6f4f389884fbd591101dfa59a8268bff59433c14ca5e7b0f450517","branch_revision":"963f619","disposition":"EXCLUDED","inadequacy_codes":["CALIBRATION_IDENTITY_MISSING","FIXTURE_IMAGE_ONLY","M9_PROVENANCE_MISSING","MULTI_PROBE_COVERAGE_MISSING","REAL_MODEL_EVIDENCE_MISSING","TRUTH_VIEW_SEPARATION_UNPROVEN"]},"program_revision":"m10-dqa10-current-m9-v1","schema_revision":"m10-dqa10-v2","software_revision":"25c66a5","source_catalog_digest":"29ab341e33f2dd853812cc03ca40563c1a5145fb83b49ea5d1f18a842baf4112"}
+{
+  "datasets": [
+    {
+      "dataset_revision": "current-m9-image-space-v1",
+      "probe": "IMAGE_SPACE_2D",
+      "samples": []
+    },
+    {
+      "dataset_revision": "current-m9-spatial-3d-v1",
+      "probe": "SPATIAL_3D",
+      "samples": []
+    },
+    {
+      "dataset_revision": "current-m9-slow-reasoning-v1",
+      "probe": "SLOW_REASONING",
+      "samples": []
+    },
+    {
+      "dataset_revision": "current-m9-fast-action-v1",
+      "probe": "FAST_EMBODIED_ACTION",
+      "samples": []
+    }
+  ],
+  "legacy_examples": {
+    "assessment_digest": "d37ad8a6dd6f4f389884fbd591101dfa59a8268bff59433c14ca5e7b0f450517",
+    "branch_revision": "963f619",
+    "disposition": "EXCLUDED",
+    "inadequacy_codes": [
+      "CALIBRATION_IDENTITY_MISSING",
+      "FIXTURE_IMAGE_ONLY",
+      "M9_PROVENANCE_MISSING",
+      "MULTI_PROBE_COVERAGE_MISSING",
+      "REAL_MODEL_EVIDENCE_MISSING",
+      "TRUTH_VIEW_SEPARATION_UNPROVEN"
+    ]
+  },
+  "program_revision": "m10-dqa10-current-m9-v1",
+  "schema_revision": "m10-dqa10-v2",
+  "software_revision": "25c66a5",
+  "source_catalog_digest": "29ab341e33f2dd853812cc03ca40563c1a5145fb83b49ea5d1f18a842baf4112"
+}

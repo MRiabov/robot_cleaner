@@ -1,4 +1,4 @@
-"""Deterministic simulator-neutral routing around residential planar obstacles."""
+"""Repeatable simulator-neutral routing around residential planar obstacles."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ def plan_clear_route(
     *,
     center_clearance_m: float,
 ) -> tuple[Point2D, ...] | None:
-    """Join required points with the shortest deterministic collision-clear route."""
+    """Join required points with the shortest repeatable collision-clear route."""
     planning_stay_region = _offset_bounds_polygon(stay_region, -center_clearance_m)
     planning_no_go_regions = tuple(
         _expand_bounds_octagon(region, center_clearance_m) for region in no_go_regions

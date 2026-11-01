@@ -1,4 +1,4 @@
-"""Scene validation reasons, evidence, and the retained report."""
+"""Scene validation reasons, findings, and the kept report."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ class SceneValidationReason(StrEnum):
     DUPLICATE_IDENTIFIER = "DUPLICATE_IDENTIFIER"
     VISUAL_ROLE_INTERSECTION = "VISUAL_ROLE_INTERSECTION"
     MISSING_PARENT = "MISSING_PARENT"
-    PANE_OUTSIDE_FACADE = "PANE_OUTSIDE_FACADE"
+    PANE_OUTSIDE_ELEVATION = "PANE_OUTSIDE_ELEVATION"
     INVALID_APPROACH_POSE = "INVALID_APPROACH_POSE"
     INVALID_PANE_OWNERSHIP = "INVALID_PANE_OWNERSHIP"
     INVALID_PANE_GEOMETRY = "INVALID_PANE_GEOMETRY"
@@ -24,8 +24,8 @@ class SceneValidationReason(StrEnum):
     COMPOSITION_CYCLE = "COMPOSITION_CYCLE"
     MISSING_REFERENCE = "MISSING_REFERENCE"
     LOT_CONTEXT_ESCAPE = "LOT_CONTEXT_ESCAPE"
-    UNSUPPORTED_OBJECT = "UNSUPPORTED_OBJECT"
-    FLOATING_OBJECT = "FLOATING_OBJECT"
+    UNSUPPORTED_SCENE_OBJECT = "UNSUPPORTED_SCENE_OBJECT"
+    FLOATING_SCENE_OBJECT = "FLOATING_SCENE_OBJECT"
     UNINTENDED_INTERSECTION = "UNINTENDED_INTERSECTION"
     CLEARANCE_FAILURE = "CLEARANCE_FAILURE"
     INCOHERENT_JOIN = "INCOHERENT_JOIN"
@@ -34,10 +34,10 @@ class SceneValidationReason(StrEnum):
     INVALID_ACCESS_PLAN = "INVALID_ACCESS_PLAN"
     INVALID_VEGETATION_ASSEMBLY = "INVALID_VEGETATION_ASSEMBLY"
     INVALID_INTERIOR_BACKGROUND = "INVALID_INTERIOR_BACKGROUND"
-    INVALID_OBJECT_ADJACENCY = "INVALID_OBJECT_ADJACENCY"
+    INVALID_SCENE_OBJECT_ADJACENCY = "INVALID_SCENE_OBJECT_ADJACENCY"
 
 
-class SceneValidationEvidence(BaseModel):
+class SceneValidationFinding(BaseModel):
     """Structured reason, involved IDs, and numeric values for a composition check."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
@@ -54,5 +54,5 @@ class SceneValidationReport(BaseModel):
 
     valid: bool
     reasons: tuple[SceneValidationReason, ...] = ()
-    validation_results: tuple[SceneValidationEvidence, ...] = ()
+    validation_results: tuple[SceneValidationFinding, ...] = ()
     promoted_visual_ids: tuple[str, ...] = ()

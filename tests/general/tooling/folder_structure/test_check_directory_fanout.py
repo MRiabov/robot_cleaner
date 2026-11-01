@@ -9,10 +9,10 @@ from scripts.development.checks.folder_structure.check_directory_fanout import (
     FANOUT_LIMIT,
     FEATURE_CONTAINER_LIMIT,
     GrandfatheredDirectory,
+    entry_problems,
     fanout_count,
     fanout_limit,
     is_exempt,
-    record_problems,
     tracked_directory_entries,
     violations,
 )
@@ -42,26 +42,26 @@ def test_a_directory_over_its_limit_is_a_violation() -> None:
 
 
 def test_grandfathered_records_fail_when_stale_or_missing() -> None:
-    record = GrandfatheredDirectory(path="feature", entries=12, reason="until the move")
-    full = frozenset(f"file{index}.md" for index in range(record.entries))
+    entry = GrandfatheredDirectory(path="feature", entries=12, reason="until the move")
+    full = frozenset(f"file{index}.md" for index in range(entry.entries))
 
-    assert record_problems({"feature": full}, (record,)) == []
+    assert entry_problems({"feature": full}, (entry,)) == []
     assert any(
         problem.startswith("feature holds 10 entries")
-        for problem in record_problems(
+        for problem in entry_problems(
             {"feature": frozenset(f"file{index}.md" for index in range(FANOUT_LIMIT))},
-            (record,),
+            (entry,),
         )
     )
-    assert record_problems({}, (record,)) == [
+    assert entry_problems({}, (entry,)) == [
         "feature is gone; delete these from GRANDFATHERED"
     ]
 
 
 def test_grandfathered_record_may_not_repeat_an_exemption() -> None:
-    record = GrandfatheredDirectory(path="docs", entries=12, reason="exempt already")
+    entry = GrandfatheredDirectory(path="docs", entries=12, reason="exempt already")
 
-    problems = record_problems({}, (record,))
+    problems = entry_problems({}, (entry,))
 
     assert "docs is already allowed a larger limit; delete the record" in problems
 

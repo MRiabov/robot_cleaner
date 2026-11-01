@@ -28,7 +28,7 @@ MOBILITY_HOLD_EXTENSION_M = 0.0
 
 @dataclass(frozen=True)
 class ManualInputEvent:
-    """One simulator-neutral manual key transition from an input surface."""
+    """One simulator-neutral manual key transition from the terminal input."""
 
     key: str
     pressed: bool
@@ -67,28 +67,28 @@ class DriveTarget:
 
     def apply(self, key: str) -> tuple[DriveTarget, bool]:
         """Return the target produced by one key and whether to exit."""
-        normalized = key.lower()
-        if normalized in {"q", "\x1b"}:
+        combined = key.lower()
+        if combined in {"q", "\x1b"}:
             return DriveTarget(), True
-        if key == " " or normalized == "x":
+        if key == " " or combined == "x":
             return DriveTarget(), False
-        if normalized == "c":
+        if combined == "c":
             return DriveTarget(self.linear_mps, 0.0), False
-        if normalized == "w":
+        if combined == "w":
             return DriveTarget(
                 _symmetric_increment(
                     self.linear_mps, LINEAR_STEP_MPS, MAXIMUM_LINEAR_MPS
                 ),
                 self.angular_radps,
             ), False
-        if normalized == "s":
+        if combined == "s":
             return DriveTarget(
                 _symmetric_increment(
                     self.linear_mps, -LINEAR_STEP_MPS, MAXIMUM_LINEAR_MPS
                 ),
                 self.angular_radps,
             ), False
-        if normalized == "a":
+        if combined == "a":
             return DriveTarget(
                 self.linear_mps,
                 _symmetric_increment(
@@ -97,7 +97,7 @@ class DriveTarget:
                     MAXIMUM_ANGULAR_RADPS,
                 ),
             ), False
-        if normalized == "d":
+        if combined == "d":
             return DriveTarget(
                 self.linear_mps,
                 _symmetric_increment(
@@ -128,20 +128,20 @@ class MastTarget:
 
     def apply(self, key: str) -> MastTarget:
         """Return the bounded target produced by one mast-control key."""
-        normalized = key.lower()
-        if normalized == "0":
+        combined = key.lower()
+        if combined == "0":
             return MastTarget()
-        if normalized == "j":
+        if combined == "j":
             return self._replace_yaw(YAW_STEP_RAD)
-        if normalized == "l":
+        if combined == "l":
             return self._replace_yaw(-YAW_STEP_RAD)
-        if normalized == "i":
+        if combined == "i":
             return self._replace_elevation(ELEVATION_STEP_RAD)
-        if normalized == "k":
+        if combined == "k":
             return self._replace_elevation(-ELEVATION_STEP_RAD)
-        if normalized == "u":
+        if combined == "u":
             return self._replace_extension(EXTENSION_STEP_M)
-        if normalized == "o":
+        if combined == "o":
             return self._replace_extension(-EXTENSION_STEP_M)
         return self
 

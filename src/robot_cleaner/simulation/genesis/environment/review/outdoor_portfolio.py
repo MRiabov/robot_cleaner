@@ -15,8 +15,8 @@ from PIL import Image, ImageDraw
 from robot_cleaner.shared.geometry.primitives.primitives import Bounds3D
 from robot_cleaner.simulation.genesis.environment.review.front_garden_access import (
     _collision_colour,
+    _material_colour,
     _semantic_colours,
-    _surface_colour,
 )
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
     O1ReviewScene,
@@ -36,8 +36,8 @@ from robot_cleaner.simulation.genesis.runtime.adapter import (
     release_genesis_review_runtime,
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
-from robot_cleaner.simulation.scene.infrastructure.artifact_contracts import (
-    UsdStageSidecar,
+from robot_cleaner.simulation.scene.infrastructure.scene_artifacts_contracts import (
+    UsdSidecar,
 )
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
@@ -50,8 +50,8 @@ CameraPose = tuple[
 
 def render_outdoor_portfolio(
     specification: ResidentialSceneSpec,
-    sidecar: UsdStageSidecar,
-    stage_path: Path,
+    sidecar: UsdSidecar,
+    openusd_stage_path: Path,
     output_dir: Path,
     *,
     review_revision: str,
@@ -67,7 +67,7 @@ def render_outdoor_portfolio(
     runtime_textures: Mapping[str, Path] | None = None,
     focus_bounds: Mapping[str, Bounds3D] | None = None,
     flat_terrain: bool = False,
-    claim_boundary: str | None = None,
+    claim_limits: str | None = None,
     view_notices: Mapping[str, str] | None = None,
     pass_excluded_ids: Mapping[str, frozenset[str]] | None = None,
     terrain_bound_semantic_ids: frozenset[str] = frozenset(),
@@ -96,13 +96,13 @@ def render_outdoor_portfolio(
                 item
                 for item in specification.objects
                 if item.semantic_id == semantic_id
-            ).geometry.world_bounds
+            ).geometry.world_frame_bounds
             for semantic_id in focus_ids
         }
     )
     semantic_colours = _semantic_colours(identifiers)
     passes = {
-        "shaded": _shaded_surface_colours(geometry_digests, materials, runtime_meshes),
+        "shaded": _shaded_material_colours(geometry_digests, materials, runtime_meshes),
         "semantic-id": semantic_colours,
         "collision": {
             entry.semantic_id: _collision_colour(entry.interaction_role)
@@ -119,10 +119,10 @@ def render_outdoor_portfolio(
         excluded_ids = excluded_by_pass.get(pass_id, frozenset())
         runtime_entities: dict[str, RuntimeEntityProtocol] = {}
         scene, mapping = build_usd_fixture_scene(
-            stage_path,
+            openusd_stage_path,
             sidecar,
             build=False,
-            surface_colours=colours,
+            material_colours=colours,
             terrain_height_field=(
                 np.zeros_like(
                     np.asarray(specification.terrain.height_samples, dtype=np.int16)
@@ -214,7 +214,7 @@ def render_outdoor_portfolio(
                             notice=notices.get(view_id),
                         )
                         digests[diagnostic_path.name] = o1_digest_file(diagnostic_path)
-                    bounds_path = output_dir / f"{view_id}-world-bounds.png"
+                    bounds_path = output_dir / f"{view_id}-world-frame-bounds.png"
                     _save_bounds(
                         rgb_array,
                         bounds_path,
@@ -238,7 +238,7 @@ def render_outdoor_portfolio(
         "scene_spec_digest": sha256(
             dumps(specification.model_dump(mode="json"), sort_keys=True).encode()
         ).hexdigest(),
-        "stage_inventory_digest": sidecar.stage_inventory_digest,
+        "openusd_stage_inventory_digest": sidecar.openusd_stage_inventory_digest,
         "sidecar_inventory_digest": sidecar.inventory_digest,
         "views": tuple(poses),
         "passes": (
@@ -247,21 +247,21 @@ def render_outdoor_portfolio(
             "collision",
             "normal",
             "edge",
-            "world-bounds",
+            "world-frame-bounds",
         ),
         "runtime_mapping": mapping,
         "runtime_entity_types": runtime_types,
         "semantic_colours": semantic_colours,
-        "compiled_world_bounds": {
+        "compiled_world_frame_bounds": {
             semantic_id: bounds.model_dump(mode="json")
             for semantic_id, bounds in compiled_focus_bounds.items()
         },
         "interaction_roles": {
             entry.semantic_id: entry.interaction_role.value for entry in sidecar.entries
         },
-        "artifact_digests": digests,
-        "render_materialization": {
-            "entity_kind": "KINEMATIC_VISUAL",
+        "artifact_reference_digests": digests,
+        "render_build": {
+            "entity_type": "KINEMATIC_VISUAL",
             "collision_enabled": False,
             "mapped_entity_count": len(mapping),
             "rigid_entity_count_from_context": 0,
@@ -271,7 +271,7 @@ def render_outdoor_portfolio(
             "render_all_views": render_duration_s,
             "total": perf_counter() - started,
         },
-        "claim_boundary": claim_boundary
+        "claim_limits": claim_limits
         or (
             "Visual geometry, transforms, materials, visibility, composition, "
             "semantic identity, and camera framing only. Collision colours show "
@@ -287,14 +287,14 @@ def render_outdoor_portfolio(
 
 
 def _camera_fov(view_id: str) -> float:
-    if view_id in {"top", "bottom", "site-overview"}:
+    if view_id in {"top", "bottom", "job-site-overview"}:
         return 38.0
     if "closeup" in view_id or view_id in {"front", "rear", "left", "right"}:
         return 34.0
     return 44.0
 
 
-def _outdoor_surface_colour(
+def _outdoor_material_colour(
     semantic_id: str, material: object
 ) -> tuple[float, float, float]:
     if ".hedge." in semantic_id or ".shrub." in semantic_id:
@@ -307,10 +307,10 @@ def _outdoor_surface_colour(
         return (0.32, 0.16, 0.07)
     if semantic_id.startswith(("tree.", "vegetation.")):
         return (0.16, 0.40, 0.12)
-    return _surface_colour(material)
+    return _material_colour(material)
 
 
-def _shaded_surface_colours(
+def _shaded_material_colours(
     geometry_digests: Mapping[str, str],
     materials: Mapping[str, object],
     runtime_meshes: Mapping[str, Path] | None,
@@ -318,7 +318,7 @@ def _shaded_surface_colours(
     """Colour procedural geometry without replacing imported cutout materials."""
     imported_digests = frozenset(runtime_meshes or ())
     colours = {
-        semantic_id: _outdoor_surface_colour(semantic_id, materials[semantic_id])
+        semantic_id: _outdoor_material_colour(semantic_id, materials[semantic_id])
         for semantic_id, geometry_digest in geometry_digests.items()
         if semantic_id in materials and geometry_digest not in imported_digests
     }

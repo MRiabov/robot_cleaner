@@ -15,16 +15,16 @@ from robot_cleaner.simulation.genesis.environment.final_runtime import (
     M8FinalRuntimeScene,
     load_m8_final_runtime_scene,
 )
-from robot_cleaner.simulation.genesis.runtime.adapter import GenesisEnvironment
+from robot_cleaner.simulation.genesis.runtime.adapter import GenesisBackend
 from robot_cleaner.simulation.genesis.runtime.lifecycle import release_genesis_runtime
-from robot_cleaner.simulation.models import SimulationObservation
+from robot_cleaner.simulation.models import SimulationRuntimeStateSnapshot
 from scripts.assets.asset_store import primary_checkout, repository_root
 from scripts.qualification.final_scene_assets import (
     add_m8_final_asset_arguments,
-    materialize_m8_final_scene_assets,
+    create_m8_final_scene_assets,
 )
 from scripts.robot.drive_genesis_robot import (
-    control_environment,
+    run_manual_control_loop,
     run_manual_drive_smoke,
 )
 
@@ -38,7 +38,7 @@ _RESET_ADDITIONAL_SETTLE_LIMIT_STEPS = 500
 class ResetSettlement:
     """Measured developer-only settling before manual authority is enabled."""
 
-    observation: SimulationObservation
+    runtime_snapshot: SimulationRuntimeStateSnapshot
     additional_steps: int
     planar_speed_samples_mps: tuple[float, ...]
     angular_speed_samples_rad_s: tuple[float, ...]
@@ -79,13 +79,13 @@ def main() -> None:
     primary = primary_checkout(root)
     configure_logging(primary / arguments.logs_path)
     print("Preparing locked O1--O9 scene assets...")
-    assets = materialize_m8_final_scene_assets(arguments)
+    assets = create_m8_final_scene_assets(arguments)
     print("Building the runtime-faithful O1--O9 Genesis scene...")
     loaded = load_m8_final_runtime_scene(
         arguments.seed,
         arguments.profile,
         arguments.frontage_grade_deg,
-        arguments.runtime_dir / "stage",
+        arguments.runtime_dir / "openusd-stage",
         texture_catalog=assets.texture_catalog,
         o7_asset_root=assets.o7_asset_root,
         o8_asset_root=assets.o8_asset_root,
@@ -93,10 +93,12 @@ def main() -> None:
         defer_viewer_presentation=not arguments.headless_smoke,
     )
     try:
-        observation = loaded.environment.reset(arguments.seed)
-        settlement = _settle_stationary_reset(loaded.environment, observation)
+        runtime_snapshot = loaded.simulator_backend.reset(arguments.seed)
+        settlement = _settle_stationary_reset(
+            loaded.simulator_backend, runtime_snapshot
+        )
     except BaseException:
-        loaded.environment.close()
+        loaded.simulator_backend.close()
         release_genesis_runtime()
         raise
     print(
@@ -104,18 +106,18 @@ def main() -> None:
         f"spawn={loaded.spawn_candidate.candidate_id}; "
         f"rigid semantics={loaded.rigid_semantic_count}; "
         f"kinematic semantics={loaded.kinematic_semantic_count}; "
-        f"settled pose={settlement.observation.chassis_position_m}; "
+        f"settled pose={settlement.runtime_snapshot.chassis_position_m}; "
         f"additional settle steps={settlement.additional_steps}"
     )
     if arguments.headless_smoke:
         _run_headless_smoke(loaded, arguments.runtime_dir, settlement)
         return
-    loaded.environment.present_manual_viewer()
+    loaded.simulator_backend.present_manual_viewer()
     if arguments.viewer_startup_smoke:
         _run_viewer_startup_smoke(loaded, arguments.runtime_dir, settlement)
         return
-    control_environment(
-        loaded.environment,
+    run_manual_control_loop(
+        loaded.simulator_backend,
         seed=arguments.seed,
         viewer_controls=True,
     )
@@ -126,9 +128,9 @@ def _optional_grade(value: str) -> float | None:
     return None if value.lower() == "auto" else float(value)
 
 
-def _require_stationary_reset(observation: SimulationObservation) -> None:
+def _require_stationary_reset(runtime_snapshot: SimulationRuntimeStateSnapshot) -> None:
     """Fail before manual authority when measured reset motion is unsafe."""
-    velocity = observation.chassis_velocity
+    velocity = runtime_snapshot.chassis_velocity
     planar_speed_mps = hypot(*velocity[:2])
     angular_speed_rad_s = hypot(*velocity[3:])
     if planar_speed_mps > _RESET_PLANAR_SPEED_LIMIT_MPS:
@@ -142,32 +144,32 @@ def _require_stationary_reset(observation: SimulationObservation) -> None:
 
 
 def _settle_stationary_reset(
-    environment: GenesisEnvironment, observation: SimulationObservation
+    simulator_backend: GenesisBackend, runtime_snapshot: SimulationRuntimeStateSnapshot
 ) -> ResetSettlement:
-    """Wait bounded simulation time for a safe manual-control reset state."""
+    """Wait bounded simulation time for a safe manual-control reset snapshot."""
     planar_samples: list[float] = []
     angular_samples: list[float] = []
     additional_steps = 0
     while True:
-        velocity = observation.chassis_velocity
+        velocity = runtime_snapshot.chassis_velocity
         planar_samples.append(hypot(*velocity[:2]))
         angular_samples.append(hypot(*velocity[3:]))
         if (
             planar_samples[-1] <= _RESET_PLANAR_SPEED_LIMIT_MPS
             and angular_samples[-1] <= _RESET_ANGULAR_SPEED_LIMIT_RAD_S
         ):
-            _require_stationary_reset(observation)
+            _require_stationary_reset(runtime_snapshot)
             return ResetSettlement(
-                observation=observation,
+                runtime_snapshot=runtime_snapshot,
                 additional_steps=additional_steps,
                 planar_speed_samples_mps=tuple(planar_samples),
                 angular_speed_samples_rad_s=tuple(angular_samples),
             )
         if additional_steps >= _RESET_ADDITIONAL_SETTLE_LIMIT_STEPS:
-            _require_stationary_reset(observation)
-        environment.step(_RESET_SETTLE_INCREMENT_STEPS)
+            _require_stationary_reset(runtime_snapshot)
+        simulator_backend.step(_RESET_SETTLE_INCREMENT_STEPS)
         additional_steps += _RESET_SETTLE_INCREMENT_STEPS
-        observation = environment.observe()
+        runtime_snapshot = simulator_backend.observe()
 
 
 def _run_headless_smoke(
@@ -176,11 +178,11 @@ def _run_headless_smoke(
     settlement: ResetSettlement,
 ) -> None:
     """Prove bounded wheel motion and measured stop in the complete scene."""
-    environment = loaded.environment
+    simulator_backend = loaded.simulator_backend
     try:
-        initial = settlement.observation
+        initial = settlement.runtime_snapshot
         smoke = run_manual_drive_smoke(
-            environment,
+            simulator_backend,
             seed=loaded.specification.seed,
             idle_cycles=180,
             straight_cycles=20,
@@ -210,10 +212,10 @@ def _run_headless_smoke(
             "rigid_semantic_count": loaded.rigid_semantic_count,
             "kinematic_semantic_count": loaded.kinematic_semantic_count,
             "drive_displacement_m": displacement_m,
-            "manual_command_count": smoke.command_count,
-            "idle_observation": smoke.idle.model_dump(mode="json"),
-            "straight_observation": smoke.straight.model_dump(mode="json"),
-            "curved_observation": smoke.curved.model_dump(mode="json"),
+            "manual_actuator_command_count": smoke.actuator_command_count,
+            "idle_runtime_snapshot": smoke.idle.model_dump(mode="json"),
+            "straight_runtime_snapshot": smoke.straight.model_dump(mode="json"),
+            "curved_runtime_snapshot": smoke.curved.model_dump(mode="json"),
             "stopped_planar_speed_mps": stopped_speed_mps,
             "stop_speed_samples_mps": smoke.stopped_speed_samples_mps,
             "stop_settle_steps": 5 * len(smoke.stopped_speed_samples_mps),
@@ -222,9 +224,9 @@ def _run_headless_smoke(
             "reset_angular_speed_samples_rad_s": (
                 settlement.angular_speed_samples_rad_s
             ),
-            "initial_observation": initial.model_dump(mode="json"),
-            "stopped_observation": stopped.model_dump(mode="json"),
-            "claim_boundary": (
+            "initial_runtime_snapshot": initial.model_dump(mode="json"),
+            "stopped_runtime_snapshot": stopped.model_dump(mode="json"),
+            "claim_limits": (
                 "Developer-only integrated-scene reset, bounded drive and measured "
                 "stop. Manual interaction, route execution, cleaning contact, policy "
                 "behavior, M8 acceptance and M9 acceptance are not evaluated."
@@ -238,7 +240,7 @@ def _run_headless_smoke(
         )
         print(report_path)
     finally:
-        environment.close()
+        simulator_backend.close()
         release_genesis_runtime()
 
 
@@ -248,25 +250,25 @@ def _run_viewer_startup_smoke(
     settlement: ResetSettlement,
 ) -> None:
     """Prove the built scene owns a viewer that accepts robot keybindings."""
-    environment = loaded.environment
+    simulator_backend = loaded.simulator_backend
     received_events: list[object] = []
     try:
-        environment.register_manual_viewer_controls(received_events.append)
-        environment.step()
+        simulator_backend.register_manual_viewer_controls(received_events.append)
+        simulator_backend.step()
         report = {
             "runtime_revision": M8_FINAL_RUNTIME_REVISION,
             "outcome": "PASSED",
             "spawn_candidate_id": loaded.spawn_candidate.candidate_id,
             "viewer_created": True,
             "manual_keybindings_registered": True,
-            "simulation_time_s": environment.clock.now_s,
+            "simulation_time_s": simulator_backend.clock.now_s,
             "unexpected_startup_events": len(received_events),
             "reset_additional_settle_steps": settlement.additional_steps,
             "reset_planar_speed_samples_mps": settlement.planar_speed_samples_mps,
             "reset_angular_speed_samples_rad_s": (
                 settlement.angular_speed_samples_rad_s
             ),
-            "claim_boundary": (
+            "claim_limits": (
                 "Viewer construction and manual keybinding registration only. Human "
                 "key interaction, visual acceptance, route execution, cleaning "
                 "contact, policy behavior, M8 acceptance and M9 acceptance are not "
@@ -280,7 +282,7 @@ def _run_viewer_startup_smoke(
         )
         print(report_path)
     finally:
-        environment.close()
+        simulator_backend.close()
         release_genesis_runtime()
 
 

@@ -10,14 +10,16 @@ from robot_cleaner.simulation.scene.features.front_garden.operable_gates import 
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 from robot_cleaner.simulation.scene.infrastructure.validation.models import (
     SceneValidationReason,
 )
 from robot_cleaner.simulation.scene.infrastructure.validation.scene_validator import (
     SceneValidator,
 )
-from robot_cleaner.simulation.scene.models import SceneObjectKind
+from robot_cleaner.simulation.scene.models import SceneObjectType
 
 
 def test_o5_scene_contains_complete_recognizable_front_access_assemblies() -> None:
@@ -47,30 +49,30 @@ def test_o5_scene_contains_complete_recognizable_front_access_assemblies() -> No
         "garden.planter.front.west",
     } <= set(by_id)
     assert {
-        "access.driveway-gate.leaf.west",
-        "access.driveway-gate.leaf.east",
+        "access.driveway-gate.opening-panel.west",
+        "access.driveway-gate.opening-panel.east",
         "access.driveway-gate.post.west",
-        "access.driveway-gate.leaf.west.bar.01",
+        "access.driveway-gate.opening-panel.west.bar.01",
     } <= set(tralee_by_id)
-    assert by_id["garden.lawn.front"].scene_object_kind is SceneObjectKind.LAWN
+    assert by_id["garden.lawn.front"].scene_object_type is SceneObjectType.LAWN
     assert (
-        by_id["access.entrance.railing.west.top"].scene_object_kind
-        is SceneObjectKind.RAILING
+        by_id["access.entrance.railing.west.top"].scene_object_type
+        is SceneObjectType.RAILING
     )
     assert by_id["garden.lightwell.floor"].protected
     for gate_id in ("access.front-gate", "access.side-gate"):
-        gate = by_id[gate_id].geometry.world_bounds
-        handle = by_id[f"{gate_id}.handle"].geometry.world_bounds
+        gate = by_id[gate_id].geometry.world_frame_bounds
+        handle = by_id[f"{gate_id}.handle"].geometry.world_frame_bounds
         straps = (
-            by_id[f"{gate_id}.hinge-strap.{index}"].geometry.world_bounds
+            by_id[f"{gate_id}.hinge-strap.{index}"].geometry.world_frame_bounds
             for index in (1, 2)
         )
         assert handle.minimum.z_m > gate.minimum.z_m + 0.20
         assert all(strap.minimum.z_m > gate.minimum.z_m + 0.20 for strap in straps)
-    if by_id["boundary.front-wall"].scene_object_kind is SceneObjectKind.WALL:
-        assert "boundary.front-wall.coping" in by_id
+    if by_id["job_site_edge.front-wall"].scene_object_type is SceneObjectType.WALL:
+        assert "job_site_edge.front-wall.coping" in by_id
     else:
-        assert "boundary.front-wall.coping" not in by_id
+        assert "job_site_edge.front-wall.coping" not in by_id
 
 
 def test_o5_gate_variants_keep_distinct_hinged_front_and_side_gates() -> None:
@@ -103,15 +105,15 @@ def test_o5_gate_variants_keep_distinct_hinged_front_and_side_gates() -> None:
         assert {"side-passage-gate", "operable-hinged"} <= set(side_gate.tags)
         assert front_gate.geometry.size_y_m == pytest.approx(0.12)
         assert side_gate.geometry.size_y_m == pytest.approx(0.12)
-        state = next(
-            state
-            for state in scene.operable_gate_states
-            if state.gate_id == side_gate.semantic_id
+        run_state = next(
+            run_state
+            for run_state in scene.operable_gate_states
+            if run_state.gate_id == side_gate.semantic_id
         )
-        closed_gate = operable_gate_motion_frame_geometries(scene.objects, state, 0.0)[
-            state.gate_id
-        ].world_bounds
-        passage_bounds = side_passage.geometry.world_bounds
+        closed_gate = operable_gate_motion_frame_geometries(
+            scene.objects, run_state, 0.0
+        )[run_state.gate_id].world_frame_bounds
+        passage_bounds = side_passage.geometry.world_frame_bounds
         assert closed_gate.minimum.x_m < passage_bounds.maximum.x_m
         assert closed_gate.maximum.x_m > passage_bounds.minimum.x_m
         driveway = by_id.get("terrain.driveway")
@@ -129,25 +131,25 @@ def test_o5_gate_variants_keep_distinct_hinged_front_and_side_gates() -> None:
 
 def test_o5_side_gate_has_bounded_hinge_motion_for_the_complete_leaf() -> None:
     scene = ResidentialSceneGenerator().generate(1, "dublin-mixed-lawn-drive-row")
-    state = scene.operable_gate_states[0]
+    run_state = scene.operable_gate_states[0]
     by_id = {item.semantic_id: item for item in scene.objects}
-    closed = operable_gate_motion_frame_geometries(scene.objects, state, 0.0)
-    opened = operable_gate_motion_frame_geometries(scene.objects, state, 1.0)
+    closed = operable_gate_motion_frame_geometries(scene.objects, run_state, 0.0)
+    opened = operable_gate_motion_frame_geometries(scene.objects, run_state, 1.0)
 
-    assert state.gate_id == "access.side-gate"
-    assert state.opening_angle_deg == pytest.approx(78.0)
-    assert state.maximum_opening_angle_deg == pytest.approx(90.0)
+    assert run_state.gate_id == "access.side-gate"
+    assert run_state.opening_angle_deg == pytest.approx(78.0)
+    assert run_state.maximum_opening_angle_deg == pytest.approx(90.0)
     assert {
         "access.side-gate",
         "access.side-gate.handle",
         "access.side-gate.hinge-strap.1",
-    } <= set(state.moving_member_ids)
-    assert "access.side-gate.post.1" not in state.moving_member_ids
-    assert closed[state.gate_id].yaw_deg == pytest.approx(0.0)
-    assert abs(opened[state.gate_id].yaw_deg) == pytest.approx(90.0)
-    assert opened[state.gate_id].center_y_m > closed[state.gate_id].center_y_m
-    assert "gate-state:open" in by_id[state.gate_id].tags
-    assert "opening-angle-deg:78.0" in by_id[state.gate_id].tags
+    } <= set(run_state.moving_member_ids)
+    assert "access.side-gate.post.1" not in run_state.moving_member_ids
+    assert closed[run_state.gate_id].yaw_deg == pytest.approx(0.0)
+    assert abs(opened[run_state.gate_id].yaw_deg) == pytest.approx(90.0)
+    assert opened[run_state.gate_id].center_y_m > closed[run_state.gate_id].center_y_m
+    assert "gate-position:open" in by_id[run_state.gate_id].tags
+    assert "opening-angle-deg:78.0" in by_id[run_state.gate_id].tags
 
 
 def test_o5_narrowed_path_still_closes_the_physical_side_passage() -> None:
@@ -159,17 +161,17 @@ def test_o5_narrowed_path_still_closes_the_physical_side_passage() -> None:
     )
     assert scene.topology is not None
     by_id = {item.semantic_id: item for item in scene.objects}
-    house = by_id["house.main"].geometry.world_bounds
-    passage = by_id["access.side-passage"].geometry.world_bounds
-    infill = by_id["access.side-gate.fixed-panel"].geometry.world_bounds
-    state = next(
-        state
-        for state in scene.operable_gate_states
-        if state.gate_id == "access.side-gate"
+    house = by_id["house.main"].geometry.world_frame_bounds
+    passage = by_id["access.side-passage"].geometry.world_frame_bounds
+    infill = by_id["access.side-gate.fixed-panel"].geometry.world_frame_bounds
+    run_state = next(
+        run_state
+        for run_state in scene.operable_gate_states
+        if run_state.gate_id == "access.side-gate"
     )
-    closed = operable_gate_motion_frame_geometries(scene.objects, state, 0.0)[
-        state.gate_id
-    ].world_bounds
+    closed = operable_gate_motion_frame_geometries(scene.objects, run_state, 0.0)[
+        run_state.gate_id
+    ].world_frame_bounds
 
     assert passage.maximum.x_m - passage.minimum.x_m == pytest.approx(1.25)
     assert closed.minimum.x_m == pytest.approx(house.maximum.x_m + 0.15)
@@ -192,10 +194,10 @@ def test_o5_boundary_heights_vary_within_reference_family_ranges() -> None:
     for scene in scenes:
         assert scene.topology is not None
         by_id = {item.semantic_id: item for item in scene.objects}
-        height_m = by_id["boundary.front-wall"].geometry.size_z_m
+        height_m = by_id["job_site_edge.front-wall"].geometry.size_z_m
         assert 0.55 <= height_m <= 0.90
         frontage_heights.add(height_m)
-        side_heights.add(by_id["boundary.west.front-wall"].geometry.size_z_m)
+        side_heights.add(by_id["job_site_edge.west.front-wall"].geometry.size_z_m)
 
     assert len(frontage_heights) > 1
     assert len(side_heights) > 1
@@ -205,8 +207,8 @@ def test_o5_boundary_heights_vary_within_reference_family_ranges() -> None:
 def test_o5_side_walls_are_continuous_and_extend_to_the_scene_datum() -> None:
     scene = ResidentialSceneGenerator().generate(0, "dublin-raised-basement-terrace")
     by_id = {item.semantic_id: item for item in scene.objects}
-    front = by_id["boundary.west.front-wall"].geometry.world_bounds
-    rear = by_id["boundary.west.rear-wall"].geometry.world_bounds
+    front = by_id["job_site_edge.west.front-wall"].geometry.world_frame_bounds
+    rear = by_id["job_site_edge.west.rear-wall"].geometry.world_frame_bounds
 
     assert front.maximum.y_m == pytest.approx(rear.minimum.y_m)
     assert front.maximum.z_m == pytest.approx(rear.maximum.z_m)
@@ -218,30 +220,30 @@ def test_o5_frontage_gates_and_boundaries_share_one_opening_plane() -> None:
     scene = ResidentialSceneGenerator().generate(0, "tralee-reference-07")
     by_id = {item.semantic_id: item for item in scene.objects}
     front_gate = by_id["access.front-gate"].geometry
-    front_wall = by_id["boundary.front-wall"].geometry
-    driveway_west = by_id["access.driveway-gate.leaf.west"].geometry
-    driveway_east = by_id["access.driveway-gate.leaf.east"].geometry
-    front_west_post = by_id["access.front-gate.post.1"].geometry.world_bounds
-    front_east_post = by_id["access.front-gate.post.2"].geometry.world_bounds
+    front_wall = by_id["job_site_edge.front-wall"].geometry
+    driveway_west = by_id["access.driveway-gate.opening-panel.west"].geometry
+    driveway_east = by_id["access.driveway-gate.opening-panel.east"].geometry
+    front_west_post = by_id["access.front-gate.post.1"].geometry.world_frame_bounds
+    front_east_post = by_id["access.front-gate.post.2"].geometry.world_frame_bounds
 
     assert front_wall.center_y_m == pytest.approx(front_gate.center_y_m)
     assert driveway_west.center_y_m == pytest.approx(front_gate.center_y_m)
     assert driveway_east.center_y_m == pytest.approx(front_gate.center_y_m)
-    assert driveway_east.world_bounds.maximum.x_m == pytest.approx(
+    assert driveway_east.world_frame_bounds.maximum.x_m == pytest.approx(
         front_west_post.minimum.x_m
     )
-    assert front_gate.world_bounds.minimum.x_m == pytest.approx(
+    assert front_gate.world_frame_bounds.minimum.x_m == pytest.approx(
         front_west_post.maximum.x_m
     )
-    assert front_gate.world_bounds.maximum.x_m == pytest.approx(
+    assert front_gate.world_frame_bounds.maximum.x_m == pytest.approx(
         front_east_post.minimum.x_m
     )
-    assert front_wall.world_bounds.minimum.x_m == pytest.approx(
+    assert front_wall.world_frame_bounds.minimum.x_m == pytest.approx(
         front_east_post.maximum.x_m
     )
-    for leaf in (driveway_west, driveway_east):
-        assert leaf.world_bounds.minimum.z_m == pytest.approx(
-            front_gate.world_bounds.minimum.z_m
+    for opening_panel in (driveway_west, driveway_east):
+        assert opening_panel.world_frame_bounds.minimum.z_m == pytest.approx(
+            front_gate.world_frame_bounds.minimum.z_m
         )
 
 
@@ -269,27 +271,31 @@ def test_o5_vehicle_capable_driveways_always_have_a_complete_car_gate(
             continue
 
         assert driveway is not None
-        vehicle = by_id["vehicle.customer"]
-        west = by_id["access.driveway-gate.leaf.west"]
-        east = by_id["access.driveway-gate.leaf.east"]
+        vehicle = by_id["vehicle.property-owner"]
+        west = by_id["access.driveway-gate.opening-panel.west"]
+        east = by_id["access.driveway-gate.opening-panel.east"]
         assert driveway.geometry.size_x_m >= vehicle.geometry.size_x_m + 0.40
-        assert west.geometry.world_bounds.minimum.x_m <= (
-            driveway.geometry.world_bounds.minimum.x_m + 1.0e-9
+        assert west.geometry.world_frame_bounds.minimum.x_m <= (
+            driveway.geometry.world_frame_bounds.minimum.x_m + 1.0e-9
         )
-        assert east.geometry.world_bounds.maximum.x_m >= (
-            driveway.geometry.world_bounds.maximum.x_m - 1.0e-9
+        assert east.geometry.world_frame_bounds.maximum.x_m >= (
+            driveway.geometry.world_frame_bounds.maximum.x_m - 1.0e-9
         )
-        assert {"driveway-vehicle-gate", "operable-hinged", "paired-leaf"} <= set(
-            west.tags
-        )
-        assert {"driveway-vehicle-gate", "operable-hinged", "paired-leaf"} <= set(
-            east.tags
-        )
+        assert {
+            "driveway-vehicle-gate",
+            "operable-hinged",
+            "paired-opening-panel",
+        } <= set(west.tags)
+        assert {
+            "driveway-vehicle-gate",
+            "operable-hinged",
+            "paired-opening-panel",
+        } <= set(east.tags)
         assert all(
             not hedge.geometry.overlaps_xy(west.geometry)
             and not hedge.geometry.overlaps_xy(east.geometry)
             for hedge in scene.objects
-            if "neighbour-boundary" in hedge.tags
+            if "neighbour-job_site_edge" in hedge.tags
         )
 
 
@@ -297,10 +303,14 @@ def test_o5_vehicle_and_windows_clear_the_raised_entry_stair() -> None:
     scene = ResidentialSceneGenerator().generate(0, "dublin-raised-basement-terrace")
     assert scene.topology is not None
     by_id = {item.semantic_id: item for item in scene.objects}
-    vehicle = by_id["vehicle.customer"].geometry.world_bounds
-    stair = by_id["house.entry.extension.tread.01"].geometry.world_bounds
-    left_window = by_id["house.window.front.left.frame.bottom"].geometry.world_bounds
-    right_window = by_id["house.window.front.right.frame.bottom"].geometry.world_bounds
+    vehicle = by_id["vehicle.property-owner"].geometry.world_frame_bounds
+    stair = by_id["house.entry.extension.tread.01"].geometry.world_frame_bounds
+    left_window = by_id[
+        "house.window.front.left.frame.bottom"
+    ].geometry.world_frame_bounds
+    right_window = by_id[
+        "house.window.front.right.frame.bottom"
+    ].geometry.world_frame_bounds
     window_centres = (
         (left_window.minimum.x_m + left_window.maximum.x_m) / 2.0,
         (right_window.minimum.x_m + right_window.maximum.x_m) / 2.0,
@@ -308,7 +318,7 @@ def test_o5_vehicle_and_windows_clear_the_raised_entry_stair() -> None:
     house_centre_x_m = by_id["house.main"].geometry.center_x_m
 
     assert vehicle.maximum.x_m <= stair.minimum.x_m - 0.50
-    assert "street-parking" in by_id["vehicle.customer"].tags
+    assert "street-parking" in by_id["vehicle.property-owner"].tags
     assert vehicle.maximum.y_m < scene.topology.lot_origin.y_m
     assert len(window_centres) == 2
     assert abs(sum(window_centres) / 2.0 - house_centre_x_m) <= 0.35
@@ -331,13 +341,13 @@ def test_o5_reference_profiles_preserve_coherent_irish_gate_families() -> None:
     assert (
         "frontage-style:dublin-iron-terrace" in dublin_by_id["access.front-gate"].tags
     )
-    assert "open-bar-leaf" in dublin_by_id["access.front-gate"].tags
+    assert "open-bar-opening-panel" in dublin_by_id["access.front-gate"].tags
     assert dublin_by_id["access.front-gate"].geometry.size_z_m == pytest.approx(0.10)
     dublin_gate_height_m = float(
         next(
-            tag.removeprefix("gate-leaf-height-m:")
+            tag.removeprefix("gate-opening-panel-height-m:")
             for tag in dublin_by_id["access.front-gate"].tags
-            if tag.startswith("gate-leaf-height-m:")
+            if tag.startswith("gate-opening-panel-height-m:")
         )
     )
     assert 1.12 <= dublin_gate_height_m <= 1.34
@@ -351,27 +361,30 @@ def test_o5_reference_profiles_preserve_coherent_irish_gate_families() -> None:
         )
         >= 3
     )
-    assert "iron-railing-plinth" in dublin_by_id["boundary.front-wall"].tags
+    assert "iron-railing-plinth" in dublin_by_id["job_site_edge.front-wall"].tags
 
     assert tralee.topology is not None
     assert tralee.topology.drive_variant == "SINGLE"
     assert "terrain.driveway" in tralee_by_id
     assert (
         "frontage-style:tralee-rendered-drive"
-        in tralee_by_id["access.driveway-gate.leaf.west"].tags
+        in tralee_by_id["access.driveway-gate.opening-panel.west"].tags
     )
-    assert tralee_by_id["access.driveway-gate.leaf.west"].geometry.size_z_m == (
-        pytest.approx(0.10)
-    )
+    assert tralee_by_id[
+        "access.driveway-gate.opening-panel.west"
+    ].geometry.size_z_m == (pytest.approx(0.10))
     tralee_gate_height_m = float(
         next(
-            tag.removeprefix("gate-leaf-height-m:")
-            for tag in tralee_by_id["access.driveway-gate.leaf.west"].tags
-            if tag.startswith("gate-leaf-height-m:")
+            tag.removeprefix("gate-opening-panel-height-m:")
+            for tag in tralee_by_id["access.driveway-gate.opening-panel.west"].tags
+            if tag.startswith("gate-opening-panel-height-m:")
         )
     )
     assert 1.12 <= tralee_gate_height_m <= 1.38
-    assert tralee_by_id["boundary.front-wall"].material is SurfaceMaterial.RENDER
+    assert (
+        tralee_by_id["job_site_edge.front-wall"].material
+        is MountingSurfaceMaterial.RENDER
+    )
     assert "recessed-timber-side-door" in tralee_by_id["access.side-gate"].tags
     assert tralee_by_id["access.side-gate.fixed-panel"].material == (
         tralee_by_id["access.side-gate"].material
@@ -393,32 +406,34 @@ def test_o5_reference_family_varies_frontage_without_breaking_compatibility() ->
         by_id = {item.semantic_id: item for item in scene.objects}
         gate = by_id["access.front-gate"]
         gate_heights.update(
-            tag for tag in gate.tags if tag.startswith("gate-leaf-height-m:")
+            tag for tag in gate.tags if tag.startswith("gate-opening-panel-height-m:")
         )
         gate_patterns.update(
-            tag for tag in gate.tags if tag.startswith("gate-leaf-pattern:")
+            tag for tag in gate.tags if tag.startswith("gate-opening-panel-pattern:")
         )
-        railing = by_id["boundary.front-wall.railing.bar.01"].geometry
+        railing = by_id["job_site_edge.front-wall.railing.bar.01"].geometry
         railing_heights.add(railing.size_z_m)
         gate_height_m = float(
             next(
-                tag.removeprefix("gate-leaf-height-m:")
+                tag.removeprefix("gate-opening-panel-height-m:")
                 for tag in gate.tags
-                if tag.startswith("gate-leaf-height-m:")
+                if tag.startswith("gate-opening-panel-height-m:")
             )
         )
-        assert railing.world_bounds.maximum.z_m == pytest.approx(
-            gate.geometry.world_bounds.minimum.z_m + gate_height_m + 0.20
+        assert railing.world_frame_bounds.maximum.z_m == pytest.approx(
+            gate.geometry.world_frame_bounds.minimum.z_m + gate_height_m + 0.20
         )
         side_gate_heights.add(by_id["access.side-gate"].geometry.size_z_m)
-        assert "boundary-family:low-masonry-iron" in by_id["boundary.front-wall"].tags
+        assert (
+            "boundary-family:low-masonry-iron" in by_id["job_site_edge.front-wall"].tags
+        )
         assert "pier-family:slim-metal-post" in gate.tags
         assert "opening-arrangement:pedestrian-only" in gate.tags
 
     assert len(gate_heights) >= 4
     assert gate_patterns == {
-        "gate-leaf-pattern:plain-vertical",
-        "gate-leaf-pattern:diamond-braced",
+        "gate-opening-panel-pattern:plain-vertical",
+        "gate-opening-panel-pattern:diamond-braced",
     }
     assert len(railing_heights) >= 4
     assert len(side_gate_heights) >= 4

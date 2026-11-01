@@ -30,3 +30,7 @@ data/
 
 # Agent worktrees live here; never tracked
 .worktrees/
+
+# Tool caches
+.ruff_cache
+.rumdl_cache

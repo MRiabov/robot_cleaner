@@ -21,14 +21,14 @@ from robot_cleaner.simulation.infrastructure.openusd.ordinary_asset_catalog impo
     O8AssetFamily,
     O8CatalogAsset,
     O8ImportedAssetSource,
-    overlay_o8_development_imports,
+    compose_o8_development_imports,
 )
 
 _API_ROOT = "https://www.blenderkit.com/api/v1"
 _ASSET_HOST = "https://assets.blenderkit.com/"
 _CLIENT_VERSION = "1.2.0"
 _ADDON_VERSION = "3.13.0"
-_USER_AGENT = "robot-cleaner-m8-selective-acquisition/1"
+_CATALOG_REQUEST_CLIENT_LABEL = "robot-cleaner-m8-selective-acquisition/1"
 _BLENDER_EXPORT_SCRIPT = (
     Path(__file__).resolve().parents[4] / "scripts" / "blender_export_glb.py"
 )
@@ -47,12 +47,12 @@ class BlenderKitAssetSelection(BaseModel):
     file_size: int = Field(ge=1)
     source_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     author_name: str = Field(min_length=1)
-    license_slug: Literal["cc_zero"]
+    license_path_label: Literal["cc_zero"]
     decimation_scale_compensation: float = Field(ge=1.0, le=1.25)
 
 
 class BlenderKitCatalogManifest(BaseModel):
-    """Curated BlenderKit overlay; credentials and signed URLs are never stored."""
+    """Curated BlenderKit addition; credentials and signed URLs are never stored."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -71,7 +71,7 @@ class BlenderKitCatalogManifest(BaseModel):
         return self
 
 
-def prepare_blenderkit_development_overlay(
+def prepare_blenderkit_development_catalog(
     manifest_path: Path,
     output_dir: Path,
     *,
@@ -89,7 +89,7 @@ def prepare_blenderkit_development_overlay(
         sources, records = _acquire_sources(
             manifest, source_root, api_key, blender_path, blender_version
         )
-        catalog = overlay_o8_development_imports(sources, output_dir)
+        catalog = compose_o8_development_imports(sources, output_dir)
         review_source_root = _retain_review_sources(
             source_root,
             output_dir / "review-sources" / "blenderkit" / manifest.catalog_revision,
@@ -106,7 +106,7 @@ def prepare_blenderkit_development_overlay(
     return catalog
 
 
-def prepare_blenderkit_retained_overlay(
+def prepare_blenderkit_retained_catalog(
     manifest_path: Path,
     retained_source_root: Path,
     output_dir: Path,
@@ -121,7 +121,7 @@ def prepare_blenderkit_retained_overlay(
     sources, records = _load_retained_sources(
         manifest, retained_source_root, blender_path, blender_version
     )
-    catalog = overlay_o8_development_imports(sources, output_dir)
+    catalog = compose_o8_development_imports(sources, output_dir)
     review_source_root = _retain_review_sources(
         retained_source_root,
         output_dir / "review-sources" / "blenderkit" / manifest.catalog_revision,
@@ -285,13 +285,14 @@ def _resolve_blender(executable: str) -> tuple[Path, str]:
 
 def _asset_descriptor(asset_id: str) -> dict[str, Any]:
     request = Request(
-        f"{_API_ROOT}/assets/{asset_id}/", headers={"User-Agent": _USER_AGENT}
+        f"{_API_ROOT}/assets/{asset_id}/",
+        headers={"User-Agent": _CATALOG_REQUEST_CLIENT_LABEL},
     )
     with urlopen(request, timeout=60) as response:  # noqa: S310 - fixed HTTPS host
-        payload = loads(response.read())
-    if not isinstance(payload, dict):
+        document = loads(response.read())
+    if not isinstance(document, dict):
         raise ValueError(f"O8_BLENDERKIT_API_INVALID:{asset_id}")
-    return payload
+    return document
 
 
 def _validate_asset_descriptor(
@@ -314,7 +315,7 @@ def _validate_asset_descriptor(
     valid = (
         descriptor.get("id") == selection.asset_id
         and descriptor.get("assetBaseId") == selection.asset_base_id
-        and descriptor.get("license") == selection.license_slug
+        and descriptor.get("license") == selection.license_path_label
         and isinstance(author, dict)
         and author.get("fullName") == selection.author_name
         and isinstance(file_entry, dict)
@@ -362,7 +363,7 @@ def _client_headers() -> dict[str, str]:
         "System-ID": f"{getnode():015d}",
         "Addon-Version": _ADDON_VERSION,
         "Client-Version": _CLIENT_VERSION,
-        "User-Agent": _USER_AGENT,
+        "User-Agent": _CATALOG_REQUEST_CLIENT_LABEL,
     }
 
 
@@ -411,7 +412,7 @@ def _write_acquisition_lock(
     output_dir: Path,
     review_source_root: Path,
 ) -> None:
-    payload = {
+    document = {
         "schema_version": 1,
         "catalog_revision": manifest.catalog_revision,
         "credentials_retained": False,
@@ -420,19 +421,19 @@ def _write_acquisition_lock(
         "review_source_root": str(review_source_root),
         "assets": [
             {
-                **record,
+                **entry,
                 "runtime_glb_sha256": catalog[
-                    O8AssetFamily(record["family"])
+                    O8AssetFamily(entry["family"])
                 ].prepared.runtime_glb_sha256,
                 "runtime_triangles": catalog[
-                    O8AssetFamily(record["family"])
+                    O8AssetFamily(entry["family"])
                 ].prepared.triangle_count,
             }
-            for record in records
+            for entry in records
         ],
     }
     (output_dir / "blenderkit-acquisition-lock.json").write_text(
-        dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        dumps(document, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
 
 

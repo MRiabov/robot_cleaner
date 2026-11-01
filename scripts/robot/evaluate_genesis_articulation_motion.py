@@ -16,7 +16,7 @@ def main(
         help="Directory for the R3 manifest and ordered wide/detail PNG frames.",
     ),
 ) -> None:
-    """Write scalar and visual evidence from one full-physics robot scene."""
+    """Write scalar and visual measurements from one full-physics robot scene."""
     typer.echo(render_articulation_motion_review(output_dir))
 
 

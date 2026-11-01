@@ -10,7 +10,7 @@ structural/hardscape footprints that own their terrain samples -- so the
 collidable terrain can be cropped to it without inventing a new contract.
 
 The cropped terrain is collision truth only; the full-resolution height samples
-remain the source for ``height_at_m``, cameras, and spawn qualification.
+remain the source for ``height_at_m``, cameras, and spawn admission.
 """
 
 from __future__ import annotations
@@ -30,9 +30,9 @@ _REACHABLE_FOOTPRINT_IDS = frozenset(
         "house.main",
         "terrain.driveway",
         "terrain.entrance-path",
-        "site.driveway.crossing",
-        "site.road",
-        "site.footpath",
+        "job_site.driveway.crossing",
+        "job_site.road",
+        "job_site.footpath",
     }
 )
 # Padding beyond the tightest spawn/route/footprint envelope.  It absorbs the
@@ -44,7 +44,7 @@ _DEFAULT_MARGIN_M = 3.0
 
 @dataclass(frozen=True)
 class ReachableTerrainBounds:
-    """Axis-aligned XY rectangle the robot can reach, in the site frame."""
+    """Axis-aligned XY rectangle the robot can reach, in the job site frame."""
 
     min_x_m: float
     min_y_m: float
@@ -56,7 +56,7 @@ class ReachableTerrainBounds:
             raise ValueError("REACHABLE_TERRAIN_BOUNDS_DEGENERATE")
 
     def contains_xy(self, x_m: float, y_m: float) -> bool:
-        """Return whether one site-frame point lies inside the rectangle."""
+        """Return whether one job-site-frame point lies inside the rectangle."""
         return (
             self.min_x_m <= x_m <= self.max_x_m and self.min_y_m <= y_m <= self.max_y_m
         )
@@ -81,7 +81,7 @@ def reachable_terrain_bounds(
     ys: list[float] = []
 
     for candidate in specification.access_plan.spawn_candidates:
-        position = candidate.initial_state.position_site_m
+        position = candidate.initial_pose.position_job_site_m
         xs.append(position.x_m)
         ys.append(position.y_m)
     for route in specification.access_plan.routes:
@@ -91,7 +91,7 @@ def reachable_terrain_bounds(
     for item in specification.objects:
         if item.semantic_id not in _REACHABLE_FOOTPRINT_IDS:
             continue
-        bounds = item.geometry.world_bounds
+        bounds = item.geometry.world_frame_bounds
         xs.extend((bounds.minimum.x_m, bounds.maximum.x_m))
         ys.extend((bounds.minimum.y_m, bounds.maximum.y_m))
 

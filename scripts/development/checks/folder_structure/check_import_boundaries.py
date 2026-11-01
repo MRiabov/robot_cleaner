@@ -5,7 +5,7 @@ Four rules, all read from the source tree:
 - a feature imports only `shared/`, its own epic, and another epic's published
   modules or features its `README.md` `## Consumes` section declares;
 - another epic's `infrastructure/` is never importable by a feature;
-- an internal import names a leaf module, never a package that re-exports;
+- an internal import names one module, never a package that re-exports;
 - a third-party simulator API is imported only inside its backend, and only
   lazily, so a base install that has no simulator extra still imports every
   module.
@@ -36,7 +36,7 @@ CONSUMES_HEADING = "## Consumes"
 
 
 @dataclass(frozen=True)
-class Layout:
+class RepositoryStructure:
     """The paths one check reads, so tests can point it at a small repository."""
 
     root: Path
@@ -77,14 +77,14 @@ def _location(parts: tuple[str, ...]) -> Location | None:
     return Location(epic=parts[0], feature=None, remainder=parts[1:])
 
 
-def _classify(path: Path, layout: Layout) -> Location | None:
-    relative = path.relative_to(layout.source_root)
+def _classify(path: Path, scene_arrangement: RepositoryStructure) -> Location | None:
+    relative = path.relative_to(scene_arrangement.source_root)
     return _location(relative.parts[:-1])
 
 
-def _consumes_text(layout: Layout, feature: str) -> str:
+def _consumes_text(scene_arrangement: RepositoryStructure, feature: str) -> str:
     """Return one feature's ``## Consumes`` section, or an empty string."""
-    for readme in sorted(layout.docs_root.rglob("README.md")):
+    for readme in sorted(scene_arrangement.docs_root.rglob("README.md")):
         if FEATURE_MARKER not in readme.parts:
             continue
         if readme.parent.name.replace("-", "_") != feature:
@@ -134,39 +134,43 @@ def _declared(text: str, target: Location) -> bool:
     return _epic_declared(text, target.epic)
 
 
-def _robot_cleaner_imports(path: Path, layout: Layout) -> tuple[str, ...]:
+def _robot_cleaner_imports(
+    path: Path, scene_arrangement: RepositoryStructure
+) -> tuple[str, ...]:
     tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
     imports: list[str] = []
     for node in ast.walk(tree):
         if isinstance(node, ast.ImportFrom) and node.module:
-            imports.append(_absolute(node.module, node.level, path, layout))
+            imports.append(_absolute(node.module, node.level, path, scene_arrangement))
         elif isinstance(node, ast.Import):
             imports.extend(alias.name for alias in node.names)
     return tuple(name for name in imports if name.startswith("robot_cleaner."))
 
 
-def _absolute(module: str, level: int, path: Path, layout: Layout) -> str:
+def _absolute(
+    module: str, level: int, path: Path, scene_arrangement: RepositoryStructure
+) -> str:
     if level == 0:
         return module
-    package = list(path.relative_to(layout.source_root).parts[:-1])
+    package = list(path.relative_to(scene_arrangement.source_root).parts[:-1])
     anchor = package[: len(package) - level + 1]
     return ".".join(["robot_cleaner", *anchor, module])
 
 
-def _feature_problems(layout: Layout) -> list[str]:
+def _feature_problems(scene_arrangement: RepositoryStructure) -> list[str]:
     """Report every undeclared cross-epic import and foreign infrastructure use."""
     problems: list[str] = []
-    for path in sorted(layout.source_root.rglob("*.py")):
-        importer = _classify(path, layout)
+    for path in sorted(scene_arrangement.source_root.rglob("*.py")):
+        importer = _classify(path, scene_arrangement)
         if importer is None or importer.feature is None:
             continue
-        consumes = _consumes_text(layout, importer.feature)
-        for imported in _robot_cleaner_imports(path, layout):
+        consumes = _consumes_text(scene_arrangement, importer.feature)
+        for imported in _robot_cleaner_imports(path, scene_arrangement):
             parts = tuple(imported.split(".")[1:])
             target = _location(parts)
             if target is None or _same_epic(importer.epic, target.epic):
                 continue
-            relative_path = path.relative_to(layout.root)
+            relative_path = path.relative_to(scene_arrangement.root)
             if target.remainder[:1] == ("infrastructure",):
                 problems.append(
                     f"{relative_path} imports {target.epic} infrastructure {imported}"
@@ -179,16 +183,16 @@ def _feature_problems(layout: Layout) -> list[str]:
     return problems
 
 
-def _leaf_import_problems(layout: Layout) -> list[str]:
+def _package_import_problems(scene_arrangement: RepositoryStructure) -> list[str]:
     """Disallow package-root symbol imports and implicit re-export contracts."""
     package_modules = {
-        ".".join(path.parent.relative_to(layout.root / "src").parts)
-        for path in layout.source_root.rglob("__init__.py")
+        ".".join(path.parent.relative_to(scene_arrangement.root / "src").parts)
+        for path in scene_arrangement.source_root.rglob("__init__.py")
     }
     return [
-        f"{path.relative_to(layout.root)} imports package {imported}"
-        for path in layout.source_root.rglob("*.py")
-        for imported in _robot_cleaner_imports(path, layout)
+        f"{path.relative_to(scene_arrangement.root)} imports package {imported}"
+        for path in scene_arrangement.source_root.rglob("*.py")
+        for imported in _robot_cleaner_imports(path, scene_arrangement)
         if imported in package_modules
     ]
 
@@ -231,49 +235,49 @@ def _imports_api(tree: ast.AST, backend: str) -> bool:
     return False
 
 
-def _simulator_boundary_problems(layout: Layout) -> list[str]:
+def _simulator_import_problems(scene_arrangement: RepositoryStructure) -> list[str]:
     """Each backend is the only place its own third-party API may be imported."""
     problems: list[str] = []
-    for path in sorted(layout.source_root.rglob("*.py")):
+    for path in sorted(scene_arrangement.source_root.rglob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"))
-        for backend, boundary in _simulator_boundaries(layout).items():
-            if path.is_relative_to(boundary) or not _imports_api(tree, backend):
+        for backend, job_site_edge in _simulator_boundaries(scene_arrangement).items():
+            if path.is_relative_to(job_site_edge) or not _imports_api(tree, backend):
                 continue
             problems.append(
-                f"{path.relative_to(layout.source_root)} imports the {backend} API "
-                f"outside {boundary.relative_to(layout.root).as_posix()}"
+                f"{path.relative_to(scene_arrangement.source_root)} imports the {backend} API "
+                f"outside {job_site_edge.relative_to(scene_arrangement.root).as_posix()}"
             )
     return problems
 
 
-def _simulator_laziness_problems(layout: Layout) -> list[str]:
+def _simulator_laziness_problems(scene_arrangement: RepositoryStructure) -> list[str]:
     """A base install without a simulator extra still imports every module."""
     problems: list[str] = []
-    for path in sorted(layout.source_root.rglob("*.py")):
+    for path in sorted(scene_arrangement.source_root.rglob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"))
-        for backend in _simulator_boundaries(layout):
+        for backend in _simulator_boundaries(scene_arrangement):
             if _imports_api_at_module_scope(tree, backend):
                 problems.append(
-                    f"{path.relative_to(layout.source_root)} imports {backend} at "
+                    f"{path.relative_to(scene_arrangement.source_root)} imports {backend} at "
                     "module scope; a base install has no sim extra"
                 )
     return problems
 
 
-def _simulator_boundaries(layout: Layout) -> dict[str, Path]:
+def _simulator_boundaries(scene_arrangement: RepositoryStructure) -> dict[str, Path]:
     return {
-        backend: layout.source_root / "simulation" / backend
+        backend: scene_arrangement.source_root / "simulation" / backend
         for backend in SIMULATOR_BACKENDS
     }
 
 
 def main() -> int:
-    layout = Layout(REPOSITORY_ROOT)
+    scene_arrangement = RepositoryStructure(REPOSITORY_ROOT)
     problems = (
-        _feature_problems(layout)
-        + _leaf_import_problems(layout)
-        + _simulator_boundary_problems(layout)
-        + _simulator_laziness_problems(layout)
+        _feature_problems(scene_arrangement)
+        + _package_import_problems(scene_arrangement)
+        + _simulator_import_problems(scene_arrangement)
+        + _simulator_laziness_problems(scene_arrangement)
     )
     for problem in problems:
         print(f"ERROR: {problem}")

@@ -15,13 +15,25 @@
         "slope_pitch_rad": 0.0,
         "support_observed_at_s": 1.0,
         "support_loads": [
-          {"support_id": "rear_left", "load_n": 100.0},
-          {"support_id": "rear_right", "load_n": 100.0},
-          {"support_id": "front_left", "load_n": 100.0},
-          {"support_id": "front_right", "load_n": 100.0}
+          {
+            "support_id": "rear_left",
+            "load_n": 100.0
+          },
+          {
+            "support_id": "rear_right",
+            "load_n": 100.0
+          },
+          {
+            "support_id": "front_left",
+            "load_n": 100.0
+          },
+          {
+            "support_id": "front_right",
+            "load_n": 100.0
+          }
         ],
         "wind": {
-          "wind_profile_kind": "mean",
+          "wind_profile_type": "mean",
           "observed_at_s": 1.0,
           "started_at_s": 0.0,
           "mean_force_n": 20.0,
@@ -47,13 +59,25 @@
         "slope_pitch_rad": 0.0,
         "support_observed_at_s": 1.0,
         "support_loads": [
-          {"support_id": "rear_left", "load_n": 100.0},
-          {"support_id": "rear_right", "load_n": 100.0},
-          {"support_id": "front_left", "load_n": 100.0},
-          {"support_id": "front_right", "load_n": 100.0}
+          {
+            "support_id": "rear_left",
+            "load_n": 100.0
+          },
+          {
+            "support_id": "rear_right",
+            "load_n": 100.0
+          },
+          {
+            "support_id": "front_left",
+            "load_n": 100.0
+          },
+          {
+            "support_id": "front_right",
+            "load_n": 100.0
+          }
         ],
         "wind": {
-          "wind_profile_kind": "step",
+          "wind_profile_type": "step",
           "observed_at_s": 1.0,
           "started_at_s": 0.0,
           "mean_force_n": 80.0,
@@ -79,13 +103,25 @@
         "slope_pitch_rad": 0.0,
         "support_observed_at_s": 0.0,
         "support_loads": [
-          {"support_id": "rear_left", "load_n": 100.0},
-          {"support_id": "rear_right", "load_n": 100.0},
-          {"support_id": "front_left", "load_n": 0.0},
-          {"support_id": "front_right", "load_n": 100.0}
+          {
+            "support_id": "rear_left",
+            "load_n": 100.0
+          },
+          {
+            "support_id": "rear_right",
+            "load_n": 100.0
+          },
+          {
+            "support_id": "front_left",
+            "load_n": 0.0
+          },
+          {
+            "support_id": "front_right",
+            "load_n": 100.0
+          }
         ],
         "wind": {
-          "wind_profile_kind": "mean",
+          "wind_profile_type": "mean",
           "observed_at_s": 1.0,
           "started_at_s": 0.0,
           "mean_force_n": 20.0,

@@ -18,14 +18,14 @@ from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
 )
 from robot_cleaner.simulation.scene.infrastructure.registration_source import (
-    ResidentialEnvironmentSourceRejected,
+    ResidentialSceneSourceRejected,
     build_residential_registration_manifest,
     load_residential_registration_manifest,
 )
 from robot_cleaner.simulation.scene.infrastructure.scene_factory import (
-    EnvironmentFactoryRejectionCode,
-    EnvironmentFactoryRequest,
-    RegisteredEnvironmentFactory,
+    RegisteredSceneFactory,
+    SceneFactoryRejectionCode,
+    SceneFactoryRequest,
 )
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
@@ -34,7 +34,7 @@ _PROFILE_ID = "dublin-raised-basement-terrace"
 
 class BuilderMustNotRun:
     def build(
-        self, request: EnvironmentFactoryRequest, resolved_spawn_candidate_id: str
+        self, request: SceneFactoryRequest, resolved_spawn_candidate_id: str
     ) -> NoReturn:
         del request, resolved_spawn_candidate_id
         raise AssertionError("ENVF-1 validation must not initialize LOAD-1")
@@ -69,12 +69,12 @@ def test_o5_o6_source_derives_spawn_registration_and_admits_exact_bundle(
         source.registration.default_spawn_candidate_id
         == scene.access_plan.default_spawn_candidate_id
     )
-    factory = RegisteredEnvironmentFactory(
+    factory = RegisteredSceneFactory(
         registered_environments=(source.registration,),
         supported_revisions=(source.revisions,),
         adapter_builder=BuilderMustNotRun(),
     )
-    request = EnvironmentFactoryRequest(
+    request = SceneFactoryRequest(
         request_id="m9-o5-o6-development-001",
         simulation_seed=scene.seed,
         artifacts=source.registration.artifacts,
@@ -85,22 +85,22 @@ def test_o5_o6_source_derives_spawn_registration_and_admits_exact_bundle(
 
     assert validation.accepted
     assert validation.resolved_spawn_candidate_id == qualified_ids[0]
-    assert source.claim_boundary == "ARTIFACT_AND_SPAWN_ADMISSION_ONLY"
+    assert source.claim_limits == "SCENE_ARTIFACTS_AND_SPAWN_ADMISSION_ONLY"
 
 
 def test_serialized_spawn_addition_is_rejected_against_neutral_manifest(
     tmp_path: Path,
 ) -> None:
     registration_path, _ = _write_source(tmp_path)
-    payload = json.loads(registration_path.read_text(encoding="utf-8"))
-    payload["registration"]["qualified_spawn_candidate_ids"].append("spawn.fabricated")
-    registration_path.write_text(json.dumps(payload), encoding="utf-8")
+    document = json.loads(registration_path.read_text(encoding="utf-8"))
+    document["registration"]["qualified_spawn_candidate_ids"].append("spawn.fabricated")
+    registration_path.write_text(json.dumps(document), encoding="utf-8")
 
-    with pytest.raises(ResidentialEnvironmentSourceRejected) as raised:
+    with pytest.raises(ResidentialSceneSourceRejected) as raised:
         load_residential_registration_manifest(registration_path)
 
     assert tuple(item.code for item in raised.value.rejections) == (
-        EnvironmentFactoryRejectionCode.SPAWN_SOURCE_MISMATCH,
+        SceneFactoryRejectionCode.SPAWN_SOURCE_MISMATCH,
     )
 
 
@@ -113,14 +113,14 @@ def test_neutral_manifest_revision_disagreement_fails_before_load_builder(
         update={"robot_revision": "m3-incompatible-robot"}
     )
 
-    with pytest.raises(ResidentialEnvironmentSourceRejected) as raised:
+    with pytest.raises(ResidentialSceneSourceRejected) as raised:
         build_residential_registration_manifest(
             source.registration.artifacts,
             incompatible,
         )
 
     assert tuple(item.code for item in raised.value.rejections) == (
-        EnvironmentFactoryRejectionCode.UNSUPPORTED_REVISIONS,
+        SceneFactoryRejectionCode.UNSUPPORTED_REVISIONS,
     )
     assert "robot_revision" in raised.value.rejections[0].detail
 
@@ -131,11 +131,11 @@ def test_changed_neutral_manifest_bytes_invalidate_registration(tmp_path: Path) 
     neutral_path = Path(source.registration.artifacts.neutral_manifest.location)
     neutral_path.write_text("{}", encoding="utf-8")
 
-    with pytest.raises(ResidentialEnvironmentSourceRejected) as raised:
+    with pytest.raises(ResidentialSceneSourceRejected) as raised:
         load_residential_registration_manifest(registration_path)
 
     assert tuple(item.code for item in raised.value.rejections) == (
-        EnvironmentFactoryRejectionCode.NEUTRAL_MANIFEST_NOT_REGISTERED,
+        SceneFactoryRejectionCode.NEUTRAL_MANIFEST_NOT_REGISTERED,
     )
 
 
@@ -161,5 +161,5 @@ def test_preparation_uses_exact_o1_runtime_specification() -> None:
         encoding="utf-8"
     )
 
-    assert "materialize_o1_runtime_specification(" in source
+    assert "build_o1_runtime_scene_specification(" in source
     assert "ResidentialSceneGenerator().generate(" not in source

@@ -30,7 +30,7 @@ class ElevationBand(BaseModel):
 
 
 class HeightFieldTerrain(BaseModel):
-    """Deterministic local-frame terrain sampled for rendering and collision.
+    """Repeatable local-frame terrain sampled for rendering and collision.
 
     Samples are signed integral height units.  `vertical_scale_m` converts them
     into metres, keeping the scene manifest compact and avoiding simulator
@@ -57,7 +57,7 @@ class HeightFieldTerrain(BaseModel):
         return self
 
     def height_at_m(self, x_m: float, y_m: float) -> float:
-        """Return the nearest deterministic terrain sample in metres."""
+        """Return the nearest sample of the repeatable terrain field in metres."""
         x_index = round((x_m - self.origin_x_m) / self.horizontal_scale_m)
         y_index = round((y_m - self.origin_y_m) / self.horizontal_scale_m)
         x_index = min(max(x_index, 0), len(self.height_samples) - 1)
@@ -84,7 +84,7 @@ class ResidentialTerrainProfile(BaseModel):
     frontage_grade_case: Annotated[str, Field(min_length=1)]
     # Requested signed terrain-severity band. Positive values raise the house
     # above the road and negative values lower it. For steep frontages the
-    # realized house-to-road elevation is capped in magnitude; evidence records
+    # realized house-to-road elevation is capped in magnitude; the manifest keeps
     # the resulting signed macro grade separately from this request.
     frontage_grade_deg: Annotated[float, Field(ge=-30.0, le=30.0)]
     frontage_transition: Annotated[str, Field(min_length=1)]

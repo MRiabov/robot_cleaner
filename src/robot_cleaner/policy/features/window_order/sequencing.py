@@ -1,4 +1,4 @@
-"""Deterministic multi-window sequencing, event replay, and job summaries."""
+"""Repeatable multi-window sequencing, episode replay, and job summaries."""
 
 from collections.abc import Iterable
 from dataclasses import dataclass, field
@@ -15,7 +15,7 @@ from robot_cleaner.runtime.models import EventLog, EventName, EventValue, Runtim
 
 @dataclass
 class JobWorkflow:
-    """Append-only state machine for sequencing a static multi-window job."""
+    """Append-only workflow state machine for sequencing a static multi-window job."""
 
     definition: CleaningJob
     event_log: EventLog = field(default_factory=EventLog)
@@ -77,7 +77,7 @@ class JobWorkflow:
         simulation_time_s: float,
         reason: str,
     ) -> None:
-        """Record a result for the currently active pane using a stable reason."""
+        """Store a result for the currently active pane using a stable reason."""
         if status in {PaneJobStatus.PENDING, PaneJobStatus.IN_PROGRESS}:
             raise ValueError("a pane result must be a durable outcome")
         if self.pane_statuses.get(pane_id) is not PaneJobStatus.IN_PROGRESS:
@@ -85,7 +85,7 @@ class JobWorkflow:
         self._transition(pane_id, status, simulation_time_s, reason)
 
     def summary(self) -> JobSummary:
-        """Return status and estimates derived from the append-only event state."""
+        """Return status and estimates derived from the append-only event stream."""
         pane_by_id = {pane.pane_id: pane for pane in self.definition.panes}
         complete = _count(self.pane_statuses.values(), PaneJobStatus.COMPLETE)
         skipped = _count(self.pane_statuses.values(), PaneJobStatus.SKIPPED)
@@ -120,7 +120,7 @@ class JobWorkflow:
         )
 
     def write_summary(self, path: Path) -> None:
-        """Persist a single machine-readable job-summary artifact."""
+        """Persist the single machine-readable job summary."""
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(
             self.summary().model_dump_json(indent=2) + "\n", encoding="utf-8"
@@ -130,7 +130,7 @@ class JobWorkflow:
     def episode_replay(
         cls, definition: CleaningJob, events: tuple[RuntimeEvent, ...]
     ) -> "JobWorkflow":
-        """Reconstruct pane state from the append-only job events without resequencing."""
+        """Rebuild each pane's job status from the append-only job events without resequencing."""
         workflow = cls(definition)
         for event in events:
             if event.event_name is EventName.JOB_STARTED:

@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class Point2D(BaseModel):
-    """A point in metres in the local, right-handed site XY frame."""
+    """A point in metres in the local, right-handed job site XY frame."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -26,7 +26,7 @@ class Polygon2D(BaseModel):
 
     @model_validator(mode="after")
     def validate_simple_polygon(self) -> "Polygon2D":
-        """Reject degenerate and self-intersecting region definitions at the boundary."""
+        """Reject degenerate and self-intersecting region definitions at the polygon edge."""
         if len(self.vertices) < 3:
             raise ValueError("a polygon requires at least three vertices")
         if len({(point.x_m, point.y_m) for point in self.vertices}) != len(
@@ -46,7 +46,7 @@ class Polygon2D(BaseModel):
 
 
 class Vec3(BaseModel):
-    """A site-frame Cartesian point or vector in metres."""
+    """A job site frame Cartesian point or vector in metres."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -56,7 +56,7 @@ class Vec3(BaseModel):
 
 
 class Transform3D(BaseModel):
-    """Intrinsic XYZ local-to-parent transform; site frame uses right-handed metres."""
+    """Intrinsic XYZ local-to-parent transform; the job site frame uses right-handed metres."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -79,7 +79,7 @@ class Transform3D(BaseModel):
         return _apply_rotation(self.rotation_matrix, vector)
 
     def apply_normal(self, normal: Vec3) -> Vec3:
-        """Rotate and normalize a local surface normal under this rigid transform."""
+        """Rotate a local normal and turn it into a unit vector under this rigid transform."""
         return _normalised(self.apply_vector(normal))
 
     @property
@@ -203,7 +203,7 @@ def _normalised(vector: Vec3) -> Vec3:
 
 
 class Bounds3D(BaseModel):
-    """Axis-aligned world bounds derived from transformed geometry."""
+    """Axis-aligned world-frame bounds derived from transformed geometry."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 

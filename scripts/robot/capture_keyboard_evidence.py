@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Capture OS-level Genesis keyboard teleoperation evidence under Xvfb."""
+"""Capture OS-level Genesis keyboard teleoperation measurements under Xvfb."""
 
 from __future__ import annotations
 
@@ -156,12 +156,12 @@ class X11Keyboard:
 
 def main() -> None:
     arguments = _parser().parse_args()
-    artifact_dir = arguments.output_dir.resolve()
-    artifact_dir.mkdir(parents=True, exist_ok=True)
+    scene_artifacts_dir = arguments.output_dir.resolve()
+    scene_artifacts_dir.mkdir(parents=True, exist_ok=True)
     display_name = _available_display()
-    xvfb_log = artifact_dir / "xvfb.log"
-    console_path = artifact_dir / "control-console.txt"
-    structured_log = artifact_dir / "control-events.jsonl"
+    xvfb_log = scene_artifacts_dir / "xvfb.log"
+    console_path = scene_artifacts_dir / "control-console.txt"
+    structured_log = scene_artifacts_dir / "control-events.jsonl"
     xvfb = _start_xvfb(display_name, xvfb_log)
     controller: subprocess.Popen[bytes] | None = None
     keyboard: X11Keyboard | None = None
@@ -173,10 +173,10 @@ def main() -> None:
         keyboard = X11Keyboard(display_name)
         window_id = keyboard.focus_genesis_window()
         initial_pose = _wait_for_pose(controller, console_path, _BUILD_TIMEOUT_S)
-        input_to_command_latencies_s = _measure_input_to_command_latencies(
-            keyboard, structured_log
+        input_to_actuator_command_latencies_s = (
+            _measure_input_to_actuator_command_latencies(keyboard, structured_log)
         )
-        initial_frame = artifact_dir / "01-before-w.png"
+        initial_frame = scene_artifacts_dir / "01-before-w.png"
         _capture_display(display_name, initial_frame)
 
         movement_started_at = time.perf_counter()
@@ -191,14 +191,14 @@ def main() -> None:
         )
         movement_wall_duration_s = time.perf_counter() - movement_started_at
         time.sleep(0.5)
-        moving_frame = artifact_dir / "02-w-held-moving.png"
+        moving_frame = scene_artifacts_dir / "02-w-held-moving.png"
         _capture_display(display_name, moving_frame)
 
         keyboard.key("w", pressed=False)
         _wait_for_input(structured_log, key="w", pressed=False, timeout_s=30.0)
         time.sleep(2.0)
         stopped_pose = _latest_pose(console_path)
-        stopped_frame = artifact_dir / "03-after-w-release.png"
+        stopped_frame = scene_artifacts_dir / "03-after-w-release.png"
         _capture_display(display_name, stopped_frame)
 
         keyboard.key("q", pressed=True)
@@ -207,7 +207,7 @@ def main() -> None:
         if controller.returncode != 0:
             raise RuntimeError(f"CONTROL_PROCESS_FAILED:{controller.returncode}")
 
-        contact_sheet = artifact_dir / "keyboard-evidence-contact-sheet.png"
+        contact_sheet = scene_artifacts_dir / "keyboard-measurement-contact-sheet.png"
         _contact_sheet(
             (
                 ("BEFORE W", initial_frame),
@@ -220,7 +220,7 @@ def main() -> None:
             moving_pose[0] - initial_pose[0], moving_pose[1] - initial_pose[1]
         )
         report = {
-            "schema_version": "m8-keyboard-evidence-v2",
+            "schema_version": "m8-keyboard-measurement-v2",
             "outcome": "PASSED",
             "input_source": "X11 XTest OS-level key events",
             "display": display_name,
@@ -238,26 +238,30 @@ def main() -> None:
             "received_w_release_events": _count_input_events(
                 structured_log, key="w", pressed=False
             ),
-            "input_to_command_latency_source": (
+            "input_to_actuator_command_latency_source": (
                 "X11 C press/release edge to simulation.manual_input_applied"
             ),
-            "input_to_command_latency_sample_count": len(input_to_command_latencies_s),
-            "input_to_command_latency_p50_s": median(input_to_command_latencies_s),
-            "input_to_command_latency_p95_s": _percentile(
-                input_to_command_latencies_s, 0.95
+            "input_to_actuator_command_latency_sample_count": len(
+                input_to_actuator_command_latencies_s
+            ),
+            "input_to_actuator_command_latency_p50_s": median(
+                input_to_actuator_command_latencies_s
+            ),
+            "input_to_actuator_command_latency_p95_s": _percentile(
+                input_to_actuator_command_latencies_s, 0.95
             ),
             "screenshots": {
                 path.name: _sha256(path)
                 for path in (initial_frame, moving_frame, stopped_frame, contact_sheet)
             },
-            "claim_boundary": (
-                "Developer evidence of OS-level keyboard delivery through the "
+            "claim_limits": (
+                "Developer measurement of OS-level keyboard delivery through the "
                 "Genesis viewer and visible controller-backed chassis displacement "
                 "in one integrated full-physics session. This is not M8 acceptance, "
-                "M9 qualification, route execution, cleaning contact, or policy evidence."
+                "M9 policy qualification, route execution, cleaning contact, or policy measurement."
             ),
         }
-        report_path = artifact_dir / "keyboard-evidence.json"
+        report_path = scene_artifacts_dir / "keyboard-measurement.json"
         report_path.write_text(
             json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8"
         )
@@ -289,12 +293,14 @@ def _parser() -> ArgumentParser:
     parser.add_argument(
         "--runtime-dir",
         type=Path,
-        default=Path("artifacts/milestone-8/final-runtime-keyboard-evidence/runtime"),
+        default=Path(
+            "artifacts/milestone-8/final-runtime-keyboard-measurement/runtime"
+        ),
     )
     parser.add_argument(
         "--output-dir",
         type=Path,
-        default=Path("artifacts/milestone-8/final-runtime-keyboard-evidence"),
+        default=Path("artifacts/milestone-8/final-runtime-keyboard-measurement"),
     )
     return parser
 
@@ -303,7 +309,7 @@ def _available_display() -> str:
     for display_number in range(91, 111):
         if not Path(f"/tmp/.X{display_number}-lock").exists():
             return f":{display_number}"
-    raise RuntimeError("X11_EVIDENCE_DISPLAY_UNAVAILABLE")
+    raise RuntimeError("X11_MEASUREMENT_DISPLAY_UNAVAILABLE")
 
 
 def _start_xvfb(display_name: str, log_path: Path) -> subprocess.Popen[bytes]:
@@ -339,10 +345,10 @@ def _start_controller(
     console_path: Path,
     structured_log: Path,
 ) -> subprocess.Popen[bytes]:
-    environment = dict(os.environ)
-    environment.update(DISPLAY=display_name, PYTHONUNBUFFERED="1")
-    environment.setdefault("PYOPENGL_PLATFORM", "glx")
-    command = (
+    simulator_backend = dict(os.environ)
+    simulator_backend.update(DISPLAY=display_name, PYTHONUNBUFFERED="1")
+    simulator_backend.setdefault("PYOPENGL_PLATFORM", "glx")
+    actuator_command = (
         sys.executable,
         "-m",
         "scripts.robot.control_final_scene",
@@ -359,14 +365,14 @@ def _start_controller(
     )
     console_stream = console_path.open("wb")
     return subprocess.Popen(
-        command,
-        env=environment,
+        actuator_command,
+        env=simulator_backend,
         stdout=console_stream,
         stderr=subprocess.STDOUT,
     )
 
 
-def _measure_input_to_command_latencies(
+def _measure_input_to_actuator_command_latencies(
     keyboard: X11Keyboard, path: Path
 ) -> tuple[float, ...]:
     samples: list[float] = []
@@ -375,12 +381,14 @@ def _measure_input_to_command_latencies(
             offset = path.stat().st_size
             started_at = time.perf_counter()
             keyboard.key("c", pressed=pressed)
-            _wait_for_applied_command(path, offset=offset, timeout_s=30.0)
+            _wait_for_applied_actuator_command(path, offset=offset, timeout_s=30.0)
             samples.append(time.perf_counter() - started_at)
     return tuple(samples)
 
 
-def _wait_for_applied_command(path: Path, *, offset: int, timeout_s: float) -> None:
+def _wait_for_applied_actuator_command(
+    path: Path, *, offset: int, timeout_s: float
+) -> None:
     deadline = time.monotonic() + timeout_s
     while time.monotonic() < deadline:
         with path.open("r", encoding="utf-8") as stream:
@@ -396,7 +404,7 @@ def _wait_for_applied_command(path: Path, *, offset: int, timeout_s: float) -> N
                 ):
                     return
         time.sleep(0.01)
-    raise TimeoutError("MANUAL_INPUT_COMMAND_APPLICATION_TIMEOUT")
+    raise TimeoutError("MANUAL_INPUT_ACTUATOR_COMMAND_APPLICATION_TIMEOUT")
 
 
 def _percentile(values: tuple[float, ...], fraction: float) -> float:
@@ -431,13 +439,13 @@ def _count_input_events(path: Path, *, key: str, pressed: bool) -> int:
     count = 0
     for line in path.read_text(encoding="utf-8").splitlines():
         try:
-            record = json.loads(line)
+            entry = json.loads(line)
         except json.JSONDecodeError:
             continue
         if (
-            record.get("event") == _RECEIVED_EVENT
-            and record.get("key") == key
-            and record.get("pressed") is pressed
+            entry.get("event") == _RECEIVED_EVENT
+            and entry.get("key") == key
+            and entry.get("pressed") is pressed
         ):
             count += 1
     return count

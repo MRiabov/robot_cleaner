@@ -7,16 +7,16 @@ from robot_cleaner.simulation.genesis.environment.review.outdoor_portfolio impor
     render_outdoor_portfolio,
 )
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
-    materialize_o1_runtime_specification,
+    build_o1_runtime_scene_specification,
 )
 from robot_cleaner.simulation.infrastructure.openusd.vegetation import (
-    export_o7_tree_model_stage,
-    export_o7_vegetation_stage,
+    export_o7_tree_openusd_stage,
+    export_o7_vegetation_openusd_stage,
     load_o7_runtime_meshes,
     load_o7_runtime_textures,
     o7_proxy_semantic_ids,
 )
-from robot_cleaner.simulation.scene.models import ResidentialSceneSpec, SceneObjectKind
+from robot_cleaner.simulation.scene.models import ResidentialSceneSpec, SceneObjectType
 
 O7_RUNTIME_REVIEW_REVISION = "m8-o7-runtime-review-v2"
 O7_RUNTIME_VIEW_IDS = (
@@ -28,7 +28,7 @@ O7_RUNTIME_VIEW_IDS = (
     "bottom",
     "three-quarter-west",
     "three-quarter-east",
-    "site-overview",
+    "job-site-overview",
     "rear-garden",
     "front-hedge-closeup",
     "neighbour-hedge-closeup",
@@ -54,25 +54,27 @@ def render_o7_vegetation_review(
     output_dir: Path,
     *,
     asset_root: Path | None = None,
-    include_tree_model: bool = True,
+    include_tree_review: bool = True,
     resolution: tuple[int, int] = (960, 720),
 ) -> Path:
     """Render canonical and integrated O7 views from the exact exported meshes."""
     if resolution[0] < 64 or resolution[1] < 64:
         raise ValueError("O7_RUNTIME_REVIEW_RESOLUTION_TOO_SMALL")
-    specification = materialize_o1_runtime_specification(seed, profile_id)
-    if include_tree_model:
-        model_stage_dir = output_dir / "models" / "stage"
-        model_sidecar = export_o7_tree_model_stage(specification, model_stage_dir)
+    specification = build_o1_runtime_scene_specification(seed, profile_id)
+    if include_tree_review:
+        tree_openusd_stage_dir = output_dir / "models" / "openusd-stage"
+        tree_openusd_stage_sidecar = export_o7_tree_openusd_stage(
+            specification, tree_openusd_stage_dir
+        )
         render_outdoor_portfolio(
             specification,
-            model_sidecar,
-            model_stage_dir / "o7-tree-model.usda",
+            tree_openusd_stage_sidecar,
+            tree_openusd_stage_dir / "o7-tree-mesh.usda",
             output_dir / "models",
             review_revision=O7_RUNTIME_REVIEW_REVISION,
-            title="O7 tree model",
-            manifest_name="o7-tree-model-review-manifest.json",
-            overview_name="o7-tree-model.png",
+            title="O7 tree",
+            manifest_name="o7-tree-review-manifest.json",
+            overview_name="o7-tree.png",
             overview_view_id="three-quarter-west",
             poses=_canonical_poses(specification),
             focus_ids=tuple(
@@ -81,28 +83,28 @@ def render_o7_vegetation_review(
                 if semantic_id.startswith("tree.front.")
             ),
             resolution=resolution,
-            error_prefix="O7_TREE_MODEL_REVIEW",
+            error_prefix="O7_TREE_REVIEW",
         )
-    stage_dir = output_dir / "stage"
-    sidecar = export_o7_vegetation_stage(
-        specification, stage_dir, asset_root=asset_root
+    openusd_stage_dir = output_dir / "openusd-stage"
+    sidecar = export_o7_vegetation_openusd_stage(
+        specification, openusd_stage_dir, asset_root=asset_root
     )
     proxy_ids = o7_proxy_semantic_ids(specification) if asset_root else frozenset()
     vegetation_focus_ids = tuple(
         item.semantic_id
         for item in specification.objects
-        if item.scene_object_kind in {SceneObjectKind.HEDGE, SceneObjectKind.SHRUB}
+        if item.scene_object_type in {SceneObjectType.HEDGE, SceneObjectType.SHRUB}
     )
     return render_outdoor_portfolio(
         specification,
         sidecar,
-        stage_dir / "o7-vegetation.usda",
+        openusd_stage_dir / "o7-vegetation.usda",
         output_dir,
         review_revision=O7_RUNTIME_REVIEW_REVISION,
         title="O7 vegetation",
         manifest_name="o7-runtime-review-manifest.json",
         overview_name="o7-vegetation.png",
-        overview_view_id="site-overview",
+        overview_view_id="job-site-overview",
         poses=_integrated_poses(specification),
         focus_ids=(*O7_FOCUS_IDS, *vegetation_focus_ids),
         resolution=resolution,
@@ -122,7 +124,7 @@ def render_o7_vegetation_review(
             if asset_root
             else None
         ),
-        claim_boundary=(
+        claim_limits=(
             "Visual-only kinematic review of pinned imported CC0 foliage, transforms, "
             "materials, placement, semantic identity, and camera framing. Collision "
             "views show the separately exported conservative box proxies. Contact, "
@@ -136,7 +138,7 @@ def render_o7_vegetation_review(
 
 def _canonical_poses(specification: ResidentialSceneSpec) -> dict[str, CameraPose]:
     front_members = tuple(
-        item.geometry.world_bounds
+        item.geometry.world_frame_bounds
         for item in specification.objects
         if item.semantic_id.startswith("tree.front.")
     )
@@ -180,7 +182,7 @@ def _canonical_poses(specification: ResidentialSceneSpec) -> dict[str, CameraPos
 def _integrated_poses(specification: ResidentialSceneSpec) -> dict[str, CameraPose]:
     rear = next(
         item for item in specification.objects if item.semantic_id == "tree.rear.trunk"
-    ).geometry.world_bounds
+    ).geometry.world_frame_bounds
     target = (
         (rear.minimum.x_m + rear.maximum.x_m) / 2.0,
         (rear.minimum.y_m + rear.maximum.y_m) / 2.0,
@@ -194,12 +196,12 @@ def _integrated_poses(specification: ResidentialSceneSpec) -> dict[str, CameraPo
     neighbour_hedge = next(
         item
         for item in specification.objects
-        if item.semantic_id == "boundary.east.neighbour-hedge.1"
+        if item.semantic_id == "job_site_edge.east.neighbour-hedge.1"
     )
     east_wall = next(
         item
         for item in specification.objects
-        if item.semantic_id == "boundary.east.wall"
+        if item.semantic_id == "job_site_edge.east.wall"
     )
     front_target = (
         front_hedge.geometry.center_x_m,
@@ -212,12 +214,12 @@ def _integrated_poses(specification: ResidentialSceneSpec) -> dict[str, CameraPo
         neighbour_hedge.geometry.center_z_m + 0.55,
     )
     vine_target = (
-        east_wall.geometry.world_bounds.maximum.x_m,
+        east_wall.geometry.world_frame_bounds.maximum.x_m,
         east_wall.geometry.center_y_m - 2.6,
         1.55,
     )
     return {
-        "site-overview": (
+        "job-site-overview": (
             (19.0, -17.0, 16.0),
             (6.0, 8.0, 2.4),
             (0.0, 0.0, 1.0),

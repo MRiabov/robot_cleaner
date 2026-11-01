@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 from robot_cleaner.simulation.scene.infrastructure.topology import (
-    ResidentialSiteTopology,
+    ResidentialJobSiteTopology,
     SettlementFamily,
 )
 
 
 def backyard_accesses_are_gated(
-    topology: ResidentialSiteTopology, *, rural_context: bool, seed: int
+    topology: ResidentialJobSiteTopology, *, rural_context: bool, seed: int
 ) -> bool:
     """Keep dense access gated while allowing, but not forcing, rural openness."""
     rural_form = rural_context and topology.settlement_family in {

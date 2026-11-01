@@ -27,7 +27,7 @@ from robot_cleaner.simulation.scene.features.backyard.access_geometry import (
 from robot_cleaner.simulation.scene.features.backyard.access_models import (
     InitialRobotMode,
     ResidentialAccessRoute,
-    RobotInitialState,
+    RobotResetSnapshot,
 )
 from robot_cleaner.simulation.scene.features.backyard.spawn_pose import (
     CHASSIS_LENGTH_M,
@@ -45,12 +45,12 @@ from robot_cleaner.simulation.scene.models import InteractionRole, SceneObject
 
 SPAWN_SAMPLER_REVISION = "m8-o5-frontage-spawn-v3"
 # Keep the random stream stable across sampler acceptance bug fixes. The
-# sampler revision records changed qualification semantics independently.
+# sampler revision records changed policy qualification semantics independently.
 _SPAWN_SEED_DERIVATION_REVISION = "m8-o5-frontage-spawn-v1"
 ROBOT_REVISION = "m3-r1-articulated-robot-v1"
-BOUNDARY_MARGIN_M = 0.12
+JOB_SITE_EDGE_MARGIN_M = 0.12
 RESET_ENVELOPE_RADIUS_M = max(CHASSIS_WIDTH_M, CHASSIS_LENGTH_M) / 2.0
-SWEPT_BOUNDARY_CLEARANCE_M = RESET_ENVELOPE_RADIUS_M + BOUNDARY_MARGIN_M
+SWEPT_JOB_SITE_EDGE_CLEARANCE_M = RESET_ENVELOPE_RADIUS_M + JOB_SITE_EDGE_MARGIN_M
 
 _MAXIMUM_SPAWN_HEIGHT_VARIATION_M = 0.17
 _MAXIMUM_WHEEL_SUPPORT_GAP_M = 0.01
@@ -71,10 +71,10 @@ _MAXIMUM_SPAWN_YAW_JITTER_RAD = 90.0 * pi / 180.0
 
 @dataclass(frozen=True, slots=True)
 class FrontageSpawnSelection:
-    """One fully qualified randomized spawn and its route evidence."""
+    """One fully admitted randomized spawn and its checked route."""
 
     position: Point2D
-    initial_state: RobotInitialState
+    initial_pose: RobotResetSnapshot
     wheel_support_gaps_m: tuple[float, float, float, float]
     sampled_heights_m: tuple[float, ...]
     support_margin_m: float
@@ -88,7 +88,7 @@ def sample_frontage_spawn(
     stay_region: Polygon2D,
     no_go_regions: tuple[Polygon2D, ...],
     approach_poses: tuple[WindowApproachPose, ...],
-    object_bounds: tuple[tuple[SceneObject, Bounds3D], ...],
+    scene_object_bounds: tuple[tuple[SceneObject, Bounds3D], ...],
     terrain_height_at: object,
     *,
     scene_seed: int,
@@ -136,15 +136,15 @@ def sample_frontage_spawn(
             stay_region,
             no_go_regions,
             terrain_height_at,
-            object_bounds,
+            scene_object_bounds,
             allow_generated_ground_support=not require_heightfield_support,
         )
         if qualified is None:
             continue
-        state, wheel_gaps_m, sampled_heights_m, support_margin_m = qualified
+        run_state, wheel_gaps_m, sampled_heights_m, support_margin_m = qualified
         selection = FrontageSpawnSelection(
             position=position,
-            initial_state=state,
+            initial_pose=run_state,
             wheel_support_gaps_m=wheel_gaps_m,
             sampled_heights_m=sampled_heights_m,
             support_margin_m=support_margin_m,
@@ -179,7 +179,7 @@ def _frontage_sampling_frame(
     float,
     float,
 ]:
-    road = _box(by_id, "site.road")
+    road = _box(by_id, "job_site.road")
     door_item = by_id.get("house.door.front")
     door = _box_geometry(door_item) if door_item is not None else path
     delta_x_m = door.center_x_m - road.center_x_m
@@ -191,11 +191,11 @@ def _frontage_sampling_frame(
     lateral = (-houseward[1], houseward[0])
     stay_forward = tuple(_project(point, houseward) for point in stay_region.vertices)
     minimum_forward_m = (
-        min(stay_forward) + SWEPT_BOUNDARY_CLEARANCE_M + _SPAWN_STREET_SETBACK_M
+        min(stay_forward) + SWEPT_JOB_SITE_EDGE_CLEARANCE_M + _SPAWN_STREET_SETBACK_M
     )
     maximum_forward_m = (
         min(_project(item.position, houseward) for item in approach_poses)
-        - SWEPT_BOUNDARY_CLEARANCE_M
+        - SWEPT_JOB_SITE_EDGE_CLEARANCE_M
     )
     if maximum_forward_m <= minimum_forward_m:
         raise ValueError("O5_FRONTAGE_SAMPLING_REGION_EMPTY")
@@ -217,12 +217,12 @@ def _qualified_frontage_spawn(
     stay_region: Polygon2D,
     no_go_regions: tuple[Polygon2D, ...],
     terrain_height_at: object,
-    object_bounds: tuple[tuple[SceneObject, Bounds3D], ...],
+    scene_object_bounds: tuple[tuple[SceneObject, Bounds3D], ...],
     *,
     allow_generated_ground_support: bool,
 ) -> (
     tuple[
-        RobotInitialState,
+        RobotResetSnapshot,
         tuple[float, float, float, float],
         tuple[float, ...],
         float,
@@ -241,18 +241,18 @@ def _qualified_frontage_spawn(
         point_region_clearance(spawn, stay_region, no_go_regions)
         - RESET_ENVELOPE_RADIUS_M
     )
-    if support_margin_m + 1.0e-9 < BOUNDARY_MARGIN_M:
+    if support_margin_m + 1.0e-9 < JOB_SITE_EDGE_MARGIN_M:
         return None
     if _spawn_static_overlap_ids(
         spawn,
         yaw_rad,
-        object_bounds,
+        scene_object_bounds,
     ):
         return None
     sampled_heights_m = _wheel_support_heights(
         spawn,
         terrain_height_at,
-        object_bounds,
+        scene_object_bounds,
         yaw_rad=yaw_rad,
         include_generated_ground=allow_generated_ground_support,
     )
@@ -274,27 +274,27 @@ def _qualified_frontage_spawn(
         > _MAXIMUM_PREFLIGHT_PITCH_RAD
     ):
         return None
-    state = _robot_initial_state(
+    run_state = _robot_reset_snapshot(
         spawn,
         quaternion_xyzw=quaternion_xyzw,
         chassis_center_z_m=chassis_center_z_m,
     )
-    return state, wheel_gaps_m, sampled_heights_m, support_margin_m
+    return run_state, wheel_gaps_m, sampled_heights_m, support_margin_m
 
 
 def _project(point: Point2D, axis: tuple[float, float]) -> float:
     return point.x_m * axis[0] + point.y_m * axis[1]
 
 
-def _robot_initial_state(
+def _robot_reset_snapshot(
     spawn: Point2D,
     *,
     quaternion_xyzw: tuple[float, float, float, float],
     chassis_center_z_m: float,
-) -> RobotInitialState:
-    return RobotInitialState(
+) -> RobotResetSnapshot:
+    return RobotResetSnapshot(
         robot_revision=ROBOT_REVISION,
-        position_site_m=Vec3(
+        position_job_site_m=Vec3(
             x_m=spawn.x_m,
             y_m=spawn.y_m,
             z_m=chassis_center_z_m,
@@ -317,7 +317,7 @@ def _robot_initial_state(
 def _wheel_support_heights(
     spawn: Point2D,
     terrain_height_at: object,
-    object_bounds: tuple[tuple[SceneObject, Bounds3D], ...],
+    scene_object_bounds: tuple[tuple[SceneObject, Bounds3D], ...],
     *,
     yaw_rad: float,
     include_generated_ground: bool,
@@ -326,7 +326,7 @@ def _wheel_support_heights(
         _ground_support_height_at(
             point,
             terrain_height_at,
-            object_bounds,
+            scene_object_bounds,
             include_generated_ground=include_generated_ground,
         )
         for point in wheel_support_points(spawn, yaw_rad)
@@ -336,7 +336,7 @@ def _wheel_support_heights(
 def _ground_support_height_at(
     point: Point2D,
     terrain_height_at: object,
-    object_bounds: tuple[tuple[SceneObject, Bounds3D], ...],
+    scene_object_bounds: tuple[tuple[SceneObject, Bounds3D], ...],
     *,
     include_generated_ground: bool,
 ) -> float:
@@ -346,7 +346,7 @@ def _ground_support_height_at(
     if include_generated_ground:
         heights_m.extend(
             bounds.maximum.z_m
-            for item, bounds in object_bounds
+            for item, bounds in scene_object_bounds
             if _is_ground_support(item)
             and bounds.minimum.x_m <= point.x_m <= bounds.maximum.x_m
             and bounds.minimum.y_m <= point.y_m <= bounds.maximum.y_m
@@ -361,7 +361,7 @@ def _is_ground_support(item: SceneObject) -> bool:
 def _spawn_static_overlap_ids(
     spawn: Point2D,
     yaw_rad: float,
-    object_bounds: tuple[tuple[SceneObject, Bounds3D], ...],
+    scene_object_bounds: tuple[tuple[SceneObject, Bounds3D], ...],
 ) -> tuple[str, ...]:
     footprint = chassis_footprint(spawn, yaw_rad)
     minimum_x_m = min(point.x_m for point in footprint) - _SPAWN_COLLIDER_CLEARANCE_M
@@ -370,9 +370,9 @@ def _spawn_static_overlap_ids(
     maximum_y_m = max(point.y_m for point in footprint) + _SPAWN_COLLIDER_CLEARANCE_M
     return tuple(
         item.semantic_id
-        for item, bounds in object_bounds
+        for item, bounds in scene_object_bounds
         if item.interaction_role is InteractionRole.STATIC_COLLIDABLE
-        # At-grade hardscape and lawn semantics are materialized by the sole
+        # At-grade hardscape and lawn semantics are created by the sole
         # native terrain. Their neutral boxes describe material/ownership; they
         # are never a second collider obstructing the same spawn footprint.
         and not _is_ground_support(item)

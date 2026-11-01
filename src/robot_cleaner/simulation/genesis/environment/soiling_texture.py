@@ -1,4 +1,4 @@
-"""Genesis-only loading and deterministic slicing of the window-film texture."""
+"""Genesis-only loading and fixed-seed slicing of the window-film texture."""
 
 from hashlib import sha256
 from math import ceil
@@ -15,7 +15,7 @@ from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
 SOILING_OPACITY_PATH = (
     Path(__file__).resolve().parents[5]
-    / "assets/environment/window-soiling/fingerprints009-opacity.png"
+    / "assets/scene/window-soiling/fingerprints009-opacity.png"
 )
 FILM_OPACITY_BY_CLASS = {
     PaneSoilingClass.LIGHT_FILM: 0.24,
@@ -48,7 +48,7 @@ def film_opacity_textures(
         textures.update(
             {
                 visual_id: (np.ascontiguousarray(shifted), opacity)
-                for visual_id in assignment.visual_object_ids
+                for visual_id in assignment.visual_scene_object_ids
             }
         )
     return textures
@@ -67,8 +67,8 @@ def _uniform_tiled_opacity(source: np.ndarray) -> np.ndarray:
         dtype=np.uint8,
     )
     tiled = np.tile(stamp, (FILM_TEXTURE_SCALE, FILM_TEXTURE_SCALE))[:height, :width]
-    normalized = tiled.astype(np.float32) / 255.0
-    uniform = np.clip(FILM_UNIFORM_FLOOR + FILM_PATTERN_CONTRAST * normalized, 0.0, 1.0)
+    combined = tiled.astype(np.float32) / 255.0
+    uniform = np.clip(FILM_UNIFORM_FLOOR + FILM_PATTERN_CONTRAST * combined, 0.0, 1.0)
     return np.rint(uniform * 255.0).astype(np.uint8)
 
 

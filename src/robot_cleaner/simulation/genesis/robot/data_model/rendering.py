@@ -1,4 +1,4 @@
-"""Headless reference rendering for the checked-in Genesis robot model."""
+"""Headless reference rendering for the checked-in Genesis mechanism description."""
 
 from copy import deepcopy
 from dataclasses import dataclass
@@ -63,7 +63,7 @@ class _RenderScene(GenesisSceneProtocol, Protocol):
 
 @dataclass(frozen=True)
 class RobotReviewCamera:
-    """One deterministic camera in the R1 visual-review portfolio."""
+    """One fixed-seed camera in the R1 visual-review portfolio."""
 
     name: str
     position: tuple[float, float, float]
@@ -73,12 +73,12 @@ class RobotReviewCamera:
 
 
 class RobotReviewManifest(BaseModel):
-    """Reproducible claim boundary and inputs for one R1 review render."""
+    """Reproducible claim limits and inputs for one R1 review render."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     preview_mode: str
-    claim_boundary: str
+    claim_limits: str
     seed: int
     timestep_s: float
     genesis_revision: str
@@ -163,7 +163,7 @@ def render_robot_preview(
     resolution: tuple[int, int] = (1200, 900),
     camera_position: tuple[float, float, float] = (3.2, -3.2, 2.4),
     camera_lookat: tuple[float, float, float] = (0.0, 0.0, 1.0),
-    show_model_cameras: bool = False,
+    show_mounted_cameras: bool = False,
     mounted_camera_output_dir: Path | None = None,
 ) -> Path:
     """Render the actual URDF from a fixed three-quarter reference camera."""
@@ -183,7 +183,7 @@ def render_robot_preview(
                 ambient_light=(0.55, 0.55, 0.55),
                 shadow=True,
                 plane_reflection=False,
-                show_cameras=show_model_cameras,
+                show_cameras=show_mounted_cameras,
             ),
             show_viewer=False,
         ),
@@ -207,7 +207,7 @@ def render_robot_preview(
     )
     mounted_cameras = (
         _add_mounted_cameras(scene)
-        if show_model_cameras or mounted_camera_output_dir is not None
+        if show_mounted_cameras or mounted_camera_output_dir is not None
         else {}
     )
 
@@ -234,7 +234,7 @@ def render_robot_review(
     seed: int = 41,
     resolution: tuple[int, int] = (720, 720),
 ) -> Path:
-    """Render the deterministic R1 geometry portfolio from actual Genesis entities."""
+    """Render the fixed-seed R1 geometry portfolio from actual Genesis entities."""
     if seed < 0:
         raise ValueError("render seed must be non-negative")
     if resolution[0] <= 0 or resolution[1] <= 0:
@@ -297,13 +297,13 @@ def render_robot_review(
             force_render=True,
         )
         semantic_path = output_dir / "neutral-link-segmentation.png"
-        normal_path = output_dir / "neutral-surface-normal.png"
+        normal_path = output_dir / "neutral-material-normal.png"
         _write_render_array(segmentation, semantic_path, "link segmentation")
-        _write_render_array(normal, normal_path, "surface normal")
+        _write_render_array(normal, normal_path, "material normal")
         outputs.extend((semantic_path.name, normal_path.name))
 
-        edge_path = output_dir / "neutral-edge-overlay.png"
-        _write_edge_overlay(
+        edge_path = output_dir / "neutral-edge-pass.png"
+        _write_edge_pass(
             output_dir / "neutral-oblique_front_right.png", normal_path, edge_path
         )
         outputs.append(edge_path.name)
@@ -343,11 +343,13 @@ def render_robot_review(
         )
     outputs.append(collision_path.name)
 
-    overlay_path = output_dir / "neutral-collision-overlay.png"
-    _blend_collision_overlay(
-        output_dir / "neutral-oblique_front_right.png", collision_path, overlay_path
+    blended_image_path = output_dir / "neutral-collision-pass.png"
+    _blend_collision_pass(
+        output_dir / "neutral-oblique_front_right.png",
+        collision_path,
+        blended_image_path,
     )
-    outputs.append(overlay_path.name)
+    outputs.append(blended_image_path.name)
 
     contact_sheet_path = output_dir / "contact-sheet.png"
     _write_contact_sheet(output_dir, tuple(outputs), contact_sheet_path)
@@ -356,7 +358,7 @@ def render_robot_review(
     description_path = robot_description_path()
     manifest = RobotReviewManifest(
         preview_mode="full rigid robot fixed for visual review",
-        claim_boundary=(
+        claim_limits=(
             "R1 geometry, attachment, scale, semantic membership, and collision-shape "
             "review only; no R2-R6 dynamics, contact, stability, or policy claim"
         ),
@@ -472,7 +474,7 @@ def _render_collision_review(
         scene.destroy()
 
 
-def _blend_collision_overlay(
+def _blend_collision_pass(
     neutral_path: Path, collision_path: Path, output_path: Path
 ) -> None:
     with (
@@ -484,9 +486,7 @@ def _blend_collision_overlay(
         ).save(output_path)
 
 
-def _write_edge_overlay(
-    neutral_path: Path, normal_path: Path, output_path: Path
-) -> None:
+def _write_edge_pass(neutral_path: Path, normal_path: Path, output_path: Path) -> None:
     """Derive a high-contrast geometry-edge diagnostic from the Genesis normal pass."""
     with (
         Image.open(neutral_path) as neutral_image,
@@ -494,9 +494,11 @@ def _write_edge_overlay(
     ):
         edges = normal_image.convert("RGB").filter(ImageFilter.FIND_EDGES).convert("L")
         mask = edges.point(lambda value: 255 if value >= 32 else 0)
-        overlay = neutral_image.convert("RGB")
-        overlay.paste(Image.new("RGB", overlay.size, (20, 20, 20)), mask=mask)
-        overlay.save(output_path)
+        blended_image = neutral_image.convert("RGB")
+        blended_image.paste(
+            Image.new("RGB", blended_image.size, (20, 20, 20)), mask=mask
+        )
+        blended_image.save(output_path)
 
 
 def _write_contact_sheet(
@@ -581,8 +583,8 @@ def _pose_robot(
     for name, target in targets:
         expanded_targets = (
             tuple(
-                (stage_name, target / len(MAST_EXTENSION_JOINTS))
-                for stage_name in MAST_EXTENSION_JOINTS
+                (tube_name, target / len(MAST_EXTENSION_JOINTS))
+                for tube_name in MAST_EXTENSION_JOINTS
             )
             if name == "mast_extension"
             else ((name, target),)

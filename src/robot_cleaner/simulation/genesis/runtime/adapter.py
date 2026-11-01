@@ -9,15 +9,15 @@ import structlog
 
 from robot_cleaner.policy.features.cleaning.models import MastTargetPose
 from robot_cleaner.runtime.features.command_authorization.models.commands import (
-    DriveVelocityCommand,
-    MastPositionCommand,
-    MastVelocityCommand,
-    WaterSetCommand,
+    DriveVelocityActuatorCommand,
+    MastPositionActuatorCommand,
+    MastVelocityActuatorCommand,
+    WaterSetActuatorCommand,
 )
 from robot_cleaner.runtime.features.command_authorization.models.results import (
     ActuatorCommandResult,
-    CommandResult,
-    CommandResultStatus,
+    ActuatorCommandResultStatus,
+    DriveActuatorCommandResult,
 )
 from robot_cleaner.runtime.features.control_loop.models.manual import ManualInputEvent
 from robot_cleaner.simulation.genesis.robot.cleaning.runtime import GenesisRuntimeBrush
@@ -68,7 +68,7 @@ from robot_cleaner.simulation.genesis.runtime.safety_schedule import (
 )
 from robot_cleaner.simulation.genesis.runtime.scene import (
     GenesisPrebuiltAssembly,
-    GenesisRuntimeSceneConfig,
+    GenesisRuntimeSceneConfiguration,
     build_runtime_scene,
 )
 from robot_cleaner.simulation.genesis.runtime.step_loop import GenesisStepLoop
@@ -78,7 +78,7 @@ from robot_cleaner.simulation.genesis.runtime.types import (
     JointBinding,
 )
 from robot_cleaner.simulation.genesis.runtime.viewer_controls import (
-    register_environment_manual_viewer_controls,
+    register_scene_manual_viewer_controls,
     set_manual_viewer_visible,
 )
 from robot_cleaner.simulation.genesis.runtime.viewer_schedule import (
@@ -92,20 +92,20 @@ from robot_cleaner.simulation.hardware_definition.brush import (
 from robot_cleaner.simulation.hardware_definition.elastic_mast import (
     ElasticMastFaultCode,
     ElasticMastLoadCase,
-    RuntimeElasticMastObservation,
+    RuntimeElasticMastMeasurement,
 )
 from robot_cleaner.simulation.models import (
     ActuatorId,
-    ReplayResult,
+    EpisodeReplayResult,
     SensorId,
     SimulationFault,
     SimulationFaultCode,
-    SimulationObservation,
+    SimulationRuntimeStateSnapshot,
 )
 
 if TYPE_CHECKING:
     from robot_cleaner.simulation.genesis.robot.actuation.mechanisms import (
-        GenesisMechanismObservation,
+        GenesisMechanismSample,
         GenesisRuntimeMechanisms,
     )
 
@@ -127,8 +127,8 @@ def release_genesis_review_runtime() -> None:
 
 
 @dataclass
-class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
-    """CPU Genesis environment implementing runtime command contracts."""
+class GenesisBackend(GenesisStepLoop, GenesisBenchmarkDiagnostics):
+    """CPU Genesis simulator backend implementing runtime actuator command contracts."""
 
     seed: int = 0
     time_step_s: float = GENESIS_CONTROL_TIME_STEP_S
@@ -162,8 +162,10 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
     )
     _sequence_id: int = field(default=0, init=False)
     _water_enabled: bool = field(default=False, init=False)
-    _observation_cache: SimulationObservation | None = field(default=None, init=False)
-    _mechanism_observation_cache: "GenesisMechanismObservation | None" = field(
+    _runtime_snapshot_cache: SimulationRuntimeStateSnapshot | None = field(
+        default=None, init=False
+    )
+    _mechanism_sample_cache: "GenesisMechanismSample | None" = field(
         default=None, init=False
     )
     _viewer_presentation_deferred: bool = field(default=False, init=False)
@@ -209,7 +211,7 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
             return
         built = build_runtime_scene(
             get_genesis_module(self.seed),
-            GenesisRuntimeSceneConfig(
+            GenesisRuntimeSceneConfiguration(
                 time_step_s=self.time_step_s,
                 solver_substeps=self.solver_substeps,
                 static_urdf_assets=self.static_urdf_assets,
@@ -281,7 +283,7 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
         self._settle_reset_fixture()
         self._capture_brush_rest_depth()
         logger.info(
-            "simulation.environment_ready",
+            "simulation.scene_ready",
             backend="cpu",
             seed=self.seed,
             time_step_s=self.time_step_s,
@@ -294,7 +296,7 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
 
     @property
     def brush_particle_count(self) -> int:
-        """Expose bounded adapter evidence without leaking particle identities."""
+        """Expose bounded adapter measurements without leaking particle identities."""
         return 0 if self._brush is None else self._brush.particle_count
 
     @property
@@ -320,14 +322,14 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
     def set_elastic_mast_diagnostic_load(
         self, load_case: ElasticMastLoadCase | None
     ) -> None:
-        """Apply a bounded R5E evidence load without assigning elastic state."""
+        """Apply a bounded R5E measured load without assigning elastic coordinates."""
         self._mechanisms.set_elastic_reference_load(load_case)
-        self._observation_cache = None
-        self._mechanism_observation_cache = None
+        self._runtime_snapshot_cache = None
+        self._mechanism_sample_cache = None
         self._viewer_update_scheduler.reset()
 
     def capture_review_frame(self, view: str) -> object:
-        """Render one configured R5E evidence camera at the current physics state."""
+        """Render one configured R5E measurement camera at the current physics snapshot."""
         camera = self._review_cameras.get(view)
         if camera is None:
             raise ValueError(f"R5E review camera is unavailable: {view}")
@@ -339,7 +341,7 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
     def register_manual_viewer_controls(
         self, on_event: Callable[[ManualInputEvent], None]
     ) -> None:
-        register_environment_manual_viewer_controls(
+        register_scene_manual_viewer_controls(
             self._scene.viewer,
             on_event,
             enabled=self.manual_viewer_controls,
@@ -353,8 +355,8 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
         set_manual_viewer_visible(self._scene.viewer, visible=True)
         self._viewer_presentation_deferred = False
 
-    def reset(self, seed: int | None = None) -> SimulationObservation:
-        """Reset Genesis state, simulation time, event revision, water, and faults."""
+    def reset(self, seed: int | None = None) -> SimulationRuntimeStateSnapshot:
+        """Reset the Genesis snapshot, simulation time, event revision, water, and faults."""
         if seed is not None:
             if seed < 0:
                 raise ValueError("Genesis seed must be non-negative")
@@ -364,8 +366,8 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
         self.clock.reset()
         self._sequence_id = 0
         self._water_enabled = False
-        self._observation_cache = None
-        self._mechanism_observation_cache = None
+        self._runtime_snapshot_cache = None
+        self._mechanism_sample_cache = None
         self._faults.clear()
         self._elastic_faults_seen.clear()
         self._elastic_fault_counts.clear()
@@ -377,10 +379,10 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
         )
         self._settle_reset_fixture()
         self._capture_brush_rest_depth()
-        logger.info("simulation.environment_reset", seed=self.seed)
+        logger.info("simulation.scene_reset", seed=self.seed)
         return self.observe()
 
-    def step(self, steps: int = 1) -> SimulationObservation:
+    def step(self, steps: int = 1) -> SimulationRuntimeStateSnapshot:
         """Advance Genesis and simulation time by an explicit number of steps."""
         if steps <= 0:
             raise ValueError("steps must be positive")
@@ -391,23 +393,23 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
     def render_rgb(self) -> object:
         """Render the optional shared CI camera without constructing another scene."""
         if self._camera is None:
-            raise RuntimeError("GENESIS_ENVIRONMENT_CAMERA_NOT_CONFIGURED")
+            raise RuntimeError("GENESIS_BACKEND_CAMERA_NOT_CONFIGURED")
         rgb, _, _, _ = self._camera.render(rgb=True, force_render=True)
         if rgb is None:
-            raise RuntimeError("GENESIS_ENVIRONMENT_CAMERA_RGB_MISSING")
+            raise RuntimeError("GENESIS_BACKEND_CAMERA_RGB_MISSING")
         return rgb
 
-    def observe(self) -> SimulationObservation:
+    def observe(self) -> SimulationRuntimeStateSnapshot:
         """Map Genesis tensors into stable simulator-neutral semantic fields."""
-        if self._observation_cache is not None:
-            return self._observation_cache.model_copy(deep=True)
+        if self._runtime_snapshot_cache is not None:
+            return self._runtime_snapshot_cache.model_copy(deep=True)
         qpos = _float_list(self._robot.get_qpos())
-        mechanism_observation = self._mechanism_observation()
-        dof_position = mechanism_observation.dof_positions
-        dof_velocity = mechanism_observation.dof_velocities
+        mechanism_sample = self._mechanism_sample()
+        dof_position = mechanism_sample.dof_positions
+        dof_velocity = mechanism_sample.dof_velocities
         contact_forces = _float_matrix(self._robot.get_links_net_contact_force())
-        elastic_mast = mechanism_observation.elastic_mast
-        observation = SimulationObservation(
+        elastic_mast = mechanism_sample.elastic_mast
+        runtime_snapshot = SimulationRuntimeStateSnapshot(
             sequence_id=self._sequence_id,
             simulation_time_s=self.clock.now_s,
             chassis_position_m=(qpos[0], qpos[1], qpos[2]),
@@ -440,26 +442,26 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
                 elastic_mast.maximum_reduced_curvature_rad_m
             ),
             elastic_mast_head_speed_m_s=elastic_mast.estimated_head_speed_m_s,
-            elastic_mast_state_valid=elastic_mast.state_valid,
+            elastic_mast_measurement_valid=elastic_mast.measurement_valid,
             elastic_mast_faults=elastic_mast.faults,
         )
-        self._observation_cache = observation
-        return observation.model_copy(deep=True)
+        self._runtime_snapshot_cache = runtime_snapshot
+        return runtime_snapshot.model_copy(deep=True)
 
     def observe_joint_positions(self) -> dict[ActuatorId, float]:
         """Read semantic joint positions without materializing unrelated sensors."""
-        if self._observation_cache is not None:
-            return dict(self._observation_cache.joint_positions)
-        if self._mechanism_observation_cache is not None:
+        if self._runtime_snapshot_cache is not None:
+            return dict(self._runtime_snapshot_cache.joint_positions)
+        if self._mechanism_sample_cache is not None:
             return self._semantic_joint_positions(
-                self._mechanism_observation_cache.dof_positions
+                self._mechanism_sample_cache.dof_positions
             )
         return self._semantic_joint_positions(
             _float_list(self._robot.get_dofs_position())
         )
 
     def observe_mast_pose(self) -> MastTargetPose:
-        """Read only the measured mast joints for command-arrival confirmation."""
+        """Read only the measured mast joints for actuator command arrival confirmation."""
         positions = self.observe_joint_positions()
         return MastTargetPose(
             yaw_rad=positions[ActuatorId.MAST_YAW],
@@ -471,30 +473,30 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
         self,
     ) -> tuple[tuple[float, float, float], tuple[float, float, float, float]]:
         """Read only the free-base pose for geometry authorization."""
-        if self._observation_cache is not None:
+        if self._runtime_snapshot_cache is not None:
             return (
-                self._observation_cache.chassis_position_m,
-                self._observation_cache.chassis_quaternion_wxyz,
+                self._runtime_snapshot_cache.chassis_position_m,
+                self._runtime_snapshot_cache.chassis_quaternion_wxyz,
             )
         qpos = _float_list(self._robot.get_qpos())
         return (qpos[0], qpos[1], qpos[2]), (qpos[3], qpos[4], qpos[5], qpos[6])
 
     def observe_brush_compression(self) -> float | None:
         """Read compliant-brush compression without collecting a full snapshot."""
-        if self._observation_cache is not None:
-            return self._observation_cache.brush_compression_m
-        if self._mechanism_observation_cache is not None:
-            return self._brush_compression_m(
-                self._mechanism_observation_cache.dof_positions
-            )
+        if self._runtime_snapshot_cache is not None:
+            return self._runtime_snapshot_cache.brush_compression_m
+        if self._mechanism_sample_cache is not None:
+            return self._brush_compression_m(self._mechanism_sample_cache.dof_positions)
         return self._brush_compression_m(_float_list(self._robot.get_dofs_position()))
 
-    def execute_drive(self, command: DriveVelocityCommand) -> CommandResult:
+    def execute_drive(
+        self, actuator_command: DriveVelocityActuatorCommand
+    ) -> DriveActuatorCommandResult:
         """Persist wheel-derived controller targets and advance one Genesis step."""
         try:
             self._mechanisms.set_drive_target(
-                linear_velocity_mps=command.linear_velocity_mps,
-                angular_velocity_rad_s=command.angular_velocity_radps,
+                linear_velocity_mps=actuator_command.linear_velocity_mps,
+                angular_velocity_rad_s=actuator_command.angular_velocity_radps,
             )
         except ValueError as error:
             self._mechanisms.halt()
@@ -506,42 +508,44 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
             )
             self._faults.append(failure)
             logger.warning(
-                "simulation.command_rejected",
-                command_sequence_id=command.sequence_id,
-                command_type="drive",
+                "simulation.actuator_command_rejected",
+                actuator_command_sequence_id=actuator_command.sequence_id,
+                actuator_command_type="drive",
                 fault_code=failure.code.value,
                 semantic_id=failure.semantic_id.value,
                 detail=failure.detail,
             )
-            return CommandResult(
-                command_sequence_id=command.sequence_id,
+            return DriveActuatorCommandResult(
+                actuator_command_sequence_id=actuator_command.sequence_id,
                 completed_at_s=self.clock.now_s,
                 applied_linear_velocity_mps=0.0,
                 applied_angular_velocity_radps=0.0,
-                status=CommandResultStatus.REJECTED,
+                status=ActuatorCommandResultStatus.REJECTED,
                 failure_reason=failure.code,
             )
         self.step()
-        return CommandResult(
-            command_sequence_id=command.sequence_id,
+        return DriveActuatorCommandResult(
+            actuator_command_sequence_id=actuator_command.sequence_id,
             completed_at_s=self.clock.now_s,
-            applied_linear_velocity_mps=command.linear_velocity_mps,
-            applied_angular_velocity_radps=command.angular_velocity_radps,
+            applied_linear_velocity_mps=actuator_command.linear_velocity_mps,
+            applied_angular_velocity_radps=actuator_command.angular_velocity_radps,
         )
 
-    def execute_mast(self, command: MastPositionCommand) -> ActuatorCommandResult:
+    def execute_mast(
+        self, actuator_command: MastPositionActuatorCommand
+    ) -> ActuatorCommandResult:
         """Apply bounded mast positions or return a typed joint-limit rejection."""
         targets = {
-            ActuatorId.MAST_YAW: command.yaw_rad,
-            ActuatorId.MAST_ELEVATION: command.elevation_rad,
-            ActuatorId.MAST_EXTENSION: command.extension_m,
+            ActuatorId.MAST_YAW: actuator_command.yaw_rad,
+            ActuatorId.MAST_ELEVATION: actuator_command.elevation_rad,
+            ActuatorId.MAST_EXTENSION: actuator_command.extension_m,
         }
         failure = self._first_limit_failure(targets)
         if failure is not None:
             self._faults.append(failure)
             logger.warning(
-                "simulation.command_rejected",
-                command_sequence_id=command.sequence_id,
+                "simulation.actuator_command_rejected",
+                actuator_command_sequence_id=actuator_command.sequence_id,
                 fault_code=failure.code.value,
                 semantic_id=(
                     failure.semantic_id.value
@@ -552,47 +556,47 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
                 detail=failure.detail,
             )
             return ActuatorCommandResult(
-                command_sequence_id=command.sequence_id,
+                actuator_command_sequence_id=actuator_command.sequence_id,
                 completed_at_s=self.clock.now_s,
-                command_type="mast_position",
-                status=CommandResultStatus.REJECTED,
+                actuator_command_type="mast_position",
+                status=ActuatorCommandResultStatus.REJECTED,
                 failure_reason=failure.code,
             )
         outcome = self._mechanisms.execute_mast(
-            yaw_rad=command.yaw_rad,
-            elevation_rad=command.elevation_rad,
-            extension_m=command.extension_m,
+            yaw_rad=actuator_command.yaw_rad,
+            elevation_rad=actuator_command.elevation_rad,
+            extension_m=actuator_command.extension_m,
             step_once=self._step_once,
         )
         if not outcome.completed:
             failure = SimulationFault(
-                code=SimulationFaultCode.MODEL_CONTRACT,
+                code=SimulationFaultCode.MECHANISM_CONTRACT,
                 simulation_time_s=self.clock.now_s,
                 detail=outcome.failure_reason or "mast controller failed",
             )
             self._faults.append(failure)
             return ActuatorCommandResult(
-                command_sequence_id=command.sequence_id,
+                actuator_command_sequence_id=actuator_command.sequence_id,
                 completed_at_s=self.clock.now_s,
-                command_type="mast_position",
-                status=CommandResultStatus.REJECTED,
+                actuator_command_type="mast_position",
+                status=ActuatorCommandResultStatus.REJECTED,
                 failure_reason=failure.detail,
             )
         return ActuatorCommandResult(
-            command_sequence_id=command.sequence_id,
+            actuator_command_sequence_id=actuator_command.sequence_id,
             completed_at_s=self.clock.now_s,
-            command_type="mast_position",
+            actuator_command_type="mast_position",
         )
 
     def execute_mast_velocity(
-        self, command: MastVelocityCommand
+        self, actuator_command: MastVelocityActuatorCommand
     ) -> ActuatorCommandResult:
         """Install a bounded persistent mast velocity and advance one step."""
         try:
             self._mechanisms.set_mast_velocity_target(
-                yaw_velocity_rad_s=command.yaw_velocity_radps,
-                elevation_velocity_rad_s=command.elevation_velocity_radps,
-                extension_velocity_m_s=command.extension_velocity_mps,
+                yaw_velocity_rad_s=actuator_command.yaw_velocity_radps,
+                elevation_velocity_rad_s=actuator_command.elevation_velocity_radps,
+                extension_velocity_m_s=actuator_command.extension_velocity_mps,
             )
         except ValueError as error:
             self._mechanisms.halt()
@@ -603,44 +607,46 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
             )
             self._faults.append(failure)
             return ActuatorCommandResult(
-                command_sequence_id=command.sequence_id,
+                actuator_command_sequence_id=actuator_command.sequence_id,
                 completed_at_s=self.clock.now_s,
-                command_type="mast_velocity",
-                status=CommandResultStatus.REJECTED,
+                actuator_command_type="mast_velocity",
+                status=ActuatorCommandResultStatus.REJECTED,
                 failure_reason=failure.code,
             )
         self.step()
         return ActuatorCommandResult(
-            command_sequence_id=command.sequence_id,
+            actuator_command_sequence_id=actuator_command.sequence_id,
             completed_at_s=self.clock.now_s,
-            command_type="mast_velocity",
+            actuator_command_type="mast_velocity",
         )
 
-    def execute_water(self, command: WaterSetCommand) -> ActuatorCommandResult:
+    def execute_water(
+        self, actuator_command: WaterSetActuatorCommand
+    ) -> ActuatorCommandResult:
         """Represent the simulator water contract without detailed fluid physics."""
-        elastic_mast = self._mechanism_observation().elastic_mast
-        if command.enabled and not elastic_mast.state_valid:
+        elastic_mast = self._mechanism_sample().elastic_mast
+        if actuator_command.enabled and not elastic_mast.measurement_valid:
             self._reconcile_elastic_mast(elastic_mast)
             self._mechanisms.halt()
             self._water_enabled = False
             return ActuatorCommandResult(
-                command_sequence_id=command.sequence_id,
+                actuator_command_sequence_id=actuator_command.sequence_id,
                 completed_at_s=self.clock.now_s,
-                command_type="water_set",
-                status=CommandResultStatus.REJECTED,
+                actuator_command_type="water_set",
+                status=ActuatorCommandResultStatus.REJECTED,
                 failure_reason=(
                     elastic_mast.faults[0].value
                     if elastic_mast.faults
                     else ElasticMastFaultCode.INVALID_MECHANICS.value
                 ),
             )
-        self._water_enabled = command.enabled
+        self._water_enabled = actuator_command.enabled
         self._sequence_id += 1
-        self._observation_cache = None
+        self._runtime_snapshot_cache = None
         return ActuatorCommandResult(
-            command_sequence_id=command.sequence_id,
+            actuator_command_sequence_id=actuator_command.sequence_id,
             completed_at_s=self.clock.now_s,
-            command_type="water_set",
+            actuator_command_type="water_set",
         )
 
     def halt_motion(self) -> None:
@@ -648,20 +654,20 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
         self._mechanisms.halt()
         self._water_enabled = False
         self._sequence_id += 1
-        self._observation_cache = None
+        self._runtime_snapshot_cache = None
 
     def close(self) -> None:
         """Release the Genesis scene owned by this adapter."""
         self._scene.destroy()
         logger.info(
-            "simulation.environment_closed",
+            "simulation.scene_closed",
             seed=self.seed,
             simulation_time_s=self.clock.now_s,
         )
 
     def _reconcile_elastic_mast(
         self,
-        observation: RuntimeElasticMastObservation,
+        runtime_snapshot: RuntimeElasticMastMeasurement,
         *,
         sample_period_s: float | None = None,
     ) -> None:
@@ -676,7 +682,7 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
                 SimulationFaultCode.ELASTIC_MAST_NON_RECOVERY
             ),
         }
-        active = set(observation.faults)
+        active = set(runtime_snapshot.faults)
         for fault in ElasticMastFaultCode:
             self._elastic_fault_counts[fault] = (
                 self._elastic_fault_counts.get(fault, 0) + 1 if fault in active else 0
@@ -704,8 +710,8 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
                     semantic_id=ActuatorId.MAST_EXTENSION,
                     detail=(
                         f"R5E {fault.value}: deflection="
-                        f"{observation.deflection_magnitude_m:.6f} m, curvature="
-                        f"{observation.maximum_reduced_curvature_rad_m:.6f} rad/m"
+                        f"{runtime_snapshot.deflection_magnitude_m:.6f} m, curvature="
+                        f"{runtime_snapshot.maximum_reduced_curvature_rad_m:.6f} rad/m"
                     ),
                 )
             )
@@ -756,33 +762,33 @@ class GenesisEnvironment(GenesisStepLoop, GenesisBenchmarkDiagnostics):
 
 
 def run_fixed_seed_smoke(
-    environment: GenesisEnvironment, *, seed: int, steps: int = 8
-) -> ReplayResult:
-    """Run a short deterministic drive/stop scenario using simulation time only."""
+    simulator_backend: GenesisBackend, *, seed: int, steps: int = 8
+) -> EpisodeReplayResult:
+    """Run a short fixed-seed drive/stop scenario using simulation time only."""
     if steps < 2:
-        raise ValueError("smoke replay requires at least two steps")
-    environment.reset(seed)
-    environment.execute_drive(
-        DriveVelocityCommand(
+        raise ValueError("smoke episode replay requires at least two steps")
+    simulator_backend.reset(seed)
+    simulator_backend.execute_drive(
+        DriveVelocityActuatorCommand(
             sequence_id=1,
-            issued_at_s=environment.clock.now_s,
+            issued_at_s=simulator_backend.clock.now_s,
             linear_velocity_mps=0.1,
             angular_velocity_radps=0.05,
         )
     )
     if steps > 2:
-        environment.step(steps - 2)
-    environment.execute_drive(
-        DriveVelocityCommand(
+        simulator_backend.step(steps - 2)
+    simulator_backend.execute_drive(
+        DriveVelocityActuatorCommand(
             sequence_id=2,
-            issued_at_s=environment.clock.now_s,
+            issued_at_s=simulator_backend.clock.now_s,
             linear_velocity_mps=0.0,
             angular_velocity_radps=0.0,
         )
     )
-    return ReplayResult(
+    return EpisodeReplayResult(
         seed=seed,
         steps=steps,
-        final_observation=environment.observe(),
-        faults=environment.faults,
+        final_runtime_snapshot=simulator_backend.observe(),
+        faults=simulator_backend.faults,
     )

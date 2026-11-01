@@ -1,7 +1,7 @@
 """MuJoCo CPU cost benchmark: P0 robot in a synthetic residential-like scene.
 
-Evidence for decision 03 in docs/simulation/ADR.md; see docs/simulation/experiments/2026-10-29-mujoco-cpu-benchmark.md. Runs in a
-scratch environment with `mujoco==3.17.0` (not yet a locked project dependency).
+Measurement for decision 03 in docs/simulation/ADR.md; see docs/simulation/experiments/2026-10-29-mujoco-cpu-benchmark.md. Runs in a
+throwaway virtualenv with `mujoco==3.17.0` (not yet a locked project dependency).
 """
 
 from __future__ import annotations
@@ -17,10 +17,10 @@ from typing import TypedDict
 import mujoco
 import numpy as np
 
-REPO = Path(__file__).resolve().parents[3]
-URDF = REPO / "src/robot_cleaner/simulation/hardware_definition/p0_robot.urdf"
-ROBOT_CONTYPE, ROBOT_CONAFF = 1, 0  # robot collides with world only, never itself
-WORLD_CONTYPE, WORLD_CONAFF = 0, 1
+REPOSITORY = Path(__file__).resolve().parents[3]
+URDF = REPOSITORY / "src/robot_cleaner/simulation/hardware_definition/p0_robot.urdf"
+ROBOT_CONTYPE, ROBOT_CONAFF = 1, 0  # robot collides with the scene only, never itself
+SCENE_CONTYPE, SCENE_CONAFF = 0, 1
 EI = 125e9 * np.pi / 64 * (0.050**4 - 0.048**4)  # outer-tube bending stiffness, N m^2
 HF_HALF, HF_N, HF_TOP = 20.0, 256, 0.30
 CLEAN_XY = np.array([0.0, 0.0])
@@ -86,7 +86,7 @@ def load_robot(mast_segments: int) -> mujoco.MjSpec:
     if mast_segments:
         replace_mast_with_reduced_beam(spec, mast_segments)
     else:
-        # URDF mast: 5 elastic stations (y,x pairs); stiffness EI/h with h ~ stage length.
+        # URDF mast: 5 elastic tubes (y,x pairs); stiffness EI/h with h ~ tube length.
         for j in spec.joints:
             if j.name.startswith("mast_elastic"):
                 set_spring(j, EI / 1.25, 0.7)
@@ -190,14 +190,14 @@ def add_actuators(spec: mujoco.MjSpec, mast_segments: int) -> None:
     if not mast_segments:
         for s, f in (
             ("mast_extension", 200),
-            ("mast_extension_stage_2", 160),
-            ("mast_extension_stage_3", 120),
-            ("mast_extension_stage_4", 80),
+            ("mast_extension_tube_2", 160),
+            ("mast_extension_tube_3", 120),
+            ("mast_extension_tube_4", 80),
         ):
             pos(s, 20000, f)
 
 
-def add_world(
+def add_scene(
     spec: mujoco.MjSpec,
     rng: np.random.Generator,
     n_prims: int,
@@ -211,7 +211,7 @@ def add_world(
     spec.option.integrator = mujoco.mjtIntegrator.mjINT_IMPLICITFAST
     spec.option.cone = mujoco.mjtCone.mjCONE_ELLIPTIC
     w = spec.worldbody
-    kw = dict(contype=WORLD_CONTYPE, conaffinity=WORLD_CONAFF)
+    kw = dict(contype=SCENE_CONTYPE, conaffinity=SCENE_CONAFF)
     spec.add_hfield(
         name="terrain",
         nrow=HF_N,
@@ -224,7 +224,7 @@ def add_world(
     # A wristless mast presses the brush on a pane parallel to the mast, so the patch leans
     # with the elevation angle; the vertical house body stands clear behind it.
     box = mujoco.mjtGeom.mjGEOM_BOX
-    f = w.add_body(name="facade", pos=glass.tolist(), quat=glass_quat.tolist())
+    f = w.add_body(name="elevation", pos=glass.tolist(), quat=glass_quat.tolist())
     hw, hh = 0.6, 0.5
     f.add_geom(
         type=box,
@@ -294,9 +294,9 @@ def clean_pose_targets(m: mujoco.MjModel, mast_segments: int) -> dict[str, float
     if not mast_segments:
         t |= {
             "mast_extension": 0.6,
-            "mast_extension_stage_2": 0.6,
-            "mast_extension_stage_3": 0.6,
-            "mast_extension_stage_4": 0.3,
+            "mast_extension_tube_2": 0.6,
+            "mast_extension_tube_3": 0.6,
+            "mast_extension_tube_4": 0.3,
         }
     return t
 
@@ -331,8 +331,8 @@ def build(
     probe.worldbody.add_geom(
         type=mujoco.mjtGeom.mjGEOM_PLANE,
         size=[5, 5, 0.1],
-        contype=WORLD_CONTYPE,
-        conaffinity=WORLD_CONAFF,
+        contype=SCENE_CONTYPE,
+        conaffinity=SCENE_CONAFF,
     )
     pm = probe.compile()
     pd = mujoco.MjData(pm)
@@ -374,8 +374,8 @@ def build(
     timings["glass_height_m"] = float(glass[2])
     t0 = time.perf_counter()
     h = terrain(rng)
-    add_world(spec, rng, args.prims, args.meshes, args.mesh_verts, h, glass, glass_quat)
-    timings["author_world_s"] = time.perf_counter() - t0
+    add_scene(spec, rng, args.prims, args.meshes, args.mesh_verts, h, glass, glass_quat)
+    timings["author_scene_s"] = time.perf_counter() - t0
     t0 = time.perf_counter()
     m = spec.compile()
     timings["compile_s"] = time.perf_counter() - t0
@@ -525,7 +525,7 @@ def main() -> None:
             1.0,
         )
     if "clean" in a.phases:
-        stroke = None if a.mast_segments else "mast_extension_stage_4"
+        stroke = None if a.mast_segments else "mast_extension_tube_4"
         out["clean"] = run(
             m,
             CLEAN_XY,

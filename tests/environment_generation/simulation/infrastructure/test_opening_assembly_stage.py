@@ -5,10 +5,10 @@ from pathlib import Path
 import pytest
 
 from robot_cleaner.simulation.infrastructure.openusd.opening_assemblies import (
-    export_o3_doors_windows_stage,
+    export_o3_doors_windows_openusd_stage,
 )
 from robot_cleaner.simulation.infrastructure.openusd.openusd_stage import (
-    validate_fixture_stage,
+    validate_fixture_openusd_stage,
 )
 from robot_cleaner.simulation.scene.features.glazing.models import (
     PolygonPaneGeometry,
@@ -25,9 +25,9 @@ def test_o3_stage_contains_compiled_door_and_window_assemblies(tmp_path: Path) -
     specification = ResidentialSceneGenerator().generate(
         202, "dublin-raised-basement-terrace"
     )
-    sidecar = export_o3_doors_windows_stage(specification, tmp_path)
+    sidecar = export_o3_doors_windows_openusd_stage(specification, tmp_path)
 
-    validate_fixture_stage(tmp_path / "o3-doors-windows.usda", sidecar)
+    validate_fixture_openusd_stage(tmp_path / "o3-doors-windows.usda", sidecar)
     semantic_ids = {entry.semantic_id for entry in sidecar.entries}
     assert {
         "house.door.front",
@@ -50,7 +50,7 @@ def test_o3_review_profile_contains_integrated_bay_frames_and_porch(
     tmp_path: Path,
 ) -> None:
     specification = ResidentialSceneGenerator().generate(701, "dublin-zero-setback-bay")
-    sidecar = export_o3_doors_windows_stage(specification, tmp_path)
+    sidecar = export_o3_doors_windows_openusd_stage(specification, tmp_path)
     semantic_ids = {entry.semantic_id for entry in sidecar.entries}
 
     assert {

@@ -1,4 +1,4 @@
-"""Deterministic runtime-mesh resolution for compiled OpenUSD geometry."""
+"""Fixed-seed runtime-mesh resolution for compiled OpenUSD geometry."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from robot_cleaner.simulation.infrastructure.openusd.openusd_stage import (
 
 
 def resolved_usd_mesh_path(mesh: UsdGeom.Mesh) -> Path:
-    """Cache a deterministic native mesh derived from the resolved USD prim."""
+    """Cache a repeatable native mesh derived from the resolved USD prim."""
     points = tuple(
         tuple(float(value) for value in point) for point in mesh.GetPointsAttr().Get()
     )

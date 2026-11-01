@@ -16,7 +16,7 @@ def build_vegetation_mesh(
     variation_seed: int,
     transform: Transform3D,
 ) -> TriangleMeshGeometry:
-    """Return a deterministic watertight component mesh inside declared bounds."""
+    """Return a repeatable watertight component mesh inside declared bounds."""
     random = Random(variation_seed)
     vertices: list[Vec3] = []
     faces: list[tuple[int, int, int]] = []
@@ -87,7 +87,7 @@ def build_vegetation_mesh(
     # Every index is emitted by the bounded builders above.  Avoid recursively
     # revalidating hundreds of already-typed Vec3 records in this trusted,
     # scene-scale hot path; external mesh inputs still use normal Pydantic
-    # validation at their boundary.
+    # validation at their edge.
     return TriangleMeshGeometry.model_construct(
         vertices=tuple(vertices), faces=tuple(faces), transform=transform
     )

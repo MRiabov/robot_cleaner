@@ -12,12 +12,12 @@ from robot_cleaner.simulation.infrastructure.rendering.blender import (
     BlenderPrepareError,
 )
 from robot_cleaner.simulation.infrastructure.rendering.offline import (
-    ArtifactIdentity,
+    ArtifactReferenceIdentity,
     OfflineRenderRequest,
     PreparedRenderScene,
     RenderCamera,
     RenderFailureCode,
-    RenderFrameState,
+    RenderFrameSnapshot,
     RenderLighting,
     RenderMaterial,
     RenderPass,
@@ -146,8 +146,8 @@ def _request(tmp_path: Path) -> OfflineRenderRequest:
         vertical_fov_deg=50.0,
     )
     frames = (
-        RenderFrameState(frame_id="zero", frame_index=0, time_s=0.0),
-        RenderFrameState(frame_id="one", frame_index=1, time_s=1.0 / 30.0),
+        RenderFrameSnapshot(frame_id="zero", frame_index=0, time_s=0.0),
+        RenderFrameSnapshot(frame_id="one", frame_index=1, time_s=1.0 / 30.0),
     )
     return OfflineRenderRequest(
         request_id="request",
@@ -185,14 +185,16 @@ def _prepared(cache_path: Path) -> PreparedRenderScene:
 
 
 def _package(tmp_path: Path) -> RenderScenePackage:
-    stage = _identity("stage", _write(tmp_path / "stage.usda", "stage"))
+    openusd_stage = _identity(
+        "openusd-stage", _write(tmp_path / "stage.usda", "openusd-stage")
+    )
     sidecar = _identity("sidecar", _write(tmp_path / "sidecar.json", "{}"))
     sky = _identity("sky", _write(tmp_path / "sky.png", "sky"))
     lighting = RenderLighting(
         lighting_id="lighting",
-        environment_map=sky,
-        environment_strength=1.0,
-        environment_rotation_deg=0.0,
+        sky_map=sky,
+        sky_strength=1.0,
+        sky_rotation_deg=0.0,
         sun_rotation_deg=(0.0, 0.0, 0.0),
         sun_energy=1.0,
         sun_angle_deg=1.0,
@@ -202,7 +204,7 @@ def _package(tmp_path: Path) -> RenderScenePackage:
     )
     data = {
         "package_revision": "test",
-        "openusd_stage": stage,
+        "openusd_stage": openusd_stage,
         "sidecar": sidecar,
         "source_artifacts": (),
         "presentation_layers": (),
@@ -212,7 +214,7 @@ def _package(tmp_path: Path) -> RenderScenePackage:
         "materials": (
             RenderMaterial(
                 material_id="fixture",
-                surface_material="FIXTURE",
+                mounting_surface_material="FIXTURE",
                 base_colour=(0.5, 0.4, 0.3),
                 opacity=1.0,
                 roughness=0.5,
@@ -224,7 +226,7 @@ def _package(tmp_path: Path) -> RenderScenePackage:
         "semantic_materials": {"fixture": "fixture"},
         "render_profile": "ci_fast",
         "lighting": lighting,
-        "claim_boundary": "test",
+        "claim_limits": "test",
     }
     draft = RenderScenePackage.model_construct(
         **data, asset_closure=None, include_robot=False, package_digest="0" * 64
@@ -237,9 +239,11 @@ def _package(tmp_path: Path) -> RenderScenePackage:
     )
 
 
-def _identity(artifact_id: str, path: Path) -> ArtifactIdentity:
-    return ArtifactIdentity(
-        artifact_id=artifact_id, path=path.resolve(), sha256=_digest(path)
+def _identity(artifact_reference_id: str, path: Path) -> ArtifactReferenceIdentity:
+    return ArtifactReferenceIdentity(
+        artifact_reference_id=artifact_reference_id,
+        path=path.resolve(),
+        sha256=_digest(path),
     )
 
 

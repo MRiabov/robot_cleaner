@@ -2,15 +2,15 @@
 
 This is the offline (dataset/review) counterpart to the Genesis
 ``render_m8_final_scene`` path. Genesis remains authoritative for online
-robotics evaluation (reset/step/contact/sensor state); this entry exists to
+robotics evaluation (reset/step/contact/sensor channel state); this entry exists to
 produce the same calibrated static RGB/depth/semantic/normal dataset far faster
 by routing through the shared offline renderer instead of building a Genesis
 review scene.
 
-It composes an OpenUSD presentation package from the exact O1--O9 source stage,
-renders the canonical M8 camera portfolio once through a content-addressed
+It composes an OpenUSD presentation package from the exact O1--O9 source
+layer, renders the canonical M8 camera portfolio once through a content-addressed
 prepared scene, and writes the established per-view dataset tree and manifest.
-No ``bpy`` or Genesis simulation state is touched here.
+No ``bpy`` or Genesis simulation run state is touched here.
 """
 
 from __future__ import annotations
@@ -29,7 +29,7 @@ from robot_cleaner.evaluation.infrastructure.corpus.static_dataset import (
     write_static_dataset_frame,
 )
 from robot_cleaner.simulation.infrastructure.openusd.neighbourhood_context import (
-    export_o9_neighbourhood_stage,
+    export_o9_neighbourhood_openusd_stage,
 )
 from robot_cleaner.simulation.infrastructure.openusd.ordinary_asset_catalog import (
     O8CatalogProfile,
@@ -41,7 +41,7 @@ from robot_cleaner.simulation.infrastructure.rendering.offline import (
     OfflineRenderer,
     OfflineRenderRequest,
     RenderCamera,
-    RenderFrameState,
+    RenderFrameSnapshot,
     RenderPass,
     RenderSampleRequest,
 )
@@ -71,7 +71,7 @@ def render_m8_final_scene_offline(
     texture_catalog: PreparedResidentialTextureCatalog,
     o7_asset_root: Path,
     o8_asset_root: Path,
-    sky_environment_path: Path,
+    sky_texture_path: Path,
     o8_catalog_profile: O8CatalogProfile = O8CatalogProfile.M8_REVIEW,
     resolution: tuple[int, int] = DEFAULT_RESOLUTION,
     samples_per_pixel: int = 32,
@@ -97,7 +97,7 @@ def render_m8_final_scene_offline(
 
     output_dir.mkdir(parents=True, exist_ok=True)
     source_dir = output_dir / "source"
-    export_o9_neighbourhood_stage(
+    export_o9_neighbourhood_openusd_stage(
         specification,
         source_dir,
         o8_asset_root=o8_asset_root,
@@ -106,10 +106,10 @@ def render_m8_final_scene_offline(
     )
     package = compose_offline_render_package(
         specification,
-        source_stage_path=source_dir / "o9-neighbourhood.usda",
+        source_openusd_stage_path=source_dir / "o9-neighbourhood.usda",
         source_sidecar_path=source_dir / "o9-neighbourhood.sidecar.json",
         texture_catalog=texture_catalog,
-        sky_environment_path=sky_environment_path,
+        sky_texture_path=sky_texture_path,
         output_dir=output_dir / "presentation",
         include_robot=False,
     )
@@ -128,7 +128,7 @@ def render_m8_final_scene_offline(
         )
         for view_id in selected_view_ids
     )
-    frame = RenderFrameState(frame_id=STATIC_FRAME_ID, frame_index=0, time_s=0.0)
+    frame = RenderFrameSnapshot(frame_id=STATIC_FRAME_ID, frame_index=0, time_s=0.0)
     request = OfflineRenderRequest(
         request_id=f"{seed}-{profile_id}-m8-offline",
         prepared_scene_id=prepared.prepared_scene_id,
@@ -200,9 +200,9 @@ def render_m8_final_scene_offline(
             "cached_blend_load": result.timings_s.get("cached_blend_load_s", 0.0),
         },
         "peak_rss_bytes": result.peak_rss_bytes,
-        "claim_boundary": (
+        "claim_limits": (
             "Offline Blender presentation dataset: calibrated static RGB/depth and "
-            "separated semantic/normal truth. Physics, contact, task truth, motion, "
+            "separated semantic/normal truth. Physics, contact, job specification, motion, "
             "and policy behavior are not evaluated and remain Genesis-authoritative."
         ),
         "review_status": "PENDING_VISUAL_INSPECTION",

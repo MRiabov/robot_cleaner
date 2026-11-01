@@ -7,10 +7,10 @@ import pytest
 from structlog.testing import capture_logs
 
 from robot_cleaner.runtime.features.command_authorization.models.commands import (
-    DriveVelocityCommand,
+    DriveVelocityActuatorCommand,
 )
 from robot_cleaner.runtime.features.command_authorization.models.results import (
-    CommandResult,
+    DriveActuatorCommandResult,
 )
 from robot_cleaner.runtime.features.command_authorization.models.workflow_state import (
     PhysicalMode,
@@ -21,17 +21,17 @@ from robot_cleaner.runtime.features.control_loop.models.manual import (
     MastTarget,
     MastVelocityTarget,
 )
-from robot_cleaner.simulation.genesis import GenesisEnvironment
-from robot_cleaner.simulation.infrastructure.fakes.actuators import FakeEnvironment
+from robot_cleaner.simulation.genesis import GenesisBackend
+from robot_cleaner.simulation.infrastructure.fakes.actuators import FakeSimulatorBackend
 from robot_cleaner.simulation.infrastructure.fakes.clock import FakeSimulationClock
-from robot_cleaner.simulation.models import SimulationObservation
+from robot_cleaner.simulation.models import SimulationRuntimeStateSnapshot
 from scripts.robot.drive_genesis_robot import (
     ViewerKeys,
     _enter_mast_mode,
     _enter_mobility_mode,
     _mobility_runtime,
     _require_mast_velocity,
-    control_environment,
+    run_manual_control_loop,
     run_manual_drive_smoke,
 )
 
@@ -53,7 +53,7 @@ class _SmokeEnvironment:
 
     def __init__(self) -> None:
         self.clock = FakeSimulationClock()
-        self.received_commands: list[DriveVelocityCommand] = []
+        self.received_commands: list[DriveVelocityActuatorCommand] = []
         self.position_x_m = 0.0
         self.linear_velocity_mps = 0.0
         self.angular_velocity_radps = 0.0
@@ -61,26 +61,28 @@ class _SmokeEnvironment:
         self.motion_halt_count = 0
         self.faults: tuple[object, ...] = ()
 
-    def execute_drive(self, command: DriveVelocityCommand) -> CommandResult:
-        self.received_commands.append(command)
-        self.linear_velocity_mps = command.linear_velocity_mps
-        self.angular_velocity_radps = command.angular_velocity_radps
+    def execute_drive(
+        self, actuator_command: DriveVelocityActuatorCommand
+    ) -> DriveActuatorCommandResult:
+        self.received_commands.append(actuator_command)
+        self.linear_velocity_mps = actuator_command.linear_velocity_mps
+        self.angular_velocity_radps = actuator_command.angular_velocity_radps
         self.step()
-        return CommandResult(
-            command_sequence_id=command.sequence_id,
+        return DriveActuatorCommandResult(
+            actuator_command_sequence_id=actuator_command.sequence_id,
             completed_at_s=self.clock.now_s,
-            applied_linear_velocity_mps=command.linear_velocity_mps,
-            applied_angular_velocity_radps=command.angular_velocity_radps,
+            applied_linear_velocity_mps=actuator_command.linear_velocity_mps,
+            applied_angular_velocity_radps=actuator_command.angular_velocity_radps,
         )
 
-    def step(self, count: int = 1) -> SimulationObservation:
+    def step(self, count: int = 1) -> SimulationRuntimeStateSnapshot:
         self.position_x_m += self.linear_velocity_mps * self.time_step_s * count
         self.clock.advance(self.time_step_s * count)
         self.sequence_id += count
         return self.observe()
 
-    def observe(self) -> SimulationObservation:
-        return SimulationObservation(
+    def observe(self) -> SimulationRuntimeStateSnapshot:
+        return SimulationRuntimeStateSnapshot(
             sequence_id=self.sequence_id,
             simulation_time_s=self.clock.now_s,
             chassis_position_m=(self.position_x_m, 0.0, 0.0),
@@ -106,13 +108,13 @@ class _SmokeEnvironment:
 
 
 def test_viewer_keys_are_buffered_for_the_simulation_loop() -> None:
-    environment = _FakeViewerEnvironment()
+    simulator_backend = _FakeViewerEnvironment()
 
     with capture_logs() as logs:
-        with ViewerKeys(environment) as controls:
-            assert environment.callback is not None
-            environment.callback(ManualInputEvent("w", True))
-            environment.callback(ManualInputEvent("w", False))
+        with ViewerKeys(simulator_backend) as controls:
+            assert simulator_backend.callback is not None
+            simulator_backend.callback(ManualInputEvent("w", True))
+            simulator_backend.callback(ManualInputEvent("w", False))
             assert controls.read_available() == (
                 ManualInputEvent("w", True),
                 ManualInputEvent("w", False),
@@ -192,17 +194,17 @@ def test_repeated_viewer_hold_is_coalesced_before_release(
             return None
 
     applied: list[DriveTarget] = []
-    environment = _Environment()
+    simulator_backend = _Environment()
 
-    def mobility_runtime(_environment: object, _seed: int) -> _Runtime:
+    def mobility_runtime(_simulator_backend: object, _seed: int) -> _Runtime:
         return _Runtime()
 
-    def viewer_keys(_environment: object) -> _Controls:
+    def viewer_keys(_simulator_backend: object) -> _Controls:
         return _Controls()
 
     def record_drive_target(
         _runtime: object,
-        _environment: object,
+        _simulator_backend: object,
         _sequence_id: int,
         target: DriveTarget,
     ) -> None:
@@ -234,12 +236,12 @@ def test_repeated_viewer_hold_is_coalesced_before_release(
     monkeypatch.setattr("scripts.robot.drive_genesis_robot.time.sleep", no_pause)
 
     with capture_logs() as logs:
-        control_environment(
-            cast(GenesisEnvironment, environment), seed=41, viewer_controls=True
+        run_manual_control_loop(
+            cast(GenesisBackend, simulator_backend), seed=41, viewer_controls=True
         )
 
     assert applied == [DriveTarget(linear_mps=0.2), DriveTarget()]
-    assert environment.step_counts == [4, 4]
+    assert simulator_backend.step_counts == [4, 4]
     transition_log = next(
         entry
         for entry in logs
@@ -254,10 +256,10 @@ def test_repeated_viewer_hold_is_coalesced_before_release(
 
 
 def test_scripted_manual_smoke_uses_sustained_wasd_and_release_targets() -> None:
-    environment = _SmokeEnvironment()
+    simulator_backend = _SmokeEnvironment()
 
     result = run_manual_drive_smoke(
-        cast(GenesisEnvironment, environment),
+        cast(GenesisBackend, simulator_backend),
         seed=41,
         idle_cycles=2,
         straight_cycles=2,
@@ -266,8 +268,8 @@ def test_scripted_manual_smoke_uses_sustained_wasd_and_release_targets() -> None
     )
 
     targets = [
-        (command.linear_velocity_mps, command.angular_velocity_radps)
-        for command in environment.received_commands[:8]
+        (actuator_command.linear_velocity_mps, actuator_command.angular_velocity_radps)
+        for actuator_command in simulator_backend.received_commands[:8]
     ]
     assert targets == [
         (0.0, 0.0),
@@ -279,16 +281,16 @@ def test_scripted_manual_smoke_uses_sustained_wasd_and_release_targets() -> None
         (0.0, 0.0),
         (0.0, 0.0),
     ]
-    assert result.command_count == 8
+    assert result.actuator_command_count == 8
     assert result.curved.chassis_position_m[0] > result.initial.chassis_position_m[0]
     assert result.stopped_speed_samples_mps[-1] == 0.0
-    assert environment.motion_halt_count == 1
+    assert simulator_backend.motion_halt_count == 1
 
 
 def test_scripted_manual_smoke_rejects_empty_stages() -> None:
     with pytest.raises(ValueError, match="cycles must be positive"):
         run_manual_drive_smoke(
-            cast(GenesisEnvironment, _SmokeEnvironment()),
+            cast(GenesisBackend, _SmokeEnvironment()),
             seed=41,
             idle_cycles=0,
         )
@@ -387,9 +389,9 @@ def test_operating_home_and_mobility_hold_are_distinct_explicit_targets() -> Non
 
 
 def test_mode_switches_stop_drive_and_park_mast_before_mobility() -> None:
-    environment = FakeEnvironment(clock=FakeSimulationClock())
+    simulator_backend = FakeSimulatorBackend(clock=FakeSimulationClock())
     # The scripted loop needs only the environment surface the fake provides.
-    genesis_environment = cast(GenesisEnvironment, environment)
+    genesis_environment = cast(GenesisBackend, simulator_backend)
     runtime = _mobility_runtime(genesis_environment, seed=41)
 
     sequence_id, target = _enter_mast_mode(runtime, genesis_environment, sequence_id=0)
@@ -397,8 +399,8 @@ def test_mode_switches_stop_drive_and_park_mast_before_mobility() -> None:
     assert sequence_id == 2
     assert target == MastTarget()
     assert runtime.physical_mode is PhysicalMode.MAST_OPERATION
-    assert environment.received_commands[-1].linear_velocity_mps == 0.0
-    assert environment.received_mast_commands[-1].elevation_rad == 0.08
+    assert simulator_backend.received_commands[-1].linear_velocity_mps == 0.0
+    assert simulator_backend.received_mast_commands[-1].elevation_rad == 0.08
 
     _require_mast_velocity(
         runtime,
@@ -406,13 +408,15 @@ def test_mode_switches_stop_drive_and_park_mast_before_mobility() -> None:
         sequence_id=3,
         target=MastVelocityTarget(yaw_radps=-0.3),
     )
-    assert environment.received_mast_velocity_commands[-1].yaw_velocity_radps == -0.3
+    assert (
+        simulator_backend.received_mast_velocity_commands[-1].yaw_velocity_radps == -0.3
+    )
 
     sequence_id = _enter_mobility_mode(runtime, genesis_environment, sequence_id=3)
 
     assert sequence_id == 4
     assert runtime.physical_mode == PhysicalMode.MOBILITY
-    parked = environment.received_mast_commands[-1]
+    parked = simulator_backend.received_mast_commands[-1]
     assert (parked.yaw_rad, parked.elevation_rad, parked.extension_m) == (
         0.0,
         0.26,

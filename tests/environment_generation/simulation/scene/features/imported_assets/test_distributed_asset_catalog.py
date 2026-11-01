@@ -9,16 +9,16 @@ from pxr import Usd, UsdGeom
 from robot_cleaner.simulation.infrastructure.openusd.imported_assets import (
     O8_DYNAMIC_SPAWN_CLEARANCE_HEIGHT_RATIO,
     O8_DYNAMIC_SPAWN_CLEARANCE_MINIMUM_M,
-    export_o8_catalog_stage,
-    export_o8_imported_assets_stage,
+    export_o8_catalog_openusd_stage,
+    export_o8_imported_assets_openusd_stage,
     load_o8_runtime_meshes,
 )
 from robot_cleaner.simulation.infrastructure.openusd.neighbourhood_context import (
-    O9_NEIGHBOURHOOD_STAGE_REVISION,
-    export_o9_neighbourhood_stage,
+    O9_NEIGHBOURHOOD_OPENUSD_STAGE_REVISION,
+    export_o9_neighbourhood_openusd_stage,
 )
 from robot_cleaner.simulation.infrastructure.openusd.openusd_stage import (
-    stage_geometry_bounds,
+    openusd_stage_geometry_bounds,
 )
 from robot_cleaner.simulation.infrastructure.openusd.ordinary_asset_catalog import (
     O8_ACCEPTANCE_ASSET_FAMILIES,
@@ -51,7 +51,7 @@ def test_only_m8_review_catalog_profile_is_acceptance_eligible() -> None:
     assert o8_acceptance_status(O8CatalogProfile.M8_REVIEW) == (
         "M8_ACCEPTANCE_ELIGIBLE"
     )
-    assert o8_acceptance_status(O8CatalogProfile.QUICK_PIPELINE_REVIEW).startswith(
+    assert o8_acceptance_status(O8CatalogProfile.QUICK_SCENE_REVIEW).startswith(
         "BLOCKED_BY_O8_"
     )
 
@@ -116,13 +116,13 @@ def test_o8_integrated_stage_replaces_boxes_with_exact_catalog_glbs(
     tmp_path: Path,
 ) -> None:
     scene = ResidentialSceneGenerator().generate(202, "rear-family-clutter")
-    stage_dir = tmp_path / "stage"
+    openusd_stage_dir = tmp_path / "openusd-stage"
 
-    sidecar = export_o8_imported_assets_stage(
-        scene, stage_dir, catalog_profile=O8CatalogProfile.CI_FIXTURE
+    sidecar = export_o8_imported_assets_openusd_stage(
+        scene, openusd_stage_dir, catalog_profile=O8CatalogProfile.CI_FIXTURE
     )
     runtime_meshes = load_o8_runtime_meshes(
-        stage_dir / "catalog", catalog_profile=O8CatalogProfile.CI_FIXTURE
+        openusd_stage_dir / "catalog", catalog_profile=O8CatalogProfile.CI_FIXTURE
     )
     entries = {
         entry.semantic_id: entry
@@ -130,7 +130,7 @@ def test_o8_integrated_stage_replaces_boxes_with_exact_catalog_glbs(
         if entry.semantic_id.startswith("asset.")
     }
 
-    assert set(entries) == {"asset.vehicle.customer"} | {
+    assert set(entries) == {"asset.vehicle.property-owner"} | {
         f"asset.clutter.{index}" for index in range(1, 9)
     } | {
         "asset.front.clutter.bicycle",
@@ -143,12 +143,12 @@ def test_o8_integrated_stage_replaces_boxes_with_exact_catalog_glbs(
         entries[f"asset.clutter.{index}"].interaction_role.value
         for index in range(5, 9)
     } == {"DYNAMIC_RIGID"}
-    stage = Usd.Stage.Open(str(stage_dir / "o8-imported-assets.usda"))
-    assert stage is not None
+    openusd_stage = Usd.Stage.Open(str(openusd_stage_dir / "o8-imported-assets.usda"))
+    assert openusd_stage is not None
     for entry in entries.values():
-        assert UsdGeom.Mesh(stage.GetPrimAtPath(entry.geometry_prim_path))
+        assert UsdGeom.Mesh(openusd_stage.GetPrimAtPath(entry.geometry_prim_path))
         assert entry.geometry_digest in runtime_meshes
-        root = stage.GetPrimAtPath(entry.prim_path)
+        root = openusd_stage.GetPrimAtPath(entry.prim_path)
         assert root.GetCustomDataByKey("m8:runtime_glb_sha256") == entry.geometry_digest
         assert root.GetCustomDataByKey("m8:license_id") == "PROJECT-OWNED"
         assert root.GetCustomDataByKey("m8:asset_origin") == (
@@ -163,21 +163,21 @@ def test_o8_dynamic_assets_start_clear_of_support_while_static_assets_stay_groun
     tmp_path: Path,
 ) -> None:
     scene = ResidentialSceneGenerator().generate(202, "rear-family-clutter")
-    stage_dir = tmp_path / "stage"
-    sidecar = export_o8_imported_assets_stage(
-        scene, stage_dir, catalog_profile=O8CatalogProfile.CI_FIXTURE
+    openusd_stage_dir = tmp_path / "openusd-stage"
+    sidecar = export_o8_imported_assets_openusd_stage(
+        scene, openusd_stage_dir, catalog_profile=O8CatalogProfile.CI_FIXTURE
     )
-    stage_path = stage_dir / "o8-imported-assets.usda"
-    stage = Usd.Stage.Open(str(stage_path))
-    assert stage is not None
-    bounds_by_id = stage_geometry_bounds(stage_path, sidecar)
+    openusd_stage_path = openusd_stage_dir / "o8-imported-assets.usda"
+    openusd_stage = Usd.Stage.Open(str(openusd_stage_path))
+    assert openusd_stage is not None
+    bounds_by_id = openusd_stage_geometry_bounds(openusd_stage_path, sidecar)
     objects_by_id = {item.semantic_id: item for item in scene.objects}
 
     checked_roles: set[str] = set()
     for entry in sidecar.entries:
         if not entry.semantic_id.startswith("asset."):
             continue
-        root = stage.GetPrimAtPath(entry.prim_path)
+        root = openusd_stage.GetPrimAtPath(entry.prim_path)
         source_id = root.GetCustomDataByKey("m8:source_semantic_id")
         source = objects_by_id[source_id]
         minimum, maximum = bounds_by_id[entry.semantic_id]
@@ -195,7 +195,7 @@ def test_o8_dynamic_assets_start_clear_of_support_while_static_assets_stay_groun
             expected_clearance_m
         )
         assert minimum[2] == pytest.approx(
-            source.geometry.world_bounds.minimum.z_m + expected_clearance_m
+            source.geometry.world_frame_bounds.minimum.z_m + expected_clearance_m
         )
         checked_roles.add(entry.interaction_role.value)
 
@@ -211,18 +211,18 @@ def test_o9_stage_layers_neighbourhood_over_o1_through_o8_assets(
     asset_root = tmp_path / "assets"
     prepare_o8_local_fixture_catalog(asset_root)
 
-    sidecar = export_o9_neighbourhood_stage(
+    sidecar = export_o9_neighbourhood_openusd_stage(
         scene,
-        tmp_path / "stage",
+        tmp_path / "openusd-stage",
         o8_asset_root=asset_root,
         catalog_profile=O8CatalogProfile.CI_FIXTURE,
     )
     identifiers = {entry.semantic_id for entry in sidecar.entries}
 
-    assert sidecar.export_revision == O9_NEIGHBOURHOOD_STAGE_REVISION
+    assert sidecar.export_revision == O9_NEIGHBOURHOOD_OPENUSD_STAGE_REVISION
     assert "house.main" in identifiers
     assert "tree.front.trunk" in identifiers
-    assert "asset.vehicle.customer" in identifiers
+    assert "asset.vehicle.property-owner" in identifiers
     assert any(identifier.startswith("context.property.") for identifier in identifiers)
     assert any(identifier.startswith("asset.context.") for identifier in identifiers)
     assert not any(
@@ -254,9 +254,9 @@ def test_o8_unknown_family_fails_before_stage_materialization(tmp_path: Path) ->
     )
 
     with pytest.raises(ValueError, match="O8_ASSET_FAMILY_UNKNOWN:clutter.1"):
-        export_o8_imported_assets_stage(
+        export_o8_imported_assets_openusd_stage(
             invalid,
-            tmp_path / "stage",
+            tmp_path / "openusd-stage",
             catalog_profile=O8CatalogProfile.CI_FIXTURE,
         )
 
@@ -295,7 +295,7 @@ def test_o8_review_ignores_optional_local_van_and_wheelie_bin(
 
     accepted = load_o8_asset_catalog(root, profile=O8CatalogProfile.M8_REVIEW)
     runtime = load_o8_runtime_meshes(root, catalog_profile=O8CatalogProfile.M8_REVIEW)
-    sidecar = export_o8_catalog_stage(
+    sidecar = export_o8_catalog_openusd_stage(
         tmp_path / "review",
         asset_root=root,
         catalog_profile=O8CatalogProfile.M8_REVIEW,
@@ -318,9 +318,9 @@ def test_o8_accepted_review_never_auto_generates_local_fixtures(tmp_path: Path) 
     scene = ResidentialSceneGenerator().generate(202, "rear-family-clutter")
 
     with pytest.raises(ValueError, match="O8_IMPORTED_CATALOG_REQUIRED:M8_REVIEW"):
-        export_o8_imported_assets_stage(
+        export_o8_imported_assets_openusd_stage(
             scene,
-            tmp_path / "stage",
+            tmp_path / "openusd-stage",
             catalog_profile=O8CatalogProfile.M8_REVIEW,
         )
 
@@ -334,9 +334,9 @@ def test_o8_dense_clutter_changes_obstacles_without_blocking_nominal_access() ->
         "asset-family:hose-reel",
         "adjacent-support:rear.extension",
     )
-    assert by_id["clutter.2"].scene_object_kind.value == "CLUTTER"
+    assert by_id["clutter.2"].scene_object_type.value == "CLUTTER"
     assert by_id["clutter.2"].interaction_role.value == "DYNAMIC_RIGID"
-    assert by_id["clutter.3"].scene_object_kind.value == "BICYCLE"
+    assert by_id["clutter.3"].scene_object_type.value == "BICYCLE"
     assert by_id["clutter.3"].interaction_role.value == "DYNAMIC_RIGID"
     assert all(
         by_id[f"clutter.{index}"].interaction_role.value == "DYNAMIC_RIGID"
@@ -377,7 +377,7 @@ def test_o8_front_lawn_has_movable_imported_obstacles_outside_access_paths() -> 
             any(tag.startswith("asset-family:") for tag in item.tags)
             for item in front_objects
         )
-        lawn = by_id["garden.lawn.front"].geometry.world_bounds
+        lawn = by_id["garden.lawn.front"].geometry.world_frame_bounds
         access_surfaces = tuple(
             item
             for semantic_id in (
@@ -388,16 +388,16 @@ def test_o8_front_lawn_has_movable_imported_obstacles_outside_access_paths() -> 
             if (item := by_id.get(semantic_id)) is not None
         )
         bicycle = by_id["front.clutter.bicycle"]
-        front_boundary = by_id["boundary.front-wall"].geometry.world_bounds
-        assert "adjacent-support:boundary.front-wall" in bicycle.tags
+        front_boundary = by_id["job_site_edge.front-wall"].geometry.world_frame_bounds
+        assert "adjacent-support:job_site_edge.front-wall" in bicycle.tags
         assert isinstance(bicycle.geometry, BoxGeometry)
         assert bicycle.geometry.yaw_deg == pytest.approx(90.0)
         assert (
-            bicycle.geometry.world_bounds.minimum.y_m - front_boundary.maximum.y_m
+            bicycle.geometry.world_frame_bounds.minimum.y_m - front_boundary.maximum.y_m
             <= 0.20
         )
         for item in front_objects:
-            bounds = item.geometry.world_bounds
+            bounds = item.geometry.world_frame_bounds
             assert (
                 lawn.minimum.x_m
                 <= bounds.minimum.x_m
@@ -420,16 +420,16 @@ def test_o8_wall_dependent_objects_require_their_named_adjacent_support() -> Non
     scene = ResidentialSceneGenerator().generate(0, "dublin-raised-basement-terrace")
     assert scene.composition is not None
     expectations = {
-        item.object_id: item for item in scene.composition.adjacency_expectations
+        item.scene_object_id: item for item in scene.composition.adjacency_expectations
     }
-    assert expectations["front.clutter.bicycle"].support_object_id == (
-        "boundary.front-wall"
+    assert expectations["front.clutter.bicycle"].support_scene_object_id == (
+        "job_site_edge.front-wall"
     )
-    assert expectations["front.clutter.patio-chair"].support_object_id == (
-        "boundary.front-wall"
+    assert expectations["front.clutter.patio-chair"].support_scene_object_id == (
+        "job_site_edge.front-wall"
     )
-    assert expectations["clutter.1"].support_object_id == "rear.extension"
-    assert expectations["clutter.2"].support_object_id == "rear.extension"
+    assert expectations["clutter.1"].support_scene_object_id == "rear.extension"
+    assert expectations["clutter.2"].support_scene_object_id == "rear.extension"
 
     displaced = tuple(
         item.model_copy(
@@ -445,11 +445,11 @@ def test_o8_wall_dependent_objects_require_their_named_adjacent_support() -> Non
     )
     report = SceneValidator().validate(scene.model_copy(update={"objects": displaced}))
 
-    assert SceneValidationReason.INVALID_OBJECT_ADJACENCY in report.reasons
+    assert SceneValidationReason.INVALID_SCENE_OBJECT_ADJACENCY in report.reasons
 
 
 def test_o8_loose_catalog_families_are_not_fixed(tmp_path: Path) -> None:
-    sidecar = export_o8_catalog_stage(
+    sidecar = export_o8_catalog_openusd_stage(
         tmp_path / "review", catalog_profile=O8CatalogProfile.CI_FIXTURE
     )
     roles = {

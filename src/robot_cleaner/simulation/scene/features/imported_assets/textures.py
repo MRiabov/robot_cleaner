@@ -1,4 +1,4 @@
-"""Selective Poly Haven acquisition for the M8 residential surface catalog."""
+"""Selective Poly Haven acquisition for the M8 residential material catalog."""
 
 from __future__ import annotations
 
@@ -20,33 +20,35 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from robot_cleaner.simulation.infrastructure.rendering.runtime_profile import (
     RuntimeRenderProfile,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 
 _API_ROOT = "https://api.polyhaven.com/files"
 _DOWNLOAD_ROOT = "https://dl.polyhaven.org/"
-_USER_AGENT = "robot-cleaner-m8-selective-acquisition/1"
+_CATALOG_REQUEST_CLIENT_LABEL = "robot-cleaner-m8-selective-acquisition/1"
 _DOWNLOAD_ATTEMPTS = 5
 TEXTURE_CATALOG_REVISION = "m8-residential-polyhaven-textures-v2"
-POLYHAVEN_TEXTURE_SET_IDS: dict[SurfaceMaterial, str] = {
-    SurfaceMaterial.CONCRETE: "polyhaven.concrete-floor-02",
-    SurfaceMaterial.TARMAC: "polyhaven.asphalt-02",
-    SurfaceMaterial.PAVING: "polyhaven.concrete-pavers-02",
-    SurfaceMaterial.STONE: "polyhaven.rustic-stone-wall-02",
-    SurfaceMaterial.GRAVEL_COMPACT: "polyhaven.gravel-road",
-    SurfaceMaterial.GRAVEL_LOOSE: "polyhaven.gravel-floor-02",
-    SurfaceMaterial.DIRT: "polyhaven.dirt-floor",
-    SurfaceMaterial.MUD_RISK: "polyhaven.muddy-tracks",
-    SurfaceMaterial.GRASS: "polyhaven.leafy-grass",
-    SurfaceMaterial.SOIL: "polyhaven.brown-mud",
-    SurfaceMaterial.DECKING: "polyhaven.wood-planks-grey",
-    SurfaceMaterial.BRICK: "polyhaven.red-brick-03",
-    SurfaceMaterial.RENDER: "polyhaven.beige-wall-001",
-    SurfaceMaterial.ROUGHCAST: "polyhaven.plastered-wall",
-    SurfaceMaterial.PAINTED_MASONRY: "polyhaven.painted-plaster-wall",
-    SurfaceMaterial.WEATHERED_PAINTED_MASONRY: "polyhaven.concrete-wall-003",
-    SurfaceMaterial.SLATE: "polyhaven.roof-slates-02",
-    SurfaceMaterial.TIMBER: "polyhaven.wood-plank-wall",
-    SurfaceMaterial.METAL: "polyhaven.metal-plate-02",
+POLYHAVEN_TEXTURE_SET_IDS: dict[MountingSurfaceMaterial, str] = {
+    MountingSurfaceMaterial.CONCRETE: "polyhaven.concrete-floor-02",
+    MountingSurfaceMaterial.TARMAC: "polyhaven.asphalt-02",
+    MountingSurfaceMaterial.PAVING: "polyhaven.concrete-pavers-02",
+    MountingSurfaceMaterial.STONE: "polyhaven.rustic-stone-wall-02",
+    MountingSurfaceMaterial.GRAVEL_COMPACT: "polyhaven.gravel-road",
+    MountingSurfaceMaterial.GRAVEL_LOOSE: "polyhaven.gravel-floor-02",
+    MountingSurfaceMaterial.DIRT: "polyhaven.dirt-floor",
+    MountingSurfaceMaterial.MUD_RISK: "polyhaven.muddy-tracks",
+    MountingSurfaceMaterial.GRASS: "polyhaven.leafy-grass",
+    MountingSurfaceMaterial.SOIL: "polyhaven.brown-mud",
+    MountingSurfaceMaterial.DECKING: "polyhaven.wood-planks-grey",
+    MountingSurfaceMaterial.BRICK: "polyhaven.red-brick-03",
+    MountingSurfaceMaterial.RENDER: "polyhaven.beige-wall-001",
+    MountingSurfaceMaterial.ROUGHCAST: "polyhaven.plastered-wall",
+    MountingSurfaceMaterial.PAINTED_MASONRY: "polyhaven.painted-plaster-wall",
+    MountingSurfaceMaterial.WEATHERED_PAINTED_MASONRY: "polyhaven.concrete-wall-003",
+    MountingSurfaceMaterial.SLATE: "polyhaven.roof-slates-02",
+    MountingSurfaceMaterial.TIMBER: "polyhaven.wood-plank-wall",
+    MountingSurfaceMaterial.METAL: "polyhaven.metal-plate-02",
 }
 _CHANNEL_API_KEYS = {
     "diffuse": "Diffuse",
@@ -73,11 +75,11 @@ class TextureChannelPin(BaseModel):
 
 
 class PolyHavenTextureSelection(BaseModel):
-    """One exact CC0 source set and its real-world tiling dimensions."""
+    """One exact CC0 source set and its true-scale tiling dimensions."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    surface_material: SurfaceMaterial
+    mounting_surface_material: MountingSurfaceMaterial
     texture_set_id: str = Field(pattern=r"^polyhaven\.[a-z0-9.-]+$")
     polyhaven_id: str = Field(pattern=r"^[A-Za-z0-9_]+$")
     name: str = Field(min_length=1)
@@ -97,7 +99,10 @@ class PolyHavenTextureSelection(BaseModel):
             raise ValueError("M8_TEXTURE_PHYSICAL_SIZE_INVALID")
         if set(self.channels) != set(TextureChannel):
             raise ValueError("M8_TEXTURE_CHANNEL_SET_INVALID")
-        if POLYHAVEN_TEXTURE_SET_IDS.get(self.surface_material) != self.texture_set_id:
+        if (
+            POLYHAVEN_TEXTURE_SET_IDS.get(self.mounting_surface_material)
+            != self.texture_set_id
+        ):
             raise ValueError("M8_TEXTURE_SET_BINDING_MISMATCH")
         return self
 
@@ -116,11 +121,11 @@ class PolyHavenResidentialTextureManifest(BaseModel):
     def validate_complete_catalog(self) -> "PolyHavenResidentialTextureManifest":
         if self.catalog_revision != TEXTURE_CATALOG_REVISION:
             raise ValueError("M8_TEXTURE_CATALOG_REVISION_MISMATCH")
-        materials = tuple(item.surface_material for item in self.textures)
+        materials = tuple(item.mounting_surface_material for item in self.textures)
         texture_ids = tuple(item.texture_set_id for item in self.textures)
         upstream_ids = tuple(item.polyhaven_id for item in self.textures)
         if set(materials) != set(POLYHAVEN_TEXTURE_SET_IDS):
-            raise ValueError("M8_TEXTURE_MATERIAL_COVERAGE_INCOMPLETE")
+            raise ValueError("M8_TEXTURE_MATERIAL_SET_INCOMPLETE")
         if len(materials) != len(set(materials)):
             raise ValueError("M8_TEXTURE_MATERIAL_DUPLICATE")
         if len(texture_ids) != len(set(texture_ids)):
@@ -146,11 +151,11 @@ class PreparedTextureChannel(BaseModel):
 
 
 class PreparedTextureSet(BaseModel):
-    """One exact prepared PBR set plus source provenance and physical scale."""
+    """One exact prepared PBR set plus where it came from and physical scale."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    surface_material: SurfaceMaterial
+    mounting_surface_material: MountingSurfaceMaterial
     texture_set_id: str
     polyhaven_id: str
     source_page: str
@@ -176,7 +181,7 @@ class PreparedTextureSet(BaseModel):
 
     @property
     def visual_size_m(self) -> tuple[float, float]:
-        """Return calibrated tiling size without overwriting source provenance."""
+        """Return calibrated tiling size without overwriting the recorded source."""
         width_m, height_m = (
             size * self.visual_scale_multiplier for size in self.physical_size_m
         )
@@ -200,17 +205,19 @@ class PreparedResidentialTextureCatalog(BaseModel):
     def validate_prepared_catalog(self) -> "PreparedResidentialTextureCatalog":
         if self.catalog_revision != TEXTURE_CATALOG_REVISION:
             raise ValueError("M8_TEXTURE_PREPARED_REVISION_MISMATCH")
-        if {item.surface_material for item in self.textures} != set(
+        if {item.mounting_surface_material for item in self.textures} != set(
             POLYHAVEN_TEXTURE_SET_IDS
         ):
-            raise ValueError("M8_TEXTURE_PREPARED_COVERAGE_INCOMPLETE")
+            raise ValueError("M8_TEXTURE_PREPARED_SET_INCOMPLETE")
         return self
 
-    def for_material(self, material: SurfaceMaterial) -> PreparedTextureSet:
+    def for_material(self, material: MountingSurfaceMaterial) -> PreparedTextureSet:
         """Resolve one semantic material to its exact prepared appearance."""
         try:
             return next(
-                item for item in self.textures if item.surface_material is material
+                item
+                for item in self.textures
+                if item.mounting_surface_material is material
             )
         except StopIteration as error:
             raise ValueError(f"M8_TEXTURE_MATERIAL_UNPREPARED:{material}") from error
@@ -347,7 +354,7 @@ def _prepare_texture_set(
         for channel in channels
     ]
     return PreparedTextureSet(
-        surface_material=selection.surface_material,
+        mounting_surface_material=selection.mounting_surface_material,
         texture_set_id=selection.texture_set_id,
         polyhaven_id=selection.polyhaven_id,
         source_page=selection.source_page,
@@ -361,11 +368,13 @@ def _prepare_texture_set(
 
 
 def _api_descriptor(asset_id: str) -> dict[str, Any]:
-    request = Request(f"{_API_ROOT}/{asset_id}", headers={"User-Agent": _USER_AGENT})
-    payload = loads(_read_url_with_retries(request, timeout=60))
-    if not isinstance(payload, dict):
+    request = Request(
+        f"{_API_ROOT}/{asset_id}", headers={"User-Agent": _CATALOG_REQUEST_CLIENT_LABEL}
+    )
+    document = loads(_read_url_with_retries(request, timeout=60))
+    if not isinstance(document, dict):
         raise ValueError(f"M8_TEXTURE_API_INVALID:{asset_id}")
-    return payload
+    return document
 
 
 def _validated_channel_descriptors(
@@ -398,7 +407,7 @@ def _validated_channel_descriptors(
 def _download_verified(url: str, pin: TextureChannelPin, target: Path) -> None:
     if not url.startswith(_DOWNLOAD_ROOT):
         raise ValueError("M8_TEXTURE_DOWNLOAD_HOST_INVALID")
-    request = Request(url, headers={"User-Agent": _USER_AGENT})
+    request = Request(url, headers={"User-Agent": _CATALOG_REQUEST_CLIENT_LABEL})
     content = _read_url_with_retries(request, timeout=120)
     if (
         len(content) != pin.size_bytes
@@ -421,7 +430,7 @@ def _read_url_with_retries(request: Request, *, timeout: int) -> bytes:
             if attempt + 1 == _DOWNLOAD_ATTEMPTS:
                 raise
             sleep(0.5 * (attempt + 1))
-    raise AssertionError("unreachable Poly Haven retry state")
+    raise AssertionError("unreachable Poly Haven retry status")
 
 
 def _prepare_channel(source: Path, target: Path, texture_max_px: int) -> None:
@@ -470,16 +479,16 @@ def _enhance_normal_map(
 
 
 def prepared_catalog_digest(catalog: PreparedResidentialTextureCatalog) -> str:
-    """Hash the portable catalog record without incidental JSON whitespace."""
-    payload = catalog.model_dump(mode="json")
-    for texture_set in payload["textures"]:
+    """Hash the portable catalog entry without incidental JSON whitespace."""
+    document = catalog.model_dump(mode="json")
+    for texture_set in document["textures"]:
         for channel in texture_set["channels"]:
             channel["path"] = (
                 f"{texture_set['texture_set_id']}/{channel['channel']}.png"
             )
     return sha256(
         dumps(
-            payload,
+            document,
             sort_keys=True,
             separators=(",", ":"),
         ).encode()

@@ -1,4 +1,4 @@
-"""Typed pane-local geometry and deterministic cleaning-path contracts."""
+"""Typed pane-local geometry and repeatable cleaning-path contracts."""
 
 from typing import Annotated
 
@@ -15,7 +15,7 @@ class PanePoint(BaseModel):
 
 
 class PaneGeometry(BaseModel):
-    """Exact rectangular pane geometry supplied by the simulator oracle."""
+    """Exact rectangular pane geometry supplied by oracle truth."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -52,7 +52,7 @@ class MastTargetPose(BaseModel):
 
 
 class PaneTarget(BaseModel):
-    """Oracle target data needed to align, clean, and retract one pane."""
+    """Target data from oracle truth needed to align, clean, and retract one pane."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -72,12 +72,12 @@ class VerticalPass(BaseModel):
 
 
 class CleaningPathPlan(BaseModel):
-    """A deterministic vertical-pass plan and its geometric coverage result."""
+    """A repeatable vertical-pass plan and its pane coverage result."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     pane_id: Annotated[str, Field(min_length=1)]
     passes: tuple[VerticalPass, ...]
     edge_or_rinse_path: tuple[PanePoint, ...] = ()
-    coverage_ratio: Annotated[float, Field(ge=0.0, le=1.0)]
+    pane_coverage_ratio: Annotated[float, Field(ge=0.0, le=1.0)]
     path_within_pane: bool

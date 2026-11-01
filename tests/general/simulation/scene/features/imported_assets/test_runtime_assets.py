@@ -99,20 +99,22 @@ def test_prepared_glb_and_derived_usd_preserve_mesh_bounds_uv_and_material_slot(
     assert first.units == "m" and first.up_axis == "Z"
     assert first.bounds_min_m == second.bounds_min_m == (-0.5, -0.25, -0.125)
     assert first.bounds_max_m == second.bounds_max_m == (0.5, 0.25, 0.125)
-    stage = Usd.Stage.Open(str(first.usd_layer))
-    assert stage
-    mesh = UsdGeom.Mesh(stage.GetPrimAtPath("/Asset/mesh"))
+    openusd_stage = Usd.Stage.Open(str(first.usd_layer))
+    assert openusd_stage
+    mesh = UsdGeom.Mesh(openusd_stage.GetPrimAtPath("/Asset/mesh"))
     assert len(mesh.GetPointsAttr().Get()) == first.vertex_count
     assert UsdGeom.PrimvarsAPI(mesh).GetPrimvar("st").IsDefined()
-    material = UsdShade.Material.Get(stage, "/Asset/Materials/default")
+    material = UsdShade.Material.Get(openusd_stage, "/Asset/Materials/default")
     assert material.GetSurfaceOutput().HasConnectedSource()
-    texture = UsdShade.Shader.Get(stage, "/Asset/Materials/default/base_colour")
+    texture = UsdShade.Shader.Get(openusd_stage, "/Asset/Materials/default/base_colour")
     assert (
         texture.GetInput("file").Get().path
         == first.base_colour_texture.texture_path.name
     )
     assert (
-        stage.GetPrimAtPath("/Asset").GetCustomDataByKey("m8:runtime_glb_sha256")
+        openusd_stage.GetPrimAtPath("/Asset").GetCustomDataByKey(
+            "m8:runtime_glb_sha256"
+        )
         == first.runtime_glb_sha256
     )
 
@@ -285,10 +287,10 @@ def test_y_up_source_preserves_runtime_glb_and_normalises_usd_site_mesh(
     assert np.ptp(runtime_mesh.vertices[:, 2]) == pytest.approx(0.25)
     assert prepared.bounds_max_m[2] - prepared.bounds_min_m[2] == pytest.approx(2.0)
     assert prepared.bounds_max_m[1] - prepared.bounds_min_m[1] == pytest.approx(0.25)
-    stage = Usd.Stage.Open(str(prepared.usd_layer))
-    assert stage
+    openusd_stage = Usd.Stage.Open(str(prepared.usd_layer))
+    assert openusd_stage
     points = np.asarray(
-        UsdGeom.Mesh(stage.GetPrimAtPath("/Asset/mesh")).GetPointsAttr().Get()
+        UsdGeom.Mesh(openusd_stage.GetPrimAtPath("/Asset/mesh")).GetPointsAttr().Get()
     )
     assert np.ptp(points[:, 2]) == pytest.approx(2.0)
     assert np.ptp(points[:, 1]) == pytest.approx(0.25)
@@ -330,12 +332,12 @@ def test_multi_material_source_preserves_each_component_in_runtime_glb_and_usd(
     runtime = trimesh.load(prepared.runtime_glb, force=None, process=False)
     assert isinstance(runtime, trimesh.Scene)
     assert len(runtime.geometry) == 2
-    stage = Usd.Stage.Open(str(prepared.usd_layer))
-    assert stage
-    assert stage.GetPrimAtPath("/Asset/mesh_000").IsValid()
-    assert stage.GetPrimAtPath("/Asset/mesh_001").IsValid()
+    openusd_stage = Usd.Stage.Open(str(prepared.usd_layer))
+    assert openusd_stage
+    assert openusd_stage.GetPrimAtPath("/Asset/mesh_000").IsValid()
+    assert openusd_stage.GetPrimAtPath("/Asset/mesh_001").IsValid()
     assert (
-        UsdShade.Material.Get(stage, "/Asset/Materials/mesh_000")
+        UsdShade.Material.Get(openusd_stage, "/Asset/Materials/mesh_000")
         .GetSurfaceOutput()
         .HasConnectedSource()
     )
@@ -446,9 +448,9 @@ def test_project_owned_fixture_decimates_with_uv_and_requires_bounded_proxy_defi
         sha256(first_stage.read_bytes()).hexdigest()
         == sha256(second_stage.read_bytes()).hexdigest()
     )
-    stage = Usd.Stage.Open(str(first_stage))
-    assert stage
-    instance = stage.GetPrimAtPath("/M8/fixture")
+    openusd_stage = Usd.Stage.Open(str(first_stage))
+    assert openusd_stage
+    instance = openusd_stage.GetPrimAtPath("/M8/fixture")
     assert instance.GetCustomDataByKey("m8:asset_variant") == "brick-colourway-a"
     assert instance.GetCustomDataByKey("m8:lod_id") == "lod0"
     assert instance.GetCustomDataByKey("m8:material_id") == "neutral.fixture"
@@ -465,7 +467,7 @@ def test_profile_manifests_have_all_required_material_families_and_stable_budget
     assert {manifest.profile for manifest in manifests} == set(RuntimeRenderProfile)
     for manifest in manifests:
         assert {material.family for material in manifest.materials} == {
-            "facade",
+            "elevation",
             "roof",
             "glass",
             "hard-ground",

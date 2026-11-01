@@ -9,11 +9,11 @@ from urllib.parse import urlparse
 from robot_cleaner.simulation.infrastructure.assets.store import (
     AssetFileSource,
     AssetPackManifest,
-    AssetProvenance,
-    AssetStoreConfig,
+    AssetSourceFacts,
+    AssetStoreConfiguration,
     S3Client,
+    created_pack_root,
     fetch_manifest,
-    materialized_pack_root,
     publish_files,
 )
 from robot_cleaner.simulation.infrastructure.openusd.assets import (
@@ -33,7 +33,7 @@ from robot_cleaner.simulation.infrastructure.openusd.ordinary_asset_catalog impo
 def publish_o8_catalog(
     *,
     client: S3Client,
-    store: AssetStoreConfig,
+    store: AssetStoreConfiguration,
     catalog_root: Path,
     logical_root: str,
     profile: O8CatalogProfile,
@@ -45,7 +45,7 @@ def publish_o8_catalog(
     with TemporaryDirectory(prefix="robot-cleaner-o8-pack-") as directory:
         temporary_root = Path(directory)
         for family, asset in catalog.items():
-            provenance = _asset_provenance(asset)
+            source_facts = _asset_source_facts(asset)
             portable = _portable_asset(asset, family)
             catalog_path = temporary_root / f"{family.value}.catalog.json"
             catalog_path.write_text(
@@ -55,7 +55,7 @@ def publish_o8_catalog(
                 AssetFileSource(
                     source_path=catalog_path,
                     logical_path=f"{root}/{family.value}.catalog.json",
-                    origin=provenance,
+                    origin=source_facts,
                 )
             )
             runtime_manifest = (
@@ -74,7 +74,7 @@ def publish_o8_catalog(
                     logical_path=(
                         f"{root}/prepared/{family.value}/{runtime_manifest.name}"
                     ),
-                    origin=provenance,
+                    origin=source_facts,
                 )
             )
             sources.extend(
@@ -82,7 +82,7 @@ def publish_o8_catalog(
                     root=root,
                     family=family,
                     prepared=asset.prepared,
-                    provenance=provenance,
+                    source_facts=source_facts,
                 )
             )
         return publish_files(
@@ -93,7 +93,7 @@ def publish_o8_catalog(
         )
 
 
-def materialize_o8_catalog(
+def create_o8_catalog(
     *,
     client: S3Client,
     manifest: AssetPackManifest,
@@ -102,7 +102,7 @@ def materialize_o8_catalog(
 ) -> Path:
     """Fetch and validate a prepared catalog; this path never runs preparation."""
     fetch_manifest(client=client, manifest=manifest, output_root=output_root)
-    catalog_root = materialized_pack_root(output_root=output_root, manifest=manifest)
+    catalog_root = created_pack_root(output_root=output_root, manifest=manifest)
     load_o8_asset_catalog(catalog_root, profile=profile)
     return catalog_root
 
@@ -112,7 +112,7 @@ def _runtime_sources(
     root: str,
     family: O8AssetFamily,
     prepared: PreparedRuntimeAsset,
-    provenance: AssetProvenance,
+    source_facts: AssetSourceFacts,
 ) -> tuple[AssetFileSource, ...]:
     paths = {
         prepared.runtime_glb,
@@ -128,7 +128,7 @@ def _runtime_sources(
         AssetFileSource(
             source_path=path,
             logical_path=f"{root}/prepared/{family.value}/{path.name}",
-            origin=provenance,
+            origin=source_facts,
         )
         for path in sorted(paths, key=lambda item: item.name)
     )
@@ -189,24 +189,24 @@ def _portable_path(path: Path, family: O8AssetFamily) -> Path:
     return Path("prepared") / family.value / path.name
 
 
-def _asset_provenance(asset: O8CatalogAsset) -> AssetProvenance:
+def _asset_source_facts(asset: O8CatalogAsset) -> AssetSourceFacts:
     prepared = asset.prepared
     parsed = urlparse(prepared.source_uri)
     if parsed.scheme == "project":
-        provider = "project"
-        provider_asset_id = prepared.asset_id
+        prediction_origin = "project"
+        upstream_asset_id = prepared.asset_id
     elif parsed.netloc == "polyhaven.com":
-        provider = "poly_haven"
-        provider_asset_id = parsed.path.rstrip("/").rsplit("/", maxsplit=1)[-1]
+        prediction_origin = "poly_haven"
+        upstream_asset_id = parsed.path.rstrip("/").rsplit("/", maxsplit=1)[-1]
     elif parsed.netloc == "www.blenderkit.com":
-        provider = "blenderkit"
+        prediction_origin = "blenderkit"
         identifier = parsed.path.rstrip("/").rsplit("/", maxsplit=1)[-1]
-        provider_asset_id = f"asset-{identifier}"
+        upstream_asset_id = f"asset-{identifier}"
     else:
         raise ValueError(f"O8_ASSET_PACK_PROVIDER_UNSUPPORTED:{prepared.asset_id}")
-    return AssetProvenance(
-        upstream_source=provider,
-        asset_id=provider_asset_id,
+    return AssetSourceFacts(
+        upstream_source=prediction_origin,
+        asset_id=upstream_asset_id,
         license_id=prepared.license_id,
         source_uri=prepared.source_uri,
         source_revision=prepared.source_revision,

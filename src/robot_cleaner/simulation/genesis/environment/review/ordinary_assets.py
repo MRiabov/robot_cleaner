@@ -10,36 +10,36 @@ from robot_cleaner.simulation.genesis.environment.review.outdoor_portfolio impor
     render_outdoor_portfolio,
 )
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
-    materialize_o1_runtime_specification,
+    build_o1_runtime_scene_specification,
 )
 from robot_cleaner.simulation.infrastructure.openusd.front_garden_access import (
-    O5_TERRAIN_BOUND_SURFACE_IDS,
+    O5_NATIVE_TERRAIN_REGION_IDS,
 )
 from robot_cleaner.simulation.infrastructure.openusd.imported_assets import (
-    export_o8_catalog_stage,
-    export_o8_imported_assets_stage,
+    export_o8_catalog_openusd_stage,
+    export_o8_imported_assets_openusd_stage,
     load_o8_runtime_meshes,
 )
 from robot_cleaner.simulation.infrastructure.openusd.openusd_stage import (
-    stage_geometry_bounds,
+    openusd_stage_geometry_bounds,
 )
 from robot_cleaner.simulation.infrastructure.openusd.ordinary_asset_catalog import (
     O8AssetOrigin,
     O8CatalogProfile,
     load_o8_asset_catalog,
 )
-from robot_cleaner.simulation.scene.infrastructure.artifact_contracts import (
-    UsdStageSidecar,
+from robot_cleaner.simulation.scene.infrastructure.scene_artifacts_contracts import (
+    UsdSidecar,
 )
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
 O8_LOCAL_FIXTURE_REVIEW_REVISION = "m8-o8-local-fixture-review-v2"
 O8_IMPORTED_DEVELOPMENT_REVIEW_REVISION = "m8-o8-imported-development-review-v2"
 _LOCAL_FIXTURE_CLAIM = (
-    "NON-ACCEPTANCE PIPELINE EVIDENCE. Project-authored lightweight fixtures prove "
+    "NON-ACCEPTANCE SCENE ASSEMBLY REVIEW. Project-authored lightweight fixtures prove "
     "catalog, preparation, hash, OpenUSD, material and Genesis render plumbing only. "
     "They do not satisfy M8_RUNTIME, M8_REVIEW, PERCEPTION_EVAL or ENV_012 visual "
-    "asset selection and must not be used as realistic-scene acceptance evidence."
+    "asset selection and must never be recorded as realistic-scene acceptance."
 )
 
 
@@ -51,7 +51,7 @@ def render_o8_local_asset_fixtures(
     resolution: tuple[int, int] = (960, 720),
 ) -> Path:
     """Render lightweight local fixtures as explicit non-acceptance diagnostics."""
-    specification = materialize_o1_runtime_specification(seed, profile_id)
+    specification = build_o1_runtime_scene_specification(seed, profile_id)
     return _render_o8_portfolio(
         specification,
         output_dir,
@@ -59,7 +59,7 @@ def render_o8_local_asset_fixtures(
         review_revision=O8_LOCAL_FIXTURE_REVIEW_REVISION,
         catalog_title="O8 local fixture catalog (non-acceptance)",
         integrated_title="O8 integrated local fixtures (non-acceptance)",
-        claim_boundary=_LOCAL_FIXTURE_CLAIM,
+        claim_limits=_LOCAL_FIXTURE_CLAIM,
         resolution=resolution,
     )
 
@@ -72,9 +72,9 @@ def render_o8_imported_development_assets(
     asset_root: Path,
     resolution: tuple[int, int] = (960, 720),
 ) -> Path:
-    """Render a prepared mixed-provider catalog as development-only evidence."""
+    """Render a prepared mixed-origin catalog as a development-only review pass."""
     catalog = load_o8_asset_catalog(
-        asset_root, profile=O8CatalogProfile.QUICK_PIPELINE_REVIEW
+        asset_root, profile=O8CatalogProfile.QUICK_SCENE_REVIEW
     )
     imported_count = sum(
         asset.origin is O8AssetOrigin.IMPORTED_CC0 for asset in catalog.values()
@@ -89,9 +89,9 @@ def render_o8_imported_development_assets(
         f"DEVELOPMENT VISUAL EVIDENCE: {imported_count} imported CC0 families and "
         f"{fixture_count} local gap fixtures. Local fixtures remain ineligible for "
         "M8 acceptance. Kinematic render previews evaluate appearance and placement "
-        "only; loose-object dynamics and robot-push response are NOT_EVALUATED."
+        "only; loose scene-object dynamics and robot-push response are NOT_EVALUATED."
     )
-    specification = materialize_o1_runtime_specification(seed, profile_id)
+    specification = build_o1_runtime_scene_specification(seed, profile_id)
     return _render_o8_portfolio(
         specification,
         output_dir,
@@ -99,11 +99,11 @@ def render_o8_imported_development_assets(
         review_revision=O8_IMPORTED_DEVELOPMENT_REVIEW_REVISION,
         catalog_title="O8 imported development catalog",
         integrated_title="O8 integrated imported development assets",
-        claim_boundary=claim,
+        claim_limits=claim,
         catalog_view_notices={
             "catalog-overview": "MIXED DEVELOPMENT VIEW — CONTAINS LOCAL NON-ACCEPTANCE FIXTURES",
             **{
-                f"closeup-{family}": "LOCAL FIXTURE — NON-ACCEPTANCE PIPELINE ASSET"
+                f"closeup-{family}": "LOCAL FIXTURE — NON-ACCEPTANCE SCENE ASSEMBLY ASSET"
                 for family in fixture_families
             },
         },
@@ -123,23 +123,23 @@ def _render_o8_portfolio(
     review_revision: str,
     catalog_title: str,
     integrated_title: str,
-    claim_boundary: str,
+    claim_limits: str,
     resolution: tuple[int, int],
     catalog_view_notices: dict[str, str] | None = None,
     integrated_view_notices: dict[str, str] | None = None,
 ) -> Path:
-    catalog_stage_dir = output_dir / "catalog" / "stage"
-    catalog_sidecar = export_o8_catalog_stage(
-        catalog_stage_dir,
+    catalog_openusd_stage_dir = output_dir / "catalog" / "openusd-stage"
+    catalog_sidecar = export_o8_catalog_openusd_stage(
+        catalog_openusd_stage_dir,
         asset_root=catalog_root,
-        catalog_profile=O8CatalogProfile.QUICK_PIPELINE_REVIEW,
+        catalog_profile=O8CatalogProfile.QUICK_SCENE_REVIEW,
     )
-    catalog_stage = catalog_stage_dir / "o8-asset-catalog.usda"
-    catalog_bounds = _bounds(catalog_stage, catalog_sidecar)
+    catalog_openusd_stage = catalog_openusd_stage_dir / "o8-asset-catalog.usda"
+    catalog_bounds = _bounds(catalog_openusd_stage, catalog_sidecar)
     render_outdoor_portfolio(
         specification,
         catalog_sidecar,
-        catalog_stage,
+        catalog_openusd_stage,
         output_dir / "catalog",
         review_revision=review_revision,
         title=catalog_title,
@@ -153,31 +153,31 @@ def _render_o8_portfolio(
         error_prefix="O8_CATALOG_REVIEW",
         runtime_meshes=load_o8_runtime_meshes(
             catalog_root,
-            catalog_profile=O8CatalogProfile.QUICK_PIPELINE_REVIEW,
+            catalog_profile=O8CatalogProfile.QUICK_SCENE_REVIEW,
         ),
         flat_terrain=True,
-        claim_boundary=claim_boundary,
+        claim_limits=claim_limits,
         view_notices=catalog_view_notices,
     )
-    stage_dir = output_dir / "integrated" / "stage"
-    sidecar = export_o8_imported_assets_stage(
+    openusd_stage_dir = output_dir / "integrated" / "openusd-stage"
+    sidecar = export_o8_imported_assets_openusd_stage(
         specification,
-        stage_dir,
+        openusd_stage_dir,
         asset_root=catalog_root,
-        catalog_profile=O8CatalogProfile.QUICK_PIPELINE_REVIEW,
+        catalog_profile=O8CatalogProfile.QUICK_SCENE_REVIEW,
     )
-    stage = stage_dir / "o8-imported-assets.usda"
+    openusd_stage = openusd_stage_dir / "o8-imported-assets.usda"
     integrated_ids = tuple(
         item.semantic_id
         for item in specification.objects
-        if item.semantic_id == "vehicle.customer"
+        if item.semantic_id == "vehicle.property-owner"
         or item.semantic_id.startswith("clutter.")
         or item.semantic_id.startswith("front.clutter.")
     )
     return render_outdoor_portfolio(
         specification,
         sidecar,
-        stage,
+        openusd_stage,
         output_dir / "integrated",
         review_revision=review_revision,
         title=integrated_title,
@@ -190,22 +190,22 @@ def _render_o8_portfolio(
         error_prefix="O8_RUNTIME_REVIEW",
         runtime_meshes=load_o8_runtime_meshes(
             catalog_root,
-            catalog_profile=O8CatalogProfile.QUICK_PIPELINE_REVIEW,
+            catalog_profile=O8CatalogProfile.QUICK_SCENE_REVIEW,
         ),
-        claim_boundary=claim_boundary,
+        claim_limits=claim_limits,
         view_notices=integrated_view_notices,
-        terrain_bound_semantic_ids=O5_TERRAIN_BOUND_SURFACE_IDS,
+        terrain_bound_semantic_ids=O5_NATIVE_TERRAIN_REGION_IDS,
     )
 
 
-def _bounds(stage: Path, sidecar: UsdStageSidecar) -> dict[str, Bounds3D]:
+def _bounds(openusd_stage: Path, sidecar: UsdSidecar) -> dict[str, Bounds3D]:
     return {
         semantic_id: Bounds3D(
             minimum=Vec3(x_m=minimum[0], y_m=minimum[1], z_m=minimum[2]),
             maximum=Vec3(x_m=maximum[0], y_m=maximum[1], z_m=maximum[2]),
         )
-        for semantic_id, (minimum, maximum) in stage_geometry_bounds(
-            stage, sidecar
+        for semantic_id, (minimum, maximum) in openusd_stage_geometry_bounds(
+            openusd_stage, sidecar
         ).items()
     }
 
@@ -237,7 +237,7 @@ def _catalog_poses(bounds_by_id: dict[str, Bounds3D]) -> dict[str, CameraPose]:
 
 def _integrated_poses(specification: ResidentialSceneSpec) -> dict[str, CameraPose]:
     clutter = tuple(
-        item.geometry.world_bounds
+        item.geometry.world_frame_bounds
         for item in specification.objects
         if item.semantic_id.startswith(("clutter.", "front.clutter."))
     )
@@ -249,7 +249,7 @@ def _integrated_poses(specification: ResidentialSceneSpec) -> dict[str, CameraPo
         0.8,
     )
     return {
-        "site-overview": ((19.0, -17.0, 16.0), (6.0, 8.0, 2.4), (0.0, 0.0, 1.0)),
+        "job-site-overview": ((19.0, -17.0, 16.0), (6.0, 8.0, 2.4), (0.0, 0.0, 1.0)),
         "front-drive": ((10.0, -7.0, 5.0), (3.2, 3.6, 0.8), (0.0, 0.0, 1.0)),
         "dense-clutter": (
             (centre[0] - 5.5, centre[1] + 5.5, centre[2] + 3.5),

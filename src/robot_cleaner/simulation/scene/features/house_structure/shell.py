@@ -1,4 +1,4 @@
-"""Residential shell selection and assembly orchestration."""
+"""Residential shell selection and assembly order."""
 
 from dataclasses import replace
 from math import radians, tan
@@ -43,17 +43,21 @@ from robot_cleaner.simulation.scene.features.openings.openings import (
 from robot_cleaner.simulation.scene.infrastructure.construction.shell_common import (
     HouseLevel,
     HouseShellProfile,
-    _eaves_world_z_m,
-    _FacadePlane,
+    _eaves_world_frame_z_m,
+    _ElevationPlane,
     _Opening,
     _scene_object,
 )
-from robot_cleaner.simulation.scene.infrastructure.geometry import world_bounds_array
-from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.geometry import (
+    world_frame_bounds_array,
+)
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 from robot_cleaner.simulation.scene.models import (
     InteractionRole,
     SceneObject,
-    SceneObjectKind,
+    SceneObjectType,
 )
 
 
@@ -73,56 +77,58 @@ def build_house_shell(
     house_form: str | None = None,
     rear_extension_rear_y_m: float | None = None,
 ) -> tuple[SceneObject, ...]:
-    """Return the stable, metric customer-house shell selected by a profile.
+    """Return the stable, metric property-owner house shell selected by a profile.
 
     Variations affect actual dimensions and component topology.  They do not
-    merely change coverage tags or material colours.
+    merely change pane coverage tags or material colours.
     """
     profile = _shell_profile(profile_id, seed, house_form=house_form)
     profile = replace(
         profile,
         rear_extension_rear_y_m=rear_extension_rear_y_m,
-        facade_material=_sample_facade_material(profile_id, seed, "customer"),
-        adjoining_facade_material=_sample_facade_material(
+        elevation_material=_sample_elevation_material(
+            profile_id, seed, "property_owner"
+        ),
+        adjoining_elevation_material=_sample_elevation_material(
             profile_id, seed, "adjoining-west"
         ),
     )
     return _build(profile, seed)
 
 
-def _sample_facade_material(
+def _sample_elevation_material(
     profile_id: str, seed: int, house_key: str
-) -> SurfaceMaterial:
+) -> MountingSurfaceMaterial:
     """Sample one reproducible Irish residential finish per generated house."""
     random = Random(f"facade-finish:{profile_id}:{seed}:{house_key}")
     return random.choices(
         (
-            SurfaceMaterial.BRICK,
-            SurfaceMaterial.ROUGHCAST,
-            SurfaceMaterial.RENDER,
-            SurfaceMaterial.PAINTED_MASONRY,
-            SurfaceMaterial.WEATHERED_PAINTED_MASONRY,
+            MountingSurfaceMaterial.BRICK,
+            MountingSurfaceMaterial.ROUGHCAST,
+            MountingSurfaceMaterial.RENDER,
+            MountingSurfaceMaterial.PAINTED_MASONRY,
+            MountingSurfaceMaterial.WEATHERED_PAINTED_MASONRY,
         ),
         weights=(25, 30, 25, 15, 5),
         k=1,
     )[0]
 
 
-def house_rear_structural_boundary_y_m(
+def house_rear_structural_wall_y_m(
     profile_id: str, seed: int, *, house_form: str | None = None
 ) -> float:
-    """Return the compiled shell's rear structural boundary for attachments."""
+    """Return the compiled shell's rear structural edge for attachments."""
     profile = _shell_profile(profile_id, seed, house_form=house_form)
     return profile.front_y_m + profile.depth_m
 
 
-def house_front_structural_boundary_y_m(
+def house_front_structural_edge_y_m(
     profile_id: str, seed: int, *, house_form: str | None = None
 ) -> float:
-    """Return the shell's front foundation boundary before site placement.
+    """Return the shell's front foundation edge before job-site placement.
 
     The terrain compiler uses this stable structural anchor to place a graded
-    house on the declared Genesis terrain grid *before* it emits any customer
+    house on the declared Genesis terrain grid *before* it emits any property-owner
     geometry.  It is deliberately the same profile source as the generated
     shell, rather than a duplicate frontage constant in the terrain adapter.
     """
@@ -144,14 +150,14 @@ def build_neighbour_shell(
     roof_pitch_deg = 31.0
     wall = _scene_object(
         semantic_id,
-        SceneObjectKind.NEIGHBOUR_HOUSE,
+        SceneObjectType.NEIGHBOUR_HOUSE,
         centre_x_m,
         centre_y_m,
         eaves_z_m / 2.0,
         width_m,
         depth_m,
         eaves_z_m,
-        SurfaceMaterial.RENDER,
+        MountingSurfaceMaterial.RENDER,
         interaction_role=InteractionRole.KINEMATIC_VISUAL,
         owner="neighbour",
         tags=("neighbourhood", "visual-context", "roofed-shell"),
@@ -160,14 +166,14 @@ def build_neighbour_shell(
     roofs = tuple(
         _scene_object(
             f"{semantic_id}.roof.{side}",
-            SceneObjectKind.ROOF,
+            SceneObjectType.ROOF,
             centre_x_m + direction * width_m / 4.0,
             centre_y_m,
             eaves_z_m + roof_rise_m / 2.0,
             width_m / 2.0 + 0.35,
             depth_m + 0.45,
             0.14,
-            SurfaceMaterial.SLATE,
+            MountingSurfaceMaterial.SLATE,
             parent_id=semantic_id,
             interaction_role=InteractionRole.KINEMATIC_VISUAL,
             owner="neighbour",
@@ -179,7 +185,7 @@ def build_neighbour_shell(
     gables = tuple(
         SceneObject(
             semantic_id=f"{semantic_id}.gable.{end}",
-            scene_object_kind=SceneObjectKind.GABLE,
+            scene_object_type=SceneObjectType.GABLE,
             interaction_role=InteractionRole.KINEMATIC_VISUAL,
             geometry=GablePrismGeometry(
                 center_x_m=centre_x_m,
@@ -190,7 +196,7 @@ def build_neighbour_shell(
                 size_z_m=roof_rise_m,
                 pitch_deg=roof_pitch_deg,
             ),
-            material=SurfaceMaterial.RENDER,
+            material=MountingSurfaceMaterial.RENDER,
             owner="neighbour",
             parent_id=semantic_id,
             tags=("neighbourhood", "closed-gable", end),
@@ -206,7 +212,7 @@ def build_neighbour_shell(
 def _shell_profile(
     profile_id: str, seed: int, *, house_form: str | None = None
 ) -> HouseShellProfile:
-    """Choose a constrained profile family with small deterministic variation."""
+    """Choose a constrained profile family with small repeatable variation."""
     random = Random(f"architecture:{profile_id}:{seed}")
     width_offset = random.choice((-0.2, 0.0, 0.2))
     if house_form is not None:
@@ -239,7 +245,7 @@ def _shell_profile(
             has_complex_glazing=profile_id
             in {"dublin-raised-basement-terrace", "dublin-reference-13"},
             # Projected panes need reserved structural apertures.  Do not emit
-            # the old overlay-only form into a real house facade.
+            # the old visual-layer-only form into a real house elevation.
             has_projected_glazing=False,
             front_window_count=4 if profile_id == "dublin-operable-windows" else 0,
             front_elevation_pattern=random.randrange(3),
@@ -400,33 +406,33 @@ def _build(profile: HouseShellProfile, seed: int) -> tuple[SceneObject, ...]:
     wall_centre_z_m = profile.base_floor_z_m + wall_height_m / 2.0
 
     # The root is a real structural floor.  Each exterior wall is emitted as
-    # aperture-aware facade members so an entrance never sits in front of a
+    # aperture-aware elevation members so an entrance never sits in front of a
     # hidden solid wall.
     add(
         _scene_object(
             "house.main",
-            SceneObjectKind.HOUSE,
+            SceneObjectType.HOUSE,
             centre_x_m,
             profile.front_y_m + profile.depth_m / 2.0,
             profile.base_floor_z_m - 0.1,
             profile.width_m,
             profile.depth_m,
             0.2,
-            SurfaceMaterial.CONCRETE,
-            tags=("customer-building", "structural-floor-root"),
+            MountingSurfaceMaterial.CONCRETE,
+            tags=("property-owner-building", "structural-floor-root"),
         )
     )
     add(
         _scene_object(
             "house.foundation.plinth",
-            SceneObjectKind.HOUSE,
+            SceneObjectType.HOUSE,
             centre_x_m,
             profile.front_y_m + profile.depth_m / 2.0,
             profile.base_floor_z_m / 2.0,
             profile.width_m,
             profile.depth_m,
             profile.base_floor_z_m,
-            SurfaceMaterial.CONCRETE,
+            MountingSurfaceMaterial.CONCRETE,
             parent_id="house.main",
             tags=(
                 "foundation",
@@ -436,7 +442,7 @@ def _build(profile: HouseShellProfile, seed: int) -> tuple[SceneObject, ...]:
         )
     )
     planes = {
-        "front": _FacadePlane(
+        "front": _ElevationPlane(
             "front",
             centre_x_m,
             profile.front_y_m,
@@ -447,7 +453,7 @@ def _build(profile: HouseShellProfile, seed: int) -> tuple[SceneObject, ...]:
             -1.0,
             profile.width_m,
         ),
-        "rear": _FacadePlane(
+        "rear": _ElevationPlane(
             "rear",
             centre_x_m,
             rear_y_m,
@@ -458,7 +464,7 @@ def _build(profile: HouseShellProfile, seed: int) -> tuple[SceneObject, ...]:
             1.0,
             profile.width_m,
         ),
-        "east": _FacadePlane(
+        "east": _ElevationPlane(
             "east",
             right_x_m,
             profile.front_y_m + profile.depth_m / 2.0,
@@ -496,8 +502,8 @@ def _build(profile: HouseShellProfile, seed: int) -> tuple[SceneObject, ...]:
             )
         contained_x_m = _contained_canted_bay_centre_x_m(
             backing_width_m=backing_opening.width_m,
-            facade_left_x_m=left_x_m,
-            facade_right_x_m=right_x_m,
+            front_elevation_left_x_m=left_x_m,
+            front_elevation_right_x_m=right_x_m,
         )
         contained_u_m = contained_x_m - centre_x_m
         openings = tuple(
@@ -531,7 +537,7 @@ def _build(profile: HouseShellProfile, seed: int) -> tuple[SceneObject, ...]:
         planes["front"],
         openings,
         wall_thickness_m,
-        material=profile.facade_material,
+        material=profile.elevation_material,
     )
     _add_x_aperture_wall(
         objects,
@@ -539,7 +545,7 @@ def _build(profile: HouseShellProfile, seed: int) -> tuple[SceneObject, ...]:
         planes["rear"],
         rear_openings,
         wall_thickness_m,
-        material=profile.facade_material,
+        material=profile.elevation_material,
     )
     _add_y_aperture_wall(
         objects,
@@ -547,20 +553,20 @@ def _build(profile: HouseShellProfile, seed: int) -> tuple[SceneObject, ...]:
         planes["east"],
         east_openings,
         wall_thickness_m,
-        material=profile.facade_material,
+        material=profile.elevation_material,
     )
     if profile.settlement_attachment == "detached":
         add(
             _scene_object(
                 "house.wall.west",
-                SceneObjectKind.ELEVATION_WALL,
+                SceneObjectType.ELEVATION_WALL,
                 left_x_m,
                 profile.front_y_m + profile.depth_m / 2.0,
                 wall_centre_z_m,
                 wall_thickness_m,
                 profile.depth_m,
                 wall_height_m,
-                profile.facade_material,
+                profile.elevation_material,
                 parent_id="house.main",
                 tags=("structural-wall", "west", "detached-edge"),
             )
@@ -575,7 +581,7 @@ def _build(profile: HouseShellProfile, seed: int) -> tuple[SceneObject, ...]:
     for opening in (*openings, *rear_openings, *east_openings):
         if opening.semantic_stem in bay_backing_opening_stems:
             # Retain the wall aperture as the bay-to-house connection, but the
-            # bay replaces the ordinary facade window assembly at this slot.
+            # bay replaces the ordinary front-elevation window assembly at this slot.
             continue
         _add_opening_geometry(
             objects,
@@ -612,8 +618,8 @@ def _build(profile: HouseShellProfile, seed: int) -> tuple[SceneObject, ...]:
                 objects,
                 profile,
                 backing_width_m=backing_opening.width_m,
-                facade_left_x_m=left_x_m,
-                facade_right_x_m=right_x_m,
+                front_elevation_left_x_m=left_x_m,
+                front_elevation_right_x_m=right_x_m,
             )
         else:
             _add_bow_bay(objects, profile, centre_x_m)
@@ -661,7 +667,7 @@ def _validate_window_assembly_clearance(objects: list[SceneObject]) -> None:
         dtype=np.intp,
         count=len(members),
     )
-    overlaps = _aabb_overlap_matrix(_object_aabbs(members))
+    overlaps = _aabb_overlap_matrix(_scene_object_aabbs(members))
     overlaps &= owners[:, None] != owners[None, :]
     overlaps &= np.triu(np.ones(overlaps.shape, dtype=bool), k=1)
     violations = np.argwhere(overlaps)
@@ -687,13 +693,13 @@ def _window_assembly_id(item: SceneObject) -> str | None:
 
 
 def _validate_window_projection_clearance(objects: list[SceneObject]) -> None:
-    """Keep porch projections out of the facade span occupied by windows."""
+    """Keep porch projections out of the front-elevation span occupied by windows."""
     windows = [item for item in objects if _window_assembly_id(item) is not None]
     projections = [item for item in objects if "porch-canopy" in item.tags]
     if not windows or not projections:
         return
-    projection_bounds = _object_aabbs(projections)
-    window_bounds = _object_aabbs(windows)
+    projection_bounds = _scene_object_aabbs(projections)
+    window_bounds = _scene_object_aabbs(windows)
     overlaps = np.all(
         projection_bounds[:, None, 0, :] < window_bounds[None, :, 1, :],
         axis=2,
@@ -711,11 +717,13 @@ def _validate_window_projection_clearance(objects: list[SceneObject]) -> None:
         )
 
 
-def _object_aabbs(objects: tuple[SceneObject, ...] | list[SceneObject]) -> np.ndarray:
-    """Cross the model boundary once into a contiguous ``[N, 2, 3]`` matrix."""
+def _scene_object_aabbs(
+    objects: tuple[SceneObject, ...] | list[SceneObject],
+) -> np.ndarray:
+    """Cross the data model edge once into a contiguous ``[N, 2, 3]`` matrix."""
     bounds = np.empty((len(objects), 2, 3), dtype=float)
     for index, item in enumerate(objects):
-        value = world_bounds_array(item.geometry.shared_geometry)
+        value = world_frame_bounds_array(item.geometry.shared_geometry)
         if value is None:
             raise RuntimeError("window geometry must define finite bounds")
         bounds[index] = value
@@ -755,34 +763,34 @@ def _add_adjoining_settlement_shell(
         (
             _scene_object(
                 "house.party-wall.west",
-                SceneObjectKind.ELEVATION_WALL,
+                SceneObjectType.ELEVATION_WALL,
                 subject_left_x_m,
                 centre_y_m,
                 adjoining_wall_centre_z_m,
                 wall_thickness_m,
                 profile.depth_m,
                 adjoining_wall_height_m,
-                SurfaceMaterial.BRICK,
+                MountingSurfaceMaterial.BRICK,
                 parent_id="house.main",
                 tags=("structural-wall", "west", "shared-party-wall"),
             ),
             _scene_object(
                 "house.adjoining.west.outer-wall",
-                SceneObjectKind.NEIGHBOUR_HOUSE,
+                SceneObjectType.NEIGHBOUR_HOUSE,
                 subject_left_x_m - adjoining_width_m,
                 centre_y_m,
                 adjoining_wall_centre_z_m,
                 wall_thickness_m,
                 profile.depth_m,
                 adjoining_wall_height_m,
-                profile.adjoining_facade_material,
+                profile.adjoining_elevation_material,
                 parent_id="house.main",
                 owner="neighbour",
                 tags=("settlement-attachment", "outer-wall", "adjoining-house"),
             ),
         )
     )
-    front_plane = _FacadePlane(
+    front_plane = _ElevationPlane(
         elevation="adjoining-west-front",
         origin_x_m=adjoining_centre_x_m,
         origin_y_m=profile.front_y_m,
@@ -793,7 +801,7 @@ def _add_adjoining_settlement_shell(
         outward_y=-1.0,
         span_m=adjoining_width_m,
     )
-    rear_plane = _FacadePlane(
+    rear_plane = _ElevationPlane(
         elevation="adjoining-west-rear",
         origin_x_m=adjoining_centre_x_m,
         origin_y_m=profile.front_y_m + profile.depth_m,
@@ -816,10 +824,10 @@ def _add_adjoining_settlement_shell(
             plane,
             openings,
             wall_thickness_m,
-            semantic_prefix="house.adjoining.west.facade",
+            semantic_prefix="house.adjoining.west.elevation",
             parent_id="house.main",
             owner="neighbour",
-            material=profile.adjoining_facade_material,
+            material=profile.adjoining_elevation_material,
         )
         for opening in openings:
             _add_opening_geometry(
@@ -835,14 +843,14 @@ def _add_adjoining_settlement_shell(
         objects.append(
             _scene_object(
                 f"house.adjoining.west.roof.{side}",
-                SceneObjectKind.ROOF,
+                SceneObjectType.ROOF,
                 adjoining_centre_x_m + direction * adjoining_width_m / 4.0,
                 centre_y_m,
-                _eaves_world_z_m(profile) + rise_m / 2.0,
+                _eaves_world_frame_z_m(profile) + rise_m / 2.0,
                 adjoining_width_m / 2.0 + 0.22,
                 profile.depth_m + 0.34,
                 roof_thickness_m,
-                SurfaceMaterial.SLATE,
+                MountingSurfaceMaterial.SLATE,
                 parent_id="house.main",
                 owner="neighbour",
                 pitch_deg=direction * profile.roof_pitch_deg,
@@ -859,18 +867,18 @@ def _add_adjoining_settlement_shell(
         objects.append(
             SceneObject(
                 semantic_id=f"house.adjoining.west.gable.{end}",
-                scene_object_kind=SceneObjectKind.GABLE,
+                scene_object_type=SceneObjectType.GABLE,
                 interaction_role=InteractionRole.STATIC_COLLIDABLE,
                 geometry=GablePrismGeometry(
                     center_x_m=adjoining_centre_x_m,
                     center_y_m=y_m,
-                    center_z_m=_eaves_world_z_m(profile) + rise_m / 2.0,
+                    center_z_m=_eaves_world_frame_z_m(profile) + rise_m / 2.0,
                     size_x_m=adjoining_width_m,
                     size_y_m=wall_thickness_m,
                     size_z_m=rise_m,
                     pitch_deg=profile.roof_pitch_deg,
                 ),
-                material=profile.adjoining_facade_material,
+                material=profile.adjoining_elevation_material,
                 owner="neighbour",
                 parent_id="house.main",
                 protected=True,
@@ -880,7 +888,7 @@ def _add_adjoining_settlement_shell(
 
 
 def _adjoining_front_openings(
-    profile: HouseShellProfile, facade: str
+    profile: HouseShellProfile, elevation: str
 ) -> tuple[_Opening, ...]:
     """Return windows for every grounded neighbour level.
 
@@ -897,7 +905,7 @@ def _adjoining_front_openings(
                 level.name, _level_window_sill_m(profile, level.name)
             ),
             1.35,
-            elevation=facade,
+            elevation=elevation,
         )
         for level in profile.levels
         for side, direction in (("left", -1.0), ("right", 1.0))
@@ -911,14 +919,14 @@ def _adjoining_front_openings(
                 profile.level_bottom_v_m(profile.entrance_level),
                 2.1,
                 is_door=True,
-                elevation=facade,
+                elevation=elevation,
             )
         )
     return tuple(openings)
 
 
 def _adjoining_rear_openings(
-    profile: HouseShellProfile, facade: str
+    profile: HouseShellProfile, elevation: str
 ) -> tuple[_Opening, ...]:
     """Return aligned windows for every visible neighbour level."""
     return tuple(
@@ -930,7 +938,7 @@ def _adjoining_rear_openings(
                 level.name, _level_window_sill_m(profile, level.name)
             ),
             1.35,
-            elevation=facade,
+            elevation=elevation,
         )
         for level in profile.levels
         for side, direction in (("left", -1.0), ("right", 1.0))

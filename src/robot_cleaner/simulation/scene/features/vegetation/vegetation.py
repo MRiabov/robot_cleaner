@@ -13,36 +13,38 @@ from robot_cleaner.simulation.scene.features.vegetation.models import (
     VegetationForm,
     VegetationGeometry,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 from robot_cleaner.simulation.scene.infrastructure.topology import (
-    ResidentialSiteTopology,
+    ResidentialJobSiteTopology,
 )
 from robot_cleaner.simulation.scene.models import (
     InteractionRole,
     SceneObject,
-    SceneObjectKind,
+    SceneObjectType,
 )
 
 _VEGETATION_FORMS = {
-    SceneObjectKind.TREE_TRUNK: VegetationForm.TRUNK,
-    SceneObjectKind.TREE_ROOT: VegetationForm.ROOT,
-    SceneObjectKind.TREE_BRANCH: VegetationForm.BRANCH,
-    SceneObjectKind.TREE_CANOPY: VegetationForm.CANOPY,
-    SceneObjectKind.HEDGE: VegetationForm.HEDGE,
-    SceneObjectKind.SHRUB: VegetationForm.SHRUB,
-    SceneObjectKind.PLANT: VegetationForm.PLANT,
+    SceneObjectType.TREE_TRUNK: VegetationForm.TRUNK,
+    SceneObjectType.TREE_ROOT: VegetationForm.ROOT,
+    SceneObjectType.TREE_BRANCH: VegetationForm.BRANCH,
+    SceneObjectType.TREE_CANOPY: VegetationForm.CANOPY,
+    SceneObjectType.HEDGE: VegetationForm.HEDGE,
+    SceneObjectType.SHRUB: VegetationForm.SHRUB,
+    SceneObjectType.PLANT: VegetationForm.PLANT,
 }
 
 
 def build_vegetation_objects(
-    objects: list[SceneObject], topology: ResidentialSiteTopology, *, seed: int
+    objects: list[SceneObject], topology: ResidentialJobSiteTopology, *, seed: int
 ) -> tuple[SceneObject, ...]:
     """Upgrade vegetation placeholders and add task-readable tree assemblies."""
-    boundary_aligned = _align_side_hedge_with_neighbour_boundary(objects)
+    aligned_hedge_objects = _align_side_hedge_with_neighbour_job_site_edge(objects)
     source = [
-        *boundary_aligned,
-        *_neighbour_boundary_hedges(boundary_aligned, seed),
-        *_wall_cap_hedges(boundary_aligned, seed),
+        *aligned_hedge_objects,
+        *_neighbour_job_site_edge_hedges(aligned_hedge_objects, seed),
+        *_wall_cap_hedges(aligned_hedge_objects, seed),
         *_front_tree(seed),
         *_rear_tree(topology, seed),
         *_distant_tree(topology, seed),
@@ -52,21 +54,22 @@ def build_vegetation_objects(
         form = _form_for(item)
         if form is None:
             result.append(item)
-            if item.scene_object_kind is SceneObjectKind.PLANTER:
+            if item.scene_object_type is SceneObjectType.PLANTER:
                 result.append(_planter_plant(item, seed))
             continue
         result.append(_with_vegetation_geometry(item, form, seed))
-        if item.scene_object_kind is SceneObjectKind.TREE_TRUNK:
+        if item.scene_object_type is SceneObjectType.TREE_TRUNK:
             result.extend(_tree_task_members(item, seed))
     return tuple(result)
 
 
-def _align_side_hedge_with_neighbour_boundary(
+def _align_side_hedge_with_neighbour_job_site_edge(
     objects: list[SceneObject],
 ) -> list[SceneObject]:
     """Move the frontage side hedge onto the neighbour edge, preserving access."""
     east_wall = next(
-        (item for item in objects if item.semantic_id == "boundary.east.wall"), None
+        (item for item in objects if item.semantic_id == "job_site_edge.east.wall"),
+        None,
     )
     if east_wall is None:
         return objects
@@ -90,7 +93,7 @@ def _align_side_hedge_with_neighbour_boundary(
                             (
                                 *item.tags,
                                 "garden-fence",
-                                "neighbour-boundary",
+                                "neighbour-job_site_edge",
                             )
                         )
                     ),
@@ -111,12 +114,12 @@ def ground_vegetation(
         if tree_root is not None:
             delta_z_m = shifts[tree_root]
         elif (
-            item.scene_object_kind in {SceneObjectKind.HEDGE, SceneObjectKind.SHRUB}
+            item.scene_object_type in {SceneObjectType.HEDGE, SceneObjectType.SHRUB}
             and "wall-mounted" not in item.tags
         ):
             delta_z_m = (
                 terrain.height_at_m(item.geometry.center_x_m, item.geometry.center_y_m)
-                - item.geometry.world_bounds.minimum.z_m
+                - item.geometry.world_frame_bounds.minimum.z_m
             )
         else:
             grounded.append(item)
@@ -133,12 +136,13 @@ def ground_vegetation(
     return tuple(grounded)
 
 
-def _neighbour_boundary_hedges(
+def _neighbour_job_site_edge_hedges(
     objects: list[SceneObject], seed: int
 ) -> tuple[SceneObject, ...]:
-    """Add two varied hedge-fence runs along the customer/neighbour wall."""
+    """Add two varied hedge-fence runs along the property-owner/neighbour wall."""
     east_wall = next(
-        (item for item in objects if item.semantic_id == "boundary.east.wall"), None
+        (item for item in objects if item.semantic_id == "job_site_edge.east.wall"),
+        None,
     )
     if east_wall is None:
         return ()
@@ -149,9 +153,9 @@ def _neighbour_boundary_hedges(
         return ()
     x_m = box.center_x_m
     return tuple(
-        _vegetation_object(
-            f"boundary.east.neighbour-hedge.{index + 1}",
-            SceneObjectKind.HEDGE,
+        _vegetation_scene_object(
+            f"job_site_edge.east.neighbour-hedge.{index + 1}",
+            SceneObjectType.HEDGE,
             VegetationForm.HEDGE,
             x_m,
             box.center_y_m
@@ -167,7 +171,7 @@ def _neighbour_boundary_hedges(
             tags=(
                 "hedge",
                 "garden-fence",
-                "neighbour-boundary",
+                "neighbour-job_site_edge",
                 "protected-property",
             ),
         )
@@ -180,18 +184,19 @@ def _wall_cap_hedges(objects: list[SceneObject], seed: int) -> tuple[SceneObject
     candidates = tuple(
         item
         for item in objects
-        if item.scene_object_kind is SceneObjectKind.WALL
-        and item.semantic_id in {"boundary.front-wall", "reference.boundary.low-wall"}
+        if item.scene_object_type is SceneObjectType.WALL
+        and item.semantic_id
+        in {"job_site_edge.front-wall", "reference.job_site_edge.low-wall"}
         and item.geometry.size_z_m <= 1.15
     )
     return tuple(
-        _vegetation_object(
+        _vegetation_scene_object(
             f"{wall.semantic_id}.hedge-cap",
-            SceneObjectKind.HEDGE,
+            SceneObjectType.HEDGE,
             VegetationForm.HEDGE,
             wall.geometry.center_x_m,
             wall.geometry.center_y_m,
-            wall.geometry.world_bounds.maximum.z_m + 0.48,
+            wall.geometry.world_frame_bounds.maximum.z_m + 0.48,
             max(0.5, wall.geometry.size_x_m * 0.96),
             max(0.46, wall.geometry.size_y_m + 0.22),
             0.96,
@@ -219,9 +224,9 @@ def tree_assembly_lifts(
         item.semantic_id.removesuffix(".trunk"): support_height_at(
             item.geometry.center_x_m, item.geometry.center_y_m
         )
-        - item.geometry.world_bounds.minimum.z_m
+        - item.geometry.world_frame_bounds.minimum.z_m
         for item in objects
-        if item.scene_object_kind is SceneObjectKind.TREE_TRUNK
+        if item.scene_object_type is SceneObjectType.TREE_TRUNK
     }
 
 
@@ -231,9 +236,9 @@ def tree_assembly_id(semantic_id: str, lifts: dict[str, float]) -> str | None:
 
 
 def _form_for(item: SceneObject) -> VegetationForm | None:
-    if item.scene_object_kind is SceneObjectKind.SHRUB and "topiary" in item.tags:
+    if item.scene_object_type is SceneObjectType.SHRUB and "topiary" in item.tags:
         return VegetationForm.TOPIARY
-    return _VEGETATION_FORMS.get(item.scene_object_kind)
+    return _VEGETATION_FORMS.get(item.scene_object_type)
 
 
 def _with_vegetation_geometry(
@@ -262,11 +267,11 @@ def _with_vegetation_geometry(
 
 def _tree_task_members(trunk: SceneObject, seed: int) -> tuple[SceneObject, ...]:
     box = trunk.geometry
-    base_z_m = box.world_bounds.minimum.z_m
+    base_z_m = box.world_frame_bounds.minimum.z_m
     root_span_m = 1.7 if seed % 4 == 3 else 1.2
-    root = _vegetation_object(
+    root = _vegetation_scene_object(
         f"{trunk.semantic_id.removesuffix('.trunk')}.root",
-        SceneObjectKind.TREE_ROOT,
+        SceneObjectType.TREE_ROOT,
         VegetationForm.ROOT,
         box.center_x_m,
         box.center_y_m,
@@ -280,11 +285,11 @@ def _tree_task_members(trunk: SceneObject, seed: int) -> tuple[SceneObject, ...]
         role=trunk.interaction_role,
         tags=("root-area", "support-exclusion", "route-clearance-effect"),
     )
-    branch_base_z_m = box.world_bounds.maximum.z_m - box.size_z_m * 0.18
+    branch_base_z_m = box.world_frame_bounds.maximum.z_m - box.size_z_m * 0.18
     branches = tuple(
-        _vegetation_object(
+        _vegetation_scene_object(
             f"{trunk.semantic_id.removesuffix('.trunk')}.branch.{index + 1}",
-            SceneObjectKind.TREE_BRANCH,
+            SceneObjectType.TREE_BRANCH,
             VegetationForm.BRANCH,
             box.center_x_m,
             box.center_y_m,
@@ -309,9 +314,9 @@ def _front_tree(seed: int) -> tuple[SceneObject, ...]:
     root = "tree.front"
     x_m = 8.5 if seed % 4 == 3 else 10.4
     return (
-        _vegetation_object(
+        _vegetation_scene_object(
             f"{root}.trunk",
-            SceneObjectKind.TREE_TRUNK,
+            SceneObjectType.TREE_TRUNK,
             VegetationForm.TRUNK,
             x_m,
             5.4,
@@ -320,13 +325,13 @@ def _front_tree(seed: int) -> tuple[SceneObject, ...]:
             0.5,
             4.0,
             seed + 1,
-            "customer",
+            "property_owner",
             role=InteractionRole.STATIC_COLLIDABLE,
             tags=("mature-tree", "front-garden", "protected-property"),
         ),
-        _vegetation_object(
+        _vegetation_scene_object(
             f"{root}.canopy",
-            SceneObjectKind.TREE_CANOPY,
+            SceneObjectType.TREE_CANOPY,
             VegetationForm.CANOPY,
             x_m,
             5.4,
@@ -335,7 +340,7 @@ def _front_tree(seed: int) -> tuple[SceneObject, ...]:
             4.0,
             2.0,
             seed + 2,
-            "customer",
+            "property_owner",
             parent_id=f"{root}.trunk",
             role=InteractionRole.STATIC_COLLIDABLE,
             tags=("canopy", "front-garden", "mast-exclusion"),
@@ -343,14 +348,16 @@ def _front_tree(seed: int) -> tuple[SceneObject, ...]:
     )
 
 
-def _rear_tree(topology: ResidentialSiteTopology, seed: int) -> tuple[SceneObject, ...]:
+def _rear_tree(
+    topology: ResidentialJobSiteTopology, seed: int
+) -> tuple[SceneObject, ...]:
     x_m = topology.lot_origin.x_m + 8.5 - topology.house_translation.x_m
     y_m = topology.lot_origin.y_m + 18.0 - topology.house_translation.y_m
     root = "tree.rear"
     return (
-        _vegetation_object(
+        _vegetation_scene_object(
             f"{root}.trunk",
-            SceneObjectKind.TREE_TRUNK,
+            SceneObjectType.TREE_TRUNK,
             VegetationForm.TRUNK,
             x_m,
             y_m,
@@ -359,13 +366,13 @@ def _rear_tree(topology: ResidentialSiteTopology, seed: int) -> tuple[SceneObjec
             0.62,
             5.0,
             seed + 101,
-            "customer",
+            "property_owner",
             role=InteractionRole.STATIC_COLLIDABLE,
             tags=("mature-tree", "rear-garden", "protected-property"),
         ),
-        _vegetation_object(
+        _vegetation_scene_object(
             f"{root}.canopy",
-            SceneObjectKind.TREE_CANOPY,
+            SceneObjectType.TREE_CANOPY,
             VegetationForm.CANOPY,
             x_m,
             y_m,
@@ -374,7 +381,7 @@ def _rear_tree(topology: ResidentialSiteTopology, seed: int) -> tuple[SceneObjec
             4.2,
             2.6,
             seed + 102,
-            "customer",
+            "property_owner",
             parent_id=f"{root}.trunk",
             role=InteractionRole.STATIC_COLLIDABLE,
             tags=("canopy", "rear-garden", "mast-exclusion"),
@@ -383,15 +390,15 @@ def _rear_tree(topology: ResidentialSiteTopology, seed: int) -> tuple[SceneObjec
 
 
 def _distant_tree(
-    topology: ResidentialSiteTopology, seed: int
+    topology: ResidentialJobSiteTopology, seed: int
 ) -> tuple[SceneObject, ...]:
     x_m = topology.lot_origin.x_m + topology.lot_width_m + 5.0
     y_m = topology.lot_origin.y_m + topology.lot_depth_m * 0.72
     root = "vegetation.context.east.tree"
     return (
-        _vegetation_object(
+        _vegetation_scene_object(
             f"{root}.trunk",
-            SceneObjectKind.TREE_TRUNK,
+            SceneObjectType.TREE_TRUNK,
             VegetationForm.TRUNK,
             x_m,
             y_m,
@@ -404,9 +411,9 @@ def _distant_tree(
             role=InteractionRole.KINEMATIC_VISUAL,
             tags=("distant-vegetation", "outside-task-interaction-region"),
         ),
-        _vegetation_object(
+        _vegetation_scene_object(
             f"{root}.canopy",
-            SceneObjectKind.TREE_CANOPY,
+            SceneObjectType.TREE_CANOPY,
             VegetationForm.CANOPY,
             x_m,
             y_m,
@@ -425,13 +432,13 @@ def _distant_tree(
 
 def _planter_plant(planter: SceneObject, seed: int) -> SceneObject:
     box = planter.geometry
-    return _vegetation_object(
+    return _vegetation_scene_object(
         f"{planter.semantic_id}.plant",
-        SceneObjectKind.PLANT,
+        SceneObjectType.PLANT,
         VegetationForm.PLANT,
         box.center_x_m,
         box.center_y_m,
-        box.world_bounds.maximum.z_m + 0.28,
+        box.world_frame_bounds.maximum.z_m + 0.28,
         box.size_x_m * 0.86,
         box.size_y_m * 0.86,
         0.56,
@@ -443,9 +450,9 @@ def _planter_plant(planter: SceneObject, seed: int) -> SceneObject:
     )
 
 
-def _vegetation_object(
+def _vegetation_scene_object(
     semantic_id: str,
-    kind: SceneObjectKind,
+    type: SceneObjectType,
     form: VegetationForm,
     x_m: float,
     y_m: float,
@@ -464,7 +471,7 @@ def _vegetation_object(
 ) -> SceneObject:
     return SceneObject(
         semantic_id=semantic_id,
-        scene_object_kind=kind,
+        scene_object_type=type,
         interaction_role=role,
         geometry=VegetationGeometry(
             center_x_m=x_m,
@@ -479,14 +486,14 @@ def _vegetation_object(
             variation_seed=_member_seed(seed, semantic_id),
         ),
         material=(
-            SurfaceMaterial.TIMBER
-            if kind
+            MountingSurfaceMaterial.TIMBER
+            if type
             in {
-                SceneObjectKind.TREE_TRUNK,
-                SceneObjectKind.TREE_ROOT,
-                SceneObjectKind.TREE_BRANCH,
+                SceneObjectType.TREE_TRUNK,
+                SceneObjectType.TREE_ROOT,
+                SceneObjectType.TREE_BRANCH,
             }
-            else SurfaceMaterial.GRASS
+            else MountingSurfaceMaterial.GRASS
         ),
         owner=owner,
         parent_id=parent_id,

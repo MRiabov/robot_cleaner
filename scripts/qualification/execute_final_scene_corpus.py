@@ -7,16 +7,16 @@ from argparse import ArgumentParser
 from functools import partial
 from pathlib import Path
 
-from robot_cleaner.evaluation.features.policy_qualification.scene_qualification import (
-    M8CoverageSpecification,
-    M8ExecutionStage,
+from robot_cleaner.evaluation.features.policy_qualification.scene_policy_qualification import (
+    M8ExecutionPhase,
+    M8PaneCoverageSpecification,
     M8PerformanceBudget,
     M8SceneExecutionResult,
 )
 from robot_cleaner.evaluation.infrastructure.corpus.corpus_analysis import (
     analyze_scene,
     attach_execution_metrics,
-    build_coverage_report,
+    build_pane_coverage_report,
     select_visual_review_sample,
 )
 from robot_cleaner.evaluation.infrastructure.corpus.synthesis_corpus import (
@@ -28,20 +28,20 @@ from robot_cleaner.simulation.genesis.environment.qualification_corpus import (
     prepared_asset_bytes,
 )
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
-    materialize_o1_runtime_specification,
+    build_o1_runtime_scene_specification,
 )
 from robot_cleaner.simulation.infrastructure.openusd.ordinary_asset_catalog import (
     O8CatalogProfile,
 )
 from robot_cleaner.simulation.scene.infrastructure.corpus.corpus_execution import (
+    M8PhaseFailure,
     M8SceneExecutor,
-    M8StageFailure,
     execute_m8_corpus,
 )
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 from scripts.qualification.final_scene_assets import (
     add_m8_final_asset_arguments,
-    materialize_m8_final_scene_assets,
+    create_m8_final_scene_assets,
 )
 
 
@@ -54,14 +54,14 @@ def main(arguments: list[str] | None = None) -> int:
         "--budget",
         type=Path,
         default=Path(
-            "config/procedural-environments/qualification/m8-final-performance-budget-v1.json"
+            "config/procedural-environments/policy-qualification/m8-final-performance-budget-v1.json"
         ),
     )
     parser.add_argument(
-        "--coverage",
+        "--pane-coverage",
         type=Path,
         default=Path(
-            "config/procedural-environments/qualification/m8-final-coverage-v1.json"
+            "config/procedural-environments/policy-qualification/m8-final-pane-coverage-v1.json"
         ),
     )
     add_m8_final_asset_arguments(parser, default_o8_profile=O8CatalogProfile.M8_REVIEW)
@@ -85,15 +85,15 @@ def main(arguments: list[str] | None = None) -> int:
     budget = M8PerformanceBudget.model_validate_json(
         options.budget.read_text(encoding="utf-8")
     )
-    coverage_specification = M8CoverageSpecification.model_validate_json(
-        options.coverage.read_text(encoding="utf-8")
+    pane_coverage_specification = M8PaneCoverageSpecification.model_validate_json(
+        options.pane_coverage.read_text(encoding="utf-8")
     )
-    coverage_copy = options.output_dir / "m8-coverage-specification.json"
-    if coverage_copy.resolve() != options.coverage.resolve():
-        coverage_copy.write_bytes(options.coverage.read_bytes())
+    pane_coverage_copy = options.output_dir / "m8-pane-coverage-specification.json"
+    if pane_coverage_copy.resolve() != options.pane_coverage.resolve():
+        pane_coverage_copy.write_bytes(options.pane_coverage.read_bytes())
     execute_scene: M8SceneExecutor
     try:
-        prepared = materialize_m8_final_scene_assets(options)
+        prepared = create_m8_final_scene_assets(options)
         assets = M8GenesisExecutionAssets(
             texture_catalog=prepared.texture_catalog,
             vegetation_asset_root=prepared.o7_asset_root,
@@ -111,12 +111,12 @@ def main(arguments: list[str] | None = None) -> int:
             ordinal: int,
             unit_id: str,
             source_scene: ResidentialSceneSpec,
-            task_oracle_digest: str,
+            oracle_truth_digest: str,
             output_dir: Path,
             budget: M8PerformanceBudget,
         ) -> M8SceneExecutionResult:
-            del ordinal, unit_id, source_scene, task_oracle_digest, output_dir, budget
-            raise M8StageFailure(M8ExecutionStage.RENDER, reason)
+            del ordinal, unit_id, source_scene, oracle_truth_digest, output_dir, budget
+            raise M8PhaseFailure(M8ExecutionPhase.RENDER, reason)
 
     execution = execute_m8_corpus(
         neutral,
@@ -136,7 +136,7 @@ def main(arguments: list[str] | None = None) -> int:
                     options.neutral_report.parent / source.manifest_relative_path
                 ).read_text(encoding="utf-8")
             )
-            scene = materialize_o1_runtime_specification(
+            scene = build_o1_runtime_scene_specification(
                 source_scene.seed,
                 source_scene.profile_id,
                 source_scene.terrain_profile.frontage_grade_deg,
@@ -148,16 +148,18 @@ def main(arguments: list[str] | None = None) -> int:
             )
         except Exception:
             continue
-    coverage = build_coverage_report(coverage_specification, tuple(analyses))
-    review = select_visual_review_sample(coverage_specification, coverage)
-    (options.output_dir / "m8-coverage-report.json").write_text(
-        coverage.model_dump_json(indent=2) + "\n", encoding="utf-8"
+    pane_coverage = build_pane_coverage_report(
+        pane_coverage_specification, tuple(analyses)
+    )
+    review = select_visual_review_sample(pane_coverage_specification, pane_coverage)
+    (options.output_dir / "m8-pane-coverage-report.json").write_text(
+        pane_coverage.model_dump_json(indent=2) + "\n", encoding="utf-8"
     )
     (options.output_dir / "m8-review-selection.json").write_text(
         review.model_dump_json(indent=2) + "\n", encoding="utf-8"
     )
     print(options.output_dir / "m8-corpus-execution-report.json")
-    return 0 if execution.complete and coverage.complete else 1
+    return 0 if execution.complete and pane_coverage.complete else 1
 
 
 if __name__ == "__main__":

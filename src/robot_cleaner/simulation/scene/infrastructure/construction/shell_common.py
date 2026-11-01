@@ -5,11 +5,13 @@ from math import radians, tan
 from typing import Literal
 
 from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
-from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 from robot_cleaner.simulation.scene.models import (
     InteractionRole,
     SceneObject,
-    SceneObjectKind,
+    SceneObjectType,
 )
 
 
@@ -32,8 +34,10 @@ class HouseShellProfile:
     front_y_m: float
     levels: tuple[HouseLevel, ...]
     entrance_level: str
-    facade_material: SurfaceMaterial = SurfaceMaterial.BRICK
-    adjoining_facade_material: SurfaceMaterial = SurfaceMaterial.RENDER
+    elevation_material: MountingSurfaceMaterial = MountingSurfaceMaterial.BRICK
+    adjoining_elevation_material: MountingSurfaceMaterial = (
+        MountingSurfaceMaterial.RENDER
+    )
     roof_form: str = "gable"
     has_bay: bool = False
     bay_count: int = 0
@@ -110,12 +114,12 @@ class HouseShellProfile:
         return self.levels[index + 1] if index + 1 < len(self.levels) else None
 
 
-def _eaves_world_z_m(profile: HouseShellProfile) -> float:
+def _eaves_world_frame_z_m(profile: HouseShellProfile) -> float:
     """Return the absolute eaves elevation in the shared terrain frame."""
     return profile.eaves_z_m
 
 
-def _chimney_roof_surface_z_m(profile: HouseShellProfile) -> float:
+def _chimney_roof_contact_z_m(profile: HouseShellProfile) -> float:
     """Return a conservative roof-contact elevation at the chimney centre.
 
     The chimney sits west of the roof centreline.  Its gable and hip support
@@ -124,7 +128,7 @@ def _chimney_roof_surface_z_m(profile: HouseShellProfile) -> float:
     roof instead of relying on a generic pitched-roof rise, which previously
     left flat-roof stacks suspended and could bury a hip-roof stack.
     """
-    eaves_z_m = _eaves_world_z_m(profile)
+    eaves_z_m = _eaves_world_frame_z_m(profile)
     if profile.roof_form == "flat":
         return eaves_z_m + 0.2
     if profile.roof_form == "gable":
@@ -150,11 +154,11 @@ def _chimney_roof_surface_z_m(profile: HouseShellProfile) -> float:
 
 @dataclass(frozen=True)
 class _Opening:
-    """One rectangular aperture in its owning facade's local 2D plane.
+    """One rectangular aperture in its owning elevation's local 2D plane.
 
-    ``centre_u_m`` is horizontal distance along the wall from the facade
+    ``centre_u_m`` is horizontal distance along the wall from the elevation
     origin and ``bottom_v_m`` is vertical distance above its finished-floor
-    datum.  No aperture owns an independent world-space transform.
+    datum.  No aperture owns an independent world frame transform.
     """
 
     semantic_stem: str
@@ -170,7 +174,7 @@ class _Opening:
 
 
 @dataclass(frozen=True)
-class _FacadePlane:
+class _ElevationPlane:
     """The sole 3D transform for a wall and all of its 2D apertures."""
 
     elevation: str
@@ -183,7 +187,7 @@ class _FacadePlane:
     outward_y: float
     span_m: float
 
-    def world_center(
+    def world_frame_center(
         self, u_m: float, v_m: float, outward_offset_m: float
     ) -> tuple[float, float, float]:
         return (
@@ -195,14 +199,14 @@ class _FacadePlane:
 
 def _scene_object(
     semantic_id: str,
-    kind: SceneObjectKind,
+    type: SceneObjectType,
     x_m: float,
     y_m: float,
     z_m: float,
     size_x_m: float,
     size_y_m: float,
     size_z_m: float,
-    material: SurfaceMaterial,
+    material: MountingSurfaceMaterial,
     *,
     parent_id: str | None = None,
     protected: bool = False,
@@ -212,12 +216,12 @@ def _scene_object(
     yaw_deg: float = 0.0,
     tags: tuple[str, ...] = (),
     interaction_role: InteractionRole = InteractionRole.STATIC_COLLIDABLE,
-    owner: str = "customer",
+    owner: str = "property_owner",
 ) -> SceneObject:
-    """Create one semantic architectural object with an explicit interaction role."""
+    """Create one semantic architectural scene object with an explicit interaction role."""
     return SceneObject(
         semantic_id=semantic_id,
-        scene_object_kind=kind,
+        scene_object_type=type,
         interaction_role=interaction_role,
         geometry=BoxGeometry(
             center_x_m=x_m,

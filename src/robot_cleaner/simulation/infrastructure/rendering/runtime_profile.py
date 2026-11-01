@@ -4,7 +4,7 @@ from enum import StrEnum
 
 
 class RuntimeRenderProfile(StrEnum):
-    """Versioned renderer consumers with distinct deterministic cost points."""
+    """Versioned renderer consumers with distinct repeatable cost points."""
 
     DEVELOPMENT = "development"
     CI_FAST = "ci_fast"

@@ -4,24 +4,26 @@ from pathlib import Path
 
 import pytest
 
-from robot_cleaner.evaluation.features.policy_qualification.procedural_qualification import (
-    ArtifactEntry,
-    ArtifactIndex,
+from robot_cleaner.evaluation.features.policy_qualification.procedural_policy_qualification import (
     CapabilityManifest,
-    CoveragePredicate,
-    CoveragePredicateResult,
     DeferredApproval,
+    PaneCoveragePredicate,
+    PaneCoveragePredicateResult,
     PolicyQualificationResult,
     PolicyQualificationStatus,
     PolicyQualificationSummary,
-    evaluate_coverage_predicate,
+    SceneArtifactsEntry,
+    SceneArtifactsIndex,
+    evaluate_pane_coverage_predicate,
     policy_qualification_input_digest,
 )
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
-from robot_cleaner.simulation.scene.models import SceneObjectKind
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
+from robot_cleaner.simulation.scene.models import SceneObjectType
 
 
 def _manifest() -> CapabilityManifest:
@@ -50,7 +52,7 @@ def test_manifest_schema_serialization_digest_and_compatible_pairs_are_stable() 
         ("asset.imported_mesh", "renderer.debug_overview"),
         ("geometry.box", "renderer.debug_overview"),
     ]
-    assert manifest.compatible_pairs[0].capability_state.value == "UNSUPPORTED"
+    assert manifest.compatible_pairs[0].capability_support_status.value == "UNSUPPORTED"
 
 
 def test_unknown_capability_ids_are_rejected() -> None:
@@ -59,13 +61,13 @@ def test_unknown_capability_ids_are_rejected() -> None:
     with pytest.raises(ValueError, match="unknown capability ID"):
         manifest.capability("asset.unknown")
     with pytest.raises(ValueError, match="unknown capability ID"):
-        evaluate_coverage_predicate(
+        evaluate_pane_coverage_predicate(
             ResidentialSceneGenerator().generate(10, "dublin-raised-basement-terrace"),
             manifest,
-            CoveragePredicate(
+            PaneCoveragePredicate(
                 predicate_id="unknown.asset",
                 capability_id="asset.unknown",
-                required_kinds=(SceneObjectKind.VEHICLE,),
+                required_kinds=(SceneObjectType.VEHICLE,),
             ),
         )
 
@@ -74,15 +76,15 @@ def test_removing_compiled_scene_evidence_fails_even_when_the_requested_tag_rema
     None
 ):
     scene = ResidentialSceneGenerator().generate(0, "dublin-mixed-lawn-drive-row")
-    predicate = CoveragePredicate(
+    predicate = PaneCoveragePredicate(
         predicate_id="terrain.paving_drive",
         capability_id="terrain.paving_drive",
-        required_kinds=(SceneObjectKind.DRIVEWAY,),
-        required_materials=(SurfaceMaterial.PAVING,),
+        required_kinds=(SceneObjectType.DRIVEWAY,),
+        required_materials=(MountingSurfaceMaterial.PAVING,),
         required_semantic_ids=("terrain.driveway",),
     )
 
-    passing = evaluate_coverage_predicate(scene, _manifest(), predicate)
+    passing = evaluate_pane_coverage_predicate(scene, _manifest(), predicate)
     without_evidence = scene.model_copy(
         update={
             "objects": tuple(
@@ -90,16 +92,16 @@ def test_removing_compiled_scene_evidence_fails_even_when_the_requested_tag_rema
             )
         }
     )
-    failing = evaluate_coverage_predicate(without_evidence, _manifest(), predicate)
+    failing = evaluate_pane_coverage_predicate(without_evidence, _manifest(), predicate)
 
-    assert "drive" in without_evidence.coverage_tags
+    assert "drive" in without_evidence.feature_tags
     assert passing.status is PolicyQualificationStatus.PASS
     assert failing.status is PolicyQualificationStatus.FAIL
     assert failing.matching_semantic_ids == ()
 
 
 def test_unsupported_and_deferred_are_not_pass_in_json_or_summary_counts() -> None:
-    deferred = CoveragePredicateResult(
+    deferred = PaneCoveragePredicateResult(
         predicate_id="review.deferred",
         capability_id="renderer.debug_overview",
         status=PolicyQualificationStatus.DEFERRED,
@@ -114,7 +116,7 @@ def test_unsupported_and_deferred_are_not_pass_in_json_or_summary_counts() -> No
         ),
         detail="approved deferral",
     )
-    unsupported = CoveragePredicateResult(
+    unsupported = PaneCoveragePredicateResult(
         predicate_id="asset.imported",
         capability_id="asset.imported_mesh",
         status=PolicyQualificationStatus.UNSUPPORTED,
@@ -145,17 +147,17 @@ def test_unsupported_and_deferred_are_not_pass_in_json_or_summary_counts() -> No
     assert result.summary.deferred == 1
     assert '"passed":0' in result.model_dump_json()
     with pytest.raises(ValueError, match="deferred results require"):
-        CoveragePredicateResult.model_validate(
+        PaneCoveragePredicateResult.model_validate(
             {**deferred.model_dump(), "deferred_approval": None}
         )
 
 
 def test_input_and_artifact_digests_change_for_all_qualification_inputs() -> None:
     scene = ResidentialSceneGenerator().generate(10, "dublin-mixed-lawn-drive-row")
-    predicate = CoveragePredicate(
+    predicate = PaneCoveragePredicate(
         predicate_id="terrain.paving_drive",
         capability_id="terrain.paving_drive",
-        required_kinds=(SceneObjectKind.DRIVEWAY,),
+        required_kinds=(SceneObjectType.DRIVEWAY,),
     )
     first = policy_qualification_input_digest(
         scene, _manifest(), (predicate,), "qh-1-v1"
@@ -181,12 +183,12 @@ def test_input_and_artifact_digests_change_for_all_qualification_inputs() -> Non
     revision_changed = policy_qualification_input_digest(
         scene, _manifest(), (predicate,), "qh-1-v2"
     )
-    index = ArtifactIndex(
+    index = SceneArtifactsIndex(
         schema_version=1,
         policy_qualification_input_digest=first,
         artifacts=(
-            ArtifactEntry(
-                artifact_id="qualification.result",
+            SceneArtifactsEntry(
+                artifact_reference_id="qualification.result",
                 relative_path="qualification-result.json",
                 digest="a" * 64,
                 media_type="application/json",
@@ -200,5 +202,5 @@ def test_input_and_artifact_digests_change_for_all_qualification_inputs() -> Non
     assert first != revision_changed
     assert (
         index.digest
-        == ArtifactIndex.model_validate_json(index.model_dump_json()).digest
+        == SceneArtifactsIndex.model_validate_json(index.model_dump_json()).digest
     )

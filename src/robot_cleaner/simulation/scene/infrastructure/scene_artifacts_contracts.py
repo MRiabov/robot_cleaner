@@ -1,4 +1,4 @@
-"""Simulator-neutral contracts for immutable M8 delivery artifacts."""
+"""Simulator-neutral contracts for the kept M8 scene artifacts."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from robot_cleaner.simulation.scene.models import InteractionRole
 
 SHA256_PATTERN = r"^[0-9a-f]{64}$"
 USD_SIDECAR_SCHEMA_REVISION = "m8-usd-sidecar-v1"
-USD_STAGE_INVENTORY_SCHEMA_REVISION = "m8-resolved-stage-inventory-v1"
+OPENUSD_STAGE_INVENTORY_SCHEMA_REVISION = "m8-resolved-openusd-stage-inventory-v1"
 ASSET_CLOSURE_SCHEMA_REVISION = "m8-asset-closure-v1"
 
 
@@ -30,7 +30,7 @@ def canonical_json_sha256(value: object) -> str:
 
 
 class UsdSidecarEntry(BaseModel):
-    """One neutral semantic object mapped to its delivered USD/runtime identity."""
+    """One neutral semantic scene object mapped to its delivered USD/runtime identity."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -47,7 +47,7 @@ class UsdSidecarEntry(BaseModel):
 
     @model_validator(mode="after")
     def validate_runtime_delivery(self) -> UsdSidecarEntry:
-        """Keep runtime identity and collision semantics explicit and fail-closed."""
+        """Keep runtime identity and collision semantics explicit and refuse with a reason."""
         if self.entity_name != self.semantic_id:
             raise ValueError("USD_SIDECAR_ENTITY_NAME_MISMATCH")
         if self.entity_locator != f"genesis.entity:{self.semantic_id}":
@@ -62,22 +62,22 @@ class UsdSidecarEntry(BaseModel):
         return self
 
 
-class UsdStageSidecar(BaseModel):
-    """Versioned neutral inventory accompanying one resolved OpenUSD stage."""
+class UsdSidecar(BaseModel):
+    """Versioned neutral inventory accompanying one resolved OpenUSD file."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     schema_revision: Literal[USD_SIDECAR_SCHEMA_REVISION] = USD_SIDECAR_SCHEMA_REVISION  # pyrefly: ignore[not-a-type] — pyrefly 1.4.0 rejects a constant inside Literal.
-    stage_inventory_schema_revision: Literal[USD_STAGE_INVENTORY_SCHEMA_REVISION] = (  # pyrefly: ignore[not-a-type] — pyrefly 1.4.0 rejects a constant inside Literal.
-        USD_STAGE_INVENTORY_SCHEMA_REVISION
-    )
+    openusd_stage_inventory_schema_revision: Literal[
+        "m8-resolved-openusd-stage-inventory-v1"
+    ] = OPENUSD_STAGE_INVENTORY_SCHEMA_REVISION
     export_revision: str
     inventory_digest: str = Field(pattern=SHA256_PATTERN)
-    stage_inventory_digest: str = Field(pattern=SHA256_PATTERN)
+    openusd_stage_inventory_digest: str = Field(pattern=SHA256_PATTERN)
     entries: tuple[UsdSidecarEntry, ...]
 
     @model_validator(mode="after")
-    def validate_inventory(self) -> UsdStageSidecar:
+    def validate_inventory(self) -> UsdSidecar:
         """Reject stale, reordered, or duplicate semantic inventory metadata."""
         semantic_ids = tuple(entry.semantic_id for entry in self.entries)
         if semantic_ids != tuple(sorted(semantic_ids)):
@@ -97,7 +97,7 @@ class AssetClosureEntry(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    artifact_id: str = Field(min_length=1)
+    artifact_reference_id: str = Field(min_length=1)
     authored_reference: str = Field(min_length=1)
     resolved_location: str = Field(min_length=1)
     sha256: str = Field(pattern=SHA256_PATTERN)
@@ -118,15 +118,18 @@ class AssetClosure(BaseModel):
     def validate_resolver_context(self) -> AssetClosure:
         """Require one canonical mapping from authored references to exact bytes."""
         keys = tuple(
-            (entry.authored_reference, entry.artifact_id) for entry in self.entries
+            (entry.authored_reference, entry.artifact_reference_id)
+            for entry in self.entries
         )
         if keys != tuple(sorted(keys)):
             raise ValueError("ASSET_CLOSURE_NONCANONICAL_ORDER")
         references = tuple(entry.authored_reference for entry in self.entries)
-        artifact_ids = tuple(entry.artifact_id for entry in self.entries)
-        if len(references) != len(set(references)) or len(artifact_ids) != len(
-            set(artifact_ids)
-        ):
+        artifact_reference_ids = tuple(
+            entry.artifact_reference_id for entry in self.entries
+        )
+        if len(references) != len(set(references)) or len(
+            artifact_reference_ids
+        ) != len(set(artifact_reference_ids)):
             raise ValueError("ASSET_CLOSURE_REFERENCE_COLLISION")
         if self.resolver_context_digest != asset_resolver_context_digest(self.entries):
             raise ValueError("ASSET_CLOSURE_RESOLVER_CONTEXT_MISMATCH")
@@ -141,14 +144,19 @@ def asset_resolver_context_digest(entries: tuple[AssetClosureEntry, ...]) -> str
 def write_asset_closure(
     output_path: Path, entries: tuple[AssetClosureEntry, ...]
 ) -> AssetClosure:
-    """Write a deterministic closure after sorting and verifying every member."""
+    """Write a repeatable closure after sorting and verifying every member."""
     ordered = tuple(
-        sorted(entries, key=lambda item: (item.authored_reference, item.artifact_id))
+        sorted(
+            entries,
+            key=lambda item: (item.authored_reference, item.artifact_reference_id),
+        )
     )
     for entry in ordered:
         path = Path(entry.resolved_location)
         if not path.is_file() or sha256(path.read_bytes()).hexdigest() != entry.sha256:
-            raise ValueError(f"ASSET_CLOSURE_MEMBER_MISMATCH:{entry.artifact_id}")
+            raise ValueError(
+                f"ASSET_CLOSURE_MEMBER_MISMATCH:{entry.artifact_reference_id}"
+            )
     closure = AssetClosure(
         resolver_context_digest=asset_resolver_context_digest(ordered), entries=ordered
     )

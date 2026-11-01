@@ -13,7 +13,7 @@ from robot_cleaner.shared.geometry.primitives.primitives import (
 )
 from robot_cleaner.simulation.scene.infrastructure.geometry import (
     ExtrudedPolygon,
-    world_bounds,
+    world_frame_bounds,
 )
 
 if TYPE_CHECKING:
@@ -29,7 +29,7 @@ class PolygonPaneGeometry(BaseModel):
 
     The neutral scene keeps architectural outline coordinates in the pane's
     horizontal/vertical local frame.  Its OpenUSD representation is a thin
-    extruded polygon rotated into the site frame; this avoids claiming that a
+    extruded polygon rotated into the job-site frame; this avoids claiming that a
     circle, arch or trapezoid is a rectangular collision proxy.
     """
 
@@ -46,13 +46,13 @@ class PolygonPaneGeometry(BaseModel):
     @model_validator(mode="after")
     def validate_outline(self) -> "PolygonPaneGeometry":
         # Delegate simple-polygon and winding validation to the shared geometry
-        # vocabulary at the domain boundary, not during USD rendering.
+        # vocabulary at the domain edge, not during USD rendering.
         _ = self.shared_geometry
         return self
 
     @property
     def euler_deg(self) -> tuple[float, float, float]:
-        """Expose the site transform in the same form as architectural boxes."""
+        """Expose the job-site transform in the same form as architectural boxes."""
         return (90.0, 0.0, self.yaw_deg)
 
     @property
@@ -76,7 +76,7 @@ class PolygonPaneGeometry(BaseModel):
 
     @property
     def pitch_deg(self) -> float:
-        """Retain the architectural geometry surface expected by shell reports."""
+        """Retain the architectural geometry interface shell reports expect."""
         return 0.0
 
     @property
@@ -97,11 +97,11 @@ class PolygonPaneGeometry(BaseModel):
         )
 
     @property
-    def world_bounds(self) -> Bounds3D:
+    def world_frame_bounds(self) -> Bounds3D:
         """Return exact transformed outline bounds for policy consumers."""
-        bounds = world_bounds(self.shared_geometry)
+        bounds = world_frame_bounds(self.shared_geometry)
         if bounds is None:
-            raise RuntimeError("polygon pane must define world bounds")
+            raise RuntimeError("polygon pane must define world frame bounds")
         return bounds
 
     def overlaps_xy(
@@ -109,8 +109,8 @@ class PolygonPaneGeometry(BaseModel):
         other: "BoxGeometry | GablePrismGeometry | HipRoofGeometry | PolygonPaneGeometry",
     ) -> bool:
         """Return conservative overlap using exact transformed footprint bounds."""
-        first = self.world_bounds
-        second = other.world_bounds
+        first = self.world_frame_bounds
+        second = other.world_frame_bounds
         return (
             first.minimum.x_m < second.maximum.x_m
             and second.minimum.x_m < first.maximum.x_m

@@ -14,16 +14,18 @@ from robot_cleaner.simulation.scene.features.house_structure.shell import (
 from robot_cleaner.simulation.scene.infrastructure.construction.objects import (
     _scene_object,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 from robot_cleaner.simulation.scene.infrastructure.topology import StreetContextVariant
 from robot_cleaner.simulation.scene.models import (
     InteractionRole,
     SceneObject,
-    SceneObjectKind,
+    SceneObjectType,
 )
 
 
-class ContextLayout(Protocol):
+class ContextArrangement(Protocol):
     """Street-family fields required by one context property."""
 
     @property
@@ -52,7 +54,7 @@ def build_context_property(
     faces_positive_y: bool,
     scene_seed: int,
     variant: StreetContextVariant,
-    layout: ContextLayout,
+    scene_arrangement: ContextArrangement,
     canonical_height: bool,
     outside_side: str | None = None,
     outside_edge_x_m: float | None = None,
@@ -60,10 +62,10 @@ def build_context_property(
     """Reuse the residential exterior grammar and compile a lightweight context LOD."""
     child_seed = _stable_seed(scene_seed, semantic_id)
     random = Random(f"m8-o9-context-property:{child_seed}")
-    canonical_form, compatible_forms = _house_form_family(layout)
+    canonical_form, compatible_forms = _house_form_family(scene_arrangement)
     house_form = canonical_form if canonical_height else random.choice(compatible_forms)
     full_source = build_house_shell(
-        f"{layout.city}-context-property",
+        f"{scene_arrangement.city}-context-property",
         child_seed,
         house_form=house_form,
     )
@@ -75,22 +77,22 @@ def build_context_property(
     source_center_x_m = source_root.geometry.center_x_m
     source_center_y_m = source_root.geometry.center_y_m
     source_min_z_m = min(
-        item.geometry.world_bounds.minimum.z_m for item in primary_source
+        item.geometry.world_frame_bounds.minimum.z_m for item in primary_source
     )
     source_max_z_m = max(
-        item.geometry.world_bounds.maximum.z_m for item in primary_source
+        item.geometry.world_frame_bounds.maximum.z_m for item in primary_source
     )
     source_height_m = source_max_z_m - source_min_z_m
     target_height_m = (
-        _canonical_height_m(layout) if canonical_height else source_height_m
+        _canonical_height_m(scene_arrangement) if canonical_height else source_height_m
     )
     height_scale = target_height_m / source_height_m
     source_width_m = max(
-        item.geometry.world_bounds.maximum.x_m for item in primary_source
-    ) - min(item.geometry.world_bounds.minimum.x_m for item in primary_source)
+        item.geometry.world_frame_bounds.maximum.x_m for item in primary_source
+    ) - min(item.geometry.world_frame_bounds.minimum.x_m for item in primary_source)
     source_depth_m = max(
-        item.geometry.world_bounds.maximum.y_m for item in primary_source
-    ) - min(item.geometry.world_bounds.minimum.y_m for item in primary_source)
+        item.geometry.world_frame_bounds.maximum.y_m for item in primary_source
+    ) - min(item.geometry.world_frame_bounds.minimum.y_m for item in primary_source)
     lot_width_m = source_width_m + 0.6
     lot_depth_m = source_depth_m + 3.0
     if outside_side == "west" and outside_edge_x_m is not None:
@@ -104,10 +106,14 @@ def build_context_property(
         "lane-base-z:0.000",
         "canonical-height" if canonical_height else "compatible-height-variant",
     )
-    facade_material = random.choice(
-        (SurfaceMaterial.BRICK, SurfaceMaterial.RENDER)
-        if layout.city == "dublin"
-        else (SurfaceMaterial.RENDER, SurfaceMaterial.STONE, SurfaceMaterial.BRICK)
+    elevation_material = random.choice(
+        (MountingSurfaceMaterial.BRICK, MountingSurfaceMaterial.RENDER)
+        if scene_arrangement.city == "dublin"
+        else (
+            MountingSurfaceMaterial.RENDER,
+            MountingSurfaceMaterial.STONE,
+            MountingSurfaceMaterial.BRICK,
+        )
     )
     id_map = {item.semantic_id: f"{semantic_id}.{item.semantic_id}" for item in source}
     adapted = _adapt_house_objects(
@@ -120,32 +126,33 @@ def build_context_property(
         source_min_z_m=source_min_z_m,
         height_scale=height_scale,
         faces_positive_y=faces_positive_y,
-        facade_material=facade_material,
+        elevation_material=elevation_material,
         common_tags=common_tags,
     )
-    facade_members = tuple(
+    elevation_members = tuple(
         item
         for item in primary_source
-        if item.scene_object_kind is SceneObjectKind.ELEVATION_WALL
+        if item.scene_object_type is SceneObjectType.ELEVATION_WALL
     )
-    facade_min_z_m = min(
-        item.geometry.world_bounds.minimum.z_m for item in facade_members
+    elevation_min_z_m = min(
+        item.geometry.world_frame_bounds.minimum.z_m for item in elevation_members
     )
-    facade_max_z_m = max(
-        item.geometry.world_bounds.maximum.z_m for item in facade_members
+    elevation_max_z_m = max(
+        item.geometry.world_frame_bounds.maximum.z_m for item in elevation_members
     )
     adapted.append(
         _scene_object(
             f"{semantic_id}.exterior-wall-lod",
-            SceneObjectKind.NEIGHBOUR_HOUSE,
+            SceneObjectType.NEIGHBOUR_HOUSE,
             InteractionRole.KINEMATIC_VISUAL,
             center_x_m,
             center_y_m,
-            ((facade_min_z_m + facade_max_z_m) / 2.0 - source_min_z_m) * height_scale,
+            ((elevation_min_z_m + elevation_max_z_m) / 2.0 - source_min_z_m)
+            * height_scale,
             source_root.geometry.size_x_m,
             source_root.geometry.size_y_m,
-            (facade_max_z_m - facade_min_z_m) * height_scale,
-            facade_material,
+            (elevation_max_z_m - elevation_min_z_m) * height_scale,
+            elevation_material,
             "neighbour",
             parent_id=id_map["house.main"],
             protected=True,
@@ -169,7 +176,7 @@ def build_context_property(
             f"street_context_property:{semantic_id}:form={house_form}",
             f"street_context_property:{semantic_id}:canonical_height={canonical_height}",
             f"street_context_property:{semantic_id}:height_m={target_height_m:.3f}",
-            f"street_context_property:{semantic_id}:facade_material={facade_material}",
+            f"street_context_property:{semantic_id}:facade_material={elevation_material}",
         ),
     )
 
@@ -185,7 +192,7 @@ def _adapt_house_objects(
     source_min_z_m: float,
     height_scale: float,
     faces_positive_y: bool,
-    facade_material: SurfaceMaterial,
+    elevation_material: MountingSurfaceMaterial,
     common_tags: tuple[str, ...],
 ) -> list[SceneObject]:
     adapted: list[SceneObject] = []
@@ -208,24 +215,25 @@ def _adapt_house_objects(
             geometry_updates["size_z_m"] = item.geometry.size_z_m * height_scale
         if faces_positive_y and hasattr(item.geometry, "yaw_deg"):
             geometry_updates["yaw_deg"] = _wrapped_yaw(item.geometry.yaw_deg + 180.0)
-        is_glazing = item.scene_object_kind is SceneObjectKind.PANE
-        kind = (
-            SceneObjectKind.WINDOW_FRAME
+        is_glazing = item.scene_object_type is SceneObjectType.PANE
+        type = (
+            SceneObjectType.WINDOW_FRAME
             if is_glazing
-            else SceneObjectKind.NEIGHBOUR_HOUSE
-            if item.scene_object_kind is SceneObjectKind.HOUSE
-            else item.scene_object_kind
+            else SceneObjectType.NEIGHBOUR_HOUSE
+            if item.scene_object_type is SceneObjectType.HOUSE
+            else item.scene_object_type
         )
         material = (
-            facade_material
-            if item.material in {SurfaceMaterial.BRICK, SurfaceMaterial.RENDER}
+            elevation_material
+            if item.material
+            in {MountingSurfaceMaterial.BRICK, MountingSurfaceMaterial.RENDER}
             else item.material
         )
         adapted.append(
             item.model_copy(
                 update={
                     "semantic_id": id_map[item.semantic_id],
-                    "scene_object_kind": kind,
+                    "scene_object_type": type,
                     "interaction_role": InteractionRole.KINEMATIC_VISUAL,
                     "geometry": item.geometry.model_copy(update=geometry_updates),
                     "material": material,
@@ -238,7 +246,7 @@ def _adapt_house_objects(
                     "protected": True,
                     "reachable": None,
                     "tags": (
-                        *(tag for tag in item.tags if not tag.endswith("-facade")),
+                        *(tag for tag in item.tags if not tag.endswith("-elevation")),
                         *common_tags,
                         *(("non-target-glazing",) if is_glazing else ()),
                     ),
@@ -266,7 +274,7 @@ def _append_lot_lod(
         (
             _scene_object(
                 lot_id,
-                SceneObjectKind.LAWN,
+                SceneObjectType.LAWN,
                 InteractionRole.KINEMATIC_VISUAL,
                 center_x_m,
                 center_y_m,
@@ -274,13 +282,13 @@ def _append_lot_lod(
                 lot_width_m,
                 lot_depth_m,
                 0.06,
-                SurfaceMaterial.GRASS,
+                MountingSurfaceMaterial.GRASS,
                 "neighbour",
                 tags=(*common_tags, "simplified-lot-lod"),
             ),
             _scene_object(
                 f"{semantic_id}.drive",
-                SceneObjectKind.DRIVEWAY,
+                SceneObjectType.DRIVEWAY,
                 InteractionRole.KINEMATIC_VISUAL,
                 drive_x_m,
                 center_y_m - lot_depth_m * 0.22,
@@ -288,7 +296,9 @@ def _append_lot_lod(
                 min(3.0, lot_width_m * 0.28),
                 lot_depth_m * 0.56,
                 0.08,
-                random.choice((SurfaceMaterial.PAVING, SurfaceMaterial.CONCRETE)),
+                random.choice(
+                    (MountingSurfaceMaterial.PAVING, MountingSurfaceMaterial.CONCRETE)
+                ),
                 "neighbour",
                 parent_id=lot_id,
                 tags=(*common_tags, "simplified-drive-lod"),
@@ -296,7 +306,7 @@ def _append_lot_lod(
             *(
                 _scene_object(
                     f"{semantic_id}.boundary.{side}",
-                    SceneObjectKind.WALL,
+                    SceneObjectType.WALL,
                     InteractionRole.KINEMATIC_VISUAL,
                     center_x_m + direction * (lot_width_m / 2.0 - 0.10),
                     center_y_m,
@@ -304,10 +314,12 @@ def _append_lot_lod(
                     0.20,
                     lot_depth_m,
                     0.70,
-                    random.choice((SurfaceMaterial.RENDER, SurfaceMaterial.STONE)),
+                    random.choice(
+                        (MountingSurfaceMaterial.RENDER, MountingSurfaceMaterial.STONE)
+                    ),
                     "neighbour",
                     parent_id=lot_id,
-                    tags=(*common_tags, "simplified-boundary-lod", side),
+                    tags=(*common_tags, "simplified-job_site_edge-lod", side),
                 )
                 for side, direction in (("west", -1.0), ("east", 1.0))
             ),
@@ -315,12 +327,14 @@ def _append_lot_lod(
     )
 
 
-def _house_form_family(layout: ContextLayout) -> tuple[str, tuple[str, ...]]:
-    if layout.bungalow_houses:
+def _house_form_family(
+    scene_arrangement: ContextArrangement,
+) -> tuple[str, tuple[str, ...]]:
+    if scene_arrangement.bungalow_houses:
         return "partitioned-bungalow", ("glazed-bungalow", "topiary-bungalow")
-    if layout.inner_urban:
+    if scene_arrangement.inner_urban:
         return "terrace", ("urban-bay-terrace", "end-terrace", "paired-terrace")
-    if layout.city == "dublin":
+    if scene_arrangement.city == "dublin":
         return "compact-semi", ("terrace", "linked-porch", "semi-detached")
     return "detached", ("gabled-detached", "semi-detached", "compact-semi")
 
@@ -328,42 +342,42 @@ def _house_form_family(layout: ContextLayout) -> tuple[str, tuple[str, ...]]:
 def _retain_in_context_lod(item: SceneObject) -> bool:
     """Drop active-property detail while retaining a recognisable exterior shell."""
     if (
-        item.scene_object_kind
+        item.scene_object_type
         in {
-            SceneObjectKind.PANE,
-            SceneObjectKind.WINDOW_FRAME,
-            SceneObjectKind.WINDOW_SILL,
-            SceneObjectKind.DOOR,
+            SceneObjectType.PANE,
+            SceneObjectType.WINDOW_FRAME,
+            SceneObjectType.WINDOW_SILL,
+            SceneObjectType.DOOR,
         }
         and ".front" not in item.semantic_id
     ):
         return False
-    if item.scene_object_kind is SceneObjectKind.WINDOW_FRAME:
+    if item.scene_object_type is SceneObjectType.WINDOW_FRAME:
         return "window-frame" in item.tags or "door-frame" in item.tags
-    return item.scene_object_kind in {
-        SceneObjectKind.HOUSE,
-        SceneObjectKind.ROOF,
-        SceneObjectKind.ROOF_RIDGE,
-        SceneObjectKind.ROOF_FASCIA,
-        SceneObjectKind.ROOF_SOFFIT,
-        SceneObjectKind.GABLE,
-        SceneObjectKind.PANE,
-        SceneObjectKind.WINDOW_FRAME,
-        SceneObjectKind.WINDOW_SILL,
-        SceneObjectKind.DOOR,
-        SceneObjectKind.EXTENSION,
-        SceneObjectKind.CHIMNEY,
-        SceneObjectKind.GUTTER,
-        SceneObjectKind.DOWNPIPE,
-        SceneObjectKind.PORCH,
-        SceneObjectKind.BAY,
-        SceneObjectKind.STEP,
-        SceneObjectKind.RAILING,
+    return item.scene_object_type in {
+        SceneObjectType.HOUSE,
+        SceneObjectType.ROOF,
+        SceneObjectType.ROOF_RIDGE,
+        SceneObjectType.ROOF_FASCIA,
+        SceneObjectType.ROOF_SOFFIT,
+        SceneObjectType.GABLE,
+        SceneObjectType.PANE,
+        SceneObjectType.WINDOW_FRAME,
+        SceneObjectType.WINDOW_SILL,
+        SceneObjectType.DOOR,
+        SceneObjectType.EXTENSION,
+        SceneObjectType.CHIMNEY,
+        SceneObjectType.GUTTER,
+        SceneObjectType.DOWNPIPE,
+        SceneObjectType.PORCH,
+        SceneObjectType.BAY,
+        SceneObjectType.STEP,
+        SceneObjectType.RAILING,
     }
 
 
 def _is_adjoining_house_detail(item: SceneObject) -> bool:
-    """Exclude the customer grammar's bounded settlement preview from one property.
+    """Exclude the property owner's bounded settlement preview from one property.
 
     That preview is useful around the active house, but retaining only parts of it
     inside every independently seeded O9 property creates overlapping, wall-less
@@ -372,10 +386,10 @@ def _is_adjoining_house_detail(item: SceneObject) -> bool:
     return item.semantic_id.startswith("house.adjoining.")
 
 
-def _canonical_height_m(layout: ContextLayout) -> float:
-    if layout.bungalow_houses:
+def _canonical_height_m(scene_arrangement: ContextArrangement) -> float:
+    if scene_arrangement.bungalow_houses:
         return 5.20
-    if layout.inner_urban:
+    if scene_arrangement.inner_urban:
         return 8.20
     return 7.60
 

@@ -10,10 +10,10 @@ from robot_cleaner.simulation.infrastructure.openusd.assets import (
     write_tiny_project_owned_runtime_fixture,
 )
 from robot_cleaner.simulation.infrastructure.openusd.openusd_stage import (
-    validate_fixture_stage,
+    validate_fixture_openusd_stage,
 )
 from robot_cleaner.simulation.infrastructure.openusd.vegetation import (
-    export_o7_vegetation_stage,
+    export_o7_vegetation_openusd_stage,
     load_o7_runtime_textures,
     o7_occluded_foliage_visual_ids,
     o7_proxy_semantic_ids,
@@ -165,21 +165,21 @@ def test_o7_imported_foliage_keeps_visual_meshes_separate_from_box_proxies(
     assert len(shrub_placements) == 3
     assert len({placement.yaw_deg % 180 for placement in shrub_placements}) == 3
 
-    sidecar = export_o7_vegetation_stage(
-        scene, tmp_path / "stage", asset_root=asset_root
+    sidecar = export_o7_vegetation_openusd_stage(
+        scene, tmp_path / "openusd-stage", asset_root=asset_root
     )
 
-    stage_path = tmp_path / "stage" / "o7-vegetation.usda"
-    validate_fixture_stage(stage_path, sidecar)
+    openusd_stage_path = tmp_path / "openusd-stage" / "o7-vegetation.usda"
+    validate_fixture_openusd_stage(openusd_stage_path, sidecar)
     entries = {entry.semantic_id: entry for entry in sidecar.entries}
     proxy_id = "reference.vegetation.hedge.front"
     proxy = entries[proxy_id]
     assert proxy_id in o7_proxy_semantic_ids(scene)
     assert proxy.interaction_role is InteractionRole.STATIC_COLLIDABLE
     assert proxy.collision_enabled
-    stage = Usd.Stage.Open(str(stage_path))
-    assert stage is not None
-    assert UsdGeom.Cube(stage.GetPrimAtPath(proxy.geometry_prim_path))
+    openusd_stage = Usd.Stage.Open(str(openusd_stage_path))
+    assert openusd_stage is not None
+    assert UsdGeom.Cube(openusd_stage.GetPrimAtPath(proxy.geometry_prim_path))
     visual_ids = o7_visual_semantic_ids(sidecar)
     occluded_ids = o7_occluded_foliage_visual_ids(sidecar)
     hedge_leaf_ids = tuple(
@@ -197,9 +197,9 @@ def test_o7_imported_foliage_keeps_visual_meshes_separate_from_box_proxies(
     assert len(hedge_core_ids) == 1
     assert occluded_ids.issuperset(hedge_leaf_ids)
     assert occluded_ids.isdisjoint(hedge_core_ids)
-    assert "visual.boundary.east.wall.vine.1" not in occluded_ids
+    assert "visual.job_site_edge.east.wall.vine.1" not in occluded_ids
     assert len(hedge_leaf_ids) * prepared.triangle_count <= 8000
-    assert "visual.boundary.east.wall.vine.1" in visual_ids
+    assert "visual.job_site_edge.east.wall.vine.1" in visual_ids
     assert all(
         entries[identifier].interaction_role is InteractionRole.KINEMATIC_VISUAL
         and not entries[identifier].collision_enabled
@@ -207,14 +207,14 @@ def test_o7_imported_foliage_keeps_visual_meshes_separate_from_box_proxies(
     )
     for identifier in hedge_core_ids:
         core_mesh = UsdGeom.Mesh(
-            stage.GetPrimAtPath(entries[identifier].geometry_prim_path)
+            openusd_stage.GetPrimAtPath(entries[identifier].geometry_prim_path)
         )
         assert core_mesh
         assert len(core_mesh.GetPointsAttr().Get()) > 8
-        core_root = stage.GetPrimAtPath(entries[identifier].prim_path)
+        core_root = openusd_stage.GetPrimAtPath(entries[identifier].prim_path)
         assert core_root.GetCustomDataByKey("m8:collision_representation") == "none"
-    visual_root = stage.GetPrimAtPath(
-        entries["visual.boundary.east.wall.vine.1"].prim_path
+    visual_root = openusd_stage.GetPrimAtPath(
+        entries["visual.job_site_edge.east.wall.vine.1"].prim_path
     )
     assert visual_root.GetCustomDataByKey("m8:source_uri") == (
         "https://polyhaven.com/a/test-foliage"

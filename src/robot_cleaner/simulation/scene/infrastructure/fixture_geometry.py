@@ -40,7 +40,7 @@ class P1NativeTerrainSpec:
 
 
 def p1_native_terrain_spec() -> P1NativeTerrainSpec:
-    """Return the deterministic native terrain input shared by P1 evidence paths."""
+    """Return the repeatable native terrain input shared by the P1 data paths."""
     return P1NativeTerrainSpec(
         semantic_id=P1_NATIVE_TERRAIN_SEMANTIC_ID,
         height_field=tuple((0,) * 8 for _ in range(8)),
@@ -69,7 +69,7 @@ def p1_native_terrain_digest() -> str:
 
 
 def p1_fixture_geometry() -> dict[str, SceneGeometry]:
-    """Return deterministic nested, pitched, polygon, terrain-adjacent mesh forms."""
+    """Return repeatable nested, pitched, polygon, terrain-adjacent mesh forms."""
     parent = Transform3D(translation=Vec3(x_m=0.0, y_m=0.0, z_m=1.0), yaw_deg=20.0)
     return {
         "fixture.nested-parent": OrientedBox(

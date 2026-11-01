@@ -14,7 +14,7 @@ def test_final_scene_assets_default_to_quick_review_catalog() -> None:
 
     options = parser.parse_args([])
 
-    assert options.o8_profile is O8CatalogProfile.QUICK_PIPELINE_REVIEW
+    assert options.o8_profile is O8CatalogProfile.QUICK_SCENE_REVIEW
 
 
 def test_final_scene_assets_allow_qualification_catalog_default() -> None:

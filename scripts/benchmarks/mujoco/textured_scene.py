@@ -29,7 +29,7 @@ OUT = Path(os.environ.get("MJBENCH_OUT", "/tmp/mjbench/render"))
 W, H, N = 640, 480, 30
 PANE = "house.window.front.centre-east.pane.column.1"
 
-# scene-kind keyword -> (poly haven id, metres per texture tile); first match wins, mirrors kind_rgba order
+# scene-type keyword -> (poly haven id, metres per texture tile); first match wins, mirrors type_rgba order
 MATERIALS = (
     (("PANE", "GLAZ"), None, 0),
     (("ROOF", "GABLE", "FASCIA", "SOFFIT", "RIDGE"), "roof_slates_02", 2.0),
@@ -47,7 +47,7 @@ MATERIALS = (
         "red_brick_03",
         1.5,
     ),
-    (("FENCE", "GATE", "BOUNDARY"), "wood_plank_wall", 1.5),
+    (("FENCE", "GATE", "JOB-SITE-EDGE"), "wood_plank_wall", 1.5),
 )
 VEG = MATERIALS[4][0]
 
@@ -73,7 +73,7 @@ def add_textures(
 ) -> BuildCounts:
     made: dict[str, str] = {}
     kinds = {
-        o.semantic_id: f"{o.scene_object_kind.value} {o.semantic_id.upper()}"
+        o.semantic_id: f"{o.scene_object_type.value} {o.semantic_id.upper()}"
         for o in scene.objects
     }
 
@@ -110,17 +110,17 @@ def add_textures(
     counts: BuildCounts = {"textured_geoms": 0, "detail_meshes": 0, "detail_tris": 0}
     sphere = trimesh.creation.icosphere(subdivisions=detail) if detail else None
     for g in list(spec.geoms):
-        kind = kinds.get(g.name)
-        if kind is None:
+        type = kinds.get(g.name)
+        if type is None:
             continue
-        mt = material_for(kind)
+        mt = material_for(type)
         if mt:
             g.material = material(*mt)
             g.rgba = [1, 1, 1, 1]
             counts["textured_geoms"] += 1
         if (
             sphere is not None
-            and any(k in kind for k in VEG)
+            and any(k in type for k in VEG)
             and g.type == mujoco.mjtGeom.mjGEOM_BOX
         ):
             # visual-only detailed canopy mesh replacing the box's look (collision box kept, hidden)

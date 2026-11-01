@@ -1,4 +1,4 @@
-"""Deterministic lot, settlement, street, and neighbourhood topology sampling."""
+"""Repeatable lot, settlement, street, and neighbourhood topology sampling."""
 
 from __future__ import annotations
 
@@ -32,8 +32,8 @@ class StreetContextVariant(StrEnum):
     TRALEE_TREE_AVENUE = "TRALEE_TREE_AVENUE"
 
 
-class ResidentialSiteTopology(BaseModel):
-    """One sampled site topology in site-frame metres with ownership-safe context."""
+class ResidentialJobSiteTopology(BaseModel):
+    """One sampled job site topology in job site frame metres with ownership-safe context."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -51,7 +51,7 @@ class ResidentialSiteTopology(BaseModel):
     kerb_width_m: float = Field(gt=0.0)
     neighbour_west_offset_m: float
     neighbour_east_offset_m: float
-    boundary_variant: str
+    job_site_edge_variant: str
     drive_variant: str
     gate_variant: str
 
@@ -66,7 +66,7 @@ class ResidentialSiteTopology(BaseModel):
 
     @property
     def stay_region(self) -> Polygon2D:
-        """Inset the complete customer lot, including side and rear access.
+        """Inset the complete property owner lot, including side and rear access.
 
         The former fixed 12.2 m rear cutoff predated O6 and excluded the entire
         backyard of ordinary 19--22 m lots. It made any claimed rear route
@@ -109,7 +109,7 @@ class ResidentialSiteTopology(BaseModel):
 
 def sample_residential_topology(
     seed: int, family: SettlementFamily, house_form: str
-) -> ResidentialSiteTopology:
+) -> ResidentialJobSiteTopology:
     """Return a reproducible independent topology sample for one settlement family."""
     random = Random(f"m8-site-topology:{family}:{seed}:{house_form}")
     front_setback_m = random.choice((6.8, 7.2, 7.6, 8.0))
@@ -122,7 +122,7 @@ def sample_residential_topology(
     lot_width_m = width_base + random.choice((-0.8, -0.4, 0.0, 0.4, 0.8))
     lot_depth_m = 19.0 + random.choice((0.0, 1.0, 2.0, 3.0))
     lot_origin = Point2D(x_m=random.choice((-1.6, -1.2, -0.8, -0.4)), y_m=0.0)
-    return ResidentialSiteTopology(
+    return ResidentialJobSiteTopology(
         settlement_family=family,
         house_form=house_form,
         lot_width_m=lot_width_m,
@@ -142,7 +142,7 @@ def sample_residential_topology(
         neighbour_east_offset_m=lot_origin.x_m
         + lot_width_m
         + random.choice((4.8, 5.3, 5.8)),
-        boundary_variant=random.choice(("LOW_WALL", "HEDGE", "MIXED")),
+        job_site_edge_variant=random.choice(("LOW_WALL", "HEDGE", "MIXED")),
         drive_variant=random.choice(("SINGLE", "SHARED", "NONE")),
         gate_variant=random.choice(("SIDE", "FRONT", "WIDE")),
     )

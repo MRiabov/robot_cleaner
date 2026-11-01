@@ -6,14 +6,16 @@ import pytest
 
 from robot_cleaner.simulation.scene.features.openings.door_profiles import (
     DoorArrangementId,
-    DoorLeafPart,
-    DoorLeafProfile,
-    extension_door_leaf_arrangement,
+    DoorOpeningPanelPart,
+    DoorOpeningPanelProfile,
+    extension_door_opening_panel_arrangement,
 )
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 from robot_cleaner.simulation.scene.models import SceneObject
 
 
@@ -52,7 +54,7 @@ def test_glazed_doors_have_no_opaque_leaf_backing(
             item
             for item in scene.objects
             if (item.semantic_id == root or item.semantic_id.startswith(f"{root}."))
-            and "door-leaf-member" in item.tags
+            and "door-opening-panel-member" in item.tags
         )
         glazing = tuple(
             item
@@ -76,7 +78,7 @@ def test_rear_extensions_include_french_and_sliding_patio_arrangements() -> None
     french_by_id = {item.semantic_id: item for item in french.objects}
     sliding_by_id = {item.semantic_id: item for item in sliding.objects}
     assert "door-arrangement:french-pair" in french_by_id[root].tags
-    assert f"{root}.leaf.east.glazing" in french_by_id
+    assert f"{root}.opening-panel.east.glazing" in french_by_id
     assert {f"{root}.handle.west", f"{root}.handle.east"} <= set(french_by_id)
     assert "door-arrangement:sliding-patio" in sliding_by_id[root].tags
     assert f"{root}.panel.sliding.glazing" in sliding_by_id
@@ -97,12 +99,20 @@ def test_door_profile_rejects_an_opaque_slab_behind_glazing() -> None:
     with pytest.raises(
         ValueError, match="DOOR_PROFILE_OPAQUE_BACKING_OVERLAPS_GLAZING"
     ):
-        DoorLeafProfile(
+        DoorOpeningPanelProfile(
             "full-light",
             (
-                DoorLeafPart("", "solid", 0.0, 0.0, 1.0, 1.0, SurfaceMaterial.TIMBER),
-                DoorLeafPart(
-                    "glazing", "glazing", 0.0, 0.2, 0.5, 0.6, SurfaceMaterial.GLASS
+                DoorOpeningPanelPart(
+                    "", "solid", 0.0, 0.0, 1.0, 1.0, MountingSurfaceMaterial.TIMBER
+                ),
+                DoorOpeningPanelPart(
+                    "glazing",
+                    "glazing",
+                    0.0,
+                    0.2,
+                    0.5,
+                    0.6,
+                    MountingSurfaceMaterial.GLASS,
                 ),
             ),
         )
@@ -110,13 +120,15 @@ def test_door_profile_rejects_an_opaque_slab_behind_glazing() -> None:
 
 def test_unknown_door_arrangement_fails_closed() -> None:
     with pytest.raises(ValueError, match="DOOR_ARRANGEMENT_UNSUPPORTED"):
-        extension_door_leaf_arrangement(cast(DoorArrangementId, "folding-wall"))
+        extension_door_opening_panel_arrangement(
+            cast(DoorArrangementId, "folding-wall")
+        )
 
 
 def _overlaps_in_leaf_plane(first: SceneObject, second: SceneObject) -> bool:
     """Ignore depth and detect the opaque backing pattern seen through glass."""
-    first_bounds = first.geometry.world_bounds
-    second_bounds = second.geometry.world_bounds
+    first_bounds = first.geometry.world_frame_bounds
+    second_bounds = second.geometry.world_frame_bounds
     lateral_overlap = (
         min(first_bounds.maximum.x_m, second_bounds.maximum.x_m)
         - max(first_bounds.minimum.x_m, second_bounds.minimum.x_m)

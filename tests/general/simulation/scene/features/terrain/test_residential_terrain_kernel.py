@@ -14,7 +14,7 @@ from robot_cleaner.simulation.scene.infrastructure.construction.frontage_access 
     _terrain_case_height,
 )
 from robot_cleaner.simulation.scene.infrastructure.construction.generation_profile import (
-    EnvironmentDifficulty,
+    SceneDifficulty,
 )
 
 _TERRAIN_CASES = (
@@ -39,7 +39,7 @@ def test_vectorized_terrain_matches_the_scalar_contract_for_every_cell(
 ) -> None:
     """Vectorization must not change one deterministic quantized height sample."""
     seed = 83
-    environment_difficulty = EnvironmentDifficulty(
+    environment_difficulty = SceneDifficulty(
         terrain=difficulty,
         access=1,
         occlusion=1,
@@ -58,7 +58,7 @@ def test_vectorized_terrain_matches_the_scalar_contract_for_every_cell(
 
 def _scalar_height_samples(
     seed: int,
-    difficulty: EnvironmentDifficulty,
+    difficulty: SceneDifficulty,
     translation: Point2D,
     terrain_case: str,
 ) -> tuple[tuple[int, ...], ...]:

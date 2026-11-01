@@ -7,7 +7,7 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
-class EnvironmentDifficulty(BaseModel):
+class SceneDifficulty(BaseModel):
     """Explicit orthogonal controls used to produce reproducible scene variation."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
@@ -22,9 +22,9 @@ class EnvironmentDifficulty(BaseModel):
 class ResidentialGenerationProfile(BaseModel):
     """Constraints supplied to the compositional residential grammar.
 
-    A profile describes a family of valid sites rather than a complete scene.
+    A profile describes a family of valid job sites rather than a complete scene.
     A fixed seed selects one building form and a bounded subset of optional
-    features, which permits large deterministic evaluation sets without losing
+    features, which permits large repeatable evaluation sets without losing
     the reference-derived constraints that motivated the profile.
     """
 
@@ -36,7 +36,7 @@ class ResidentialGenerationProfile(BaseModel):
     optional_features: tuple[str, ...] = ()
     min_optional_features: Annotated[int, Field(ge=0)] = 0
     max_optional_features: Annotated[int, Field(ge=0)] = 0
-    difficulty: EnvironmentDifficulty = EnvironmentDifficulty()
+    difficulty: SceneDifficulty = SceneDifficulty()
     source_reference: str | None = None
 
     @model_validator(mode="after")

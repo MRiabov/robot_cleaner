@@ -1,4 +1,4 @@
-"""Deterministic ENV-012 synthesis-corpus contracts and structural identity."""
+"""Repeatable ENV-012 synthesis-corpus contracts and structural identity."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from typing import Annotated, cast
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from robot_cleaner.evaluation.features.policy_qualification.manifest_reservation import (
-    PopulationSplit,
+    SeedSplit,
 )
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec, SceneObject
 
@@ -19,7 +19,7 @@ HORIZONTAL_QUANTIZATION_M = 0.10
 VERTICAL_QUANTIZATION_M = 0.10
 ANGLE_QUANTIZATION_DEG = 2.0
 ENV_012_REQUIRED_COUNT = 1_000
-ENV_012_STRATUM_MINIMA = {
+ENV_012_JOB_CONDITION_QUOTA_MINIMA = {
     "settlement:terrace": 200,
     "settlement:semi_detached": 200,
     "settlement:detached": 200,
@@ -40,7 +40,7 @@ ENV_012_STRATUM_MINIMA = {
     "narrow-access": 100,
     "hose-connected": 100,
     "tank-reserve": 100,
-    "solvable-dynamic-site-change": 100,
+    "solvable-dynamic-job-site-change": 100,
 }
 
 
@@ -60,18 +60,18 @@ class SynthesisPlanEntry(BaseModel):
 
 
 class SynthesisPlan(BaseModel):
-    """Pinned ordered population; runners may not replace or reorder entries."""
+    """Pinned ordered seed set; runners may not replace or reorder entries."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     schema_version: Annotated[int, Field(ge=1)]
     plan_revision: Annotated[str, Field(min_length=1)]
-    split: PopulationSplit
+    split: SeedSplit
     entries: Annotated[tuple[SynthesisPlanEntry, ...], Field(min_length=1)]
 
     @model_validator(mode="after")
     def require_ordered_unique_entries(self) -> "SynthesisPlan":
-        if self.split is not PopulationSplit.SYNTHESIS:
+        if self.split is not SeedSplit.SYNTHESIS:
             raise ValueError("SYNTHESIS_PLAN_SPLIT_INVALID")
         if tuple(entry.ordinal for entry in self.entries) != tuple(
             range(len(self.entries))
@@ -99,7 +99,7 @@ class StructuralDiversitySignature(BaseModel):
 
 
 class SynthesisSceneResult(BaseModel):
-    """One immutable attempt, including failures rather than hiding them."""
+    """One kept attempt, including failures rather than hiding them."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -113,14 +113,14 @@ class SynthesisSceneResult(BaseModel):
     manifest_relative_path: str | None = Field(default=None, min_length=1)
     manifest_digest: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     structural_signature: StructuralDiversitySignature | None = None
-    derived_strata: tuple[str, ...] = ()
+    derived_job_condition_quotas: tuple[str, ...] = ()
     validation_reasons: tuple[str, ...] = ()
     failure_reason: str | None = Field(default=None, min_length=1)
 
     @model_validator(mode="after")
-    def require_status_evidence(self) -> "SynthesisSceneResult":
+    def require_status_measurement(self) -> "SynthesisSceneResult":
         generated = self.status is SynthesisSceneStatus.GENERATED
-        evidence_present = (
+        measurement_present = (
             self.manifest_relative_path is not None
             and self.manifest_digest is not None
             and self.structural_signature is not None
@@ -128,15 +128,15 @@ class SynthesisSceneResult(BaseModel):
             and self.asset_catalog_revision is not None
             and not self.failure_reason
         )
-        if generated != evidence_present:
-            raise ValueError("SYNTHESIS_RESULT_STATUS_EVIDENCE_MISMATCH")
+        if generated != measurement_present:
+            raise ValueError("SYNTHESIS_RESULT_STATUS_MEASUREMENT_MISMATCH")
         if not generated and self.failure_reason is None:
             raise ValueError("SYNTHESIS_RESULT_FAILURE_REASON_MISSING")
         return self
 
 
 class SynthesisCorpusReport(BaseModel):
-    """Complete neutral-stage report; runtime/render evidence is a later stage."""
+    """Complete neutral-phase report; runtime/render measurements belong to a later phase."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -148,11 +148,11 @@ class SynthesisCorpusReport(BaseModel):
     generated_count: Annotated[int, Field(ge=0)]
     unique_manifest_count: Annotated[int, Field(ge=0)]
     unique_structural_signature_count: Annotated[int, Field(ge=0)]
-    stratum_counts: dict[str, Annotated[int, Field(ge=0)]]
-    required_stratum_minima: dict[str, Annotated[int, Field(ge=1)]] = Field(
+    job_condition_quota_counts: dict[str, Annotated[int, Field(ge=0)]]
+    required_job_condition_quota_minima: dict[str, Annotated[int, Field(ge=1)]] = Field(
         default_factory=dict
     )
-    coverage_failures: tuple[str, ...] = ()
+    pane_coverage_failures: tuple[str, ...] = ()
     results: tuple[SynthesisSceneResult, ...]
 
     @model_validator(mode="after")
@@ -177,33 +177,42 @@ class SynthesisCorpusReport(BaseModel):
             }
         ):
             raise ValueError("SYNTHESIS_REPORT_SIGNATURE_COUNT_MISMATCH")
-        expected_strata = {
-            stratum: sum(stratum in result.derived_strata for result in generated)
-            for stratum in sorted(
-                {stratum for result in generated for stratum in result.derived_strata}
+        expected_job_condition_quotas = {
+            job_condition_quota: sum(
+                job_condition_quota in result.derived_job_condition_quotas
+                for result in generated
+            )
+            for job_condition_quota in sorted(
+                {
+                    job_condition_quota
+                    for result in generated
+                    for job_condition_quota in result.derived_job_condition_quotas
+                }
             )
         }
-        if self.stratum_counts != expected_strata:
-            raise ValueError("SYNTHESIS_REPORT_STRATUM_COUNT_MISMATCH")
+        if self.job_condition_quota_counts != expected_job_condition_quotas:
+            raise ValueError("SYNTHESIS_REPORT_JOB_CONDITION_QUOTA_COUNT_MISMATCH")
         expected_failures = tuple(
-            f"{stratum}:{self.stratum_counts.get(stratum, 0)}<{minimum}"
-            for stratum, minimum in sorted(self.required_stratum_minima.items())
-            if self.stratum_counts.get(stratum, 0) < minimum
+            f"{job_condition_quota}:{self.job_condition_quota_counts.get(job_condition_quota, 0)}<{minimum}"
+            for job_condition_quota, minimum in sorted(
+                self.required_job_condition_quota_minima.items()
+            )
+            if self.job_condition_quota_counts.get(job_condition_quota, 0) < minimum
         )
-        if self.coverage_failures != expected_failures:
-            raise ValueError("SYNTHESIS_REPORT_COVERAGE_FAILURE_MISMATCH")
+        if self.pane_coverage_failures != expected_failures:
+            raise ValueError("SYNTHESIS_REPORT_PANE_COVERAGE_FAILURE_MISMATCH")
         return self
 
     @property
-    def neutral_stage_complete(self) -> bool:
-        """This cannot claim Genesis materialization or visual acceptance."""
+    def neutral_phase_complete(self) -> bool:
+        """This cannot claim a Genesis build or visual acceptance."""
         return (
             self.requested_count
             == self.consumed_count
             == self.generated_count
             == self.unique_manifest_count
             == self.unique_structural_signature_count
-            and not self.coverage_failures
+            and not self.pane_coverage_failures
         )
 
     @property
@@ -217,22 +226,22 @@ def structural_diversity_signature(
     """Hash compiled task-relevant structure after coarse fixed quantization."""
     objects_by_id = {item.semantic_id: item for item in scene.objects}
     approach_window_kinds = _approach_window_kinds(scene, objects_by_id)
-    object_records = []
+    scene_object_records = []
     for item in scene.objects:
         parent = objects_by_id.get(item.parent_id or "")
         owner = objects_by_id.get(item.owner)
         geometry = item.geometry.model_dump(mode="json")
-        object_records.append(
+        scene_object_records.append(
             {
                 "geometry_type": type(item.geometry).__name__,
                 "geometry": _quantize_mapping(geometry),
-                "scene_object_kind": item.scene_object_kind.value,
+                "scene_object_type": item.scene_object_type.value,
                 "material": item.material.value if item.material is not None else None,
                 "interaction_role": item.interaction_role.value,
-                "parent_kind": parent.scene_object_kind.value
+                "parent_type": parent.scene_object_type.value
                 if parent is not None
                 else None,
-                "owner_kind": owner.scene_object_kind.value
+                "owner_type": owner.scene_object_type.value
                 if owner is not None
                 else None,
                 "protected": item.protected,
@@ -250,13 +259,13 @@ def structural_diversity_signature(
         "no_go_regions": sorted(
             (_polygon(region) for region in scene.no_go_regions), key=_canonical
         ),
-        "safe_completion_pose": _point(scene.safe_completion_pose),
+        "safe_job_completion_pose": _point(scene.safe_job_completion_pose),
         "approach_poses": sorted(
             (
                 {
                     "position": _point(pose.position),
                     "heading": _quantize_angle_rad(pose.heading_rad),
-                    "window_kind": approach_window_kinds[pose.window_id],
+                    "window_type": approach_window_kinds[pose.window_id],
                 }
                 for pose in scene.approach_poses
             ),
@@ -278,23 +287,23 @@ def structural_diversity_signature(
                 scene.job_specification.expected_manual_pane_count
             ),
             "water_supply_mode": scene.job_specification.water_supply_mode.value,
-            "dynamic_site_changes": sorted(
+            "dynamic_job_site_changes": sorted(
                 (
                     {
                         "trigger_time": _quantize_m(event.trigger_time_s),
                         "affected_kinds": sorted(
-                            objects_by_id[item_id].scene_object_kind.value
-                            for item_id in event.affected_object_ids
+                            objects_by_id[item_id].scene_object_type.value
+                            for item_id in event.affected_scene_object_ids
                         ),
                         "invalidates": sorted(event.invalidates),
                         "expected_response": event.expected_response.value,
                     }
-                    for event in scene.job_specification.dynamic_site_changes
+                    for event in scene.job_specification.dynamic_job_site_changes
                 ),
                 key=_canonical,
             ),
         },
-        "objects": sorted(object_records, key=_canonical),
+        "objects": sorted(scene_object_records, key=_canonical),
     }
     return StructuralDiversitySignature(digest=_digest(structure))
 
@@ -303,14 +312,14 @@ def _approach_window_kinds(
     scene: ResidentialSceneSpec,
     objects_by_id: dict[str, SceneObject],
 ) -> dict[str, str]:
-    """Resolve concrete or assembly-level approach references to object kinds."""
+    """Resolve concrete or assembly-level approach references to scene object types."""
     kinds: dict[str, str] = {}
     for pose in scene.approach_poses:
         if item := objects_by_id.get(pose.window_id):
-            kinds[pose.window_id] = item.scene_object_kind.value
+            kinds[pose.window_id] = item.scene_object_type.value
             continue
         owned_pane_kinds = {
-            objects_by_id[surface.pane_id].scene_object_kind.value
+            objects_by_id[surface.pane_id].scene_object_type.value
             for surface in scene.pane_surfaces
             if surface.window_id == pose.window_id and surface.pane_id in objects_by_id
         }

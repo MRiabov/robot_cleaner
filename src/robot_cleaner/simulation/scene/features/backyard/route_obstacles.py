@@ -11,76 +11,76 @@ from robot_cleaner.shared.geometry.primitives.primitives import (
 from robot_cleaner.simulation.scene.models import (
     InteractionRole,
     SceneObject,
-    SceneObjectKind,
+    SceneObjectType,
 )
 
 _ENTRY_EXTENSION_PREFIX = "house.entry.extension."
 _ENTRY_EXTENSION_ROUTE_ID = "house.entry.extension"
 _TRAVERSABLE_ROUTE_KINDS = frozenset(
     {
-        SceneObjectKind.TERRAIN,
-        SceneObjectKind.DRIVEWAY,
-        SceneObjectKind.PATH,
-        SceneObjectKind.LAWN,
-        SceneObjectKind.SOIL_BED,
-        SceneObjectKind.PATIO,
-        SceneObjectKind.GRAVEL,
-        SceneObjectKind.ROAD,
-        SceneObjectKind.FOOTPATH,
-        SceneObjectKind.DRAIN,
+        SceneObjectType.TERRAIN,
+        SceneObjectType.DRIVEWAY,
+        SceneObjectType.PATH,
+        SceneObjectType.LAWN,
+        SceneObjectType.SOIL_BED,
+        SceneObjectType.PATIO,
+        SceneObjectType.GRAVEL,
+        SceneObjectType.ROAD,
+        SceneObjectType.FOOTPATH,
+        SceneObjectType.DRAIN,
     }
 )
 _CHASSIS_ROUTE_OBSTACLE_KINDS = frozenset(
     {
-        SceneObjectKind.HOUSE,
-        SceneObjectKind.BAY,
-        SceneObjectKind.PORCH,
-        SceneObjectKind.EXTENSION,
-        SceneObjectKind.WALL,
-        SceneObjectKind.FENCE,
-        SceneObjectKind.GATE,
-        SceneObjectKind.STEP,
-        SceneObjectKind.TREE_TRUNK,
-        SceneObjectKind.TREE_ROOT,
-        SceneObjectKind.VEHICLE,
-        SceneObjectKind.SHED,
-        SceneObjectKind.GREENHOUSE,
-        SceneObjectKind.UTILITY,
-        SceneObjectKind.RAILING,
-        SceneObjectKind.HEDGE,
-        SceneObjectKind.SHRUB,
-        SceneObjectKind.PLANTER,
-        SceneObjectKind.BICYCLE,
-        SceneObjectKind.BIN,
-        SceneObjectKind.CLUTTER,
-        SceneObjectKind.WATER_EXCLUSION,
-        SceneObjectKind.RAISED_BED,
-        SceneObjectKind.STORAGE,
-        SceneObjectKind.COMPOST,
+        SceneObjectType.HOUSE,
+        SceneObjectType.BAY,
+        SceneObjectType.PORCH,
+        SceneObjectType.EXTENSION,
+        SceneObjectType.WALL,
+        SceneObjectType.FENCE,
+        SceneObjectType.GATE,
+        SceneObjectType.STEP,
+        SceneObjectType.TREE_TRUNK,
+        SceneObjectType.TREE_ROOT,
+        SceneObjectType.VEHICLE,
+        SceneObjectType.SHED,
+        SceneObjectType.GREENHOUSE,
+        SceneObjectType.UTILITY,
+        SceneObjectType.RAILING,
+        SceneObjectType.HEDGE,
+        SceneObjectType.SHRUB,
+        SceneObjectType.PLANTER,
+        SceneObjectType.BICYCLE,
+        SceneObjectType.BIN,
+        SceneObjectType.CLUTTER,
+        SceneObjectType.WATER_EXCLUSION,
+        SceneObjectType.RAISED_BED,
+        SceneObjectType.STORAGE,
+        SceneObjectType.COMPOST,
     }
 )
 
 
 def project_route_obstacles(
-    object_bounds: tuple[tuple[SceneObject, Bounds3D], ...],
+    scene_object_bounds: tuple[tuple[SceneObject, Bounds3D], ...],
     *,
     maximum_y_m: float,
 ) -> tuple[tuple[str, Polygon2D], ...]:
     """Project collidable non-support geometry into conservative route obstacles."""
     root_hosts = {
         item.parent_id
-        for item, _ in object_bounds
-        if item.scene_object_kind is SceneObjectKind.TREE_ROOT
+        for item, _ in scene_object_bounds
+        if item.scene_object_type is SceneObjectType.TREE_ROOT
         and item.parent_id is not None
     }
     obstacles = tuple(
         (item, bounds)
-        for item, bounds in object_bounds
+        for item, bounds in scene_object_bounds
         if item.interaction_role is not InteractionRole.KINEMATIC_VISUAL
-        and item.scene_object_kind in _CHASSIS_ROUTE_OBSTACLE_KINDS
-        and item.scene_object_kind not in _TRAVERSABLE_ROUTE_KINDS
+        and item.scene_object_type in _CHASSIS_ROUTE_OBSTACLE_KINDS
+        and item.scene_object_type not in _TRAVERSABLE_ROUTE_KINDS
         and "traversable" not in item.tags
-        # Handles, straps and leaf framing are contained by their gate leaf's
+        # Handles, straps and opening panel framing are contained by their gate opening panel's
         # footprint. Re-projecting every visual/physical detail as an
         # independent obstacle adds no collision truth and makes route search
         # scale with decorative complexity.
@@ -89,7 +89,7 @@ def project_route_obstacles(
         # A root envelope contains its trunk in plan and therefore owns the
         # tree's single route obstacle.
         and not (
-            item.scene_object_kind is SceneObjectKind.TREE_TRUNK
+            item.scene_object_type is SceneObjectType.TREE_TRUNK
             and item.semantic_id in root_hosts
         )
     )
@@ -115,8 +115,12 @@ def project_route_obstacles(
 
 
 def bounds_polygon(source: SceneObject | Bounds3D) -> Polygon2D:
-    """Return the axis-aligned plan footprint of an object or explicit bounds."""
-    bounds = source.geometry.world_bounds if isinstance(source, SceneObject) else source
+    """Return the axis-aligned plan footprint of a scene object or explicit bounds."""
+    bounds = (
+        source.geometry.world_frame_bounds
+        if isinstance(source, SceneObject)
+        else source
+    )
     return Polygon2D(
         vertices=(
             Point2D(x_m=bounds.minimum.x_m, y_m=bounds.minimum.y_m),

@@ -4,7 +4,7 @@ from pathlib import Path
 
 from scripts.robot.capture_keyboard_evidence import (
     _percentile,
-    _wait_for_applied_command,
+    _wait_for_applied_actuator_command,
 )
 
 
@@ -17,7 +17,7 @@ def test_command_latency_wait_ignores_cycles_without_input(tmp_path: Path) -> No
         encoding="utf-8",
     )
 
-    _wait_for_applied_command(path, offset=0, timeout_s=0.1)
+    _wait_for_applied_actuator_command(path, offset=0, timeout_s=0.1)
 
 
 def test_latency_percentile_uses_nearest_rank() -> None:

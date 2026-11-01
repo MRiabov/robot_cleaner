@@ -20,7 +20,7 @@ logger = structlog.get_logger(__name__)
 GENESIS_CONTROL_TIME_STEP_S = 0.01
 GENESIS_SOLVER_SUBSTEPS = 2
 
-GenesisBlueprintPreparation = Callable[[], None]
+GenesisScenePrepareCallback = Callable[[], None]
 
 
 @dataclass(frozen=True)
@@ -40,27 +40,27 @@ class GenesisLifecycleMetrics:
 
 
 @dataclass(frozen=True)
-class GenesisSceneBlueprint:
-    """One deterministic, spatially isolated scene contribution."""
+class GenesisSceneContribution:
+    """One fixed-seed, spatially isolated scene contribution."""
 
     slot_id: str
-    prepare: GenesisBlueprintPreparation
+    prepare: GenesisScenePrepareCallback
     seed: int
     fixed_world_frame: bool = False
-    world_origin: tuple[float, float, float] = (4096.0, 0.0, 0.0)
+    world_frame_origin: tuple[float, float, float] = (4096.0, 0.0, 0.0)
 
     def __post_init__(self) -> None:
         if not self.slot_id or any(character.isspace() for character in self.slot_id):
             raise ValueError("GENESIS_ATLAS_SLOT_ID_INVALID")
         if self.seed < 0:
             raise ValueError("GENESIS_ATLAS_SEED_INVALID")
-        if self.world_origin == (0.0, 0.0, 0.0):
-            raise ValueError("GENESIS_ATLAS_WORLD_ORIGIN_UNGUARDED")
+        if self.world_frame_origin == (0.0, 0.0, 0.0):
+            raise ValueError("GENESIS_ATLAS_WORLD_FRAME_ORIGIN_UNGUARDED")
 
 
 @dataclass(frozen=True)
 class GenesisSceneLease:
-    """A selected test's deterministic view onto one or more atlas slots."""
+    """A selected test's fixed-seed view onto one or more atlas slots."""
 
     slot_ids: tuple[str, ...]
     seed: int
@@ -106,7 +106,7 @@ class _AtlasCall:
         return _AtlasSceneProxy(self.atlas, slot, self.mode)
 
 
-class _BlueprintBuildBarrier(RuntimeError):
+class _SceneBuildBarrier(RuntimeError):
     pass
 
 
@@ -199,7 +199,7 @@ def _enforce_ci_atlas_deadline(
         if timeout_seconds <= 0:
             raise RuntimeError("GENESIS_CI_ATLAS_TIMEOUT_INVALID")
 
-        previous_handler = signals.getsignal(signals.SIGALRM)
+        previous_signal_callback = signals.getsignal(signals.SIGALRM)
         previous_timer = signals.getitimer(signals.ITIMER_REAL)
 
         def deadline_exceeded(_signum: int, _frame: object) -> None:
@@ -211,7 +211,7 @@ def _enforce_ci_atlas_deadline(
             method(*args, **kwargs)
         finally:
             signals.setitimer(signals.ITIMER_REAL, *previous_timer)
-            signals.signal(signals.SIGALRM, previous_handler)
+            signals.signal(signals.SIGALRM, previous_signal_callback)
 
     return bounded
 
@@ -227,44 +227,44 @@ class _SlotGenesisModule:
 
 class _AtlasEntityProxy:
     def __init__(
-        self, atlas: GenesisSceneSession, slot: _AtlasSlot, record: _AtlasEntityEntry
+        self, atlas: GenesisSceneSession, slot: _AtlasSlot, entry: _AtlasEntityEntry
     ) -> None:
         self._atlas = atlas
         self._slot = slot
-        self._record = record
+        self._entity_entry = entry
 
     @property
     def name(self) -> str:
-        if self._record.local_name is not None:
-            return self._record.local_name
-        return str(self._record.raw.name)
+        if self._entity_entry.local_name is not None:
+            return self._entity_entry.local_name
+        return str(self._entity_entry.raw.name)
 
     def get_pos(self, *args: Any, **kwargs: Any) -> Any:
         return _translated_result(
-            self._record.raw.get_pos(*args, **kwargs), self._execution_origin
+            self._entity_entry.raw.get_pos(*args, **kwargs), self._execution_origin
         )
 
     def get_qpos(self, *args: Any, **kwargs: Any) -> Any:
         return _translated_result(
-            self._record.raw.get_qpos(*args, **kwargs),
+            self._entity_entry.raw.get_qpos(*args, **kwargs),
             self._execution_origin,
             coordinate_count=3,
         )
 
     def get_AABB(self, *args: Any, **kwargs: Any) -> Any:
-        get_bounds = getattr(self._record.raw, "get_AABB", None)
+        get_bounds = getattr(self._entity_entry.raw, "get_AABB", None)
         if get_bounds is None:
-            get_bounds = self._record.raw.get_vAABB
+            get_bounds = self._entity_entry.raw.get_vAABB
         return _translated_result(get_bounds(*args, **kwargs), self._execution_origin)
 
     def get_vAABB(self, *args: Any, **kwargs: Any) -> Any:
-        get_bounds = getattr(self._record.raw, "get_vAABB", None)
+        get_bounds = getattr(self._entity_entry.raw, "get_vAABB", None)
         if get_bounds is None:
-            get_bounds = self._record.raw.get_AABB
+            get_bounds = self._entity_entry.raw.get_AABB
         return _translated_result(get_bounds(*args, **kwargs), self._execution_origin)
 
     def set_pos(self, position: Sequence[float], *args: Any, **kwargs: Any) -> Any:
-        return self._record.raw.set_pos(
+        return self._entity_entry.raw.set_pos(
             _add_position(_position(position), self._execution_origin), *args, **kwargs
         )
 
@@ -273,7 +273,7 @@ class _AtlasEntityProxy:
         return self._slot.origin if self._slot.fixed_world_frame else (0.0, 0.0, 0.0)
 
     def __getattr__(self, name: str) -> Any:
-        return getattr(self._record.raw, name)
+        return getattr(self._entity_entry.raw, name)
 
 
 class _AtlasCameraProxy:
@@ -317,12 +317,12 @@ class _AtlasSceneProxy:
                 )
                 if is_plane:
                     self._atlas._shared_plane_entity = raw
-            record = _AtlasEntityEntry(
+            entry = _AtlasEntityEntry(
                 raw=raw,
                 local_name=local_name,
                 local_position=translated.local_position,
             )
-            self._slot.entities.append(record)
+            self._slot.entities.append(entry)
         else:
             self._atlas._activate(self._slot)
             matching_index = (
@@ -340,10 +340,10 @@ class _AtlasSceneProxy:
             )
             if matching_index >= len(self._slot.entities):
                 raise RuntimeError(f"GENESIS_ATLAS_ENTITY_REPLAY_MISMATCH:{local_name}")
-            record = self._slot.entities[matching_index]
+            entry = self._slot.entities[matching_index]
             self._used_entity_indices.add(matching_index)
         self._entity_index += 1
-        return _entity_proxy(self._atlas, self._slot, record)
+        return _entity_proxy(self._atlas, self._slot, entry)
 
     def add_camera(self, **kwargs: Any) -> Any:
         local_position = _position(kwargs["pos"])
@@ -353,22 +353,22 @@ class _AtlasSceneProxy:
             translated["pos"] = _add_position(local_position, self._slot.origin)
             translated["lookat"] = _add_position(local_lookat, self._slot.origin)
             raw = self._atlas._master_scene.add_camera(**translated)
-            record = _AtlasCameraEntry(raw, local_position, local_lookat)
-            self._slot.cameras.append(record)
+            entry = _AtlasCameraEntry(raw, local_position, local_lookat)
+            self._slot.cameras.append(entry)
         else:
             self._atlas._activate(self._slot)
             if self._camera_index >= len(self._slot.cameras):
-                raise RuntimeError("GENESIS_ATLAS_CAMERA_REPLAY_MISMATCH")
-            record = self._slot.cameras[self._camera_index]
+                raise RuntimeError("GENESIS_ATLAS_CAMERA_EPISODE_REPLAY_MISMATCH")
+            entry = self._slot.cameras[self._camera_index]
             execution_origin = (
                 self._slot.origin if self._slot.fixed_world_frame else (0.0, 0.0, 0.0)
             )
-            record.raw.set_pose(
+            entry.raw.set_pose(
                 pos=_add_position(local_position, execution_origin),
                 lookat=_add_position(local_lookat, execution_origin),
             )
         self._camera_index += 1
-        return _AtlasCameraProxy(record.raw, _resolution(kwargs["res"]))
+        return _AtlasCameraProxy(entry.raw, _resolution(kwargs["res"]))
 
     def step(self, *args: Any, **kwargs: Any) -> Any:
         self._atlas._activate(self._slot)
@@ -393,7 +393,7 @@ class GenesisSceneSession:
     """Register, build, lease, and tear down one process-scoped scene atlas."""
 
     def __init__(self) -> None:
-        self._blueprints: dict[str, GenesisSceneBlueprint] = {}
+        self._blueprints: dict[str, GenesisSceneContribution] = {}
         self._slots: dict[str, _AtlasSlot] = {}
         self._registration_frozen = False
         self._built = False
@@ -403,13 +403,13 @@ class GenesisSceneSession:
         self._active_slot_id: str | None = None
         self._shared_plane_entity: Any | None = None
 
-    def register(self, blueprint: GenesisSceneBlueprint) -> None:
+    def register(self, scene_contribution: GenesisSceneContribution) -> None:
         if self._registration_frozen:
             raise RuntimeError("GENESIS_ATLAS_REGISTRATION_FROZEN")
-        existing = self._blueprints.get(blueprint.slot_id)
-        if existing is not None and existing != blueprint:
+        existing = self._blueprints.get(scene_contribution.slot_id)
+        if existing is not None and existing != scene_contribution:
             raise RuntimeError("GENESIS_ATLAS_SLOT_CONFLICT")
-        self._blueprints[blueprint.slot_id] = blueprint
+        self._blueprints[scene_contribution.slot_id] = scene_contribution
 
     def freeze_registration(self) -> None:
         self._registration_frozen = True
@@ -460,23 +460,23 @@ class GenesisSceneSession:
             **scene_options,
         )
         assembly_started = perf_counter_ns()
-        for blueprint in self._blueprints.values():
+        for scene_contribution in self._blueprints.values():
             slot_started = perf_counter_ns()
             slot = _AtlasSlot(
-                slot_id=blueprint.slot_id,
+                slot_id=scene_contribution.slot_id,
                 # Inactive entities stay beyond every ordinary camera far
                 # plane. Most selected slots move to the precise local frame;
-                # state-write-sensitive physics slots remain at this origin.
-                origin=blueprint.world_origin,
-                seed=blueprint.seed,
-                fixed_world_frame=blueprint.fixed_world_frame,
+                # write-sensitive physics slots remain at this origin.
+                origin=scene_contribution.world_frame_origin,
+                seed=scene_contribution.seed,
+                fixed_world_frame=scene_contribution.fixed_world_frame,
             )
             self._slots[slot.slot_id] = slot
             call = _AtlasCall(self, "prepare", (slot,))
             token = _ACTIVE_ATLAS_CALL.set(call)
             try:
-                blueprint.prepare()
-            except _BlueprintBuildBarrier:
+                scene_contribution.prepare()
+            except _SceneBuildBarrier:
                 slot.prepared = True
             finally:
                 _ACTIVE_ATLAS_CALL.reset(token)
@@ -492,9 +492,9 @@ class GenesisSceneSession:
                 elapsed_s=(perf_counter_ns() - slot_started) / 1_000_000_000,
             )
         robot_entity_count = sum(
-            record.local_name == "p0_robot"
+            entry.local_name == "p0_robot"
             for slot in self._slots.values()
-            for record in slot.entities
+            for entry in slot.entities
         )
         expected_robot_count = int("robot" in self._slots)
         if robot_entity_count != expected_robot_count:
@@ -574,10 +574,10 @@ class GenesisSceneSession:
 
     @staticmethod
     def _place_slot(slot: _AtlasSlot, origin: tuple[float, float, float]) -> None:
-        for record in slot.entities:
-            setter = getattr(record.raw, "set_pos", None)
+        for entry in slot.entities:
+            setter = getattr(entry.raw, "set_pos", None)
             if setter is not None:
-                setter(_add_position(record.local_position, origin))
+                setter(_add_position(entry.local_position, origin))
         for camera in slot.cameras:
             camera.raw.set_pose(
                 pos=_add_position(camera.local_position, origin),
@@ -595,7 +595,7 @@ _assembly_ns = 0
 _scene_build_ns = 0
 _reset_ns = 0
 _render_ns = 0
-_suite_started_ns = perf_counter_ns()
+_test_run_started_ns = perf_counter_ns()
 _ACTIVE_ATLAS_CALL: ContextVar[_AtlasCall | None] = ContextVar(
     "genesis_active_atlas_call", default=None
 )
@@ -643,13 +643,13 @@ def create_genesis_scene(module: Any, **options: Any) -> Any:
 
 
 def build_genesis_scene(scene: Any) -> None:
-    """Build a standalone scene or stop one atlas blueprint at its build barrier."""
+    """Build a standalone scene or stop one atlas contribution at its build barrier."""
     global _scene_build_count
     global _scene_build_ns
 
     if isinstance(scene, _AtlasSceneProxy):
         if scene._mode == "prepare":
-            raise _BlueprintBuildBarrier
+            raise _SceneBuildBarrier
         return
     _enforce_budget("GENESIS_CI_BUILD_BUDGET", _scene_build_count + 1)
     started = perf_counter_ns()
@@ -659,7 +659,7 @@ def build_genesis_scene(scene: Any) -> None:
 
 
 def release_genesis_runtime() -> None:
-    """Release process-global Genesis state only at an owning process boundary."""
+    """Release process-global Genesis data only at an owning process edge."""
     global _genesis_module
     if _ACTIVE_ATLAS_CALL.get() is not None:
         return
@@ -681,15 +681,15 @@ def genesis_lifecycle_metrics() -> GenesisLifecycleMetrics:
         scene_build_ns=_scene_build_ns,
         reset_ns=_reset_ns,
         render_ns=_render_ns,
-        total_ns=perf_counter_ns() - _suite_started_ns,
+        total_ns=perf_counter_ns() - _test_run_started_ns,
     )
 
 
 def _entity_proxy(
-    atlas: GenesisSceneSession, slot: _AtlasSlot, record: _AtlasEntityEntry
+    atlas: GenesisSceneSession, slot: _AtlasSlot, entry: _AtlasEntityEntry
 ) -> _AtlasEntityProxy:
-    proxy_type = type(type(record.raw).__name__, (_AtlasEntityProxy,), {})
-    return proxy_type(atlas, slot, record)
+    proxy_type = type(type(entry.raw).__name__, (_AtlasEntityProxy,), {})
+    return proxy_type(atlas, slot, entry)
 
 
 def _position(value: object) -> tuple[float, float, float]:
@@ -760,18 +760,18 @@ def _capture_render_time(duration_ns: int) -> None:
     _render_ns += duration_ns
 
 
-def _enforce_budget(environment_name: str, attempted_count: int) -> None:
-    raw_budget = environ.get(environment_name)
+def _enforce_budget(variable_name: str, attempted_count: int) -> None:
+    raw_budget = environ.get(variable_name)
     if raw_budget is None:
         return
     try:
         budget = int(raw_budget)
     except ValueError as error:
         raise RuntimeError(
-            f"GENESIS_LIFECYCLE_BUDGET_INVALID:{environment_name}"
+            f"GENESIS_LIFECYCLE_BUDGET_INVALID:{variable_name}"
         ) from error
     if budget < 0:
-        raise RuntimeError(f"GENESIS_LIFECYCLE_BUDGET_INVALID:{environment_name}")
+        raise RuntimeError(f"GENESIS_LIFECYCLE_BUDGET_INVALID:{variable_name}")
     if attempted_count > budget:
-        operation = environment_name.removeprefix("GENESIS_CI_").removesuffix("_BUDGET")
+        operation = variable_name.removeprefix("GENESIS_CI_").removesuffix("_BUDGET")
         raise RuntimeError(f"GENESIS_CI_{operation}_BUDGET_EXCEEDED:{budget}")

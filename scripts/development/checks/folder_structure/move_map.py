@@ -1,6 +1,6 @@
 """Build and check the code-restructure move map.
 
-``build`` prints a skeleton of ``src/robot_cleaner`` from ``ast``: every module,
+``build`` prints an outline of ``src/robot_cleaner`` from ``ast``: every module,
 its top-level definitions, its line count, and its intra-package imports.
 ``check`` validates ``move-map.json`` and exits non-zero with every violation.
 
@@ -37,14 +37,14 @@ GENESIS_KEEP_REASON = "Genesis frozen until MJ-5 deletes it"
 # The plan's PR 10 places the composition roots outside every epic.
 COMPOSITION_ROOTS = frozenset({"cli", "scenarios"})
 NESTED_EPIC = "simulation/scene"
-MODEL_BASES = frozenset({"BaseModel"})
+DATA_MODEL_BASES = frozenset({"BaseModel"})
 ENUM_BASES = frozenset({"Enum", "IntEnum", "StrEnum"})
 IDENTIFIER_SEGMENT = re.compile(r"[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+|\d+")
 BACKTICKED = re.compile(r"`([^`]+)`")
 PATH_TERM = re.compile(r"[a-z0-9_]+")
 
 
-class RowKind(StrEnum):
+class RowType(StrEnum):
     """What happens to one source module."""
 
     MOVE = "move"
@@ -94,7 +94,7 @@ class ModuleFacts:
 
 
 @dataclass(frozen=True)
-class Layout:
+class RepositoryStructure:
     """The paths one check reads, so tests can point it at a small repository."""
 
     root: Path
@@ -142,7 +142,7 @@ class Row:
     """One parsed row of the map."""
 
     source: str
-    kind: str
+    type: str
     status: str
     epic: str | None
     feature: str | None
@@ -271,10 +271,10 @@ def scan_definitions(
             case ast.ClassDef(name=name):
                 qualified = f"{prefix}.{name}"
                 yield Definition(qualified, name, False)
-                is_model = descends_from(name, MODEL_BASES, bases)
+                is_data_model = descends_from(name, DATA_MODEL_BASES, bases)
                 is_enum = descends_from(name, ENUM_BASES, bases)
                 yield from scan_definitions(
-                    child, qualified, bases, is_model or is_enum
+                    child, qualified, bases, is_data_model or is_enum
                 )
             case ast.FunctionDef(name=name) | ast.AsyncFunctionDef(name=name):
                 qualified = f"{prefix}.{name}"
@@ -310,14 +310,16 @@ def is_whole_name_ban(name: str, terms: frozenset[str]) -> bool:
     return "_".join(segment_words(name)) in terms
 
 
-def drift_definitions(layout: Layout, terms: frozenset[str]) -> dict[str, Definition]:
+def drift_definitions(
+    scene_arrangement: RepositoryStructure, terms: frozenset[str]
+) -> dict[str, Definition]:
     """Return every defined name the Measured drift scan reports, by qualified name."""
-    paths = layout.python_files()
+    paths = scene_arrangement.python_files()
     trees = {path: parse_source(path) for path in paths}
     bases = class_bases(trees.values())
     found: dict[str, Definition] = {}
     for path, tree in trees.items():
-        module = dotted_module(layout.relative(path))
+        module = dotted_module(scene_arrangement.relative(path))
         for definition in scan_definitions(tree, module, bases):
             if is_drift_name(definition.name, terms):
                 found[definition.qualified_name] = definition
@@ -367,8 +369,8 @@ def top_level_names(tree: ast.Module) -> list[str]:
     return names
 
 
-def module_facts(layout: Layout, path: Path) -> ModuleFacts:
-    relative = layout.relative(path)
+def module_facts(scene_arrangement: RepositoryStructure, path: Path) -> ModuleFacts:
+    relative = scene_arrangement.relative(path)
     text = path.read_text(encoding="utf-8")
     tree = ast.parse(text, filename=str(path))
     classes = [node.name for node in tree.body if isinstance(node, ast.ClassDef)]
@@ -399,9 +401,12 @@ def module_facts(layout: Layout, path: Path) -> ModuleFacts:
     )
 
 
-def build_skeleton(layout: Layout) -> dict[str, object]:
-    """Return the skeleton ``build`` prints, sorted so reruns are byte-identical."""
-    modules = [module_facts(layout, path) for path in layout.python_files()]
+def build_source_outline(scene_arrangement: RepositoryStructure) -> dict[str, object]:
+    """Return the outline ``build`` prints, sorted so reruns are byte-identical."""
+    modules = [
+        module_facts(scene_arrangement, path)
+        for path in scene_arrangement.python_files()
+    ]
     return {
         "schema_version": SCHEMA_VERSION,
         "modules": [
@@ -478,7 +483,7 @@ def _sequence(value: object) -> list[object]:
 def parse_row(raw: dict[str, object]) -> Row:
     return Row(
         source=str(raw["source"]),
-        kind=str(raw["kind"]),
+        type=str(raw["type"]),
         status=str(raw["status"]),
         epic=_optional(raw.get("epic")),
         feature=_optional(raw.get("feature")),
@@ -532,12 +537,12 @@ def _in_tree(suffix: str, tree: Tree) -> bool:
 
 
 def check_row_fields(row: Row, tree: Tree, out: Violations) -> None:
-    """Check a row's vocabulary and the fields its kind and status require."""
-    if row.kind not in set(RowKind):
-        out.add(f"{row.source}: unknown kind {row.kind}")
+    """Check a row's vocabulary and the fields its type and status require."""
+    if row.type not in set(RowType):
+        out.add(f"{row.source}: unknown kind {row.type}")
     if row.status not in set(RowStatus):
         out.add(f"{row.source}: unknown status {row.status}")
-    is_placed = row.kind in {RowKind.MOVE, RowKind.SPLIT}
+    is_placed = row.type in {RowType.MOVE, RowType.SPLIT}
     is_composition = bool(
         row.destination
         and (package_suffix(row.destination) or "").split("/")[0] in COMPOSITION_ROOTS
@@ -545,23 +550,23 @@ def check_row_fields(row: Row, tree: Tree, out: Violations) -> None:
     if is_placed and not is_composition and row.epic not in tree.epics:
         out.add(f"{row.source}: names no documented epic")
     if row.source.startswith(GENESIS_PREFIX) and (
-        row.kind != RowKind.KEEP or row.reason != GENESIS_KEEP_REASON
+        row.type != RowType.KEEP or row.reason != GENESIS_KEEP_REASON
     ):
         out.add(f"{row.source}: Genesis must stay kept: {GENESIS_KEEP_REASON}")
-    if row.kind == RowKind.KEEP and not row.reason:
+    if row.type == RowType.KEEP and not row.reason:
         out.add(f"{row.source}: keep row has no reason")
-    if row.kind == RowKind.DELETE and not (row.reason and row.deleted_by):
+    if row.type == RowType.DELETE and not (row.reason and row.deleted_by):
         out.add(f"{row.source}: delete row names no reason and later PR")
     has_choices = bool(row.candidates) or any(s.candidates for s in row.symbols)
     if row.status == RowStatus.BLOCKED and not (row.blocked_by and has_choices):
         out.add(f"{row.source}: blocked row names no owner decision and candidates")
-    if row.kind == RowKind.MOVE and bool(row.destination) == bool(row.candidates):
+    if row.type == RowType.MOVE and bool(row.destination) == bool(row.candidates):
         out.add(f"{row.source}: move row needs a destination or blocked candidates")
 
 
 def row_destinations(row: Row) -> Iterator[tuple[str, str]]:
     """Yield ``(owner, path)`` for every whole-file path a row could claim."""
-    if row.kind == RowKind.MOVE:
+    if row.type == RowType.MOVE:
         for path in [row.destination] if row.destination else row.candidates:
             yield row.source, path
 
@@ -574,9 +579,13 @@ def symbol_targets(row: Row) -> Iterator[tuple[str, str, str]]:
             yield f"{row.source}::{symbol.name}", path, symbol.name
 
 
-def check_total(rows: Sequence[Row], layout: Layout, out: Violations) -> None:
+def check_total(
+    rows: Sequence[Row], scene_arrangement: RepositoryStructure, out: Violations
+) -> None:
     counts = Counter(row.source for row in rows)
-    files = {layout.relative(path) for path in layout.python_files()}
+    files = {
+        scene_arrangement.relative(path) for path in scene_arrangement.python_files()
+    }
     for path in sorted(files - counts.keys()):
         out.add(f"{path}: module is missing from the map")
     for path in sorted(counts.keys() - files):
@@ -604,8 +613,10 @@ def check_injective(rows: Sequence[Row], out: Violations) -> None:
             out.add(f"duplicate symbol {path}::{name}: {', '.join(sorted(owners))}")
 
 
-def check_split(row: Row, layout: Layout, out: Violations) -> None:
-    path = layout.root / row.source
+def check_split(
+    row: Row, scene_arrangement: RepositoryStructure, out: Violations
+) -> None:
+    path = scene_arrangement.root / row.source
     if not path.is_file():
         return
     defined = Counter(top_level_names(parse_source(path)))
@@ -673,7 +684,10 @@ def current_qualified_name(
 
 
 def check_renames(
-    document: dict[str, object], layout: Layout, terms: frozenset[str], out: Violations
+    document: dict[str, object],
+    scene_arrangement: RepositoryStructure,
+    terms: frozenset[str],
+    out: Violations,
 ) -> None:
     seen: Counter[str] = Counter()
     for rename in rename_rows(document):
@@ -696,23 +710,30 @@ def check_renames(
         current_qualified_name(module, scope, name, applied)
         for module, scope, name, _ in rename_entries(document)
     }
-    for qualified in sorted(drift_definitions(layout, terms).keys() - current):
+    for qualified in sorted(
+        drift_definitions(scene_arrangement, terms).keys() - current
+    ):
         out.add(f"{qualified}: drift name has no rename row")
-    for path in layout.python_files():
-        relative = layout.relative(path)
+    for path in scene_arrangement.python_files():
+        relative = scene_arrangement.relative(path)
         module = dotted_module(relative)
         segments = Path(relative).with_suffix("").parts[2:]
         if module not in seen and any(banned_segment(s, terms) for s in segments):
             out.add(f"{module}: banned path segment has no rename row")
 
 
-def check_tests(document: dict[str, object], layout: Layout, out: Violations) -> None:
+def check_tests(
+    document: dict[str, object], scene_arrangement: RepositoryStructure, out: Violations
+) -> None:
     """Hold the test table to the same total and injective rules as the modules."""
     entries = [
         item for item in _sequence(document.get("tests")) if isinstance(item, dict)
     ]
     sources = Counter(str(item.get("source")) for item in entries)
-    files = {layout.relative(path) for path in (layout.root / "tests").rglob("*.py")}
+    files = {
+        scene_arrangement.relative(path)
+        for path in (scene_arrangement.root / "tests").rglob("*.py")
+    }
     for path in sorted(files - sources.keys()):
         out.add(f"{path}: test module is missing from the map")
     for path in sorted(sources.keys() - files):
@@ -749,7 +770,9 @@ def check_decisions(
             out.add(f"{row.source}: unknown owner decision {row.blocked_by}")
 
 
-def check_document(document: dict[str, object], layout: Layout) -> list[str]:
+def check_document(
+    document: dict[str, object], scene_arrangement: RepositoryStructure
+) -> list[str]:
     """Return every violation of one parsed map against one repository."""
     out = Violations()
     if document.get("schema_version") != SCHEMA_VERSION:
@@ -759,26 +782,26 @@ def check_document(document: dict[str, object], layout: Layout) -> list[str]:
         for raw in _sequence(document.get("rows"))
         if isinstance(raw, dict)
     ]
-    terms = banned_terms(layout.glossary.read_text(encoding="utf-8"))
-    tree = file_trees(layout.file_trees.read_text(encoding="utf-8"))
+    terms = banned_terms(scene_arrangement.glossary.read_text(encoding="utf-8"))
+    tree = file_trees(scene_arrangement.file_trees.read_text(encoding="utf-8"))
     sources = [row.source for row in rows]
     if sources != sorted(sources):
         out.add("rows are not sorted by source")
-    check_total(rows, layout, out)
+    check_total(rows, scene_arrangement, out)
     check_injective(rows, out)
     check_decisions(document, rows, out)
     for row in rows:
         check_row_fields(row, tree, out)
-        if row.kind == RowKind.SPLIT:
-            check_split(row, layout, out)
+        if row.type == RowType.SPLIT:
+            check_split(row, scene_arrangement, out)
         if row.destination:
             check_destination(row.source, row.destination, tree, terms, out)
         for owner, path, _ in symbol_targets(row):
             symbol = next(s for s in row.symbols if owner.endswith(f"::{s.name}"))
             if symbol.destination:
                 check_destination(owner, path, tree, terms, out)
-    check_renames(document, layout, terms, out)
-    check_tests(document, layout, out)
+    check_renames(document, scene_arrangement, terms, out)
+    check_tests(document, scene_arrangement, out)
     return out.messages
 
 
@@ -797,7 +820,7 @@ def tracked_count(root: Path) -> int:
 def run_check(root: Path, map_path: Path, stream: TextIO) -> int:
     """Print every violation and return a process-compatible exit status."""
     document = json.loads(map_path.read_text(encoding="utf-8"))
-    violations = check_document(document, Layout(root))
+    violations = check_document(document, RepositoryStructure(root))
     rows = _sequence(document.get("rows"))
     total = tracked_count(root)
     if len(rows) != total:
@@ -814,7 +837,7 @@ def parse_arguments(argv: Sequence[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path(__file__).parents[4])
     commands = parser.add_subparsers(dest="action", required=True)
-    commands.add_parser("build", help="print the skeleton from ast")
+    commands.add_parser("build", help="print the outline from ast")
     check = commands.add_parser("check", help="validate the map")
     check.add_argument("--map", type=Path, default=None)
     return parser.parse_args(argv)
@@ -824,8 +847,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     arguments = parse_arguments(argv)
     match arguments.action:
         case "build":
-            skeleton = build_skeleton(Layout(arguments.root))
-            json.dump(skeleton, sys.stdout, indent=2, sort_keys=True)
+            outline = build_source_outline(RepositoryStructure(arguments.root))
+            json.dump(outline, sys.stdout, indent=2, sort_keys=True)
             print()
             return 0
         case _:

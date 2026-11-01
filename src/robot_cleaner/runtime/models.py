@@ -13,21 +13,21 @@ EventValue = str | int | float | bool
 
 
 class EventName(StrEnum):
-    """Stable event names emitted by the first runtime command lifecycle."""
+    """Stable event names emitted by the first runtime actuator command lifecycle."""
 
     RUN_STARTED = "runtime.run_started"
-    STATE_TRANSITION = "runtime.state_transition"
-    STATE_TRANSITION_REJECTED = "runtime.state_transition_rejected"
+    WORKFLOW_STATE_TRANSITION = "runtime.workflow_state_transition"
+    WORKFLOW_STATE_TRANSITION_REJECTED = "runtime.workflow_state_transition_rejected"
     PHYSICAL_MODE_TRANSITION = "runtime.physical_mode_transition"
     PHYSICAL_MODE_TRANSITION_REJECTED = "runtime.physical_mode_transition_rejected"
-    COMMAND_ACCEPTED = "runtime.command_accepted"
-    COMMAND_REJECTED = "runtime.command_rejected"
-    COMMAND_RESULT = "runtime.command_result"
+    ACTUATOR_COMMAND_ACCEPTED = "runtime.actuator_command_accepted"
+    ACTUATOR_COMMAND_REJECTED = "runtime.actuator_command_rejected"
+    ACTUATOR_COMMAND_RESULT = "runtime.actuator_command_result"
     FAULT = "runtime.fault"
     E_STOP = "runtime.e_stop"
-    WATCHDOG_TIMEOUT = "runtime.watchdog_timeout"
+    FRESHNESS_BOUND_TIMEOUT = "runtime.freshness_bound_timeout"
     SAFETY_INPUT_LOSS = "runtime.safety_input_loss"
-    OPERATOR_INTERVENTION = "runtime.operator_intervention"
+    CONTROL_SOURCE_INTERVENTION = "runtime.control_source_intervention"
     ABORT = "runtime.abort"
     CLEANING_PHASE = "cleaning.phase_transition"
     CLEANING_FAULT = "cleaning.fault"
@@ -40,7 +40,7 @@ class EventName(StrEnum):
 
 
 class RuntimeEvent(BaseModel):
-    """A deterministic event whose timestamp is always simulation time."""
+    """A repeatable event whose timestamp is always simulation time."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -55,7 +55,7 @@ logger = structlog.get_logger(__name__)
 
 @dataclass
 class EventLog:
-    """An ordered event stream with deterministic sequence allocation."""
+    """An ordered event stream with repeatable sequence allocation."""
 
     events: list[RuntimeEvent] = field(default_factory=list)
 

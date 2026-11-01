@@ -5,8 +5,8 @@ from robot_cleaner.policy.features.cleaning.models import (
     PaneGeometry,
     PaneTarget,
 )
-from robot_cleaner.policy.features.cleaning.oracle_reference import (
-    DeterministicOraclePaneProvider,
+from robot_cleaner.policy.features.cleaning.oracle_reference_policy import (
+    OracleTruthPaneTargetSource,
 )
 from robot_cleaner.policy.features.cleaning.pane_cleaning import (
     PaneCleaningPhase,
@@ -30,18 +30,20 @@ from robot_cleaner.runtime.features.control_loop.models.runtime_snapshot import 
 )
 from robot_cleaner.runtime.features.stability.models import StabilityReason
 from robot_cleaner.runtime.models import EventName
-from robot_cleaner.simulation.infrastructure.fakes.actuators import FakeEnvironment
+from robot_cleaner.simulation.infrastructure.fakes.actuators import FakeSimulatorBackend
 from robot_cleaner.simulation.infrastructure.fakes.clock import FakeSimulationClock
 
 
 def make_workflow(
     safety_gate: FakeCleaningSafetyGate | None = None,
-) -> tuple[PaneCleaningWorkflow, RuntimeController, FakeEnvironment]:
+) -> tuple[PaneCleaningWorkflow, RuntimeController, FakeSimulatorBackend]:
     """Build a current, stabilized runtime and its exact single-pane oracle."""
     clock = FakeSimulationClock()
-    environment = FakeEnvironment(clock=clock, command_duration_s=0.01)
+    simulator_backend = FakeSimulatorBackend(
+        clock=clock, actuator_command_duration_s=0.01
+    )
     runtime = RuntimeController(
-        simulator_backend=environment,
+        simulator_backend=simulator_backend,
         clock=clock,
         safety_inputs=SafetyInputs(observed_at_s=clock.now_s),
     )
@@ -76,12 +78,12 @@ def make_workflow(
     )
     workflow = PaneCleaningWorkflow(
         runtime=runtime,
-        pane_provider=DeterministicOraclePaneProvider(target),
+        pane_target_source=OracleTruthPaneTargetSource(target),
         safety_gate=safety_gate or FakeCleaningSafetyGate(),
         planner=VerticalPassPlanner(brush_width_m=0.3, overlap_ratio=0.2),
     )
     workflow.start(target.geometry.pane_id)
-    return workflow, runtime, environment
+    return workflow, runtime, simulator_backend
 
 
 def advance_until(
@@ -97,15 +99,18 @@ def advance_until(
 
 def test_oracle_pane_completes_with_coverage_and_water_only_during_cleaning() -> None:
     """One pane runs autonomously through alignment, coverage, shutoff, and retraction."""
-    workflow, runtime, environment = make_workflow()
+    workflow, runtime, simulator_backend = make_workflow()
 
     advance_until(workflow, PaneCleaningPhase.COMPLETED)
 
     result = workflow.result()
-    assert result.coverage_ratio == 1.0
+    assert result.pane_coverage_ratio == 1.0
     assert result.completed_passes == 5
-    assert environment.water_enabled is False
-    assert [command.enabled for command in environment.received_water_commands] == [
+    assert simulator_backend.water_enabled is False
+    assert [
+        actuator_command.enabled
+        for actuator_command in simulator_backend.received_water_commands
+    ] == [
         True,
         False,
     ]
@@ -116,7 +121,7 @@ def test_oracle_pane_completes_with_coverage_and_water_only_during_cleaning() ->
 
 def test_denied_safe_to_clean_pauses_before_any_mast_or_water_command() -> None:
     """M5 fails closed on the authoritative safety decision without recreating M4."""
-    workflow, runtime, environment = make_workflow(
+    workflow, runtime, simulator_backend = make_workflow(
         FakeCleaningSafetyGate(
             safe_to_clean=False,
             reasons=(StabilityReason.NEGATIVE_MARGIN,),
@@ -127,9 +132,9 @@ def test_denied_safe_to_clean_pauses_before_any_mast_or_water_command() -> None:
 
     assert workflow.phase is PaneCleaningPhase.PAUSED
     assert runtime.workflow_state is WorkflowState.PAUSED
-    assert environment.received_mast_commands == []
-    assert environment.received_water_commands == []
-    assert environment.water_enabled is False
+    assert simulator_backend.received_mast_commands == []
+    assert simulator_backend.received_water_commands == []
+    assert simulator_backend.water_enabled is False
     fault_event = next(
         event
         for event in runtime.event_log.events
@@ -141,7 +146,7 @@ def test_denied_safe_to_clean_pauses_before_any_mast_or_water_command() -> None:
 
 def test_pause_resume_reauthorizes_water_before_remaining_passes() -> None:
     """A paused pass resumes explicitly with water off until authorization repeats."""
-    workflow, runtime, environment = make_workflow()
+    workflow, runtime, simulator_backend = make_workflow()
     advance_until(workflow, PaneCleaningPhase.CLEANING)
 
     workflow.advance()
@@ -149,7 +154,7 @@ def test_pause_resume_reauthorizes_water_before_remaining_passes() -> None:
 
     assert workflow.phase is PaneCleaningPhase.PAUSED
     assert runtime.workflow_state is WorkflowState.PAUSED
-    assert environment.water_enabled is False
+    assert simulator_backend.water_enabled is False
 
     workflow.resume()
 
@@ -158,12 +163,12 @@ def test_pause_resume_reauthorizes_water_before_remaining_passes() -> None:
     assert runtime.workflow_state == WorkflowState.READY_TO_CLEAN
     workflow.advance()
     assert workflow.phase == PaneCleaningPhase.CLEANING
-    assert environment.water_enabled
+    assert simulator_backend.water_enabled
 
 
 def test_contact_and_low_water_faults_pause_with_water_disabled() -> None:
     """Recoverable cleaning faults request intervention instead of continuing silently."""
-    workflow, runtime, environment = make_workflow()
+    workflow, runtime, simulator_backend = make_workflow()
     advance_until(workflow, PaneCleaningPhase.CLEANING)
 
     workflow.inject_fault(
@@ -175,9 +180,9 @@ def test_contact_and_low_water_faults_pause_with_water_disabled() -> None:
 
     assert workflow.phase is PaneCleaningPhase.PAUSED
     assert runtime.workflow_state is WorkflowState.PAUSED
-    assert environment.water_enabled is False
+    assert simulator_backend.water_enabled is False
 
-    workflow, runtime, environment = make_workflow()
+    workflow, runtime, simulator_backend = make_workflow()
     advance_until(workflow, PaneCleaningPhase.CLEANING)
     workflow.inject_fault(
         CleaningFault(
@@ -187,13 +192,13 @@ def test_contact_and_low_water_faults_pause_with_water_disabled() -> None:
     )
 
     assert workflow.phase is PaneCleaningPhase.PAUSED
-    assert workflow.water_state.value == "LOW"
-    assert environment.water_enabled is False
+    assert workflow.water_availability.value == "LOW"
+    assert simulator_backend.water_enabled is False
 
 
 def test_brush_contact_force_limit_actuator_limit_and_e_stop_outcomes() -> None:
     """Nonrecoverable faults lock out motion, while E-stop preempts the workflow."""
-    workflow, runtime, environment = make_workflow()
+    workflow, runtime, simulator_backend = make_workflow()
     advance_until(workflow, PaneCleaningPhase.CLEANING)
     workflow.inject_fault(
         CleaningFault(
@@ -205,9 +210,9 @@ def test_brush_contact_force_limit_actuator_limit_and_e_stop_outcomes() -> None:
     assert workflow.phase is PaneCleaningPhase.FAULTED
     assert runtime.workflow_state is WorkflowState.FAULT
     assert runtime.physical_mode is PhysicalMode.FAULT_LOCKOUT
-    assert environment.water_enabled is False
+    assert simulator_backend.water_enabled is False
 
-    workflow, runtime, environment = make_workflow()
+    workflow, runtime, simulator_backend = make_workflow()
     advance_until(workflow, PaneCleaningPhase.CLEANING)
     workflow.inject_fault(
         CleaningFault(
@@ -218,19 +223,19 @@ def test_brush_contact_force_limit_actuator_limit_and_e_stop_outcomes() -> None:
     assert workflow.phase is PaneCleaningPhase.FAULTED
     assert runtime.physical_mode is PhysicalMode.FAULT_LOCKOUT
 
-    workflow, runtime, environment = make_workflow()
+    workflow, runtime, simulator_backend = make_workflow()
     advance_until(workflow, PaneCleaningPhase.CLEANING)
     workflow.inject_fault(
         CleaningFault(code=CleaningFaultCode.E_STOP, occurred_at_s=runtime.clock.now_s)
     )
     assert workflow.phase is PaneCleaningPhase.E_STOPPED
     assert runtime.workflow_state is WorkflowState.E_STOP
-    assert environment.water_enabled is False
+    assert simulator_backend.water_enabled is False
 
 
 def test_abort_from_paused_returns_to_manual_with_water_disabled() -> None:
     """Abort remains a valid recovery action after a preceding pause."""
-    workflow, runtime, environment = make_workflow()
+    workflow, runtime, simulator_backend = make_workflow()
     advance_until(workflow, PaneCleaningPhase.CLEANING)
     workflow.pause()
 
@@ -238,4 +243,4 @@ def test_abort_from_paused_returns_to_manual_with_water_disabled() -> None:
 
     assert workflow.phase is PaneCleaningPhase.ABORTED
     assert runtime.workflow_state is WorkflowState.MANUAL
-    assert environment.water_enabled is False
+    assert simulator_backend.water_enabled is False

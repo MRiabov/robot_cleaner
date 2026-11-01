@@ -1,4 +1,4 @@
-"""Bounded semantic commands sent to a simulator-neutral environment."""
+"""Bounded semantic actuator commands sent to a simulator-neutral backend."""
 
 from enum import StrEnum
 from typing import Annotated
@@ -6,32 +6,32 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, Field
 
 
-class CommandAuthority(StrEnum):
-    """Actor proposing a bounded command."""
+class ActuatorCommandAuthority(StrEnum):
+    """Actor proposing a bounded actuator command."""
 
     LOCAL = "LOCAL"
     REMOTE = "REMOTE"
     AUTONOMY = "AUTONOMY"
 
 
-class SemanticCommand(BaseModel):
-    """Metadata shared by every runtime-authorized semantic command."""
+class SemanticActuatorCommand(BaseModel):
+    """Metadata shared by every runtime-authorized semantic actuator command."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     sequence_id: Annotated[int, Field(gt=0)]
     issued_at_s: Annotated[float, Field(ge=0.0)]
-    authority: CommandAuthority = CommandAuthority.LOCAL
+    authority: ActuatorCommandAuthority = ActuatorCommandAuthority.LOCAL
 
 
-class DriveVelocityCommand(SemanticCommand):
+class DriveVelocityActuatorCommand(SemanticActuatorCommand):
     """A bounded chassis velocity request, including an explicit stop at zero."""
 
     linear_velocity_mps: Annotated[float, Field(ge=-1.0, le=1.0)]
     angular_velocity_radps: Annotated[float, Field(ge=-1.5, le=1.5)]
 
 
-class MastPositionCommand(SemanticCommand):
+class MastPositionActuatorCommand(SemanticActuatorCommand):
     """Bounded mast pose request, valid only in mast-operation mode."""
 
     yaw_rad: Annotated[float, Field(ge=-3.14, le=3.14)]
@@ -39,7 +39,7 @@ class MastPositionCommand(SemanticCommand):
     extension_m: Annotated[float, Field(ge=0.0, le=6.0)]
 
 
-class MastVelocityCommand(SemanticCommand):
+class MastVelocityActuatorCommand(SemanticActuatorCommand):
     """Bounded manual mast velocity request, including an explicit hold at zero."""
 
     yaw_velocity_radps: Annotated[float, Field(ge=-0.30, le=0.30)]
@@ -47,7 +47,7 @@ class MastVelocityCommand(SemanticCommand):
     extension_velocity_mps: Annotated[float, Field(ge=-0.60, le=0.60)]
 
 
-class WaterSetCommand(SemanticCommand):
+class WaterSetActuatorCommand(SemanticActuatorCommand):
     """Explicit water-flow request, valid only during mast operation."""
 
     enabled: bool

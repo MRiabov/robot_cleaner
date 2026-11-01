@@ -1,4 +1,4 @@
-"""Batch immutable collision-disabled USD geometry for the Genesis raster path."""
+"""Batch fixed collision-disabled USD geometry for the Genesis raster path."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ import numpy as np
 import trimesh
 from pxr import Usd, UsdGeom
 
-from robot_cleaner.simulation.scene.infrastructure.artifact_contracts import (
+from robot_cleaner.simulation.scene.infrastructure.scene_artifacts_contracts import (
     UsdSidecarEntry,
 )
 from robot_cleaner.simulation.scene.models import InteractionRole
@@ -33,7 +33,7 @@ class UvMapping(Protocol):
 
 @dataclass(frozen=True)
 class VisualBatchResult:
-    """Materialized batch entities and stable semantic triangle locators."""
+    """Built batch entities and stable semantic triangle locators."""
 
     entities: Mapping[str, object]
     locators: Mapping[str, str]
@@ -55,18 +55,18 @@ class _GeometryMember:
 def add_static_visual_batches(
     gs: Any,
     scene: Any,
-    stage: Usd.Stage,
+    openusd_stage: Usd.Stage,
     entries: tuple[UsdSidecarEntry, ...],
     *,
     aggregate_semantic_ids: frozenset[str],
     excluded_semantic_ids: frozenset[str],
     selected_semantic_ids: frozenset[str] | None,
     batch_key_resolver: Callable[[str], str | None],
-    surface_resolver: Callable[[Any, str, bool], Any] | None,
+    material_resolver: Callable[[Any, str, bool], Any] | None,
     uv_resolver: Callable[[str], UvMapping | None] | None,
     runtime_meshes: Mapping[str, Path] | None = None,
     runtime_textures: Mapping[str, Path] | None = None,
-    runtime_surface_resolver: Callable[[Any, Path], Any] | None = None,
+    runtime_material_resolver: Callable[[Any, Path], Any] | None = None,
 ) -> VisualBatchResult:
     """Create one Kinematic mesh per appearance group of fixed visual geometry."""
     groups: dict[tuple[str, str, bool], list[_GeometryMember]] = defaultdict(list)
@@ -83,8 +83,8 @@ def add_static_visual_batches(
             and entry.semantic_id not in aggregate_semantic_ids
         ):
             continue
-        root = stage.GetPrimAtPath(entry.prim_path)
-        prim = stage.GetPrimAtPath(entry.geometry_prim_path)
+        root = openusd_stage.GetPrimAtPath(entry.prim_path)
+        prim = openusd_stage.GetPrimAtPath(entry.geometry_prim_path)
         texture_path = (
             runtime_textures.get(entry.geometry_digest)
             if runtime_textures is not None
@@ -92,10 +92,10 @@ def add_static_visual_batches(
         )
         if texture_path is not None:
             key = f"runtime-texture:{texture_path}"
-            surface_mode = str(texture_path)
+            material_mode = str(texture_path)
         else:
             key = batch_key_resolver(entry.semantic_id)
-            surface_mode = "resolved"
+            material_mode = "resolved"
         if key is None:
             continue
         values = {
@@ -131,13 +131,13 @@ def add_static_visual_batches(
             continue
         vertices, texture_coordinates, faces = geometry
         supports_uv = uv_mapping is not None or texture_path is not None
-        groups[(key, surface_mode, supports_uv)].append(
+        groups[(key, material_mode, supports_uv)].append(
             _GeometryMember(entry, vertices, texture_coordinates, faces)
         )
 
     entities: dict[str, object] = {}
     locators: dict[str, str] = {}
-    for batch_index, ((_, surface_mode, supports_uv), members) in enumerate(
+    for batch_index, ((_, material_mode, supports_uv), members) in enumerate(
         sorted(groups.items())
     ):
         path, member_locators = _write_batch(tuple(members), batch_index)
@@ -152,10 +152,10 @@ def add_static_visual_batches(
             ),
             material=gs.materials.Kinematic(),
             surface=(
-                runtime_surface_resolver(gs, Path(surface_mode))
-                if surface_mode != "resolved" and runtime_surface_resolver is not None
-                else surface_resolver(gs, representative_id, supports_uv)
-                if surface_resolver is not None
+                runtime_material_resolver(gs, Path(material_mode))
+                if material_mode != "resolved" and runtime_material_resolver is not None
+                else material_resolver(gs, representative_id, supports_uv)
+                if material_resolver is not None
                 else None
             ),
             name=f"m8.visual-batch.{batch_index:03d}",
@@ -293,7 +293,7 @@ def _runtime_mesh_template(
     tuple[np.ndarray, tuple[tuple[float, float], ...], tuple[tuple[int, int, int], ...]]
     | None
 ):
-    """Decode one immutable imported visual template per file revision."""
+    """Decode one kept imported visual template per file revision."""
     del modified_ns
     loaded = trimesh.load_mesh(path, process=False)
     if isinstance(loaded, trimesh.Scene):

@@ -26,8 +26,8 @@ from robot_cleaner.simulation.scene.infrastructure.geometry import (
     GeometryValidationReason,
     TriangleMeshGeometry,
     TriangleMeshReference,
-    world_bounds,
-    world_bounds_array,
+    world_frame_bounds,
+    world_frame_bounds_array,
 )
 
 
@@ -41,12 +41,12 @@ def test_translated_axis_aligned_box_has_exact_world_bounds() -> None:
         ),
     )
 
-    assert world_bounds(geometry) == Bounds3D(
+    assert world_frame_bounds(geometry) == Bounds3D(
         minimum=Vec3(x_m=9.0, y_m=-4.0, z_m=0.0),
         maximum=Vec3(x_m=11.0, y_m=0.0, z_m=6.0),
     )
     np.testing.assert_array_equal(
-        world_bounds_array(geometry),
+        world_frame_bounds_array(geometry),
         np.asarray(((9.0, -4.0, 0.0), (11.0, 0.0, 6.0))),
     )
 
@@ -61,7 +61,7 @@ def test_translated_yaw_rotated_box_has_centrally_derived_world_bounds() -> None
         ),
     )
 
-    bounds = world_bounds(geometry)
+    bounds = world_frame_bounds(geometry)
 
     assert bounds is not None
     assert bounds.minimum.x_m == pytest.approx(8.0, abs=1.0e-6)
@@ -80,7 +80,7 @@ def test_sloped_roof_member_bound_is_derived_from_rotated_box_vertices() -> None
         transform=Transform3D(pitch_deg=30.0),
     )
 
-    bounds = world_bounds(roof)
+    bounds = world_frame_bounds(roof)
 
     assert bounds is not None
     horizontal = sqrt(3.0) + 0.25
@@ -134,16 +134,16 @@ def test_sloped_roof_member_bound_is_derived_from_rotated_box_vertices() -> None
 def test_legacy_geometry_bounds_match_their_authoritative_shared_geometry(
     geometry: BoxGeometry | GablePrismGeometry | HipRoofGeometry | PolygonPaneGeometry,
 ) -> None:
-    expected = world_bounds(geometry.shared_geometry)
+    expected = world_frame_bounds(geometry.shared_geometry)
 
     assert expected is not None
-    assert geometry.world_bounds == expected
+    assert geometry.world_frame_bounds == expected
 
     moved = geometry.model_copy(update={"center_x_m": geometry.center_x_m + 7.0})
-    moved_expected = world_bounds(moved.shared_geometry)
+    moved_expected = world_frame_bounds(moved.shared_geometry)
     assert moved_expected is not None
-    assert moved.world_bounds == moved_expected
-    assert moved.world_bounds != geometry.world_bounds
+    assert moved.world_frame_bounds == moved_expected
+    assert moved.world_frame_bounds != geometry.world_frame_bounds
 
 
 def test_extruded_non_rectangular_polygon_and_imported_mesh_bounds_are_exact() -> None:
@@ -161,11 +161,11 @@ def test_extruded_non_rectangular_polygon_and_imported_mesh_bounds_are_exact() -
         transform=Transform3D(translation=Vec3(x_m=10.0, y_m=0.0, z_m=-1.0)),
     )
 
-    assert world_bounds(polygon) == Bounds3D(
+    assert world_frame_bounds(polygon) == Bounds3D(
         minimum=Vec3(x_m=1.0, y_m=2.0, z_m=2.0),
         maximum=Vec3(x_m=3.0, y_m=3.0, z_m=4.0),
     )
-    assert world_bounds(mesh) == Bounds3D(
+    assert world_frame_bounds(mesh) == Bounds3D(
         minimum=Vec3(x_m=9.0, y_m=-2.0, z_m=-1.5),
         maximum=Vec3(x_m=13.0, y_m=4.0, z_m=0.5),
     )
@@ -185,7 +185,7 @@ def test_explicit_triangle_mesh_bounds_are_derived_from_its_transformed_vertices
         transform=Transform3D(translation=Vec3(x_m=4.0, y_m=5.0, z_m=6.0)),
     )
 
-    assert world_bounds(mesh) == Bounds3D(
+    assert world_frame_bounds(mesh) == Bounds3D(
         minimum=Vec3(x_m=3.0, y_m=3.0, z_m=6.0),
         maximum=Vec3(x_m=6.0, y_m=6.0, z_m=9.0),
     )
@@ -286,6 +286,7 @@ def test_existing_scene_geometry_migrates_deterministically_to_shared_bounds() -
         item.semantic_id for item in repeated.objects
     ]
     assert all(
-        item.geometry.world_bounds.minimum.z_m <= item.geometry.world_bounds.maximum.z_m
+        item.geometry.world_frame_bounds.minimum.z_m
+        <= item.geometry.world_frame_bounds.maximum.z_m
         for item in scene.objects
     )

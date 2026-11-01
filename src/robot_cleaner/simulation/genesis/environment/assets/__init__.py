@@ -1,1 +1,1 @@
-"""Environment asset rendering and review."""
+"""Scene asset rendering and review."""

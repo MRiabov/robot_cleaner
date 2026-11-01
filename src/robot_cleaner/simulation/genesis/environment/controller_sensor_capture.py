@@ -18,71 +18,71 @@ from robot_cleaner.simulation.genesis.environment.sensor_artifacts import (
 from robot_cleaner.simulation.genesis.geometry.openusd import RuntimeEntityProtocol
 from robot_cleaner.simulation.infrastructure.bindings.sensor_sequence import (
     ControllerCaptureAction,
-    ControllerSensorEnvironment,
+    ControllerSensorBackend,
     ControllerSensorFrame,
     ControllerSensorSequenceManifest,
     execute_capture_action,
     validate_runtime_alignment,
-    write_json_artifact,
+    write_json_document,
 )
-from robot_cleaner.simulation.models import SimulationObservation
+from robot_cleaner.simulation.models import SimulationRuntimeStateSnapshot
 from robot_cleaner.simulation.scene.infrastructure.scene_factory import (
-    EnvironmentCommand,
-    EnvironmentCommandResult,
+    SimulatorBackendActuatorCommand,
+    SimulatorBackendActuatorCommandResult,
 )
 
 
 def capture_controller_sensor_sequence(
     loaded: ResidentialLoadResult,
-    environment: ControllerSensorEnvironment,
+    simulator_backend: ControllerSensorBackend,
     rig: RobotMountedSensorRig,
     actions: tuple[ControllerCaptureAction, ...],
     output_dir: Path,
 ) -> Path:
-    """Record initial state plus every bounded command's post-step sensor frame."""
+    """Capture the initial pose and each actuator command's post-step sensor frame."""
     if not actions:
         raise ValueError("SENSOR_SEQUENCE_ACTIONS_EMPTY")
     if loaded.sensor_rig_revision != rig.revision:
         raise ValueError("SENSOR_SEQUENCE_RIG_REVISION_MISMATCH")
     if loaded.sensor_cameras is None or loaded.sensor_calibrations is None:
-        raise ValueError("SENSOR_SEQUENCE_RIG_NOT_MATERIALIZED")
+        raise ValueError("SENSOR_SEQUENCE_RIG_NOT_BUILT")
     output_dir.mkdir(parents=True, exist_ok=True)
-    initial = environment.observe()
-    require_safe_initial_capture_state(initial)
+    initial = simulator_backend.observe()
+    require_safe_initial_capture_snapshot(initial)
     frames = [
         _capture_frame(
             loaded,
-            environment,
+            simulator_backend,
             initial,
             output_dir,
-            command=None,
+            actuator_command=None,
             result=None,
         )
     ]
     for action in actions:
-        result, observation = execute_capture_action(environment, action)
+        result, runtime_snapshot = execute_capture_action(simulator_backend, action)
         frames.append(
             _capture_frame(
                 loaded,
-                environment,
-                observation,
+                simulator_backend,
+                runtime_snapshot,
                 output_dir,
-                command=action.actuator_command,
+                actuator_command=action.actuator_command,
                 result=result,
             )
         )
     manifest = ControllerSensorSequenceManifest(
         capture_mode="CONTROLLER_BACKED_RIGID_SENSOR_SEQUENCE",
-        claim_boundary=(
+        claim_limits=(
             "Calibrated RGB/depth policy payloads, separately stored semantic/normal "
-            "training truth, exact measured simulator state, and controller command/"
-            "result alignment. Task completion, instruction quality, evaluator truth, "
+            "training truth, the exact measured runtime snapshot, and actuator command/"
+            "result alignment. Job completion, instruction quality, evaluator truth, "
             "policy behavior, data representativeness, and milestone acceptance are "
             "NOT_EVALUATED."
         ),
         sensor_rig_revision=rig.revision,
-        environment_configuration_digest=loaded.environment_configuration_digest,
-        stage_inventory_digest=loaded.stage_inventory_digest,
+        scene_configuration_digest=loaded.scene_configuration_digest,
+        openusd_stage_inventory_digest=loaded.openusd_stage_inventory_digest,
         sidecar_inventory_digest=loaded.sidecar_inventory_digest,
         runtime_mapping_revision=loaded.runtime_mapping_revision,
         runtime_mapping_digest=loaded.runtime_mapping_digest,
@@ -100,15 +100,15 @@ def capture_controller_sensor_sequence(
 
 def _capture_frame(
     loaded: ResidentialLoadResult,
-    environment: ControllerSensorEnvironment,
-    observation: SimulationObservation,
+    simulator_backend: ControllerSensorBackend,
+    runtime_snapshot: SimulationRuntimeStateSnapshot,
     output_dir: Path,
     *,
-    command: EnvironmentCommand | None,
-    result: EnvironmentCommandResult | None,
+    actuator_command: SimulatorBackendActuatorCommand | None,
+    result: SimulatorBackendActuatorCommandResult | None,
 ) -> ControllerSensorFrame:
-    validate_runtime_alignment(observation, command, result)
-    frame_relative = Path("frames") / f"{observation.sequence_id:08d}"
+    validate_runtime_alignment(runtime_snapshot, actuator_command, result)
+    frame_relative = Path("frames") / f"{runtime_snapshot.sequence_id:08d}"
     frame_dir = output_dir / frame_relative
     captures, review_digests = capture_all_camera_channels(
         cast(dict[CameraRole, CaptureCamera], loaded.sensor_cameras),
@@ -116,50 +116,52 @@ def _capture_frame(
         cast(dict[str, RuntimeEntityProtocol], loaded.runtime_entities),
         cast(CaptureRobot, loaded.robot),
         frame_dir,
-        artifact_root=output_dir,
+        scene_artifacts_root=output_dir,
     )
-    observation_ref = write_json_artifact(
+    runtime_snapshot_ref = write_json_document(
         output_dir,
-        frame_relative / "measured-observation.json",
-        observation.model_dump(mode="json"),
+        frame_relative / "measured-snapshot.json",
+        runtime_snapshot.model_dump(mode="json"),
     )
-    faults_ref = write_json_artifact(
+    faults_ref = write_json_document(
         output_dir,
         frame_relative / "faults.json",
-        [fault.model_dump(mode="json") for fault in environment.faults],
+        [fault.model_dump(mode="json") for fault in simulator_backend.faults],
     )
-    command_ref = None
+    actuator_command_ref = None
     result_ref = None
-    if command is not None and result is not None:
-        command_ref = write_json_artifact(
+    if actuator_command is not None and result is not None:
+        actuator_command_ref = write_json_document(
             output_dir,
-            frame_relative / "command.json",
-            command.model_dump(mode="json"),
+            frame_relative / "actuator-command.json",
+            actuator_command.model_dump(mode="json"),
         )
-        result_ref = write_json_artifact(
+        result_ref = write_json_document(
             output_dir,
-            frame_relative / "command-result.json",
+            frame_relative / "actuator-command-result.json",
             result.model_dump(mode="json"),
         )
     return ControllerSensorFrame(
-        sequence_id=observation.sequence_id,
-        simulation_time_s=observation.simulation_time_s,
-        runtime_state_snapshot=observation_ref,
-        actuator_command=command_ref,
-        command_result=result_ref,
+        sequence_id=runtime_snapshot.sequence_id,
+        simulation_time_s=runtime_snapshot.simulation_time_s,
+        runtime_state_snapshot=runtime_snapshot_ref,
+        actuator_command=actuator_command_ref,
+        actuator_command_result=result_ref,
         faults=faults_ref,
         captures=captures,
-        review_artifact_digests=review_digests,
+        review_artifact_reference_digests=review_digests,
     )
 
 
-def require_safe_initial_capture_state(observation: SimulationObservation) -> None:
-    """Apply LOAD-1's reset gate before producing an episode-shaped artifact."""
+def require_safe_initial_capture_snapshot(
+    runtime_snapshot: SimulationRuntimeStateSnapshot,
+) -> None:
+    """Apply LOAD-1's reset gate before producing an episode-shaped capture."""
     planar_speed = (
-        sum(value * value for value in observation.chassis_velocity[:2]) ** 0.5
+        sum(value * value for value in runtime_snapshot.chassis_velocity[:2]) ** 0.5
     )
     angular_speed = (
-        sum(value * value for value in observation.chassis_velocity[3:]) ** 0.5
+        sum(value * value for value in runtime_snapshot.chassis_velocity[3:]) ** 0.5
     )
     if planar_speed > 0.02:
         raise RuntimeError(f"LOAD_RESET_PLANAR_SPEED_EXCEEDED:{planar_speed:.9f}")

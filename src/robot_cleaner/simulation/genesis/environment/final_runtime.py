@@ -19,13 +19,13 @@ from robot_cleaner.simulation.genesis.environment.residential_physics import (
     RESIDENTIAL_TIME_STEP_S,
 )
 from robot_cleaner.simulation.genesis.environment.residential_textures import (
-    genesis_review_surface_resolver,
+    genesis_review_material_resolver,
     genesis_review_uv_resolver,
     genesis_review_visual_batch_key_resolver,
-    genesis_terrain_surface,
+    genesis_terrain_material,
 )
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
-    materialize_o1_runtime_specification,
+    build_o1_runtime_scene_specification,
 )
 from robot_cleaner.simulation.genesis.environment.terrain.reachable import (
     reachable_terrain_bounds,
@@ -35,9 +35,9 @@ from robot_cleaner.simulation.genesis.geometry.openusd import (
     SceneContentToggles,
     build_usd_fixture_scene,
 )
-from robot_cleaner.simulation.genesis.robot.reset import register_initial_robot_state
+from robot_cleaner.simulation.genesis.robot.reset import register_initial_robot_pose
 from robot_cleaner.simulation.genesis.runtime.adapter import (
-    GenesisEnvironment,
+    GenesisBackend,
     GenesisPrebuiltAssembly,
     release_genesis_review_runtime,
 )
@@ -50,20 +50,20 @@ from robot_cleaner.simulation.genesis.runtime.viewer_controls import (
     set_manual_viewer_visible,
 )
 from robot_cleaner.simulation.infrastructure.openusd.front_garden_access import (
-    O5_TERRAIN_BOUND_SURFACE_IDS,
+    O5_NATIVE_TERRAIN_REGION_IDS,
 )
 from robot_cleaner.simulation.infrastructure.openusd.imported_assets import (
     load_o8_runtime_meshes,
 )
 from robot_cleaner.simulation.infrastructure.openusd.neighbourhood_context import (
-    export_o9_neighbourhood_stage,
+    export_o9_neighbourhood_openusd_stage,
 )
 from robot_cleaner.simulation.infrastructure.openusd.ordinary_asset_catalog import (
     O8CatalogProfile,
     load_o8_asset_catalog,
 )
 from robot_cleaner.simulation.infrastructure.openusd.street_base import (
-    O1_TERRAIN_BOUND_SURFACE_IDS,
+    O1_NATIVE_TERRAIN_REGION_IDS,
 )
 from robot_cleaner.simulation.infrastructure.openusd.vegetation import (
     load_o7_runtime_meshes,
@@ -98,7 +98,7 @@ class _Scene(Protocol):
 class M8FinalRuntimeScene:
     """Built O1--O9 developer scene transferred into the runtime adapter."""
 
-    environment: GenesisEnvironment
+    simulator_backend: GenesisBackend
     specification: ResidentialSceneSpec
     spawn_candidate: RobotSpawnCandidate
     semantic_mapping: dict[str, str]
@@ -114,7 +114,7 @@ def load_m8_final_runtime_scene(
     seed: int,
     profile_id: str,
     frontage_grade_deg: float | None,
-    stage_dir: Path,
+    openusd_stage_dir: Path,
     *,
     texture_catalog: PreparedResidentialTextureCatalog,
     o7_asset_root: Path,
@@ -128,7 +128,7 @@ def load_m8_final_runtime_scene(
     """Build the dressed O1--O9 scene with physical terrain, colliders and robot."""
     if defer_viewer_presentation and not show_viewer:
         raise ValueError("M8_FINAL_RUNTIME_DEFERRED_VIEWER_REQUIRES_VIEWER")
-    specification = materialize_o1_runtime_specification(
+    specification = build_o1_runtime_scene_specification(
         seed, profile_id, frontage_grade_deg
     )
     if specification.terrain_profile.frontage_grade_deg == 0.0:
@@ -141,18 +141,18 @@ def load_m8_final_runtime_scene(
     # Validate the same prepared catalogs used by the integrated final renderer
     # before Genesis owns any process-global resources.
     load_o7_vegetation_catalog(o7_asset_root)
-    load_o8_asset_catalog(o8_asset_root, profile=O8CatalogProfile.QUICK_PIPELINE_REVIEW)
-    sidecar = export_o9_neighbourhood_stage(
+    load_o8_asset_catalog(o8_asset_root, profile=O8CatalogProfile.QUICK_SCENE_REVIEW)
+    sidecar = export_o9_neighbourhood_openusd_stage(
         specification,
-        stage_dir,
+        openusd_stage_dir,
         o8_asset_root=o8_asset_root,
         o7_asset_root=o7_asset_root,
     )
-    stage_path = stage_dir / "o9-neighbourhood.usda"
+    openusd_stage_path = openusd_stage_dir / "o9-neighbourhood.usda"
     runtime_meshes = {
         **load_o7_runtime_meshes(o7_asset_root),
         **load_o8_runtime_meshes(
-            o8_asset_root, catalog_profile=O8CatalogProfile.QUICK_PIPELINE_REVIEW
+            o8_asset_root, catalog_profile=O8CatalogProfile.QUICK_SCENE_REVIEW
         ),
     }
     runtime_textures = load_o7_runtime_textures(o7_asset_root)
@@ -162,7 +162,7 @@ def load_m8_final_runtime_scene(
         include_occluded_vegetation_visuals,
     )
     terrain_bound_ids = (
-        O1_TERRAIN_BOUND_SURFACE_IDS | O5_TERRAIN_BOUND_SURFACE_IDS
+        O1_NATIVE_TERRAIN_REGION_IDS | O5_NATIVE_TERRAIN_REGION_IDS
     ).intersection(entry.semantic_id for entry in sidecar.entries)
     runtime_entities: dict[str, RuntimeEntityProtocol] = {}
     viewer_position, viewer_lookat = _viewer_pose(candidate)
@@ -171,7 +171,7 @@ def load_m8_final_runtime_scene(
     # camera is attached; otherwise it is an eval-only physics build. The lean
     # preset drops every KINEMATIC_VISUAL entity and all texture work while the
     # collidable terrain crop, static collider aggregate, and robot -- the only
-    # physics evidence the eval loop reads -- are unchanged.
+    # physics measurements the eval loop reads -- are unchanged.
     dressed = show_viewer or add_benchmark_camera
     content = (
         SceneContentToggles.rendering()
@@ -180,7 +180,7 @@ def load_m8_final_runtime_scene(
     )
     # The reachable rectangle bounds the collidable terrain to spawn, driven
     # routes, and structural footprints; the full 193-sample field still drives
-    # height_at_m, cameras, and spawn qualification.
+    # height_at_m, cameras, and spawn admission.
     collision_bounds = reachable_terrain_bounds(specification)
     terrain_collision_bounds = (
         collision_bounds.min_x_m,
@@ -191,7 +191,7 @@ def load_m8_final_runtime_scene(
 
     release_genesis_review_runtime()
     scene, mapping = build_usd_fixture_scene(
-        stage_path,
+        openusd_stage_path,
         sidecar,
         seed=seed,
         solver_substeps=RESIDENTIAL_SOLVER_SUBSTEPS,
@@ -199,8 +199,8 @@ def load_m8_final_runtime_scene(
         build=False,
         content=content,
         terrain_collision_bounds=terrain_collision_bounds,
-        surface_resolver=(
-            genesis_review_surface_resolver(specification, texture_catalog)
+        material_resolver=(
+            genesis_review_material_resolver(specification, texture_catalog)
             if dressed
             else None
         ),
@@ -218,8 +218,8 @@ def load_m8_final_runtime_scene(
             specification.terrain.origin_y_m,
             0.0,
         ),
-        terrain_surface_resolver=(
-            (lambda gs: genesis_terrain_surface(gs, specification, texture_catalog))
+        terrain_material_resolver=(
+            (lambda gs: genesis_terrain_material(gs, specification, texture_catalog))
             if dressed
             else None
         ),
@@ -289,13 +289,13 @@ def load_m8_final_runtime_scene(
             runtime_entities,
             frozenset(terrain_bound_ids),
         )
-        if _runtime_kind(robot) != "RigidEntity":
+        if _runtime_entity_type(robot) != "RigidEntity":
             raise RuntimeError("M8_FINAL_RUNTIME_ROBOT_NOT_RIGID")
-        register_initial_robot_state(
-            cast(object, typed_scene), cast(object, robot), candidate.initial_state
+        register_initial_robot_pose(
+            cast(object, typed_scene), cast(object, robot), candidate.initial_pose
         )
         rigid_entity_count, kinematic_entity_count = _runtime_entity_counts(typed_scene)
-        environment = GenesisEnvironment(
+        simulator_backend = GenesisBackend(
             seed=seed,
             execution_profile=execution_profile,
             time_step_s=RESIDENTIAL_TIME_STEP_S,
@@ -321,7 +321,7 @@ def load_m8_final_runtime_scene(
         release_genesis_review_runtime()
         raise
     return M8FinalRuntimeScene(
-        environment=environment,
+        simulator_backend=simulator_backend,
         specification=specification,
         spawn_candidate=candidate,
         semantic_mapping=mapping,
@@ -368,12 +368,12 @@ def _default_spawn(specification: ResidentialSceneSpec) -> RobotSpawnCandidate:
 def _viewer_pose(
     candidate: RobotSpawnCandidate,
 ) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
-    state = candidate.initial_state
-    x, y, z, w = state.quaternion_xyzw
+    run_state = candidate.initial_pose
+    x, y, z, w = run_state.quaternion_xyzw
     yaw = atan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z))
     forward_x = cos(yaw)
     forward_y = sin(yaw)
-    position = state.position_site_m
+    position = run_state.position_job_site_m
     return (
         (
             position.x_m - 4.0 * forward_x,
@@ -405,7 +405,7 @@ def _validate_runtime_roles(
             or role is not InteractionRole.KINEMATIC_VISUAL
             else "KinematicEntity"
         )
-        actual = _runtime_kind(entities[semantic_id])
+        actual = _runtime_entity_type(entities[semantic_id])
         if actual != expected:
             raise RuntimeError(
                 f"M8_FINAL_RUNTIME_ROLE_MISMATCH:{semantic_id}:{expected}:{actual}"
@@ -417,8 +417,8 @@ def _validate_runtime_roles(
     return rigid_count, kinematic_count
 
 
-def _runtime_kind(entity: object) -> str:
-    declared = getattr(entity, "genesis_entity_kind", None)
+def _runtime_entity_type(entity: object) -> str:
+    declared = getattr(entity, "genesis_entity_type", None)
     if isinstance(declared, str):
         return declared
     from genesis.engine.entities import KinematicEntity, RigidEntity
@@ -431,5 +431,5 @@ def _runtime_kind(entity: object) -> str:
 
 
 def _runtime_entity_counts(scene: object) -> tuple[int, int]:
-    kinds = tuple(_runtime_kind(entity) for entity in cast(Any, scene).entities)
+    kinds = tuple(_runtime_entity_type(entity) for entity in cast(Any, scene).entities)
     return kinds.count("RigidEntity"), kinds.count("KinematicEntity")

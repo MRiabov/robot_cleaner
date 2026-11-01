@@ -1,4 +1,4 @@
-"""Physically separated immutable M9 records and append-only raw traces."""
+"""Physically separated, never-overwritten M9 records and append-only raw traces."""
 
 from __future__ import annotations
 
@@ -20,11 +20,11 @@ from robot_cleaner.evaluation.features.job_records.truth import (
     TrainingTruth,
 )
 
-RecordT = TypeVar("RecordT", bound=BaseModel)
-RecordNamespace = Literal["policy", "training", "evaluator"]
+EntryT = TypeVar("EntryT", bound=BaseModel)
+StorageView = Literal["policy", "training", "evaluator"]
 
 
-class EpisodeStorageLayout(BaseModel):
+class EpisodeStorageRoots(BaseModel):
     """Four distinct filesystem capabilities for one M9 storage deployment."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
@@ -35,7 +35,7 @@ class EpisodeStorageLayout(BaseModel):
     trace_root: Path
 
     @model_validator(mode="after")
-    def require_distinct_roots(self) -> "EpisodeStorageLayout":
+    def require_distinct_roots(self) -> "EpisodeStorageRoots":
         roots = tuple(
             path.resolve()
             for path in (
@@ -55,7 +55,7 @@ class StoredContentReference(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    namespace: RecordNamespace
+    namespace: StorageView
     sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
 
     @property
@@ -64,7 +64,7 @@ class StoredContentReference(BaseModel):
 
 
 class StoredTraceEntryReference(BaseModel):
-    """Opaque identity for one record in an append-only raw trace."""
+    """Opaque identity for one entry in an append-only raw trace."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -75,7 +75,7 @@ class StoredTraceEntryReference(BaseModel):
     @property
     def uri(self) -> str:
         return (
-            "artifact:m9-raw-trace:sha256:"
+            "artifact-reference:m9-raw-trace:sha256:"
             f"{self.trace_id_sha256}#sequence={self.sequence_id}:"
             f"sha256={self.entry_sha256}"
         )
@@ -92,62 +92,64 @@ class _TraceLineEnvelope(BaseModel):
     )
 
 
-class _ImmutableRecordStore(Generic[RecordT]):
+class _ContentAddressedEntryStore(Generic[EntryT]):
     def __init__(
         self,
         root: Path,
-        namespace: RecordNamespace,
-        record_type: type[RecordT],
+        namespace: StorageView,
+        entry_data_model_type: type[EntryT],
     ) -> None:
         self.root = root.resolve()
         self.namespace = namespace
-        self._record_type = record_type
+        self._entry_data_model_type = entry_data_model_type
         self._records = self.root / "records"
         self._records.mkdir(mode=0o700, parents=True, exist_ok=True)
 
-    def append(self, record: RecordT) -> StoredContentReference:
-        validated = self._record_type.model_validate(record)
-        payload = _canonical_model_bytes(validated)
-        digest = sha256(payload).hexdigest()
+    def append(self, entry: EntryT) -> StoredContentReference:
+        validated = self._entry_data_model_type.model_validate(entry)
+        document = _canonical_data_model_bytes(validated)
+        digest = sha256(document).hexdigest()
         destination = self._records / f"{digest}.json"
         try:
             with destination.open("xb") as stream:
-                stream.write(payload)
+                stream.write(document)
                 stream.flush()
                 fsync(stream.fileno())
         except FileExistsError:
-            if destination.read_bytes() != payload:
-                raise RuntimeError("M9_IMMUTABLE_RECORD_DIGEST_COLLISION") from None
+            if destination.read_bytes() != document:
+                raise RuntimeError(
+                    "M9_CONTENT_ADDRESSED_ENTRY_DIGEST_COLLISION"
+                ) from None
         return StoredContentReference(namespace=self.namespace, sha256=digest)
 
-    def read(self, reference: StoredContentReference) -> RecordT:
+    def read(self, reference: StoredContentReference) -> EntryT:
         if reference.namespace != self.namespace:
             raise ValueError("M9_STORAGE_REFERENCE_NAMESPACE_MISMATCH")
         source = self._records / f"{reference.sha256}.json"
         try:
-            payload = source.read_bytes()
+            document = source.read_bytes()
         except OSError as error:
-            raise ValueError("M9_STORAGE_RECORD_UNAVAILABLE") from error
-        if sha256(payload).hexdigest() != reference.sha256:
-            raise ValueError("M9_STORAGE_RECORD_DIGEST_MISMATCH")
-        return self._record_type.model_validate_json(payload)
+            raise ValueError("M9_STORAGE_ENTRY_UNAVAILABLE") from error
+        if sha256(document).hexdigest() != reference.sha256:
+            raise ValueError("M9_STORAGE_ENTRY_DIGEST_MISMATCH")
+        return self._entry_data_model_type.model_validate_json(document)
 
 
-class PolicyObservationStore(_ImmutableRecordStore[PolicyObservationRecord]):
-    """The only record store capability supplied to policy consumers."""
+class PolicyObservationStore(_ContentAddressedEntryStore[PolicyObservationRecord]):
+    """The only entry store capability supplied to policy consumers."""
 
     def __init__(self, root: Path) -> None:
         super().__init__(root, "policy", PolicyObservationRecord)
 
 
-class TrainingTruthStore(_ImmutableRecordStore[TrainingTruth]):
+class TrainingTruthStore(_ContentAddressedEntryStore[TrainingTruth]):
     """Training-only truth capability, separate from policy and evaluation."""
 
     def __init__(self, root: Path) -> None:
         super().__init__(root, "training", TrainingTruth)
 
 
-class EvaluatorTruthStore(_ImmutableRecordStore[EvaluatorTruth]):
+class EvaluatorTruthStore(_ContentAddressedEntryStore[EvaluatorTruth]):
     """Evaluator-only truth capability, separate from policy and training."""
 
     def __init__(self, root: Path) -> None:
@@ -155,7 +157,7 @@ class EvaluatorTruthStore(_ImmutableRecordStore[EvaluatorTruth]):
 
 
 class AuthorizedTrainingReader:
-    """Explicitly join policy and training stores by complete observation identity."""
+    """Explicitly join policy and training stores by complete policy observation identity."""
 
     def __init__(
         self,
@@ -201,15 +203,15 @@ class AuthorizedEvaluationReader:
 
 
 class RawTraceStore:
-    """Locked append-only JSONL storage with deterministic validated replay."""
+    """Locked append-only JSONL storage with repeatable validated episode replay."""
 
     def __init__(self, root: Path) -> None:
         self.root = root.resolve()
         self._traces = self.root / "traces"
         self._traces.mkdir(mode=0o700, parents=True, exist_ok=True)
 
-    def append(self, trace_id: str, record: RawTraceEntry) -> StoredTraceEntryReference:
-        validated = RawTraceEntry.model_validate(record)
+    def append(self, trace_id: str, entry: RawTraceEntry) -> StoredTraceEntryReference:
+        validated = RawTraceEntry.model_validate(entry)
         directory, trace_digest = self._trace_directory(trace_id)
         directory.mkdir(mode=0o700, parents=True, exist_ok=True)
         self._ensure_metadata(directory, trace_id)
@@ -219,22 +221,22 @@ class RawTraceStore:
             try:
                 records = self._read_records(directory)
                 RawTrace(trace_id=trace_id, records=records + (validated,))
-                record_payload = _canonical_model_bytes(validated)
-                record_digest = sha256(record_payload).hexdigest()
+                entry_bytes = _canonical_data_model_bytes(validated)
+                entry_digest = sha256(entry_bytes).hexdigest()
                 previous_digest = (
                     None
                     if not records
-                    else sha256(_canonical_model_bytes(records[-1])).hexdigest()
+                    else sha256(_canonical_data_model_bytes(records[-1])).hexdigest()
                 )
-                payload = _canonical_model_bytes(
+                document = _canonical_data_model_bytes(
                     _TraceLineEnvelope(
                         entry=validated,
-                        entry_sha256=record_digest,
+                        entry_sha256=entry_digest,
                         previous_entry_sha256=previous_digest,
                     )
                 )
                 with (directory / "records.jsonl").open("ab", buffering=0) as stream:
-                    if stream.write(payload) != len(payload):
+                    if stream.write(document) != len(document):
                         raise OSError("M9_TRACE_APPEND_INCOMPLETE")
                     fsync(stream.fileno())
             finally:
@@ -242,7 +244,7 @@ class RawTraceStore:
         return StoredTraceEntryReference(
             trace_id_sha256=trace_digest,
             sequence_id=validated.sequence_id,
-            entry_sha256=record_digest,
+            entry_sha256=entry_digest,
         )
 
     def episode_replay(self, trace_id: str) -> RawTrace:
@@ -266,23 +268,23 @@ class RawTraceStore:
     @staticmethod
     def _ensure_metadata(directory: Path, trace_id: str) -> None:
         path = directory / "metadata.json"
-        payload = _canonical_json_bytes({"trace_id": trace_id})
+        document = _canonical_json_bytes({"trace_id": trace_id})
         try:
             with path.open("xb") as stream:
-                stream.write(payload)
+                stream.write(document)
                 stream.flush()
                 fsync(stream.fileno())
         except FileExistsError:
-            if path.read_bytes() != payload:
+            if path.read_bytes() != document:
                 raise ValueError("M9_TRACE_ID_DIGEST_COLLISION") from None
 
     @staticmethod
     def _validate_metadata(directory: Path, trace_id: str) -> None:
         try:
-            payload = (directory / "metadata.json").read_bytes()
+            document = (directory / "metadata.json").read_bytes()
         except OSError as error:
             raise ValueError("M9_TRACE_UNAVAILABLE") from error
-        if payload != _canonical_json_bytes({"trace_id": trace_id}):
+        if document != _canonical_json_bytes({"trace_id": trace_id}):
             raise ValueError("M9_TRACE_ID_DIGEST_COLLISION")
 
     @staticmethod
@@ -299,7 +301,7 @@ class RawTraceStore:
             records: list[RawTraceEntry] = []
             for envelope in envelopes:
                 actual_digest = sha256(
-                    _canonical_model_bytes(envelope.entry)
+                    _canonical_data_model_bytes(envelope.entry)
                 ).hexdigest()
                 if (
                     envelope.entry_sha256 != actual_digest
@@ -316,11 +318,11 @@ class RawTraceStore:
 class SeparatedEpisodeStores:
     """Construct all capabilities only at the trusted storage composition root."""
 
-    def __init__(self, layout: EpisodeStorageLayout) -> None:
-        self.policy = PolicyObservationStore(layout.policy_root)
-        self.training = TrainingTruthStore(layout.training_root)
-        self.evaluator = EvaluatorTruthStore(layout.evaluator_root)
-        self.trace = RawTraceStore(layout.trace_root)
+    def __init__(self, scene_arrangement: EpisodeStorageRoots) -> None:
+        self.policy = PolicyObservationStore(scene_arrangement.policy_root)
+        self.training = TrainingTruthStore(scene_arrangement.training_root)
+        self.evaluator = EvaluatorTruthStore(scene_arrangement.evaluator_root)
+        self.trace = RawTraceStore(scene_arrangement.trace_root)
 
 
 def _require_distinct_store_roots(first: Path, second: Path) -> None:
@@ -328,8 +330,8 @@ def _require_distinct_store_roots(first: Path, second: Path) -> None:
         raise ValueError("M9_STORAGE_ROOTS_NOT_PHYSICALLY_SEPARATE")
 
 
-def _canonical_model_bytes(model: BaseModel) -> bytes:
-    return _canonical_json_bytes(model.model_dump(mode="json"))
+def _canonical_data_model_bytes(data_model: BaseModel) -> bytes:
+    return _canonical_json_bytes(data_model.model_dump(mode="json"))
 
 
 def _canonical_json_bytes(value: object) -> bytes:

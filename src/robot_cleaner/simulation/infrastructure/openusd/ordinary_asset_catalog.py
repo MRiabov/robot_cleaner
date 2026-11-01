@@ -26,7 +26,7 @@ O8_PROJECT_ASSET_REVISION = "m8-o8-project-owned-assets-v1"
 
 
 class O8AssetOrigin(StrEnum):
-    """Provenance class used to keep test fixtures out of accepted M8 scenes."""
+    """Source-facts class used to keep test fixtures out of accepted M8 scenes."""
 
     IMPORTED_CC0 = "IMPORTED_CC0"
     PROJECT_AUTHORED_FIXTURE = "PROJECT_AUTHORED_FIXTURE"
@@ -43,7 +43,7 @@ class O8CatalogProfile(StrEnum):
     """Explicit consumers; accepted selectors never fall back to local fixtures."""
 
     CI_FIXTURE = "CI_FIXTURE"
-    QUICK_PIPELINE_REVIEW = "QUICK_PIPELINE_REVIEW"
+    QUICK_SCENE_REVIEW = "QUICK_SCENE_REVIEW"
     SYNTHETIC_TRAINING = "SYNTHETIC_TRAINING"
     M8_RUNTIME = "M8_RUNTIME"
     M8_REVIEW = "M8_REVIEW"
@@ -54,7 +54,7 @@ class O8CatalogProfile(StrEnum):
 LOCAL_FIXTURE_PROFILES = frozenset(
     {
         O8CatalogProfile.CI_FIXTURE,
-        O8CatalogProfile.QUICK_PIPELINE_REVIEW,
+        O8CatalogProfile.QUICK_SCENE_REVIEW,
         O8CatalogProfile.SYNTHETIC_TRAINING,
     }
 )
@@ -70,7 +70,7 @@ def o8_acceptance_status(profile: O8CatalogProfile) -> str:
 
 
 class O8AssetFamily(StrEnum):
-    """Ordinary-object families with stable catalog identifiers."""
+    """Ordinary scene-object families with stable catalog identifiers."""
 
     SEDAN = "sedan"
     VAN = "van"
@@ -105,7 +105,7 @@ def o8_catalog_families(profile: O8CatalogProfile) -> tuple[O8AssetFamily, ...]:
 
 
 class O8AssetSpec(BaseModel):
-    """Immutable family dimensions and preparation budget, independent of source."""
+    """Kept family dimensions and preparation budget, independent of source."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -116,7 +116,7 @@ class O8AssetSpec(BaseModel):
 
 
 class O8CatalogAsset(BaseModel):
-    """Prepared runtime artifact plus the facts used for generic placement."""
+    """Prepared runtime output plus the facts used for generic placement."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -227,13 +227,13 @@ O8_ASSET_SPECS = {
 
 Colour = tuple[int, int, int]
 MeshParts = dict[Colour, list[trimesh.Trimesh]]
-ModelBuilder = Callable[[], MeshParts]
+MeshBuilder = Callable[[], MeshParts]
 
 
 def prepare_o8_local_fixture_catalog(
     output_dir: Path,
 ) -> dict[O8AssetFamily, O8CatalogAsset]:
-    """Prepare lightweight project-owned fixtures for CI and pipeline diagnostics."""
+    """Prepare lightweight project-owned fixtures for CI and scene assembly diagnostics."""
     source_dir = output_dir / "source"
     prepared_dir = output_dir / "prepared"
     catalog: dict[O8AssetFamily, O8CatalogAsset] = {}
@@ -293,7 +293,7 @@ def prepare_o8_imported_asset_catalog(
 def prepare_o8_development_asset_catalog(
     sources: tuple[O8ImportedAssetSource, ...], output_dir: Path
 ) -> dict[O8AssetFamily, O8CatalogAsset]:
-    """Overlay available imports on local fixtures for non-acceptance development."""
+    """Compose available imports over local fixtures for non-acceptance development."""
     prepare_o8_local_fixture_catalog(output_dir)
     by_family = {source.family: source for source in sources}
     if len(by_family) != len(sources):
@@ -301,11 +301,11 @@ def prepare_o8_development_asset_catalog(
     if by_family:
         _prepare_imported_sources(by_family, output_dir)
     return load_o8_asset_catalog(
-        output_dir, profile=O8CatalogProfile.QUICK_PIPELINE_REVIEW
+        output_dir, profile=O8CatalogProfile.QUICK_SCENE_REVIEW
     )
 
 
-def overlay_o8_development_imports(
+def compose_o8_development_imports(
     sources: tuple[O8ImportedAssetSource, ...], output_dir: Path
 ) -> dict[O8AssetFamily, O8CatalogAsset]:
     """Replace selected development fixtures with verified imported sources."""
@@ -315,7 +315,7 @@ def overlay_o8_development_imports(
     if by_family:
         _prepare_imported_sources(by_family, output_dir)
     return load_o8_asset_catalog(
-        output_dir, profile=O8CatalogProfile.QUICK_PIPELINE_REVIEW
+        output_dir, profile=O8CatalogProfile.QUICK_SCENE_REVIEW
     )
 
 
@@ -376,7 +376,7 @@ def _prepare_imported_sources(
 def load_o8_asset_catalog(
     output_dir: Path, *, profile: O8CatalogProfile
 ) -> dict[O8AssetFamily, O8CatalogAsset]:
-    """Load a complete prepared catalog and enforce its consumer boundary."""
+    """Load a complete prepared catalog and enforce its consumer seam."""
     catalog: dict[O8AssetFamily, O8CatalogAsset] = {}
     for family in o8_catalog_families(profile):
         path = output_dir / f"{family.value}.catalog.json"
@@ -417,7 +417,7 @@ def load_o8_asset_catalog(
 def _resolve_catalog_asset_paths(
     asset: O8CatalogAsset, catalog_root: Path
 ) -> O8CatalogAsset:
-    """Resolve portable catalog-relative closure paths at the consumer boundary."""
+    """Resolve portable catalog-relative closure paths at the consumer seam."""
     if asset.path_base is O8AssetPathBase.WORKING_DIRECTORY:
         return asset
     root = catalog_root.resolve()
@@ -468,7 +468,7 @@ def _write_source_glb(path: Path, grouped_parts: MeshParts) -> None:
         mesh = trimesh.util.concatenate(parts)
         # The portable runtime GLB is authored in glTF's Y-up convention.
         # Preparation derives the separate Z-up USD copy; Genesis consumes this
-        # exact unrotated runtime artifact per decision 02 in docs/simulation/scene/features/imported-assets/ADR.md.
+        # exact unrotated runtime output per decision 02 in docs/simulation/scene/features/imported-assets/ADR.md.
         mesh.apply_transform(
             trimesh.transformations.rotation_matrix(-np.pi / 2.0, (1.0, 0.0, 0.0))
         )
@@ -755,7 +755,7 @@ def _garden_gloves() -> MeshParts:
     }
 
 
-_BUILDERS: dict[O8AssetFamily, ModelBuilder] = {
+_BUILDERS: dict[O8AssetFamily, MeshBuilder] = {
     O8AssetFamily.SEDAN: lambda: _vehicle(van=False),
     O8AssetFamily.VAN: lambda: _vehicle(van=True),
     O8AssetFamily.BICYCLE: _bicycle,

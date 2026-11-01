@@ -20,7 +20,7 @@ from robot_cleaner.simulation.scene.infrastructure.validation.scene_validator im
     SceneValidator,
     select_cleanable_panes,
 )
-from robot_cleaner.simulation.scene.models import SceneObjectKind
+from robot_cleaner.simulation.scene.models import SceneObjectType
 
 
 def test_o3_front_window_partitions_opening_with_frames_members_and_cleanable_panes() -> (
@@ -37,7 +37,7 @@ def test_o3_front_window_partitions_opening_with_frames_members_and_cleanable_pa
             "pane.column.1",
         )
     ]
-    assert all(pane.scene_object_kind is SceneObjectKind.PANE for pane in panes)
+    assert all(pane.scene_object_type is SceneObjectType.PANE for pane in panes)
     assert all("cleanable" in pane.tags for pane in panes)
     assert {
         f"{prefix}.frame.west",
@@ -85,12 +85,14 @@ def test_o3_projecting_sills_span_the_complete_recess_depth() -> None:
     scene = ResidentialSceneGenerator().generate(202, "dublin-raised-basement-terrace")
     by_id = {item.semantic_id: item for item in scene.objects}
 
-    front_frame = by_id["house.window.front.left.frame.bottom"].geometry.world_bounds
-    front_sill = by_id["house.window.front.left.sill"].geometry.world_bounds
+    front_frame = by_id[
+        "house.window.front.left.frame.bottom"
+    ].geometry.world_frame_bounds
+    front_sill = by_id["house.window.front.left.sill"].geometry.world_frame_bounds
     side_frame = by_id[
         "house.window.side.east.front.frame.bottom"
-    ].geometry.world_bounds
-    side_sill = by_id["house.window.side.east.front.sill"].geometry.world_bounds
+    ].geometry.world_frame_bounds
+    side_sill = by_id["house.window.side.east.front.sill"].geometry.world_frame_bounds
 
     assert front_frame.minimum.y_m - front_sill.minimum.y_m >= 0.16
     assert front_sill.maximum.y_m - front_frame.maximum.y_m >= 0.16
@@ -102,7 +104,7 @@ def test_o3_projecting_sills_span_the_complete_recess_depth() -> None:
     assert all(
         item.geometry.size_y_m == pytest.approx(0.30)
         for item in scene.objects
-        if item.semantic_id.startswith("house.facade.front.band.")
+        if item.semantic_id.startswith("house.elevation.front.band.")
     )
 
 
@@ -111,7 +113,7 @@ def test_o3_reference_portfolio_contains_multiple_rectangular_topologies() -> No
     topology_tags = {
         tag
         for item in scene.objects
-        if item.scene_object_kind is SceneObjectKind.PANE
+        if item.scene_object_type is SceneObjectType.PANE
         for tag in item.tags
     }
 
@@ -163,8 +165,8 @@ def test_o3_entrance_has_a_frame_threshold_and_non_target_glazing() -> None:
     by_id = {item.semantic_id: item for item in scene.objects}
     prefix = "house.door.front"
 
-    assert by_id[f"{prefix}.threshold"].scene_object_kind is SceneObjectKind.STEP
-    assert by_id[f"{prefix}.glazing"].scene_object_kind is SceneObjectKind.PANE
+    assert by_id[f"{prefix}.threshold"].scene_object_type is SceneObjectType.STEP
+    assert by_id[f"{prefix}.glazing"].scene_object_type is SceneObjectType.PANE
     assert by_id[f"{prefix}.glazing"].reachable is False
     assert {
         f"{prefix}.frame.west",
@@ -177,28 +179,28 @@ def test_o3_rear_and_side_entrances_are_real_apertures_not_door_overlays() -> No
     scene = ResidentialSceneGenerator().generate(202, "dublin-zero-setback-bay")
     by_id = {item.semantic_id: item for item in scene.objects}
 
-    for prefix, facade, lateral_axis in (
+    for prefix, elevation, lateral_axis in (
         ("house.door.rear", "rear", "x"),
         ("house.door.side.east", "east", "y"),
     ):
         door = by_id[prefix]
-        assert by_id[f"{prefix}.threshold"].scene_object_kind is SceneObjectKind.STEP
-        assert by_id[f"{prefix}.glazing"].scene_object_kind is SceneObjectKind.PANE
+        assert by_id[f"{prefix}.threshold"].scene_object_type is SceneObjectType.STEP
+        assert by_id[f"{prefix}.glazing"].scene_object_type is SceneObjectType.PANE
         assert {
             f"{prefix}.frame.west",
             f"{prefix}.frame.east",
             f"{prefix}.frame.top",
         } <= set(by_id)
-        facade_members = [
+        elevation_members = [
             item
             for item in scene.objects
-            if item.scene_object_kind is SceneObjectKind.ELEVATION_WALL
-            and f"{facade}-facade" in item.tags
+            if item.scene_object_type is SceneObjectType.ELEVATION_WALL
+            and f"{elevation}-elevation" in item.tags
         ]
-        assert facade_members
-        for member in facade_members:
-            member_bounds = member.geometry.world_bounds
-            door_bounds = door.geometry.world_bounds
+        assert elevation_members
+        for member in elevation_members:
+            member_bounds = member.geometry.world_frame_bounds
+            door_bounds = door.geometry.world_frame_bounds
             if lateral_axis == "x":
                 overlaps_opening = (
                     member_bounds.minimum.x_m < door_bounds.maximum.x_m
@@ -226,7 +228,7 @@ def test_o3_cleanable_pane_selection_ignores_hand_authored_reachability_flags() 
         update={
             "objects": tuple(
                 item.model_copy(update={"reachable": not bool(item.reachable)})
-                if item.scene_object_kind is SceneObjectKind.PANE
+                if item.scene_object_type is SceneObjectType.PANE
                 else item
                 for item in scene.objects
             )
@@ -253,17 +255,17 @@ def test_o3_pane_truth_owns_exact_site_geometry_and_two_window_approaches() -> N
     pane = next(item for item in scene.objects if item.semantic_id == surface.pane_id)
 
     assert surface.window_id == "house.window.front.left"
-    assert surface.facade_id == "house.facade.front"
-    assert surface.pane_surface_boundary.transform.translation == Vec3(
+    assert surface.elevation_id == "house.elevation.front"
+    assert surface.pane_surface_outline.transform.translation == Vec3(
         x_m=pane.geometry.center_x_m,
         y_m=pane.geometry.center_y_m,
         z_m=pane.geometry.center_z_m,
     )
-    assert surface.pane_surface_boundary.transform.roll_deg == 90.0
-    assert surface.pane_surface_boundary.outward_normal == Vec3(
+    assert surface.pane_surface_outline.transform.roll_deg == 90.0
+    assert surface.pane_surface_outline.outward_normal == Vec3(
         x_m=0.0, y_m=-1.0, z_m=0.0
     )
-    assert surface.approach_vector == surface.pane_surface_boundary.outward_normal
+    assert surface.approach_vector == surface.pane_surface_outline.outward_normal
     assert len(scene.job_specification.target_pane_ids) >= 4
     assert len({item.window_id for item in scene.pane_surfaces}) >= 2
     assert len({pose.window_id for pose in scene.approach_poses}) == 2
@@ -336,7 +338,7 @@ def test_o3_rejects_a_door_displaced_back_into_its_structural_facade() -> None:
     rear_wall = next(
         item
         for item in scene.objects
-        if item.semantic_id == "house.facade.rear.band.0.pier.final"
+        if item.semantic_id == "house.elevation.rear.band.0.pier.final"
     )
     displaced = tuple(
         item.model_copy(

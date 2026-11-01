@@ -1,4 +1,4 @@
-"""Full rigid-runtime and render execution for one qualification unit."""
+"""Full rigid-runtime and render execution for one policy qualification unit."""
 
 from __future__ import annotations
 
@@ -11,39 +11,39 @@ from resource import RUSAGE_SELF, getrusage
 from time import perf_counter
 from typing import cast
 
-from robot_cleaner.evaluation.features.policy_qualification.scene_qualification import (
-    M8ExecutionStage,
+from robot_cleaner.evaluation.features.policy_qualification.scene_policy_qualification import (
+    M8ExecutionPhase,
     M8ExecutionStatus,
     M8PerformanceBudget,
     M8PerformanceMetrics,
-    M8RenderEvidence,
-    M8RuntimeEvidence,
+    M8RenderMeasurement,
+    M8RuntimeMeasurement,
     M8SceneExecutionResult,
     canonical_digest,
 )
 from robot_cleaner.evaluation.infrastructure.corpus.corpus_analysis import (
-    audit_task_oracle,
+    audit_oracle_truth,
 )
 from robot_cleaner.evaluation.infrastructure.corpus.synthesis_corpus import (
     scene_manifest_digest,
 )
 from robot_cleaner.simulation.genesis.environment.loading import (
     bind_loaded_residential_runtime,
-    load_registered_residential_bundle,
+    load_registered_residential_scene_artifacts,
 )
 from robot_cleaner.simulation.genesis.environment.review.final_scene import (
     M8_FINAL_RENDER_REVISION,
     render_m8_final_scene,
 )
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
-    materialize_o1_runtime_specification,
+    build_o1_runtime_scene_specification,
 )
 from robot_cleaner.simulation.genesis.environment.terrain.residential import (
     O1_TERRAIN_ADAPTER_REVISION,
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import release_genesis_runtime
 from robot_cleaner.simulation.infrastructure.openusd.backyard_access import (
-    O6_TERRAIN_BOUND_SURFACE_IDS,
+    O6_NATIVE_TERRAIN_REGION_IDS,
 )
 from robot_cleaner.simulation.infrastructure.openusd.ordinary_asset_catalog import (
     O8CatalogProfile,
@@ -55,7 +55,7 @@ from robot_cleaner.simulation.scene.features.imported_assets.textures import (
     PreparedResidentialTextureCatalog,
 )
 from robot_cleaner.simulation.scene.infrastructure.corpus.corpus_execution import (
-    M8StageFailure,
+    M8PhaseFailure,
 )
 from robot_cleaner.simulation.scene.infrastructure.geometry import TriangleMeshGeometry
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
@@ -68,7 +68,7 @@ _OVERVIEW_RESOLUTION = (320, 240)
 
 @dataclass(frozen=True)
 class M8GenesisExecutionAssets:
-    """Prepared immutable render inputs shared across all corpus units."""
+    """Prepared render inputs, kept unchanged, across all corpus units."""
 
     texture_catalog: PreparedResidentialTextureCatalog
     vegetation_asset_root: Path
@@ -81,86 +81,86 @@ def execute_m8_genesis_scene(
     ordinal: int,
     unit_id: str,
     source_scene: ResidentialSceneSpec,
-    task_oracle_digest: str,
+    oracle_truth_digest: str,
     output_dir: Path,
     budget: M8PerformanceBudget,
     *,
     assets: M8GenesisExecutionAssets,
 ) -> M8SceneExecutionResult:
-    """Materialize, render, rigid-reset, and step one immutable scene."""
+    """Build, render, rigid-reset, and step one fixed scene."""
     source_digest = scene_manifest_digest(source_scene)
-    del task_oracle_digest
-    materialized = materialize_o1_runtime_specification(
+    del oracle_truth_digest
+    created = build_o1_runtime_scene_specification(
         source_scene.seed,
         source_scene.profile_id,
         source_scene.terrain_profile.frontage_grade_deg,
     )
     if (
-        materialized.seed != source_scene.seed
-        or materialized.profile_id != source_scene.profile_id
-        or materialized.job_specification != source_scene.job_specification
-        or tuple(item.semantic_id for item in materialized.objects)
+        created.seed != source_scene.seed
+        or created.profile_id != source_scene.profile_id
+        or created.job_specification != source_scene.job_specification
+        or tuple(item.semantic_id for item in created.objects)
         != tuple(item.semantic_id for item in source_scene.objects)
     ):
-        raise M8StageFailure(
-            M8ExecutionStage.IDENTITY,
-            "M8_MATERIALIZED_SOURCE_TASK_IDENTITY_MISMATCH",
+        raise M8PhaseFailure(
+            M8ExecutionPhase.IDENTITY,
+            "M8_BUILT_SOURCE_TASK_IDENTITY_MISMATCH",
         )
-    materialized_digest = scene_manifest_digest(materialized)
-    materialized_audit = audit_task_oracle(unit_id, materialized)
-    if materialized_audit.failures:
-        raise M8StageFailure(
-            M8ExecutionStage.TASK_ORACLE, ",".join(materialized_audit.failures)
+    built_scene_digest = scene_manifest_digest(created)
+    built_scene_audit = audit_oracle_truth(unit_id, created)
+    if built_scene_audit.failures:
+        raise M8PhaseFailure(
+            M8ExecutionPhase.ORACLE_TRUTH, ",".join(built_scene_audit.failures)
         )
     visual_dir = output_dir / "visual"
     render_started = perf_counter()
     try:
         render_manifest_path = render_m8_final_scene(
-            materialized.seed,
-            materialized.profile_id,
-            materialized.terrain_profile.frontage_grade_deg,
+            created.seed,
+            created.profile_id,
+            created.terrain_profile.frontage_grade_deg,
             visual_dir,
             texture_catalog=assets.texture_catalog,
             o7_asset_root=assets.vegetation_asset_root,
             o8_asset_root=assets.ordinary_asset_root,
             o8_catalog_profile=assets.ordinary_asset_profile,
             resolution=_OVERVIEW_RESOLUTION,
-            specification=materialized,
+            specification=created,
             view_ids=_OVERVIEW_VIEW_IDS,
         )
     except Exception as error:
-        raise M8StageFailure(
-            M8ExecutionStage.RENDER, f"{type(error).__name__}:{error}"
+        raise M8PhaseFailure(
+            M8ExecutionPhase.RENDER, f"{type(error).__name__}:{error}"
         ) from error
     render_elapsed_s = perf_counter() - render_started
-    payload = loads(render_manifest_path.read_text(encoding="utf-8"))
-    if payload["scene_spec_digest"] != materialized_digest:
-        raise M8StageFailure(
-            M8ExecutionStage.IDENTITY,
-            "M8_RENDER_MATERIALIZED_SCENE_DIGEST_MISMATCH",
+    document = loads(render_manifest_path.read_text(encoding="utf-8"))
+    if document["scene_spec_digest"] != built_scene_digest:
+        raise M8PhaseFailure(
+            M8ExecutionPhase.IDENTITY,
+            "M8_RENDER_BUILT_SCENE_DIGEST_MISMATCH",
         )
     overview_path = visual_dir / "m8-final-scene.png"
     if not overview_path.is_file():
-        raise M8StageFailure(M8ExecutionStage.RENDER, "M8_RENDER_OVERVIEW_MISSING")
-    render = M8RenderEvidence(
-        materialized_scene_digest=materialized_digest,
+        raise M8PhaseFailure(M8ExecutionPhase.RENDER, "M8_RENDER_OVERVIEW_MISSING")
+    render = M8RenderMeasurement(
+        compiled_scene_digest=built_scene_digest,
         renderer_revision=M8_FINAL_RENDER_REVISION,
         manifest_relative_path=render_manifest_path.relative_to(output_dir).as_posix(),
         manifest_digest=_file_digest(render_manifest_path),
         overview_relative_path=overview_path.relative_to(output_dir).as_posix(),
         overview_digest=_file_digest(overview_path),
-        camera_digest=canonical_digest(payload["camera_poses"]),
-        stage_inventory_digest=payload["stage_inventory_digest"],
-        sidecar_inventory_digest=payload["sidecar_inventory_digest"],
-        non_flat_terrain=payload["terrain"]["sample_relief"] > 0,
-        texture_catalog_digest=payload["materials"]["prepared_texture_catalog_digest"],
-        vegetation_catalog_revision=payload["vegetation"]["catalog_revision"],
-        acceptance_status=payload["acceptance_status"],
+        camera_digest=canonical_digest(document["camera_poses"]),
+        openusd_stage_inventory_digest=document["openusd_stage_inventory_digest"],
+        sidecar_inventory_digest=document["sidecar_inventory_digest"],
+        non_flat_terrain=document["terrain"]["sample_relief"] > 0,
+        texture_catalog_digest=document["materials"]["prepared_texture_catalog_digest"],
+        vegetation_catalog_revision=document["vegetation"]["catalog_revision"],
+        acceptance_status=document["acceptance_status"],
     )
     source_dir = output_dir / "runtime-source"
     try:
         registration = write_development_residential_source(
-            materialized,
+            created,
             source_dir,
             renderer_revision=M8_FINAL_RENDER_REVISION,
             terrain_revision=O1_TERRAIN_ADAPTER_REVISION,
@@ -168,55 +168,54 @@ def execute_m8_genesis_scene(
             sensor_rig_revision=_SENSOR_RIG_REVISION,
         )
     except Exception as error:
-        raise M8StageFailure(
-            M8ExecutionStage.OPENUSD, f"{type(error).__name__}:{error}"
+        raise M8PhaseFailure(
+            M8ExecutionPhase.OPENUSD, f"{type(error).__name__}:{error}"
         ) from error
     loaded = None
-    environment = None
+    simulator_backend = None
     build_started = perf_counter()
     try:
         try:
-            loaded = load_registered_residential_bundle(
-                registration, materialized.access_plan.default_spawn_candidate_id
+            loaded = load_registered_residential_scene_artifacts(
+                registration, created.access_plan.default_spawn_candidate_id
             )
         except Exception as error:
-            raise M8StageFailure(
-                M8ExecutionStage.GENESIS_BUILD, f"{type(error).__name__}:{error}"
+            raise M8PhaseFailure(
+                M8ExecutionPhase.GENESIS_BUILD, f"{type(error).__name__}:{error}"
             ) from error
         build_elapsed_s = perf_counter() - build_started
-        environment = bind_loaded_residential_runtime(loaded)
+        simulator_backend = bind_loaded_residential_runtime(loaded)
         reset_started = perf_counter()
         try:
-            reset = environment.reset(loaded.seed)
+            reset = simulator_backend.reset(loaded.seed)
         except Exception as error:
-            raise M8StageFailure(
-                M8ExecutionStage.RESET, f"{type(error).__name__}:{error}"
+            raise M8PhaseFailure(
+                M8ExecutionPhase.RESET, f"{type(error).__name__}:{error}"
             ) from error
         reset_elapsed_s = perf_counter() - reset_started
         step_started = perf_counter()
         try:
-            stepped = environment.step(1)
+            stepped = simulator_backend.step(1)
         except Exception as error:
-            raise M8StageFailure(
-                M8ExecutionStage.STEP, f"{type(error).__name__}:{error}"
+            raise M8PhaseFailure(
+                M8ExecutionPhase.STEP, f"{type(error).__name__}:{error}"
             ) from error
         step_elapsed_s = perf_counter() - step_started
         if stepped.simulation_time_s <= reset.simulation_time_s:
-            raise M8StageFailure(
-                M8ExecutionStage.STEP, "M8_RUNTIME_SIMULATION_TIME_DID_NOT_ADVANCE"
+            raise M8PhaseFailure(
+                M8ExecutionPhase.STEP, "M8_RUNTIME_SIMULATION_TIME_DID_NOT_ADVANCE"
             )
         terrain_mapping_is_exact = (
-            loaded.runtime_entities.get(materialized.terrain.semantic_id)
-            is loaded.terrain
+            loaded.runtime_entities.get(created.terrain.semantic_id) is loaded.terrain
         )
         duplicate_ground_support_count = sum(
             semantic_id in loaded.runtime_entities
             and loaded.runtime_entities[semantic_id] is not loaded.terrain
-            for semantic_id in O6_TERRAIN_BOUND_SURFACE_IDS
+            for semantic_id in O6_NATIVE_TERRAIN_REGION_IDS
         )
         try:
-            runtime = M8RuntimeEvidence(
-                materialized_scene_digest=materialized_digest,
+            runtime = M8RuntimeMeasurement(
+                compiled_scene_digest=built_scene_digest,
                 registration_manifest_relative_path=registration.relative_to(
                     output_dir
                 ).as_posix(),
@@ -225,21 +224,21 @@ def execute_m8_genesis_scene(
                 native_terrain_entity_count=int(terrain_mapping_is_exact),
                 duplicate_ground_support_count=duplicate_ground_support_count,
                 default_spawn_candidate_id=loaded.spawn_candidate_id,
-                initial_state_digest=loaded.initial_state_digest,
+                initial_pose_digest=loaded.initial_pose_digest,
                 runtime_mapping_revision=loaded.runtime_mapping_revision,
                 runtime_mapping_digest=loaded.runtime_mapping_digest,
                 mapped_semantic_ids=tuple(
                     sorted(item.semantic_id for item in loaded.bindings)
                 ),
-                reset_observation_digest=canonical_digest(reset),
-                stepped_observation_digest=canonical_digest(stepped),
+                reset_policy_observation_digest=canonical_digest(reset),
+                stepped_policy_observation_digest=canonical_digest(stepped),
                 reset_planar_speed_mps=hypot(*reset.chassis_velocity[:2]),
                 reset_angular_speed_rad_s=hypot(*reset.chassis_velocity[3:]),
                 simulation_step_count=1,
             )
         except ValueError as error:
-            raise M8StageFailure(
-                M8ExecutionStage.IDENTITY, f"{type(error).__name__}:{error}"
+            raise M8PhaseFailure(
+                M8ExecutionPhase.IDENTITY, f"{type(error).__name__}:{error}"
             ) from error
         metrics = M8PerformanceMetrics(
             build_s=build_elapsed_s,
@@ -248,7 +247,7 @@ def execute_m8_genesis_scene(
             render_s=render_elapsed_s,
             peak_rss_kib=getrusage(RUSAGE_SELF).ru_maxrss,
             mapped_entity_count=len(loaded.bindings),
-            triangle_count=_triangle_count(materialized),
+            triangle_count=_triangle_count(created),
             texture_bytes=assets.texture_bytes,
         )
         budget_failures = budget.failures(metrics)
@@ -258,10 +257,10 @@ def execute_m8_genesis_scene(
             else (f"render-acceptance:{render.acceptance_status}",)
         )
         failures = (*render_failures, *budget_failures)
-        failed_stage = (
-            M8ExecutionStage.RENDER
+        failed_phase = (
+            M8ExecutionPhase.RENDER
             if render_failures
-            else M8ExecutionStage.BUDGET
+            else M8ExecutionPhase.BUDGET
             if budget_failures
             else None
         )
@@ -269,12 +268,12 @@ def execute_m8_genesis_scene(
             ordinal=ordinal,
             unit_id=unit_id,
             source_scene_digest=source_digest,
-            task_oracle_digest=materialized_audit.task_oracle_digest,
+            oracle_truth_digest=built_scene_audit.oracle_truth_digest,
             status=(M8ExecutionStatus.FAILED if failures else M8ExecutionStatus.PASSED),
             runtime=runtime,
             render=render,
             metrics=metrics,
-            failed_stage=failed_stage,
+            failed_phase=failed_phase,
             failure_reason=",".join(failures) if failures else None,
         )
         output_dir.mkdir(parents=True, exist_ok=True)
@@ -283,15 +282,15 @@ def execute_m8_genesis_scene(
         )
         return result
     finally:
-        if environment is not None:
-            environment.close()
+        if simulator_backend is not None:
+            simulator_backend.close()
         elif loaded is not None:
             cast(object, loaded.scene).destroy()
         release_genesis_runtime()
 
 
 def prepared_asset_bytes(*roots: Path) -> int:
-    """Measure the immutable prepared texture/mesh payload once per corpus run."""
+    """Measure the prepared texture/mesh data once per corpus run."""
     return sum(
         path.stat().st_size
         for root in roots

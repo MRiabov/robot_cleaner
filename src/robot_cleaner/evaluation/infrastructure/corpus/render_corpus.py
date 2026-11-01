@@ -1,4 +1,4 @@
-"""Actual Genesis multi-channel capture evidence for generated scene units."""
+"""Actual Genesis multi-channel capture measurements for generated scene units."""
 
 from hashlib import sha256
 from json import dumps
@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 GENESIS_CORPUS_RENDERER_REVISION = "m8-genesis-corpus-renderer-v1"
 
 
-class CaptureArtifact(BaseModel):
+class CaptureChannelFile(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     relative_path: str = Field(min_length=1)
@@ -19,9 +19,9 @@ class CaptureArtifact(BaseModel):
     shape: tuple[int, ...] = Field(min_length=2)
 
     @model_validator(mode="after")
-    def require_positive_shape(self) -> "CaptureArtifact":
+    def require_positive_shape(self) -> "CaptureChannelFile":
         if any(dimension <= 0 for dimension in self.shape):
-            raise ValueError("CAPTURE_ARTIFACT_SHAPE_INVALID")
+            raise ValueError("CAPTURE_CHANNEL_FILE_SHAPE_INVALID")
         return self
 
 
@@ -35,7 +35,7 @@ class GenesisFrameCapture(BaseModel):
     generator_revision: str = Field(min_length=1)
     renderer_revision: str = GENESIS_CORPUS_RENDERER_REVISION
     capture_mode: str = "FAST_KINEMATIC_VISUAL"
-    camera_id: str = "site-overview"
+    camera_id: str = "job-site-overview"
     resolution_px: tuple[int, int]
     camera_position_m: tuple[float, float, float]
     camera_lookat_m: tuple[float, float, float]
@@ -45,11 +45,11 @@ class GenesisFrameCapture(BaseModel):
     principal_point_px: tuple[float, float]
     near_plane_m: float = Field(gt=0.0)
     far_plane_m: float = Field(gt=0.0)
-    semantic_label_granularity: Literal["SCENE_OBJECT_KIND"] = "SCENE_OBJECT_KIND"
-    rgb: CaptureArtifact
-    depth: CaptureArtifact
-    semantic: CaptureArtifact
-    normal: CaptureArtifact
+    semantic_label_granularity: Literal["SCENE_OBJECT_TYPE"] = "SCENE_OBJECT_TYPE"
+    rgb: CaptureChannelFile
+    depth: CaptureChannelFile
+    semantic: CaptureChannelFile
+    normal: CaptureChannelFile
     semantic_index: dict[int, str]
     visible_semantic_labels: tuple[str, ...]
     kinematic_entity_count: int = Field(ge=1)
@@ -58,7 +58,7 @@ class GenesisFrameCapture(BaseModel):
     render_elapsed_s: float = Field(ge=0.0)
 
     @model_validator(mode="after")
-    def require_fast_preview_boundary(self) -> "GenesisFrameCapture":
+    def require_fast_preview_claim_limit(self) -> "GenesisFrameCapture":
         if self.capture_mode == "FAST_KINEMATIC_VISUAL" and self.rigid_entity_count:
             raise ValueError("CAPTURE_FAST_PREVIEW_RIGID_ENTITY_PRESENT")
         if self.far_plane_m <= self.near_plane_m:

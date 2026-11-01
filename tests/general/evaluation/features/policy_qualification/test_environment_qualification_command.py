@@ -7,7 +7,7 @@ from typer.testing import CliRunner
 
 from robot_cleaner.evaluation.features.policy_qualification.procedural_scene_evaluator import (
     M8EvaluationExitCode,
-    M8SuiteName,
+    M8PolicyQualificationSuiteName,
     evaluate_procedural_environments,
 )
 from robot_cleaner.orchestration.cli.main import app
@@ -17,7 +17,7 @@ def test_default_command_runs_all_four_suites_and_reports_missing_evidence(
     tmp_path: Path,
 ) -> None:
     output = tmp_path / "evaluation"
-    evidence = tmp_path / "evidence"
+    measurement = tmp_path / "review"
 
     result = CliRunner().invoke(
         app,
@@ -25,64 +25,70 @@ def test_default_command_runs_all_four_suites_and_reports_missing_evidence(
             "evaluate-procedural-environments",
             "--output-dir",
             str(output),
-            "--evidence-dir",
-            str(evidence),
+            "--audit-dir",
+            str(measurement),
         ],
     )
 
     assert result.exit_code == M8EvaluationExitCode.M8_INCOMPLETE
-    payload = json.loads(result.stdout)
-    assert payload["status"] == "M8_INCOMPLETE"
-    assert payload["selected_suites"] == [item.value for item in M8SuiteName]
-    assert set(payload["missing_required_artifacts"]) == {
+    document = json.loads(result.stdout)
+    assert document["status"] == "M8_INCOMPLETE"
+    assert document["selected_suites"] == [
+        item.value for item in M8PolicyQualificationSuiteName
+    ]
+    assert set(document["missing_required_artifacts"]) == {
         "neutral",
         "execution",
-        "coverage",
-        "coverage_specification",
+        "pane_coverage",
+        "pane_coverage_specification",
         "review_selection",
         "review_closure",
-        "population_catalog",
+        "seed_catalog",
     }
-    artifact_dir = output / payload["policy_qualification_input_digest"]
-    assert {path.name for path in (artifact_dir / "suite-results").glob("*.json")} == {
-        f"{item.value}.json" for item in M8SuiteName
-    }
-    assert {path.name for path in artifact_dir.glob("*.json")} >= {
-        "artifact-index.json",
-        "coverage-matrix.json",
+    scene_artifacts_dir = output / document["policy_qualification_input_digest"]
+    assert {
+        path.name for path in (scene_artifacts_dir / "suite-results").glob("*.json")
+    } == {f"{item.value}.json" for item in M8PolicyQualificationSuiteName}
+    assert {path.name for path in scene_artifacts_dir.glob("*.json")} >= {
+        "scene-artifacts-index.json",
+        "pane-coverage-matrix.json",
         "cost-report.json",
-        "population-audit.json",
+        "seed-audit.json",
         "revisions.json",
         "summary.json",
     }
-    costs = json.loads((artifact_dir / "cost-report.json").read_text(encoding="utf-8"))
-    assert costs == {"execution_aggregate": None, "suite_count": 4}
+    costs = json.loads(
+        (scene_artifacts_dir / "cost-report.json").read_text(encoding="utf-8")
+    )
+    assert costs == {"execution_aggregate": None, "policy_qualification_suite_count": 4}
 
 
 def test_missing_evidence_runs_are_byte_identical_and_selected_suite_still_fails_closed(
     tmp_path: Path,
 ) -> None:
-    evidence = tmp_path / "missing"
+    measurement = tmp_path / "missing"
     first, first_code = evaluate_procedural_environments(
-        tmp_path / "first", evidence_dir=evidence
+        tmp_path / "first", scene_artifacts_dir=measurement
     )
     second, second_code = evaluate_procedural_environments(
-        tmp_path / "second", evidence_dir=evidence
+        tmp_path / "second", scene_artifacts_dir=measurement
     )
     selected, selected_code = evaluate_procedural_environments(
         tmp_path / "selected",
-        M8SuiteName.NEUTRAL_PROPERTY,
-        evidence_dir=evidence,
+        M8PolicyQualificationSuiteName.NEUTRAL_PROPERTY,
+        scene_artifacts_dir=measurement,
     )
 
     assert first_code is M8EvaluationExitCode.M8_INCOMPLETE
     assert second_code is M8EvaluationExitCode.M8_INCOMPLETE
     assert selected_code is M8EvaluationExitCode.M8_INCOMPLETE
     assert first == second
-    assert selected.selected_suites == (M8SuiteName.NEUTRAL_PROPERTY,)
+    assert selected.selected_suites == (
+        M8PolicyQualificationSuiteName.NEUTRAL_PROPERTY,
+    )
     for relative_path in (
-        "artifact-index.json",
-        "coverage-matrix.json",
+        "scene-artifacts-index.json",
+        "pane-coverage-matrix.json",
         "cost-report.json",
         "revisions.json",
         "summary.json",
@@ -98,14 +104,17 @@ def test_missing_evidence_runs_are_byte_identical_and_selected_suite_still_fails
 
 
 def test_malformed_evidence_is_reported_without_becoming_a_pass(tmp_path: Path) -> None:
-    evidence = tmp_path / "evidence"
-    evidence.mkdir()
-    (evidence / "neutral-corpus-report.json").write_text("{}\n", encoding="utf-8")
+    measurement = tmp_path / "review"
+    measurement.mkdir()
+    (measurement / "neutral-corpus-report.json").write_text("{}\n", encoding="utf-8")
 
     report, exit_code = evaluate_procedural_environments(
-        tmp_path / "evaluation", evidence_dir=evidence
+        tmp_path / "evaluation", scene_artifacts_dir=measurement
     )
 
     assert exit_code is M8EvaluationExitCode.M8_INCOMPLETE
     assert report.invalid_artifacts
-    assert all(result.status.value == "FAIL" for result in report.suite_results)
+    assert all(
+        result.status.value == "FAIL"
+        for result in report.policy_qualification_suite_results
+    )

@@ -1,4 +1,4 @@
-"""Shared locked-asset materialization for integrated M8 scene commands."""
+"""Shared locked-asset creation for the integrated M8 scene scripts."""
 
 from __future__ import annotations
 
@@ -7,15 +7,15 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from robot_cleaner.simulation.infrastructure.assets.distributed_catalog import (
-    materialize_o8_catalog,
+    create_o8_catalog,
 )
 from robot_cleaner.simulation.infrastructure.assets.store import (
     R2Credentials,
+    created_pack_root,
     fetch_manifest,
     load_manifest,
-    load_store_config,
+    load_store_configuration,
     make_r2_client,
-    materialized_pack_root,
 )
 from robot_cleaner.simulation.infrastructure.openusd.ordinary_asset_catalog import (
     O8CatalogProfile,
@@ -46,7 +46,7 @@ class M8FinalSceneAssets:
 def add_m8_final_asset_arguments(
     parser: ArgumentParser,
     *,
-    default_o8_profile: O8CatalogProfile = O8CatalogProfile.QUICK_PIPELINE_REVIEW,
+    default_o8_profile: O8CatalogProfile = O8CatalogProfile.QUICK_SCENE_REVIEW,
 ) -> None:
     """Add the common locked-asset inputs to an integrated-scene parser."""
     parser.add_argument(
@@ -76,11 +76,11 @@ def add_m8_final_asset_arguments(
     parser.add_argument("--cache-root", type=Path)
 
 
-def materialize_m8_final_scene_assets(arguments: Namespace) -> M8FinalSceneAssets:
+def create_m8_final_scene_assets(arguments: Namespace) -> M8FinalSceneAssets:
     """Fetch, verify and prepare the locked final-scene asset inputs."""
     root = repository_root()
     primary = primary_checkout(root)
-    return materialize_final_scene_assets(
+    return create_final_scene_assets(
         root=root,
         primary=primary,
         texture_manifest_path=arguments.texture_manifest,
@@ -92,7 +92,7 @@ def materialize_m8_final_scene_assets(arguments: Namespace) -> M8FinalSceneAsset
     )
 
 
-def materialize_final_scene_assets(
+def create_final_scene_assets(
     *,
     root: Path,
     primary: Path,
@@ -104,20 +104,18 @@ def materialize_final_scene_assets(
     o8_catalog_profile: O8CatalogProfile,
 ) -> M8FinalSceneAssets:
     """Fetch, verify and prepare the locked final-scene asset inputs."""
-    store = load_store_config(root / "config/assets/r2-development-v1.json")
+    store = load_store_configuration(root / "config/assets/r2-development-v1.json")
     texture_manifest = load_manifest(texture_manifest_path)
     o8_manifest = load_manifest(o8_manifest_path)
     if texture_manifest.store != store or o8_manifest.store != store:
-        raise ValueError("ASSET_STORE_CONFIG_MANIFEST_MISMATCH")
+        raise ValueError("ASSET_STORE_CONFIGURATION_MANIFEST_MISMATCH")
     client = make_r2_client(R2Credentials(_env_file=credential_files(root)))
     fetch_manifest(client=client, manifest=texture_manifest, output_root=cache_root)
-    texture_root = materialized_pack_root(
-        output_root=cache_root, manifest=texture_manifest
-    )
+    texture_root = created_pack_root(output_root=cache_root, manifest=texture_manifest)
     texture_catalog = load_prepared_texture_catalog(
         texture_root / "prepared-texture-catalog.json"
     )
-    o8_root = materialize_o8_catalog(
+    o8_root = create_o8_catalog(
         client=client,
         manifest=o8_manifest,
         output_root=cache_root,

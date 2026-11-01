@@ -15,7 +15,7 @@ def head_origin(elevation: float) -> tuple[float, float]:
     )
 
 
-def brush_world_center(parameters: BrushParameters) -> tuple[float, float, float]:
+def brush_world_frame_center(parameters: BrushParameters) -> tuple[float, float, float]:
     elevation = parameters.rest_elevation_rad
     head_x, head_z = head_origin(elevation)
     local_x, local_y, local_z = parameters.brush_center_in_head_m
@@ -28,7 +28,7 @@ def brush_world_center(parameters: BrushParameters) -> tuple[float, float, float
 
 def rest_brush_front_x(parameters: BrushParameters) -> float:
     elevation = parameters.rest_elevation_rad
-    center_x = brush_world_center(parameters)[0]
+    center_x = brush_world_frame_center(parameters)[0]
     half_x = parameters.brush_size_m[0] / 2.0
     half_z = parameters.brush_size_m[2] / 2.0
     return center_x + cos(elevation) * half_x + sin(elevation) * half_z

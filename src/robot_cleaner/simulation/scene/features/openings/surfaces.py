@@ -1,4 +1,4 @@
-"""Declarative surface boundaries shared by policy and execution routes."""
+"""Declarative pane surface outlines shared by policy and execution routes."""
 
 from typing import Annotated
 
@@ -8,7 +8,7 @@ from robot_cleaner.policy.features.cleaning.models import PanePoint
 from robot_cleaner.shared.geometry.primitives.primitives import Transform3D, Vec3
 
 
-class PaneSurfaceBoundary(BaseModel):
+class PaneSurfaceOutline(BaseModel):
     """Exact pane outline and pose delivered to simulator-neutral cleaning policy."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)

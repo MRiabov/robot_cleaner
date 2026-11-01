@@ -1,1 +1,1 @@
-"""Spatial and surface queries over neutral scenes."""
+"""Spatial and support queries over neutral scenes."""

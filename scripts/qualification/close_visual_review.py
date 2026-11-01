@@ -6,7 +6,7 @@ from __future__ import annotations
 from argparse import ArgumentParser
 from pathlib import Path
 
-from robot_cleaner.evaluation.features.policy_qualification.scene_qualification import (
+from robot_cleaner.evaluation.features.policy_qualification.scene_policy_qualification import (
     M8CorpusExecutionReport,
     M8ReviewSelection,
     M8VisualReviewSubmission,
@@ -37,7 +37,7 @@ def main(arguments: list[str] | None = None) -> int:
     options.output.write_text(
         closure.model_dump_json(indent=2) + "\n", encoding="utf-8"
     )
-    print(options.output)  # noqa: T201 - command result
+    print(options.output)  # noqa: T201 - run output
     return 0 if not closure.failed_unit_ids else 1
 
 

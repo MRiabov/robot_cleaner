@@ -1,8 +1,8 @@
-"""M9 LOAD-1 fixture materialization behind the Genesis adapter boundary.
+"""M9 LOAD-1 fixture build behind the Genesis backend edge.
 
-This deliberately consumes the accepted M8 P2 stage and sidecar as-is.  It
-does not select a qualified spawn, write robot state, repair geometry, or make
-policy-visible observations; those responsibilities remain blocked or belong to
+This deliberately consumes the accepted M8 P2 OpenUSD export and sidecar as-is.  It
+does not select a qualified spawn, write the robot pose, repair geometry, or make
+policy-visible observations; those responsibilities remain refused or belong to
 later M9 batches.
 """
 
@@ -14,11 +14,11 @@ from pathlib import Path
 
 from robot_cleaner.simulation.genesis.geometry.openusd import build_usd_fixture_scene
 from robot_cleaner.simulation.infrastructure.openusd.openusd_stage import (
-    UsdStageSidecar,
-    validate_fixture_stage,
+    UsdSidecar,
+    validate_fixture_openusd_stage,
 )
 from robot_cleaner.simulation.scene.infrastructure.scene_factory import (
-    EnvironmentArtifactBundle,
+    SceneArtifacts,
 )
 from robot_cleaner.simulation.scene.models import InteractionRole
 
@@ -33,10 +33,10 @@ class FixtureRuntimeBinding:
     interaction_role: str
     runtime_locator: str
     runtime_entity_name: str
-    runtime_entity_kind: "FixtureRuntimeEntityKind"
+    runtime_entity_type: "FixtureRuntimeEntityType"
 
 
-class FixtureRuntimeEntityKind(StrEnum):
+class FixtureRuntimeEntityType(StrEnum):
     """Genesis entity families admitted by the role-aware P2 fixture loader."""
 
     KINEMATIC = "KinematicEntity"
@@ -51,29 +51,30 @@ class FixtureLoadResult:
     bindings: tuple[FixtureRuntimeBinding, ...]
 
 
-def load_registered_fixture_bundle(
-    artifacts: EnvironmentArtifactBundle,
+def load_registered_fixture_scene_artifacts(
+    artifacts: SceneArtifacts,
 ) -> FixtureLoadResult:
-    """Validate and materialize one immutable P2/P4 fixture bundle.
+    """Validate and build the kept P2/P4 fixture scene artifacts.
 
     The caller must have completed ENVF-1 registry admission first.  This
-    boundary repeats only stage/sidecar compatibility checks needed before
+    step repeats only OpenUSD export/sidecar compatibility checks needed before
     Genesis initialization, then delegates all role-aware assembly to the
-    accepted P2 loader without re-exporting or changing the stage.
+    accepted P2 loader without re-exporting or changing the OpenUSD export.
     """
-    stage_path = Path(artifacts.openusd_stage.location)
+    openusd_stage_path = Path(artifacts.openusd_stage.location)
     sidecar_path = Path(artifacts.sidecar.location)
-    sidecar = UsdStageSidecar.model_validate_json(
-        sidecar_path.read_text(encoding="utf-8")
-    )
-    if sidecar.stage_inventory_digest != artifacts.canonical_stage_inventory_digest:
-        raise ValueError("LOAD_STAGE_INVENTORY_MISMATCH")
+    sidecar = UsdSidecar.model_validate_json(sidecar_path.read_text(encoding="utf-8"))
+    if (
+        sidecar.openusd_stage_inventory_digest
+        != artifacts.canonical_openusd_stage_inventory_digest
+    ):
+        raise ValueError("LOAD_OPENUSD_STAGE_INVENTORY_MISMATCH")
     if sidecar.export_revision != artifacts.openusd_exporter_revision:
         raise ValueError("LOAD_EXPORTER_REVISION_MISMATCH")
-    validate_fixture_stage(stage_path, sidecar)
+    validate_fixture_openusd_stage(openusd_stage_path, sidecar)
     entities: dict[str, object] = {}
     scene, mapping = build_usd_fixture_scene(
-        stage_path,
+        openusd_stage_path,
         sidecar,
         runtime_entities=entities,  # type: ignore[arg-type]
     )
@@ -86,11 +87,11 @@ def load_registered_fixture_bundle(
 
 
 def _validated_runtime_bindings(
-    sidecar: UsdStageSidecar,
+    sidecar: UsdSidecar,
     mapping: dict[str, str],
     entities: dict[str, object],
 ) -> tuple[FixtureRuntimeBinding, ...]:
-    """Fail closed when Genesis runtime results diverge from the P2 sidecar."""
+    """Refuse with a reason when Genesis runtime results diverge from the P2 sidecar."""
     expected_ids = {entry.semantic_id for entry in sidecar.entries}
     if set(mapping) != expected_ids:
         raise RuntimeError("LOAD_RUNTIME_MAPPING_SET_MISMATCH")
@@ -106,20 +107,20 @@ def _validated_runtime_bindings(
         entity_name = getattr(entity, "name", None)
         if not isinstance(entity_name, str) or entity_name != entry.semantic_id:
             raise RuntimeError(f"LOAD_RUNTIME_ENTITY_NAME_MISMATCH:{entry.semantic_id}")
-        actual_kind = getattr(entity, "genesis_entity_kind", type(entity).__name__)
-        if not isinstance(actual_kind, str):
+        actual_type = getattr(entity, "genesis_entity_type", type(entity).__name__)
+        if not isinstance(actual_type, str):
             raise RuntimeError(
                 f"LOAD_RUNTIME_ENTITY_KIND_MISMATCH:{entry.semantic_id}:unknown"
             )
-        expected_kind = (
-            FixtureRuntimeEntityKind.KINEMATIC
+        expected_type = (
+            FixtureRuntimeEntityType.KINEMATIC
             if entry.interaction_role is InteractionRole.KINEMATIC_VISUAL
-            else FixtureRuntimeEntityKind.RIGID
+            else FixtureRuntimeEntityType.RIGID
         )
-        if actual_kind != expected_kind.value:
+        if actual_type != expected_type.value:
             raise RuntimeError(
-                "LOAD_RUNTIME_ENTITY_KIND_MISMATCH:"
-                f"{entry.semantic_id}:{expected_kind.value}:{actual_kind}"
+                "LOAD_RUNTIME_ENTITY_TYPE_MISMATCH:"
+                f"{entry.semantic_id}:{expected_type.value}:{actual_type}"
             )
         bindings.append(
             FixtureRuntimeBinding(
@@ -129,7 +130,7 @@ def _validated_runtime_bindings(
                 interaction_role=entry.interaction_role.value,
                 runtime_locator=entry.entity_locator,
                 runtime_entity_name=entity_name,
-                runtime_entity_kind=expected_kind,
+                runtime_entity_type=expected_type,
             )
         )
     return tuple(bindings)

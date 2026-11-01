@@ -7,16 +7,16 @@ from robot_cleaner.policy.features.navigation.models import LocalizationEstimate
 from robot_cleaner.runtime.features.control_loop.models.policy_observation import (
     CameraCalibration,
     ChannelState,
-    ObservationChannelReason,
-    ObservationIdentity,
+    PolicyObservationChannelReason,
+    PolicyObservationIdentity,
     SensorCaptureStatus,
     SensorChannelCapture,
 )
 from robot_cleaner.shared.geometry.primitives.primitives import Point2D
 from robot_cleaner.simulation.hardware_definition.brush import BrushCapabilityMode
-from robot_cleaner.simulation.infrastructure.bindings.observation_binding import (
-    ObservationBindingContext,
-    ObservationChannels,
+from robot_cleaner.simulation.infrastructure.bindings.policy_observation_binding import (
+    PolicyObservationBindingContext,
+    PolicyObservationChannels,
     PolicySensorFrame,
     bind_policy_observation,
     bind_synchronized_policy_observation,
@@ -24,14 +24,14 @@ from robot_cleaner.simulation.infrastructure.bindings.observation_binding import
 from robot_cleaner.simulation.models import (
     ActuatorId,
     SensorId,
-    SimulationObservation,
+    SimulationRuntimeStateSnapshot,
 )
 
 
-def _context() -> ObservationBindingContext:
-    return ObservationBindingContext(
-        environment_configuration_digest="a" * 64,
-        stage_inventory_digest="b" * 64,
+def _context() -> PolicyObservationBindingContext:
+    return PolicyObservationBindingContext(
+        scene_configuration_digest="a" * 64,
+        openusd_stage_inventory_digest="b" * 64,
         sidecar_inventory_digest="c" * 64,
         runtime_mapping_revision="m9-load1-residential-runtime-mapping-v1",
         runtime_mapping_digest="d" * 64,
@@ -41,7 +41,7 @@ def _context() -> ObservationBindingContext:
             sensor_id="camera.front",
             sensor_frame_id="robot.camera.front",
             robot_frame_id="robot.base",
-            site_frame_id="site.local",
+            job_site_frame_id="job_site.local",
             width_px=640,
             height_px=480,
             focal_length_px=(500.0, 500.0),
@@ -52,8 +52,8 @@ def _context() -> ObservationBindingContext:
     )
 
 
-def _runtime() -> SimulationObservation:
-    return SimulationObservation(
+def _runtime() -> SimulationRuntimeStateSnapshot:
+    return SimulationRuntimeStateSnapshot(
         sequence_id=7,
         simulation_time_s=1.25,
         chassis_position_m=(12.0, -4.0, 0.7),
@@ -68,7 +68,7 @@ def _runtime() -> SimulationObservation:
 
 
 def test_binding_carries_exact_source_mapping_and_measured_state_without_pose() -> None:
-    observation = bind_policy_observation(
+    runtime_snapshot = bind_policy_observation(
         _context(),
         _runtime(),
         LocalizationEstimate(
@@ -76,14 +76,14 @@ def test_binding_carries_exact_source_mapping_and_measured_state_without_pose() 
             confidence=0.75,
             observed_at_s=1.2,
         ),
-        ObservationChannels.missing(),
+        PolicyObservationChannels.missing(),
     )
 
-    payload = observation.model_dump(mode="json")
-    assert payload["schema_revision"] == "m9-policy-observation-v2"
-    assert payload["identity"] == {
-        "environment_configuration_digest": "a" * 64,
-        "stage_inventory_digest": "b" * 64,
+    document = runtime_snapshot.model_dump(mode="json")
+    assert document["schema_revision"] == "m9-policy-observation-v2"
+    assert document["identity"] == {
+        "scene_configuration_digest": "a" * 64,
+        "openusd_stage_inventory_digest": "b" * 64,
         "sidecar_inventory_digest": "c" * 64,
         "runtime_mapping_revision": "m9-load1-residential-runtime-mapping-v1",
         "runtime_mapping_digest": "d" * 64,
@@ -92,17 +92,17 @@ def test_binding_carries_exact_source_mapping_and_measured_state_without_pose() 
         "sequence_id": 7,
         "simulation_time_s": 1.25,
     }
-    assert payload["measured_robot_state"] == {
+    assert document["measured_robot_run_state"] == {
         "linear_velocity_mps": [0.1, 0.2, 0.3],
         "angular_velocity_radps": [0.01, 0.02, 0.03],
         "joint_positions": {"mast.yaw": 0.15},
         "contacts": {"stabilizer.left.contact": True},
     }
-    assert payload["rgb"]["channel_state"] == "MISSING"
-    assert "chassis_position_m" not in str(payload)
-    assert "chassis_quaternion_wxyz" not in str(payload)
-    assert "joint_limits" not in str(payload)
-    assert "water_enabled" not in str(payload)
+    assert document["rgb"]["channel_state"] == "MISSING"
+    assert "chassis_position_m" not in str(document)
+    assert "chassis_quaternion_wxyz" not in str(document)
+    assert "joint_limits" not in str(document)
+    assert "water_enabled" not in str(document)
 
 
 def _available(reference: str, captured_at_s: float) -> SensorChannelCapture:
@@ -113,13 +113,13 @@ def _available(reference: str, captured_at_s: float) -> SensorChannelCapture:
     )
 
 
-def _sensor_frame(channels: ObservationChannels) -> PolicySensorFrame:
+def _sensor_frame(channels: PolicyObservationChannels) -> PolicySensorFrame:
     context = _context()
     runtime = _runtime()
     return PolicySensorFrame(
-        identity=ObservationIdentity(
-            environment_configuration_digest=(context.environment_configuration_digest),
-            stage_inventory_digest=context.stage_inventory_digest,
+        identity=PolicyObservationIdentity(
+            scene_configuration_digest=(context.scene_configuration_digest),
+            openusd_stage_inventory_digest=context.openusd_stage_inventory_digest,
             sidecar_inventory_digest=context.sidecar_inventory_digest,
             runtime_mapping_revision=context.runtime_mapping_revision,
             runtime_mapping_digest=context.runtime_mapping_digest,
@@ -134,17 +134,17 @@ def _sensor_frame(channels: ObservationChannels) -> PolicySensorFrame:
 
 
 def test_capture_results_preserve_every_failure_state_and_derive_staleness() -> None:
-    channels = ObservationChannels.from_capture_results(
-        observation_time_s=1.25,
+    channels = PolicyObservationChannels.from_capture_results(
+        policy_observation_time_s=1.25,
         rgb=_available("artifact:rgb:7", 1.25),
         depth=_available("artifact:depth:6", 1.2),
         semantic=SensorChannelCapture(
             status=SensorCaptureStatus.OCCLUDED,
-            reason_code=ObservationChannelReason.VIEW_OCCLUDED,
+            reason_code=PolicyObservationChannelReason.VIEW_OCCLUDED,
         ),
         normal=SensorChannelCapture(
             status=SensorCaptureStatus.FAILED,
-            reason_code=ObservationChannelReason.CAPTURE_FAILED,
+            reason_code=PolicyObservationChannelReason.CAPTURE_FAILED,
         ),
     )
 
@@ -152,16 +152,16 @@ def test_capture_results_preserve_every_failure_state_and_derive_staleness() -> 
     assert channels.depth.channel_state is ChannelState.STALE
     assert channels.depth.reference is None
     assert channels.depth.captured_at_s is None
-    assert channels.depth.reason_code is ObservationChannelReason.CAPTURE_STALE
+    assert channels.depth.reason_code is PolicyObservationChannelReason.CAPTURE_STALE
     assert channels.semantic.channel_state is ChannelState.OCCLUDED
-    assert channels.semantic.reason_code is ObservationChannelReason.VIEW_OCCLUDED
+    assert channels.semantic.reason_code is PolicyObservationChannelReason.VIEW_OCCLUDED
     assert channels.normal.channel_state is ChannelState.FAILED
-    assert channels.normal.reason_code is ObservationChannelReason.CAPTURE_FAILED
+    assert channels.normal.reason_code is PolicyObservationChannelReason.CAPTURE_FAILED
 
 
 def test_capture_results_distinguish_missing_unsupported_and_future() -> None:
-    channels = ObservationChannels.from_capture_results(
-        observation_time_s=1.25,
+    channels = PolicyObservationChannels.from_capture_results(
+        policy_observation_time_s=1.25,
         rgb=SensorChannelCapture(status=SensorCaptureStatus.MISSING),
         depth=SensorChannelCapture(status=SensorCaptureStatus.UNSUPPORTED),
         semantic=SensorChannelCapture(status=SensorCaptureStatus.MISSING),
@@ -171,8 +171,8 @@ def test_capture_results_distinguish_missing_unsupported_and_future() -> None:
     assert channels.depth.channel_state is ChannelState.UNSUPPORTED
 
     with pytest.raises(ValueError, match="CAPTURE_FROM_FUTURE"):
-        ObservationChannels.from_capture_results(
-            observation_time_s=1.25,
+        PolicyObservationChannels.from_capture_results(
+            policy_observation_time_s=1.25,
             rgb=_available("artifact:rgb:future", 1.3),
             depth=SensorChannelCapture(status=SensorCaptureStatus.MISSING),
             semantic=SensorChannelCapture(status=SensorCaptureStatus.MISSING),
@@ -181,14 +181,14 @@ def test_capture_results_distinguish_missing_unsupported_and_future() -> None:
 
 
 def test_synchronized_sensor_frame_binds_exact_runtime_state_without_pose() -> None:
-    channels = ObservationChannels.from_capture_results(
-        observation_time_s=1.25,
+    channels = PolicyObservationChannels.from_capture_results(
+        policy_observation_time_s=1.25,
         rgb=_available("artifact:rgb:7", 1.25),
         depth=_available("artifact:depth:7", 1.25),
         semantic=SensorChannelCapture(status=SensorCaptureStatus.UNSUPPORTED),
         normal=SensorChannelCapture(status=SensorCaptureStatus.UNSUPPORTED),
     )
-    observation = bind_synchronized_policy_observation(
+    runtime_snapshot = bind_synchronized_policy_observation(
         _context(),
         _runtime(),
         LocalizationEstimate(
@@ -199,13 +199,13 @@ def test_synchronized_sensor_frame_binds_exact_runtime_state_without_pose() -> N
         _sensor_frame(channels),
     )
 
-    payload = observation.model_dump(mode="json")
-    assert payload["rgb"]["reference"] == "artifact:rgb:7"
-    assert payload["depth"]["reference"] == "artifact:depth:7"
-    assert payload["semantic"]["channel_state"] == "UNSUPPORTED"
-    assert payload["normal"]["channel_state"] == "UNSUPPORTED"
-    assert payload["measured_robot_state"]["joint_positions"] == {"mast.yaw": 0.15}
-    assert "chassis_position_m" not in str(payload)
+    document = runtime_snapshot.model_dump(mode="json")
+    assert document["rgb"]["reference"] == "artifact:rgb:7"
+    assert document["depth"]["reference"] == "artifact:depth:7"
+    assert document["semantic"]["channel_state"] == "UNSUPPORTED"
+    assert document["normal"]["channel_state"] == "UNSUPPORTED"
+    assert document["measured_robot_run_state"]["joint_positions"] == {"mast.yaw": 0.15}
+    assert "chassis_position_m" not in str(document)
 
 
 @pytest.mark.parametrize(
@@ -221,7 +221,7 @@ def test_synchronized_sensor_frame_rejects_identity_disagreement(
     value: int | float | str,
     reason: str,
 ) -> None:
-    frame = _sensor_frame(ObservationChannels.missing())
+    frame = _sensor_frame(PolicyObservationChannels.missing())
     mismatched = frame.model_copy(
         update={"identity": frame.identity.model_copy(update={field: value})}
     )
@@ -239,24 +239,24 @@ def test_synchronized_sensor_frame_rejects_identity_disagreement(
 
 
 def test_sensor_frame_rejects_unsynchronized_available_channel() -> None:
-    channels = ObservationChannels(
-        rgb=ObservationChannels.from_capture_results(
-            observation_time_s=1.2,
+    channels = PolicyObservationChannels(
+        rgb=PolicyObservationChannels.from_capture_results(
+            policy_observation_time_s=1.2,
             rgb=_available("artifact:rgb:6", 1.2),
             depth=SensorChannelCapture(status=SensorCaptureStatus.MISSING),
             semantic=SensorChannelCapture(status=SensorCaptureStatus.MISSING),
             normal=SensorChannelCapture(status=SensorCaptureStatus.MISSING),
         ).rgb,
-        depth=ObservationChannels.missing().depth,
-        semantic=ObservationChannels.missing().semantic,
-        normal=ObservationChannels.missing().normal,
+        depth=PolicyObservationChannels.missing().depth,
+        semantic=PolicyObservationChannels.missing().semantic,
+        normal=PolicyObservationChannels.missing().normal,
     )
     with pytest.raises(ValidationError, match="CHANNEL_TIME_MISMATCH"):
         _sensor_frame(channels)
 
 
 def test_synchronized_sensor_frame_rejects_calibration_disagreement() -> None:
-    frame = _sensor_frame(ObservationChannels.missing())
+    frame = _sensor_frame(PolicyObservationChannels.missing())
     mismatched = frame.model_copy(
         update={
             "calibration": frame.calibration.model_copy(

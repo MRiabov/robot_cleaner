@@ -1,1 +1,1 @@
-"""Geometry loading, fixtures, and delivery-parity evidence."""
+"""Geometry loading, fixtures, and delivery-parity measurement."""

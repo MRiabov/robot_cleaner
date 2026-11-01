@@ -130,17 +130,17 @@ def render_composed_runtime_asset_reference(
 
     Genesis' native ``USD`` morph currently omits a referenced Mesh beneath an
     Xform in headless CPU rendering.  The runtime adapter therefore validates
-    the composed USD stage and loads its hash-bound runtime GLB without copying
+    the composed OpenUSD export and loads its hash-bound runtime GLB without copying
     or remodelling geometry.  Collision remains enabled on that exact GLB.
     """
     if not prepared.usd_layer.is_file():
         raise ValueError("ASSET_DERIVED_LAYER_MISSING")
     _validate_prepared_runtime_asset_for_genesis(prepared)
     output_dir.mkdir(parents=True, exist_ok=True)
-    stage_path = compose_asset_reference(
+    openusd_stage_path = compose_asset_reference(
         prepared, output_dir / f"{prepared.asset_id}.composed.usda", "fixture"
     )
-    validate_composed_runtime_asset_reference(prepared, stage_path)
+    validate_composed_runtime_asset_reference(prepared, openusd_stage_path)
     gs = get_genesis_module(seed=20260712)
     scene = cast(
         _Scene,
@@ -196,7 +196,7 @@ def render_composed_runtime_asset_reference(
             dumps(
                 {
                     "asset_id": prepared.asset_id,
-                    "composed_stage": str(stage_path),
+                    "composed_openusd_stage": str(openusd_stage_path),
                     "genesis_binding": "validated-usd-reference-runtime-glb",
                     "usd_instance_prim": "/M8/fixture",
                     "usd_mesh_prim": "/M8/fixture/mesh",
@@ -220,7 +220,7 @@ def render_composed_runtime_asset_reference(
 def _validate_prepared_runtime_asset_for_genesis(
     prepared: PreparedRuntimeAsset,
 ) -> None:
-    """Admission-check the only mesh Genesis is allowed to materialize for P4."""
+    """Admission-check the only mesh Genesis is allowed to build for P4."""
     if not prepared.runtime_glb.is_file():
         raise ValueError("ASSET_RUNTIME_GLB_MISSING")
     if (
@@ -237,10 +237,10 @@ def _validate_prepared_runtime_asset_for_genesis(
         raise ValueError("ASSET_RUNTIME_TRIANGLE_BUDGET_EXCEEDED")
 
 
-def render_runtime_asset_evidence(
+def render_runtime_asset_verification(
     prepared: PreparedRuntimeAsset, output_dir: Path
 ) -> tuple[Path, Path]:
-    """Produce direct-GLB and generated-USD Genesis evidence for one prepared asset."""
+    """Produce direct-GLB and generated-USD Genesis renders for one prepared asset."""
     return (
         render_prepared_runtime_asset(prepared, output_dir / "runtime-glb"),
         render_composed_runtime_asset_reference(
@@ -258,14 +258,14 @@ def render_prepared_runtime_asset_review(
     """Write Kinematic-only actual-Genesis visual passes for one prepared runtime mesh.
 
     The collision-colour pass identifies the selected collision representation;
-    it does not exercise contact.  Collision/contact evidence uses its dedicated
+    it does not exercise contact.  Collision/contact measurement uses its dedicated
     rigid scenario rather than compiling a rigid solver during visual review.
     """
     if resolution[0] < 64 or resolution[1] < 64:
         raise ValueError("ASSET_REVIEW_RESOLUTION_TOO_SMALL")
     _validate_prepared_runtime_asset_for_genesis(prepared)
     output_dir.mkdir(parents=True, exist_ok=True)
-    artifact_digests: dict[str, str] = {}
+    artifact_reference_digests: dict[str, str] = {}
     poses = runtime_asset_review_camera_poses(prepared)
     gs = get_genesis_module(seed=20260714)
     scene = cast(_Scene, create_genesis_scene(gs, show_viewer=False))
@@ -318,12 +318,14 @@ def render_prepared_runtime_asset_review(
                 "collision": np.roll(np.asarray(segmentation), 1, axis=2),
                 "normal": _asset_normal_rgb(np.asarray(normal)),
                 "edge": _asset_edge_rgb(np.asarray(normal)),
-                "world-bounds": np.asarray(rgb),
+                "world-frame-bounds": np.asarray(rgb),
             }
             for pass_id, image in images.items():
                 path = output_dir / f"{view_id}-{pass_id}.png"
                 _save_asset_review_pass(image, path, view_id, pass_id, prepared)
-                artifact_digests[path.name] = sha256(path.read_bytes()).hexdigest()
+                artifact_reference_digests[path.name] = sha256(
+                    path.read_bytes()
+                ).hexdigest()
     finally:
         scene.destroy()
     manifest_path = output_dir / "runtime-asset-review-manifest.json"
@@ -341,14 +343,14 @@ def render_prepared_runtime_asset_review(
                     "collision",
                     "normal",
                     "edge",
-                    "world-bounds",
+                    "world-frame-bounds",
                 ),
-                "render_materialization": {
-                    "entity_kind": "KINEMATIC_VISUAL",
+                "render_build": {
+                    "entity_type": "KINEMATIC_VISUAL",
                     "collision_enabled": False,
-                    "claim_boundary": "visual geometry review only",
+                    "claim_limits": "visual geometry review only",
                 },
-                "artifact_digests": artifact_digests,
+                "artifact_reference_digests": artifact_reference_digests,
                 "review_status": "PENDING_VISUAL_INSPECTION",
             },
             indent=2,
@@ -437,7 +439,7 @@ def _save_asset_review_pass(
         stroke_width=1,
         stroke_fill="black",
     )
-    if pass_id == "world-bounds":
+    if pass_id == "world-frame-bounds":
         draw.rectangle((16, 64, 620, 110), fill=(0, 0, 0))
         draw.text(
             (22, 72),

@@ -24,7 +24,7 @@ class WindowHingeEdge(StrEnum):
     TOP = "TOP"
 
 
-class OperableWindowState(BaseModel):
+class OperableWindowMotion(BaseModel):
     """One open pane section, its travel limit, envelope, and real hardware."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
@@ -41,8 +41,8 @@ class OperableWindowState(BaseModel):
     hardware_ids: Annotated[tuple[str, ...], Field(min_length=2)]
 
     @model_validator(mode="after")
-    def validate_mechanism(self) -> "OperableWindowState":
-        """Keep rotational and sliding state mutually exclusive and bounded."""
+    def validate_mechanism(self) -> "OperableWindowMotion":
+        """Keep rotational and sliding positions mutually exclusive and bounded."""
         if self.style is WindowOperatingStyle.VERTICAL_SLIDING_SASH:
             if self.hinge_edge is not None or self.opening_angle_deg is not None:
                 raise ValueError("O4_SLIDING_SASH_CANNOT_DECLARE_HINGE_ROTATION")

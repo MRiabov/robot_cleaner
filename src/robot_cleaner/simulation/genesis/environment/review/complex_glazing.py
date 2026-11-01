@@ -20,10 +20,10 @@ from robot_cleaner.simulation.genesis.environment.review.building_structure impo
     house_camera_poses,
     house_collision_colour,
     house_edge_rgb,
+    house_material_colour,
     house_normal_rgb,
     house_review_reference_position,
     house_semantic_colours,
-    house_surface_colour,
 )
 from robot_cleaner.simulation.genesis.geometry.openusd import (
     RuntimeEntityProtocol,
@@ -31,7 +31,7 @@ from robot_cleaner.simulation.genesis.geometry.openusd import (
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
 from robot_cleaner.simulation.infrastructure.openusd.complex_glazing import (
-    export_o4_complex_glazing_stage,
+    export_o4_complex_glazing_openusd_stage,
 )
 from robot_cleaner.simulation.scene.features.glazing.operable_window_models import (
     WindowOperatingStyle,
@@ -43,7 +43,9 @@ from robot_cleaner.simulation.scene.features.house_structure.models import BoxGe
 from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
 O4_RUNTIME_REVIEW_REVISION = "m8-o4-runtime-review-v6"
@@ -86,7 +88,7 @@ def render_o4_operable_motion(
     frame_count: int = 48,
     frames_per_second: int = 20,
 ) -> Path:
-    """Record three deterministic closed-to-open kinematic review clips."""
+    """Capture three fixed-seed closed-to-open kinematic review clips."""
     if resolution[0] < 64 or resolution[1] < 64:
         raise ValueError("O4_MOTION_REVIEW_RESOLUTION_TOO_SMALL")
     if frame_count < 3:
@@ -97,8 +99,8 @@ def render_o4_operable_motion(
     if not specification.operable_window_states:
         raise ValueError("O4_MOTION_REVIEW_REQUIRES_OPERABLE_WINDOWS")
     output_dir.mkdir(parents=True, exist_ok=True)
-    stage_dir = output_dir / "stage"
-    sidecar = export_o4_complex_glazing_stage(specification, stage_dir)
+    openusd_stage_dir = output_dir / "openusd-stage"
+    sidecar = export_o4_complex_glazing_openusd_stage(specification, openusd_stage_dir)
     final_geometries = operable_motion_frame_geometries(
         specification.objects, specification.operable_window_states, 1.0
     )
@@ -106,11 +108,11 @@ def render_o4_operable_motion(
     runtime_entities: dict[str, RuntimeEntityProtocol] = {}
     materials = {item.semantic_id: item.material for item in specification.objects}
     scene, mapping = build_usd_fixture_scene(
-        stage_dir / "o4-complex-glazing.usda",
+        openusd_stage_dir / "o4-complex-glazing.usda",
         sidecar,
         build=False,
-        surface_colours={
-            entry.semantic_id: _o4_surface_colour(materials[entry.semantic_id])
+        material_colours={
+            entry.semantic_id: _o4_material_colour(materials[entry.semantic_id])
             for entry in sidecar.entries
         },
         terrain_height_field=np.asarray(
@@ -141,7 +143,7 @@ def render_o4_operable_motion(
         "top-hung-closeup": WindowOperatingStyle.TOP_HUNG_AWNING,
         "vertical-sash-closeup": WindowOperatingStyle.VERTICAL_SLIDING_SASH,
     }
-    artifact_digests: dict[str, str] = {}
+    artifact_reference_digests: dict[str, str] = {}
     started_at = perf_counter()
     try:
         cameras = {
@@ -172,21 +174,22 @@ def render_o4_operable_motion(
             specification.objects, specification.operable_window_states, 0.0
         )
         states_by_style = {
-            state.style: state for state in specification.operable_window_states
+            run_state.style: run_state
+            for run_state in specification.operable_window_states
         }
         for view_id, camera in cameras.items():
             camera.start_recording()
-            active_state = states_by_style[camera_styles[view_id]]
+            animated_opening = states_by_style[camera_styles[view_id]]
             for frame_index in range(frame_count):
                 unit_progress = frame_index / (frame_count - 1)
                 progress = unit_progress * unit_progress * (3.0 - 2.0 * unit_progress)
                 active_geometries = operable_motion_frame_geometries(
-                    specification.objects, (active_state,), progress
+                    specification.objects, (animated_opening,), progress
                 )
                 current = {**closed_geometries, **active_geometries}
                 for semantic_id, geometry in current.items():
                     runtime_entities[semantic_id].set_vverts(
-                        _world_vertices(templates[semantic_id], geometry)
+                        _world_frame_vertices(templates[semantic_id], geometry)
                     )
                 typed.step()
                 rgb, _, _, _ = camera.render(rgb=True, force_render=True)
@@ -198,18 +201,18 @@ def render_o4_operable_motion(
             camera.stop_recording(
                 save_to_filename=str(video_path), fps=frames_per_second
             )
-            artifact_digests[video_path.name] = _digest_file(video_path)
+            artifact_reference_digests[video_path.name] = _digest_file(video_path)
             strip_path = output_dir / f"{camera_names[view_id]}-frame-strip.png"
             _save_motion_frame_strip(
                 samples[view_id], strip_path, frame_count, frames_per_second
             )
-            artifact_digests[strip_path.name] = _digest_file(strip_path)
+            artifact_reference_digests[strip_path.name] = _digest_file(strip_path)
     finally:
         typed.destroy()
     manifest = {
         "review_revision": O4_MOTION_REVIEW_REVISION,
         "preview_mode": "FAST_KINEMATIC_VISUAL",
-        "claim_boundary": (
+        "claim_limits": (
             "Interpolated geometry and attached-hardware visibility only; custom "
             "visual vertices do not prove joints, forces, friction, collision, "
             "contact, dynamics, navigation or policy behavior."
@@ -219,20 +222,20 @@ def render_o4_operable_motion(
         "genesis_version": version("genesis-world"),
         "renderer_backend": environ.get("PYOPENGL_PLATFORM", "unspecified"),
         "scene_spec_digest": _scene_spec_digest(specification),
-        "stage_inventory_digest": sidecar.stage_inventory_digest,
+        "openusd_stage_inventory_digest": sidecar.openusd_stage_inventory_digest,
         "runtime_mapping": mapping,
         "frame_count": frame_count,
         "frames_per_second": frames_per_second,
         "duration_s": frame_count / frames_per_second,
-        "timeline": "CLOSED_TO_DECLARED_OPEN_STATE",
+        "timeline": "CLOSED_TO_DECLARED_OPEN_POSE",
         "sequence_isolation": "ONE_ACTIVE_MECHANISM_OTHER_SECTIONS_CLOSED",
         "moving_semantic_ids": sorted(moving_ids),
         "operable_window_states": [
-            state.model_dump(mode="json")
-            for state in specification.operable_window_states
+            run_state.model_dump(mode="json")
+            for run_state in specification.operable_window_states
         ],
         "render_duration_s": perf_counter() - started_at,
-        "artifact_digests": artifact_digests,
+        "artifact_reference_digests": artifact_reference_digests,
         "review_status": "PENDING_VISUAL_INSPECTION",
     }
     manifest_path = output_dir / "o4-motion-review-manifest.json"
@@ -253,8 +256,8 @@ def render_o4_complex_glazing_review(
     if resolution[0] < 64 or resolution[1] < 64:
         raise ValueError("O4_RUNTIME_REVIEW_RESOLUTION_TOO_SMALL")
     specification = ResidentialSceneGenerator().generate(seed, profile_id)
-    stage_dir = output_dir / "stage"
-    sidecar = export_o4_complex_glazing_stage(specification, stage_dir)
+    openusd_stage_dir = output_dir / "openusd-stage"
+    sidecar = export_o4_complex_glazing_openusd_stage(specification, openusd_stage_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     semantic_colours = house_semantic_colours(
         tuple(entry.semantic_id for entry in sidecar.entries)
@@ -262,7 +265,7 @@ def render_o4_complex_glazing_review(
     materials = {item.semantic_id: item.material for item in specification.objects}
     passes = {
         "shaded": {
-            entry.semantic_id: _o4_surface_colour(materials[entry.semantic_id])
+            entry.semantic_id: _o4_material_colour(materials[entry.semantic_id])
             for entry in sidecar.entries
         },
         "semantic-id": semantic_colours,
@@ -271,13 +274,13 @@ def render_o4_complex_glazing_review(
             for entry in sidecar.entries
         },
     }
-    artifact_digests: dict[str, str] = {}
+    artifact_reference_digests: dict[str, str] = {}
     runtime_mapping: dict[str, str] = {}
-    gable = _optional_object_bounds(
+    gable = _optional_scene_object_bounds(
         specification, "house.window.gable.front.pane.triangle"
     )
     bay = _optional_prefix_bounds(specification, "house.bay.")
-    conservatory = _optional_object_bounds(
+    conservatory = _optional_scene_object_bounds(
         specification, "house.conservatory.rear.pane.2"
     )
     by_id = {item.semantic_id: item for item in specification.objects}
@@ -287,7 +290,7 @@ def render_o4_complex_glazing_review(
         else None
     )
     projected = {
-        form: by_id[semantic_id].geometry.world_bounds
+        form: by_id[semantic_id].geometry.world_frame_bounds
         for form, semantic_id in {
             "bow-bay": "house.bow-bay.pane.front",
             "oriel": "house.corner-oriel.front.pane",
@@ -297,7 +300,7 @@ def render_o4_complex_glazing_review(
         if semantic_id in by_id
     }
     complex_forms = {
-        form: by_id[f"house.window.complex.{form}.pane"].geometry.world_bounds
+        form: by_id[f"house.window.complex.{form}.pane"].geometry.world_frame_bounds
         for form in ("arch", "circle", "ellipse", "trapezoid")
         if f"house.window.complex.{form}.pane" in by_id
     }
@@ -365,7 +368,7 @@ def render_o4_complex_glazing_review(
         bay_camera_distance_m = max(7.5, bay_height_m * 2.8)
         # The normal bay review is oblique so the diagnostic cleaning head
         # does not hide the physical strips.  The head-specific camera is a
-        # separate interaction overlay and is absent for facades without bays.
+        # separate interaction layer and is absent for elevations without bays.
         poses["bay-closeup"] = (
             (
                 bay_center[0] - bay_camera_distance_m * 0.25,
@@ -434,7 +437,7 @@ def render_o4_complex_glazing_review(
                 _save_runtime_pass(
                     np.asarray(rgb), image_path, view_id, pass_id, mapping
                 )
-                artifact_digests[image_path.name] = _digest_file(image_path)
+                artifact_reference_digests[image_path.name] = _digest_file(image_path)
                 if pass_id == "shaded":
                     if normal is None:
                         raise RuntimeError("O4_RUNTIME_REVIEW_NO_NORMAL_PASS")
@@ -446,7 +449,9 @@ def render_o4_complex_glazing_review(
                         "normal",
                         mapping,
                     )
-                    artifact_digests[normal_path.name] = _digest_file(normal_path)
+                    artifact_reference_digests[normal_path.name] = _digest_file(
+                        normal_path
+                    )
                     edge_path = output_dir / f"{view_id}-edge.png"
                     _save_runtime_pass(
                         house_edge_rgb(np.asarray(normal)),
@@ -455,7 +460,7 @@ def render_o4_complex_glazing_review(
                         "edge",
                         mapping,
                     )
-                    artifact_digests[edge_path.name] = _digest_file(edge_path)
+                    artifact_reference_digests[edge_path.name] = _digest_file(edge_path)
         finally:
             typed.destroy()
 
@@ -464,10 +469,10 @@ def render_o4_complex_glazing_review(
     )
     for pass_id, colours in passes.items():
         scene, mapping = build_usd_fixture_scene(
-            stage_dir / "o4-complex-glazing.usda",
+            openusd_stage_dir / "o4-complex-glazing.usda",
             sidecar,
             build=False,
-            surface_colours=colours,
+            material_colours=colours,
             terrain_height_field=np.asarray(
                 specification.terrain.height_samples, dtype=np.int16
             ),
@@ -479,7 +484,7 @@ def render_o4_complex_glazing_review(
                 0.0,
             ),
             terrain_colour=(0.20, 0.42, 0.16),
-            # Collision is a semantic colour pass here, not contact evidence.
+            # Collision is a semantic colour pass here, not a contact measurement.
             visual_only=True,
             review_reference_position=house_review_reference_position(specification),
         )
@@ -488,10 +493,10 @@ def render_o4_complex_glazing_review(
         if bay is not None:
             bay_center = _bounds_center(bay)
             head_scene, head_mapping = build_usd_fixture_scene(
-                stage_dir / "o4-complex-glazing.usda",
+                openusd_stage_dir / "o4-complex-glazing.usda",
                 sidecar,
                 build=False,
-                surface_colours=colours,
+                material_colours=colours,
                 terrain_height_field=np.asarray(
                     specification.terrain.height_samples, dtype=np.int16
                 ),
@@ -518,14 +523,14 @@ def render_o4_complex_glazing_review(
     overview.write_bytes(
         (output_dir / "perspective-north-east-shaded.png").read_bytes()
     )
-    artifact_digests[overview.name] = _digest_file(overview)
+    artifact_reference_digests[overview.name] = _digest_file(overview)
     (output_dir / "o4-complex-glazing-mapping.json").write_text(
         dumps(runtime_mapping, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
     manifest = {
         "review_revision": O4_RUNTIME_REVIEW_REVISION,
         "preview_mode": "FAST_KINEMATIC_VISUAL",
-        "claim_boundary": (
+        "claim_limits": (
             "Geometry, transforms, materials, visibility, composition and camera "
             "framing only; collision colours are semantic diagnostics and do not "
             "prove joints, forces, friction, contact, dynamics, navigation or policy "
@@ -536,17 +541,17 @@ def render_o4_complex_glazing_review(
         "seed": seed,
         "profile_id": profile_id,
         "scene_spec_digest": _scene_spec_digest(specification),
-        "stage_inventory_digest": sidecar.stage_inventory_digest,
+        "openusd_stage_inventory_digest": sidecar.openusd_stage_inventory_digest,
         "sidecar_inventory_digest": sidecar.inventory_digest,
         "views": tuple(poses),
         "passes": ("shaded", "semantic-id", "collision", "normal", "edge"),
         "runtime_mapping": runtime_mapping,
         "semantic_colours": semantic_colours,
         "operable_window_states": [
-            state.model_dump(mode="json")
-            for state in specification.operable_window_states
+            run_state.model_dump(mode="json")
+            for run_state in specification.operable_window_states
         ],
-        "artifact_digests": artifact_digests,
+        "artifact_reference_digests": artifact_reference_digests,
         "review_status": "PENDING_VISUAL_INSPECTION",
     }
     manifest_path = output_dir / "o4-runtime-review-manifest.json"
@@ -586,16 +591,18 @@ def _save_runtime_pass(
     rendered.save(path)
 
 
-def _o4_surface_colour(material: SurfaceMaterial | None) -> tuple[float, float, float]:
-    if material is SurfaceMaterial.GLASS:
+def _o4_material_colour(
+    material: MountingSurfaceMaterial | None,
+) -> tuple[float, float, float]:
+    if material is MountingSurfaceMaterial.GLASS:
         return (0.16, 0.42, 0.58)
-    if material is SurfaceMaterial.UPVC:
+    if material is MountingSurfaceMaterial.UPVC:
         return (0.82, 0.84, 0.83)
-    if material is SurfaceMaterial.TIMBER:
+    if material is MountingSurfaceMaterial.TIMBER:
         return (0.32, 0.16, 0.08)
-    if material is SurfaceMaterial.STONE:
+    if material is MountingSurfaceMaterial.STONE:
         return (0.58, 0.55, 0.49)
-    return house_surface_colour(material)
+    return house_material_colour(material)
 
 
 def _digest_file(path: Path) -> str:
@@ -610,7 +617,7 @@ def _scene_spec_digest(specification: ResidentialSceneSpec) -> str:
     ).hexdigest()
 
 
-def _optional_object_bounds(
+def _optional_scene_object_bounds(
     specification: ResidentialSceneSpec, semantic_id: str
 ) -> Bounds3D | None:
     """Return a required-form bound only when this grammar branch emits it."""
@@ -622,10 +629,10 @@ def _optional_object_bounds(
         ),
         None,
     )
-    return item.geometry.world_bounds if item is not None else None
+    return item.geometry.world_frame_bounds if item is not None else None
 
 
-def _optional_first_object_bounds(
+def _optional_first_scene_object_bounds(
     specification: ResidentialSceneSpec, prefix: str, suffix: str
 ) -> Bounds3D | None:
     """Return a form's bounds when this grammar instance includes that form."""
@@ -637,7 +644,7 @@ def _optional_first_object_bounds(
         ),
         key=lambda item: item.semantic_id,
     )
-    return matching[0].geometry.world_bounds if matching else None
+    return matching[0].geometry.world_frame_bounds if matching else None
 
 
 def _optional_prefix_bounds(
@@ -645,7 +652,7 @@ def _optional_prefix_bounds(
 ) -> Bounds3D | None:
     """Return aggregate bounds for a complete emitted assembly."""
     matching = tuple(
-        item.geometry.world_bounds
+        item.geometry.world_frame_bounds
         for item in specification.objects
         if item.semantic_id.startswith(prefix)
     )
@@ -677,17 +684,17 @@ def _operable_camera_poses(
     specification: ResidentialSceneSpec,
 ) -> dict[str, CameraPose]:
     operable_bounds = {
-        state.style: _combined_bounds(
+        run_state.style: _combined_bounds(
             tuple(
-                item.geometry.world_bounds
+                item.geometry.world_frame_bounds
                 for item in specification.objects
-                if item.semantic_id == state.pane_id
-                or item.semantic_id.startswith(f"{state.pane_id}.sash-frame.")
-                or item.semantic_id.startswith(f"{state.pane_id}.closed-rebate.")
-                or item.semantic_id in state.hardware_ids
+                if item.semantic_id == run_state.pane_id
+                or item.semantic_id.startswith(f"{run_state.pane_id}.sash-frame.")
+                or item.semantic_id.startswith(f"{run_state.pane_id}.closed-rebate.")
+                or item.semantic_id in run_state.hardware_ids
             )
         )
-        for state in specification.operable_window_states
+        for run_state in specification.operable_window_states
     }
     poses: dict[str, CameraPose] = {}
     if side_bounds := operable_bounds.get(WindowOperatingStyle.SIDE_HUNG_CASEMENT):
@@ -752,7 +759,7 @@ def _normalised_vertex_template(
     )
 
 
-def _world_vertices(template: np.ndarray, geometry: BoxGeometry) -> np.ndarray:
+def _world_frame_vertices(template: np.ndarray, geometry: BoxGeometry) -> np.ndarray:
     local = template * np.asarray(
         (geometry.size_x_m, geometry.size_y_m, geometry.size_z_m),
         dtype=np.float64,

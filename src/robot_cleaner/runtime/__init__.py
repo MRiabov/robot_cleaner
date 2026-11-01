@@ -1,1 +1,1 @@
-"""Runtime state, deterministic authorization, and orchestration."""
+"""Run state, repeatable authorization, and actuator command dispatch."""

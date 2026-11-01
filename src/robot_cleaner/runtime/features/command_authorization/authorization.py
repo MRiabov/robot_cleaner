@@ -1,14 +1,14 @@
-"""Deterministic authority and physical interlocks for bounded commands."""
+"""Repeatable authority and physical interlocks for bounded actuator commands."""
 
 from dataclasses import dataclass
 
 from robot_cleaner.runtime.features.command_authorization.models.commands import (
-    CommandAuthority,
-    DriveVelocityCommand,
-    MastPositionCommand,
-    MastVelocityCommand,
-    SemanticCommand,
-    WaterSetCommand,
+    ActuatorCommandAuthority,
+    DriveVelocityActuatorCommand,
+    MastPositionActuatorCommand,
+    MastVelocityActuatorCommand,
+    SemanticActuatorCommand,
+    WaterSetActuatorCommand,
 )
 from robot_cleaner.runtime.features.command_authorization.models.faults import (
     CommandRejectionReason,
@@ -18,84 +18,93 @@ from robot_cleaner.runtime.features.command_authorization.models.workflow_state 
     WorkflowState,
 )
 from robot_cleaner.runtime.features.control_loop.models.runtime_snapshot import (
-    RuntimeObservation,
+    RuntimeStateSnapshot,
     SafetyInputs,
 )
 
 
 @dataclass
 class RuntimeSafetyGate:
-    """Fail-closed command gate independent of fake or Genesis adapters."""
+    """Actuator command gate that refuses with a reason, independent of fake or Genesis adapters."""
 
-    maximum_command_age_s: float = 0.5
-    maximum_observation_age_s: float = 0.5
+    maximum_actuator_command_age_s: float = 0.5
+    maximum_safety_input_age_s: float = 0.5
     minimum_support_load_n: float = 50.0
     last_accepted_sequence_id: int = 0
 
     def authorize_drive(
         self,
-        command: DriveVelocityCommand,
-        observation: RuntimeObservation,
+        actuator_command: DriveVelocityActuatorCommand,
+        runtime_snapshot: RuntimeStateSnapshot,
         safety: SafetyInputs | None,
-        active_authority: CommandAuthority,
+        active_authority: ActuatorCommandAuthority,
     ) -> CommandRejectionReason | None:
-        """Authorize drive only in a fresh, mobility-safe state."""
-        common = self._authorize_common(command, observation, safety, active_authority)
+        """Authorize drive only in a fresh mobility-safe run state."""
+        common = self._authorize_common(
+            actuator_command, runtime_snapshot, safety, active_authority
+        )
         if common is not None:
             return common
-        if observation.physical_mode is not PhysicalMode.MOBILITY:
+        if runtime_snapshot.physical_mode is not PhysicalMode.MOBILITY:
             return CommandRejectionReason.INVALID_PHYSICAL_MODE
-        if not self._workflow_permits_motion(observation):
+        if not self._workflow_permits_motion(runtime_snapshot):
             return CommandRejectionReason.INVALID_WORKFLOW_STATE
         if safety is None:
-            return CommandRejectionReason.MISSING_SAFETY_OBSERVATION
+            return CommandRejectionReason.MISSING_SAFETY_INPUTS
         if not safety.mast_head_mobility_safe or not safety.stabilizers_retracted:
             return CommandRejectionReason.DRIVE_PRECONDITION_FAILED
-        return self._accept_sequence(command)
+        return self._accept_sequence(actuator_command)
 
     def authorize_mast(
         self,
-        command: MastPositionCommand | MastVelocityCommand,
-        observation: RuntimeObservation,
+        actuator_command: MastPositionActuatorCommand | MastVelocityActuatorCommand,
+        runtime_snapshot: RuntimeStateSnapshot,
         safety: SafetyInputs | None,
-        active_authority: CommandAuthority,
+        active_authority: ActuatorCommandAuthority,
     ) -> CommandRejectionReason | None:
         """Authorize mast only with stopped chassis and loaded front supports."""
-        common = self._authorize_common(command, observation, safety, active_authority)
+        common = self._authorize_common(
+            actuator_command, runtime_snapshot, safety, active_authority
+        )
         if common is not None:
             return common
-        if observation.physical_mode is not PhysicalMode.MAST_OPERATION:
+        if runtime_snapshot.physical_mode is not PhysicalMode.MAST_OPERATION:
             return CommandRejectionReason.INVALID_PHYSICAL_MODE
-        if not self._workflow_permits_motion(observation):
+        if not self._workflow_permits_motion(runtime_snapshot):
             return CommandRejectionReason.INVALID_WORKFLOW_STATE
         if safety is None:
-            return CommandRejectionReason.MISSING_SAFETY_OBSERVATION
+            return CommandRejectionReason.MISSING_SAFETY_INPUTS
         if not self.mast_preconditions_met(safety):
             return CommandRejectionReason.MAST_PRECONDITION_FAILED
-        return self._accept_sequence(command)
+        return self._accept_sequence(actuator_command)
 
     def authorize_water(
         self,
-        command: WaterSetCommand,
-        observation: RuntimeObservation,
+        actuator_command: WaterSetActuatorCommand,
+        runtime_snapshot: RuntimeStateSnapshot,
         safety: SafetyInputs | None,
-        active_authority: CommandAuthority,
+        active_authority: ActuatorCommandAuthority,
     ) -> CommandRejectionReason | None:
-        """Authorize water only in a current, loaded mast-operation state."""
-        common = self._authorize_common(command, observation, safety, active_authority)
+        """Authorize water only in a current, loaded mast-operation run state."""
+        common = self._authorize_common(
+            actuator_command, runtime_snapshot, safety, active_authority
+        )
         if common is not None:
             return common
-        if observation.physical_mode is not PhysicalMode.MAST_OPERATION:
+        if runtime_snapshot.physical_mode is not PhysicalMode.MAST_OPERATION:
             return CommandRejectionReason.INVALID_PHYSICAL_MODE
-        if command.enabled and observation.workflow_state is not WorkflowState.CLEANING:
+        if (
+            actuator_command.enabled
+            and runtime_snapshot.workflow_state is not WorkflowState.CLEANING
+        ):
             return CommandRejectionReason.INVALID_WORKFLOW_STATE
-        if not self._workflow_permits_motion(observation):
+        if not self._workflow_permits_motion(runtime_snapshot):
             return CommandRejectionReason.INVALID_WORKFLOW_STATE
         if safety is None:
-            return CommandRejectionReason.MISSING_SAFETY_OBSERVATION
+            return CommandRejectionReason.MISSING_SAFETY_INPUTS
         if not self.mast_preconditions_met(safety):
             return CommandRejectionReason.MAST_PRECONDITION_FAILED
-        return self._accept_sequence(command)
+        return self._accept_sequence(actuator_command)
 
     def mast_preconditions_met(self, safety: SafetyInputs) -> bool:
         """Check the mandatory stationary, drive-hold, support, and load inputs."""
@@ -113,38 +122,43 @@ class RuntimeSafetyGate:
 
     def _authorize_common(
         self,
-        command: SemanticCommand,
-        observation: RuntimeObservation,
+        actuator_command: SemanticActuatorCommand,
+        runtime_snapshot: RuntimeStateSnapshot,
         safety: SafetyInputs | None,
-        active_authority: CommandAuthority,
+        active_authority: ActuatorCommandAuthority,
     ) -> CommandRejectionReason | None:
-        if observation.e_stop_active:
+        if runtime_snapshot.e_stop_active:
             return CommandRejectionReason.E_STOP_ACTIVE
-        if command.authority is not active_authority:
+        if actuator_command.authority is not active_authority:
             return CommandRejectionReason.UNAUTHORIZED_ACTOR
-        command_age_s = observation.simulation_time_s - command.issued_at_s
-        if command_age_s < 0.0 or command_age_s > self.maximum_command_age_s:
-            return CommandRejectionReason.STALE_COMMAND
-        if safety is None:
-            return CommandRejectionReason.MISSING_SAFETY_OBSERVATION
-        observation_age_s = observation.simulation_time_s - safety.observed_at_s
+        actuator_command_age_s = (
+            runtime_snapshot.simulation_time_s - actuator_command.issued_at_s
+        )
         if (
-            observation_age_s < 0.0
-            or observation_age_s > self.maximum_observation_age_s
+            actuator_command_age_s < 0.0
+            or actuator_command_age_s > self.maximum_actuator_command_age_s
         ):
-            return CommandRejectionReason.STALE_OBSERVATION
-        if command.sequence_id <= self.last_accepted_sequence_id:
+            return CommandRejectionReason.STALE_ACTUATOR_COMMAND
+        if safety is None:
+            return CommandRejectionReason.MISSING_SAFETY_INPUTS
+        safety_input_age_s = runtime_snapshot.simulation_time_s - safety.observed_at_s
+        if (
+            safety_input_age_s < 0.0
+            or safety_input_age_s > self.maximum_safety_input_age_s
+        ):
+            return CommandRejectionReason.STALE_SAFETY_INPUTS
+        if actuator_command.sequence_id <= self.last_accepted_sequence_id:
             return CommandRejectionReason.SEQUENCE_OUT_OF_ORDER
         return None
 
-    def _workflow_permits_motion(self, observation: RuntimeObservation) -> bool:
-        return observation.workflow_state in {
+    def _workflow_permits_motion(self, runtime_snapshot: RuntimeStateSnapshot) -> bool:
+        return runtime_snapshot.workflow_state in {
             WorkflowState.MANUAL,
             WorkflowState.ASSISTED,
             WorkflowState.READY_TO_CLEAN,
             WorkflowState.CLEANING,
         }
 
-    def _accept_sequence(self, command: SemanticCommand) -> None:
-        self.last_accepted_sequence_id = command.sequence_id
+    def _accept_sequence(self, actuator_command: SemanticActuatorCommand) -> None:
+        self.last_accepted_sequence_id = actuator_command.sequence_id
         return None

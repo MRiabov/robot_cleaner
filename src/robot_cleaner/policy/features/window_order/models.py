@@ -19,7 +19,7 @@ class PaneJobStatus(StrEnum):
 
 
 class JobPane(BaseModel):
-    """One stable pane target and deterministic planning estimates."""
+    """One stable pane target and repeatable planning estimates."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -44,7 +44,7 @@ class JobWindow(BaseModel):
 
 
 class CleaningJob(BaseModel):
-    """Static definition of a deterministic P0 multi-window cleaning job."""
+    """Static definition of a repeatable P0 multi-window cleaning job."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -79,7 +79,7 @@ class CleaningJob(BaseModel):
 
 
 class JobSummary(BaseModel):
-    """Machine-readable terminal or in-progress job accounting artifact."""
+    """Machine-readable job summary for a terminal or in-progress job."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 

@@ -1,4 +1,4 @@
-"""Artifact-driven four-suite M8 final qualification orchestrator."""
+"""M8 final policy qualification orchestrator over four suites, driven by scene artifacts."""
 
 from __future__ import annotations
 
@@ -11,37 +11,37 @@ from typing import TypeVar
 from pydantic import BaseModel, ConfigDict, Field
 
 from robot_cleaner.evaluation.features.policy_qualification.manifest_reservation import (
-    PopulationCatalog,
+    SeedCatalog,
 )
-from robot_cleaner.evaluation.features.policy_qualification.procedural_qualification import (
-    ArtifactEntry,
-    ArtifactIndex,
+from robot_cleaner.evaluation.features.policy_qualification.procedural_policy_qualification import (
     PolicyQualificationStatus,
+    SceneArtifactsEntry,
+    SceneArtifactsIndex,
 )
-from robot_cleaner.evaluation.features.policy_qualification.scene_qualification import (
+from robot_cleaner.evaluation.features.policy_qualification.scene_policy_qualification import (
     M8CorpusExecutionReport,
-    M8CoverageReport,
-    M8CoverageSpecification,
-    M8PopulationAudit,
+    M8PaneCoverageReport,
+    M8PaneCoverageSpecification,
     M8ReviewSelection,
+    M8SeedAudit,
     M8VisualReviewClosure,
 )
 from robot_cleaner.evaluation.infrastructure.corpus.corpus_analysis import (
-    audit_population_catalog,
-    build_coverage_report,
+    audit_seed_catalog,
+    build_pane_coverage_report,
     select_visual_review_sample,
 )
 from robot_cleaner.evaluation.infrastructure.corpus.synthesis_corpus import (
+    ENV_012_JOB_CONDITION_QUOTA_MINIMA,
     ENV_012_REQUIRED_COUNT,
-    ENV_012_STRATUM_MINIMA,
     SynthesisCorpusReport,
     scene_manifest_digest,
 )
 from robot_cleaner.simulation.scene.models import ResidentialSceneSpec
 
 
-class M8SuiteName(StrEnum):
-    """The four required M8 qualification suites."""
+class M8PolicyQualificationSuiteName(StrEnum):
+    """The four required M8 policy qualification suites."""
 
     NEUTRAL_PROPERTY = "neutral-property"
     REFERENCE_CLOSURE = "reference-closure"
@@ -55,7 +55,7 @@ class M8EvaluationExitCode(IntEnum):
     M8_INCOMPLETE = 20
 
 
-class M8SuiteCheck(BaseModel):
+class M8PolicyQualificationSuiteCheck(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     check_id: str = Field(min_length=1)
@@ -63,116 +63,132 @@ class M8SuiteCheck(BaseModel):
     detail: str = Field(min_length=1)
 
 
-class M8SuiteResult(BaseModel):
-    """One suite's checks; status is derived rather than caller-injected."""
+class M8PolicyQualificationSuiteResult(BaseModel):
+    """One policy qualification suite's checks; status is derived rather than caller-injected."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    qualification_suite: M8SuiteName
-    checks: tuple[M8SuiteCheck, ...] = Field(min_length=1)
+    policy_qualification_suite: M8PolicyQualificationSuiteName
+    checks: tuple[M8PolicyQualificationSuiteCheck, ...] = Field(min_length=1)
     status: PolicyQualificationStatus
 
 
 class M8EvaluationReport(BaseModel):
-    """Aggregate M8 outcome with explicit missing and invalid evidence."""
+    """Aggregate M8 outcome with explicit missing and invalid scene artifacts."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     evaluation_revision: str
-    selected_suites: tuple[M8SuiteName, ...]
-    suite_results: tuple[M8SuiteResult, ...]
+    selected_suites: tuple[M8PolicyQualificationSuiteName, ...]
+    policy_qualification_suite_results: tuple[M8PolicyQualificationSuiteResult, ...]
     status: str
     missing_required_artifacts: tuple[str, ...]
     invalid_artifacts: tuple[str, ...]
     policy_qualification_input_digest: str
-    input_artifact_digests: dict[str, str]
+    input_artifact_reference_digests: dict[str, str]
 
 
-_ALL_SUITES = tuple(M8SuiteName)
-_EVALUATION_REVISION = "m8-final-qualification-v1"
+_ALL_SUITES = tuple(M8PolicyQualificationSuiteName)
+_EVALUATION_REVISION = "m8-final-policy-qualification-v1"
 _REQUIRED_FILES = {
     "neutral": "neutral-corpus-report.json",
     "execution": "m8-corpus-execution-report.json",
-    "coverage": "m8-coverage-report.json",
-    "coverage_specification": "m8-coverage-specification.json",
+    "pane_coverage": "m8-pane-coverage-report.json",
+    "pane_coverage_specification": "m8-pane-coverage-specification.json",
     "review_selection": "m8-review-selection.json",
     "review_closure": "m8-visual-review-closure.json",
-    "population_catalog": "m8-population-catalog.json",
+    "seed_catalog": "m8-seed-catalog.json",
 }
-_ModelT = TypeVar("_ModelT", bound=BaseModel)
+_DataModelT = TypeVar("_DataModelT", bound=BaseModel)
 
 
 def evaluate_procedural_environments(
     output_dir: Path,
-    selected_suite: M8SuiteName | None = None,
+    selected_policy_qualification_suite: M8PolicyQualificationSuiteName | None = None,
     *,
-    evidence_dir: Path = Path("artifacts/milestone-8/final-qualification"),
+    scene_artifacts_dir: Path = Path(
+        "artifacts/milestone-8/final-policy-qualification"
+    ),
 ) -> tuple[M8EvaluationReport, M8EvaluationExitCode]:
-    """Evaluate real corpus artifacts; never synthesize passing evidence."""
-    suites = (selected_suite,) if selected_suite is not None else _ALL_SUITES
+    """Evaluate real corpus scene artifacts; never synthesize a passing result."""
+    suites = (
+        (selected_policy_qualification_suite,)
+        if selected_policy_qualification_suite is not None
+        else _ALL_SUITES
+    )
     missing: list[str] = []
     invalid: list[str] = []
     digests: dict[str, str] = {}
     loaded: dict[str, BaseModel] = {}
-    model_types: dict[str, type[BaseModel]] = {
+    data_model_types: dict[str, type[BaseModel]] = {
         "neutral": SynthesisCorpusReport,
         "execution": M8CorpusExecutionReport,
-        "coverage": M8CoverageReport,
-        "coverage_specification": M8CoverageSpecification,
+        "pane_coverage": M8PaneCoverageReport,
+        "pane_coverage_specification": M8PaneCoverageSpecification,
         "review_selection": M8ReviewSelection,
         "review_closure": M8VisualReviewClosure,
-        "population_catalog": PopulationCatalog,
+        "seed_catalog": SeedCatalog,
     }
-    for artifact_id, relative_path in _REQUIRED_FILES.items():
-        path = evidence_dir / relative_path
+    for artifact_reference_id, relative_path in _REQUIRED_FILES.items():
+        path = scene_artifacts_dir / relative_path
         if not path.is_file():
-            missing.append(artifact_id)
+            missing.append(artifact_reference_id)
             continue
         contents = path.read_bytes()
-        digests[artifact_id] = sha256(contents).hexdigest()
+        digests[artifact_reference_id] = sha256(contents).hexdigest()
         try:
-            loaded[artifact_id] = model_types[artifact_id].model_validate_json(contents)
+            loaded[artifact_reference_id] = data_model_types[
+                artifact_reference_id
+            ].model_validate_json(contents)
         except ValueError as error:
-            invalid.append(f"{artifact_id}:{type(error).__name__}:{error}")
+            invalid.append(f"{artifact_reference_id}:{type(error).__name__}:{error}")
     neutral = _as(loaded.get("neutral"), SynthesisCorpusReport)
     execution = _as(loaded.get("execution"), M8CorpusExecutionReport)
-    coverage = _as(loaded.get("coverage"), M8CoverageReport)
-    coverage_specification = _as(
-        loaded.get("coverage_specification"), M8CoverageSpecification
+    pane_coverage = _as(loaded.get("pane_coverage"), M8PaneCoverageReport)
+    pane_coverage_specification = _as(
+        loaded.get("pane_coverage_specification"), M8PaneCoverageSpecification
     )
     review_selection = _as(loaded.get("review_selection"), M8ReviewSelection)
     review_closure = _as(loaded.get("review_closure"), M8VisualReviewClosure)
-    catalog = _as(loaded.get("population_catalog"), PopulationCatalog)
-    population_audit = (
-        audit_population_catalog(
-            catalog, tuple(ENV_012_STRATUM_MINIMA), artifact_root=evidence_dir
+    catalog = _as(loaded.get("seed_catalog"), SeedCatalog)
+    seed_audit = (
+        audit_seed_catalog(
+            catalog,
+            tuple(ENV_012_JOB_CONDITION_QUOTA_MINIMA),
+            scene_artifacts_root=scene_artifacts_dir,
         )
         if catalog is not None
         else None
     )
-    results_by_suite = {
-        M8SuiteName.NEUTRAL_PROPERTY: _neutral_suite(neutral, execution, evidence_dir),
-        M8SuiteName.REFERENCE_CLOSURE: _reference_suite(
-            coverage_specification,
-            coverage,
+    results_by_policy_qualification_suite = {
+        M8PolicyQualificationSuiteName.NEUTRAL_PROPERTY: _neutral_policy_qualification_suite(
+            neutral, execution, scene_artifacts_dir
+        ),
+        M8PolicyQualificationSuiteName.REFERENCE_CLOSURE: _reference_policy_qualification_suite(
+            pane_coverage_specification,
+            pane_coverage,
             execution,
             review_selection,
             review_closure,
         ),
-        M8SuiteName.GENESIS_POLICY_QUALIFICATION: _genesis_suite(
-            neutral, execution, evidence_dir
+        M8PolicyQualificationSuiteName.GENESIS_POLICY_QUALIFICATION: _genesis_policy_qualification_suite(
+            neutral, execution, scene_artifacts_dir
         ),
-        M8SuiteName.BUSINESS_JOB: _business_suite(
-            neutral, coverage, catalog, population_audit
+        M8PolicyQualificationSuiteName.BUSINESS_JOB: _business_policy_qualification_suite(
+            neutral, pane_coverage, catalog, seed_audit
         ),
     }
-    suite_results = tuple(results_by_suite[suite] for suite in suites)
+    policy_qualification_suite_results = tuple(
+        results_by_policy_qualification_suite[policy_qualification_suite]
+        for policy_qualification_suite in suites
+    )
     input_digest = sha256(
         dumps(digests, separators=(",", ":"), sort_keys=True).encode()
     ).hexdigest()
     incomplete = bool(missing)
     failed = bool(invalid) or any(
-        item.status is not PolicyQualificationStatus.PASS for item in suite_results
+        item.status is not PolicyQualificationStatus.PASS
+        for item in policy_qualification_suite_results
     )
     status = (
         "M8_INCOMPLETE"
@@ -184,14 +200,14 @@ def evaluate_procedural_environments(
     report = M8EvaluationReport(
         evaluation_revision=_EVALUATION_REVISION,
         selected_suites=suites,
-        suite_results=suite_results,
+        policy_qualification_suite_results=policy_qualification_suite_results,
         status=status,
         missing_required_artifacts=tuple(sorted(missing)),
         invalid_artifacts=tuple(sorted(invalid)),
         policy_qualification_input_digest=input_digest,
-        input_artifact_digests=dict(sorted(digests.items())),
+        input_artifact_reference_digests=dict(sorted(digests.items())),
     )
-    _write_artifacts(output_dir / input_digest, report, population_audit, execution)
+    _write_artifacts(output_dir / input_digest, report, seed_audit, execution)
     if incomplete:
         return report, M8EvaluationExitCode.M8_INCOMPLETE
     if failed:
@@ -199,11 +215,11 @@ def evaluate_procedural_environments(
     return report, M8EvaluationExitCode.SUCCESS
 
 
-def _neutral_suite(
+def _neutral_policy_qualification_suite(
     neutral: SynthesisCorpusReport | None,
     execution: M8CorpusExecutionReport | None,
-    evidence_dir: Path,
-) -> M8SuiteResult:
+    scene_artifacts_dir: Path,
+) -> M8PolicyQualificationSuiteResult:
     checks = (
         _check("neutral-present", neutral is not None, "neutral corpus report loaded"),
         _check(
@@ -215,16 +231,17 @@ def _neutral_suite(
             == neutral.unique_manifest_count
             == neutral.unique_structural_signature_count
             == ENV_012_REQUIRED_COUNT,
-            "exact preregistered denominator, manifests, and structural signatures",
+            "exact preregistered counted job attempts, manifests, and structural signatures",
         ),
         _check(
-            "neutral-coverage-minima",
-            neutral is not None and not neutral.coverage_failures,
-            "neutral mandatory stratum minima",
+            "neutral-pane-coverage-minima",
+            neutral is not None and not neutral.pane_coverage_failures,
+            "neutral mandatory job condition quota minima",
         ),
         _check(
-            "neutral-artifact-digests",
-            neutral is not None and _neutral_artifacts_valid(neutral, evidence_dir),
+            "neutral-artifact-reference-digests",
+            neutral is not None
+            and _neutral_artifacts_valid(neutral, scene_artifacts_dir),
             "every neutral scene path and canonical digest is current",
         ),
         _check(
@@ -235,16 +252,18 @@ def _neutral_suite(
             "execution report references the exact neutral report digest",
         ),
     )
-    return _qualification_suite(M8SuiteName.NEUTRAL_PROPERTY, checks)
+    return _policy_qualification_suite_result(
+        M8PolicyQualificationSuiteName.NEUTRAL_PROPERTY, checks
+    )
 
 
-def _reference_suite(
-    specification: M8CoverageSpecification | None,
-    coverage: M8CoverageReport | None,
+def _reference_policy_qualification_suite(
+    specification: M8PaneCoverageSpecification | None,
+    pane_coverage: M8PaneCoverageReport | None,
     execution: M8CorpusExecutionReport | None,
     selection: M8ReviewSelection | None,
     closure: M8VisualReviewClosure | None,
-) -> M8SuiteResult:
+) -> M8PolicyQualificationSuiteResult:
     execution_render_digests = (
         {
             item.unit_id: item.render.manifest_digest
@@ -256,40 +275,44 @@ def _reference_suite(
     )
     checks = (
         _check(
-            "coverage-specification-bound",
+            "pane-coverage-specification-bound",
             specification is not None
-            and coverage is not None
-            and coverage.specification_revision == specification.revision
-            and coverage.specification_digest == specification.digest,
-            "coverage report references the exact preregistered specification",
-        ),
-        _check("coverage-present", coverage is not None, "coverage report loaded"),
-        _check(
-            "coverage-closed",
-            coverage is not None and coverage.complete,
-            "categorical, pair, continuous-bin, terrain, and soiling coverage",
+            and pane_coverage is not None
+            and pane_coverage.specification_revision == specification.revision
+            and pane_coverage.specification_digest == specification.digest,
+            "pane coverage report references the exact preregistered specification",
         ),
         _check(
-            "coverage-reproduced",
-            _coverage_reproduces(specification, coverage),
-            "coverage counts and failures reproduce from compiled-scene facts",
+            "pane-coverage-present",
+            pane_coverage is not None,
+            "pane coverage report loaded",
+        ),
+        _check(
+            "pane-coverage-closed",
+            pane_coverage is not None and pane_coverage.complete,
+            "categorical, pair, continuous-bin, terrain, and soiling pane coverage",
+        ),
+        _check(
+            "pane-coverage-reproduced",
+            _pane_coverage_reproduces(specification, pane_coverage),
+            "pane coverage counts and failures reproduce from compiled-scene facts",
         ),
         _check(
             "review-selection-bound",
-            coverage is not None
+            pane_coverage is not None
             and selection is not None
-            and selection.coverage_report_digest == coverage.digest,
-            "review selection references the exact coverage report",
+            and selection.pane_coverage_report_digest == pane_coverage.digest,
+            "review selection references the exact pane coverage report",
         ),
         _check(
             "review-selection-reproduced",
-            _selection_reproduces(specification, coverage, selection),
+            _selection_reproduces(specification, pane_coverage, selection),
             "fixed scenes, buckets, extrema, outliers, and fill reproduce exactly",
         ),
         _check(
             "review-sample-size",
             selection is not None and len(selection.selected_unit_ids) >= 100,
-            "at least 100 deterministic bucket/extremum/outlier units selected",
+            "at least 100 repeatable bucket/extremum/outlier units selected",
         ),
         _check(
             "independent-review-closed",
@@ -314,39 +337,44 @@ def _reference_suite(
             "review decisions reference the exact evaluated render manifests",
         ),
     )
-    return _qualification_suite(M8SuiteName.REFERENCE_CLOSURE, checks)
+    return _policy_qualification_suite_result(
+        M8PolicyQualificationSuiteName.REFERENCE_CLOSURE, checks
+    )
 
 
-def _coverage_reproduces(
-    specification: M8CoverageSpecification | None,
-    coverage: M8CoverageReport | None,
+def _pane_coverage_reproduces(
+    specification: M8PaneCoverageSpecification | None,
+    pane_coverage: M8PaneCoverageReport | None,
 ) -> bool:
-    if specification is None or coverage is None:
+    if specification is None or pane_coverage is None:
         return False
     try:
-        return build_coverage_report(specification, coverage.scenes) == coverage
+        return (
+            build_pane_coverage_report(specification, pane_coverage.scenes)
+            == pane_coverage
+        )
     except ValueError:
         return False
 
 
 def _selection_reproduces(
-    specification: M8CoverageSpecification | None,
-    coverage: M8CoverageReport | None,
+    specification: M8PaneCoverageSpecification | None,
+    pane_coverage: M8PaneCoverageReport | None,
     selection: M8ReviewSelection | None,
 ) -> bool:
-    if specification is None or coverage is None or selection is None:
+    if specification is None or pane_coverage is None or selection is None:
         return False
     try:
-        return select_visual_review_sample(specification, coverage) == selection
+        return select_visual_review_sample(specification, pane_coverage) == selection
     except ValueError:
         return False
 
 
-def _genesis_suite(
+def _genesis_policy_qualification_suite(
     neutral: SynthesisCorpusReport | None,
     execution: M8CorpusExecutionReport | None,
-    evidence_dir: Path,
-) -> M8SuiteResult:
+    scene_artifacts_dir: Path,
+) -> M8PolicyQualificationSuiteResult:
     neutral_ids = (
         tuple(item.unit_id for item in neutral.results) if neutral is not None else ()
     )
@@ -358,7 +386,7 @@ def _genesis_suite(
             "all 1,000 units built, reset, stepped, rendered, and met budgets",
         ),
         _check(
-            "execution-denominator-order",
+            "execution-counted-job-attempts-order",
             execution is not None
             and neutral is not None
             and execution.requested_unit_ids == neutral_ids,
@@ -378,21 +406,23 @@ def _genesis_suite(
             "source, runtime, and render identities remain digest-bound",
         ),
         _check(
-            "execution-artifact-digests",
+            "execution-artifact-reference-digests",
             execution is not None
-            and _execution_artifacts_valid(execution, evidence_dir),
-            "render, overview, and registration artifact bytes match the report",
+            and _execution_artifacts_valid(execution, scene_artifacts_dir),
+            "render, overview, and registration file bytes match the report",
         ),
     )
-    return _qualification_suite(M8SuiteName.GENESIS_POLICY_QUALIFICATION, checks)
+    return _policy_qualification_suite_result(
+        M8PolicyQualificationSuiteName.GENESIS_POLICY_QUALIFICATION, checks
+    )
 
 
-def _business_suite(
+def _business_policy_qualification_suite(
     neutral: SynthesisCorpusReport | None,
-    coverage: M8CoverageReport | None,
-    catalog: PopulationCatalog | None,
-    population_audit: M8PopulationAudit | None,
-) -> M8SuiteResult:
+    pane_coverage: M8PaneCoverageReport | None,
+    catalog: SeedCatalog | None,
+    seed_audit: M8SeedAudit | None,
+) -> M8PolicyQualificationSuiteResult:
     synthesis_ids = (
         {item.unit_id for item in neutral.results} if neutral is not None else set()
     )
@@ -429,44 +459,48 @@ def _business_suite(
     checks = (
         _check(
             "task-oracles-complete",
-            coverage is not None
-            and len(coverage.scenes) == ENV_012_REQUIRED_COUNT
-            and len({item.task_oracle_digest for item in coverage.scenes})
+            pane_coverage is not None
+            and len(pane_coverage.scenes) == ENV_012_REQUIRED_COUNT
+            and len({item.oracle_truth_digest for item in pane_coverage.scenes})
             == ENV_012_REQUIRED_COUNT,
-            "every scene has immutable complete evaluator truth",
+            "every scene has kept complete evaluator truth",
         ),
         _check(
-            "population-catalog-present",
+            "seed-catalog-present",
             catalog is not None,
-            "sealed population catalog loaded",
+            "sealed seed catalog loaded",
         ),
         _check(
-            "population-reservations-qualified",
-            population_audit is not None and population_audit.complete,
-            "validation/future/challenge size, strata, soiling, and sealing gates",
+            "seed-reservations-qualified",
+            seed_audit is not None and seed_audit.complete,
+            "validation/future/challenge size, job condition quotas, soiling, and sealing gates",
         ),
         _check(
-            "synthesis-population-disjoint",
+            "synthesis-seed-disjoint",
             bool(synthesis_ids)
             and not synthesis_ids.intersection(reserved_ids)
             and not synthesis_fingerprints.intersection(reserved_fingerprints),
             "ENV-012 and ENV-011 IDs and structural fingerprints are disjoint",
         ),
     )
-    return _qualification_suite(M8SuiteName.BUSINESS_JOB, checks)
+    return _policy_qualification_suite_result(
+        M8PolicyQualificationSuiteName.BUSINESS_JOB, checks
+    )
 
 
-def _check(check_id: str, passed: bool, detail: str) -> M8SuiteCheck:
-    return M8SuiteCheck(check_id=check_id, passed=passed, detail=detail)
+def _check(check_id: str, passed: bool, detail: str) -> M8PolicyQualificationSuiteCheck:
+    return M8PolicyQualificationSuiteCheck(
+        check_id=check_id, passed=passed, detail=detail
+    )
 
 
 def _neutral_artifacts_valid(
-    neutral: SynthesisCorpusReport, evidence_dir: Path
+    neutral: SynthesisCorpusReport, scene_artifacts_dir: Path
 ) -> bool:
     for result in neutral.results:
         if result.manifest_relative_path is None or result.manifest_digest is None:
             return False
-        path = _contained_path(evidence_dir, result.manifest_relative_path)
+        path = _contained_path(scene_artifacts_dir, result.manifest_relative_path)
         if path is None or not path.is_file():
             return False
         try:
@@ -481,12 +515,12 @@ def _neutral_artifacts_valid(
 
 
 def _execution_artifacts_valid(
-    execution: M8CorpusExecutionReport, evidence_dir: Path
+    execution: M8CorpusExecutionReport, scene_artifacts_dir: Path
 ) -> bool:
     for result in execution.results:
         if result.runtime is None or result.render is None:
             return False
-        unit_root = evidence_dir / "units" / f"{result.ordinal:04d}"
+        unit_root = scene_artifacts_dir / "units" / f"{result.ordinal:04d}"
         artifacts = (
             (
                 result.runtime.registration_manifest_relative_path,
@@ -512,11 +546,12 @@ def _contained_path(root: Path, relative_path: str) -> Path | None:
     return candidate if candidate.is_relative_to(root) else None
 
 
-def _qualification_suite(
-    suite: M8SuiteName, checks: tuple[M8SuiteCheck, ...]
-) -> M8SuiteResult:
-    return M8SuiteResult(
-        qualification_suite=suite,
+def _policy_qualification_suite_result(
+    policy_qualification_suite: M8PolicyQualificationSuiteName,
+    checks: tuple[M8PolicyQualificationSuiteCheck, ...],
+) -> M8PolicyQualificationSuiteResult:
+    return M8PolicyQualificationSuiteResult(
+        policy_qualification_suite=policy_qualification_suite,
         checks=checks,
         status=(
             PolicyQualificationStatus.PASS
@@ -526,25 +561,27 @@ def _qualification_suite(
     )
 
 
-def _as(value: BaseModel | None, model_type: type[_ModelT]) -> _ModelT | None:
-    return value if isinstance(value, model_type) else None
+def _as(
+    value: BaseModel | None, data_model_type: type[_DataModelT]
+) -> _DataModelT | None:
+    return value if isinstance(value, data_model_type) else None
 
 
 def _write_artifacts(
     output_dir: Path,
     report: M8EvaluationReport,
-    population_audit: M8PopulationAudit | None,
+    seed_audit: M8SeedAudit | None,
     execution: M8CorpusExecutionReport | None,
 ) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
     artifacts = {
         "summary.json": report.model_dump_json(indent=2) + "\n",
-        "coverage-matrix.json": dumps(
+        "pane-coverage-matrix.json": dumps(
             {
-                result.qualification_suite.value: {
+                result.policy_qualification_suite.value: {
                     check.check_id: check.passed for check in result.checks
                 }
-                for result in report.suite_results
+                for result in report.policy_qualification_suite_results
             },
             indent=2,
             sort_keys=True,
@@ -552,7 +589,9 @@ def _write_artifacts(
         + "\n",
         "cost-report.json": dumps(
             {
-                "suite_count": len(report.suite_results),
+                "policy_qualification_suite_count": len(
+                    report.policy_qualification_suite_results
+                ),
                 "execution_aggregate": (
                     execution.aggregate_performance.model_dump(mode="json")
                     if execution is not None
@@ -567,14 +606,14 @@ def _write_artifacts(
             {"evaluation_revision": _EVALUATION_REVISION}, indent=2, sort_keys=True
         )
         + "\n",
-        "population-audit.json": (
-            population_audit.model_dump_json(indent=2) + "\n"
-            if population_audit is not None
+        "seed-audit.json": (
+            seed_audit.model_dump_json(indent=2) + "\n"
+            if seed_audit is not None
             else "null\n"
         ),
     }
-    for result in report.suite_results:
-        artifacts[f"suite-results/{result.qualification_suite.value}.json"] = (
+    for result in report.policy_qualification_suite_results:
+        artifacts[f"suite-results/{result.policy_qualification_suite.value}.json"] = (
             result.model_dump_json(indent=2) + "\n"
         )
     for relative_path, contents in artifacts.items():
@@ -582,16 +621,16 @@ def _write_artifacts(
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(contents, encoding="utf-8")
     entries = tuple(
-        ArtifactEntry(
-            artifact_id=relative_path.replace("/", ".").removesuffix(".json"),
+        SceneArtifactsEntry(
+            artifact_reference_id=relative_path.replace("/", ".").removesuffix(".json"),
             relative_path=relative_path,
             digest=sha256(contents.encode()).hexdigest(),
             media_type="application/json",
         )
         for relative_path, contents in sorted(artifacts.items())
     )
-    (output_dir / "artifact-index.json").write_text(
-        ArtifactIndex(
+    (output_dir / "scene-artifacts-index.json").write_text(
+        SceneArtifactsIndex(
             schema_version=1,
             policy_qualification_input_digest=report.policy_qualification_input_digest,
             artifacts=entries,

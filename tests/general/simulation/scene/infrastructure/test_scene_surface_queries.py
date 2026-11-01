@@ -7,14 +7,14 @@ from robot_cleaner.shared.geometry.primitives.primitives import (
 )
 from robot_cleaner.simulation.scene.features.terrain.models import HeightFieldTerrain
 from robot_cleaner.simulation.scene.infrastructure.queries.surfaces import (
-    SurfaceEntry,
-    SurfaceQueryEngine,
-    SurfaceReason,
+    SupportCandidate,
+    SupportQuery,
+    SupportReason,
 )
 
 
-def _box(identifier: str, z_m: float, *, pitch_deg: float = 0.0) -> SurfaceEntry:
-    return SurfaceEntry(
+def _box(identifier: str, z_m: float, *, pitch_deg: float = 0.0) -> SupportCandidate:
+    return SupportCandidate(
         geometry_id=identifier,
         geometry=OrientedBox(
             size_x_m=4.0,
@@ -30,7 +30,7 @@ def _box(identifier: str, z_m: float, *, pitch_deg: float = 0.0) -> SurfaceEntry
 def test_flat_sloped_stepped_and_multiple_candidate_surfaces_choose_geometry_evidence() -> (
     None
 ):
-    engine = SurfaceQueryEngine(
+    engine = SupportQuery(
         (_box("flat", 0.0), _box("step", 1.0), _box("slope", 2.0, pitch_deg=15.0))
     )
 
@@ -54,7 +54,7 @@ def test_height_field_and_overhang_choose_support_below_the_query_point() -> Non
         vertical_scale_m=0.1,
         height_samples=((0, 0, 0), (0, 5, 10), (0, 10, 20)),
     )
-    engine = SurfaceQueryEngine((_box("overhang", 3.0),), terrain)
+    engine = SupportQuery((_box("overhang", 3.0),), terrain)
 
     terrain_result = engine.query(Vec3(x_m=1.0, y_m=1.0, z_m=0.5))
     overhang_result = engine.query(Vec3(x_m=0.0, y_m=0.0, z_m=0.2))
@@ -65,23 +65,23 @@ def test_height_field_and_overhang_choose_support_below_the_query_point() -> Non
 
 
 def test_floating_embedment_and_unsupported_return_distinct_reasons() -> None:
-    engine = SurfaceQueryEngine((_box("flat", 0.0),))
+    engine = SupportQuery((_box("flat", 0.0),))
 
     floating = engine.query(Vec3(x_m=0.0, y_m=0.0, z_m=1.0))
     embedded = engine.query(Vec3(x_m=0.0, y_m=0.0, z_m=-1.0))
     unsupported = engine.query(Vec3(x_m=10.0, y_m=10.0, z_m=0.0))
 
-    assert floating.reason is SurfaceReason.FLOATING
-    assert embedded.reason is SurfaceReason.EMBEDDED
-    assert unsupported.reason is SurfaceReason.UNSUPPORTED
+    assert floating.reason is SupportReason.FLOATING
+    assert embedded.reason is SupportReason.EMBEDDED
+    assert unsupported.reason is SupportReason.UNSUPPORTED
     assert engine.support_footprint(Vec3(x_m=0.0, y_m=0.0, z_m=0.1), 0.5)
 
 
 def test_surface_results_are_invariant_under_geometry_id_renaming() -> None:
-    first = SurfaceQueryEngine((_box("wall-or-car", 0.0),)).query(
+    first = SupportQuery((_box("wall-or-car", 0.0),)).query(
         Vec3(x_m=0.0, y_m=0.0, z_m=0.1)
     )
-    second = SurfaceQueryEngine((_box("window-or-shed", 0.0),)).query(
+    second = SupportQuery((_box("window-or-shed", 0.0),)).query(
         Vec3(x_m=0.0, y_m=0.0, z_m=0.1)
     )
 

@@ -9,12 +9,12 @@ import pytest
 from robot_cleaner.shared.geometry.primitives.primitives import Vec3
 from robot_cleaner.simulation.scene.infrastructure.anchors import (
     AnchorConnection,
-    AnchorConnectionKind,
+    AnchorConnectionType,
     AnchorValidationError,
     AnchorValidationReason,
     DoorThresholdAnchor,
+    ElevationOpeningAnchor,
     ExtensionAttachmentAnchor,
-    FacadeOpeningAnchor,
     FoundationAnchor,
     GateAnchor,
     PathAnchor,
@@ -52,7 +52,7 @@ def _anchors() -> tuple[ResidentialAnchor, ...]:
             position=_point(0.0, 0.0, 0.0),
             outward_normal=up,
         ),
-        FacadeOpeningAnchor(
+        ElevationOpeningAnchor(
             anchor_id="house.door.opening",
             owner_id="house.a",
             position=_point(0.0, 1.0, 1.0),
@@ -86,7 +86,7 @@ def _anchors() -> tuple[ResidentialAnchor, ...]:
         ),
         GateAnchor(
             anchor_id="entry.gate",
-            owner_id="boundary.a",
+            owner_id="job_site_edge.a",
             position=_point(0.0, 3.0, 0.0),
             outward_normal=outward,
         ),
@@ -115,7 +115,7 @@ def _connections() -> tuple[AnchorConnection, ...]:
     return (
         AnchorConnection(
             connection_id="foundation-terrain",
-            anchor_connection_kind=AnchorConnectionKind.FOUNDATION_TERRAIN,
+            anchor_connection_type=AnchorConnectionType.FOUNDATION_TERRAIN,
             source_anchor_id="house.foundation",
             target_anchor_id="terrain.support",
             source_owner_id="house.a",
@@ -123,7 +123,7 @@ def _connections() -> tuple[AnchorConnection, ...]:
         ),
         AnchorConnection(
             connection_id="door-step",
-            anchor_connection_kind=AnchorConnectionKind.DOOR_STEP,
+            anchor_connection_type=AnchorConnectionType.DOOR_STEP,
             source_anchor_id="house.door",
             target_anchor_id="entry.step.door",
             source_owner_id="house.a",
@@ -131,7 +131,7 @@ def _connections() -> tuple[AnchorConnection, ...]:
         ),
         AnchorConnection(
             connection_id="step-path",
-            anchor_connection_kind=AnchorConnectionKind.STEP_PATH,
+            anchor_connection_type=AnchorConnectionType.STEP_PATH,
             source_anchor_id="entry.step.path",
             target_anchor_id="entry.path.step",
             source_owner_id="entry.a",
@@ -139,15 +139,15 @@ def _connections() -> tuple[AnchorConnection, ...]:
         ),
         AnchorConnection(
             connection_id="gate-path",
-            anchor_connection_kind=AnchorConnectionKind.GATE_PATH,
+            anchor_connection_type=AnchorConnectionType.GATE_PATH,
             source_anchor_id="entry.gate",
             target_anchor_id="entry.path.gate",
-            source_owner_id="boundary.a",
+            source_owner_id="job_site_edge.a",
             target_owner_id="entry.a",
         ),
         AnchorConnection(
             connection_id="extension-house",
-            anchor_connection_kind=AnchorConnectionKind.EXTENSION_HOUSE,
+            anchor_connection_type=AnchorConnectionType.EXTENSION_HOUSE,
             source_anchor_id="extension.attach",
             target_anchor_id="house.attach",
             source_owner_id="extension.a",

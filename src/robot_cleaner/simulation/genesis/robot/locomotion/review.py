@@ -1,4 +1,4 @@
-"""Rendered, hash-bound R2 wheel-motion acceptance evidence."""
+"""Rendered, hash-bound R2 wheel-motion acceptance measurement."""
 # pyright: reportMissingTypeStubs=false, reportUnknownArgumentType=false
 
 from dataclasses import asdict
@@ -22,7 +22,7 @@ R2_COMMANDS = (
     ("left_curve", 0.15, 0.30),
     ("right_curve", 0.15, -0.30),
 )
-R2_FRAME_PHASES = ("start", "intermediate", "command_release", "settled")
+R2_FRAME_PHASES = ("start", "intermediate", "actuator_command_release", "settled")
 
 
 class WheelMotionMetrics(BaseModel):
@@ -45,8 +45,8 @@ class WheelMotionMetrics(BaseModel):
     minimum_wheel_bottom_height_m: float
 
 
-class WheelMotionCaseEvidence(BaseModel):
-    """One command, its numeric outcome, and ordered rendered frames."""
+class WheelMotionCaseResult(BaseModel):
+    """One actuator command, its numeric outcome, and ordered rendered frames."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -59,7 +59,7 @@ class WheelMotionCaseEvidence(BaseModel):
 
 
 class WheelMotionReviewManifest(BaseModel):
-    """Pydantic-validated file boundary for the R2 review artifact."""
+    """Pydantic-validated file edge for the R2 review result."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -71,11 +71,11 @@ class WheelMotionReviewManifest(BaseModel):
     propulsion_source: str = "four wheel-joint velocity controllers"
     camera_frame: str = "fixed world frame"
     visual_review_status: str = "PENDING_VISUAL_INSPECTION"
-    fixed_seed_replay_planar_error_m: float
-    fixed_seed_replay_yaw_error_rad: float
-    fixed_seed_replay_pass: bool
-    suite_numeric_acceptance_pass: bool
-    cases: dict[str, WheelMotionCaseEvidence]
+    fixed_seed_episode_replay_planar_error_m: float
+    fixed_seed_episode_replay_yaw_error_rad: float
+    fixed_seed_episode_replay_pass: bool
+    case_set_numeric_acceptance_pass: bool
+    cases: dict[str, WheelMotionCaseResult]
 
 
 def render_wheel_motion_review(
@@ -83,11 +83,11 @@ def render_wheel_motion_review(
     *,
     parameters: WheelDriveParameters | None = None,
 ) -> Path:
-    """Run all R2 cases, capture ordered frames, and write validated evidence."""
+    """Run all R2 cases, capture ordered frames, and write the validated result."""
     selected = parameters or WheelDriveParameters()
     output_dir.mkdir(parents=True, exist_ok=True)
     evaluator = GenesisWheelMotionEvaluator(selected, render_frames=True)
-    cases: dict[str, WheelMotionCaseEvidence] = {}
+    cases: dict[str, WheelMotionCaseResult] = {}
     results: dict[str, WheelMotionResult] = {}
     try:
         for case, linear, angular in R2_COMMANDS:
@@ -107,12 +107,12 @@ def render_wheel_motion_review(
                 case,
                 linear_velocity_mps=linear,
                 angular_velocity_rad_s=angular,
-                frame_handler=save_frame,
+                frame_writer=save_frame,
             )
             results[case] = result
             if tuple(frame_paths) != R2_FRAME_PHASES:
                 raise RuntimeError(f"incomplete ordered frame sequence for {case}")
-            cases[case] = WheelMotionCaseEvidence(
+            cases[case] = WheelMotionCaseResult(
                 target_linear_velocity_mps=linear,
                 target_angular_velocity_rad_s=angular,
                 numeric_acceptance_pass=wheel_case_passes(result),
@@ -130,11 +130,19 @@ def render_wheel_motion_review(
 
     forward = results["forward"]
     reverse = results["reverse"]
-    replay_dx = repeated_forward.settled.position_m[0] - forward.settled.position_m[0]
-    replay_dy = repeated_forward.settled.position_m[1] - forward.settled.position_m[1]
-    replay_planar_error = sqrt(replay_dx**2 + replay_dy**2)
-    replay_yaw_error = abs(repeated_forward.yaw_change_rad - forward.yaw_change_rad)
-    replay_pass = replay_planar_error <= 1.0e-4 and replay_yaw_error <= 1.0e-4
+    episode_replay_dx = (
+        repeated_forward.settled.position_m[0] - forward.settled.position_m[0]
+    )
+    episode_replay_dy = (
+        repeated_forward.settled.position_m[1] - forward.settled.position_m[1]
+    )
+    episode_replay_planar_error = sqrt(episode_replay_dx**2 + episode_replay_dy**2)
+    episode_replay_yaw_error = abs(
+        repeated_forward.yaw_change_rad - forward.yaw_change_rad
+    )
+    episode_replay_pass = (
+        episode_replay_planar_error <= 1.0e-4 and episode_replay_yaw_error <= 1.0e-4
+    )
     reverse_ratio = abs(reverse.longitudinal_displacement_m) / abs(
         forward.longitudinal_displacement_m
     )
@@ -142,13 +150,13 @@ def render_wheel_motion_review(
         seed=selected.seed,
         parameters_revision=selected.revision,
         parameters=asdict(selected),
-        fixed_seed_replay_planar_error_m=replay_planar_error,
-        fixed_seed_replay_yaw_error_rad=replay_yaw_error,
-        fixed_seed_replay_pass=replay_pass,
-        suite_numeric_acceptance_pass=(
+        fixed_seed_episode_replay_planar_error_m=episode_replay_planar_error,
+        fixed_seed_episode_replay_yaw_error_rad=episode_replay_yaw_error,
+        fixed_seed_episode_replay_pass=episode_replay_pass,
+        case_set_numeric_acceptance_pass=(
             all(case.numeric_acceptance_pass for case in cases.values())
             and 0.75 <= reverse_ratio <= 1.25
-            and replay_pass
+            and episode_replay_pass
         ),
         cases=cases,
     )
@@ -160,7 +168,7 @@ def render_wheel_motion_review(
 
 
 def wheel_case_passes(result: WheelMotionResult) -> bool:
-    """Evaluate only the per-case R2 predicates; replay is suite-level."""
+    """Evaluate only the per-case R2 predicates; never the episode replay."""
     common = (
         result.settled_planar_speed_mps < 0.02
         and result.post_release_travel_m < 0.10

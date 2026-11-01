@@ -1,4 +1,4 @@
-"""Deterministic review artifacts for Milestone 4 stability scenarios."""
+"""Repeatable review outputs for Milestone 4 stability scenarios."""
 
 import csv
 import json
@@ -27,7 +27,7 @@ _CANVAS = (1200, 820)
 
 @dataclass(frozen=True)
 class StabilityReviewArtifacts:
-    """Paths written by one deterministic review-artifact generation run."""
+    """Paths written by one repeatable review-output generation run."""
 
     scenario_images: tuple[Path, ...]
     margin_plot: Path
@@ -36,7 +36,7 @@ class StabilityReviewArtifacts:
 
 
 def load_review_manifest(path: Path) -> StabilityReviewManifest:
-    """Load the fixed-seed evidence manifest through its strict Pydantic contract."""
+    """Load the fixed-seed review manifest through its strict Pydantic contract."""
     return StabilityReviewManifest.model_validate_json(path.read_text())
 
 

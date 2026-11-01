@@ -1,1 +1,1 @@
-"""Simulator-independent evaluation and evidence logic."""
+"""Simulator-independent evaluation and measurement logic."""

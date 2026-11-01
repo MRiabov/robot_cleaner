@@ -20,16 +20,16 @@ from robot_cleaner.simulation.genesis.robot.manipulation.motion import (
 )
 from robot_cleaner.simulation.hardware_definition.elastic_mast import (
     ElasticMastLoadCase,
-    RuntimeElasticMastObservation,
+    RuntimeElasticMastMeasurement,
 )
 
 MOBILITY_HOLD_TOLERANCES = {
     "mast_yaw": 0.01,
     "mast_elevation": 0.05,
     "mast_extension": 0.01,
-    "mast_extension_stage_2": 0.01,
-    "mast_extension_stage_3": 0.01,
-    "mast_extension_stage_4": 0.01,
+    "mast_extension_tube_2": 0.01,
+    "mast_extension_tube_3": 0.01,
+    "mast_extension_tube_4": 0.01,
     "stabilizer_left": 0.015,
     "stabilizer_right": 0.015,
     "elevated_camera_extension": 0.01,
@@ -37,7 +37,7 @@ MOBILITY_HOLD_TOLERANCES = {
 
 
 class MobilityHoldViolation(ValueError):
-    """Measured parked-assembly state is outside its accepted drive tolerance."""
+    """Measured parked-assembly pose is outside its accepted drive tolerance."""
 
     def __init__(
         self,
@@ -116,19 +116,19 @@ class _Robot(Protocol):
 
 @dataclass(frozen=True)
 class MastExecutionOutcome:
-    """Measured terminal state of one synchronous bounded mast request."""
+    """Measured terminal pose of one synchronous bounded mast request."""
 
     completed: bool
     failure_reason: str | None = None
 
 
 @dataclass(frozen=True)
-class GenesisMechanismObservation:
-    """One coherent post-step DOF sample shared by safety and observation."""
+class GenesisMechanismSample:
+    """One coherent post-step DOF sample shared by safety and the policy observation."""
 
     dof_positions: tuple[float, ...]
     dof_velocities: tuple[float, ...]
-    elastic_mast: RuntimeElasticMastObservation
+    elastic_mast: RuntimeElasticMastMeasurement
 
 
 class GenesisRuntimeMechanisms:
@@ -242,7 +242,7 @@ class GenesisRuntimeMechanisms:
         self._current_wheel_targets = (0.0, 0.0, 0.0, 0.0)
         self._desired_wheel_targets = (0.0, 0.0, 0.0, 0.0)
         self._mast_velocities = {axis.name: 0.0 for axis in self._mast_axes}
-        self._command_wheels(self._current_wheel_targets, force=True)
+        self._write_wheel_targets(self._current_wheel_targets, force=True)
         self._elastic_mast.set_reference_load(None)
         self._elastic_mast.prepare_step(
             self._semantic_position(self.articulation_parameters.extension)
@@ -284,7 +284,7 @@ class GenesisRuntimeMechanisms:
                 )
         self._desired_wheel_targets = (0.0, 0.0, 0.0, 0.0)
         self._current_wheel_targets = (0.0, 0.0, 0.0, 0.0)
-        self._command_wheels(self._current_wheel_targets, force=True)
+        self._write_wheel_targets(self._current_wheel_targets, force=True)
         self._configure_articulation_controllers()
         self._axis_targets["stabilizers"] = (
             self.articulation_parameters.stabilizer_support_target_m
@@ -305,41 +305,41 @@ class GenesisRuntimeMechanisms:
                 strict=True,
             )
         )
-        self._command_wheels(self._current_wheel_targets)
+        self._write_wheel_targets(self._current_wheel_targets)
         self._advance_mast_velocity_targets()
-        self._command_all_axes()
+        self._write_all_axis_targets()
         self._elastic_mast.prepare_step(
             self._semantic_position(self.articulation_parameters.extension)
         )
 
     def observe_elastic_mast(
         self, *, simulation_time_s: float
-    ) -> RuntimeElasticMastObservation:
+    ) -> RuntimeElasticMastMeasurement:
         """Expose aggregate passive mechanics without Genesis-local indexes."""
-        return self.observe_state(simulation_time_s=simulation_time_s).elastic_mast
+        return self.measure_dof_values(simulation_time_s=simulation_time_s).elastic_mast
 
-    def observe_state(self, *, simulation_time_s: float) -> GenesisMechanismObservation:
-        """Read each DOF tensor once for safety and downstream observation reuse."""
+    def measure_dof_values(self, *, simulation_time_s: float) -> GenesisMechanismSample:
+        """Read each DOF tensor once for safety and downstream policy observation reuse."""
         positions = tuple(_float_list(self._robot.get_dofs_position()))
         velocities = tuple(_float_list(self._robot.get_dofs_velocity()))
         extension_axis = self.articulation_parameters.extension
         extension_m = extension_axis.semantic_position(
             tuple(positions[index] for index in self._axis_indices[extension_axis.name])
         )
-        elastic_mast = self._elastic_mast.observe_from_state(
+        elastic_mast = self._elastic_mast.observe_from_snapshot(
             simulation_time_s=simulation_time_s,
             extension_m=extension_m,
             positions=positions,
             velocities=velocities,
         )
-        return GenesisMechanismObservation(
+        return GenesisMechanismSample(
             dof_positions=positions,
             dof_velocities=velocities,
             elastic_mast=elastic_mast,
         )
 
     def set_elastic_reference_load(self, load_case: ElasticMastLoadCase | None) -> None:
-        """Install the bounded R5E diagnostic load used by acceptance evidence."""
+        """Install the bounded R5E diagnostic load used by the acceptance measurement."""
         self._elastic_mast.set_reference_load(load_case)
 
     def execute_mast(
@@ -354,7 +354,7 @@ class GenesisRuntimeMechanisms:
         self._desired_wheel_targets = (0.0, 0.0, 0.0, 0.0)
         self._current_wheel_targets = (0.0, 0.0, 0.0, 0.0)
         self._mast_velocities = {axis.name: 0.0 for axis in self._mast_axes}
-        self._command_wheels(self._current_wheel_targets, force=True)
+        self._write_wheel_targets(self._current_wheel_targets, force=True)
         self._configure_articulation_controllers()
         if self._is_mobility_hold(yaw_rad, elevation_rad, extension_m):
             requests = (
@@ -413,7 +413,7 @@ class GenesisRuntimeMechanisms:
         self._desired_wheel_targets = (0.0, 0.0, 0.0, 0.0)
         self._current_wheel_targets = (0.0, 0.0, 0.0, 0.0)
         self._mast_velocities = {axis.name: 0.0 for axis in self._mast_axes}
-        self._command_wheels(self._current_wheel_targets, force=True)
+        self._write_wheel_targets(self._current_wheel_targets, force=True)
         positions = _float_list(self._robot.get_dofs_position())
         for axis in self.articulation_parameters.axes:
             indices = self._axis_indices[axis.name]
@@ -561,7 +561,7 @@ class GenesisRuntimeMechanisms:
                     tolerance=tolerance,
                 )
 
-    def _command_all_axes(self, *, force: bool = False) -> None:
+    def _write_all_axis_targets(self, *, force: bool = False) -> None:
         """Write changed targets once; Genesis retains them across later steps."""
         snapshot = self._axis_target_snapshot()
         if not force and snapshot == self._applied_axis_targets:
@@ -574,7 +574,7 @@ class GenesisRuntimeMechanisms:
         self._robot.control_dofs_position(targets, dofs_idx_local=indices)
         self._applied_axis_targets = snapshot
 
-    def _command_wheels(
+    def _write_wheel_targets(
         self,
         targets: tuple[float, float, float, float],
         *,

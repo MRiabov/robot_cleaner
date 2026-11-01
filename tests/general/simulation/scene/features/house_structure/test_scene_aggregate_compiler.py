@@ -18,7 +18,7 @@ from robot_cleaner.simulation.scene.features.house_structure.aggregates import (
     HouseStructuralMember,
 )
 from robot_cleaner.simulation.scene.features.imported_assets.aggregates import (
-    ImportedAssetLeaf,
+    ImportedAssetTerminal,
 )
 from robot_cleaner.simulation.scene.features.openings.aggregates import (
     WindowAssemblyInput,
@@ -28,7 +28,7 @@ from robot_cleaner.simulation.scene.features.openings.aggregates import (
 from robot_cleaner.simulation.scene.infrastructure.assembly.aggregates import (
     AggregateCompilationError,
     AggregateCompilationReason,
-    ProvenanceKind,
+    CompiledSceneObjectOriginType,
     ResidentialAggregateInput,
     compile_aggregate_scene,
 )
@@ -87,7 +87,7 @@ def _inputs() -> ResidentialAggregateInput:
             ),
         ),
         imported_assets=(
-            ImportedAssetLeaf(
+            ImportedAssetTerminal(
                 semantic_id="garden.a.bin",
                 garden_aggregate_id="garden.a",
                 region_id="garden.a.lawn",
@@ -112,7 +112,9 @@ def test_minimal_house_window_garden_and_imported_leaf_compile_with_stable_prove
     assert [item.semantic_id for item in scene.objects] == sorted(
         item.semantic_id for item in scene.objects
     )
-    assert {item.origin.origin_kind for item in scene.objects} == set(ProvenanceKind)
+    assert {item.origin.origin_type for item in scene.objects} == set(
+        CompiledSceneObjectOriginType
+    )
     by_id = {item.semantic_id: item for item in scene.objects}
     assert by_id["window.a.pane"].origin.aggregate_id == "window.a"
     assert by_id["garden.a.bin"].origin.source_id == "garden.a.lawn"
@@ -279,7 +281,7 @@ def test_invalid_window_member_reference_and_asset_manifest_fail_with_named_reas
     invalid_asset = _inputs().model_copy(
         update={
             "imported_assets": (
-                ImportedAssetLeaf(
+                ImportedAssetTerminal(
                     semantic_id="garden.a.bin",
                     garden_aggregate_id="garden.a",
                     region_id="garden.a.lawn",
@@ -313,5 +315,5 @@ def test_aggregate_contract_has_no_genesis_types_or_custom_bounds() -> None:
     source = "".join(open(path).read() for path in sources)
 
     assert "import genesis" not in source.lower()
-    assert "world_bounds" not in source
+    assert "world_frame_bounds" not in source
     assert "Bounds3D" not in source

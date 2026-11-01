@@ -1,4 +1,4 @@
-"""Oracle pane geometry and simulator-neutral mast-target providers."""
+"""Oracle-truth pane geometry and simulator-neutral mast-target sources."""
 
 from dataclasses import dataclass
 from typing import Protocol
@@ -10,7 +10,7 @@ from robot_cleaner.policy.features.cleaning.models import (
 )
 
 
-class PaneTargetProvider(Protocol):
+class PaneTargetSource(Protocol):
     """Supplies exact scenario target data without exposing Genesis APIs."""
 
     def target_for(self, pane_id: str) -> PaneTarget:
@@ -23,7 +23,7 @@ class PaneTargetProvider(Protocol):
 
 
 @dataclass(frozen=True)
-class DeterministicOraclePaneProvider:
+class OracleTruthPaneTargetSource:
     """Static ground truth for tests until Genesis exposes an exact pane scenario."""
 
     target: PaneTarget
@@ -38,7 +38,7 @@ class DeterministicOraclePaneProvider:
 
     def mast_target_for(self, target: PaneTarget, point: PanePoint) -> MastTargetPose:
         if target.geometry.pane_id != self.target.geometry.pane_id:
-            raise ValueError("target was not produced by this oracle")
+            raise ValueError("target was not produced by this reference source")
         if not (
             0.0 <= point.x_m <= target.geometry.width_m
             and 0.0 <= point.y_m <= target.geometry.height_m

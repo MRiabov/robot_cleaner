@@ -9,7 +9,9 @@ from typing import Protocol, cast
 import numpy as np
 from PIL import Image, ImageDraw
 
-from robot_cleaner.evaluation.infrastructure.corpus.render_corpus import CaptureArtifact
+from robot_cleaner.evaluation.infrastructure.corpus.render_corpus import (
+    CaptureChannelFile,
+)
 from robot_cleaner.evaluation.infrastructure.corpus.robot_sensor_rig import (
     CameraRole,
     RobotMountedCameraCapture,
@@ -37,14 +39,16 @@ def capture_all_camera_channels(
     robot: CaptureRobot,
     output_dir: Path,
     *,
-    artifact_root: Path | None = None,
+    scene_artifacts_root: Path | None = None,
 ) -> tuple[tuple[RobotMountedCameraCapture, ...], dict[str, str]]:
     """Write synchronized policy/training payloads and inspectable PNG views."""
-    root = artifact_root or output_dir
+    root = scene_artifacts_root or output_dir
     try:
         output_dir.relative_to(root)
     except ValueError as error:
-        raise ValueError("M9_SENSOR_CAPTURE_OUTPUT_OUTSIDE_ARTIFACT_ROOT") from error
+        raise ValueError(
+            "M9_SENSOR_CAPTURE_OUTPUT_OUTSIDE_SCENE_ARTIFACTS_ROOT"
+        ) from error
     entity_semantics = _entity_semantics(runtime_entities, robot)
     captures: list[RobotMountedCameraCapture] = []
     review_digests: dict[str, str] = {}
@@ -63,7 +67,7 @@ def capture_all_camera_channels(
         render_elapsed_s = perf_counter() - render_started
         arrays = _require_channels((rgb, depth, semantic, normal), calibrations[role])
         rgb_array, depth_array, semantic_array, normal_array = arrays
-        stable_semantic, semantic_index = _normalize_semantic(
+        stable_semantic, semantic_index = _compact_semantic_labels(
             semantic_array,
             entity_semantics,
             getattr(camera._visualizer, "segmentation_idx_dict"),
@@ -103,10 +107,10 @@ def capture_all_camera_channels(
             RobotMountedCameraCapture(
                 role=role,
                 calibration=calibrations[role],
-                rgb=_artifact(rgb_path, rgb_array, root, "image/png"),
-                depth=_artifact(depth_path, depth_array, root),
-                semantic=_artifact(semantic_path, stable_semantic, root),
-                normal=_artifact(normal_path, normal_array, root),
+                rgb=_capture_file_entry(rgb_path, rgb_array, root, "image/png"),
+                depth=_capture_file_entry(depth_path, depth_array, root),
+                semantic=_capture_file_entry(semantic_path, stable_semantic, root),
+                normal=_capture_file_entry(normal_path, normal_array, root),
                 semantic_index=semantic_index,
                 visible_semantic_labels=visible_labels,
                 render_elapsed_s=render_elapsed_s,
@@ -146,7 +150,7 @@ def _entity_semantics(
     return semantics
 
 
-def _normalize_semantic(
+def _compact_semantic_labels(
     array: np.ndarray,
     entity_semantics: dict[int, str],
     renderer_index: dict[object, object],
@@ -170,10 +174,10 @@ def _normalize_semantic(
         number: label for number, label in enumerate(sorted(set(compact.values())))
     }
     by_label = {label: number for number, label in index.items()}
-    normalized = np.full(array.shape, -1, dtype=np.int16)
+    combined = np.full(array.shape, -1, dtype=np.int16)
     for compact_id, label in compact.items():
-        normalized[array == compact_id] = by_label[label]
-    return normalized, index
+        combined[array == compact_id] = by_label[label]
+    return combined, index
 
 
 def _save_array(path: Path, array: np.ndarray, *, image: bool = False) -> None:
@@ -184,13 +188,13 @@ def _save_array(path: Path, array: np.ndarray, *, image: bool = False) -> None:
         np.save(path, array, allow_pickle=False)
 
 
-def _artifact(
+def _capture_file_entry(
     path: Path,
     array: np.ndarray,
     root: Path,
     media_type: str = "application/x-npy",
-) -> CaptureArtifact:
-    return CaptureArtifact(
+) -> CaptureChannelFile:
+    return CaptureChannelFile(
         relative_path=path.relative_to(root).as_posix(),
         digest=sha256(path.read_bytes()).hexdigest(),
         media_type=media_type,

@@ -1,4 +1,4 @@
-"""Deterministic vertical-pass planning and pane-local coverage calculation."""
+"""Repeatable vertical-pass planning and pane coverage measured in the pane frame."""
 
 from dataclasses import dataclass
 from math import ceil
@@ -18,7 +18,7 @@ class VerticalPassPlanner:
     brush_width_m: float
     overlap_ratio: float
     edge_clearance_m: float = 0.0
-    minimum_coverage_ratio: float = 0.98
+    minimum_pane_coverage_ratio: float = 0.98
     include_edge_or_rinse_pass: bool = False
 
     def __post_init__(self) -> None:
@@ -28,8 +28,8 @@ class VerticalPassPlanner:
             raise ValueError("overlap ratio must be in [0.0, 1.0)")
         if self.edge_clearance_m < 0.0:
             raise ValueError("edge clearance must be non-negative")
-        if not 0.0 <= self.minimum_coverage_ratio <= 1.0:
-            raise ValueError("minimum coverage ratio must be in [0.0, 1.0]")
+        if not 0.0 <= self.minimum_pane_coverage_ratio <= 1.0:
+            raise ValueError("minimum pane coverage ratio must be in [0.0, 1.0]")
 
     def plan(self, pane: PaneGeometry) -> CleaningPathPlan:
         """Return a serpentine path whose brush swaths remain inside the pane."""
@@ -49,14 +49,14 @@ class VerticalPassPlanner:
             )
             for pass_index, center_x_m in enumerate(centers)
         )
-        coverage_ratio, path_within_pane = calculate_coverage(
+        pane_coverage_ratio, path_within_pane = calculate_pane_coverage(
             pane=pane,
             passes=passes,
             brush_width_m=self.brush_width_m,
         )
-        if coverage_ratio < self.minimum_coverage_ratio:
+        if pane_coverage_ratio < self.minimum_pane_coverage_ratio:
             raise ValueError(
-                "planned path does not meet configured minimum coverage ratio"
+                "planned path does not meet the configured minimum pane coverage ratio"
             )
         return CleaningPathPlan(
             pane_id=pane.pane_id,
@@ -64,7 +64,7 @@ class VerticalPassPlanner:
             edge_or_rinse_path=(
                 _edge_or_rinse_path(pane) if self.include_edge_or_rinse_pass else ()
             ),
-            coverage_ratio=coverage_ratio,
+            pane_coverage_ratio=pane_coverage_ratio,
             path_within_pane=path_within_pane,
         )
 
@@ -103,13 +103,13 @@ class VerticalPassPlanner:
         )
 
 
-def calculate_coverage(
+def calculate_pane_coverage(
     *,
     pane: PaneGeometry,
     passes: tuple[VerticalPass, ...],
     brush_width_m: float,
 ) -> tuple[float, bool]:
-    """Calculate exact clipped rectangular-swath coverage for vertical passes."""
+    """Calculate exact clipped rectangular-swath pane coverage for vertical passes."""
     if brush_width_m <= 0.0:
         raise ValueError("brush width must be positive")
 
@@ -169,7 +169,7 @@ def _point_within_pane(point: PanePoint, pane: PaneGeometry) -> bool:
 
 
 def _edge_or_rinse_path(pane: PaneGeometry) -> tuple[PanePoint, ...]:
-    """Return a closed perimeter path without assigning it cleaning-coverage credit."""
+    """Return a closed perimeter path without assigning it pane-coverage credit."""
     return (
         PanePoint(x_m=0.0, y_m=0.0),
         PanePoint(x_m=pane.width_m, y_m=0.0),

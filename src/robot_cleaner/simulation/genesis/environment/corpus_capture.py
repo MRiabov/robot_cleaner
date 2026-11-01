@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image
 
 from robot_cleaner.evaluation.infrastructure.corpus.render_corpus import (
-    CaptureArtifact,
+    CaptureChannelFile,
     GenesisFrameCapture,
 )
 from robot_cleaner.evaluation.infrastructure.corpus.synthesis_corpus import (
@@ -26,7 +26,7 @@ from robot_cleaner.shared.geometry.primitives.primitives import OrientedBox
 from robot_cleaner.simulation.genesis.environment.procedural import _color
 from robot_cleaner.simulation.genesis.runtime.adapter import get_genesis_module
 from robot_cleaner.simulation.genesis.runtime.lifecycle import (
-    GenesisSceneBlueprint,
+    GenesisSceneContribution,
     GenesisSceneSession,
     build_genesis_scene,
     create_genesis_scene,
@@ -34,7 +34,7 @@ from robot_cleaner.simulation.genesis.runtime.lifecycle import (
 from robot_cleaner.simulation.scene.infrastructure.geometry import (
     ExtrudedPolygon,
     TriangleMeshGeometry,
-    world_vertices,
+    world_frame_vertices,
 )
 from robot_cleaner.simulation.scene.models import (
     InteractionRole,
@@ -69,13 +69,13 @@ def capture_genesis_scene_batch(
     for index, (result, scene) in enumerate(units):
         _require_matching_unit(result, scene)
         session.register(
-            GenesisSceneBlueprint(
+            GenesisSceneContribution(
                 slot_id=_slot_id(index),
                 prepare=lambda selected=scene: _assemble_capture_scene(
                     selected, resolution
                 ),
                 seed=scene.seed,
-                world_origin=(float((index + 1) * 4096), 0.0, 0.0),
+                world_frame_origin=(float((index + 1) * 4096), 0.0, 0.0),
             )
         )
     session.freeze_registration()
@@ -182,14 +182,14 @@ def _assemble_capture_scene(
     for item in specification.objects:
         translucent = item.interaction_role is InteractionRole.KINEMATIC_VISUAL
         grouped.setdefault(
-            (item.scene_object_kind.value, item.material, translucent), []
+            (item.scene_object_type.value, item.material, translucent), []
         ).append(item)
-    for group_index, ((kind, material_name, translucent), items) in enumerate(
+    for group_index, ((type, material_name, translucent), items) in enumerate(
         sorted(grouped.items(), key=lambda entry: str(entry[0]))
     ):
         semantic_entities.append(
             (
-                kind,
+                type,
                 scene.add_entity(
                     gs.morphs.Mesh(
                         file=str(_combined_mesh_path(tuple(items))),
@@ -201,7 +201,7 @@ def _assemble_capture_scene(
                         color=_color(material_name),
                         opacity=0.55 if translucent else None,
                     ),
-                    name=f"capture.class.{kind.lower()}.{group_index}",
+                    name=f"capture.class.{type.lower()}.{group_index}",
                 ),
             ),
         )
@@ -247,7 +247,7 @@ def _write_capture(
         int(entity.idx): semantic_label
         for semantic_label, entity in handle.semantic_entities
     }
-    semantic_array, semantic_index = _normalize_semantic_ids(
+    semantic_array, semantic_index = _compact_semantic_labels(
         semantic_array, entity_semantics, renderer_index
     )
     entity_types = tuple(
@@ -256,10 +256,10 @@ def _write_capture(
     if set(entity_types) != {"KinematicEntity"}:
         raise RuntimeError(f"CAPTURE_NON_KINEMATIC_ENTITY:{sorted(set(entity_types))}")
     output_dir.mkdir(parents=True, exist_ok=True)
-    rgb_path = output_dir / "observation" / "rgb.png"
+    rgb_path = output_dir / "policy-observation" / "rgb.png"
     rgb_path.parent.mkdir(parents=True, exist_ok=True)
     Image.fromarray(rgb_array.astype(np.uint8, copy=False)).save(rgb_path)
-    depth_path = output_dir / "observation" / "depth.npy"
+    depth_path = output_dir / "policy-observation" / "depth.npy"
     semantic_path = output_dir / "training-truth" / "semantic.npy"
     normal_path = output_dir / "training-truth" / "normal.npy"
     for path, array in (
@@ -283,10 +283,14 @@ def _write_capture(
         principal_point_px=((resolution[0] - 1) / 2.0, (resolution[1] - 1) / 2.0),
         near_plane_m=_CAMERA_NEAR_M,
         far_plane_m=_CAMERA_FAR_M,
-        rgb=_artifact(rgb_path, rgb_array, "image/png", root),
-        depth=_artifact(depth_path, depth_array, "application/x-npy", root),
-        semantic=_artifact(semantic_path, semantic_array, "application/x-npy", root),
-        normal=_artifact(normal_path, normal_array, "application/x-npy", root),
+        rgb=_capture_file_entry(rgb_path, rgb_array, "image/png", root),
+        depth=_capture_file_entry(depth_path, depth_array, "application/x-npy", root),
+        semantic=_capture_file_entry(
+            semantic_path, semantic_array, "application/x-npy", root
+        ),
+        normal=_capture_file_entry(
+            normal_path, normal_array, "application/x-npy", root
+        ),
         semantic_index=semantic_index,
         visible_semantic_labels=tuple(
             sorted(
@@ -302,7 +306,7 @@ def _write_capture(
     )
 
 
-def _normalize_semantic_ids(
+def _compact_semantic_labels(
     semantic_array: np.ndarray,
     entity_semantics: dict[int, str],
     renderer_index: dict[object, object],
@@ -330,18 +334,18 @@ def _normalize_semantic_ids(
         for index, label in enumerate(sorted(set(compact_semantics.values())))
     }
     stable_index_by_label = {label: index for index, label in semantic_index.items()}
-    normalized_semantic = np.full(semantic_array.shape, -1, dtype=np.int16)
+    remapped_semantic = np.full(semantic_array.shape, -1, dtype=np.int16)
     for compact_index, label in compact_semantics.items():
-        normalized_semantic[semantic_array == compact_index] = stable_index_by_label[
+        remapped_semantic[semantic_array == compact_index] = stable_index_by_label[
             label
         ]
-    return normalized_semantic, semantic_index
+    return remapped_semantic, semantic_index
 
 
-def _artifact(
+def _capture_file_entry(
     path: Path, array: np.ndarray, media_type: str, root: Path
-) -> CaptureArtifact:
-    return CaptureArtifact(
+) -> CaptureChannelFile:
+    return CaptureChannelFile(
         relative_path=path.relative_to(root).as_posix(),
         digest=sha256(path.read_bytes()).hexdigest(),
         media_type=media_type,
@@ -361,7 +365,7 @@ def _combined_mesh_path(items: tuple[SceneObject, ...]) -> Path:
     vertex_offset = 0
     for item in items:
         shared = item.geometry.shared_geometry
-        vertices = world_vertices(shared)
+        vertices = world_frame_vertices(shared)
         if vertices is None:
             raise ValueError(
                 f"CAPTURE_GEOMETRY_VERTICES_UNAVAILABLE:{item.semantic_id}"

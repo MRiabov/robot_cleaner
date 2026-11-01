@@ -25,7 +25,7 @@ from robot_cleaner.simulation.infrastructure.rendering.offline import (
 
 BLENDER_BACKEND_ID = "blender-eevee"
 BLENDER_WORKER_RESULT_NAME = "worker-result.json"
-BLENDER_WORKER_CONFIG_NAME = "worker-config.json"
+BLENDER_WORKER_CONFIGURATION_NAME = "worker-configuration.json"
 DEFAULT_RENDER_TIMEOUT_S = 7200.0
 
 
@@ -49,7 +49,7 @@ class BlenderOfflineRenderer:
 
     @property
     def capabilities(self) -> RendererCapabilities:
-        """Return the deliberately bounded initial backend surface."""
+        """Return the deliberately bounded initial backend API."""
         return RendererCapabilities(
             backend_id=BLENDER_BACKEND_ID,
             supported_profiles=(
@@ -67,7 +67,7 @@ class BlenderOfflineRenderer:
     def prepare(
         self, package: RenderScenePackage, work_dir: Path
     ) -> PreparedRenderScene:
-        """Verify, import, optimize, and cache one immutable OpenUSD package."""
+        """Verify, import, optimize, and cache one never-overwritten OpenUSD package."""
         started = perf_counter()
         _verify_package_files(package)
         blender_version = self._blender_version()
@@ -118,8 +118,8 @@ class BlenderOfflineRenderer:
         work_dir.mkdir(parents=True, exist_ok=True)
         cache_path.parent.mkdir(parents=True, exist_ok=True)
         result_path = work_dir / BLENDER_WORKER_RESULT_NAME
-        config_path = work_dir / BLENDER_WORKER_CONFIG_NAME
-        config = {
+        configuration_path = work_dir / BLENDER_WORKER_CONFIGURATION_NAME
+        configuration = {
             "mode": "prepare",
             "package": package.model_dump(mode="json"),
             "prepared": {
@@ -129,9 +129,9 @@ class BlenderOfflineRenderer:
             "result_path": str(result_path),
             "host_invoked_at_s": perf_counter(),
         }
-        _write_json(config_path, config)
+        _write_json(configuration_path, configuration)
         try:
-            completed = self._invoke(config_path)
+            completed = self._invoke(configuration_path)
         except TimeoutExpired as error:
             raise BlenderPrepareError("BLENDER_PREPARE_TIMEOUT") from error
         except CalledProcessError as error:
@@ -188,18 +188,18 @@ class BlenderOfflineRenderer:
         worker_dir = request.output_dir / ".blender-worker"
         worker_dir.mkdir(parents=True, exist_ok=True)
         result_path = worker_dir / BLENDER_WORKER_RESULT_NAME
-        config_path = worker_dir / BLENDER_WORKER_CONFIG_NAME
-        config = {
+        configuration_path = worker_dir / BLENDER_WORKER_CONFIGURATION_NAME
+        configuration = {
             "mode": "render",
             "prepared": prepared.model_dump(mode="json"),
             "request": request.model_dump(mode="json"),
             "result_path": str(result_path.resolve()),
             "host_invoked_at_s": perf_counter(),
         }
-        _write_json(config_path, config)
+        _write_json(configuration_path, configuration)
         started = perf_counter()
         try:
-            completed = self._invoke(config_path)
+            completed = self._invoke(configuration_path)
         except TimeoutExpired:
             return _failed_result(
                 prepared,
@@ -241,7 +241,7 @@ class BlenderOfflineRenderer:
         return result
 
     def release(self, prepared: PreparedRenderScene) -> None:
-        """Release transient state; this backend has no persistent process."""
+        """Release transient caches; this backend has no persistent process."""
         if prepared.backend_id != BLENDER_BACKEND_ID:
             raise ValueError("BLENDER_RELEASE_BACKEND_MISMATCH")
 
@@ -258,7 +258,7 @@ class BlenderOfflineRenderer:
             raise BlenderPrepareError("BLENDER_VERSION_MISSING")
         return first_line[0].strip()
 
-    def _invoke(self, config_path: Path) -> CompletedProcess[str]:
+    def _invoke(self, configuration_path: Path) -> CompletedProcess[str]:
         return run(
             (
                 str(self.blender_executable),
@@ -267,8 +267,8 @@ class BlenderOfflineRenderer:
                 "--python",
                 str(self.worker_path.resolve()),
                 "--",
-                "--config",
-                str(config_path.resolve()),
+                "--configuration",
+                str(configuration_path.resolve()),
             ),
             check=True,
             capture_output=True,
@@ -281,24 +281,24 @@ def _verify_package_files(package: RenderScenePackage) -> None:
     artifacts = (
         package.openusd_stage,
         package.sidecar,
-        package.lighting.environment_map,
+        package.lighting.sky_map,
         *(package.source_artifacts),
         *(package.presentation_layers),
         *((package.asset_closure,) if package.asset_closure is not None else ()),
         *(
-            artifact
+            scene_artifact
             for material in package.materials
-            for artifact in material.textures.values()
+            for scene_artifact in material.textures.values()
         ),
     )
-    for artifact in artifacts:
-        if not artifact.path.is_file():
+    for scene_artifact in artifacts:
+        if not scene_artifact.path.is_file():
             raise BlenderPrepareError(
-                f"RENDER_PACKAGE_ARTIFACT_MISSING:{artifact.artifact_id}"
+                f"RENDER_PACKAGE_ARTIFACT_MISSING:{scene_artifact.artifact_reference_id}"
             )
-        if _sha256(artifact.path) != artifact.sha256:
+        if _sha256(scene_artifact.path) != scene_artifact.sha256:
             raise BlenderPrepareError(
-                f"RENDER_PACKAGE_ARTIFACT_MISMATCH:{artifact.artifact_id}"
+                f"RENDER_PACKAGE_ARTIFACT_MISMATCH:{scene_artifact.artifact_reference_id}"
             )
 
 
@@ -329,7 +329,7 @@ def _validate_result_identity(
             or max(
                 abs(left - right)
                 for left, right in zip(
-                    success.camera_matrix_world,
+                    success.camera_world_frame_matrix,
                     expected_cameras[sample.camera_id],
                     strict=True,
                 )
@@ -344,11 +344,11 @@ def _validate_output_paths(
 ) -> None:
     root = request.output_dir.resolve()
     for success in result.successes:
-        for artifact in success.artifacts:
-            path = artifact.path.resolve()
+        for scene_artifact in success.artifacts:
+            path = scene_artifact.path.resolve()
             if not path.is_relative_to(root):
                 raise ValueError("BLENDER_RENDER_OUTPUT_ESCAPES_REQUEST")
-            if not path.is_file() or _sha256(path) != artifact.sha256:
+            if not path.is_file() or _sha256(path) != scene_artifact.sha256:
                 raise ValueError("BLENDER_RENDER_OUTPUT_MISMATCH")
 
 

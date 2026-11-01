@@ -1,4 +1,4 @@
-"""Simulator-neutral binding from measured runtime state to an OBS-1 record."""
+"""Simulator-neutral binding from a measured runtime state snapshot to a policy observation record."""
 
 from typing import Literal
 
@@ -8,24 +8,24 @@ from robot_cleaner.policy.features.navigation.models import LocalizationEstimate
 from robot_cleaner.runtime.features.control_loop.models.policy_observation import (
     CameraCalibration,
     ChannelState,
-    MeasuredRobotState,
-    ObservationChannel,
-    ObservationChannelReason,
-    ObservationIdentity,
+    MeasuredRobotSample,
     PolicyObservation,
+    PolicyObservationChannel,
+    PolicyObservationChannelReason,
+    PolicyObservationIdentity,
     SensorCaptureStatus,
     SensorChannelCapture,
 )
-from robot_cleaner.simulation.models import SimulationObservation
+from robot_cleaner.simulation.models import SimulationRuntimeStateSnapshot
 
 
-class ObservationBindingContext(BaseModel):
-    """Policy-safe immutable identities needed to bind one runtime frame."""
+class PolicyObservationBindingContext(BaseModel):
+    """Policy-safe identities needed to bind one runtime frame."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    environment_configuration_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
-    stage_inventory_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
+    scene_configuration_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
+    openusd_stage_inventory_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
     sidecar_inventory_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
     runtime_mapping_revision: str = Field(min_length=1)
     runtime_mapping_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
@@ -34,52 +34,52 @@ class ObservationBindingContext(BaseModel):
     calibration: CameraCalibration
 
 
-class ObservationChannels(BaseModel):
+class PolicyObservationChannels(BaseModel):
     """Four synchronized channel states for one calibrated camera."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    rgb: ObservationChannel
-    depth: ObservationChannel
-    semantic: ObservationChannel
-    normal: ObservationChannel
+    rgb: PolicyObservationChannel
+    depth: PolicyObservationChannel
+    semantic: PolicyObservationChannel
+    normal: PolicyObservationChannel
 
     @classmethod
-    def missing(cls) -> "ObservationChannels":
-        """Represent a configured sensor for which capture produced no payload."""
-        missing = ObservationChannel(channel_state=ChannelState.MISSING)
+    def missing(cls) -> "PolicyObservationChannels":
+        """Represent a configured sensor whose capture produced no data."""
+        missing = PolicyObservationChannel(channel_state=ChannelState.MISSING)
         return cls(rgb=missing, depth=missing, semantic=missing, normal=missing)
 
     @classmethod
     def from_capture_results(
         cls,
         *,
-        observation_time_s: float,
+        policy_observation_time_s: float,
         rgb: SensorChannelCapture,
         depth: SensorChannelCapture,
         semantic: SensorChannelCapture,
         normal: SensorChannelCapture,
-    ) -> "ObservationChannels":
+    ) -> "PolicyObservationChannels":
         """Resolve raw capture outcomes and derive staleness without repair."""
-        if observation_time_s < 0.0:
-            raise ValueError("OBS_OBSERVATION_TIME_NEGATIVE")
+        if policy_observation_time_s < 0.0:
+            raise ValueError("OBS_POLICY_OBSERVATION_TIME_NEGATIVE")
         return cls(
-            rgb=_resolve_channel(rgb, observation_time_s),
-            depth=_resolve_channel(depth, observation_time_s),
-            semantic=_resolve_channel(semantic, observation_time_s),
-            normal=_resolve_channel(normal, observation_time_s),
+            rgb=_resolve_channel(rgb, policy_observation_time_s),
+            depth=_resolve_channel(depth, policy_observation_time_s),
+            semantic=_resolve_channel(semantic, policy_observation_time_s),
+            normal=_resolve_channel(normal, policy_observation_time_s),
         )
 
 
 class PolicySensorFrame(BaseModel):
-    """Policy-safe sensor payload envelope before measured-state binding."""
+    """Policy-safe sensor data envelope before binding to a runtime state snapshot."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     schema_revision: Literal["m9-policy-sensor-frame-v1"] = "m9-policy-sensor-frame-v1"
-    identity: ObservationIdentity
+    identity: PolicyObservationIdentity
     calibration: CameraCalibration
-    channels: ObservationChannels
+    channels: PolicyObservationChannels
 
     @model_validator(mode="after")
     def require_synchronized_available_channels(self) -> "PolicySensorFrame":
@@ -99,16 +99,16 @@ class PolicySensorFrame(BaseModel):
 
 
 def bind_policy_observation(
-    context: ObservationBindingContext,
-    runtime: SimulationObservation,
+    context: PolicyObservationBindingContext,
+    runtime: SimulationRuntimeStateSnapshot,
     localization: LocalizationEstimate,
-    channels: ObservationChannels,
+    channels: PolicyObservationChannels,
 ) -> PolicyObservation:
     """Build one policy view while intentionally dropping exact simulator pose."""
     return PolicyObservation(
-        identity=ObservationIdentity(
-            environment_configuration_digest=(context.environment_configuration_digest),
-            stage_inventory_digest=context.stage_inventory_digest,
+        identity=PolicyObservationIdentity(
+            scene_configuration_digest=(context.scene_configuration_digest),
+            openusd_stage_inventory_digest=context.openusd_stage_inventory_digest,
             sidecar_inventory_digest=context.sidecar_inventory_digest,
             runtime_mapping_revision=context.runtime_mapping_revision,
             runtime_mapping_digest=context.runtime_mapping_digest,
@@ -119,7 +119,7 @@ def bind_policy_observation(
         ),
         calibration=context.calibration,
         localization=localization,
-        measured_robot_state=MeasuredRobotState(
+        measured_robot_run_state=MeasuredRobotSample(
             linear_velocity_mps=runtime.chassis_velocity[:3],
             angular_velocity_radps=runtime.chassis_velocity[3:],
             joint_positions={
@@ -135,15 +135,15 @@ def bind_policy_observation(
 
 
 def bind_synchronized_policy_observation(
-    context: ObservationBindingContext,
-    runtime: SimulationObservation,
+    context: PolicyObservationBindingContext,
+    runtime: SimulationRuntimeStateSnapshot,
     localization: LocalizationEstimate,
     sensor_frame: PolicySensorFrame,
 ) -> PolicyObservation:
-    """Join one sensor frame to exact measured runtime identity or fail closed."""
-    expected_identity = ObservationIdentity(
-        environment_configuration_digest=context.environment_configuration_digest,
-        stage_inventory_digest=context.stage_inventory_digest,
+    """Join one sensor frame to exact measured runtime identity or refuse with a reason."""
+    expected_identity = PolicyObservationIdentity(
+        scene_configuration_digest=context.scene_configuration_digest,
+        openusd_stage_inventory_digest=context.openusd_stage_inventory_digest,
         sidecar_inventory_digest=context.sidecar_inventory_digest,
         runtime_mapping_revision=context.runtime_mapping_revision,
         runtime_mapping_digest=context.runtime_mapping_digest,
@@ -166,24 +166,24 @@ def bind_synchronized_policy_observation(
 
 def _resolve_channel(
     capture: SensorChannelCapture,
-    observation_time_s: float,
-) -> ObservationChannel:
+    policy_observation_time_s: float,
+) -> PolicyObservationChannel:
     if capture.status is SensorCaptureStatus.AVAILABLE:
         assert capture.captured_at_s is not None
         assert capture.reference is not None
-        if capture.captured_at_s > observation_time_s:
+        if capture.captured_at_s > policy_observation_time_s:
             raise ValueError("OBS_CHANNEL_CAPTURE_FROM_FUTURE")
-        if capture.captured_at_s < observation_time_s:
-            return ObservationChannel(
+        if capture.captured_at_s < policy_observation_time_s:
+            return PolicyObservationChannel(
                 channel_state=ChannelState.STALE,
-                reason_code=ObservationChannelReason.CAPTURE_STALE,
+                reason_code=PolicyObservationChannelReason.CAPTURE_STALE,
             )
-        return ObservationChannel(
+        return PolicyObservationChannel(
             channel_state=ChannelState.AVAILABLE,
             reference=capture.reference,
             captured_at_s=capture.captured_at_s,
         )
-    return ObservationChannel(
+    return PolicyObservationChannel(
         channel_state=ChannelState(capture.status.value),
         reason_code=capture.reason_code,
     )

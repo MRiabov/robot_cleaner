@@ -5,9 +5,9 @@ from pathlib import Path
 import pytest
 
 from scripts.development.checks.folder_structure.check_import_boundaries import (
-    Layout,
+    RepositoryStructure,
     _feature_problems,
-    _leaf_import_problems,
+    _package_import_problems,
 )
 
 SOURCE = "src/robot_cleaner"
@@ -33,7 +33,7 @@ def readme(root: Path, epic: str, name: str, consumes: str = "") -> None:
 
 
 @pytest.fixture
-def layout(tmp_path: Path) -> Layout:
+def scene_arrangement(tmp_path: Path) -> RepositoryStructure:
     feature(
         tmp_path,
         "policy",
@@ -46,73 +46,83 @@ def layout(tmp_path: Path) -> Layout:
     write(tmp_path, f"{SOURCE}/runtime/infrastructure/backend.py")
     readme(tmp_path, "policy", "a-one")
     readme(tmp_path, "runtime", "b-one")
-    return Layout(tmp_path)
+    return RepositoryStructure(tmp_path)
 
 
-def test_undeclared_cross_epic_feature_import_is_reported(layout: Layout) -> None:
-    problems = _feature_problems(layout)
+def test_undeclared_cross_epic_feature_import_is_reported(
+    scene_arrangement: RepositoryStructure,
+) -> None:
+    problems = _feature_problems(scene_arrangement)
 
     assert len(problems) == 1
     assert "imports undeclared runtime feature" in problems[0]
 
 
-def test_declared_cross_epic_feature_import_passes(layout: Layout) -> None:
+def test_declared_cross_epic_feature_import_passes(
+    scene_arrangement: RepositoryStructure,
+) -> None:
     readme(
-        layout.root,
+        scene_arrangement.root,
         "policy",
         "a-one",
         "`Thing` from [b one](../../../runtime/features/b-one/data-models.md).",
     )
 
-    assert _feature_problems(layout) == []
+    assert _feature_problems(scene_arrangement) == []
 
 
-def test_another_epics_infrastructure_is_never_importable(layout: Layout) -> None:
+def test_another_epics_infrastructure_is_never_importable(
+    scene_arrangement: RepositoryStructure,
+) -> None:
     feature(
-        layout.root,
+        scene_arrangement.root,
         "policy",
         "a_one",
         "from robot_cleaner.runtime.infrastructure.backend import Backend",
     )
     readme(
-        layout.root,
+        scene_arrangement.root,
         "policy",
         "a-one",
         "`Thing` and `Backend` from the runtime epic.",
     )
 
-    problems = _feature_problems(layout)
+    problems = _feature_problems(scene_arrangement)
 
     assert len(problems) == 1
     assert "imports runtime infrastructure" in problems[0]
 
 
-def test_own_epic_infrastructure_and_siblings_are_allowed(layout: Layout) -> None:
+def test_own_epic_infrastructure_and_siblings_are_allowed(
+    scene_arrangement: RepositoryStructure,
+) -> None:
     feature(
-        layout.root,
+        scene_arrangement.root,
         "policy",
         "a_one",
         "from robot_cleaner.policy.infrastructure.plumbing import Pipe\n"
         "from robot_cleaner.policy.features.c_two.models import Other",
     )
-    write(layout.root, f"{SOURCE}/policy/features/c_two/__init__.py")
+    write(scene_arrangement.root, f"{SOURCE}/policy/features/c_two/__init__.py")
     write(
-        layout.root,
+        scene_arrangement.root,
         f"{SOURCE}/policy/features/c_two/models.py",
         "class Other: ...\n",
     )
 
-    assert _feature_problems(layout) == []
+    assert _feature_problems(scene_arrangement) == []
 
 
-def test_package_root_import_is_still_reported(layout: Layout) -> None:
+def test_package_root_import_is_still_reported(
+    scene_arrangement: RepositoryStructure,
+) -> None:
     feature(
-        layout.root,
+        scene_arrangement.root,
         "policy",
         "a_one",
         "from robot_cleaner.runtime.features.b_one import Thing",
     )
 
-    problems = _leaf_import_problems(layout)
+    problems = _package_import_problems(scene_arrangement)
 
     assert any("imports package" in problem for problem in problems)

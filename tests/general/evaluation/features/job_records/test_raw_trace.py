@@ -7,17 +7,17 @@ from robot_cleaner.evaluation.features.job_records.trace import (
     RawTrace,
     RawTraceEntry,
     TraceIdentity,
-    replay_raw_trace,
+    episode_replay_raw_trace,
 )
 
 
-def _record(
-    sequence_id: int, time_s: float, *, frame_id: str = "site.local"
+def _entity_entry(
+    sequence_id: int, time_s: float, *, frame_id: str = "job_site.local"
 ) -> RawTraceEntry:
     return RawTraceEntry(
         identity=TraceIdentity(
-            environment_configuration_digest="a" * 64,
-            stage_inventory_digest="b" * 64,
+            scene_configuration_digest="a" * 64,
+            openusd_stage_inventory_digest="b" * 64,
             sidecar_inventory_digest="c" * 64,
             runtime_mapping_revision="m9-load-fixture-v1",
             runtime_mapping_digest="d" * 64,
@@ -29,27 +29,31 @@ def _record(
         ),
         sequence_id=sequence_id,
         simulation_time_s=time_s,
-        observation_reference=f"fixture://observation/{sequence_id}",
-        command_reference=f"fixture://command/{sequence_id}",
-        command_result_reference=f"fixture://result/{sequence_id}",
+        policy_observation_reference=f"fixture://observation/{sequence_id}",
+        actuator_command_reference=f"fixture://command/{sequence_id}",
+        actuator_command_result_reference=f"fixture://result/{sequence_id}",
     )
 
 
 def test_replay_preserves_all_raw_records_and_canonical_digest() -> None:
     trace = RawTrace(
-        trace_id="fixture-episode", records=(_record(1, 0.1), _record(2, 0.2))
+        trace_id="fixture-episode",
+        records=(_entity_entry(1, 0.1), _entity_entry(2, 0.2)),
     )
-    assert replay_raw_trace(trace) == trace.records
+    assert episode_replay_raw_trace(trace) == trace.records
     assert trace.digest == RawTrace.model_validate_json(trace.model_dump_json()).digest
 
 
 @pytest.mark.parametrize(
     ("records", "reason"),
     (
-        ((_record(2, 0.1), _record(1, 0.2)), "TRACE_SEQUENCE_NOT_APPEND_ONLY"),
-        ((_record(1, 0.2), _record(2, 0.1)), "TRACE_TIME_REORDERED"),
         (
-            (_record(1, 0.1), _record(2, 0.2, frame_id="other")),
+            (_entity_entry(2, 0.1), _entity_entry(1, 0.2)),
+            "TRACE_SEQUENCE_NOT_APPEND_ONLY",
+        ),
+        ((_entity_entry(1, 0.2), _entity_entry(2, 0.1)), "TRACE_TIME_REORDERED"),
+        (
+            (_entity_entry(1, 0.1), _entity_entry(2, 0.2, frame_id="other")),
             "TRACE_IDENTITY_MISMATCH",
         ),
     ),
@@ -62,18 +66,18 @@ def test_trace_rejects_repairable_alignment_failures(
 
 
 def test_trace_rejects_unpaired_command_or_unobservable_record() -> None:
-    payload = _record(1, 0.1).model_dump()
-    payload["command_result_reference"] = None
+    document = _entity_entry(1, 0.1).model_dump()
+    document["actuator_command_result_reference"] = None
     with pytest.raises(ValidationError, match="COMMAND_RESULT_ALIGNMENT"):
-        RawTraceEntry.model_validate(payload)
-    payload = _record(1, 0.1).model_dump()
+        RawTraceEntry.model_validate(document)
+    document = _entity_entry(1, 0.1).model_dump()
     for field in (
-        "observation_reference",
-        "command_reference",
-        "command_result_reference",
+        "policy_observation_reference",
+        "actuator_command_reference",
+        "actuator_command_result_reference",
         "faults_reference",
         "dynamic_events_reference",
     ):
-        payload[field] = None
-    with pytest.raises(ValidationError, match="UNOBSERVABLE_RECORD"):
-        RawTraceEntry.model_validate(payload)
+        document[field] = None
+    with pytest.raises(ValidationError, match="UNOBSERVABLE_ENTRY"):
+        RawTraceEntry.model_validate(document)

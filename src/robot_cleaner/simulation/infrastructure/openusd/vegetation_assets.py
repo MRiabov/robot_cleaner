@@ -1,4 +1,4 @@
-"""Pinned imported O7 bush/vine assets and deterministic foliage layouts."""
+"""Pinned imported O7 bush/vine assets and repeatable foliage placement."""
 # pyright: reportMissingTypeStubs=false, reportUnknownMemberType=false, reportUnknownArgumentType=false, reportUnknownVariableType=false
 
 from __future__ import annotations
@@ -114,7 +114,7 @@ class O7ImportedSourceSelection(BaseModel):
 
 
 class O7VegetationSourceManifest(BaseModel):
-    """Curated source closure; this is not a provider metadata mirror."""
+    """Curated source closure; this is not an upstream metadata mirror."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -132,7 +132,7 @@ class O7VegetationSourceManifest(BaseModel):
 
 
 class O7VegetationCatalogAsset(BaseModel):
-    """One prepared authored variant with complete source provenance."""
+    """One prepared authored variant with complete source facts."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -146,7 +146,7 @@ class O7VegetationCatalogAsset(BaseModel):
 
 
 class O7VegetationCatalog(BaseModel):
-    """Hash-bound imported catalog consumed by O7 stage composition."""
+    """Hash-bound imported catalog consumed by O7 OpenUSD stage composition."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -161,7 +161,7 @@ class O7VegetationCatalog(BaseModel):
             raise ValueError("O7_VEGETATION_VARIANT_IDS_INVALID")
         families = {asset.family for asset in self.assets}
         if families != set(O7VegetationAssetFamily):
-            raise ValueError("O7_VEGETATION_FAMILY_COVERAGE_INVALID")
+            raise ValueError("O7_VEGETATION_FAMILY_SET_INVALID")
         return self
 
     def variants(
@@ -171,7 +171,7 @@ class O7VegetationCatalog(BaseModel):
 
 
 class FoliagePlacement(BaseModel):
-    """One deterministic runtime-mesh instance fitted inside a neutral box."""
+    """One repeatable runtime-mesh instance fitted inside a neutral box."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -418,7 +418,7 @@ def foliage_placements(
     length_m = geometry.size_x_m if along_x else geometry.size_y_m
     # A clipped garden hedge must read as one complete foliage volume from
     # either side, not as a sparse row of round shrubs.  Use two staggered,
-    # strongly overlapping rows while retaining authored leaf silhouettes.
+    # strongly overlapping rows while retaining authored foliage silhouettes.
     # The six-module cap keeps the complete hedge below the 8,000-triangle
     # vegetation ceiling.
     module_budget = max(asset.prepared.triangle_count for asset in variants)
@@ -637,28 +637,28 @@ def _write_acquisition_lock(
     }
     for asset in catalog.assets:
         by_family[asset.family].append(asset)
-    payload = {
+    document = {
         "schema_version": 1,
         "catalog_revision": catalog.catalog_revision,
         "source_bundles_retained": True,
         "review_source_root": str(review_source_root),
         "assets": [
             {
-                **record,
+                **entry,
                 "prepared_variants": [
                     {
                         "variant_id": asset.variant_id,
                         "runtime_glb_sha256": asset.prepared.runtime_glb_sha256,
                         "runtime_triangles": asset.prepared.triangle_count,
                     }
-                    for asset in by_family[O7VegetationAssetFamily(record["family"])]
+                    for asset in by_family[O7VegetationAssetFamily(entry["family"])]
                 ],
             }
-            for record in records
+            for entry in records
         ],
     }
     (output_dir / "o7-vegetation-acquisition-lock.json").write_text(
-        dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        dumps(document, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
 
 

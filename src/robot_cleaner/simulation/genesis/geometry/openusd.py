@@ -1,4 +1,4 @@
-"""Genesis-only loading of generated OpenUSD environment stages."""
+"""Genesis-only loading of generated OpenUSD scene stages."""
 # pyright: reportMissingTypeStubs=false, reportUnknownVariableType=false, reportUnknownMemberType=false, reportUnknownArgumentType=false, reportUnknownParameterType=false, reportAttributeAccessIssue=false
 
 from __future__ import annotations
@@ -37,8 +37,8 @@ from robot_cleaner.simulation.genesis.runtime.viewer_controls import (
     manual_viewer_options,
 )
 from robot_cleaner.simulation.infrastructure.openusd.openusd_stage import (
-    UsdStageSidecar,
-    validate_fixture_stage,
+    UsdSidecar,
+    validate_fixture_openusd_stage,
 )
 from robot_cleaner.simulation.scene.features.terrain.models import (
     ResidentialTerrainProfile,
@@ -47,7 +47,7 @@ from robot_cleaner.simulation.scene.models import InteractionRole
 
 
 class RuntimeEntityProtocol(Protocol):
-    """Observed Genesis entity used to bind rendered evidence to runtime state."""
+    """Observed Genesis entity used to bind a render to the runtime snapshot."""
 
     name: str
 
@@ -82,12 +82,12 @@ class ReviewUvMapping:
 
 @dataclass(frozen=True)
 class SceneContentToggles:
-    """Granular selection of what visual dressing a build materializes.
+    """Granular selection of what visual dressing a build creates.
 
     Collision is governed separately by ``visual_only``; these toggles only add
-    or remove *visual* work materialized inside the entity loop, so a
+    or remove *visual* work created inside the entity loop, so a
     physics/eval build can drop everything a camera would need without touching
-    contact evidence.  Review lighting and neighbourhood (O9) dressing stay
+    contact measurement.  Review lighting and neighbourhood (O9) dressing stay
     caller-level concerns (``review_lighting`` and ``excluded_visual_semantic_ids``
     on :func:`build_usd_fixture_scene`); the presets below set matching values
     for those where the caller wires them.  Every field defaults to ``True`` so
@@ -96,10 +96,10 @@ class SceneContentToggles:
     combinations (e.g. textures on, neighbourhood dressing off).
     """
 
-    # Materialize KINEMATIC_VISUAL entities at all.  When false they are never
+    # Build KINEMATIC_VISUAL entities at all.  When false they are never
     # added; they carry no collision, so omitting them cannot change contacts.
     include_kinematic_visuals: bool = True
-    # Resolve surface/UV/opacity/runtime textures.  When false, entities fall
+    # Resolve material/UV/opacity/runtime textures.  When false, entities fall
     # back to flat colours only.
     include_textures: bool = True
     # Add the low-poly surrounding terrain ring outside the collidable crop.
@@ -131,13 +131,13 @@ class SceneContentToggles:
         return cls()
 
 
-def _terrain_surface(
+def _terrain_material(
     gs: Any,
     *,
     terrain_colour: tuple[float, float, float] | None,
     terrain_diffuse_texture: np.ndarray | None,
 ) -> Any:
-    """Construct one valid Genesis terrain surface mode.
+    """Construct one valid Genesis terrain material mode.
 
     Genesis deliberately rejects a colour multiplier alongside a diffuse
     texture.  Supplying either one is sufficient; textured terrain uses the
@@ -153,7 +153,7 @@ def _terrain_surface(
     return gs.surfaces.Default(color=terrain_colour, double_sided=True)
 
 
-def _runtime_texture_surface(gs: Any, texture_path: Path) -> Any:
+def _runtime_texture_material(gs: Any, texture_path: Path) -> Any:
     """Bind imported RGB and alpha explicitly for Genesis rasterization."""
     rgba = np.asarray(Image.open(texture_path).convert("RGBA"), dtype=np.uint8)
     # The catalogue resize keeps edge-bleed RGB under near-opaque resampling
@@ -187,19 +187,19 @@ def _static_aggregate_morph(
 
 
 def build_usd_fixture_scene(
-    stage_path: Path,
-    sidecar: UsdStageSidecar,
+    openusd_stage_path: Path,
+    sidecar: UsdSidecar,
     *,
     seed: int = 20260712,
     solver_substeps: int = 1,
     accepted_runtime_rigid_options: bool = False,
-    surface_colours: dict[str, tuple[float, float, float]] | None = None,
-    surface_opacity_textures: Mapping[str, tuple[np.ndarray, float]] | None = None,
-    surface_opacity_texture_variants: Mapping[
+    material_colours: dict[str, tuple[float, float, float]] | None = None,
+    material_opacity_textures: Mapping[str, tuple[np.ndarray, float]] | None = None,
+    material_opacity_texture_variants: Mapping[
         str, tuple[tuple[str, np.ndarray, float], ...]
     ]
     | None = None,
-    surface_resolver: Callable[[Any, str, bool], Any] | None = None,
+    material_resolver: Callable[[Any, str, bool], Any] | None = None,
     review_uv_resolver: Callable[[str], ReviewUvMapping | None] | None = None,
     build: bool = True,
     terrain_height_field: np.ndarray | None = None,
@@ -209,7 +209,7 @@ def build_usd_fixture_scene(
     terrain_position: tuple[float, float, float] = (-3.0, -3.0, 0.0),
     terrain_colour: tuple[float, float, float] | None = None,
     terrain_diffuse_texture: np.ndarray | None = None,
-    terrain_surface_resolver: Callable[[Any], Any] | None = None,
+    terrain_material_resolver: Callable[[Any], Any] | None = None,
     terrain_sdf_resolution: int | None = None,
     rigid_sdf_resolution: int | None = None,
     native_terrain_semantic_id: str = "m8.native.terrain",
@@ -240,7 +240,7 @@ def build_usd_fixture_scene(
     viewer_camera_position: tuple[float, float, float] | None = None,
     viewer_camera_lookat: tuple[float, float, float] | None = None,
 ) -> tuple[GenesisSceneProtocol, dict[str, str]]:
-    """Build the P2 fixture scene for runtime evidence; caller always destroys it."""
+    """Build the P2 fixture scene for the runtime measurement; caller always destroys it."""
     # A terrain profile is descriptive metadata for the one compiled O1 field.
     # Reject an incomplete pair before loading Genesis: invalid input must not
     # initialize the simulator, compile its kernels, or construct a scene.
@@ -252,10 +252,10 @@ def build_usd_fixture_scene(
         raise ValueError("GENESIS_SOLVER_SUBSTEPS_INVALID")
     if rigid_sdf_resolution is not None and rigid_sdf_resolution < 16:
         raise ValueError("GENESIS_RIGID_SDF_RESOLUTION_TOO_SMALL")
-    validate_fixture_stage(stage_path, sidecar)
-    stage = Usd.Stage.Open(str(stage_path))
-    if stage is None:
-        raise ValueError("USD_STAGE_OPEN_FAILED")
+    validate_fixture_openusd_stage(openusd_stage_path, sidecar)
+    openusd_stage = Usd.Stage.Open(str(openusd_stage_path))
+    if openusd_stage is None:
+        raise ValueError("OPENUSD_STAGE_OPEN_FAILED")
     available_ids = {entry.semantic_id for entry in sidecar.entries}
     if selected_semantic_ids is not None:
         if unknown_ids := selected_semantic_ids.difference(available_ids):
@@ -299,33 +299,33 @@ def build_usd_fixture_scene(
             "GENESIS_TERRAIN_BOUND_SEMANTIC_IDS_UNKNOWN:"
             + ",".join(sorted(unknown_terrain_ids))
         )
-    if surface_opacity_textures is not None and (
-        unknown_texture_ids := set(surface_opacity_textures).difference(available_ids)
+    if material_opacity_textures is not None and (
+        unknown_texture_ids := set(material_opacity_textures).difference(available_ids)
     ):
         raise ValueError(
-            "GENESIS_SURFACE_OPACITY_TEXTURE_IDS_UNKNOWN:"
+            "GENESIS_MATERIAL_OPACITY_TEXTURE_IDS_UNKNOWN:"
             + ",".join(sorted(unknown_texture_ids))
         )
-    if surface_opacity_texture_variants is not None:
-        if unknown_variant_owners := set(surface_opacity_texture_variants).difference(
+    if material_opacity_texture_variants is not None:
+        if unknown_variant_owners := set(material_opacity_texture_variants).difference(
             available_ids
         ):
             raise ValueError(
-                "GENESIS_SURFACE_OPACITY_VARIANT_IDS_UNKNOWN:"
+                "GENESIS_MATERIAL_OPACITY_VARIANT_IDS_UNKNOWN:"
                 + ",".join(sorted(unknown_variant_owners))
             )
         variant_ids = [
             variant_id
-            for variants in surface_opacity_texture_variants.values()
+            for variants in material_opacity_texture_variants.values()
             for variant_id, _, _ in variants
         ]
         if (
             len(variant_ids) != len(set(variant_ids))
             or set(variant_ids) & available_ids
         ):
-            raise ValueError("GENESIS_SURFACE_OPACITY_VARIANT_ID_COLLISION")
-        if surface_opacity_texture_variants and not visual_only:
-            raise ValueError("GENESIS_SURFACE_OPACITY_VARIANTS_REQUIRE_VISUAL_ONLY")
+            raise ValueError("GENESIS_MATERIAL_OPACITY_VARIANT_ID_COLLISION")
+        if material_opacity_texture_variants and not visual_only:
+            raise ValueError("GENESIS_MATERIAL_OPACITY_VARIANTS_REQUIRE_VISUAL_ONLY")
     if terrain_bound_semantic_ids and terrain_height_field is None:
         raise ValueError("GENESIS_TERRAIN_BOUND_SURFACES_REQUIRE_HEIGHT_FIELD")
     if terrain_collision_bounds is not None:
@@ -387,7 +387,7 @@ def build_usd_fixture_scene(
         # native Genesis Terrain.  The old profile branch assembled several
         # terrain patches for graded frontage; it can make a visually plausible
         # scene while violating the ownership, collision, and review identity
-        # contract.  A profile is descriptive metadata only at this boundary:
+        # contract.  A profile is descriptive metadata only at this step:
         # callers must provide its already compiled height field.
         ci_grid_size = genesis_ci_terrain_grid_size()
         use_ci_mesh = (
@@ -463,13 +463,13 @@ def build_usd_fixture_scene(
                     )
                 ),
                 surface=(
-                    terrain_surface_resolver(gs)
-                    if terrain_surface_resolver is not None
+                    terrain_material_resolver(gs)
+                    if terrain_material_resolver is not None
                     # Genesis otherwise selects its top-only visual mesh for a
                     # height field.  Double-sided terrain uses the same
-                    # watertight mesh, including boundary faces; it does not
+                    # watertight mesh, including side faces; it does not
                     # add review-only geometry.
-                    else _terrain_surface(
+                    else _terrain_material(
                         gs,
                         terrain_colour=terrain_colour,
                         terrain_diffuse_texture=terrain_diffuse_texture,
@@ -486,7 +486,7 @@ def build_usd_fixture_scene(
         # a low-poly, collision-free KinematicEntity spanning the full field so
         # cameras still see continuous surrounding ground.  It is omitted in the
         # lean physics/eval preset (nothing looks at it) and never carries
-        # collision, so it cannot influence contact evidence.
+        # collision, so it cannot influence contact measurement.
         if use_cropped_terrain and content.include_surround_terrain_visual:
             surround_mesh_path, _ = write_ci_heightfield_mesh(
                 terrain_height_field,
@@ -503,9 +503,9 @@ def build_usd_fixture_scene(
                 ),
                 material=gs.materials.Kinematic(),
                 surface=(
-                    terrain_surface_resolver(gs)
-                    if terrain_surface_resolver is not None
-                    else _terrain_surface(
+                    terrain_material_resolver(gs)
+                    if terrain_material_resolver is not None
+                    else _terrain_material(
                         gs,
                         terrain_colour=terrain_colour,
                         terrain_diffuse_texture=terrain_diffuse_texture,
@@ -529,7 +529,7 @@ def build_usd_fixture_scene(
             )
         if review_cleaning_head_position is not None:
             # A Genesis-only diagnostic clearance volume.  It is deliberately
-            # separate from the exported environment stage and collision-free:
+            # separate from the exported scene file and collision-free:
             # it visualises the cleaning head's bounded review position without
             # inventing a robot or environmental collider in the USD asset.
             scene.add_entity(
@@ -557,7 +557,7 @@ def build_usd_fixture_scene(
         )
         if aggregate_entries:
             aggregate_path = write_static_collidable_aggregate_usd(
-                stage,
+                openusd_stage,
                 aggregate_entries,
                 runtime_meshes=runtime_meshes,
             )
@@ -588,7 +588,7 @@ def build_usd_fixture_scene(
             add_static_visual_batches(
                 gs,
                 scene,
-                stage,
+                openusd_stage,
                 sidecar.entries,
                 aggregate_semantic_ids=frozenset(
                     entry.semantic_id for entry in aggregate_entries
@@ -598,11 +598,11 @@ def build_usd_fixture_scene(
                 ),
                 selected_semantic_ids=selected_semantic_ids,
                 batch_key_resolver=visual_batch_key_resolver,
-                surface_resolver=surface_resolver,
+                material_resolver=material_resolver,
                 uv_resolver=review_uv_resolver,
                 runtime_meshes=runtime_meshes,
                 runtime_textures=runtime_textures,
-                runtime_surface_resolver=_runtime_texture_surface,
+                runtime_material_resolver=_runtime_texture_material,
             )
             if visual_batch_key_resolver is not None and content.include_textures
             else None
@@ -623,7 +623,7 @@ def build_usd_fixture_scene(
             ):
                 continue
             if entry.semantic_id in terrain_bound_semantic_ids:
-                # This semantic object is a bounded material/ownership region
+                # This semantic scene object is a bounded material/ownership region
                 # on the one native terrain entity. Alias it to that real
                 # runtime entity instead of constructing a duplicate box with
                 # visible sidewalls and overlapping collision.
@@ -635,7 +635,7 @@ def build_usd_fixture_scene(
                 continue
             # A lean physics/eval build drops purely visual entities entirely.
             # KINEMATIC_VISUAL entities carry no collision, so never adding them
-            # cannot change contact evidence; nothing renders them here.
+            # cannot change contact measurement; nothing renders them here.
             if (
                 not content.include_kinematic_visuals
                 and entry.interaction_role is InteractionRole.KINEMATIC_VISUAL
@@ -649,8 +649,8 @@ def build_usd_fixture_scene(
             is_static_visual = entry in aggregate_entries and static_collidable_visuals
             if entry in aggregate_entries and not is_static_visual:
                 continue
-            root = stage.GetPrimAtPath(entry.prim_path)
-            prim = stage.GetPrimAtPath(entry.geometry_prim_path)
+            root = openusd_stage.GetPrimAtPath(entry.prim_path)
+            prim = openusd_stage.GetPrimAtPath(entry.geometry_prim_path)
             fixed = (
                 is_static_visual
                 or visual_only
@@ -677,24 +677,25 @@ def build_usd_fixture_scene(
                 and (entry.interaction_role is not InteractionRole.KINEMATIC_VISUAL)
             )
             colour = (
-                surface_colours[entry.semantic_id]
-                if surface_colours is not None and entry.semantic_id in surface_colours
+                material_colours[entry.semantic_id]
+                if material_colours is not None
+                and entry.semantic_id in material_colours
                 else None
             )
             # A lean build keeps flat colours only: collapse every textured
-            # surface source so the entity renders with its debug colour.
-            runtime_surface = (
-                _runtime_texture_surface(gs, runtime_textures[entry.geometry_digest])
+            # material source so the entity renders with its debug colour.
+            runtime_material = (
+                _runtime_texture_material(gs, runtime_textures[entry.geometry_digest])
                 if content.include_textures
                 and runtime_textures is not None
                 and entry.geometry_digest in runtime_textures
                 else None
             )
             opacity_texture = (
-                surface_opacity_textures[entry.semantic_id]
+                material_opacity_textures[entry.semantic_id]
                 if content.include_textures
-                and surface_opacity_textures is not None
-                and entry.semantic_id in surface_opacity_textures
+                and material_opacity_textures is not None
+                and entry.semantic_id in material_opacity_textures
                 else None
             )
             uv_mapping = (
@@ -707,9 +708,9 @@ def build_usd_fixture_scene(
                 and uv_mapping is not None
                 and (prim.IsA(UsdGeom.Cube) or prim.IsA(UsdGeom.Mesh))
             )
-            resolved_surface = (
-                surface_resolver(gs, entry.semantic_id, supports_uv)
-                if content.include_textures and surface_resolver is not None
+            resolved_material = (
+                material_resolver(gs, entry.semantic_id, supports_uv)
+                if content.include_textures and material_resolver is not None
                 else None
             )
             surface = (
@@ -724,11 +725,11 @@ def build_usd_fixture_scene(
                 )
                 if opacity_texture is not None
                 else (
-                    resolved_surface
-                    if resolved_surface is not None
+                    resolved_material
+                    if resolved_material is not None
                     else (
-                        runtime_surface
-                        if runtime_surface is not None
+                        runtime_material
+                        if runtime_material is not None
                         else gs.surfaces.Default(color=colour)
                         if colour is not None
                         else None
@@ -791,8 +792,8 @@ def build_usd_fixture_scene(
                     ),
                 )
                 variants = (
-                    surface_opacity_texture_variants.get(entry.semantic_id, ())
-                    if surface_opacity_texture_variants is not None
+                    material_opacity_texture_variants.get(entry.semantic_id, ())
+                    if material_opacity_texture_variants is not None
                     else ()
                 )
                 for variant_id, variant_mask, variant_opacity in variants:
@@ -945,7 +946,7 @@ def _review_uv_box_path(
         (half_x, half_y, half_z),
     )
     # Wind every face outwards.  Genesis shades these review meshes with PBR
-    # normal maps; inward faces force the visible facade through the
+    # normal maps; inward faces force the visible elevation through the
     # double-sided backface path and expose each aperture-wall block as a
     # differently lit strip.
     source_faces = (
@@ -1062,10 +1063,10 @@ def _review_uv_mesh_path(mesh: UsdGeom.Mesh, mapping: ReviewUvMapping) -> Path:
     return path
 
 
-def materialize_usd_boxes(stage_path: Path, sidecar: UsdStageSidecar) -> dict[str, str]:
-    """Materialize a USD stage through shared primitive and per-prim USD loaders."""
+def create_usd_boxes(openusd_stage_path: Path, sidecar: UsdSidecar) -> dict[str, str]:
+    """Build USD geometry from the OpenUSD export through shared and per-prim loaders."""
     scene, mapping = build_usd_fixture_scene(
-        stage_path,
+        openusd_stage_path,
         sidecar,
         visual_only=True,
     )
@@ -1076,14 +1077,14 @@ def materialize_usd_boxes(stage_path: Path, sidecar: UsdStageSidecar) -> dict[st
         scene.destroy()
 
 
-def materialize_usd_fixture(stage_path: Path, sidecar: UsdStageSidecar) -> None:
-    """Build and step a generated fixture stage; native terrain remains separate."""
-    validate_fixture_stage(stage_path, sidecar)
+def create_usd_fixture(openusd_stage_path: Path, sidecar: UsdSidecar) -> None:
+    """Build and step a generated fixture scene; native terrain remains separate."""
+    validate_fixture_openusd_stage(openusd_stage_path, sidecar)
     if any(
         entry.interaction_role is not InteractionRole.STATIC_COLLIDABLE
         for entry in sidecar.entries
     ):
-        raise ValueError("USD_MIXED_ROLE_STAGE_REQUIRES_ROLE_AWARE_LOADER")
+        raise ValueError("MIXED_ROLE_OPENUSD_STAGE_REQUIRES_ROLE_AWARE_LOADER")
     gs = get_genesis_module(seed=20260712)
     scene: GenesisSceneProtocol = create_genesis_scene(
         gs,
@@ -1092,7 +1093,7 @@ def materialize_usd_fixture(stage_path: Path, sidecar: UsdStageSidecar) -> None:
     )
     try:
         scene.add_entity(
-            gs.morphs.USD(file=str(stage_path), fixed=True, collision=True),
+            gs.morphs.USD(file=str(openusd_stage_path), fixed=True, collision=True),
             name="m8.openusd.fixture",
         )
         build_genesis_scene(scene)

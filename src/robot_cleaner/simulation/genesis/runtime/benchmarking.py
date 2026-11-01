@@ -5,21 +5,21 @@ from time import perf_counter_ns
 
 from robot_cleaner.simulation.genesis.runtime.protocols import GenesisSceneProtocol
 
-MECHANISM_PREPARATION_STAGE = "mechanism_preparation"
-VIEWER_SCHEDULING_STAGE = "viewer_scheduling"
-GENESIS_STEP_STAGE = "genesis_step"
-GENESIS_STEP_WITH_VISUALIZER_STAGE = "genesis_step_with_visualizer"
-STEP_BOOKKEEPING_STAGE = "step_bookkeeping"
-SAFETY_SCHEDULING_STAGE = "safety_scheduling"
-SAFETY_STATE_TRANSFER_STAGE = "safety_state_transfer"
-SAFETY_RECONCILIATION_STAGE = "safety_reconciliation"
+MECHANISM_PREPARATION_PHASE = "mechanism_preparation"
+VIEWER_SCHEDULING_PHASE = "viewer_scheduling"
+GENESIS_STEP_PHASE = "genesis_step"
+GENESIS_STEP_WITH_VISUALIZER_PHASE = "genesis_step_with_visualizer"
+STEP_BOOKKEEPING_PHASE = "step_bookkeeping"
+SAFETY_SCHEDULING_PHASE = "safety_scheduling"
+SAFETY_SNAPSHOT_TRANSFER_PHASE = "safety_snapshot_transfer"
+SAFETY_RECONCILIATION_PHASE = "safety_reconciliation"
 
 
 @dataclass(frozen=True)
 class GenesisStepProfile:
-    """Immutable per-stage samples collected by an explicit benchmark interval."""
+    """Kept per-phase samples collected by an explicit benchmark interval."""
 
-    stage_samples_s: dict[str, tuple[float, ...]]
+    phase_samples_s: dict[str, tuple[float, ...]]
     step_count: int
     safety_sample_count: int
     viewer_update_count: int
@@ -27,7 +27,7 @@ class GenesisStepProfile:
 
 @dataclass
 class GenesisStepProfiler:
-    """Accumulate nanosecond stage timings only while diagnostics request it."""
+    """Accumulate nanosecond phase timings only while diagnostics request it."""
 
     _samples_ns: dict[str, list[int]] = field(default_factory=dict)
     step_count: int = 0
@@ -38,14 +38,16 @@ class GenesisStepProfiler:
     def mark() -> int:
         return perf_counter_ns()
 
-    def sample(self, stage: str, started_ns: int) -> None:
-        self._samples_ns.setdefault(stage, []).append(perf_counter_ns() - started_ns)
+    def sample(self, openusd_stage: str, started_ns: int) -> None:
+        self._samples_ns.setdefault(openusd_stage, []).append(
+            perf_counter_ns() - started_ns
+        )
 
     def snapshot(self) -> GenesisStepProfile:
         return GenesisStepProfile(
-            stage_samples_s={
-                stage: tuple(sample / 1e9 for sample in samples)
-                for stage, samples in self._samples_ns.items()
+            phase_samples_s={
+                openusd_stage: tuple(sample / 1e9 for sample in samples)
+                for openusd_stage, samples in self._samples_ns.items()
             },
             step_count=self.step_count,
             safety_sample_count=self.safety_sample_count,
@@ -54,7 +56,7 @@ class GenesisStepProfiler:
 
 
 class GenesisBenchmarkDiagnostics:
-    """Keep benchmark controls out of the simulator-neutral environment API."""
+    """Keep benchmark controls out of the simulator-neutral backend API."""
 
     show_viewer: bool
     _scene: GenesisSceneProtocol
@@ -63,7 +65,7 @@ class GenesisBenchmarkDiagnostics:
     def add_viewer_plugin(self, plugin: object) -> None:
         """Attach a Genesis viewer diagnostic without exposing the owned scene."""
         if not self.show_viewer:
-            raise RuntimeError("GENESIS_ENVIRONMENT_VIEWER_NOT_CONFIGURED")
+            raise RuntimeError("GENESIS_BACKEND_VIEWER_NOT_CONFIGURED")
         self._scene.viewer.add_plugin(plugin)
 
     def step_for_benchmark(
@@ -83,13 +85,13 @@ class GenesisBenchmarkDiagnostics:
             self._scene.step(update_visualizer=False, refresh_visualizer=False)
 
     def begin_step_profiling(self) -> None:
-        """Enable diagnostic stage timing for the next benchmark interval."""
+        """Enable diagnostic phase timing for the next benchmark interval."""
         if self._step_profiler is not None:
             raise RuntimeError("GENESIS_STEP_PROFILING_ALREADY_ACTIVE")
         self._step_profiler = GenesisStepProfiler()
 
     def finish_step_profiling(self) -> GenesisStepProfile:
-        """Stop timing and return the immutable measured stage samples."""
+        """Stop timing and return the kept measured phase samples."""
         profiler = self._step_profiler
         if profiler is None:
             raise RuntimeError("GENESIS_STEP_PROFILING_NOT_ACTIVE")

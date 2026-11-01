@@ -8,21 +8,23 @@ from robot_cleaner.simulation.scene.features.house_structure.models import BoxGe
 from robot_cleaner.simulation.scene.infrastructure.construction.objects import (
     _scene_object,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 from robot_cleaner.simulation.scene.infrastructure.topology import (
-    ResidentialSiteTopology,
+    ResidentialJobSiteTopology,
 )
 from robot_cleaner.simulation.scene.models import (
     InteractionRole,
     SceneObject,
-    SceneObjectKind,
+    SceneObjectType,
 )
 
 
 def build_side_gate_objects(
     passage: SceneObject,
     house: BoxGeometry,
-    topology: ResidentialSiteTopology,
+    topology: ResidentialJobSiteTopology,
     profile_id: str,
     seed: int,
     *,
@@ -33,13 +35,13 @@ def build_side_gate_objects(
     """Build one independent hinged side door and any fixed-width infill."""
     suffix = "" if index == 0 else ".secondary"
     gate_id = f"access.side-gate{suffix}"
-    passage_bounds = passage.geometry.world_bounds
-    house_bounds = house.world_bounds
+    passage_bounds = passage.geometry.world_frame_bounds
+    house_bounds = house.world_frame_bounds
     on_west = "west" in passage.tags
     # The traversable path may be deliberately narrower than the physical
-    # house-to-boundary corridor.  The transverse gate assembly still has to
+    # house-to-job_site_edge corridor.  The transverse gate assembly still has to
     # close that complete physical span; deriving it from the path alone leaves
-    # an open strip on each side and makes an open leaf appear freestanding.
+    # an open strip on each side and makes an open opening panel appear freestanding.
     opening_min_x_m = (
         lot_left_local_x_m + 0.15 if on_west else house_bounds.maximum.x_m + 0.15
     )
@@ -59,7 +61,7 @@ def build_side_gate_objects(
     result = [
         _scene_object(
             gate_id,
-            SceneObjectKind.GATE,
+            SceneObjectType.GATE,
             InteractionRole.STATIC_COLLIDABLE,
             x_m,
             y_m,
@@ -67,15 +69,15 @@ def build_side_gate_objects(
             width_m,
             0.12,
             height_m,
-            SurfaceMaterial.TIMBER,
-            "customer",
+            MountingSurfaceMaterial.TIMBER,
+            "property_owner",
             tags=(
-                "customer-access",
+                "property-owner-access",
                 "side-passage-gate",
                 "recessed-timber-side-door",
-                "gate-leaf-pattern:timber-boarded",
+                "gate-opening-panel-pattern:timber-boarded",
                 "gate-family:timber-boarded-side",
-                "gate-state:closed",
+                "gate-position:closed",
                 f"gate-form:{topology.gate_variant}",
                 "operable-hinged",
                 "hinge:house-side",
@@ -89,7 +91,7 @@ def build_side_gate_objects(
         result.append(
             _scene_object(
                 f"{gate_id}.fixed-panel",
-                SceneObjectKind.FENCE,
+                SceneObjectType.FENCE,
                 InteractionRole.STATIC_COLLIDABLE,
                 (infill_min_x_m + infill_max_x_m) / 2.0,
                 y_m,
@@ -97,8 +99,8 @@ def build_side_gate_objects(
                 infill_max_x_m - infill_min_x_m,
                 0.12,
                 height_m,
-                SurfaceMaterial.TIMBER,
-                "customer",
+                MountingSurfaceMaterial.TIMBER,
+                "property_owner",
                 tags=("side-passage-gate", "fixed-infill", "timber-infill"),
             )
         )

@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from robot_cleaner.shared.geometry.primitives.primitives import Vec3
 from robot_cleaner.simulation.scene.features.openings.surfaces import (
-    PaneSurfaceBoundary,
+    PaneSurfaceOutline,
 )
 
 
@@ -32,7 +32,7 @@ class PaneSoilingClass(StrEnum):
 
 
 class PaneSoilingRegion(BaseModel):
-    """One axis-aligned soiled box in normalized pane-local coordinates."""
+    """One axis-aligned soiled box in unit-fraction pane-local coordinates."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -68,7 +68,7 @@ class ResidentialPaneSoiling(BaseModel):
     regions: Annotated[tuple[PaneSoilingRegion, ...], Field(min_length=1)]
     extra_pass_count: Annotated[int, Field(ge=1, le=2)]
     extra_scrub_required: bool = False
-    visual_object_ids: Annotated[tuple[str, ...], Field(min_length=1)]
+    visual_scene_object_ids: Annotated[tuple[str, ...], Field(min_length=1)]
 
     @model_validator(mode="after")
     def validate_treatment_label(self) -> "ResidentialPaneSoiling":
@@ -76,40 +76,40 @@ class ResidentialPaneSoiling(BaseModel):
         adhered = self.soiling_class is PaneSoilingClass.ADHERED_SPOT
         if self.extra_scrub_required is not adhered:
             raise ValueError("PANE_SOILING_SCRUB_LABEL_MISMATCH")
-        if adhered and len(self.visual_object_ids) != len(self.regions):
+        if adhered and len(self.visual_scene_object_ids) != len(self.regions):
             raise ValueError("PANE_SOILING_REGION_VISUAL_COUNT_MISMATCH")
-        if len(self.visual_object_ids) != len(set(self.visual_object_ids)):
+        if len(self.visual_scene_object_ids) != len(set(self.visual_scene_object_ids)):
             raise ValueError("PANE_SOILING_DUPLICATE_VISUAL")
         return self
 
 
 class ResidentialPaneSurface(BaseModel):
-    """One pane's exact local boundary and ownership in the site frame."""
+    """One pane's exact local outline and ownership in the job-site frame."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     pane_id: Annotated[str, Field(min_length=1)]
     window_id: Annotated[str, Field(min_length=1)]
-    facade_id: Annotated[str, Field(min_length=1)]
-    pane_surface_boundary: PaneSurfaceBoundary
+    elevation_id: Annotated[str, Field(min_length=1)]
+    pane_surface_outline: PaneSurfaceOutline
     approach_vector: Vec3
     cleanability: PaneCleanability
 
     @model_validator(mode="after")
-    def validate_surface_frame(self) -> "ResidentialPaneSurface":
+    def validate_pane_surface_frame(self) -> "ResidentialPaneSurface":
         """Require coherent identity and an outward unit approach direction."""
-        if self.pane_surface_boundary.pane_id != self.pane_id:
-            raise ValueError("O3_PANE_BOUNDARY_ID_MISMATCH")
-        normal_length = _length(self.pane_surface_boundary.outward_normal)
+        if self.pane_surface_outline.pane_id != self.pane_id:
+            raise ValueError("O3_PANE_OUTLINE_ID_MISMATCH")
+        normal_length = _length(self.pane_surface_outline.outward_normal)
         approach_length = _length(self.approach_vector)
         if not isclose(normal_length, 1.0, abs_tol=1.0e-6):
             raise ValueError("O3_PANE_NORMAL_NOT_UNIT")
         if not isclose(approach_length, 1.0, abs_tol=1.0e-6):
             raise ValueError("O3_PANE_APPROACH_NOT_UNIT")
         dot = (
-            self.pane_surface_boundary.outward_normal.x_m * self.approach_vector.x_m
-            + self.pane_surface_boundary.outward_normal.y_m * self.approach_vector.y_m
-            + self.pane_surface_boundary.outward_normal.z_m * self.approach_vector.z_m
+            self.pane_surface_outline.outward_normal.x_m * self.approach_vector.x_m
+            + self.pane_surface_outline.outward_normal.y_m * self.approach_vector.y_m
+            + self.pane_surface_outline.outward_normal.z_m * self.approach_vector.z_m
         )
         if dot < 1.0 - 1.0e-6:
             raise ValueError("O3_PANE_APPROACH_REVERSED")

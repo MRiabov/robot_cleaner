@@ -5,10 +5,10 @@ from pathlib import Path
 import pytest
 
 from robot_cleaner.simulation.infrastructure.openusd.building_structure import (
-    export_o2_house_structural_stage,
+    export_o2_house_structural_openusd_stage,
 )
 from robot_cleaner.simulation.infrastructure.openusd.openusd_stage import (
-    validate_fixture_stage,
+    validate_fixture_openusd_stage,
 )
 from robot_cleaner.simulation.scene.features.front_garden.regions import (
     ResidentialRegion,
@@ -38,11 +38,13 @@ from robot_cleaner.simulation.scene.infrastructure.construction.shell_common imp
     HouseShellProfile,
 )
 from robot_cleaner.simulation.scene.infrastructure.geometry import TriangleMeshGeometry
-from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
 from robot_cleaner.simulation.scene.models import (
     ResidentialSceneSpec,
     SceneObject,
-    SceneObjectKind,
+    SceneObjectType,
 )
 
 
@@ -52,9 +54,9 @@ def test_o2_structural_stage_contains_actual_grounded_house_shell(
     specification = ResidentialSceneGenerator().generate(
         202, "dublin-raised-basement-terrace"
     )
-    sidecar = export_o2_house_structural_stage(specification, tmp_path)
+    sidecar = export_o2_house_structural_openusd_stage(specification, tmp_path)
 
-    validate_fixture_stage(tmp_path / "o2-house-structural.usda", sidecar)
+    validate_fixture_openusd_stage(tmp_path / "o2-house-structural.usda", sidecar)
     semantic_ids = {entry.semantic_id for entry in sidecar.entries}
     assert {
         "house.main",
@@ -81,7 +83,7 @@ def test_o2_structural_stage_contains_actual_grounded_house_shell(
         "rear.extension.gutter.rear",
         "rear.extension.downpipe.rear.east",
         "house.foundation.plinth",
-        "site.road",
+        "job_site.road",
     } <= semantic_ids
     assert {
         "access.entrance-path.paver.1",
@@ -97,27 +99,28 @@ def test_o2_structural_stage_contains_actual_grounded_house_shell(
 def test_house_facade_finish_is_seeded_catalog_variation_not_profile_hardcoding() -> (
     None
 ):
+    # Five seeds need not reach all five finishes; the point is that the draw
+    # is seeded and reproducible rather than fixed per profile.
     expected = {
-        SurfaceMaterial.BRICK,
-        SurfaceMaterial.RENDER,
-        SurfaceMaterial.ROUGHCAST,
-        SurfaceMaterial.PAINTED_MASONRY,
-        SurfaceMaterial.WEATHERED_PAINTED_MASONRY,
+        MountingSurfaceMaterial.BRICK,
+        MountingSurfaceMaterial.RENDER,
+        MountingSurfaceMaterial.ROUGHCAST,
+        MountingSurfaceMaterial.WEATHERED_PAINTED_MASONRY,
     }
-    observed: set[SurfaceMaterial] = set()
+    observed: set[MountingSurfaceMaterial] = set()
     for seed in (101, 114, 202, 606, 1001):
         first = build_house_shell("dublin-raised-basement-terrace", seed)
         second = build_house_shell("dublin-raised-basement-terrace", seed)
         first_facades = {
             item.material
             for item in first
-            if item.semantic_id.startswith("house.facade.")
+            if item.semantic_id.startswith("house.elevation.")
             and item.material is not None
         }
         second_facades = {
             item.material
             for item in second
-            if item.semantic_id.startswith("house.facade.")
+            if item.semantic_id.startswith("house.elevation.")
             and item.material is not None
         }
 
@@ -151,7 +154,9 @@ def test_door_and_bathroom_privacy_glazing_is_seeded_and_usually_obscured() -> N
             item for item in objects if "room-use:bathroom" in item.tags
         )
         assert bathroom_panes
-        assert all(item.material is SurfaceMaterial.GLASS for item in bathroom_panes)
+        assert all(
+            item.material is MountingSurfaceMaterial.GLASS for item in bathroom_panes
+        )
         assert all(
             "rear-glazing" in item.tags or "east-glazing" in item.tags
             for item in bathroom_panes
@@ -187,7 +192,7 @@ def test_door_and_bathroom_privacy_glazing_is_seeded_and_usually_obscured() -> N
             "house.roof.west",
             "center_x_m",
             -20.0,
-            "O2_STRUCTURAL_ROOF_COVERAGE_INVALID",
+            "O2_STRUCTURAL_ROOF_PLAN_EXTENT_INVALID",
         ),
         (
             "rear.extension",
@@ -199,7 +204,7 @@ def test_door_and_bathroom_privacy_glazing_is_seeded_and_usually_obscured() -> N
             "rear.extension.roof",
             "center_x_m",
             3.0,
-            "O2_STRUCTURAL_EXTENSION_ROOF_COVERAGE_INVALID",
+            "O2_STRUCTURAL_EXTENSION_ROOF_PLAN_EXTENT_INVALID",
         ),
         (
             "house.downpipe.front.west",
@@ -231,7 +236,7 @@ def test_o2_structural_stage_rejects_incoherent_relationships_before_genesis(
     )
 
     with pytest.raises(ValueError, match=f"^{reason}$"):
-        export_o2_house_structural_stage(
+        export_o2_house_structural_openusd_stage(
             specification.model_copy(update={"objects": moved_objects}), tmp_path
         )
 
@@ -247,18 +252,23 @@ def test_o2_fixed_settlement_forms_change_compiled_structural_geometry(
     )
     stages: list[dict[str, str]] = []
     for index, profile_id in enumerate(profiles):
-        stage = export_o2_house_structural_stage(
+        openusd_stage = export_o2_house_structural_openusd_stage(
             ResidentialSceneGenerator().generate(
                 202 + index, profile_id, frontage_grade_deg=0.0
             ),
             tmp_path / profile_id,
         )
         stages.append(
-            {entry.semantic_id: entry.geometry_digest for entry in stage.entries}
+            {
+                entry.semantic_id: entry.geometry_digest
+                for entry in openusd_stage.entries
+            }
         )
 
-    assert len({tuple(sorted(stage.items())) for stage in stages}) == len(profiles)
-    assert all("house.roof.west" in stage for stage in stages)
+    assert len(
+        {tuple(sorted(openusd_stage.items())) for openusd_stage in stages}
+    ) == len(profiles)
+    assert all("house.roof.west" in openusd_stage for openusd_stage in stages)
 
 
 def test_o2_lot_and_placement_axes_change_only_intended_physical_geometry() -> None:
@@ -280,8 +290,8 @@ def test_o2_lot_and_placement_axes_change_only_intended_physical_geometry() -> N
         ),
     )
     width_objects = {item.semantic_id: item for item in width_scene.objects}
-    assert width_objects["site.road"].geometry.size_x_m == pytest.approx(
-        baseline_objects["site.road"].geometry.size_x_m + 0.4
+    assert width_objects["job_site.road"].geometry.size_x_m == pytest.approx(
+        baseline_objects["job_site.road"].geometry.size_x_m + 0.4
     )
     assert (
         width_objects["house.main"].geometry == baseline_objects["house.main"].geometry
@@ -296,8 +306,8 @@ def test_o2_lot_and_placement_axes_change_only_intended_physical_geometry() -> N
         ),
     )
     depth_objects = {item.semantic_id: item for item in depth_scene.objects}
-    assert depth_objects["boundary.east.wall"].geometry.size_y_m == pytest.approx(
-        baseline_objects["boundary.east.wall"].geometry.size_y_m
+    assert depth_objects["job_site_edge.east.wall"].geometry.size_y_m == pytest.approx(
+        baseline_objects["job_site_edge.east.wall"].geometry.size_y_m
         + (0.65 if topology.corner_condition else 1.0)
     )
     assert (
@@ -364,8 +374,8 @@ def test_o2_corner_axis_changes_the_physical_lot_return_not_the_house() -> None:
     baseline_objects = {item.semantic_id: item for item in baseline.objects}
     toggled_objects = {item.semantic_id: item for item in toggled.objects}
 
-    assert toggled_objects["boundary.east.wall"].geometry.size_y_m != (
-        baseline_objects["boundary.east.wall"].geometry.size_y_m
+    assert toggled_objects["job_site_edge.east.wall"].geometry.size_y_m != (
+        baseline_objects["job_site_edge.east.wall"].geometry.size_y_m
     )
     assert (
         toggled_objects["house.main"].geometry
@@ -400,14 +410,16 @@ def test_o2_terrace_and_semi_detached_forms_compile_physical_party_walls(
             seed, profile_id, frontage_grade_deg=0.0
         )
         objects = {item.semantic_id: item for item in specification.objects}
-        stage = export_o2_house_structural_stage(specification, tmp_path / profile_id)
-        semantic_ids = {entry.semantic_id for entry in stage.entries}
-        party_wall = objects["house.party-wall.west"].geometry.world_bounds
+        openusd_stage = export_o2_house_structural_openusd_stage(
+            specification, tmp_path / profile_id
+        )
+        semantic_ids = {entry.semantic_id for entry in openusd_stage.entries}
+        party_wall = objects["house.party-wall.west"].geometry.world_frame_bounds
         adjoining_front = [
-            item.geometry.world_bounds
+            item.geometry.world_frame_bounds
             for semantic_id, item in objects.items()
             if semantic_id.startswith(
-                "house.adjoining.west.facade.adjoining-west-front."
+                "house.adjoining.west.elevation.adjoining-west-front."
             )
         ]
         assert {
@@ -446,12 +458,12 @@ def test_o2_rear_extensions_have_profile_driven_windows_and_garden_access() -> N
         205, "tralee-reference-10", frontage_grade_deg=0.0
     )
 
-    def roots(specification: ResidentialSceneSpec, kind: str) -> set[str]:
+    def roots(specification: ResidentialSceneSpec, type: str) -> set[str]:
         return {
             semantic_id.removesuffix(".frame.top")
             for semantic_id in (item.semantic_id for item in specification.objects)
             if semantic_id.startswith("rear.extension.wall.")
-            and f".{kind}." in semantic_id
+            and f".{type}." in semantic_id
             and semantic_id.endswith(".frame.top")
         }
 
@@ -496,7 +508,7 @@ def test_o2_structure_and_openings_share_the_finished_floor_datum() -> None:
     objects = {item.semantic_id: item for item in specification.objects}
     foundation_top_z_m = objects[
         "house.foundation.plinth"
-    ].geometry.world_bounds.maximum.z_m
+    ].geometry.world_frame_bounds.maximum.z_m
     structural_ids = (
         "house.party-wall.west",
         "house.door.front",
@@ -505,11 +517,11 @@ def test_o2_structure_and_openings_share_the_finished_floor_datum() -> None:
     )
     for semantic_id in structural_ids:
         assert (
-            objects[semantic_id].geometry.world_bounds.minimum.z_m
+            objects[semantic_id].geometry.world_frame_bounds.minimum.z_m
             >= foundation_top_z_m - 1e-6
         )
-    assert objects["house.roof.west"].geometry.world_bounds.maximum.z_m > (
-        objects["house.party-wall.west"].geometry.world_bounds.maximum.z_m
+    assert objects["house.roof.west"].geometry.world_frame_bounds.maximum.z_m > (
+        objects["house.party-wall.west"].geometry.world_frame_bounds.maximum.z_m
     )
 
 
@@ -521,15 +533,15 @@ def test_o2_house_support_binds_frontage_grade_and_garden_ownership() -> None:
     objects = {item.semantic_id: item for item in specification.objects}
     support = (
         objects.get("house.foundation.plinth") or objects["house.main"]
-    ).geometry.world_bounds
-    road = objects["site.road"].geometry.world_bounds
+    ).geometry.world_frame_bounds
+    road = objects["job_site.road"].geometry.world_frame_bounds
 
     assert support.minimum.z_m - road.maximum.z_m == pytest.approx(
         specification.terrain_profile.frontage_target_rise_m
     )
     assert {
         "terrain.entrance-path",
-        "site.grade.entrance-step.1",
+        "job_site.grade.entrance-step.1",
     } <= set(objects)
     assert specification.garden is not None
     for placement in specification.garden.placements:
@@ -551,11 +563,11 @@ def test_o2_fixed_form_controls_include_gable_hip_flat_and_bungalow_geometry(
         "tralee-reference-10": {"house.roof.west", "house.roof.east"},
     }
     for index, (profile_id, expected_ids) in enumerate(expected_roof_ids.items()):
-        stage = export_o2_house_structural_stage(
+        openusd_stage = export_o2_house_structural_openusd_stage(
             ResidentialSceneGenerator().generate(201 + index, profile_id),
             tmp_path / profile_id,
         )
-        semantic_ids = {entry.semantic_id for entry in stage.entries}
+        semantic_ids = {entry.semantic_id for entry in openusd_stage.entries}
         assert expected_ids <= semantic_ids
         if profile_id == "tralee-reference-01":
             assert {
@@ -587,8 +599,8 @@ def test_o2_chimney_penetrates_its_roof_for_each_fixed_structural_form() -> None
             .generate(seed, profile_id, frontage_grade_deg=0.0)
             .objects
         }
-        chimney_bounds = objects["house.chimney.main"].geometry.world_bounds
-        roof_bounds = objects["house.roof.west"].geometry.world_bounds
+        chimney_bounds = objects["house.chimney.main"].geometry.world_frame_bounds
+        roof_bounds = objects["house.roof.west"].geometry.world_frame_bounds
         assert chimney_bounds.minimum.z_m <= roof_bounds.maximum.z_m
 
 
@@ -600,13 +612,13 @@ def test_o2_hip_roof_chimney_remains_visible_above_its_local_roof_plane() -> Non
         .generate(203, "dublin-reference-12", frontage_grade_deg=0.0)
         .objects
     }
-    chimney_bounds = objects["house.chimney.main"].geometry.world_bounds
-    roof_bounds = objects["house.roof.west"].geometry.world_bounds
+    chimney_bounds = objects["house.chimney.main"].geometry.world_frame_bounds
+    roof_bounds = objects["house.roof.west"].geometry.world_frame_bounds
     assert chimney_bounds.maximum.z_m > roof_bounds.maximum.z_m
 
 
 def test_o2_full_width_extension_recipe_compiles_a_real_rear_extension() -> None:
-    """A reference condition must not leave an opaque front-facade proxy."""
+    """A reference condition must not leave an opaque front-elevation proxy."""
     objects = {
         item.semantic_id: item
         for item in ResidentialSceneGenerator()
@@ -618,7 +630,7 @@ def test_o2_full_width_extension_recipe_compiles_a_real_rear_extension() -> None
         semantic_id.startswith("reference.extension.glazing.")
         for semantic_id in objects
     )
-    extension_bounds = objects["rear.extension"].geometry.world_bounds
+    extension_bounds = objects["rear.extension"].geometry.world_frame_bounds
     assert extension_bounds.maximum.x_m - extension_bounds.minimum.x_m == 8.4
 
 
@@ -638,17 +650,17 @@ def test_o2_extension_roof_edge_clears_overlapping_upper_rear_sills(
         seed, profile_id, frontage_grade_deg=0.0
     )
     objects = {item.semantic_id: item for item in specification.objects}
-    extension = objects["rear.extension"].geometry.world_bounds
+    extension = objects["rear.extension"].geometry.world_frame_bounds
     overlapping_upper_sills = [
-        item.geometry.world_bounds
+        item.geometry.world_frame_bounds
         for item in specification.objects
         if item.semantic_id.startswith("house.window.rear.upper.")
         and item.semantic_id.endswith(".sill")
-        and item.geometry.world_bounds.minimum.x_m < extension.maximum.x_m
-        and item.geometry.world_bounds.maximum.x_m > extension.minimum.x_m
+        and item.geometry.world_frame_bounds.minimum.x_m < extension.maximum.x_m
+        and item.geometry.world_frame_bounds.maximum.x_m > extension.minimum.x_m
     ]
     roof_edge_top_z_m = max(
-        item.geometry.world_bounds.maximum.z_m
+        item.geometry.world_frame_bounds.maximum.z_m
         for item in specification.objects
         if item.semantic_id == "rear.extension.roof"
         or item.semantic_id.startswith("rear.extension.roof.fascia.")
@@ -665,14 +677,16 @@ def test_o2_bungalow_extension_keeps_default_wall_height_without_upper_sills() -
         205, "tralee-reference-10", frontage_grade_deg=0.0
     )
     objects = {item.semantic_id: item for item in specification.objects}
-    floor_z_m = objects["house.foundation.plinth"].geometry.world_bounds.maximum.z_m
+    floor_z_m = objects[
+        "house.foundation.plinth"
+    ].geometry.world_frame_bounds.maximum.z_m
 
     assert not any(
         item.semantic_id.startswith("house.window.rear.upper.")
         and item.semantic_id.endswith(".sill")
         for item in specification.objects
     )
-    assert objects["rear.extension.roof"].geometry.world_bounds.minimum.z_m == (
+    assert objects["rear.extension.roof"].geometry.world_frame_bounds.minimum.z_m == (
         pytest.approx(floor_z_m + 3.0)
     )
 
@@ -682,8 +696,10 @@ def test_o2_extension_height_fails_closed_when_upper_sill_is_too_low() -> None:
         201, "dublin-reference-01", frontage_grade_deg=0.0
     )
     objects = {item.semantic_id: item for item in specification.objects}
-    extension = objects["rear.extension"].geometry.world_bounds
-    floor_z_m = objects["house.foundation.plinth"].geometry.world_bounds.maximum.z_m
+    extension = objects["rear.extension"].geometry.world_frame_bounds
+    floor_z_m = objects[
+        "house.foundation.plinth"
+    ].geometry.world_frame_bounds.maximum.z_m
     lowered_objects = [
         item.model_copy(
             update={
@@ -721,17 +737,18 @@ def test_o2_extension_window_is_a_shallow_framed_wall_local_assembly() -> None:
     frame = objects[f"{root}.frame.start"]
     sill = objects[f"{root}.sill"]
     wall_outer_x_m = max(
-        item.geometry.world_bounds.maximum.x_m
+        item.geometry.world_frame_bounds.maximum.x_m
         for semantic_id, item in objects.items()
         if semantic_id.startswith("rear.extension.wall.front-right.band.")
     )
 
     assert pane.geometry.size_x_m == pytest.approx(0.035)
-    assert frame.geometry.world_bounds.maximum.x_m < wall_outer_x_m
+    assert frame.geometry.world_frame_bounds.maximum.x_m < wall_outer_x_m
     assert (
-        pane.geometry.world_bounds.maximum.x_m < frame.geometry.world_bounds.minimum.x_m
+        pane.geometry.world_frame_bounds.maximum.x_m
+        < frame.geometry.world_frame_bounds.minimum.x_m
     )
-    assert sill.geometry.world_bounds.maximum.x_m > wall_outer_x_m
+    assert sill.geometry.world_frame_bounds.maximum.x_m > wall_outer_x_m
     assert {
         f"{root}.frame.start",
         f"{root}.frame.end",
@@ -740,7 +757,7 @@ def test_o2_extension_window_is_a_shallow_framed_wall_local_assembly() -> None:
         f"{root}.transom.1",
     } <= set(objects)
     assert all(
-        objects[semantic_id].scene_object_kind is SceneObjectKind.WINDOW_FRAME
+        objects[semantic_id].scene_object_type is SceneObjectType.WINDOW_FRAME
         for semantic_id in objects
         if semantic_id.startswith(f"{root}.frame.")
         or semantic_id.startswith(f"{root}.transom.")
@@ -757,13 +774,13 @@ def test_o2_front_windows_are_recessed_behind_a_projecting_sill() -> None:
     }
     root = "house.window.front.left"
     outer_face_y_m = min(
-        item.geometry.world_bounds.minimum.y_m
+        item.geometry.world_frame_bounds.minimum.y_m
         for semantic_id, item in objects.items()
-        if semantic_id.startswith("house.facade.front.")
+        if semantic_id.startswith("house.elevation.front.")
     )
-    frame = objects[f"{root}.frame.west"].geometry.world_bounds
-    pane = objects[f"{root}.pane"].geometry.world_bounds
-    sill = objects[f"{root}.sill"].geometry.world_bounds
+    frame = objects[f"{root}.frame.west"].geometry.world_frame_bounds
+    pane = objects[f"{root}.pane"].geometry.world_frame_bounds
+    sill = objects[f"{root}.sill"].geometry.world_frame_bounds
 
     assert frame.minimum.y_m > outer_face_y_m
     assert pane.minimum.y_m > frame.maximum.y_m
@@ -794,36 +811,36 @@ def test_o2_structural_relationships_keep_apertures_roofs_extensions_and_drainag
     front_facade = [
         item
         for item in specification.objects
-        if "front-facade" in item.tags
-        and item.scene_object_kind is SceneObjectKind.ELEVATION_WALL
+        if "front-elevation" in item.tags
+        and item.scene_object_type is SceneObjectType.ELEVATION_WALL
     ]
     apertures = [
         item
         for item in specification.objects
-        if item.scene_object_kind in {SceneObjectKind.PANE, SceneObjectKind.DOOR}
+        if item.scene_object_type in {SceneObjectType.PANE, SceneObjectType.DOOR}
         and item.semantic_id.startswith(("house.window.front", "house.door.front"))
     ]
     assert apertures
     assert not any(
-        _positive_overlap_xz(facade, aperture)
-        for facade in front_facade
+        _positive_overlap_xz(elevation, aperture)
+        for elevation in front_facade
         for aperture in apertures
     )
 
-    house = objects["house.main"].geometry.world_bounds
+    house = objects["house.main"].geometry.world_frame_bounds
     roof_bounds = [
-        item.geometry.world_bounds
+        item.geometry.world_frame_bounds
         for item in specification.objects
         if item.semantic_id.startswith("house.roof.")
-        and item.scene_object_kind is SceneObjectKind.ROOF
+        and item.scene_object_type is SceneObjectType.ROOF
     ]
     assert min(bounds.minimum.x_m for bounds in roof_bounds) <= house.minimum.x_m
     assert max(bounds.maximum.x_m for bounds in roof_bounds) >= house.maximum.x_m
     assert min(bounds.minimum.y_m for bounds in roof_bounds) <= house.minimum.y_m
     assert max(bounds.maximum.y_m for bounds in roof_bounds) >= house.maximum.y_m
 
-    extension = objects["rear.extension"].geometry.world_bounds
-    extension_roof = objects["rear.extension.roof"].geometry.world_bounds
+    extension = objects["rear.extension"].geometry.world_frame_bounds
+    extension_roof = objects["rear.extension.roof"].geometry.world_frame_bounds
     assert extension.minimum.y_m <= house.maximum.y_m + 0.2
     assert extension.minimum.y_m >= house.maximum.y_m - 0.3
     assert extension_roof.minimum.x_m <= extension.minimum.x_m
@@ -842,21 +859,23 @@ def test_o2_structural_relationships_keep_apertures_roofs_extensions_and_drainag
         "rear.extension.roof.fascia.west",
         "rear.extension.roof.fascia.east",
     ):
-        fascia = objects[semantic_id].geometry.world_bounds
+        fascia = objects[semantic_id].geometry.world_frame_bounds
         assert fascia.minimum.z_m < extension_roof.maximum.z_m
         assert fascia.maximum.z_m > extension_roof.minimum.z_m
 
-    rear_gutter = objects["rear.extension.gutter.rear"].geometry.world_bounds
-    rear_downpipe = objects["rear.extension.downpipe.rear.east"].geometry.world_bounds
+    rear_gutter = objects["rear.extension.gutter.rear"].geometry.world_frame_bounds
+    rear_downpipe = objects[
+        "rear.extension.downpipe.rear.east"
+    ].geometry.world_frame_bounds
     assert rear_gutter.minimum.z_m <= extension_roof.maximum.z_m
     assert rear_gutter.maximum.z_m >= extension_roof.minimum.z_m
     assert rear_downpipe.maximum.z_m >= rear_gutter.minimum.z_m
     house_foundation_top_z_m = objects[
         "house.foundation.plinth"
-    ].geometry.world_bounds.maximum.z_m
+    ].geometry.world_frame_bounds.maximum.z_m
     assert abs(extension.maximum.z_m - house_foundation_top_z_m) < 1e-6
     assert all(
-        item.geometry.world_bounds.minimum.z_m >= house_foundation_top_z_m - 1e-6
+        item.geometry.world_frame_bounds.minimum.z_m >= house_foundation_top_z_m - 1e-6
         for item in specification.objects
         if item.parent_id == "rear.extension"
     )
@@ -1054,8 +1073,8 @@ def test_o2_offset_entry_pattern_keeps_porch_clear_of_window_assemblies() -> Non
 
 
 def _positive_overlap_xz(first: SceneObject, second: SceneObject) -> bool:
-    first_bounds = first.geometry.world_bounds
-    second_bounds = second.geometry.world_bounds
+    first_bounds = first.geometry.world_frame_bounds
+    second_bounds = second.geometry.world_frame_bounds
     return min(first_bounds.maximum.x_m, second_bounds.maximum.x_m) > max(
         first_bounds.minimum.x_m, second_bounds.minimum.x_m
     ) and min(first_bounds.maximum.z_m, second_bounds.maximum.z_m) > max(

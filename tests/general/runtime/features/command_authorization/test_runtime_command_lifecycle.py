@@ -11,8 +11,8 @@ from robot_cleaner.runtime.features.command_authorization.controller import (
     RuntimeController,
 )
 from robot_cleaner.runtime.features.command_authorization.models.commands import (
-    DriveVelocityCommand,
-    WaterSetCommand,
+    DriveVelocityActuatorCommand,
+    WaterSetActuatorCommand,
 )
 from robot_cleaner.runtime.features.command_authorization.models.faults import (
     CommandRejectionReason,
@@ -21,8 +21,8 @@ from robot_cleaner.runtime.features.command_authorization.models.faults import (
 )
 from robot_cleaner.runtime.features.command_authorization.models.results import (
     ActuatorCommandResult,
-    CommandResult,
-    CommandResultStatus,
+    ActuatorCommandResultStatus,
+    DriveActuatorCommandResult,
 )
 from robot_cleaner.runtime.features.command_authorization.models.workflow_state import (
     PhysicalMode,
@@ -32,23 +32,23 @@ from robot_cleaner.runtime.features.control_loop.models.runtime_snapshot import 
     SafetyInputs,
 )
 from robot_cleaner.runtime.models import EventName
-from robot_cleaner.simulation.infrastructure.fakes.actuators import FakeEnvironment
+from robot_cleaner.simulation.infrastructure.fakes.actuators import FakeSimulatorBackend
 from robot_cleaner.simulation.infrastructure.fakes.clock import FakeSimulationClock
 
 
 def make_runtime(
     seed: int = 0,
-) -> tuple[RuntimeController, FakeEnvironment, FakeSimulationClock]:
+) -> tuple[RuntimeController, FakeSimulatorBackend, FakeSimulationClock]:
     """Create a fresh deterministic runtime and its inspectable fake adapter."""
     clock = FakeSimulationClock()
-    environment = FakeEnvironment(clock=clock, seed=seed)
+    simulator_backend = FakeSimulatorBackend(clock=clock, seed=seed)
     return (
         RuntimeController(
-            simulator_backend=environment,
+            simulator_backend=simulator_backend,
             clock=clock,
             safety_inputs=SafetyInputs(observed_at_s=clock.now_s),
         ),
-        environment,
+        simulator_backend,
         clock,
     )
 
@@ -60,9 +60,9 @@ def enable_mobility(runtime: RuntimeController) -> None:
     runtime.enter_mobility()
 
 
-def drive_command(sequence_id: int, issued_at_s: float) -> DriveVelocityCommand:
+def drive_command(sequence_id: int, issued_at_s: float) -> DriveVelocityActuatorCommand:
     """Create a valid bounded drive command with deterministic values."""
-    return DriveVelocityCommand(
+    return DriveVelocityActuatorCommand(
         sequence_id=sequence_id,
         issued_at_s=issued_at_s,
         linear_velocity_mps=0.3,
@@ -92,7 +92,7 @@ def enter_mast_operation(
 
 def test_valid_bootstrap_and_bounded_drive_reach_fake_environment() -> None:
     """A drive command reaches the adapter only after explicit valid transitions."""
-    runtime, environment, clock = make_runtime()
+    runtime, simulator_backend, clock = make_runtime()
 
     enable_mobility(runtime)
     result = runtime.execute_drive(
@@ -101,85 +101,87 @@ def test_valid_bootstrap_and_bounded_drive_reach_fake_environment() -> None:
 
     assert runtime.workflow_state is WorkflowState.MANUAL
     assert runtime.physical_mode is PhysicalMode.MOBILITY
-    assert isinstance(result, CommandResult)
-    assert environment.received_commands == [
+    assert isinstance(result, DriveActuatorCommandResult)
+    assert simulator_backend.received_commands == [
         drive_command(sequence_id=1, issued_at_s=0.0)
     ]
     assert [event.event_name for event in runtime.event_log.events] == [
-        EventName.STATE_TRANSITION,
-        EventName.STATE_TRANSITION,
+        EventName.WORKFLOW_STATE_TRANSITION,
+        EventName.WORKFLOW_STATE_TRANSITION,
         EventName.PHYSICAL_MODE_TRANSITION,
-        EventName.COMMAND_ACCEPTED,
-        EventName.COMMAND_RESULT,
+        EventName.ACTUATOR_COMMAND_ACCEPTED,
+        EventName.ACTUATOR_COMMAND_RESULT,
     ]
     assert runtime.event_log.events[-1].fields["status"] == (
-        CommandResultStatus.SUCCEEDED
+        ActuatorCommandResultStatus.SUCCEEDED
     )
 
 
 def test_adapter_drive_rejection_is_audited_and_halts_to_paused(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    runtime, environment, clock = make_runtime()
+    runtime, simulator_backend, clock = make_runtime()
     enable_mobility(runtime)
 
-    def reject(command: DriveVelocityCommand) -> CommandResult:
-        return CommandResult(
-            command_sequence_id=command.sequence_id,
+    def reject(
+        actuator_command: DriveVelocityActuatorCommand,
+    ) -> DriveActuatorCommandResult:
+        return DriveActuatorCommandResult(
+            actuator_command_sequence_id=actuator_command.sequence_id,
             completed_at_s=clock.now_s,
             applied_linear_velocity_mps=0.0,
             applied_angular_velocity_radps=0.0,
-            status=CommandResultStatus.REJECTED,
+            status=ActuatorCommandResultStatus.REJECTED,
             failure_reason="ACTUATOR_LIMIT",
         )
 
-    monkeypatch.setattr(environment, "execute_drive", reject)
+    monkeypatch.setattr(simulator_backend, "execute_drive", reject)
     result = runtime.execute_drive(drive_command(1, clock.now_s))
 
-    assert isinstance(result, CommandResult)
-    assert result.status is CommandResultStatus.REJECTED
+    assert isinstance(result, DriveActuatorCommandResult)
+    assert result.status is ActuatorCommandResultStatus.REJECTED
     assert runtime.workflow_state is WorkflowState.PAUSED
     assert runtime.motion_active is False
-    assert environment.motion_halt_count == 1
+    assert simulator_backend.motion_halt_count == 1
     result_event = next(
         event
         for event in reversed(runtime.event_log.events)
-        if event.event_name is EventName.COMMAND_RESULT
+        if event.event_name is EventName.ACTUATOR_COMMAND_RESULT
     )
-    assert result_event.fields["status"] == CommandResultStatus.REJECTED
+    assert result_event.fields["status"] == ActuatorCommandResultStatus.REJECTED
     assert result_event.fields["failure_reason"] == "ACTUATOR_LIMIT"
 
 
 def test_adapter_water_rejection_never_marks_water_active(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    runtime, environment, clock = make_runtime()
+    runtime, simulator_backend, clock = make_runtime()
     enable_mobility(runtime)
     enter_mast_operation(runtime, clock)
     runtime.transition_workflow(WorkflowState.ASSISTED)
     runtime.transition_workflow(WorkflowState.READY_TO_CLEAN)
     runtime.transition_workflow(WorkflowState.CLEANING)
-    halt_count = environment.motion_halt_count
+    halt_count = simulator_backend.motion_halt_count
 
-    def reject(command: WaterSetCommand) -> ActuatorCommandResult:
+    def reject(actuator_command: WaterSetActuatorCommand) -> ActuatorCommandResult:
         return ActuatorCommandResult(
-            command_sequence_id=command.sequence_id,
+            actuator_command_sequence_id=actuator_command.sequence_id,
             completed_at_s=clock.now_s,
-            command_type="water_set",
-            status=CommandResultStatus.REJECTED,
+            actuator_command_type="water_set",
+            status=ActuatorCommandResultStatus.REJECTED,
             failure_reason="ELASTIC_MAST_INVALID_MECHANICS",
         )
 
-    monkeypatch.setattr(environment, "execute_water", reject)
+    monkeypatch.setattr(simulator_backend, "execute_water", reject)
     result = runtime.execute_water(
-        WaterSetCommand(sequence_id=1, issued_at_s=clock.now_s, enabled=True)
+        WaterSetActuatorCommand(sequence_id=1, issued_at_s=clock.now_s, enabled=True)
     )
 
     assert isinstance(result, ActuatorCommandResult)
-    assert result.status is CommandResultStatus.REJECTED
+    assert result.status is ActuatorCommandResultStatus.REJECTED
     assert runtime.water_active is False
     assert runtime.workflow_state is WorkflowState.PAUSED
-    assert environment.motion_halt_count == halt_count + 1
+    assert simulator_backend.motion_halt_count == halt_count + 1
 
 
 def test_observation_sequence_is_a_state_revision() -> None:
@@ -205,7 +207,7 @@ def test_drive_command_is_rejected_in_mast_operation_without_adapter_execution()
     None
 ):
     """Mast operation is not a drive-capable physical mode."""
-    runtime, environment, clock = make_runtime()
+    runtime, simulator_backend, clock = make_runtime()
 
     enable_mobility(runtime)
     enter_mast_operation(runtime, clock)
@@ -215,8 +217,10 @@ def test_drive_command_is_rejected_in_mast_operation_without_adapter_execution()
     )
 
     assert result is CommandRejectionReason.INVALID_PHYSICAL_MODE
-    assert environment.received_commands == []
-    assert runtime.event_log.events[-1].event_name is EventName.COMMAND_REJECTED
+    assert simulator_backend.received_commands == []
+    assert (
+        runtime.event_log.events[-1].event_name is EventName.ACTUATOR_COMMAND_REJECTED
+    )
     assert (
         runtime.event_log.events[-1].fields["reason"]
         == CommandRejectionReason.INVALID_PHYSICAL_MODE
@@ -225,7 +229,7 @@ def test_drive_command_is_rejected_in_mast_operation_without_adapter_execution()
 
 def test_drive_command_is_rejected_in_fault_lockout_without_adapter_execution() -> None:
     """A fault moves the runtime into a non-executable physical lockout."""
-    runtime, environment, clock = make_runtime()
+    runtime, simulator_backend, clock = make_runtime()
 
     enable_mobility(runtime)
     runtime.raise_fault(
@@ -237,8 +241,10 @@ def test_drive_command_is_rejected_in_fault_lockout_without_adapter_execution() 
 
     assert result is CommandRejectionReason.INVALID_PHYSICAL_MODE
     assert runtime.physical_mode is PhysicalMode.FAULT_LOCKOUT
-    assert environment.received_commands == []
-    assert runtime.event_log.events[-1].event_name is EventName.COMMAND_REJECTED
+    assert simulator_backend.received_commands == []
+    assert (
+        runtime.event_log.events[-1].event_name is EventName.ACTUATOR_COMMAND_REJECTED
+    )
     assert (
         runtime.event_log.events[-1].fields["reason"]
         == CommandRejectionReason.INVALID_PHYSICAL_MODE
@@ -247,7 +253,7 @@ def test_drive_command_is_rejected_in_fault_lockout_without_adapter_execution() 
 
 def test_drive_command_is_rejected_during_e_stop_without_adapter_execution() -> None:
     """E-stop always prevents a drive command reaching the environment."""
-    runtime, environment, clock = make_runtime()
+    runtime, simulator_backend, clock = make_runtime()
 
     enable_mobility(runtime)
     runtime.activate_e_stop()
@@ -256,8 +262,10 @@ def test_drive_command_is_rejected_during_e_stop_without_adapter_execution() -> 
     )
 
     assert result is CommandRejectionReason.E_STOP_ACTIVE
-    assert environment.received_commands == []
-    assert runtime.event_log.events[-1].event_name is EventName.COMMAND_REJECTED
+    assert simulator_backend.received_commands == []
+    assert (
+        runtime.event_log.events[-1].event_name is EventName.ACTUATOR_COMMAND_REJECTED
+    )
     assert (
         runtime.event_log.events[-1].fields["reason"]
         == CommandRejectionReason.E_STOP_ACTIVE
@@ -266,17 +274,17 @@ def test_drive_command_is_rejected_during_e_stop_without_adapter_execution() -> 
 
 def test_stale_drive_command_is_rejected_with_a_stable_reason_code() -> None:
     """The safety gate fails closed when command freshness has expired."""
-    runtime, environment, clock = make_runtime()
+    runtime, simulator_backend, clock = make_runtime()
 
     enable_mobility(runtime)
     clock.advance(0.6)
     result = runtime.execute_drive(drive_command(sequence_id=1, issued_at_s=0.0))
 
-    assert result is CommandRejectionReason.STALE_COMMAND
-    assert environment.received_commands == []
+    assert result is CommandRejectionReason.STALE_ACTUATOR_COMMAND
+    assert simulator_backend.received_commands == []
     assert (
         runtime.event_log.events[-1].fields["reason"]
-        == CommandRejectionReason.STALE_COMMAND
+        == CommandRejectionReason.STALE_ACTUATOR_COMMAND
     )
 
 
@@ -288,11 +296,12 @@ def test_invalid_workflow_transition_is_auditable() -> None:
         runtime.transition_workflow(WorkflowState.CLEANING)
 
     assert (
-        runtime.event_log.events[-1].event_name is EventName.STATE_TRANSITION_REJECTED
+        runtime.event_log.events[-1].event_name
+        is EventName.WORKFLOW_STATE_TRANSITION_REJECTED
     )
     assert runtime.event_log.events[-1].fields == {
-        "from_state": WorkflowState.BOOTING,
-        "to_state": WorkflowState.CLEANING,
+        "from_workflow_state": WorkflowState.BOOTING,
+        "to_workflow_state": WorkflowState.CLEANING,
         "reason": "INVALID_TRANSITION",
     }
 
@@ -324,7 +333,7 @@ def test_same_fixed_input_and_seed_produce_the_same_ordered_event_stream() -> No
         enable_mobility(runtime)
         runtime.execute_drive(drive_command(sequence_id=1, issued_at_s=clock.now_s))
         runtime.execute_drive(
-            DriveVelocityCommand(
+            DriveVelocityActuatorCommand(
                 sequence_id=2,
                 issued_at_s=clock.now_s,
                 linear_velocity_mps=0.0,
@@ -347,7 +356,7 @@ def test_cli_demo_writes_structured_event_log(tmp_path: Path) -> None:
     lines = events_path.read_text(encoding="utf-8").splitlines()
     assert len(lines) == 8
     assert '"seed": 0' in lines[0]
-    assert '"event_name": "runtime.command_result"' in lines[-1]
+    assert '"event_name": "runtime.actuator_command_result"' in lines[-1]
     application_logs = [
         json.loads(line)
         for line in (tmp_path / "application.jsonl")

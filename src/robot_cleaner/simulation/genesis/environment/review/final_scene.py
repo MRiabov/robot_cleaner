@@ -20,16 +20,16 @@ from robot_cleaner.evaluation.features.policy_qualification.visual_review import
     m8_final_camera_poses,
 )
 from robot_cleaner.simulation.genesis.environment.corpus_capture import (
-    _normalize_semantic_ids,
+    _compact_semantic_labels,
 )
 from robot_cleaner.simulation.genesis.environment.residential_textures import (
-    genesis_review_surface_resolver,
+    genesis_review_material_resolver,
     genesis_review_uv_resolver,
-    genesis_terrain_surface,
+    genesis_terrain_material,
 )
 from robot_cleaner.simulation.genesis.environment.review.street_base import (
     O1ReviewScene,
-    materialize_o1_runtime_specification,
+    build_o1_runtime_scene_specification,
     o1_digest_file,
     o1_edge_rgb,
     o1_normal_rgb,
@@ -44,13 +44,13 @@ from robot_cleaner.simulation.genesis.runtime.adapter import (
 )
 from robot_cleaner.simulation.genesis.runtime.lifecycle import build_genesis_scene
 from robot_cleaner.simulation.infrastructure.openusd.backyard_access import (
-    O6_TERRAIN_BOUND_SURFACE_IDS,
+    O6_NATIVE_TERRAIN_REGION_IDS,
 )
 from robot_cleaner.simulation.infrastructure.openusd.imported_assets import (
     load_o8_runtime_meshes,
 )
 from robot_cleaner.simulation.infrastructure.openusd.neighbourhood_context import (
-    export_o9_neighbourhood_stage,
+    export_o9_neighbourhood_openusd_stage,
 )
 from robot_cleaner.simulation.infrastructure.openusd.ordinary_asset_catalog import (
     O8AssetOrigin,
@@ -96,7 +96,7 @@ def render_m8_final_scene(
         raise ValueError("M8_FINAL_RENDER_RESOLUTION_TOO_SMALL")
     started = perf_counter()
     if specification is None:
-        specification = materialize_o1_runtime_specification(
+        specification = build_o1_runtime_scene_specification(
             seed, profile_id, frontage_grade_deg
         )
     elif (
@@ -110,32 +110,32 @@ def render_m8_final_scene(
         raise RuntimeError("M8_FINAL_RENDER_COMPILED_TERRAIN_IS_FLAT")
     o7_catalog = load_o7_vegetation_catalog(o7_asset_root)
     o8_catalog = load_o8_asset_catalog(o8_asset_root, profile=o8_catalog_profile)
-    stage_dir = output_dir / "stage"
+    openusd_stage_dir = output_dir / "openusd-stage"
     export_started = perf_counter()
-    sidecar = export_o9_neighbourhood_stage(
+    sidecar = export_o9_neighbourhood_openusd_stage(
         specification,
-        stage_dir,
+        openusd_stage_dir,
         o8_asset_root=o8_asset_root,
         o7_asset_root=o7_asset_root,
         catalog_profile=o8_catalog_profile,
     )
     export_s = perf_counter() - export_started
-    stage_path = stage_dir / "o9-neighbourhood.usda"
+    openusd_stage_path = openusd_stage_dir / "o9-neighbourhood.usda"
     runtime_meshes = {
         **load_o7_runtime_meshes(o7_asset_root),
         **load_o8_runtime_meshes(o8_asset_root, catalog_profile=o8_catalog_profile),
     }
     runtime_textures = load_o7_runtime_textures(o7_asset_root)
-    terrain_bound_ids = O6_TERRAIN_BOUND_SURFACE_IDS.intersection(
+    terrain_bound_ids = O6_NATIVE_TERRAIN_REGION_IDS.intersection(
         entry.semantic_id for entry in sidecar.entries
     )
     runtime_entities: dict[str, RuntimeEntityProtocol] = {}
     release_genesis_review_runtime()
     scene, mapping = build_usd_fixture_scene(
-        stage_path,
+        openusd_stage_path,
         sidecar,
         build=False,
-        surface_resolver=genesis_review_surface_resolver(
+        material_resolver=genesis_review_material_resolver(
             specification, texture_catalog
         ),
         review_uv_resolver=genesis_review_uv_resolver(specification, texture_catalog),
@@ -148,7 +148,7 @@ def render_m8_final_scene(
             specification.terrain.origin_y_m,
             0.0,
         ),
-        terrain_surface_resolver=lambda gs: genesis_terrain_surface(
+        terrain_material_resolver=lambda gs: genesis_terrain_material(
             gs, specification, texture_catalog
         ),
         terrain_bound_semantic_ids=frozenset(terrain_bound_ids),
@@ -210,7 +210,7 @@ def render_m8_final_scene(
             rgb_array = np.asarray(rgb)
             depth_array = np.asarray(depth)
             normal_array = np.asarray(normal)
-            semantic_array, semantic_index = _normalize_semantic_ids(
+            semantic_array, semantic_index = _compact_semantic_labels(
                 np.asarray(segmentation),
                 _runtime_entity_semantics(runtime_entities),
                 getattr(camera, "_visualizer").segmentation_idx_dict,
@@ -260,7 +260,7 @@ def render_m8_final_scene(
         "seed": seed,
         "profile_id": profile_id,
         "scene_spec_digest": _digest_json(specification.model_dump(mode="json")),
-        "stage_inventory_digest": sidecar.stage_inventory_digest,
+        "openusd_stage_inventory_digest": sidecar.openusd_stage_inventory_digest,
         "sidecar_inventory_digest": sidecar.inventory_digest,
         "views": selected_view_ids,
         "passes": (
@@ -268,7 +268,7 @@ def render_m8_final_scene(
         ),
         "camera_poses": poses,
         "dataset_frames": dataset_frames,
-        "artifact_digests": digests,
+        "artifact_reference_digests": digests,
         "terrain": {
             "frontage_grade_deg": specification.terrain_profile.frontage_grade_deg,
             "sample_min": int(samples.min()),
@@ -302,16 +302,16 @@ def render_m8_final_scene(
                 for semantic_id, entity in sorted(runtime_entities.items())
             },
             "visual_only": True,
-            "collision_evidence": False,
+            "collision_measurement": False,
         },
         "timings_s": {
-            "stage_export": export_s,
+            "openusd_stage_export": export_s,
             "scene_build_and_first_step": build_s,
             "all_camera_render": render_s,
             "total": perf_counter() - started,
             "peak_rss_kib": getrusage(RUSAGE_SELF).ru_maxrss,
         },
-        "claim_boundary": _claim_boundary(o8_catalog_profile),
+        "claim_limits": _claim_limits(o8_catalog_profile),
         "review_status": (
             "PENDING_VISUAL_INSPECTION" if review_outputs else "NOT_REQUESTED"
         ),
@@ -324,21 +324,21 @@ def render_m8_final_scene(
     return manifest_path
 
 
-def _claim_boundary(profile: O8CatalogProfile) -> str:
-    dataset_boundary = (
+def _claim_limits(profile: O8CatalogProfile) -> str:
+    dataset_scope = (
         "Dataset frames provide calibrated static RGB/depth and separated "
-        "semantic/normal truth; temporal continuity, physics/contact, task truth, "
+        "semantic/normal truth; temporal continuity, physics/contact, the job specification, "
         "and policy behavior are not evaluated."
     )
     if profile is O8CatalogProfile.M8_REVIEW:
         return (
-            "Integrated O1--O9 visual-review candidate using the fail-closed "
+            "Integrated O1--O9 visual-review candidate; every mismatch is refused by the "
             "M8_REVIEW ordinary-asset catalog. Visual composition remains pending "
-            f"independent inspection. {dataset_boundary}"
+            f"independent inspection. {dataset_scope}"
         )
     return (
         "Development-only integrated O1--O9 visual review. The selected O8 catalog "
-        f"profile {profile.value} is not M8 acceptance evidence. {dataset_boundary}"
+        f"profile {profile.value} is not M8 acceptance evidence. {dataset_scope}"
     )
 
 
@@ -387,9 +387,9 @@ def _write_dataset_frame(
     return {
         "camera_id": view_id,
         "resolution_px": resolution,
-        "site_position_m": pose[0],
-        "site_lookat_m": pose[1],
-        "site_up": pose[2],
+        "job_site_position_m": pose[0],
+        "job_site_lookat_m": pose[1],
+        "job_site_up": pose[2],
         "vertical_fov_deg": vertical_fov_deg,
         "focal_length_px": (focal, focal),
         "principal_point_px": (

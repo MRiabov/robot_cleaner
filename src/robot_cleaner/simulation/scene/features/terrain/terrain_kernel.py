@@ -1,10 +1,10 @@
-"""Contiguous numeric kernel for deterministic residential height fields."""
+"""Contiguous numeric kernel for repeatable residential height fields."""
 
 import numpy as np
 
 from robot_cleaner.shared.geometry.primitives.primitives import Point2D
 from robot_cleaner.simulation.scene.infrastructure.construction.generation_profile import (
-    EnvironmentDifficulty,
+    SceneDifficulty,
 )
 
 TERRAIN_ORIGIN_M = -25.0
@@ -27,7 +27,7 @@ _SUPPORTED_RECTANGLES = np.asarray(
 
 def terrain_height_samples(
     seed: int,
-    difficulty: EnvironmentDifficulty,
+    difficulty: SceneDifficulty,
     house_translation: Point2D,
     terrain_case: str,
 ) -> tuple[tuple[int, ...], ...]:

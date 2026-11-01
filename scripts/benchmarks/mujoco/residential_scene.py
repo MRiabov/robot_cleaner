@@ -1,7 +1,7 @@
 """MuJoCo CPU benchmark on a real generated residential scene (simulator-neutral spec).
 
-Evidence for decision 03 in docs/simulation/ADR.md; see docs/simulation/experiments/2026-10-29-mujoco-cpu-benchmark.md. Runs in a
-scratch environment with `mujoco==3.17.0` plus the scene generator's light dependencies.
+Measurement for decision 03 in docs/simulation/ADR.md; see docs/simulation/experiments/2026-10-29-mujoco-cpu-benchmark.md. Runs in a
+throwaway virtualenv with `mujoco==3.17.0` plus the scene generator's light dependencies.
 """
 
 from __future__ import annotations
@@ -48,7 +48,7 @@ def quat_wxyz(roll: float, pitch: float, yaw: float) -> list[float]:
     return [w, x, y, z]
 
 
-def kind_rgba(kind: str) -> list[float]:
+def type_rgba(type: str) -> list[float]:
     for keys, rgba in (
         (("PANE", "GLAZ"), [0.55, 0.8, 1.0, 0.45]),
         (("ROOF", "GABLE", "FASCIA", "SOFFIT", "RIDGE"), [0.5, 0.2, 0.15, 1]),
@@ -64,9 +64,9 @@ def kind_rgba(kind: str) -> list[float]:
             ("ELEVATION_WALL", "HOUSE", "WALL", "PIER", "LINTEL", "REVEAL"),
             [0.82, 0.72, 0.58, 1],
         ),
-        (("FENCE", "GATE", "BOUNDARY"), [0.45, 0.33, 0.2, 1]),
+        (("FENCE", "GATE", "JOB-SITE-EDGE"), [0.45, 0.33, 0.2, 1]),
     ):
-        if any(k in kind for k in keys):
+        if any(k in type for k in keys):
             return rgba
     return [0.6, 0.6, 0.6, 1]
 
@@ -102,7 +102,7 @@ def add_scene(spec: mujoco.MjSpec, scene: ResidentialSceneSpec) -> dict[str, int
     for i, o in enumerate(scene.objects):
         g = o.geometry
         role = o.interaction_role
-        rgba = kind_rgba(f"{o.scene_object_kind.value} {o.semantic_id.upper()}")
+        rgba = type_rgba(f"{o.scene_object_type.value} {o.semantic_id.upper()}")
         match g:
             case GablePrismGeometry() | HipRoofGeometry():
                 tri = g.shared_geometry
@@ -182,9 +182,9 @@ def yaw_quat(yaw: float) -> np.ndarray:
 
 STAGES = (
     "mast_extension",
-    "mast_extension_stage_2",
-    "mast_extension_stage_3",
-    "mast_extension_stage_4",
+    "mast_extension_tube_2",
+    "mast_extension_tube_3",
+    "mast_extension_tube_4",
 )
 
 
@@ -225,7 +225,7 @@ def settled_probe(
     face = tips.mean(axis=0)
     face += hx * (
         float(((tips - face) @ hx).max()) + 0.012
-    )  # foremost tuft surface on the brush axis
+    )  # foremost tuft face on the brush axis
     reach = float(np.linalg.norm(face - d.xanchor[m.joint("mast_elevation").id]))
     return d.qpos.copy(), face, reach
 
@@ -251,7 +251,7 @@ def main() -> None:
     scene = ResidentialSceneGenerator().generate(a.seed, a.profile)
     out["generate_scene_s"] = time.perf_counter() - t0
 
-    # Clean pose: aim the brush face at the target pane's outer surface.
+    # Clean pose: aim the brush face at the outer pane surface of the target pane.
     if (
         a.pane == "auto"
     ):  # first target pane that has an approach pose and a collidable box
@@ -270,7 +270,7 @@ def main() -> None:
     heading = approach.heading_rad
     n = np.array(
         [np.cos(heading), np.sin(heading), 0.0]
-    )  # robot faces the facade along +n
+    )  # robot faces the front elevation along +n
     thin = min(pane.size_x_m, pane.size_y_m) / 2
     target = np.array([pane.center_x_m, pane.center_y_m, pane.center_z_m]) - n * thin
 
@@ -292,7 +292,7 @@ def main() -> None:
         "hfield": [int(m.hfield_nrow[0]), int(m.hfield_ncol[0])],
     }
 
-    # Support height = highest collidable surface (terrain, lawn slabs, paths) under the footprint.
+    # Support height = highest collidable geometry (terrain, lawn slabs, paths) under the footprint.
     rd = mujoco.MjData(m)
     rd.qpos[2] = -50.0  # park the robot underground so rays only see the scene
     mujoco.mj_forward(m, rd)
@@ -349,8 +349,8 @@ def main() -> None:
     nq_robot = len(q)
     full_clean = m.qpos0.copy()
     full_clean[:nq_robot] = q
-    spawn = scene.access_plan.spawn_candidates[0].initial_state
-    sx, sy = spawn.position_site_m.x_m, spawn.position_site_m.y_m
+    spawn = scene.access_plan.spawn_candidates[0].initial_pose
+    sx, sy = spawn.position_job_site_m.x_m, spawn.position_job_site_m.y_m
     qx, qy, qz, qw = spawn.quaternion_xyzw
     drive_targets = {k: 0.0 for k in clean_targets(0, 0)}
     dm = mujoco.MjData(m)

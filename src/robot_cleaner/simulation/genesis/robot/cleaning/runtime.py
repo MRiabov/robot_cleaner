@@ -1,11 +1,11 @@
-"""R5 materialization and aggregate observation of the accepted R4 brush."""
+"""R5 build and aggregate measurement of the accepted R4 brush."""
 
 from math import cos, degrees, sin
 from statistics import fmean
 from typing import Protocol, cast
 
 from robot_cleaner.simulation.genesis.robot.cleaning.geometry import (
-    brush_world_center,
+    brush_world_frame_center,
     head_origin,
     pane_front_x,
 )
@@ -91,7 +91,7 @@ def add_runtime_brush(
     target_scene = cast(_Scene, scene)
     brush = target_scene.add_entity(
         gs.morphs.Box(
-            pos=brush_world_center(parameters),
+            pos=brush_world_frame_center(parameters),
             euler=(0.0, degrees(parameters.rest_elevation_rad), 0.0),
             size=parameters.brush_size_m,
         ),
@@ -157,7 +157,7 @@ class GenesisRuntimeBrush:
         links = {link.name: link.idx_local for link in self._robot.links}
         head_index = links.get("cleaning_head")
         if head_index is None:
-            raise ValueError("Genesis model contract missing cleaning_head link")
+            raise ValueError("Genesis mechanism description missing cleaning_head link")
         positions = _float_matrix(self._entity.get_particles_pos())
         normal = (
             cos(self.parameters.rest_elevation_rad),

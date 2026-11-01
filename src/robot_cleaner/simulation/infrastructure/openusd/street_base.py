@@ -1,4 +1,4 @@
-"""O1 street/base geometry compiled through the common OpenUSD delivery boundary."""
+"""O1 street/base geometry compiled through the common OpenUSD delivery seam."""
 
 from __future__ import annotations
 
@@ -10,51 +10,51 @@ from robot_cleaner.shared.geometry.primitives.primitives import (
     Vec3,
 )
 from robot_cleaner.simulation.infrastructure.openusd.openusd_stage import (
-    UsdStageSidecar,
-    export_geometry_stage,
+    UsdSidecar,
+    export_geometry_openusd_stage,
 )
 from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
-from robot_cleaner.simulation.scene.models import ResidentialSceneSpec, SceneObjectKind
+from robot_cleaner.simulation.scene.models import ResidentialSceneSpec, SceneObjectType
 
 O1_STREET_BASE_KINDS = frozenset(
     {
-        SceneObjectKind.ROAD,
-        SceneObjectKind.FOOTPATH,
-        SceneObjectKind.DRAIN,
-        SceneObjectKind.DRIVEWAY,
-        SceneObjectKind.PATH,
-        SceneObjectKind.LAWN,
+        SceneObjectType.ROAD,
+        SceneObjectType.FOOTPATH,
+        SceneObjectType.DRAIN,
+        SceneObjectType.DRIVEWAY,
+        SceneObjectType.PATH,
+        SceneObjectType.LAWN,
     }
 )
 
 # These broad, traversable finishes are material regions on the authoritative
 # native height field. Their neutral boxes retain ownership/bounds metadata,
-# but Genesis must not materialize a second raised slab over the same terrain.
-O1_TERRAIN_BOUND_SURFACE_IDS = frozenset(
+# but Genesis must not create a second raised slab over the same terrain.
+O1_NATIVE_TERRAIN_REGION_IDS = frozenset(
     {
-        "site.road",
+        "job_site.road",
         "reference.street.side-road",
         "reference.access.side-drive",
         "reference.garden.lawn",
         "reference.terrain.gravel",
-        "site.driveway.crossing",
+        "job_site.driveway.crossing",
         "terrain.driveway",
     }
 )
 
 
-def export_o1_street_base_stage(
+def export_o1_street_base_openusd_stage(
     specification: ResidentialSceneSpec, output_dir: Path
-) -> UsdStageSidecar:
+) -> UsdSidecar:
     """Export street/lot base primitives while the height field remains native Genesis terrain."""
     selected = {
         item.semantic_id: item
         for item in specification.objects
-        if item.scene_object_kind in O1_STREET_BASE_KINDS
+        if item.scene_object_type in O1_STREET_BASE_KINDS
         or item.semantic_id == "house.foundation.plinth"
-        or item.semantic_id.startswith("site.grade.")
+        or item.semantic_id.startswith("job_site.grade.")
     }
-    if "site.road" not in selected or "terrain.entrance-path" not in selected:
+    if "job_site.road" not in selected or "terrain.entrance-path" not in selected:
         raise ValueError("O1_STREET_BASE_MISSING_REQUIRED_GEOMETRY")
     geometry = {
         semantic_id: _oriented_box(item.geometry)
@@ -63,7 +63,7 @@ def export_o1_street_base_stage(
     }
     if len(geometry) != len(selected):
         raise ValueError("O1_UNSUPPORTED_BASE_GEOMETRY")
-    return export_geometry_stage(
+    return export_geometry_openusd_stage(
         output_dir,
         "o1-street-base.usda",
         geometry,

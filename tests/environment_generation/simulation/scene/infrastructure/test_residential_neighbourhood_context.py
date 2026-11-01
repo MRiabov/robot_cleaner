@@ -18,7 +18,7 @@ from robot_cleaner.simulation.scene.infrastructure.validation.models import (
 from robot_cleaner.simulation.scene.infrastructure.validation.scene_validator import (
     SceneValidator,
 )
-from robot_cleaner.simulation.scene.models import InteractionRole, SceneObjectKind
+from robot_cleaner.simulation.scene.models import InteractionRole, SceneObjectType
 
 _STREET_PROFILES: tuple[tuple[str, StreetContextVariant, str], ...] = (
     ("dublin-street-close", StreetContextVariant.DUBLIN_CLOSE, "context.close-end"),
@@ -80,25 +80,25 @@ def test_reviewed_street_profiles_build_bounded_kinematic_context(
     context = tuple(item for item in scene.objects if "street-context" in item.tags)
 
     assert f"street_context:{variant.value}" in scene.generation_decisions
-    assert f"street-context:{variant.value}" in scene.coverage_tags
+    assert f"street-context:{variant.value}" in scene.feature_tags
     assert context
     assert len(context) <= 2500
     assert all(
         item.interaction_role is InteractionRole.KINEMATIC_VISUAL for item in context
     )
     assert all(item.owner in {"neighbour", "public"} for item in context)
-    assert all(item.scene_object_kind is not SceneObjectKind.PANE for item in context)
+    assert all(item.scene_object_type is not SceneObjectType.PANE for item in context)
     assert any(item.semantic_id.startswith(feature_prefix) for item in context)
     property_roots = tuple(
         item
         for item in context
         if item.semantic_id.endswith(".house.main")
-        and item.scene_object_kind is SceneObjectKind.NEIGHBOUR_HOUSE
+        and item.scene_object_type is SceneObjectType.NEIGHBOUR_HOUSE
     )
-    expected_property_count = 10 if "public-green" in scene.coverage_tags else 20
+    expected_property_count = 10 if "public-green" in scene.feature_tags else 20
     assert len(property_roots) == expected_property_count
-    assert "street_context_customer_row_left:5" in scene.generation_decisions
-    assert "street_context_customer_row_right:5" in scene.generation_decisions
+    assert "street_context_property_owner_row_left:5" in scene.generation_decisions
+    assert "street_context_property_owner_row_right:5" in scene.generation_decisions
     assert any(item.semantic_id.startswith("context.street.west.") for item in context)
     assert any(item.semantic_id.startswith("context.street.east.") for item in context)
     assert any("simplified-lot-lod" in item.tags for item in context)
@@ -144,10 +144,10 @@ def test_context_lod_has_complete_primary_shells_without_adjoining_fragments() -
 
     assert not any(".house.adjoining." in item.semantic_id for item in context)
     assert any(
-        item.scene_object_kind is SceneObjectKind.WINDOW_FRAME for item in context
+        item.scene_object_type is SceneObjectType.WINDOW_FRAME for item in context
     )
     assert any(
-        item.scene_object_kind is SceneObjectKind.WINDOW_SILL for item in context
+        item.scene_object_type is SceneObjectType.WINDOW_SILL for item in context
     )
     for side in ("west", "east"):
         prefix = f"context.property.customer-row.{side}.1"
@@ -163,9 +163,9 @@ def test_context_lod_has_complete_primary_shells_without_adjoining_fragments() -
         )
         assert glazing
         assert all(
-            wall.geometry.world_bounds.minimum.x_m
+            wall.geometry.world_frame_bounds.minimum.x_m
             <= item.geometry.center_x_m
-            <= wall.geometry.world_bounds.maximum.x_m
+            <= wall.geometry.world_frame_bounds.maximum.x_m
             for item in glazing
         )
 
@@ -204,13 +204,13 @@ def test_inner_urban_context_lots_clear_fixed_task_envelope_for_fixed_seed() -> 
     assert (
         nearest_lots[
             "context.property.customer-row.west.1.lot"
-        ].geometry.world_bounds.maximum.x_m
+        ].geometry.world_frame_bounds.maximum.x_m
         < -0.5
     )
     assert (
         nearest_lots[
             "context.property.customer-row.east.1.lot"
-        ].geometry.world_bounds.minimum.x_m
+        ].geometry.world_frame_bounds.minimum.x_m
         > 12.5
     )
 
@@ -235,13 +235,23 @@ def test_lane_datum_and_canonical_house_height_are_shared() -> None:
         )
         bases.add(
             round(
-                min(item.geometry.world_bounds.minimum.z_m for item in house_objects), 3
+                min(
+                    item.geometry.world_frame_bounds.minimum.z_m
+                    for item in house_objects
+                ),
+                3,
             )
         )
         heights.add(
             round(
-                max(item.geometry.world_bounds.maximum.z_m for item in house_objects)
-                - min(item.geometry.world_bounds.minimum.z_m for item in house_objects),
+                max(
+                    item.geometry.world_frame_bounds.maximum.z_m
+                    for item in house_objects
+                )
+                - min(
+                    item.geometry.world_frame_bounds.minimum.z_m
+                    for item in house_objects
+                ),
                 3,
             )
         )
@@ -309,9 +319,9 @@ def test_visual_context_uses_full_bounds_at_task_envelope(
 def test_context_vehicles_never_become_task_dynamic_changes() -> None:
     scene = ResidentialSceneGenerator().generate(40, "tralee-bungalow-estate")
 
-    assert scene.job_specification.dynamic_site_changes
+    assert scene.job_specification.dynamic_job_site_changes
     assert all(
         not semantic_id.startswith("context.")
-        for event in scene.job_specification.dynamic_site_changes
-        for semantic_id in event.affected_object_ids
+        for event in scene.job_specification.dynamic_job_site_changes
+        for semantic_id in event.affected_scene_object_ids
     )

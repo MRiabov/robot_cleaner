@@ -37,7 +37,7 @@ def _call(tmp_path: Path, **overrides: object) -> Path:
         "texture_catalog": None,
         "o7_asset_root": tmp_path / "o7",
         "o8_asset_root": tmp_path / "o8",
-        "sky_environment_path": tmp_path / "sky.png",
+        "sky_texture_path": tmp_path / "sky.png",
     }
     kwargs.update(overrides)
     return render_m8_final_scene_offline(**kwargs)

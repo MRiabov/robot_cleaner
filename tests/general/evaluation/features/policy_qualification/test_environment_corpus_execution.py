@@ -3,15 +3,15 @@
 from pathlib import Path
 
 from robot_cleaner.evaluation.features.policy_qualification.manifest_reservation import (
-    PopulationSplit,
+    SeedSplit,
 )
-from robot_cleaner.evaluation.features.policy_qualification.scene_qualification import (
-    M8ExecutionStage,
+from robot_cleaner.evaluation.features.policy_qualification.scene_policy_qualification import (
+    M8ExecutionPhase,
     M8ExecutionStatus,
     M8PerformanceBudget,
     M8PerformanceMetrics,
-    M8RenderEvidence,
-    M8RuntimeEvidence,
+    M8RenderMeasurement,
+    M8RuntimeMeasurement,
     M8SceneExecutionResult,
 )
 from robot_cleaner.evaluation.infrastructure.corpus.synthesis_corpus import (
@@ -20,7 +20,7 @@ from robot_cleaner.evaluation.infrastructure.corpus.synthesis_corpus import (
     SynthesisPlanEntry,
 )
 from robot_cleaner.simulation.scene.infrastructure.corpus.corpus_execution import (
-    M8StageFailure,
+    M8PhaseFailure,
     execute_m8_corpus,
 )
 from robot_cleaner.simulation.scene.infrastructure.corpus.synthesis import (
@@ -49,7 +49,7 @@ def _neutral(tmp_path: Path) -> tuple[SynthesisCorpusReport, Path]:
         SynthesisPlan(
             schema_version=1,
             plan_revision="fixture-plan-v1",
-            split=PopulationSplit.SYNTHESIS,
+            split=SeedSplit.SYNTHESIS,
             entries=(
                 SynthesisPlanEntry(
                     ordinal=0, seed=10, profile_id="dublin-mixed-lawn-drive-row"
@@ -83,35 +83,35 @@ def test_executor_retains_a_complete_measured_result_and_aggregate(
             ordinal=ordinal,
             unit_id=unit_id,
             source_scene_digest=source_digest,
-            task_oracle_digest=task_digest,
+            oracle_truth_digest=task_digest,
             status=M8ExecutionStatus.PASSED,
-            runtime=M8RuntimeEvidence(
-                materialized_scene_digest=digest,
+            runtime=M8RuntimeMeasurement(
+                compiled_scene_digest=digest,
                 registration_manifest_relative_path="runtime/registration.json",
                 registration_manifest_digest="b" * 64,
                 terrain_heightmap_digest="c" * 64,
                 native_terrain_entity_count=1,
                 duplicate_ground_support_count=0,
                 default_spawn_candidate_id="spawn",
-                initial_state_digest="d" * 64,
+                initial_pose_digest="d" * 64,
                 runtime_mapping_revision="mapping-v1",
                 runtime_mapping_digest="e" * 64,
                 mapped_semantic_ids=("house",),
-                reset_observation_digest="f" * 64,
-                stepped_observation_digest="1" * 64,
+                reset_policy_observation_digest="f" * 64,
+                stepped_policy_observation_digest="1" * 64,
                 reset_planar_speed_mps=0.0,
                 reset_angular_speed_rad_s=0.0,
                 simulation_step_count=1,
             ),
-            render=M8RenderEvidence(
-                materialized_scene_digest=digest,
+            render=M8RenderMeasurement(
+                compiled_scene_digest=digest,
                 renderer_revision="renderer-v1",
                 manifest_relative_path="visual/manifest.json",
                 manifest_digest="2" * 64,
                 overview_relative_path="visual/overview.png",
                 overview_digest="3" * 64,
                 camera_digest="4" * 64,
-                stage_inventory_digest="5" * 64,
+                openusd_stage_inventory_digest="5" * 64,
                 sidecar_inventory_digest="6" * 64,
                 non_flat_terrain=True,
                 texture_catalog_digest="7" * 64,
@@ -147,13 +147,13 @@ def test_executor_retains_the_original_unit_when_a_backend_stage_fails(
 
     def fail(*args: object, **kwargs: object) -> M8SceneExecutionResult:
         del args, kwargs
-        raise M8StageFailure(M8ExecutionStage.GENESIS_BUILD, "fixture-build-failed")
+        raise M8PhaseFailure(M8ExecutionPhase.GENESIS_BUILD, "fixture-build-failed")
 
     report = execute_m8_corpus(
         neutral, root, tmp_path / "result", _budget(), fail, count=1
     )
 
     assert report.results[0].unit_id == neutral.results[0].unit_id
-    assert report.results[0].failed_stage is M8ExecutionStage.GENESIS_BUILD
+    assert report.results[0].failed_phase is M8ExecutionPhase.GENESIS_BUILD
     assert report.results[0].failure_reason == "fixture-build-failed"
     assert report.aggregate_performance.failed_scene_count == 1

@@ -20,8 +20,10 @@ from robot_cleaner.simulation.scene.infrastructure.construction.shell_common imp
     HouseLevel,
     HouseShellProfile,
 )
-from robot_cleaner.simulation.scene.infrastructure.materials import SurfaceMaterial
-from robot_cleaner.simulation.scene.models import SceneObject, SceneObjectKind
+from robot_cleaner.simulation.scene.infrastructure.materials import (
+    MountingSurfaceMaterial,
+)
+from robot_cleaner.simulation.scene.models import SceneObject, SceneObjectType
 
 
 def _yaw_deg(scene_object: SceneObject) -> float:
@@ -85,16 +87,16 @@ def test_o4_two_storey_wide_house_has_three_windows_on_each_front_and_rear_store
     scene = ResidentialSceneGenerator().generate(101, "dublin-reference-12")
     identifiers = {item.semantic_id for item in scene.objects}
 
-    for facade, names in (
+    for elevation, names in (
         ("front", ("left", "centre-west", "right")),
         ("rear", ("west", "centre", "east")),
     ):
         assert all(
-            f"house.window.{facade}.{name}.pane" in identifiers for name in names
+            f"house.window.{elevation}.{name}.pane" in identifiers for name in names
         )
-        upper_names = ("left", "centre", "right") if facade == "front" else names
+        upper_names = ("left", "centre", "right") if elevation == "front" else names
         assert all(
-            f"house.window.{facade}.upper.{name}.pane" in identifiers
+            f"house.window.{elevation}.upper.{name}.pane" in identifiers
             for name in upper_names
         )
 
@@ -109,7 +111,7 @@ def test_o4_canted_bay_has_three_window_faces_and_exact_45_degree_walls() -> Non
         item
         for item in scene.objects
         if item.semantic_id.startswith("house.bay.")
-        and item.scene_object_kind is SceneObjectKind.PANE
+        and item.scene_object_type is SceneObjectType.PANE
         and "lower" in item.tags
     ]
 
@@ -124,7 +126,7 @@ def test_o4_canted_bay_has_three_window_faces_and_exact_45_degree_walls() -> Non
         item
         for item in scene.objects
         if item.semantic_id.startswith("house.bay.side.")
-        and item.scene_object_kind is SceneObjectKind.BAY
+        and item.scene_object_type is SceneObjectType.BAY
     ]
     assert side_walls
     assert all(abs(_yaw_deg(item)) == pytest.approx(45.0) for item in side_walls)
@@ -140,11 +142,11 @@ def test_o4_canted_bay_has_three_window_faces_and_exact_45_degree_walls() -> Non
         "house.bay.joint.rear.east",
     }
     assert all(
-        item.material is SurfaceMaterial.BRICK and "corner-pier" in item.tags
+        item.material is MountingSurfaceMaterial.BRICK and "corner-pier" in item.tags
         for item in corner_piers
     )
     assert any(
-        item.material is SurfaceMaterial.BRICK and "masonry-pier" in item.tags
+        item.material is MountingSurfaceMaterial.BRICK and "masonry-pier" in item.tags
         for item in scene.objects
         if item.semantic_id.startswith("house.bay.")
     )
@@ -164,17 +166,17 @@ def test_o4_canted_bay_has_three_window_faces_and_exact_45_degree_walls() -> Non
     )
     roof = by_id["house.bay.roof"]
     assert "flat-cap" in roof.tags
-    facade = by_id["house.foundation.plinth"].geometry.world_bounds
+    elevation = by_id["house.foundation.plinth"].geometry.world_frame_bounds
     bay_members = [
         item for item in scene.objects if item.semantic_id.startswith("house.bay")
     ]
     assert all(
-        item.geometry.world_bounds.minimum.x_m >= facade.minimum.x_m
-        and item.geometry.world_bounds.maximum.x_m <= facade.maximum.x_m
+        item.geometry.world_frame_bounds.minimum.x_m >= elevation.minimum.x_m
+        and item.geometry.world_frame_bounds.maximum.x_m <= elevation.maximum.x_m
         for item in bay_members
     )
-    corner_reveal_m = facade.maximum.x_m - max(
-        item.geometry.world_bounds.maximum.x_m for item in bay_members
+    corner_reveal_m = elevation.maximum.x_m - max(
+        item.geometry.world_frame_bounds.maximum.x_m for item in bay_members
     )
     assert 0.5 <= corner_reveal_m <= 0.7
 
@@ -187,7 +189,7 @@ def test_o4_canted_bay_can_continue_through_both_storeys() -> None:
         item
         for item in scene.objects
         if item.semantic_id.startswith("house.bay.")
-        and item.scene_object_kind is SceneObjectKind.PANE
+        and item.scene_object_type is SceneObjectType.PANE
     ]
 
     assert len(panes) == 6
@@ -200,19 +202,19 @@ def test_o4_canted_bay_can_continue_through_both_storeys() -> None:
     )
     roof = next(item for item in scene.objects if item.semantic_id == "house.bay.roof")
     assert "2-storey" in roof.tags
-    facade = next(
+    elevation = next(
         item for item in scene.objects if item.semantic_id == "house.foundation.plinth"
-    ).geometry.world_bounds
+    ).geometry.world_frame_bounds
     bay_members = [
         item for item in scene.objects if item.semantic_id.startswith("house.bay")
     ]
     assert all(
-        item.geometry.world_bounds.minimum.x_m >= facade.minimum.x_m
-        and item.geometry.world_bounds.maximum.x_m <= facade.maximum.x_m
+        item.geometry.world_frame_bounds.minimum.x_m >= elevation.minimum.x_m
+        and item.geometry.world_frame_bounds.maximum.x_m <= elevation.maximum.x_m
         for item in bay_members
     )
-    corner_reveal_m = facade.maximum.x_m - max(
-        item.geometry.world_bounds.maximum.x_m for item in bay_members
+    corner_reveal_m = elevation.maximum.x_m - max(
+        item.geometry.world_frame_bounds.maximum.x_m for item in bay_members
     )
     assert 0.5 <= corner_reveal_m <= 0.7
 
@@ -236,19 +238,19 @@ def test_o4_canted_bay_supports_a_more_fully_glazed_window_style() -> None:
         objects,
         profile,
         backing_width_m=1.4,
-        facade_left_x_m=-5.0,
-        facade_right_x_m=5.0,
+        front_elevation_left_x_m=-5.0,
+        front_elevation_right_x_m=5.0,
     )
 
     lower_panes = [
         item
         for item in objects
-        if item.scene_object_kind is SceneObjectKind.PANE and "lower" in item.tags
+        if item.scene_object_type is SceneObjectType.PANE and "lower" in item.tags
     ]
     assert len(lower_panes) == 3
     assert all(item.geometry.size_z_m == pytest.approx(2.0) for item in lower_panes)
     assert all(
-        item.material is SurfaceMaterial.BRICK
+        item.material is MountingSurfaceMaterial.BRICK
         for item in objects
         if "corner-pier" in item.tags
     )
@@ -258,7 +260,7 @@ def test_o4_canted_bay_supports_a_more_fully_glazed_window_style() -> None:
         item
         for item in generated.objects
         if item.semantic_id.startswith("house.bay.")
-        and item.scene_object_kind is SceneObjectKind.PANE
+        and item.scene_object_type is SceneObjectType.PANE
         and "lower" in item.tags
     ]
     assert len(generated_lower_panes) == 3
@@ -290,8 +292,8 @@ def test_o4_canted_bay_rejects_an_invalid_storey_count(
             [],
             profile,
             backing_width_m=1.4,
-            facade_left_x_m=-5.0,
-            facade_right_x_m=5.0,
+            front_elevation_left_x_m=-5.0,
+            front_elevation_right_x_m=5.0,
         )
 
 
@@ -310,12 +312,12 @@ def test_o4_conservatory_retains_non_target_panes_and_physical_mullions() -> Non
 
     assert len(panes) == 3
     assert all(
-        item.scene_object_kind is SceneObjectKind.PANE and item.reachable is False
+        item.scene_object_type is SceneObjectType.PANE and item.reachable is False
         for item in panes
     )
     assert len(mullions) == 4
     assert all(
-        item.scene_object_kind is SceneObjectKind.WINDOW_FRAME for item in mullions
+        item.scene_object_type is SceneObjectType.WINDOW_FRAME for item in mullions
     )
     extension = next(
         item for item in scene.objects if item.semantic_id == "rear.extension"
@@ -331,31 +333,31 @@ def test_o4_conservatory_retains_non_target_panes_and_physical_mullions() -> Non
         if item.semantic_id == "house.conservatory.base-rail.outer"
     )
     assert all(
-        pane.geometry.world_bounds.minimum.y_m
-        >= extension.geometry.world_bounds.maximum.y_m
+        pane.geometry.world_frame_bounds.minimum.y_m
+        >= extension.geometry.world_frame_bounds.maximum.y_m
         for pane in panes
     )
     assert (
         abs(
-            foundation.geometry.world_bounds.maximum.z_m
-            - foundation.geometry.world_bounds.minimum.z_m
+            foundation.geometry.world_frame_bounds.maximum.z_m
+            - foundation.geometry.world_frame_bounds.minimum.z_m
             - 0.20
         )
         <= 1.0e-9
     )
     assert all(
         abs(
-            pane.geometry.world_bounds.minimum.z_m
-            - foundation.geometry.world_bounds.maximum.z_m
+            pane.geometry.world_frame_bounds.minimum.z_m
+            - foundation.geometry.world_frame_bounds.maximum.z_m
         )
         <= 1.0e-9
         for pane in panes
     )
-    assert outer_base_rail.geometry.world_bounds.minimum.y_m <= min(
-        pane.geometry.world_bounds.maximum.y_m for pane in panes
+    assert outer_base_rail.geometry.world_frame_bounds.minimum.y_m <= min(
+        pane.geometry.world_frame_bounds.maximum.y_m for pane in panes
     )
-    assert outer_base_rail.geometry.world_bounds.maximum.y_m >= max(
-        pane.geometry.world_bounds.minimum.y_m for pane in panes
+    assert outer_base_rail.geometry.world_frame_bounds.maximum.y_m >= max(
+        pane.geometry.world_frame_bounds.minimum.y_m for pane in panes
     )
     side_panes = [
         item
@@ -397,7 +399,7 @@ def test_o4_supported_shaped_panes_keep_exact_outlines_and_physical_surrounds() 
         pane = by_id[f"house.window.complex.{form}.pane"]
         assert isinstance(pane.geometry, PolygonPaneGeometry)
         assert pane.geometry.shared_geometry.geometry_type == "EXTRUDED_POLYGON"
-        assert {"complex-glazing", "exact-boundary", "non-target"} <= set(pane.tags)
+        assert {"complex-glazing", "exact-outline", "non-target"} <= set(pane.tags)
         surround = [
             item
             for item in scene.objects
@@ -422,7 +424,7 @@ def test_o4_projected_and_high_glazing_classes_are_real_separate_panes() -> None
         "house.clerestory.pane",
     )
     assert all(
-        by_id[semantic_id].scene_object_kind is SceneObjectKind.PANE
+        by_id[semantic_id].scene_object_type is SceneObjectType.PANE
         for semantic_id in expected
     )
     assert all(by_id[semantic_id].reachable is False for semantic_id in expected)
@@ -444,8 +446,8 @@ def test_o4_projected_and_high_glazing_classes_are_real_separate_panes() -> None
     }
     clerestory = by_id["house.clerestory.pane"]
     east_facade_maximum_x_m = max(
-        item.geometry.world_bounds.maximum.x_m
+        item.geometry.world_frame_bounds.maximum.x_m
         for item in scene.objects
-        if item.semantic_id.startswith("house.facade.east.")
+        if item.semantic_id.startswith("house.elevation.east.")
     )
-    assert clerestory.geometry.world_bounds.minimum.x_m >= east_facade_maximum_x_m
+    assert clerestory.geometry.world_frame_bounds.minimum.x_m >= east_facade_maximum_x_m

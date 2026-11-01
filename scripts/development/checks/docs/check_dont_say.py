@@ -373,7 +373,9 @@ def _segments(text: str) -> list[tuple[str, int, int]]:
     for run in re.finditer(r"[A-Za-z0-9]+", text):
         word = run.group()
         cuts = [0]
-        cuts.extend(boundary.start() for boundary in _CAMEL_BOUNDARY.finditer(word))
+        cuts.extend(
+            job_site_edge.start() for job_site_edge in _CAMEL_BOUNDARY.finditer(word)
+        )
         cuts.append(len(word))
         for start, end in zip(cuts, cuts[1:]):
             segments.append(
@@ -507,12 +509,23 @@ def scan_file(
 
 
 def scan_python(path: Path, rules: Rules) -> tuple[Hit, ...]:
-    """Return the findings in one Python file's names, strings, and comments."""
+    """Return the findings in one Python file's names, strings, and comments.
+
+    `FSTRING_MIDDLE` is the literal text between an f-string's braces. Since
+    3.12 the tokenizer reports it apart from `STRING`, so a scan that read only
+    `STRING` never saw `f"curtain-state:{state}"` — the constant was renamed at
+    its reader and left behind at its writer.
+    """
     source = path.read_text(encoding="utf-8")
     hits: list[Hit] = []
     tokens = tokenize.generate_tokens(io.StringIO(source).readline)
     for token in tokens:
-        if token.type not in (tokenize.NAME, tokenize.STRING, tokenize.COMMENT):
+        if token.type not in (
+            tokenize.NAME,
+            tokenize.STRING,
+            tokenize.FSTRING_MIDDLE,
+            tokenize.COMMENT,
+        ):
             continue
         for start, _, ban in _code_hits(token.string, rules):
             line = token.start[0] + token.string.count("\n", 0, start)

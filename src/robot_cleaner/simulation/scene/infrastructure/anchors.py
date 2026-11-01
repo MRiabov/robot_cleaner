@@ -1,4 +1,4 @@
-"""Typed, geometry-neutral anchors and deterministic residential join checks."""
+"""Typed, geometry-neutral anchors and repeatable residential join checks."""
 
 from __future__ import annotations
 
@@ -11,12 +11,12 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from robot_cleaner.shared.geometry.primitives.primitives import Vec3
 
 
-class AnchorKind(StrEnum):
+class AnchorType(StrEnum):
     """The restricted anchor categories used by residential aggregate interfaces."""
 
     FOUNDATION = "FOUNDATION"
     TERRAIN_SUPPORT = "TERRAIN_SUPPORT"
-    FACADE_OPENING = "FACADE_OPENING"
+    ELEVATION_OPENING = "ELEVATION_OPENING"
     DOOR_THRESHOLD = "DOOR_THRESHOLD"
     EXTENSION_ATTACHMENT = "EXTENSION_ATTACHMENT"
     GATE = "GATE"
@@ -24,7 +24,7 @@ class AnchorKind(StrEnum):
     PATH = "PATH"
 
 
-class AnchorConnectionKind(StrEnum):
+class AnchorConnectionType(StrEnum):
     """Supported intentional interfaces; arbitrary graph edges are not public."""
 
     FOUNDATION_TERRAIN = "FOUNDATION_TERRAIN"
@@ -35,11 +35,11 @@ class AnchorConnectionKind(StrEnum):
 
 
 class AnchorValidationReason(StrEnum):
-    """Stable reasons that reject incoherent world-space aggregate joins."""
+    """Stable reasons that reject incoherent world frame aggregate joins."""
 
     DUPLICATE_ANCHOR = "DUPLICATE_ANCHOR"
     MISSING_ANCHOR = "MISSING_ANCHOR"
-    WRONG_ANCHOR_KIND = "WRONG_ANCHOR_KIND"
+    WRONG_ANCHOR_TYPE = "WRONG_ANCHOR_TYPE"
     WRONG_OWNER = "WRONG_OWNER"
     GAP = "GAP"
     OVERLAP = "OVERLAP"
@@ -59,7 +59,7 @@ class AnchorValidationError(ValueError):
 
 
 class SceneAnchor(BaseModel):
-    """Shared site-frame contact datum for deliberately connected aggregates."""
+    """Shared job site frame contact datum for deliberately connected aggregates."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -79,7 +79,7 @@ class SceneAnchor(BaseModel):
 class FoundationAnchor(SceneAnchor):
     """Foundation footprint, datum, and intended terrain support contact."""
 
-    anchor_kind: Literal[AnchorKind.FOUNDATION] = AnchorKind.FOUNDATION
+    anchor_type: Literal[AnchorType.FOUNDATION] = AnchorType.FOUNDATION
     footprint: Annotated[tuple[Vec3, ...], Field(min_length=3)]
     datum_z_m: float
 
@@ -87,13 +87,13 @@ class FoundationAnchor(SceneAnchor):
 class TerrainSupportAnchor(SceneAnchor):
     """Terrain contact deliberately supporting a named building foundation."""
 
-    anchor_kind: Literal[AnchorKind.TERRAIN_SUPPORT] = AnchorKind.TERRAIN_SUPPORT
+    anchor_type: Literal[AnchorType.TERRAIN_SUPPORT] = AnchorType.TERRAIN_SUPPORT
 
 
-class FacadeOpeningAnchor(SceneAnchor):
-    """A typed facade aperture datum for a door or window aggregate."""
+class ElevationOpeningAnchor(SceneAnchor):
+    """A typed elevation aperture datum for a door or window aggregate."""
 
-    anchor_kind: Literal[AnchorKind.FACADE_OPENING] = AnchorKind.FACADE_OPENING
+    anchor_type: Literal[AnchorType.ELEVATION_OPENING] = AnchorType.ELEVATION_OPENING
     width_m: Annotated[float, Field(gt=0.0)]
     height_m: Annotated[float, Field(gt=0.0)]
 
@@ -101,39 +101,39 @@ class FacadeOpeningAnchor(SceneAnchor):
 class DoorThresholdAnchor(SceneAnchor):
     """Door-floor contact available to exactly intentional access interfaces."""
 
-    anchor_kind: Literal[AnchorKind.DOOR_THRESHOLD] = AnchorKind.DOOR_THRESHOLD
+    anchor_type: Literal[AnchorType.DOOR_THRESHOLD] = AnchorType.DOOR_THRESHOLD
 
 
 class ExtensionAttachmentAnchor(SceneAnchor):
     """Structural attachment face for an extension-to-house interface."""
 
-    anchor_kind: Literal[AnchorKind.EXTENSION_ATTACHMENT] = (
-        AnchorKind.EXTENSION_ATTACHMENT
+    anchor_type: Literal[AnchorType.EXTENSION_ATTACHMENT] = (
+        AnchorType.EXTENSION_ATTACHMENT
     )
 
 
 class GateAnchor(SceneAnchor):
     """Traversable gate endpoint used by a path connection."""
 
-    anchor_kind: Literal[AnchorKind.GATE] = AnchorKind.GATE
+    anchor_type: Literal[AnchorType.GATE] = AnchorType.GATE
 
 
 class StepAnchor(SceneAnchor):
     """A step's intentional contact endpoint for a door or path."""
 
-    anchor_kind: Literal[AnchorKind.STEP] = AnchorKind.STEP
+    anchor_type: Literal[AnchorType.STEP] = AnchorType.STEP
 
 
 class PathAnchor(SceneAnchor):
     """Path endpoint available to a step or gate, rather than inferred proximity."""
 
-    anchor_kind: Literal[AnchorKind.PATH] = AnchorKind.PATH
+    anchor_type: Literal[AnchorType.PATH] = AnchorType.PATH
 
 
 ResidentialAnchor: TypeAlias = (
     FoundationAnchor
     | TerrainSupportAnchor
-    | FacadeOpeningAnchor
+    | ElevationOpeningAnchor
     | DoorThresholdAnchor
     | ExtensionAttachmentAnchor
     | GateAnchor
@@ -148,15 +148,15 @@ class AnchorConnection(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     connection_id: Annotated[str, Field(min_length=1)]
-    anchor_connection_kind: AnchorConnectionKind
+    anchor_connection_type: AnchorConnectionType
     source_anchor_id: Annotated[str, Field(min_length=1)]
     target_anchor_id: Annotated[str, Field(min_length=1)]
     source_owner_id: Annotated[str, Field(min_length=1)]
     target_owner_id: Annotated[str, Field(min_length=1)]
 
 
-class AnchorConnectionEvidence(BaseModel):
-    """World-space numeric evidence retained for each accepted connection."""
+class AnchorConnectionMeasurement(BaseModel):
+    """World frame numeric measurements kept for each accepted connection."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -170,11 +170,11 @@ class AnchorConnectionEvidence(BaseModel):
 
 
 class AnchorValidationReport(BaseModel):
-    """Immutable connection evidence emitted only after all anchor joins validate."""
+    """Kept connection measurements emitted only after all anchor joins validate."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    anchor_connection_results: tuple[AnchorConnectionEvidence, ...]
+    anchor_connection_results: tuple[AnchorConnectionMeasurement, ...]
 
 
 def validate_anchor_interfaces(
@@ -184,9 +184,9 @@ def validate_anchor_interfaces(
     position_tolerance_m: Annotated[float, Field(gt=0.0)] = 0.02,
     elevation_tolerance_m: Annotated[float, Field(gt=0.0)] = 0.02,
 ) -> AnchorValidationReport:
-    """Validate declared joins in world space and return their measured evidence."""
+    """Validate declared joins in the world frame and return their measured results."""
     anchor_by_id = _anchors_by_id(anchors)
-    reports: list[AnchorConnectionEvidence] = []
+    reports: list[AnchorConnectionMeasurement] = []
     for connection in connections:
         source = anchor_by_id.get(connection.source_anchor_id)
         target = anchor_by_id.get(connection.target_anchor_id)
@@ -199,13 +199,13 @@ def validate_anchor_interfaces(
                     connection.target_anchor_id,
                 ),
             )
-        expected = _EXPECTED_KINDS[connection.anchor_connection_kind]
+        expected = _EXPECTED_KINDS[connection.anchor_connection_type]
         if (
-            source.anchor_kind is not expected[0]
-            or target.anchor_kind is not expected[1]
+            source.anchor_type is not expected[0]
+            or target.anchor_type is not expected[1]
         ):
             raise AnchorValidationError(
-                AnchorValidationReason.WRONG_ANCHOR_KIND,
+                AnchorValidationReason.WRONG_ANCHOR_TYPE,
                 (connection.connection_id, source.anchor_id, target.anchor_id),
             )
         if (
@@ -226,8 +226,8 @@ def validate_anchor_interfaces(
         normal_dot = _dot(source.outward_normal, target.outward_normal)
         expected_dot = (
             1.0
-            if connection.anchor_connection_kind
-            is AnchorConnectionKind.FOUNDATION_TERRAIN
+            if connection.anchor_connection_type
+            is AnchorConnectionType.FOUNDATION_TERRAIN
             else -1.0
         )
         if abs(normal_dot - expected_dot) > 1.0e-6:
@@ -253,7 +253,7 @@ def validate_anchor_interfaces(
                 (connection.connection_id, source.anchor_id, target.anchor_id),
             )
         reports.append(
-            AnchorConnectionEvidence(
+            AnchorConnectionMeasurement(
                 connection_id=connection.connection_id,
                 source_anchor_id=source.anchor_id,
                 target_anchor_id=target.anchor_id,
@@ -266,17 +266,17 @@ def validate_anchor_interfaces(
     return AnchorValidationReport(anchor_connection_results=tuple(reports))
 
 
-_EXPECTED_KINDS: dict[AnchorConnectionKind, tuple[AnchorKind, AnchorKind]] = {
-    AnchorConnectionKind.FOUNDATION_TERRAIN: (
-        AnchorKind.FOUNDATION,
-        AnchorKind.TERRAIN_SUPPORT,
+_EXPECTED_KINDS: dict[AnchorConnectionType, tuple[AnchorType, AnchorType]] = {
+    AnchorConnectionType.FOUNDATION_TERRAIN: (
+        AnchorType.FOUNDATION,
+        AnchorType.TERRAIN_SUPPORT,
     ),
-    AnchorConnectionKind.DOOR_STEP: (AnchorKind.DOOR_THRESHOLD, AnchorKind.STEP),
-    AnchorConnectionKind.STEP_PATH: (AnchorKind.STEP, AnchorKind.PATH),
-    AnchorConnectionKind.GATE_PATH: (AnchorKind.GATE, AnchorKind.PATH),
-    AnchorConnectionKind.EXTENSION_HOUSE: (
-        AnchorKind.EXTENSION_ATTACHMENT,
-        AnchorKind.EXTENSION_ATTACHMENT,
+    AnchorConnectionType.DOOR_STEP: (AnchorType.DOOR_THRESHOLD, AnchorType.STEP),
+    AnchorConnectionType.STEP_PATH: (AnchorType.STEP, AnchorType.PATH),
+    AnchorConnectionType.GATE_PATH: (AnchorType.GATE, AnchorType.PATH),
+    AnchorConnectionType.EXTENSION_HOUSE: (
+        AnchorType.EXTENSION_ATTACHMENT,
+        AnchorType.EXTENSION_ATTACHMENT,
     ),
 }
 

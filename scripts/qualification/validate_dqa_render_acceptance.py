@@ -19,9 +19,9 @@ _CHANNELS = frozenset({"rgb", "depth", "semantic", "normal"})
 _CALIBRATION_FIELDS = frozenset(
     {
         "resolution_px",
-        "site_position_m",
-        "site_lookat_m",
-        "site_up",
+        "job_site_position_m",
+        "job_site_lookat_m",
+        "job_site_up",
         "vertical_fov_deg",
         "focal_length_px",
         "principal_point_px",
@@ -67,11 +67,11 @@ def _validate_capture(shard_root: Path, capture: DqaRenderCapture) -> int:
     if not isinstance(artifacts, dict) or set(artifacts) != _CHANNELS:
         raise RuntimeError("DQA_ACCEPTANCE_CHANNEL_SET_INVALID")
     for channel in sorted(_CHANNELS):
-        artifact = artifacts[channel]
-        if not isinstance(artifact, dict):
+        scene_artifact = artifacts[channel]
+        if not isinstance(scene_artifact, dict):
             raise RuntimeError("DQA_ACCEPTANCE_CHANNEL_INVALID")
-        relative_path = artifact.get("relative_path")
-        digest = artifact.get("digest")
+        relative_path = scene_artifact.get("relative_path")
+        digest = scene_artifact.get("digest")
         if not isinstance(relative_path, str) or not isinstance(digest, str):
             raise RuntimeError("DQA_ACCEPTANCE_CHANNEL_INVALID")
         channel_path = _child(manifest_path.parent, relative_path)
@@ -101,7 +101,7 @@ def validate_acceptance(
         for path in report_paths
     )
     if {report.shard_index for report in reports} != set(range(shard_count)):
-        raise RuntimeError("DQA_ACCEPTANCE_SHARD_COVERAGE_INVALID")
+        raise RuntimeError("DQA_ACCEPTANCE_SHARD_PANE_COVERAGE_INVALID")
     expected_seeds = set(range(seed_start, seed_start + seed_count))
     owners: dict[int, set[int]] = defaultdict(set)
     samples_per_seed: Counter[int] = Counter()
@@ -166,7 +166,7 @@ def main() -> int:
     arguments.output.write_text(
         json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
-    print(arguments.output)  # noqa: T201 - command result
+    print(arguments.output)  # noqa: T201 - run output
     return 0
 
 

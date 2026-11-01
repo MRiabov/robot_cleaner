@@ -1,1 +1,1 @@
-"""Robot Cleaner command-line composition."""
+"""Robot Cleaner CLI composition."""

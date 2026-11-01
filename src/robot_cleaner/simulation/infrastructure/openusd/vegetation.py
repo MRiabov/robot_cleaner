@@ -1,4 +1,4 @@
-"""O7 vegetation stage export over the complete O6 property context."""
+"""O7 vegetation OpenUSD stage export over the complete O6 property context."""
 
 from hashlib import sha256
 from json import dumps
@@ -9,13 +9,13 @@ import trimesh
 from pxr import Usd, UsdGeom
 
 from robot_cleaner.simulation.infrastructure.openusd.backyard_access import (
-    export_o6_backyard_access_stage,
+    export_o6_backyard_access_openusd_stage,
 )
 from robot_cleaner.simulation.infrastructure.openusd.openusd_stage import (
-    UsdStageSidecar,
-    export_geometry_stage,
-    stage_inventory_digest,
-    validate_fixture_stage,
+    UsdSidecar,
+    export_geometry_openusd_stage,
+    openusd_stage_inventory_digest,
+    validate_fixture_openusd_stage,
 )
 from robot_cleaner.simulation.infrastructure.openusd.vegetation_assets import (
     FoliagePlacement,
@@ -27,30 +27,30 @@ from robot_cleaner.simulation.infrastructure.openusd.vegetation_assets import (
     source_origin_position,
 )
 from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
-from robot_cleaner.simulation.scene.infrastructure.artifact_contracts import (
+from robot_cleaner.simulation.scene.infrastructure.scene_artifacts_contracts import (
     UsdSidecarEntry,
 )
 from robot_cleaner.simulation.scene.models import (
     InteractionRole,
     ResidentialSceneSpec,
     SceneObject,
-    SceneObjectKind,
+    SceneObjectType,
 )
 
 _VEGETATION_KINDS = frozenset(
     {
-        SceneObjectKind.TREE_ROOT,
-        SceneObjectKind.TREE_TRUNK,
-        SceneObjectKind.TREE_BRANCH,
-        SceneObjectKind.TREE_CANOPY,
-        SceneObjectKind.HEDGE,
-        SceneObjectKind.SHRUB,
-        SceneObjectKind.PLANT,
-        SceneObjectKind.PLANTER,
+        SceneObjectType.TREE_ROOT,
+        SceneObjectType.TREE_TRUNK,
+        SceneObjectType.TREE_BRANCH,
+        SceneObjectType.TREE_CANOPY,
+        SceneObjectType.HEDGE,
+        SceneObjectType.SHRUB,
+        SceneObjectType.PLANT,
+        SceneObjectType.PLANTER,
     }
 )
-# O7 now uses project-owned deterministic geometry. Keep the public catalog
-# surface empty so stacked exporters remain compatible without reintroducing
+# O7 now uses project-owned repeatable geometry. Keep the public catalog
+# listing empty so stacked exporters remain compatible without reintroducing
 # the retired stylized vegetation pack.
 O7_ASSET_MANIFESTS: dict[str, str] = {}
 O7_IMPORTED_VEGETATION_REVISION = "m8-o7-imported-vegetation-v1"
@@ -68,29 +68,31 @@ _REQUIRED_IDS = frozenset(
 )
 
 
-def export_o7_vegetation_stage(
+def export_o7_vegetation_openusd_stage(
     specification: ResidentialSceneSpec,
     output_dir: Path,
     *,
     asset_root: Path | None = None,
-) -> UsdStageSidecar:
+) -> UsdSidecar:
     """Export every vegetation member as its exact shared runtime geometry."""
-    o6 = export_o6_backyard_access_stage(specification, output_dir / "o6-context")
+    o6 = export_o6_backyard_access_openusd_stage(
+        specification, output_dir / "o6-context"
+    )
     by_id = {item.semantic_id: item for item in specification.objects}
     if missing := _REQUIRED_IDS - set(by_id):
         raise ValueError(
-            "O7_VEGETATION_STAGE_MISSING_GEOMETRY:" + ",".join(sorted(missing))
+            "O7_VEGETATION_OPENUSD_STAGE_MISSING_GEOMETRY:" + ",".join(sorted(missing))
         )
     selected_ids = {entry.semantic_id for entry in o6.entries}
     selected_ids.update(
         item.semantic_id
         for item in specification.objects
-        if item.scene_object_kind in _VEGETATION_KINDS
+        if item.scene_object_type in _VEGETATION_KINDS
     )
     imported_catalog = (
         load_o7_vegetation_catalog(asset_root) if asset_root is not None else None
     )
-    sidecar = export_geometry_stage(
+    sidecar = export_geometry_openusd_stage(
         output_dir,
         "o7-vegetation.usda",
         {
@@ -138,11 +140,11 @@ def o7_proxy_semantic_ids(specification: ResidentialSceneSpec) -> frozenset[str]
     return frozenset(
         item.semantic_id
         for item in specification.objects
-        if item.scene_object_kind in {SceneObjectKind.HEDGE, SceneObjectKind.SHRUB}
+        if item.scene_object_type in {SceneObjectType.HEDGE, SceneObjectType.SHRUB}
     )
 
 
-def o7_visual_semantic_ids(sidecar: UsdStageSidecar) -> frozenset[str]:
+def o7_visual_semantic_ids(sidecar: UsdSidecar) -> frozenset[str]:
     """Return derived imported visual members, including wall-attached vines."""
     return frozenset(
         entry.semantic_id
@@ -151,7 +153,7 @@ def o7_visual_semantic_ids(sidecar: UsdStageSidecar) -> frozenset[str]:
     )
 
 
-def o7_occluded_foliage_visual_ids(sidecar: UsdStageSidecar) -> frozenset[str]:
+def o7_occluded_foliage_visual_ids(sidecar: UsdSidecar) -> frozenset[str]:
     """Return imported foliage shells hidden by opaque development cores."""
     return frozenset(
         entry.semantic_id
@@ -165,9 +167,9 @@ def o7_occluded_foliage_visual_ids(sidecar: UsdStageSidecar) -> frozenset[str]:
 def _collision_geometry(
     item: SceneObject, imported_catalog: O7VegetationCatalog | None
 ) -> object:
-    if imported_catalog is None or item.scene_object_kind not in {
-        SceneObjectKind.HEDGE,
-        SceneObjectKind.SHRUB,
+    if imported_catalog is None or item.scene_object_type not in {
+        SceneObjectType.HEDGE,
+        SceneObjectType.SHRUB,
     }:
         return item.geometry.shared_geometry
     box = item.geometry
@@ -186,38 +188,38 @@ def _collision_geometry(
 
 def _compose_imported_foliage(
     specification: ResidentialSceneSpec,
-    stage_path: Path,
+    openusd_stage_path: Path,
     sidecar_path: Path,
-    base_sidecar: UsdStageSidecar,
+    base_sidecar: UsdSidecar,
     catalog: O7VegetationCatalog,
-) -> UsdStageSidecar:
-    stage = Usd.Stage.Open(str(stage_path))
-    if stage is None:
-        raise RuntimeError("O7_IMPORTED_VEGETATION_STAGE_OPEN_FAILED")
+) -> UsdSidecar:
+    openusd_stage = Usd.Stage.Open(str(openusd_stage_path))
+    if openusd_stage is None:
+        raise RuntimeError("O7_IMPORTED_VEGETATION_OPENUSD_STAGE_OPEN_FAILED")
     entries = list(base_sidecar.entries)
     variants = {asset.variant_id: asset for asset in catalog.assets}
     for item in specification.objects:
-        if item.scene_object_kind not in {SceneObjectKind.HEDGE, SceneObjectKind.SHRUB}:
+        if item.scene_object_type not in {SceneObjectType.HEDGE, SceneObjectType.SHRUB}:
             continue
         family = (
             O7VegetationAssetFamily.HEDGE
-            if item.scene_object_kind is SceneObjectKind.HEDGE
+            if item.scene_object_type is SceneObjectType.HEDGE
             else O7VegetationAssetFamily.BUSH
         )
         placements = foliage_placements(
             item.geometry,
             catalog.variants(family),
-            hedge=item.scene_object_kind is SceneObjectKind.HEDGE,
+            hedge=item.scene_object_type is SceneObjectType.HEDGE,
             variation_seed=item.geometry.variation_seed,
         )
         core_size = _foliage_core_size(
             item.geometry,
             placements,
-            hedge=item.scene_object_kind is SceneObjectKind.HEDGE,
+            hedge=item.scene_object_type is SceneObjectType.HEDGE,
         )
         entries.append(
             _add_visual_core(
-                stage,
+                openusd_stage,
                 f"visual.{item.semantic_id}.foliage-core",
                 placements,
                 core_size,
@@ -227,7 +229,7 @@ def _compose_imported_foliage(
         for index, placement in enumerate(placements, start=1):
             entries.append(
                 _add_visual_instance(
-                    stage,
+                    openusd_stage,
                     f"visual.{item.semantic_id}.foliage.{index}",
                     variants[placement.variant_id],
                     placement,
@@ -238,7 +240,7 @@ def _compose_imported_foliage(
         (
             item
             for item in specification.objects
-            if item.semantic_id == "boundary.east.wall"
+            if item.semantic_id == "job_site_edge.east.wall"
         ),
         None,
     )
@@ -247,7 +249,7 @@ def _compose_imported_foliage(
         wall = east_wall.geometry
         for index, y_offset_m in enumerate((-2.6, 2.4), start=1):
             target = BoxGeometry(
-                center_x_m=wall.world_bounds.maximum.x_m + 0.08,
+                center_x_m=wall.world_frame_bounds.maximum.x_m + 0.08,
                 center_y_m=wall.center_y_m + y_offset_m,
                 center_z_m=1.15,
                 size_x_m=2.2,
@@ -263,23 +265,23 @@ def _compose_imported_foliage(
             )[0]
             entries.append(
                 _add_visual_instance(
-                    stage,
-                    f"visual.boundary.east.wall.vine.{index}",
+                    openusd_stage,
+                    f"visual.job_site_edge.east.wall.vine.{index}",
                     variants[placement.variant_id],
                     placement,
                     source_semantic_id=east_wall.semantic_id,
                 )
             )
-    stage.GetRootLayer().Save()
+    openusd_stage.GetRootLayer().Save()
     entries.sort(key=lambda entry: entry.semantic_id)
-    result = UsdStageSidecar(
+    result = UsdSidecar(
         export_revision=O7_IMPORTED_VEGETATION_REVISION,
         inventory_digest=_entry_digest(entries),
-        stage_inventory_digest=stage_inventory_digest(stage),
+        openusd_stage_inventory_digest=openusd_stage_inventory_digest(openusd_stage),
         entries=tuple(entries),
     )
     sidecar_path.write_text(result.model_dump_json(indent=2) + "\n", encoding="utf-8")
-    validate_fixture_stage(stage_path, result)
+    validate_fixture_openusd_stage(openusd_stage_path, result)
     return result
 
 
@@ -308,7 +310,7 @@ def _foliage_core_size(
 
 
 def _add_visual_core(
-    stage: Usd.Stage,
+    openusd_stage: Usd.Stage,
     semantic_id: str,
     placements: tuple[FoliagePlacement, ...],
     size_m: tuple[float, float, float],
@@ -347,8 +349,8 @@ def _add_visual_core(
     vertices = np.asarray(cluster.vertices, dtype=np.float64)
     faces = np.asarray(cluster.faces, dtype=np.int64)
     root_path = f"/M8/s_{semantic_id.encode().hex()}"
-    root = UsdGeom.Xform.Define(stage, root_path)
-    mesh = UsdGeom.Mesh.Define(stage, f"{root_path}/mesh")
+    root = UsdGeom.Xform.Define(openusd_stage, root_path)
+    mesh = UsdGeom.Mesh.Define(openusd_stage, f"{root_path}/mesh")
     mesh.CreatePointsAttr([tuple(point) for point in vertices])
     mesh.CreateFaceVertexCountsAttr([3] * len(faces))
     mesh.CreateFaceVertexIndicesAttr(faces.reshape(-1).tolist())
@@ -371,7 +373,7 @@ def _add_visual_core(
 
 
 def _add_visual_instance(
-    stage: Usd.Stage,
+    openusd_stage: Usd.Stage,
     semantic_id: str,
     asset: O7VegetationCatalogAsset,
     placement: FoliagePlacement,
@@ -380,7 +382,7 @@ def _add_visual_instance(
 ) -> UsdSidecarEntry:
     prepared = asset.prepared
     root_path = f"/M8/s_{semantic_id.encode().hex()}"
-    instance = UsdGeom.Xform.Define(stage, root_path)
+    instance = UsdGeom.Xform.Define(openusd_stage, root_path)
     instance.GetPrim().GetReferences().AddReference(str(prepared.usd_layer), "/Asset")
     instance.AddTranslateOp().Set(source_origin_position(placement, prepared))
     instance.AddRotateXYZOp().Set((0.0, 0.0, placement.yaw_deg))
@@ -417,10 +419,10 @@ def _entry_digest(entries: list[UsdSidecarEntry]) -> str:
     ).hexdigest()
 
 
-def export_o7_tree_model_stage(
+def export_o7_tree_openusd_stage(
     specification: ResidentialSceneSpec, output_dir: Path
-) -> UsdStageSidecar:
-    """Export the exact front-tree members without site occluders for canonical review."""
+) -> UsdSidecar:
+    """Export the exact front-tree members without job site occluders for canonical review."""
     by_id = {item.semantic_id: item for item in specification.objects}
     selected_ids = tuple(
         sorted(
@@ -432,10 +434,10 @@ def export_o7_tree_model_stage(
     if not {"tree.front.root", "tree.front.trunk", "tree.front.canopy"} <= set(
         selected_ids
     ):
-        raise ValueError("O7_TREE_MODEL_STAGE_INCOMPLETE")
-    return export_geometry_stage(
+        raise ValueError("O7_TREE_MESH_OPENUSD_STAGE_INCOMPLETE")
+    return export_geometry_openusd_stage(
         output_dir,
-        "o7-tree-model.usda",
+        "o7-tree-mesh.usda",
         {
             semantic_id: by_id[semantic_id].geometry.shared_geometry
             for semantic_id in selected_ids

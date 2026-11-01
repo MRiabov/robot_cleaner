@@ -83,13 +83,13 @@ def test_reachable_panes_sequence_deterministically_and_unreachable_panes_skip()
     assert workflow.pane_statuses["pane.d"] is PaneJobStatus.SKIPPED
     selected = workflow.next_pane(2.0)
     assert selected is not None and selected.pane_id == "pane.b"
-    workflow.persist_result("pane.b", PaneJobStatus.COMPLETE, 3.0, "COVERAGE_MET")
+    workflow.persist_result("pane.b", PaneJobStatus.COMPLETE, 3.0, "PANE_COVERAGE_MET")
     selected = workflow.next_pane(4.0)
     assert selected is not None and selected.pane_id == "pane.a"
     workflow.persist_result("pane.a", PaneJobStatus.SECOND_PASS, 5.0, "VISUAL_REVIEW")
     selected = workflow.next_pane(6.0)
     assert selected is not None and selected.pane_id == "pane.c"
-    workflow.persist_result("pane.c", PaneJobStatus.COMPLETE, 7.0, "COVERAGE_MET")
+    workflow.persist_result("pane.c", PaneJobStatus.COMPLETE, 7.0, "PANE_COVERAGE_MET")
     selected = workflow.next_pane(8.0)
     assert selected is not None and selected.pane_id == "pane.a"
 
@@ -100,7 +100,7 @@ def test_replay_reconstructs_the_same_state_and_summary_artifact(
     workflow = JobWorkflow(job())
     workflow.start(0.0)
     workflow.next_pane(1.0)
-    workflow.persist_result("pane.b", PaneJobStatus.COMPLETE, 2.0, "COVERAGE_MET")
+    workflow.persist_result("pane.b", PaneJobStatus.COMPLETE, 2.0, "PANE_COVERAGE_MET")
     workflow.next_pane(3.0)
     workflow.persist_result("pane.a", PaneJobStatus.MANUAL_CLEANED, 4.0, "OPERATOR")
     workflow.next_pane(5.0)
@@ -122,7 +122,7 @@ def test_window_status_and_summary_include_second_pass_skip_intervention_and_est
     workflow = JobWorkflow(job())
     workflow.start(0.0)
     workflow.next_pane(1.0)
-    workflow.persist_result("pane.b", PaneJobStatus.COMPLETE, 2.0, "COVERAGE_MET")
+    workflow.persist_result("pane.b", PaneJobStatus.COMPLETE, 2.0, "PANE_COVERAGE_MET")
     workflow.next_pane(3.0)
     workflow.persist_result("pane.a", PaneJobStatus.SECOND_PASS, 4.0, "VISUAL_REVIEW")
 

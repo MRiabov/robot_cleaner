@@ -9,12 +9,12 @@ from robot_cleaner.simulation.scene.features.openings.models import (
 )
 
 
-class ObservationJoinKey(BaseModel):
+class PolicyObservationJoinKey(BaseModel):
     """The only identity authorized to join separately stored M9 views."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    environment_configuration_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
+    scene_configuration_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
     scene_id: str = Field(min_length=1)
     sensor_id: str = Field(min_length=1)
     sensor_frame_id: str = Field(min_length=1)
@@ -27,8 +27,8 @@ class PolicyObservationRecord(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    join_key: ObservationJoinKey
-    policy_payload_reference: str = Field(min_length=1)
+    join_key: PolicyObservationJoinKey
+    policy_observation_record_reference: str = Field(min_length=1)
     localization_reference: str = Field(min_length=1)
 
 
@@ -38,9 +38,9 @@ class TrainingTruth(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     schema_revision: Literal["m9-training-truth-v1"] = "m9-training-truth-v1"
-    join_key: ObservationJoinKey
-    exact_site_from_sensor_translation_m: tuple[float, float, float]
-    exact_site_from_sensor_quaternion_wxyz: tuple[float, float, float, float]
+    join_key: PolicyObservationJoinKey
+    exact_job_site_from_sensor_translation_m: tuple[float, float, float]
+    exact_job_site_from_sensor_quaternion_wxyz: tuple[float, float, float, float]
     semantic_labels_reference: str = Field(min_length=1)
     pane_soiling_labels: tuple[ResidentialPaneSoiling, ...] = ()
 
@@ -56,15 +56,15 @@ class TrainingTruth(BaseModel):
 
 
 class EvaluatorTruth(BaseModel):
-    """Evaluator-only task and qualification truth, never joined into policy input."""
+    """Evaluator-only job specification and policy qualification truth, never joined into policy input."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
-    join_key: ObservationJoinKey
+    join_key: PolicyObservationJoinKey
     spawn_qualified: bool
-    task_truth_reference: str = Field(min_length=1)
+    job_specification_reference: str = Field(min_length=1)
     expected_outcome_reference: str = Field(min_length=1)
-    completion_denominator_id: str = Field(min_length=1)
+    job_completion_counted_attempts_id: str = Field(min_length=1)
 
 
 class AuthorizedTrainingPair(BaseModel):

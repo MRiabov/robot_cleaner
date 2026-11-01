@@ -1,4 +1,4 @@
-"""Deterministic accounting for scalable DQA raster-source batches."""
+"""Repeatable accounting for scalable DQA raster-source batches."""
 
 from hashlib import sha256
 from json import dumps
@@ -19,7 +19,7 @@ class DqaRenderSample(BaseModel):
     profile_id: str = Field(min_length=1)
     frontage_grade_deg: float
     camera_id: str = Field(min_length=1)
-    reconstruction_group_id: str = Field(min_length=1)
+    estimated_map_group_id: str = Field(min_length=1)
 
     @model_validator(mode="after")
     def require_non_flat_grade(self) -> "DqaRenderSample":
@@ -36,7 +36,7 @@ class DqaRenderCapture(BaseModel):
     sample_id: str = Field(min_length=1)
     seed: int = Field(ge=0)
     camera_id: str = Field(min_length=1)
-    reconstruction_group_id: str = Field(min_length=1)
+    estimated_map_group_id: str = Field(min_length=1)
     scene_manifest_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
     render_manifest_relative_path: str = Field(min_length=1)
     render_manifest_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
@@ -54,7 +54,7 @@ class DqaRenderFailure(BaseModel):
 
 
 class DqaRenderBatchReport(BaseModel):
-    """Exact requested-versus-produced accounting for one deterministic shard."""
+    """Exact requested-versus-produced accounting for one repeatable shard."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
@@ -68,7 +68,7 @@ class DqaRenderBatchReport(BaseModel):
     requested_samples: tuple[DqaRenderSample, ...] = Field(min_length=1)
     captures: tuple[DqaRenderCapture, ...]
     failures: tuple[DqaRenderFailure, ...]
-    claim_boundary: str = Field(min_length=1)
+    claim_limits: str = Field(min_length=1)
 
     @model_validator(mode="after")
     def require_exact_shard_accounting(self) -> "DqaRenderBatchReport":
@@ -89,8 +89,8 @@ class DqaRenderBatchReport(BaseModel):
             if (
                 capture.seed != requested_sample.seed
                 or capture.camera_id != requested_sample.camera_id
-                or capture.reconstruction_group_id
-                != requested_sample.reconstruction_group_id
+                or capture.estimated_map_group_id
+                != requested_sample.estimated_map_group_id
             ):
                 raise ValueError("DQA_RENDER_CAPTURE_IDENTITY_MISMATCH")
         return self
@@ -101,10 +101,10 @@ class DqaRenderBatchReport(BaseModel):
 
     @property
     def digest(self) -> str:
-        payload = dumps(
+        document = dumps(
             self.model_dump(mode="json"),
             allow_nan=False,
             separators=(",", ":"),
             sort_keys=True,
         ).encode()
-        return sha256(payload).hexdigest()
+        return sha256(document).hexdigest()

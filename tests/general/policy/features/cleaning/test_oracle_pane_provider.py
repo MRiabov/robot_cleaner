@@ -8,8 +8,8 @@ from robot_cleaner.policy.features.cleaning.models import (
     PanePoint,
     PaneTarget,
 )
-from robot_cleaner.policy.features.cleaning.oracle_reference import (
-    DeterministicOraclePaneProvider,
+from robot_cleaner.policy.features.cleaning.oracle_reference_policy import (
+    OracleTruthPaneTargetSource,
 )
 
 
@@ -30,19 +30,19 @@ def target() -> PaneTarget:
 
 def test_oracle_returns_exact_target_and_deterministic_bounded_path_poses() -> None:
     """The policy consumes pane-local geometry rather than Genesis identifiers."""
-    provider = DeterministicOraclePaneProvider(target())
+    prediction_origin = OracleTruthPaneTargetSource(target())
 
-    assert provider.target_for("pane.front.upstairs.left") == target()
-    assert provider.mast_target_for(target(), PanePoint(x_m=0.6, y_m=0.5)) == (
+    assert prediction_origin.target_for("pane.front.upstairs.left") == target()
+    assert prediction_origin.mast_target_for(target(), PanePoint(x_m=0.6, y_m=0.5)) == (
         target().cleaning_start_pose
     )
 
 
 def test_oracle_rejects_unknown_panes_and_out_of_bounds_path_points() -> None:
     """The ground-truth provider never invents geometry for an unknown target."""
-    provider = DeterministicOraclePaneProvider(target())
+    prediction_origin = OracleTruthPaneTargetSource(target())
 
     with pytest.raises(KeyError, match="unknown oracle pane"):
-        provider.target_for("pane.unknown")
+        prediction_origin.target_for("pane.unknown")
     with pytest.raises(ValueError, match="outside target geometry"):
-        provider.mast_target_for(target(), PanePoint(x_m=1.3, y_m=0.5))
+        prediction_origin.mast_target_for(target(), PanePoint(x_m=1.3, y_m=0.5))
