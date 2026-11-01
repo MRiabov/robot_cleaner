@@ -521,6 +521,11 @@ def _path_and_entrance_assembly(
         )
     paver_count = min(8, max(3, round(path.size_y_m / 0.75)))
     paver_length_m = path.size_y_m / paver_count
+    # The paver course is a structure on the path, not a decal: it runs down to
+    # the path region's base so a level frontage does not leave the slabs
+    # hanging above the ground where the height field is still flat.
+    paver_bottom_z_m = path.world_frame_bounds.minimum.z_m
+    paver_top_z_m = path.world_frame_bounds.maximum.z_m + 0.024
     for index in range(paver_count):
         result.append(
             _scene_object(
@@ -529,10 +534,10 @@ def _path_and_entrance_assembly(
                 InteractionRole.STATIC_COLLIDABLE,
                 path.center_x_m,
                 path.world_frame_bounds.minimum.y_m + (index + 0.5) * paver_length_m,
-                path.world_frame_bounds.maximum.z_m + 0.012,
+                (paver_top_z_m + paver_bottom_z_m) / 2.0,
                 path.size_x_m - 0.08,
                 max(paver_length_m - 0.025, 0.08),
-                0.024,
+                paver_top_z_m - paver_bottom_z_m,
                 MountingSurfaceMaterial.PAVING
                 if seed % 2 == 0
                 else MountingSurfaceMaterial.STONE,

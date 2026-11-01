@@ -196,17 +196,17 @@ def test_o6_rear_door_connects_to_deck_and_closed_rear_boundary() -> None:
         (7, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
         (8, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
         (9, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
-        (10, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
+        (10, AccessRouteMode.REVERSE_ONLY, AccessRouteReason.NARROW_PASSAGE),
         (11, AccessRouteMode.BLOCKED, AccessRouteReason.SPLIT_LEVEL_BLOCKED),
         (12, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
-        (13, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
+        (13, AccessRouteMode.NO_TURNAROUND, AccessRouteReason.NO_TURNAROUND),
         (14, AccessRouteMode.REVERSE_ONLY, AccessRouteReason.NARROW_PASSAGE),
         (15, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
         (16, AccessRouteMode.FORWARD, AccessRouteReason.VALID),
         (17, AccessRouteMode.BLOCKED, AccessRouteReason.SPLIT_LEVEL_BLOCKED),
         (18, AccessRouteMode.REVERSE_ONLY, AccessRouteReason.NARROW_PASSAGE),
         (19, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
-        (20, AccessRouteMode.BLOCKED, AccessRouteReason.OBSTACLE_BLOCKED),
+        (20, AccessRouteMode.FORWARD, AccessRouteReason.VALID),
         (21, AccessRouteMode.NO_TURNAROUND, AccessRouteReason.NO_TURNAROUND),
         (22, AccessRouteMode.REVERSE_ONLY, AccessRouteReason.NARROW_PASSAGE),
         (23, AccessRouteMode.BLOCKED, AccessRouteReason.SPLIT_LEVEL_BLOCKED),
@@ -412,3 +412,71 @@ def _inside(point: Point2D, polygon: Polygon2D) -> bool:
             if point.x_m <= x_at_y:
                 crossings += 1
     return crossings % 2 == 1
+
+
+def _plan_separated(first: Bounds3D, second: Bounds3D) -> bool:
+    """Return whether two plan footprints share no positive-area overlap."""
+    return (
+        first.maximum.x_m <= second.minimum.x_m
+        or second.maximum.x_m <= first.minimum.x_m
+        or first.maximum.y_m <= second.minimum.y_m
+        or second.maximum.y_m <= first.minimum.y_m
+    )
+
+
+def test_o6_rear_ground_fills_the_sampled_garden_depth() -> None:
+    """The rear ground reaches the rear lot inset instead of a fixed strip."""
+    for seed, profile_id in (
+        (435486148, "tralee-bungalow-estate"),
+        (3, "tralee-reference-02"),
+        (0, "tralee-reference-07"),
+    ):
+        scene = ResidentialSceneGenerator().generate(seed, profile_id)
+        topology = scene.topology
+        assert topology is not None
+        rear_ground = next(
+            item for item in scene.objects if item.semantic_id == "garden.rear-ground"
+        ).geometry.world_frame_bounds
+        lot_rear_y_m = topology.lot_origin.y_m + topology.lot_depth_m
+        assert rear_ground.maximum.y_m <= lot_rear_y_m - 0.10
+        assert rear_ground.maximum.y_m >= lot_rear_y_m - 0.40
+        assert rear_ground.maximum.y_m - rear_ground.minimum.y_m >= 6.0
+
+
+def test_o6_water_exclusion_and_stores_stand_clear_of_rear_structures() -> None:
+    """The protected water region and the stores never intersect a structure."""
+    for seed, profile_id in (
+        (435486148, "tralee-bungalow-estate"),
+        (3, "tralee-reference-02"),
+        (0, "tralee-reference-07"),
+        (801, "dublin-operable-windows"),
+    ):
+        scene = ResidentialSceneGenerator().generate(seed, profile_id)
+        by_id = {item.semantic_id: item for item in scene.objects}
+
+        greenhouses = [
+            item.geometry.world_frame_bounds
+            for item in scene.objects
+            if item.semantic_id == "rear.greenhouse"
+            or item.semantic_id.startswith("rear.greenhouse.")
+        ]
+        sheds = [
+            item.geometry.world_frame_bounds
+            for item in scene.objects
+            if item.semantic_id == "rear.shed"
+            or item.semantic_id.startswith("rear.shed.")
+        ]
+        water_region = [
+            item.geometry.world_frame_bounds
+            for item in scene.objects
+            if item.semantic_id == "garden.water-exclusion"
+            or item.semantic_id.startswith("garden.water-exclusion.edge.")
+        ]
+        storage = by_id["rear.storage-box"].geometry.world_frame_bounds
+
+        assert greenhouses and sheds and water_region
+        for protected in water_region:
+            for structure in greenhouses:
+                assert _plan_separated(protected, structure), protected
+        for structure in sheds:
+            assert _plan_separated(storage, structure), structure

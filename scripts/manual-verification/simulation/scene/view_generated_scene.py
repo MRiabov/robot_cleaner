@@ -68,8 +68,10 @@ _FRAME_INTERVAL_S = 1.0 / 30.0
 # house with its garden and the neighbours it stands against.
 _VIEW_AZIMUTH_DEG = 135.0
 _VIEW_ELEVATION_DEG = -35.0
-# The lot span times this holds the lot and the street it faces in frame.
+# The lot span times this holds the lot and the street it faces in frame. The
+# depth cap keeps a long rear garden from pushing the house out of legibility.
 _FRAMING_FACTOR = 1.6
+_FRAMING_DEPTH_CAP_M = 24.0
 _SKY_TOP_RGB = (0.28, 0.45, 0.66)
 _SKY_HORIZON_RGB = (0.86, 0.91, 0.96)
 
@@ -292,13 +294,23 @@ def _reopen_invocation(summary: SceneReviewSummary, worktree: WorktreeIdentity) 
 def _framing(
     scene: ResidentialSceneSpec,
 ) -> tuple[tuple[float, float, float], float]:
-    """Frame the property owner's lot: its center and a distance that holds it."""
+    """Frame the house and its lot without letting a long garden dwarf them.
+
+    A deep rear garden can be five times the house depth; framing the whole lot
+    would shrink the house and street this review is about. The camera stops at
+    the house and the near part of the garden, and the reader pans for the rest.
+    """
     xs = [vertex.x_m for vertex in scene.active_lot.vertices]
     ys = [vertex.y_m for vertex in scene.active_lot.vertices]
     center_x = (min(xs) + max(xs)) / 2.0
-    center_y = (min(ys) + max(ys)) / 2.0
+    house_anchor_y_m = (
+        scene.topology.front_setback_m
+        if scene.topology is not None
+        else (min(ys) + max(ys)) / 2.0
+    )
+    center_y = min((min(ys) + max(ys)) / 2.0, house_anchor_y_m + 8.0)
     ground_z = scene.terrain.height_at_m(center_x, center_y)
-    span = max(max(xs) - min(xs), max(ys) - min(ys))
+    span = max(max(xs) - min(xs), min(max(ys) - min(ys), _FRAMING_DEPTH_CAP_M))
     return (center_x, center_y, ground_z + 2.0), _FRAMING_FACTOR * span
 
 

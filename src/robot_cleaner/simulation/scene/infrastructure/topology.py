@@ -9,6 +9,18 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from robot_cleaner.shared.geometry.primitives.primitives import Point2D, Polygon2D
 
+# The rear garden is the operating area behind the house. Irish suburban rear
+# gardens run from about six metres to long acreage plots; the earlier fixed
+# four-metre yard could not hold the rear content or read as a garden. The
+# front edge is fixed in house-local coordinates and generation.py lays the rear
+# ground from it to the rear lot inset below, so a sampled depth also sizes the
+# visible garden rather than only the empty lot behind it. Four depths keep the
+# sampler's draw shape identical to the former fixed choice, so a seed's other
+# topology fields do not re-roll when the garden changes.
+REAR_GARDEN_FRONT_LOCAL_Y_M = 14.0
+REAR_GARDEN_DEPTHS_M = (7.0, 9.0, 13.0, 30.0)
+REAR_LOT_INSET_M = 0.2
+
 
 class SettlementFamily(StrEnum):
     """Supported residential topology families, independent from reference portfolios."""
@@ -120,7 +132,16 @@ def sample_residential_topology(
         SettlementFamily.BUNGALOW: 15.0,
     }[family]
     lot_width_m = width_base + random.choice((-0.8, -0.4, 0.0, 0.4, 0.8))
-    lot_depth_m = 19.0 + random.choice((0.0, 1.0, 2.0, 3.0))
+    # One draw, in the position the old fixed depth took, so every field after it
+    # keeps the value it had before the garden gained depth variation.
+    rear_garden_depth_m = random.choice(REAR_GARDEN_DEPTHS_M)
+    lot_depth_m = (
+        front_setback_m
+        - 7.6
+        + REAR_GARDEN_FRONT_LOCAL_Y_M
+        + rear_garden_depth_m
+        + REAR_LOT_INSET_M
+    )
     lot_origin = Point2D(x_m=random.choice((-1.6, -1.2, -0.8, -0.4)), y_m=0.0)
     return ResidentialJobSiteTopology(
         settlement_family=family,

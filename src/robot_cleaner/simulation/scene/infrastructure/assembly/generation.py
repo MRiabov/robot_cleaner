@@ -124,6 +124,8 @@ from robot_cleaner.simulation.scene.infrastructure.queries.surfaces import (
     SupportQuery,
 )
 from robot_cleaner.simulation.scene.infrastructure.topology import (
+    REAR_GARDEN_FRONT_LOCAL_Y_M,
+    REAR_LOT_INSET_M,
     ResidentialJobSiteTopology,
     sample_residential_topology,
     settlement_family_for_form,
@@ -139,8 +141,9 @@ from robot_cleaner.simulation.scene.models import (
     SceneObjectType,
 )
 
-GENERATOR_REVISION = "p0-residential-grammar-v14"
+GENERATOR_REVISION = "p0-residential-grammar-v15"
 ASSET_CATALOG_REVISION = "p0-primitive-residential-v2"
+
 
 SceneSupportCompiler = Callable[
     [ResidentialTerrainProfile, tuple[SceneObject, ...]],
@@ -524,7 +527,7 @@ class ResidentialSceneGenerator:
                 tags=("traversable", "door-connection"),
             )
         )
-        grass_material, bed_material, deck_material, rear_material = garden_materials
+        _, bed_material, deck_material, rear_material = garden_materials
         # The extension assembly is added below, but its garden-facing French
         # door is authored from these same resolved dimensions.  Anchor O6 to
         # that exterior threshold, never to the original door now enclosed by
@@ -582,16 +585,24 @@ class ResidentialSceneGenerator:
                 tags=("rear-access", "door-connection", "traversable"),
             )
         )
+        # The rear ground runs from behind the house to the rear lot inset, so
+        # the sampled garden depth is visible ground rather than an empty strip
+        # behind a fixed four-metre yard.
+        rear_ground_rear_y_m = (
+            topology.lot_depth_m - topology.house_translation.y_m - REAR_LOT_INSET_M
+        )
+        if rear_ground_rear_y_m - REAR_GARDEN_FRONT_LOCAL_Y_M <= 1.0:
+            raise ValueError("O6_REAR_GARDEN_TOO_SHALLOW")
         add(
             _scene_object(
                 "garden.rear-ground",
                 SceneObjectType.GRAVEL,
                 InteractionRole.STATIC_COLLIDABLE,
                 5.8,
-                16.0,
+                (REAR_GARDEN_FRONT_LOCAL_Y_M + rear_ground_rear_y_m) / 2.0,
                 0.03,
                 10.4,
-                4.0,
+                rear_ground_rear_y_m - REAR_GARDEN_FRONT_LOCAL_Y_M,
                 0.06,
                 rear_material,
                 "property_owner",
@@ -612,23 +623,6 @@ class ResidentialSceneGenerator:
                 MountingSurfaceMaterial.STONE,
                 "property_owner",
                 tags=("garden-region", "retaining"),
-            )
-        )
-        add(
-            _scene_object(
-                "garden.water-exclusion",
-                SceneObjectType.WATER_EXCLUSION,
-                InteractionRole.STATIC_COLLIDABLE,
-                10.1,
-                15.3,
-                0.02,
-                1.8,
-                1.8,
-                0.04,
-                grass_material,
-                "property_owner",
-                protected=True,
-                tags=("garden-region", "water-exclusion"),
             )
         )
         frontage_assembly = build_front_job_site_edge_assembly(
@@ -941,7 +935,8 @@ class ResidentialSceneGenerator:
             )
         )
         # Clutter goes last: a garden item has to know what the yard already
-        # holds, and the backyard pass places the shed, greenhouse, and stores.
+        # holds, and the backyard pass places the shed, greenhouse, water
+        # exclusion, and stores.
         objects.extend(build_backyard_objects(objects, topology, seed=seed))
         objects.extend(build_o8_ordinary_objects(profile.difficulty.clutter, objects))
         house = next(item for item in objects if item.semantic_id == "house.main")

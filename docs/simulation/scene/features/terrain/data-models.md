@@ -18,7 +18,9 @@ Invariants: one map per scene; the digest of this data model is the manifest's
 terrain identity; `height_at_m` interpolates the four surrounding samples, the
 same piecewise-linear ground a backend builds from them, and holds the nearest
 edge sample outside the grid rather than extrapolating; no second ground body
-may exist.
+may exist. The grid is rectangular: it carries the street and opposite row in
+front and reaches past the deepest sampled rear lot, so a long garden is still
+ground and generation refuses a lot outside the map.
 
 ### The terrain-region declaration on a scene object
 

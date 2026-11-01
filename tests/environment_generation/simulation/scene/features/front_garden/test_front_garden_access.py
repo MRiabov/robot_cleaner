@@ -483,3 +483,26 @@ def test_o5_a_graded_frontage_grounds_the_front_gate_on_its_footpath() -> None:
         bottom_m = by_id[identifier].geometry.world_frame_bounds.minimum.z_m
         assert bottom_m <= footpath_top_m + 0.01
         assert bottom_m >= footpath_top_m - 0.10
+
+
+def test_o5_entrance_path_pavers_are_grounded_finish() -> None:
+    """The paver course reaches the ground instead of hovering over it."""
+    for seed, profile_id in (
+        (435486148, "tralee-bungalow-estate"),
+        (0, "dublin-raised-basement-terrace"),
+    ):
+        scene = ResidentialSceneGenerator().generate(seed, profile_id)
+        pavers = tuple(
+            item
+            for item in scene.objects
+            if item.semantic_id.startswith("access.entrance-path.paver.")
+        )
+
+        assert pavers
+        for paver in pavers:
+            bounds = paver.geometry.world_frame_bounds
+            support_z_m = scene.terrain.height_at_m(
+                paver.geometry.center_x_m, paver.geometry.center_y_m
+            )
+            assert bounds.minimum.z_m == pytest.approx(support_z_m, abs=0.02)
+            assert bounds.maximum.z_m > support_z_m

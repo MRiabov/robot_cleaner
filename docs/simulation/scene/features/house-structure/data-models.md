@@ -10,7 +10,7 @@ One sampled job site in the job site frame.
 | --- | --- | --- |
 | `settlement_family` | — | `TERRACE`, `SEMI_DETACHED`, `DETACHED`, `BUNGALOW` |
 | `house_form` | — | the profile-selected form, such as `two-storey-semi` |
-| `lot_width_m`, `lot_depth_m` | metres | the property owner's lot |
+| `lot_width_m`, `lot_depth_m` | metres | the property owner's lot; the depth carries a sampled rear-garden depth (`7`, `9`, `13`, or `30` m) behind the fixed rear frontage line |
 | `lot_origin` | metres | south-west corner in the job site frame |
 | `house_translation` | metres | house offset inside the lot |
 | `front_setback_m` | metres | distance from the lot edge to the front elevation |

@@ -28,6 +28,11 @@ from robot_cleaner.simulation.scene.models import (
 
 _DISTANT_TREE_ROOT = "vegetation.context.east.tree"
 
+# The root mesh is a low flare, not a pedestal: it stays grounded like the other
+# vegetation members but is a shallow plate, so the trunk meets the ground
+# instead of standing on a 0.28 m box.
+_TREE_ROOT_HEIGHT_M = 0.12
+
 _VEGETATION_FORMS = {
     SceneObjectType.TREE_TRUNK: VegetationForm.TRUNK,
     SceneObjectType.TREE_ROOT: VegetationForm.ROOT,
@@ -332,16 +337,17 @@ def _tree_task_members(trunk: SceneObject, seed: int) -> tuple[SceneObject, ...]
     box = trunk.geometry
     base_z_m = box.world_frame_bounds.minimum.z_m
     root_span_m = 1.7 if seed % 4 == 3 else 1.2
+    root_size_z_m = _TREE_ROOT_HEIGHT_M
     root = _vegetation_scene_object(
         f"{trunk.semantic_id.removesuffix('.trunk')}.root",
         SceneObjectType.TREE_ROOT,
         VegetationForm.ROOT,
         box.center_x_m,
         box.center_y_m,
-        base_z_m + 0.14,
+        base_z_m + root_size_z_m / 2.0,
         max(root_span_m, box.size_x_m * 2.2),
         max(root_span_m, box.size_y_m * 2.2),
-        0.28,
+        root_size_z_m,
         seed,
         trunk.owner,
         parent_id=trunk.semantic_id,

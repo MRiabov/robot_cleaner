@@ -33,6 +33,8 @@ _GREENHOUSE_ROOF_OVERHANG_M = 0.06
 _GREENHOUSE_MEMBER_M = 0.07
 _REAR_DRESS_CLEARANCE_M = 0.30
 _REAR_GROUND_EDGE_M = 0.10
+_WATER_EXCLUSION_SIZE_X_M = 1.8
+_WATER_EXCLUSION_SIZE_Y_M = 1.8
 
 
 def build_backyard_objects(
@@ -49,7 +51,6 @@ def build_backyard_objects(
     shed = _box(by_id, "rear.shed")
     greenhouse = _box(by_id, "rear.greenhouse")
     utility = _box(by_id, "rear.utility")
-    water = _box(by_id, "garden.water-exclusion")
     result: list[SceneObject] = []
     result.extend(_side_passage(topology, house, seed))
     result.extend(_rear_fence(topology, seed))
@@ -60,9 +61,9 @@ def build_backyard_objects(
     result.extend(_pergola(rear_ground, seed, attachment))
     result.extend(_raised_beds(rear_ground, seed))
     result.extend(_clothesline(rear_ground, attachment))
-    result.extend(_storage_and_compost(rear_ground, seed))
+    result.extend(_storage_and_compost(rear_ground, shed, seed))
     result.extend(_utility_assembly(utility))
-    result.extend(_water_exclusion(water))
+    result.extend(_water_exclusion(greenhouse))
     return tuple(result)
 
 
@@ -893,18 +894,32 @@ def _clothesline(
 
 
 def _storage_and_compost(
-    rear_ground: BoxGeometry, seed: int
+    rear_ground: BoxGeometry, shed: BoxGeometry, seed: int
 ) -> tuple[SceneObject, ...]:
+    """Place the stores in the first clear band the fixed structures leave.
+
+    The storage box used to sit at a fixed rear-ground offset that ran through
+    the shed's rear wall. It now starts one clearance behind that wall and only
+    falls back towards the yard edge when the garden is too shallow to hold it.
+    """
+    storage_size_y_m = 0.65
+    rear_ground_bounds = rear_ground.world_frame_bounds
+    storage_centre_y_m = min(
+        shed.world_frame_bounds.maximum.y_m
+        + _REAR_DRESS_CLEARANCE_M
+        + storage_size_y_m / 2.0,
+        rear_ground_bounds.maximum.y_m - 0.1 - storage_size_y_m / 2.0,
+    )
     return (
         _scene_object(
             "rear.storage-box",
             SceneObjectType.STORAGE,
             InteractionRole.STATIC_COLLIDABLE,
-            rear_ground.world_frame_bounds.minimum.x_m + 0.8,
-            rear_ground.world_frame_bounds.maximum.y_m - 0.55,
+            rear_ground_bounds.minimum.x_m + 0.8,
+            storage_centre_y_m,
             0.42,
             1.1,
-            0.65,
+            storage_size_y_m,
             0.84,
             MountingSurfaceMaterial.TIMBER,
             "property_owner",
@@ -915,8 +930,8 @@ def _storage_and_compost(
             "rear.compost-bin",
             SceneObjectType.COMPOST,
             InteractionRole.STATIC_COLLIDABLE,
-            rear_ground.world_frame_bounds.maximum.x_m - 0.75,
-            rear_ground.world_frame_bounds.maximum.y_m - 0.55,
+            rear_ground_bounds.maximum.x_m - 0.75,
+            rear_ground_bounds.maximum.y_m - 0.55,
             0.5,
             0.8,
             0.8,
@@ -982,35 +997,52 @@ def _utility_assembly(utility: BoxGeometry) -> tuple[SceneObject, ...]:
     )
 
 
-def _water_exclusion(water: BoxGeometry) -> tuple[SceneObject, ...]:
-    result: list[SceneObject] = []
+def _water_exclusion(greenhouse: BoxGeometry) -> tuple[SceneObject, ...]:
+    """Build the protected water region behind the greenhouse and its edges.
+
+    It is a refused region, not a finish: the fixed offset that put it under the
+    greenhouse let the stone rim and the grass pad show through the glazing.
+    Behind the greenhouse is the first band the rear structures leave free at
+    every sampled garden depth.
+    """
+    greenhouse_bounds = greenhouse.world_frame_bounds
+    centre_y_m = (
+        greenhouse_bounds.maximum.y_m
+        + _REAR_DRESS_CLEARANCE_M
+        + _WATER_EXCLUSION_SIZE_Y_M / 2.0
+    )
+    water = _scene_object(
+        "garden.water-exclusion",
+        SceneObjectType.WATER_EXCLUSION,
+        InteractionRole.STATIC_COLLIDABLE,
+        greenhouse.center_x_m,
+        centre_y_m,
+        0.02,
+        _WATER_EXCLUSION_SIZE_X_M,
+        _WATER_EXCLUSION_SIZE_Y_M,
+        0.04,
+        MountingSurfaceMaterial.GRASS,
+        "property_owner",
+        protected=True,
+        tags=("garden-region", "water-exclusion"),
+    )
+    bounds = water.geometry.world_frame_bounds
+    result: list[SceneObject] = [water]
     for side, x_m, y_m, size_x_m, size_y_m in (
-        (
-            "west",
-            water.world_frame_bounds.minimum.x_m,
-            water.center_y_m,
-            0.12,
-            water.size_y_m,
-        ),
-        (
-            "east",
-            water.world_frame_bounds.maximum.x_m,
-            water.center_y_m,
-            0.12,
-            water.size_y_m,
-        ),
+        ("west", bounds.minimum.x_m, centre_y_m, 0.12, _WATER_EXCLUSION_SIZE_Y_M),
+        ("east", bounds.maximum.x_m, centre_y_m, 0.12, _WATER_EXCLUSION_SIZE_Y_M),
         (
             "front",
-            water.center_x_m,
-            water.world_frame_bounds.minimum.y_m,
-            water.size_x_m,
+            greenhouse.center_x_m,
+            bounds.minimum.y_m,
+            _WATER_EXCLUSION_SIZE_X_M,
             0.12,
         ),
         (
             "rear",
-            water.center_x_m,
-            water.world_frame_bounds.maximum.y_m,
-            water.size_x_m,
+            greenhouse.center_x_m,
+            bounds.maximum.y_m,
+            _WATER_EXCLUSION_SIZE_X_M,
             0.12,
         ),
     ):

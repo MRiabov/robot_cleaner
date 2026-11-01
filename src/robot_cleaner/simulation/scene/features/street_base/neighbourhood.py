@@ -585,7 +585,9 @@ def _street_tree(
     root_id = f"context.street-tree.{index}"
     tags = _context_tags(variant, "street-tree", "outside-task-interaction-region")
     members = (
-        ("root", SceneObjectType.TREE_ROOT, VegetationForm.ROOT, 0.08, 1.5, 1.5, 0.25),
+        # The root flare stays grounded but shallow, so the trunk meets the
+        # footpath instead of standing on a 0.20 m plinth.
+        ("root", SceneObjectType.TREE_ROOT, VegetationForm.ROOT, 0.06, 1.5, 1.5, 0.12),
         (
             "trunk",
             SceneObjectType.TREE_TRUNK,

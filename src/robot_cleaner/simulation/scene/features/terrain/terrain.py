@@ -15,8 +15,10 @@ from robot_cleaner.simulation.scene.features.terrain.models import (
     ResidentialTerrainProfile,
 )
 from robot_cleaner.simulation.scene.features.terrain.terrain_kernel import (
+    TERRAIN_COLUMN_COUNT,
     TERRAIN_HORIZONTAL_SCALE_M,
     TERRAIN_ORIGIN_M,
+    TERRAIN_ROW_COUNT,
     TERRAIN_VERTICAL_SCALE_M,
     terrain_height_samples,
 )
@@ -77,6 +79,19 @@ def _generate_terrain(
             z_m=0.0,
         ),
     )
+    map_max_x_m = (
+        TERRAIN_ORIGIN_M + (TERRAIN_COLUMN_COUNT - 1) * TERRAIN_HORIZONTAL_SCALE_M
+    )
+    map_max_y_m = (
+        TERRAIN_ORIGIN_M + (TERRAIN_ROW_COUNT - 1) * TERRAIN_HORIZONTAL_SCALE_M
+    )
+    if (
+        lot.minimum.x_m < TERRAIN_ORIGIN_M
+        or lot.maximum.x_m > map_max_x_m
+        or lot.minimum.y_m < TERRAIN_ORIGIN_M
+        or lot.maximum.y_m > map_max_y_m
+    ):
+        raise ValueError("O1_TERRAIN_MAP_DOES_NOT_COVER_THE_LOT")
     samples = terrain_height_samples(
         seed,
         difficulty,
