@@ -132,6 +132,34 @@ and needs a second directory to be cleaned and explained.
 
 2026-11-01
 
+### 07. A banned word matches every segment of a name
+
+**Decided:** a Don't-say term matches a word segment anywhere in a name, string,
+or comment. Identifiers are split at camelCase, snake_case, kebab-case, and dot
+boundaries, and each segment is judged on its own. A qualified compound passes
+only when its segments form a permitted phrase the glossary names — `model
+provider`, `artifact reference`, `policy qualification` — never because a word
+is attached to the banned one. The move-map rows that kept a finding as
+"compound: the glossary bans a word as a whole name, never inside a longer
+compound" are void and are re-decided under this rule. The `M8*` group is
+separate milestone-coded debt, already listed in the naming ledger, and is
+renamed in the same pass rather than through this ratchet.
+
+**Why:** the whole-name exception left the code ratchet standing after a
+glossary sweep that was meant to remove it. A name can always gain a prefix, so
+an exception
+for the word inside a longer name is not a rule; the glossary already carries
+the permitted phrases that make a qualified compound legible, and those, not the
+compound, are the escape. [The naming ledger](../todo/implementation-naming.md)
+records the rows to re-decide and the ratchet to lower.
+
+**Rejected:** exempting a word inside a longer identifier, which is what the
+previous rule said and what the move map applied 550 times; and renaming every
+compound blindly, which would rename permitted phrases such as `model provider`
+and `artifact reference`.
+
+2026-11-01
+
 ## Open questions
 
 - [03](#03-pyrefly-checks-type-compatibility) exempts the Genesis adapter and

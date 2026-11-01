@@ -15,8 +15,8 @@ which happened.
 
 ## The rules being exercised
 
-- A ban matches the word as a whole name: on its own, capitalised, or as an
-  identifier segment. It does not match inside a longer word.
+- A ban matches every word segment: on its own, capitalised, or as an
+  identifier segment. It never matches a character substring inside a segment.
 - A permitted phrase covers the shorter banned word inside it. Wrapping a
   paragraph does not split the phrase.
 - Backticked spans are code as it exists today, so prose mode skips them.
@@ -39,6 +39,24 @@ The job site is fixed.
 
 ```text pass
 The sitemap is generated.
+```
+
+## Identifiers are segmented
+
+```text fail inline-code
+`RecordStore`
+```
+
+```text pass inline-code
+`JobRecordStore`
+```
+
+```text fail inline-code
+`SimulatorSuite`
+```
+
+```text pass inline-code
+`PolicyQualificationSuite`
 ```
 
 ## Inflections are listed, not guessed

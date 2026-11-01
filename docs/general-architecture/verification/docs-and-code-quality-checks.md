@@ -54,9 +54,12 @@ added with the rule rather than after it.
 | `uv run --locked python scripts/development/checks/docs/check_docs_images.py --all-tracked` | a tracked image under `docs/` stays under 500 KB, and all of them together under 10 MB |
 
 The Don't say code half runs with a per-file ratchet. The code scan splits an
-identifier into words and also reads strings and comments, so it sees permitted
-compounds and prose as well as bare names; a zero count is not reachable without
-renaming names the whole-name rule allows. Each file's allowed count only falls:
+identifier into words, matches every segment, and also reads strings and
+comments; a zero count is reachable only when every bare word is renamed or
+covered by a permitted phrase. The phrases are indexed by their first word, so
+a segment costs one lookup plus the phrases that start with it, and a token's
+answer is memoized: the segment rule adds no phrase-by-segment product. Each
+file's allowed count only falls:
 a finding above it fails, and a stale allowance fails until it is lowered. Code
 restructure PR 12 lowered every file after the serialized names landed.
 
