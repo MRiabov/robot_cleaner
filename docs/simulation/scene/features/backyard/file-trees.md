@@ -3,8 +3,11 @@
 ## Owned
 
 - `src/robot_cleaner/simulation/scene/features/backyard/backyard.py`
-  — side passages, decks, outbuildings, raised beds, clotheslines, storage,
-  utilities, the rear lot edge, and water exclusions.
+  — side passages, decks, raised beds, clotheslines, storage, utilities, the
+  rear lot edge, and water exclusions.
+- `src/robot_cleaner/simulation/scene/infrastructure/construction/rear_garden.py`
+  — the rear ground, retaining edge, outbuildings, and the party-wall lot clamp
+  that keeps them off the neighbour's side.
 - `src/robot_cleaner/simulation/scene/features/backyard/access_models.py` —
   `BackyardAccessPoint`, `ResidentialAccessRoute`, and `ResidentialAccessPlan`.
 - `src/robot_cleaner/simulation/scene/features/backyard/access_plan.py`

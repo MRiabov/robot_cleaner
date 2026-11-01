@@ -94,6 +94,14 @@ _O8_OCCUPIED_SEMANTIC_IDS = (
     "rear.utility",
 )
 
+_O8_OCCUPIED_PREFIXES = (
+    "rear.pergola",
+    "garden.raised-bed",
+    "garden.clothesline",
+    "rear.shed.",
+    "rear.greenhouse.",
+)
+
 _O8_EXTENSION_SEMANTIC_ID = "rear.extension"
 
 
@@ -118,6 +126,7 @@ def _o8_occupied_bounds(objects: list[SceneObject]) -> dict[str, Bounds3D]:
         item.semantic_id: item.geometry.world_frame_bounds
         for item in objects
         if item.semantic_id in _O8_OCCUPIED_SEMANTIC_IDS
+        or item.semantic_id.startswith(_O8_OCCUPIED_PREFIXES)
     }
 
 

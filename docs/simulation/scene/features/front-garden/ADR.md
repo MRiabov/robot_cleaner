@@ -47,6 +47,27 @@ hinged motion contract the scene already has.
 
 2026-10-30
 
+### 04. A shared west wall is the lot edge, not a west verge
+
+**Decided:** a house that shares its west party wall owns no verge on that side.
+The lot's west edge is the shared wall, the front wall starts there, and the
+side masonry closes the front and rear gardens on that line, stopping at the
+house faces where the party wall takes over. A driveway or a rear structure that
+would cross that line is shaved and slid east rather than left on the
+neighbour's frontage.
+
+**Why:** the sampled west verge belonged to nobody. It put the front wall and
+the side wall in front of the adjoining house's elevation, left the garden open
+to the neighbour once those walls were removed, and produced the review finding
+"no side fence". A party wall is the property line in the reference morphology,
+so the enclosure belongs on it.
+
+**Rejected:** keeping the sampled verge and drawing a second, short wall at the
+sampled edge. That wall stood in the neighbour's front garden and ended in their
+front window.
+
+2026-11-01
+
 ## Open questions
 
 - [03](#03-a-driveway-names-exactly-two-independently-hinged-panels) refuses a

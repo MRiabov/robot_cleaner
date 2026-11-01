@@ -13,7 +13,12 @@ from robot_cleaner.simulation.scene.infrastructure.construction.generation_profi
 TERRAIN_ORIGIN_M = -25.0
 TERRAIN_HORIZONTAL_SCALE_M = 0.5
 TERRAIN_VERTICAL_SCALE_M = 0.002
-_TERRAIN_SAMPLE_COUNT = 101
+# The map is a rectangle, not a square: the street and the opposite row need
+# about 20 m in front of the lot, while the deepest sampled rear garden puts the
+# lot's rear edge at 55 m. A 50 m square stopped under the garden and left the
+# far half of a deep lot over nothing.
+TERRAIN_COLUMN_COUNT = 101
+TERRAIN_ROW_COUNT = 165
 _FLAT_RELIEF_CASES = frozenset(
     {"flat", "longitudinal-slope", "cross-slope", "cambered-drive"}
 )
@@ -37,10 +42,13 @@ def terrain_height_samples(
     declares. Every consumer reads the same samples, so the house, the
     hardscape, and the robot cannot be left on different datums.
     """
-    axis_m = TERRAIN_ORIGIN_M + TERRAIN_HORIZONTAL_SCALE_M * np.arange(
-        _TERRAIN_SAMPLE_COUNT, dtype=float
+    x_axis_m = TERRAIN_ORIGIN_M + TERRAIN_HORIZONTAL_SCALE_M * np.arange(
+        TERRAIN_COLUMN_COUNT, dtype=float
     )
-    x_m, y_m = np.meshgrid(axis_m, axis_m, indexing="ij")
+    y_axis_m = TERRAIN_ORIGIN_M + TERRAIN_HORIZONTAL_SCALE_M * np.arange(
+        TERRAIN_ROW_COUNT, dtype=float
+    )
+    x_m, y_m = np.meshgrid(x_axis_m, y_axis_m, indexing="ij")
     local_x_m = x_m - house_translation.x_m
     local_y_m = y_m - house_translation.y_m
 

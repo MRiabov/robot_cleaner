@@ -12,6 +12,9 @@ from robot_cleaner.simulation.scene.infrastructure.assembly.generation import (
     ResidentialSceneGenerator,
 )
 from robot_cleaner.simulation.scene.infrastructure.topology import (
+    REAR_GARDEN_DEPTHS_M,
+    REAR_GARDEN_FRONT_LOCAL_Y_M,
+    REAR_LOT_INSET_M,
     SettlementFamily,
     sample_residential_topology,
 )
@@ -222,3 +225,26 @@ def test_topology_sampling_is_deterministic_without_reusing_site_signatures() ->
         )
     }
     assert len(signatures) > 1
+
+
+def test_rear_garden_depth_ranges_from_a_short_yard_to_a_long_plot() -> None:
+    """The sampled rear garden is an Irish-scale garden, not a fixed strip."""
+    topologies = tuple(
+        sample_residential_topology(seed, SettlementFamily.BUNGALOW, "glazed-bungalow")
+        for seed in range(200)
+    )
+    gardens = tuple(
+        topology.lot_depth_m
+        - topology.house_translation.y_m
+        - REAR_GARDEN_FRONT_LOCAL_Y_M
+        - REAR_LOT_INSET_M
+        for topology in topologies
+    )
+
+    assert min(gardens) == pytest.approx(REAR_GARDEN_DEPTHS_M[0])
+    assert max(gardens) == pytest.approx(REAR_GARDEN_DEPTHS_M[-1])
+    # Most gardens sit in the 1.5-3x band the review named, with a long tail.
+    sampled = tuple(round(garden, 6) for garden in gardens)
+    assert sum(7.0 <= garden <= 13.0 for garden in sampled) / len(sampled) > 0.6
+    assert sum(garden >= 30.0 for garden in sampled) >= 20
+    assert set(sampled) == set(REAR_GARDEN_DEPTHS_M)

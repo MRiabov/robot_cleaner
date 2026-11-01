@@ -376,7 +376,16 @@ def _contact_kwargs(material: MaterialPhysics) -> dict[str, object]:
 def _quat(
     roll_deg: float, pitch_deg: float, yaw_deg: float
 ) -> tuple[float, float, float, float]:
+    """Compose the scene's XYZ rotation, not scipy's intrinsic XYZ order.
+
+    `Transform3D.rotation_matrix` and the OpenUSD `rotateXYZ` op both compose
+    `Rz(yaw) * Ry(pitch) * Rx(roll)`, which is scipy's *extrinsic* `xyz` order.
+    The upper-case `XYZ` used here composed `Rx * Ry * Rz`, so any box with two
+    non-zero angles was mis-oriented in the simulator while the exported OpenUSD
+    stage and the scene's own bounds kept the other answer; opposite-row roofs,
+    which carry pitch and a 180 degree yaw, rendered inverted.
+    """
     x, y, z, w = Rotation.from_euler(
-        "XYZ", [roll_deg, pitch_deg, yaw_deg], degrees=True
+        "xyz", [roll_deg, pitch_deg, yaw_deg], degrees=True
     ).as_quat()
     return (float(w), float(x), float(y), float(z))

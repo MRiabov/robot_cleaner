@@ -205,7 +205,7 @@ def test_o5_boundary_heights_vary_within_reference_family_ranges() -> None:
 
 
 def test_o5_side_walls_are_continuous_and_extend_to_the_scene_datum() -> None:
-    scene = ResidentialSceneGenerator().generate(0, "dublin-raised-basement-terrace")
+    scene = ResidentialSceneGenerator().generate(0, "dublin-mixed-lawn-drive-row")
     by_id = {item.semantic_id: item for item in scene.objects}
     front = by_id["job_site_edge.west.front-wall"].geometry.world_frame_bounds
     rear = by_id["job_site_edge.west.rear-wall"].geometry.world_frame_bounds
@@ -483,3 +483,45 @@ def test_o5_a_graded_frontage_grounds_the_front_gate_on_its_footpath() -> None:
         bottom_m = by_id[identifier].geometry.world_frame_bounds.minimum.z_m
         assert bottom_m <= footpath_top_m + 0.01
         assert bottom_m >= footpath_top_m - 0.10
+
+
+def test_o5_entrance_path_pavers_are_grounded_finish() -> None:
+    """The paver course reaches the ground instead of hovering over it."""
+    for seed, profile_id in (
+        (435486148, "tralee-bungalow-estate"),
+        (0, "dublin-raised-basement-terrace"),
+    ):
+        scene = ResidentialSceneGenerator().generate(seed, profile_id)
+        pavers = tuple(
+            item
+            for item in scene.objects
+            if item.semantic_id.startswith("access.entrance-path.paver.")
+        )
+
+        assert pavers
+        for paver in pavers:
+            bounds = paver.geometry.world_frame_bounds
+            support_z_m = scene.terrain.height_at_m(
+                paver.geometry.center_x_m, paver.geometry.center_y_m
+            )
+            assert bounds.minimum.z_m == pytest.approx(support_z_m, abs=0.02)
+            assert bounds.maximum.z_m > support_z_m
+
+
+def test_o5_party_wall_closes_the_frontage_at_the_shared_wall() -> None:
+    """An attached house does not own the strip in front of its neighbour.
+
+    The front wall and the side wall meet on the party line, so the garden
+    closes at the shared wall instead of running across the adjoining house.
+    """
+    scene = ResidentialSceneGenerator().generate(2033054197, "dublin-reference-09")
+    by_id = {item.semantic_id: item for item in scene.objects}
+    assert scene.topology is not None
+    house = by_id["house.main"].geometry.world_frame_bounds
+    front = by_id["job_site_edge.front-wall.west"].geometry.world_frame_bounds
+    side = by_id["job_site_edge.west.front-wall"].geometry.world_frame_bounds
+
+    assert scene.topology.lot_origin.x_m == pytest.approx(house.minimum.x_m)
+    assert front.minimum.x_m == pytest.approx(house.minimum.x_m + 0.12)
+    assert side.minimum.x_m == pytest.approx(house.minimum.x_m)
+    assert side.maximum.y_m == pytest.approx(house.minimum.y_m - 0.12)

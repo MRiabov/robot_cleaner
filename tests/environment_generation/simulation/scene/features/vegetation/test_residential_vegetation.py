@@ -1,5 +1,7 @@
 """O7 integrated vegetation geometry and task-semantics coverage."""
 
+import pytest
+
 from robot_cleaner.simulation.scene.features.backyard.access_plan import (
     compile_scene_access,
 )
@@ -185,3 +187,22 @@ def test_o7_floating_tree_is_rejected_before_backend() -> None:
 
     assert not report.valid
     assert SceneValidationReason.INVALID_VEGETATION_ASSEMBLY in report.reasons
+
+
+def test_o7_tree_roots_are_shallow_grounded_flares() -> None:
+    """A tree root meets the ground as a flare, not a pedestal above it."""
+    scene = ResidentialSceneGenerator().generate(3, "dublin-raised-basement-terrace")
+    roots = tuple(
+        item
+        for item in scene.objects
+        if item.scene_object_type is SceneObjectType.TREE_ROOT
+    )
+
+    assert roots
+    for root in roots:
+        bounds = root.geometry.world_frame_bounds
+        support_z_m = scene.terrain.height_at_m(
+            root.geometry.center_x_m, root.geometry.center_y_m
+        )
+        assert bounds.minimum.z_m == pytest.approx(support_z_m, abs=0.08)
+        assert bounds.maximum.z_m - support_z_m <= 0.14

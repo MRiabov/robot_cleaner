@@ -158,6 +158,7 @@ def build_front_job_site_edge_assembly(
     drive_end_y_m: float,
     vehicle_family: str,
     vehicle_size: tuple[float, float, float],
+    attached_west: bool = False,
 ) -> FrontageArrangement:
     """Build one continuous, terrain-mountable frontage assembly."""
     topology_has_driveway = topology.drive_variant != "NONE"
@@ -263,6 +264,9 @@ def build_front_job_site_edge_assembly(
         lot_front_local_y_m + 9.20,
         west_end_y_m,
     )
+    # The party wall occupies the house's west span, so the side wall runs in
+    # the front and rear gardens and stops at the house faces.  That same split
+    # is what closes an attached house's gardens on the shared-wall side.
     west_segments = (
         (
             (
@@ -276,7 +280,7 @@ def build_front_job_site_edge_assembly(
                 west_end_y_m,
             ),
         )
-        if west_wall_crosses_house_x
+        if west_wall_crosses_house_x or attached_west
         else (
             ("job_site_edge.west.front-wall", west_start_y_m, west_split_y_m),
             ("job_site_edge.west.rear-wall", west_split_y_m, west_end_y_m),
@@ -304,8 +308,11 @@ def build_front_job_site_edge_assembly(
     east_length_m = topology.lot_depth_m * (0.65 if topology.corner_condition else 1.0)
     east_end_y_m = lot_front_local_y_m + topology.lot_depth_m
     east_start_y_m = east_end_y_m - east_length_m
-    east_x_m = lot_right_local_x_m
     east_wall_half_width_m = 0.09
+    # Keep the wall's centre, and the hedge centred on it, inside the lot
+    # polygon; a centre exactly on the sampled edge falls outside when the
+    # polygon test sees the float edge.
+    east_x_m = lot_right_local_x_m - east_wall_half_width_m
     wall_crosses_house_x = (
         foundation_bounds.minimum.x_m < east_x_m + east_wall_half_width_m
         and foundation_bounds.maximum.x_m > east_x_m - east_wall_half_width_m
@@ -432,12 +439,22 @@ def build_front_job_site_edge_assembly(
             tags=("traversable", "front-pedestrian-access"),
         )
     )
+    # A party-wall lot owns no west verge, so its car parks on the shaved
+    # drive rather than hanging over the neighbour's frontage.
+    parked_vehicle_x_m = (
+        max(
+            1.65,
+            driveway_center_x_m - driveway_width_m / 2.0 + vehicle_size[0] / 2.0,
+        )
+        if has_driveway and attached_west
+        else 1.65
+    )
     add(
         _scene_object(
             "vehicle.property-owner",
             SceneObjectType.VEHICLE,
             InteractionRole.STATIC_COLLIDABLE,
-            1.65,
+            parked_vehicle_x_m,
             vehicle_y_m,
             vehicle_size[2] / 2.0,
             *vehicle_size,
