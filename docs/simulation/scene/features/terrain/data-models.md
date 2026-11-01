@@ -15,8 +15,10 @@ The sampled ground of one scene, in the job site frame.
 | `height_samples` | signed integer samples | rectangular grid, at least `2` by `2`, equal row width |
 
 Invariants: one map per scene; the digest of this data model is the manifest's
-terrain identity; `height_at_m` reads the nearest sample and clamps outside the
-grid rather than extrapolating; no second ground body may exist.
+terrain identity; `height_at_m` interpolates the four surrounding samples, the
+same piecewise-linear ground a backend builds from them, and holds the nearest
+edge sample outside the grid rather than extrapolating; no second ground body
+may exist.
 
 ### The terrain-region declaration on a scene object
 
@@ -30,6 +32,25 @@ ground family cannot silently become a second body.
 Invariants: the declaration is the only authority for terrain membership; the
 three id constants in the exporter modules are deleted; a consumer that needs
 the set derives it from the scene.
+
+### `FrontageGroundProfile`
+
+The one road-to-pad ground a graded scene carries, in the job site frame.
+
+| Field | Unit | Meaning |
+| --- | --- | --- |
+| `lot_minimum_x_m`, `lot_maximum_x_m` | metres | the graded span, covering the lot and its bearing slabs |
+| `road_upper_edge_y_m` | metres | the far edge of the road; beyond it the public ground is the job-site datum |
+| `apron_end_y_m` | metres | where the level apron ends and the climb to the pad begins |
+| `house_pad_y_m` | metres | the lattice line on or before the house front, where the pad begins |
+| `road_surface_height_m` | metres | the level apron height |
+| `house_pad_height_m` | metres | the flat pad height under the house |
+
+Invariants: the profile is the ground the height map samples and the ground
+the frontage placement reads, so a house, its hardscape, and its garden cannot
+land on different datums; a structural transition places explicit stairs and
+terraces between the apron and the pad and the height map never turns them into
+a driveable ramp; outside the graded span the ground is the job-site datum.
 
 ### `ResidentialTerrainProfile`
 

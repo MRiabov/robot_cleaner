@@ -1,14 +1,15 @@
 """Terrain generation, frontage grading, and datum binding."""
 
-from math import atan2, copysign, cos, degrees, radians, tan
+from math import atan2, copysign, cos, degrees, floor, radians, tan
 from random import Random
 
-from robot_cleaner.shared.geometry.primitives.primitives import Point2D
+from robot_cleaner.shared.geometry.primitives.primitives import Bounds3D, Point2D
 from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
 from robot_cleaner.simulation.scene.features.house_structure.shell import (
     house_front_structural_edge_y_m,
 )
 from robot_cleaner.simulation.scene.features.terrain.models import (
+    FrontageGroundProfile,
     HeightFieldTerrain,
     ResidentialTerrainProfile,
 )
@@ -30,27 +31,163 @@ from robot_cleaner.simulation.scene.infrastructure.topology import (
 )
 from robot_cleaner.simulation.scene.models import SceneObject, SceneObjectType
 
+# Kinds whose declared top face is walkable hard ground: the height map must
+# stay exactly on the frontage ground under them, never on top of soft relief.
+_HARD_GROUND_KINDS = frozenset(
+    {
+        SceneObjectType.ROAD,
+        SceneObjectType.FOOTPATH,
+        SceneObjectType.DRIVEWAY,
+        SceneObjectType.PATH,
+    }
+)
+
+# The shell floor and, on raised forms, the plinth are the house's bearing slab.
+_HOUSE_SUPPORT_IDS = frozenset({"house.main", "house.foundation.plinth"})
+
 
 def _generate_terrain(
     seed: int,
     difficulty: SceneDifficulty,
-    house_translation: Point2D,
+    topology: ResidentialJobSiteTopology,
     terrain_case: str,
-) -> HeightFieldTerrain:
+    objects: list[SceneObject],
+    profile: ResidentialTerrainProfile,
+) -> tuple[HeightFieldTerrain, FrontageGroundProfile | None]:
     """Generate a reproducible height field with flat hardscape and soft ground.
 
-    The terrain—not a display box—is the supporting collision geometry.  The
-    street, footpath, driveway, entry path and building foundation are held at
-    grade; grass and unpaved ground receive bounded low-frequency variation.
+    The terrain—not a display box—is the supporting collision geometry.  It
+    carries the same frontage ground the rest of the scene is mounted on: the
+    street keeps the job-site datum, the lot climbs from the road surface to the
+    house pad, and the house and hard footprints stay flat on that ground.
+    Grass and unpaved ground receive bounded low-frequency variation.
     """
-    samples = terrain_height_samples(seed, difficulty, house_translation, terrain_case)
-    return HeightFieldTerrain(
-        semantic_id="terrain.job_site.heightfield",
-        origin_x_m=TERRAIN_ORIGIN_M,
-        origin_y_m=TERRAIN_ORIGIN_M,
-        horizontal_scale_m=TERRAIN_HORIZONTAL_SCALE_M,
-        vertical_scale_m=TERRAIN_VERTICAL_SCALE_M,
-        height_samples=samples,
+    frontage = _frontage_ground_profile(profile, topology, objects)
+    samples = terrain_height_samples(
+        seed,
+        difficulty,
+        topology.house_translation,
+        terrain_case,
+        frontage=frontage,
+        flat_footprints=_flat_ground_footprints(objects),
+    )
+    return (
+        HeightFieldTerrain(
+            semantic_id="terrain.job_site.heightfield",
+            origin_x_m=TERRAIN_ORIGIN_M,
+            origin_y_m=TERRAIN_ORIGIN_M,
+            horizontal_scale_m=TERRAIN_HORIZONTAL_SCALE_M,
+            vertical_scale_m=TERRAIN_VERTICAL_SCALE_M,
+            height_samples=samples,
+        ),
+        frontage,
+    )
+
+
+def _frontage_ground_profile(
+    profile: ResidentialTerrainProfile,
+    topology: ResidentialJobSiteTopology,
+    objects: list[SceneObject],
+) -> FrontageGroundProfile | None:
+    """Bind the recorded frontage datums to the lot the height map covers.
+
+    A level request keeps the scene's historic job-site datum; every graded
+    request must already carry the road surface, the pad datum, and the realised
+    rise, so the ground the height map carries is the one the house was moved
+    to rather than a second approximation of it.
+    """
+    if profile.frontage_grade_deg == 0.0:
+        return None
+    road_surface_m = profile.frontage_road_surface_height_m
+    road_upper_edge_y_m = profile.frontage_road_upper_edge_y_m
+    house_pad_y_m = profile.frontage_house_pad_datum_y_m
+    target_rise_m = profile.frontage_target_rise_m
+    if (
+        road_surface_m is None
+        or road_upper_edge_y_m is None
+        or house_pad_y_m is None
+        or target_rise_m is None
+    ):
+        raise ValueError("O1_FRONTAGE_GRADE_UNBOUND_GROUND_PROFILE")
+    # The house must stand on its pad even where a shell overhangs the lot edge;
+    # a ground height map that stops at the lot would bury that edge in the street
+    # datum. The graded span therefore covers the bearing slabs as well.
+    support_x_m = tuple(
+        (bounds.minimum.x_m, bounds.maximum.x_m)
+        for item in objects
+        if isinstance(item.geometry, BoxGeometry)
+        and item.semantic_id in _HOUSE_SUPPORT_IDS
+        for bounds in (item.geometry.world_frame_bounds,)
+    )
+    # The level apron runs from the lot's front edge to the structural climb.
+    # A continuous or stepped grade owns the whole frontage; a severe grade
+    # hands the climb to the explicit stairs and terraces and leaves the ground
+    # level either side of them.
+    if profile.frontage_transition == "terraces-retaining-stairs":
+        entrance_path = next(
+            (item for item in objects if item.semantic_id == "terrain.entrance-path"),
+            None,
+        )
+        if (
+            profile.frontage_access_start_y_m is None
+            or entrance_path is None
+            or not isinstance(entrance_path.geometry, BoxGeometry)
+        ):
+            raise ValueError("O1_FRONTAGE_GRADE_UNBOUND_STEEP_GROUND")
+        apron_end_y_m = profile.frontage_access_start_y_m
+        pad_y_m = entrance_path.geometry.world_frame_bounds.minimum.y_m
+    else:
+        apron_end_y_m = topology.lot_origin.y_m
+        pad_y_m = house_pad_y_m
+    # The pad datum is read back from the nearest lattice sample, so let the ramp
+    # reach the pad at the lattice line on or before the house front. Otherwise a
+    # sample one cell down-slope leaves the foundation corner up to half a cell of
+    # grade above the ground it rests on.
+    pad_grid_y_m = TERRAIN_ORIGIN_M + TERRAIN_HORIZONTAL_SCALE_M * floor(
+        (pad_y_m - TERRAIN_ORIGIN_M) / TERRAIN_HORIZONTAL_SCALE_M
+    )
+    apron_end_y_m = min(apron_end_y_m, pad_grid_y_m - TERRAIN_HORIZONTAL_SCALE_M)
+    if apron_end_y_m <= topology.lot_origin.y_m:
+        apron_end_y_m = topology.lot_origin.y_m
+    # The nearest lattice sample can sit one cell outside a footprint edge, so
+    # the graded span carries the same one-cell margin the flat mask uses.
+    margin_m = TERRAIN_HORIZONTAL_SCALE_M
+    return FrontageGroundProfile(
+        lot_minimum_x_m=min(
+            topology.lot_origin.x_m,
+            *(minimum_x_m for minimum_x_m, _maximum_x_m in support_x_m),
+        )
+        - margin_m,
+        lot_maximum_x_m=max(
+            topology.lot_origin.x_m + topology.lot_width_m,
+            *(maximum_x_m for _minimum_x_m, maximum_x_m in support_x_m),
+        )
+        + margin_m,
+        road_upper_edge_y_m=road_upper_edge_y_m,
+        apron_end_y_m=apron_end_y_m,
+        house_pad_y_m=pad_grid_y_m,
+        road_surface_height_m=road_surface_m,
+        house_pad_height_m=road_surface_m + target_rise_m,
+    )
+
+
+def _flat_ground_footprints(objects: list[SceneObject]) -> tuple[Bounds3D, ...]:
+    """Return the plan footprints whose ground is the frontage ground itself.
+
+    Previously the kernel held house-local rectangles that matched one profile;
+    every other shell, drive, and path got relief through its walls. The scene
+    already names its hard surfaces and its bearing slabs, so the height map
+    reads those instead of a duplicated constant.
+    """
+    return tuple(
+        item.geometry.world_frame_bounds
+        for item in objects
+        if isinstance(item.geometry, BoxGeometry)
+        and (
+            item.semantic_id in _HOUSE_SUPPORT_IDS
+            or item.scene_object_type in _HARD_GROUND_KINDS
+            or item.semantic_id.startswith("rear.")
+        )
     )
 
 
@@ -105,6 +242,9 @@ def sample_frontage_grade_deg(seed: int) -> float:
 
 _O1_FRONTAGE_TERRAIN_GRID_M = 0.25
 _O1_STEEP_FRONTAGE_ELEVATION_CAP_M = 1.5
+# A structural transition owns this much frontage; the rest of the lot stays
+# level at the house pad so the house and its garden are not left on a ramp.
+_O1_STEEP_FRONTAGE_ACCESS_RUN_M = 2.5
 
 
 def _place_graded_frontage_on_terrain_grid(
@@ -197,15 +337,20 @@ def _bind_frontage_datums(
         min(abs(requested_rise_m), elevation_cap_m), requested_rise_m
     )
     if profile.frontage_transition == "terraces-retaining-stairs":
-        # Make the explicit stair itself the requested severe local grade.  A
-        # 1.5 m capped rise at 30 degrees needs roughly 2.6 m of run; align it
-        # to the native 0.25 m terrain lattice rather than stretching that
-        # climb over the whole frontage and creating tall, implausible risers.
+        # A severe request uses a *shorter run* with a structural transition
+        # rather than stretching the climb across the whole frontage: a 1.5 m
+        # rise at 18 degrees would otherwise consume five metres of garden and
+        # leave no level ground for the house or for a qualified lower apron.
+        # The capped run stays aligned to the native 0.25 m terrain lattice.
         raw_access_run_m = abs(target_rise_m) / tan(
             radians(abs(profile.frontage_grade_deg))
         )
-        access_run_m = round(raw_access_run_m / _O1_FRONTAGE_TERRAIN_GRID_M) * (
-            _O1_FRONTAGE_TERRAIN_GRID_M
+        access_run_m = (
+            round(
+                min(raw_access_run_m, _O1_STEEP_FRONTAGE_ACCESS_RUN_M)
+                / _O1_FRONTAGE_TERRAIN_GRID_M
+            )
+            * _O1_FRONTAGE_TERRAIN_GRID_M
         )
         if access_run_m <= 0.0:
             raise ValueError("O1_FRONTAGE_GRADE_NON_POSITIVE_ACCESS_RUN")
@@ -243,7 +388,9 @@ def _frontage_foundation_support(
 
 
 def _apply_frontage_grade(
-    objects: list[SceneObject], profile: ResidentialTerrainProfile
+    objects: list[SceneObject],
+    profile: ResidentialTerrainProfile,
+    frontage: FrontageGroundProfile | None,
 ) -> list[SceneObject]:
     """Build the selected road-to-house elevation relationship.
 
@@ -255,7 +402,7 @@ def _apply_frontage_grade(
     The backend owns the continuous terrain samples beneath these structures; this
     compiler owns the named architectural transitions between them.
     """
-    if profile.frontage_grade_deg == 0.0:
+    if frontage is None:
         return objects
     by_id = {item.semantic_id: item for item in objects}
     road = by_id.get("job_site.road")
@@ -269,13 +416,9 @@ def _apply_frontage_grade(
     horizontal_run_m = house_pad_y_m - road_y_m
     if horizontal_run_m <= 0.0:
         raise ValueError("O1_FRONTAGE_GRADE_NON_POSITIVE_RUN")
-    # The public road's *top* is the declared road-surface datum. The plumb
-    # house-pad datum must be elevated from the road surface, not from the terrain
-    # mesh underneath the road construction.
-    target_rise_m = profile.frontage_target_rise_m
-    if target_rise_m is None:
-        raise ValueError("O1_FRONTAGE_GRADE_UNBOUND_TARGET_RISE")
-    pad_rise_m = road.geometry.world_frame_bounds.maximum.z_m + target_rise_m
+    # The height map carries this same pad height under the foundation, so the
+    # house is translated onto the ground it actually rests on.
+    pad_rise_m = frontage.house_pad_height_m
     support_translation_m = (
         pad_rise_m - foundation.geometry.world_frame_bounds.minimum.z_m
     )
@@ -306,6 +449,7 @@ def _apply_frontage_grade(
             foundation=graded_foundation,
             entrance_path=entrance_path,
             pad_rise_m=pad_rise_m,
+            frontage=frontage,
         )
 
     drive_bounds = drive.geometry.world_frame_bounds
@@ -326,20 +470,12 @@ def _apply_frontage_grade(
         local_grade_start_y_m = (
             drive.geometry.center_y_m - drive.geometry.size_y_m / 2.0
         )
-        local_grade_run_m = house_pad_y_m - local_grade_start_y_m
-        if local_grade_run_m <= 0.0:
+        if house_pad_y_m <= local_grade_start_y_m:
             raise ValueError("O1_FRONTAGE_GRADE_INVALID_LOCAL_SUPPORT_RUN")
 
-        def local_ground_height_m(y_m: float) -> float:
-            if y_m <= local_grade_start_y_m:
-                return road.geometry.world_frame_bounds.maximum.z_m
-            if y_m >= house_pad_y_m:
-                return pad_rise_m
-            return road.geometry.world_frame_bounds.maximum.z_m + (
-                (pad_rise_m - road.geometry.world_frame_bounds.maximum.z_m)
-                * (y_m - local_grade_start_y_m)
-                / local_grade_run_m
-            )
+        def local_ground_height_m(x_m: float, y_m: float) -> float:
+            """Read the height map's own frontage ground, never a copy."""
+            return frontage.height_at_m(x_m, y_m)
 
         def align_slab_to_local_grade(item: SceneObject) -> SceneObject:
             if not isinstance(item.geometry, BoxGeometry):
@@ -352,9 +488,13 @@ def _apply_frontage_grade(
             # the two planes parallel rather than turning it into a wedge.
             hardscape_clearance_m = 0.015
             start_height_m = (
-                local_ground_height_m(plan_start_y_m) + hardscape_clearance_m
+                local_ground_height_m(geometry.center_x_m, plan_start_y_m)
+                + hardscape_clearance_m
             )
-            end_height_m = local_ground_height_m(plan_end_y_m) + hardscape_clearance_m
+            end_height_m = (
+                local_ground_height_m(geometry.center_x_m, plan_end_y_m)
+                + hardscape_clearance_m
+            )
             grade_deg = degrees(
                 frontage_grade_angle(
                     end_height_m - start_height_m, plan_end_y_m - plan_start_y_m
@@ -420,10 +560,7 @@ def _apply_frontage_grade(
         return _mount_property_owner_components_to_frontage(
             graded,
             profile,
-            road_upper_edge_y_m=road.geometry.world_frame_bounds.maximum.y_m,
-            road_surface_height_m=road.geometry.world_frame_bounds.maximum.z_m,
-            house_pad_y_m=house_pad_y_m,
-            pad_rise_m=pad_rise_m,
+            frontage=frontage,
         )
 
     # A 30-degree house-to-road relationship cannot be represented as a
@@ -472,10 +609,7 @@ def _apply_frontage_grade(
     return _mount_property_owner_components_to_frontage(
         graded,
         profile,
-        road_upper_edge_y_m=road.geometry.world_frame_bounds.maximum.y_m,
-        road_surface_height_m=road.geometry.world_frame_bounds.maximum.z_m,
-        house_pad_y_m=house_pad_y_m,
-        pad_rise_m=pad_rise_m,
+        frontage=frontage,
     )
 
 
@@ -487,6 +621,7 @@ def _apply_no_drive_frontage_grade(
     foundation: SceneObject,
     entrance_path: SceneObject,
     pad_rise_m: float,
+    frontage: FrontageGroundProfile,
 ) -> list[SceneObject]:
     """Grade pedestrian access without inventing driveway hardstanding."""
     footpaths = tuple(
@@ -595,10 +730,7 @@ def _apply_no_drive_frontage_grade(
     return _mount_property_owner_components_to_frontage(
         graded,
         profile,
-        road_upper_edge_y_m=road.geometry.world_frame_bounds.maximum.y_m,
-        road_surface_height_m=road_surface_height_m,
-        house_pad_y_m=house_pad_y_m,
-        pad_rise_m=pad_rise_m,
+        frontage=frontage,
     )
 
 
@@ -661,10 +793,7 @@ def _mount_property_owner_components_to_frontage(
     objects: list[SceneObject],
     profile: ResidentialTerrainProfile,
     *,
-    road_upper_edge_y_m: float,
-    road_surface_height_m: float,
-    house_pad_y_m: float,
-    pad_rise_m: float,
+    frontage: FrontageGroundProfile,
 ) -> list[SceneObject]:
     """Mount every non-structural property-owner component on the graded terrain.
 
@@ -678,27 +807,17 @@ def _mount_property_owner_components_to_frontage(
     """
     if profile.frontage_grade_deg == 0.0:
         return objects
-    local_run_m = house_pad_y_m - road_upper_edge_y_m
-    if local_run_m <= 0.0:
-        raise ValueError("O1_FRONTAGE_COMPONENT_SUPPORT_INVALID_RUN")
 
-    def support_height_m(y_m: float) -> float:
-        if y_m <= road_upper_edge_y_m:
-            return road_surface_height_m
-        if y_m >= house_pad_y_m:
-            return pad_rise_m
-        return road_surface_height_m + (
-            (pad_rise_m - road_surface_height_m)
-            * (y_m - road_upper_edge_y_m)
-            / local_run_m
-        )
+    def support_height_m(x_m: float, y_m: float) -> float:
+        """Return the height map's own ground under a component."""
+        return frontage.height_at_m(x_m, y_m)
 
     from robot_cleaner.simulation.scene.features.vegetation.vegetation import (
         tree_assembly_id,
         tree_assembly_lifts,
     )
 
-    tree_lifts = tree_assembly_lifts(objects, lambda _x_m, y_m: support_height_m(y_m))
+    tree_lifts = tree_assembly_lifts(objects, support_height_m)
     west_job_site_edge_members = tuple(
         item
         for item in objects
@@ -708,8 +827,14 @@ def _mount_property_owner_components_to_frontage(
     west_job_site_edge_top_z_m = max(
         (
             max(
-                support_height_m(item.geometry.world_frame_bounds.minimum.y_m),
-                support_height_m(item.geometry.world_frame_bounds.maximum.y_m),
+                support_height_m(
+                    item.geometry.center_x_m,
+                    item.geometry.world_frame_bounds.minimum.y_m,
+                ),
+                support_height_m(
+                    item.geometry.center_x_m,
+                    item.geometry.world_frame_bounds.maximum.y_m,
+                ),
             )
             + item.geometry.size_z_m
             for item in west_job_site_edge_members
@@ -741,12 +866,18 @@ def _mount_property_owner_components_to_frontage(
             geometry = item.geometry.model_copy(
                 update={
                     "center_z_m": item.geometry.center_z_m
-                    + support_height_m(item.geometry.center_y_m)
+                    + support_height_m(
+                        item.geometry.center_x_m, item.geometry.center_y_m
+                    )
                 }
             )
         elif item.scene_object_type in _FRONTAGE_FOLLOWING_GROUND_TYPES:
-            start_height_m = support_height_m(bounds.minimum.y_m)
-            end_height_m = support_height_m(bounds.maximum.y_m)
+            start_height_m = support_height_m(
+                item.geometry.center_x_m, bounds.minimum.y_m
+            )
+            end_height_m = support_height_m(
+                item.geometry.center_x_m, bounds.maximum.y_m
+            )
             plan_run_m = bounds.maximum.y_m - bounds.minimum.y_m
             grade_deg = degrees(
                 frontage_grade_angle(end_height_m - start_height_m, plan_run_m)
@@ -772,8 +903,12 @@ def _mount_property_owner_components_to_frontage(
             # and extend the member down to the scene datum (or lower for a
             # downhill frontage). The buried portion acts as the retaining
             # foundation and leaves no daylight under the wall.
-            support_start_m = support_height_m(bounds.minimum.y_m)
-            support_end_m = support_height_m(bounds.maximum.y_m)
+            support_start_m = support_height_m(
+                item.geometry.center_x_m, bounds.minimum.y_m
+            )
+            support_end_m = support_height_m(
+                item.geometry.center_x_m, bounds.maximum.y_m
+            )
             bottom_z_m = min(0.0, support_start_m, support_end_m)
             top_z_m = (
                 west_job_site_edge_top_z_m
@@ -787,7 +922,9 @@ def _mount_property_owner_components_to_frontage(
                 }
             )
         else:
-            elevation_m = support_height_m(item.geometry.center_y_m)
+            elevation_m = support_height_m(
+                item.geometry.center_x_m, item.geometry.center_y_m
+            )
             geometry = item.geometry.model_copy(
                 update={
                     "center_z_m": item.geometry.center_z_m

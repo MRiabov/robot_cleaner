@@ -1010,10 +1010,10 @@ class ResidentialSceneGenerator:
                 else ()
             )
         )
-        terrain = _generate_terrain(
-            seed, profile.difficulty, topology.house_translation, terrain_case
+        terrain, frontage = _generate_terrain(
+            seed, profile.difficulty, topology, terrain_case, objects, terrain_profile
         )
-        objects = _apply_frontage_grade(objects, terrain_profile)
+        objects = _apply_frontage_grade(objects, terrain_profile, frontage)
         objects = list(ground_vegetation(tuple(objects), terrain))
         objects = compile_between_glass_window_grids(objects, profile.profile_id)
         objects, operable_window_states = compile_operable_window_examples(

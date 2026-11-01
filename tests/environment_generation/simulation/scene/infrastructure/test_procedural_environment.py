@@ -615,6 +615,34 @@ def test_ground_is_continuous_and_the_drive_connects_to_the_house_entry() -> Non
     assert entrance_path.geometry.overlaps_xy(front_door.geometry)
 
 
+@pytest.mark.parametrize(
+    ("seed", "profile_id"),
+    (
+        (1944685605, "tralee-multi-glazed-bungalow"),
+        (151461, "tralee-multi-glazed-bungalow"),
+        (80190, "dublin-zero-setback-bay"),
+        (159380, "tralee-hedge-pedestrian-gate"),
+    ),
+)
+def test_graded_height_map_carries_the_house_pad_and_never_buries_it(
+    seed: int, profile_id: str
+) -> None:
+    """The reported draw: a sampled grade used to leave the house under the map."""
+    scene = ResidentialSceneGenerator().generate(seed, profile_id)
+    by_id = {item.semantic_id: item for item in scene.objects}
+    foundation = by_id.get("house.foundation.plinth") or by_id["house.main"]
+    bounds = foundation.geometry.world_frame_bounds
+    pad_heights_m = tuple(
+        scene.terrain.height_at_m(x_m, y_m)
+        for x_m in (bounds.minimum.x_m, bounds.maximum.x_m)
+        for y_m in (bounds.minimum.y_m, bounds.maximum.y_m)
+    )
+
+    assert scene.terrain_profile.frontage_grade_deg != 0.0
+    assert max(pad_heights_m) - min(pad_heights_m) <= 0.01
+    assert all(abs(height_m - bounds.minimum.z_m) <= 0.01 for height_m in pad_heights_m)
+
+
 def test_side_boundaries_constrain_the_lot_but_leave_the_declared_gate_clear() -> None:
     scene = ResidentialSceneGenerator().generate(101, "dublin-raised-basement-terrace")
     by_id = {item.semantic_id: item for item in scene.objects}

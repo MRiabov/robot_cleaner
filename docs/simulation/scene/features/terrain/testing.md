@@ -78,6 +78,35 @@ change together, and unrelated structure keeps the same bounds.
 
 A steep request that compiles to one stretched ramp fails the check.
 
+### The height map carries the frontage ground
+
+#### Setup
+
+The draw that showed the fault (seed `1944685605` with
+`tralee-multi-glazed-bungalow`) and three other seeds with a non-zero requested
+grade. The test is
+`tests/environment_generation/simulation/scene/infrastructure/test_procedural_environment.py::test_graded_height_map_carries_the_house_pad_and_never_buries_it`.
+
+#### Exercise
+
+Generate each scene through `ResidentialSceneGenerator` and read the height map
+at the four plan corners of the foundation support (`house.foundation.plinth`,
+or `house.main` on a ground-floor form).
+
+#### Verify
+
+The four samples are one level pad and each equals the foundation's underside
+within `0.01 m`, so no corner floats above the map or sits below it.
+
+#### Fail
+
+A corner more than `0.01 m` above or below the foundation, or a pad whose
+corners differ by more than `0.01 m`, fails the check.
+
+#### Mocked
+
+None. The generator and the height map are real.
+
 ### A duplicate support body is refused
 
 #### Setup

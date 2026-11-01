@@ -57,12 +57,88 @@ class HeightFieldTerrain(BaseModel):
         return self
 
     def height_at_m(self, x_m: float, y_m: float) -> float:
-        """Return the nearest sample of the repeatable terrain field in metres."""
-        x_index = round((x_m - self.origin_x_m) / self.horizontal_scale_m)
-        y_index = round((y_m - self.origin_y_m) / self.horizontal_scale_m)
-        x_index = min(max(x_index, 0), len(self.height_samples) - 1)
-        y_index = min(max(y_index, 0), len(self.height_samples[0]) - 1)
-        return self.height_samples[x_index][y_index] * self.vertical_scale_m
+        """Return the ground height at one plan position, in metres.
+
+        The sampled grid is the backends' piecewise-linear ground, so a support
+        query interpolates between its four surrounding samples. Reading the
+        nearest sample instead turned a continuous frontage grade into a
+        half-metre staircase, which a four-wheel support check reads as a step
+        and a foundation reads as a height error. Outside the grid the nearest
+        edge sample is held rather than extrapolated.
+        """
+        column = (x_m - self.origin_x_m) / self.horizontal_scale_m
+        row = (y_m - self.origin_y_m) / self.horizontal_scale_m
+        last_column = len(self.height_samples) - 1
+        last_row = len(self.height_samples[0]) - 1
+        left_index = min(max(int(column // 1), 0), max(last_column - 1, 0))
+        bottom_index = min(max(int(row // 1), 0), max(last_row - 1, 0))
+        left_fraction = min(max(column - left_index, 0.0), 1.0)
+        bottom_fraction = min(max(row - bottom_index, 0.0), 1.0)
+        right_index = min(left_index + 1, last_column)
+        top_index = min(bottom_index + 1, last_row)
+        bottom_left = self.height_samples[left_index][bottom_index]
+        bottom_right = self.height_samples[right_index][bottom_index]
+        top_left = self.height_samples[left_index][top_index]
+        top_right = self.height_samples[right_index][top_index]
+        height_samples = (
+            bottom_left * (1.0 - left_fraction) * (1.0 - bottom_fraction)
+            + bottom_right * left_fraction * (1.0 - bottom_fraction)
+            + top_left * (1.0 - left_fraction) * bottom_fraction
+            + top_right * left_fraction * bottom_fraction
+        )
+        return height_samples * self.vertical_scale_m
+
+
+class FrontageGroundProfile(BaseModel):
+    """The road-to-house-pad ground the height map carries.
+
+    Every sample inside the active lot is the frontage ground: the street keeps
+    the job-site datum, the public footpath band in front of the lot sits at the
+    road level, and the property owner's ground climbs from there to the
+    house pad. The same profile places the house, the hardscape, and the garden
+    components, so none of them can be buried or left floating by a grade.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    lot_minimum_x_m: float
+    lot_maximum_x_m: float
+    road_upper_edge_y_m: float
+    apron_end_y_m: float
+    house_pad_y_m: float
+    road_surface_height_m: float
+    house_pad_height_m: float
+
+    @model_validator(mode="after")
+    def validate_datums(self) -> "FrontageGroundProfile":
+        if self.lot_maximum_x_m <= self.lot_minimum_x_m:
+            raise ValueError("frontage ground requires a positive lot x span")
+        if not self.road_upper_edge_y_m <= self.apron_end_y_m < self.house_pad_y_m:
+            raise ValueError("frontage ground datums must increase from road to pad")
+        return self
+
+    def height_at_m(self, x_m: float, y_m: float) -> float:
+        """Return the ground height under one plan position, in metres.
+
+        The level apron carries the frontage band the robot can stand on; the
+        climb to the pad happens between the apron and the pad. A structural
+        transition places its own stairs and terraces in that band, so the
+        height map never pretends a stair is a driveable ramp.
+        """
+        if not self.lot_minimum_x_m <= x_m <= self.lot_maximum_x_m:
+            return 0.0
+        if y_m <= self.road_upper_edge_y_m:
+            return 0.0
+        if y_m <= self.apron_end_y_m:
+            return self.road_surface_height_m
+        if y_m >= self.house_pad_y_m:
+            return self.house_pad_height_m
+        fraction = (y_m - self.apron_end_y_m) / (
+            self.house_pad_y_m - self.apron_end_y_m
+        )
+        return self.road_surface_height_m + fraction * (
+            self.house_pad_height_m - self.road_surface_height_m
+        )
 
 
 class ResidentialTerrainProfile(BaseModel):

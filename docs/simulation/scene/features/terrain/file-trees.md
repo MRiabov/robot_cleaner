@@ -7,7 +7,8 @@
 - `src/robot_cleaner/simulation/scene/features/terrain/terrain_kernel.py`
   — the contiguous numeric lattice and its material relief.
 - `src/robot_cleaner/simulation/scene/features/terrain/models.py` —
-  `HeightFieldTerrain`, `ResidentialTerrainProfile`, and `ElevationBand`.
+  `HeightFieldTerrain`, `FrontageGroundProfile`, `ResidentialTerrainProfile`,
+  and `ElevationBand`.
 - `src/robot_cleaner/simulation/scene/infrastructure/queries/surfaces.py` —
   support and clearance answers.
 - `src/robot_cleaner/simulation/infrastructure/openusd/terrain_evidence.py` —

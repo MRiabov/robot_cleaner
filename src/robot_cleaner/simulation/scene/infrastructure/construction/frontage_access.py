@@ -1,8 +1,7 @@
 """Frontage access and terrain-support policy helpers."""
 
-from math import cos, radians, sin, tan
+from math import cos, radians, tan
 
-from robot_cleaner.shared.geometry.primitives.primitives import Point2D
 from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
 from robot_cleaner.simulation.scene.features.terrain.models import (
     ResidentialTerrainProfile,
@@ -313,54 +312,6 @@ def _terrain_case(seed: int) -> str:
     )[seed % 7]
 
 
-def _terrain_case_height(case: str, x_m: float, y_m: float, difficulty: int) -> float:
-    scale = max(difficulty, 1) * 0.03
-    if case == "longitudinal-slope":
-        return max(y_m - 0.6, 0.0) * scale
-    if case == "cross-slope":
-        return max(x_m + 10.0, 0.0) * scale
-    if case == "uneven-grass":
-        return scale * 2.5 * (0.5 + 0.5 * sin(x_m * 1.7) * cos(y_m * 1.3))
-    if case == "gravel-dirt":
-        return scale * (0.5 + abs(sin(x_m * 2.1 + y_m * 0.8)))
-    if case == "cambered-drive":
-        return scale * 2.0 * min(abs(x_m - 3.0) / 4.0, 1.0)
-    if case == "mixed-edge":
-        return (
-            scale
-            * 2.0
-            * (
-                0.2 * sin((x_m + y_m) * 0.9)
-                + (0.45 if x_m < -2.0 or y_m > 14.0 else 0.0)
-            )
-        )
-    return 0.0
-
-
-def _soft_ground_fade(x_m: float, y_m: float) -> float:
-    """Blend soft relief into hardscape datum so joins cannot become false ramps."""
-    distance_m = min(
-        _distance_to_rectangle(x_m, y_m, *rectangle)
-        for rectangle in (
-            (-100.0, -100.0, 100.0, 0.6),
-            (0.8, 0.4, 5.2, 7.1),
-            (4.8, 6.4, 6.1, 8.1),
-            (0.8, 7.5, 11.2, 13.5),
-        )
-    )
-    # Five metres gives the raised foundation/drive interfaces an observable
-    # but gradual terrain transition instead of a one-cell artificial trench.
-    return min(distance_m / 5.0, 1.0)
-
-
-def _distance_to_rectangle(
-    x_m: float, y_m: float, left_m: float, bottom_m: float, right_m: float, top_m: float
-) -> float:
-    outside_x_m = max(left_m - x_m, 0.0, x_m - right_m)
-    outside_y_m = max(bottom_m - y_m, 0.0, y_m - top_m)
-    return (outside_x_m**2 + outside_y_m**2) ** 0.5
-
-
 def _drive_support_decision(grade_rad: float | None) -> str:
     if grade_rad is None:
         return "drive_support:unsupported"
@@ -410,18 +361,4 @@ def _frontage_access_outcomes(profile: ResidentialTerrainProfile) -> tuple[str, 
         "frontage_cleaning_base:rejected",
         "frontage_skip:steep-frontage",
         "frontage_manual:required",
-    )
-
-
-def _is_flat_supported_region(
-    x_m: float, y_m: float, house_translation: Point2D
-) -> bool:
-    """Keep building and hardscape footprints at a repeatable zero grade."""
-    x_m -= house_translation.x_m
-    y_m -= house_translation.y_m
-    return (
-        y_m <= 0.6
-        or (0.8 <= x_m <= 5.2 and 0.4 <= y_m <= 7.1)
-        or (4.8 <= x_m <= 6.1 and 6.4 <= y_m <= 8.1)
-        or (0.8 <= x_m <= 11.2 and 7.5 <= y_m <= 13.5)
     )
