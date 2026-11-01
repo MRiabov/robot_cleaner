@@ -107,6 +107,36 @@ corners differ by more than `0.01 m`, fails the check.
 
 None. The generator and the height map are real.
 
+### Fence panels and vegetation sit on the sampled ground
+
+#### Setup
+
+The same reported draw. The tests are
+`tests/environment_generation/simulation/scene/infrastructure/test_procedural_environment.py::test_boundary_fence_follows_the_sampled_ground`
+and
+`…::test_vegetation_is_grounded_and_the_context_tree_is_outside_the_neighbour_shell`.
+
+#### Exercise
+
+Generate the scene and read the height map under every rear-fence panel end and
+under each tree trunk.
+
+#### Verify
+
+Each fence panel's underside slope and centre equal the sampled ground under
+its ends within `0.02 m` and `0.5` degrees; each trunk's base equals the ground
+under it within `0.05 m`; the neighbouring context tree does not overlap the
+neighbour house footprint.
+
+#### Fail
+
+A level panel over sloping ground, a trunk base above or below the map by more
+than the tolerance, or a context tree inside a house fails the check.
+
+#### Mocked
+
+None. The generator and the height map are real.
+
 ### A duplicate support body is refused
 
 #### Setup

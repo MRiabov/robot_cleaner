@@ -1,9 +1,10 @@
 """Terrain generation, frontage grading, and datum binding."""
 
+from collections.abc import Callable
 from math import atan2, copysign, cos, degrees, floor, radians, tan
 from random import Random
 
-from robot_cleaner.shared.geometry.primitives.primitives import Bounds3D, Point2D
+from robot_cleaner.shared.geometry.primitives.primitives import Bounds3D, Point2D, Vec3
 from robot_cleaner.simulation.scene.features.house_structure.models import BoxGeometry
 from robot_cleaner.simulation.scene.features.house_structure.shell import (
     house_front_structural_edge_y_m,
@@ -63,12 +64,26 @@ def _generate_terrain(
     Grass and unpaved ground receive bounded low-frequency variation.
     """
     frontage = _frontage_ground_profile(profile, topology, objects)
+    lot_vertices = topology.active_lot.vertices
+    lot = Bounds3D(
+        minimum=Vec3(
+            x_m=min(point.x_m for point in lot_vertices),
+            y_m=min(point.y_m for point in lot_vertices),
+            z_m=0.0,
+        ),
+        maximum=Vec3(
+            x_m=max(point.x_m for point in lot_vertices),
+            y_m=max(point.y_m for point in lot_vertices),
+            z_m=0.0,
+        ),
+    )
     samples = terrain_height_samples(
         seed,
         difficulty,
         topology.house_translation,
         terrain_case,
         frontage=frontage,
+        lot=lot,
         flat_footprints=_flat_ground_footprints(objects),
     )
     return (
@@ -391,6 +406,7 @@ def _apply_frontage_grade(
     objects: list[SceneObject],
     profile: ResidentialTerrainProfile,
     frontage: FrontageGroundProfile | None,
+    terrain: HeightFieldTerrain,
 ) -> list[SceneObject]:
     """Build the selected road-to-house elevation relationship.
 
@@ -450,6 +466,7 @@ def _apply_frontage_grade(
             entrance_path=entrance_path,
             pad_rise_m=pad_rise_m,
             frontage=frontage,
+            terrain=terrain,
         )
 
     drive_bounds = drive.geometry.world_frame_bounds
@@ -474,8 +491,8 @@ def _apply_frontage_grade(
             raise ValueError("O1_FRONTAGE_GRADE_INVALID_LOCAL_SUPPORT_RUN")
 
         def local_ground_height_m(x_m: float, y_m: float) -> float:
-            """Read the height map's own frontage ground, never a copy."""
-            return frontage.height_at_m(x_m, y_m)
+            """Read the height map's own ground, never a copy."""
+            return terrain.height_at_m(x_m, y_m)
 
         def align_slab_to_local_grade(item: SceneObject) -> SceneObject:
             if not isinstance(item.geometry, BoxGeometry):
@@ -558,9 +575,7 @@ def _apply_frontage_grade(
                 )
             )
         return _mount_property_owner_components_to_frontage(
-            graded,
-            profile,
-            frontage=frontage,
+            graded, profile, frontage=frontage, terrain=terrain
         )
 
     # A 30-degree house-to-road relationship cannot be represented as a
@@ -607,9 +622,7 @@ def _apply_frontage_grade(
         )
     )
     return _mount_property_owner_components_to_frontage(
-        graded,
-        profile,
-        frontage=frontage,
+        graded, profile, frontage=frontage, terrain=terrain
     )
 
 
@@ -622,6 +635,7 @@ def _apply_no_drive_frontage_grade(
     entrance_path: SceneObject,
     pad_rise_m: float,
     frontage: FrontageGroundProfile,
+    terrain: HeightFieldTerrain,
 ) -> list[SceneObject]:
     """Grade pedestrian access without inventing driveway hardstanding."""
     footpaths = tuple(
@@ -728,9 +742,7 @@ def _apply_no_drive_frontage_grade(
         )
 
     return _mount_property_owner_components_to_frontage(
-        graded,
-        profile,
-        frontage=frontage,
+        graded, profile, frontage=frontage, terrain=terrain
     )
 
 
@@ -794,6 +806,7 @@ def _mount_property_owner_components_to_frontage(
     profile: ResidentialTerrainProfile,
     *,
     frontage: FrontageGroundProfile,
+    terrain: HeightFieldTerrain,
 ) -> list[SceneObject]:
     """Mount every non-structural property-owner component on the graded terrain.
 
@@ -809,8 +822,13 @@ def _mount_property_owner_components_to_frontage(
         return objects
 
     def support_height_m(x_m: float, y_m: float) -> float:
-        """Return the height map's own ground under a component."""
-        return frontage.height_at_m(x_m, y_m)
+        """Read the height map the backend will actually collide.
+
+        The frontage profile is only the base grade; soft relief is added on
+        top of it. Mounting garden components on the base left them under the
+        ground wherever relief rose, which is what buried the trees and fences.
+        """
+        return terrain.height_at_m(x_m, y_m)
 
     from robot_cleaner.simulation.scene.features.vegetation.vegetation import (
         tree_assembly_id,
@@ -895,8 +913,25 @@ def _mount_property_owner_components_to_frontage(
         ) and item.scene_object_type in {
             SceneObjectType.FENCE,
             SceneObjectType.HEDGE,
-            SceneObjectType.WALL,
         }:
+            followed = _follow_ground_member(item, support_height_m)
+            geometry = (
+                followed
+                if followed is not None
+                else item.geometry.model_copy(
+                    update={
+                        "center_z_m": item.geometry.center_z_m
+                        + support_height_m(
+                            item.geometry.center_x_m, item.geometry.center_y_m
+                        )
+                        - bounds.minimum.z_m
+                    }
+                )
+            )
+        elif (
+            item.semantic_id.startswith("job_site_edge.")
+            and item.scene_object_type is SceneObjectType.WALL
+        ):
             # A long plumb job-site edge cannot be grounded by lifting its centre:
             # that makes the uphill half float and buries the downhill half.
             # Preserve the intended visible height above the highest endpoint,
@@ -934,6 +969,56 @@ def _mount_property_owner_components_to_frontage(
             )
         mounted.append(item.model_copy(update={"geometry": geometry}))
     return mounted
+
+
+def _follow_ground_member(
+    item: SceneObject, support_height_m: Callable[[float, float], float]
+) -> BoxGeometry | None:
+    """Tilt one long, narrow member so its base follows the ground under it.
+
+    A level panel spanning sloping ground either floats at one end or is eaten
+    at the other. Fences, hedges, and their posts are plumb members, so their
+    long axis follows the sampled ground and their own height stays constant.
+    Short members (a post) are left to the centre lift.
+    """
+    geometry = item.geometry
+    if not isinstance(geometry, BoxGeometry):
+        return None
+    along_x_m = geometry.size_x_m >= geometry.size_y_m
+    run_m = geometry.size_x_m if along_x_m else geometry.size_y_m
+    if run_m < 1.0:
+        return None
+    half_run_m = run_m / 2.0
+    if along_x_m:
+        start_m = support_height_m(
+            geometry.center_x_m - half_run_m, geometry.center_y_m
+        )
+        end_m = support_height_m(geometry.center_x_m + half_run_m, geometry.center_y_m)
+    else:
+        start_m = support_height_m(
+            geometry.center_x_m, geometry.center_y_m - half_run_m
+        )
+        end_m = support_height_m(geometry.center_x_m, geometry.center_y_m + half_run_m)
+    if abs(end_m - start_m) < 1.0e-4:
+        return None
+    angle_deg = degrees(atan2(end_m - start_m, run_m))
+    half_thickness_m = geometry.size_z_m / (2.0 * cos(radians(angle_deg)))
+    center_z_m = (start_m + end_m) / 2.0 + half_thickness_m
+    if along_x_m:
+        return geometry.model_copy(
+            update={
+                "center_z_m": center_z_m,
+                "size_x_m": run_m / cos(radians(angle_deg)),
+                "pitch_deg": -angle_deg,
+            }
+        )
+    return geometry.model_copy(
+        update={
+            "center_z_m": center_z_m,
+            "size_y_m": run_m / cos(radians(angle_deg)),
+            "roll_deg": angle_deg,
+        }
+    )
 
 
 def frontage_grade_angle(rise_m: float, run_m: float) -> float:

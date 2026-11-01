@@ -50,7 +50,10 @@ Invariants: the profile is the ground the height map samples and the ground
 the frontage placement reads, so a house, its hardscape, and its garden cannot
 land on different datums; a structural transition places explicit stairs and
 terraces between the apron and the pad and the height map never turns them into
-a driveable ramp; outside the graded span the ground is the job-site datum.
+a driveable ramp; soft relief belongs to the active lot, so the street and the
+neighbours keep the job-site datum; every ground-borne component is mounted on
+the sampled height map, not on the base grade beneath it; a long fence or hedge
+follows the sampled ground along its long axis instead of spanning it level.
 
 ### `ResidentialTerrainProfile`
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 from hashlib import sha256
 
+from robot_cleaner.shared.geometry.primitives.primitives import Bounds3D
 from robot_cleaner.simulation.scene.features.house_structure.models import (
     BoxGeometry,
 )
@@ -24,6 +25,8 @@ from robot_cleaner.simulation.scene.models import (
     SceneObject,
     SceneObjectType,
 )
+
+_DISTANT_TREE_ROOT = "vegetation.context.east.tree"
 
 _VEGETATION_FORMS = {
     SceneObjectType.TREE_TRUNK: VegetationForm.TRUNK,
@@ -61,6 +64,66 @@ def build_vegetation_objects(
         if item.scene_object_type is SceneObjectType.TREE_TRUNK:
             result.extend(_tree_task_members(item, seed))
     return tuple(result)
+
+
+def relocate_distant_tree(objects: list[SceneObject]) -> list[SceneObject]:
+    """Move the neighbouring tree out of a neighbour house it was placed in.
+
+    The distant tree is sampled from the lot before the neighbourhood shells
+    exist, so its seed-derived position can land inside an adjacent house. Its
+    whole assembly moves together, and only when the trunk actually overlaps a
+    neighbour shell.
+    """
+    trunk = next(
+        (
+            item
+            for item in objects
+            if item.semantic_id == f"{_DISTANT_TREE_ROOT}.trunk"
+            and isinstance(item.geometry, BoxGeometry)
+        ),
+        None,
+    )
+    if trunk is None:
+        return objects
+    trunk_bounds = trunk.geometry.world_frame_bounds
+    neighbour = next(
+        (
+            item
+            for item in objects
+            if item.scene_object_type is SceneObjectType.NEIGHBOUR_HOUSE
+            and isinstance(item.geometry, BoxGeometry)
+            and _overlaps_xy(trunk_bounds, item.geometry.world_frame_bounds)
+        ),
+        None,
+    )
+    if neighbour is None or not isinstance(neighbour.geometry, BoxGeometry):
+        return objects
+    target_y_m = neighbour.geometry.world_frame_bounds.minimum.y_m - 2.5
+    delta_y_m = target_y_m - trunk.geometry.center_y_m
+    return [
+        item.model_copy(
+            update={
+                "geometry": item.geometry.model_copy(
+                    update={"center_y_m": item.geometry.center_y_m + delta_y_m}
+                )
+            }
+        )
+        if isinstance(item.geometry, BoxGeometry)
+        and item.semantic_id.startswith(_DISTANT_TREE_ROOT)
+        else item
+        for item in objects
+    ]
+
+
+def _overlaps_xy(first: Bounds3D, second: Bounds3D) -> bool:
+    return (
+        min(first.maximum.x_m, second.maximum.x_m)
+        - max(first.minimum.x_m, second.minimum.x_m)
+        > 0.0
+        and min(first.maximum.y_m, second.maximum.y_m)
+        - max(first.minimum.y_m, second.minimum.y_m)
+        > 0.0
+    )
 
 
 def _align_side_hedge_with_neighbour_job_site_edge(

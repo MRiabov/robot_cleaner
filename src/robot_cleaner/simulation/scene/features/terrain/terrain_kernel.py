@@ -26,15 +26,16 @@ def terrain_height_samples(
     terrain_case: str,
     *,
     frontage: FrontageGroundProfile | None = None,
+    lot: Bounds3D | None = None,
     flat_footprints: tuple[Bounds3D, ...] = (),
 ) -> tuple[tuple[int, ...], ...]:
     """Evaluate the complete terrain lattice in contiguous numeric buffers.
 
-    The lattice holds one continuous ground: the frontage ground rises
-    from the road to the house pad everywhere inside the active lot, and soft
-    relief is added only outside the hard footprints the scene declares. Every
-    consumer reads the same samples, so the house, the hardscape, and the robot
-    cannot be left on different datums.
+    The lattice holds one continuous ground: the frontage ground rises from
+    the road to the house pad everywhere inside the active lot, and soft relief
+    is added only inside that lot and outside the hard footprints the scene
+    declares. Every consumer reads the same samples, so the house, the
+    hardscape, and the robot cannot be left on different datums.
     """
     axis_m = TERRAIN_ORIGIN_M + TERRAIN_HORIZONTAL_SCALE_M * np.arange(
         _TERRAIN_SAMPLE_COUNT, dtype=float
@@ -58,10 +59,11 @@ def terrain_height_samples(
     terrain_case_height_m = _terrain_case_height_array(
         terrain_case, local_x_m, local_y_m, difficulty.terrain
     )
+    inside_lot_m = _inside_lot_scale(lot, x_m, y_m)
     height_m = np.where(
         flat_supported,
         ground_m,
-        ground_m + (relief_m + terrain_case_height_m) * soft_ground_fade,
+        ground_m + (relief_m + terrain_case_height_m) * soft_ground_fade * inside_lot_m,
     )
     quantized = np.rint(height_m / TERRAIN_VERTICAL_SCALE_M).astype(np.int64)
     return tuple(tuple(row) for row in quantized.tolist())
@@ -93,6 +95,25 @@ def _frontage_ground_array(
         np.where(y_m <= frontage.apron_end_y_m, road_surface_m, ramped_m),
         0.0,
     )
+
+
+def _inside_lot_scale(
+    lot: Bounds3D | None, x_m: np.ndarray, y_m: np.ndarray
+) -> np.ndarray:
+    """Return one inside the active lot and zero on the surrounding context.
+
+    The job site's relief is the property owner's ground; the street and the
+    neighbours stay on the street datum. Letting relief run into their lots
+    buried the visual context shells and trees that are placed at that datum.
+    """
+    if lot is None:
+        return np.ones_like(x_m)
+    return (
+        (x_m >= lot.minimum.x_m)
+        & (x_m <= lot.maximum.x_m)
+        & (y_m >= lot.minimum.y_m)
+        & (y_m <= lot.maximum.y_m)
+    ).astype(float)
 
 
 def _supported_ground_arrays(
