@@ -131,8 +131,10 @@ simulated drive is differential with a swivelling front pair instead
 ([hardware-definition ADR 06](hardware-definition/ADR.md#06-the-simulated-drive-is-differential-with-a-swivelling-front-pair)).
 
 The built mechanism drives only the rear pair. The front pair is a passive
-caster with a `0.04 m` trail, and every wheel is built with a rounded tread
-ellipsoid of the same radius and width in place of the flat cylinder. The
+caster with a `0.04 m` trail and a `0.63 m` track against the rear `0.55 m`, so
+the swinging tyre clears the chassis side, and every wheel is built with a
+rounded tread ellipsoid of the same radius and width in place of the flat
+cylinder. The
 rounded contact is what lets the turn through: a line contact across the tyre
 scrubs a resisting moment, while a point contact does not. At seed `41` on the
 flat plane, `0.15 m/s` with `+0.30 rad/s` reaches `1.479 rad` in `5.0 s`, and

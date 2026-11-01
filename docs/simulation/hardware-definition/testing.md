@@ -30,8 +30,8 @@ runs the drive part today: the chassis measures `0.75 m` by `0.40 m` by
 `0.15 m`; all four wheels carry inertia and a collision cylinder and sit outside
 the shell; the rear pair is on a continuous joint about the axle; and the front
 pair is on a vertical swivel with the wheel trailing the swivel axis by
-`0.04 m`. The wheel-motion test asserts that only the rear pair carries a drive
-actuator.
+`0.04 m`, on a `0.63 m` track that clears the chassis at every steering angle.
+The wheel-motion test asserts that only the rear pair carries a drive actuator.
 
 The mast, extension, outrigger, and camera assertions remain planned: the yaw
 joint is a revolute from the chassis to `mast_yaw_base`; the boom is parented to

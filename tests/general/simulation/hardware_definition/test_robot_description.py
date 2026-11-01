@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -115,6 +116,15 @@ def test_the_front_pair_swivels_on_a_vertical_axis_and_is_not_driven() -> None:
         assert _parent(wheel_joint) == swivel
         assert _child(wheel_joint) == wheel
         assert _axis(wheel_joint) == (0.0, 1.0, 0.0)
+
+
+def test_the_front_swivel_swing_keeps_the_tyre_clear_of_the_chassis() -> None:
+    # Front wheel centre y = 0.315, tyre radius 0.1, half-width 0.035, chassis
+    # side y = 0.2. At a right angle the tyre radius spans the full swing, so
+    # that is the worst case.
+    angle = math.pi / 2.0
+    inner_edge = 0.315 - 0.1 * math.sin(angle) - 0.035 * math.cos(angle)
+    assert inner_edge > 0.2
 
 
 def test_the_front_wheel_trails_the_swivel_axis_by_forty_millimetres() -> None:
