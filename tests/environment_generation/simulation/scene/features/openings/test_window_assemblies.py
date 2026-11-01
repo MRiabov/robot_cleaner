@@ -414,3 +414,43 @@ def test_o3_door_glazing_is_held_by_the_opening_panel_plane() -> None:
         glazing_minimum, glazing_maximum = _depth_interval(glazing, axis)
 
         assert stile_minimum < glazing_minimum < glazing_maximum < stile_maximum
+
+
+def test_o3_rear_windows_stay_clear_of_the_attached_extension_walls() -> None:
+    """A rear aperture laid out across the whole wall can land inside a side wall."""
+    for seed, profile_id in (
+        (1944685605, "tralee-multi-glazed-bungalow"),
+        (101, "dublin-reference-12"),
+        (801, "dublin-raised-basement-terrace"),
+    ):
+        scene = ResidentialSceneGenerator().generate(seed, profile_id)
+        by_id = {item.semantic_id: item for item in scene.objects}
+        walls = [
+            item
+            for item in scene.objects
+            if "rear-extension" in item.tags and "structural-wall" in item.tags
+        ]
+        members = [
+            item
+            for item in scene.objects
+            if item.semantic_id.startswith(("house.window.rear", "house.door.rear"))
+        ]
+
+        assert walls
+        for member in members:
+            member_bounds = member.geometry.world_frame_bounds
+            for wall in walls:
+                wall_bounds = wall.geometry.world_frame_bounds
+                assert not (
+                    min(member_bounds.maximum.x_m, wall_bounds.maximum.x_m)
+                    - max(member_bounds.minimum.x_m, wall_bounds.minimum.x_m)
+                    > 0.005
+                    and min(member_bounds.maximum.y_m, wall_bounds.maximum.y_m)
+                    - max(member_bounds.minimum.y_m, wall_bounds.minimum.y_m)
+                    > 0.005
+                    and min(member_bounds.maximum.z_m, wall_bounds.maximum.z_m)
+                    - max(member_bounds.minimum.z_m, wall_bounds.minimum.z_m)
+                    > 0.005
+                ), (
+                    f"{member.semantic_id} crosses {wall.semantic_id} in {by_id['rear.extension'].semantic_id}"
+                )

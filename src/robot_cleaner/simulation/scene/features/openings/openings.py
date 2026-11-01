@@ -13,6 +13,7 @@ from robot_cleaner.simulation.scene.features.openings.window_grid import (
 )
 from robot_cleaner.simulation.scene.infrastructure.construction.shell_common import (
     HouseShellProfile,
+    RearExtensionFootprint,
     _ElevationPlane,
     _Opening,
     _scene_object,
@@ -305,7 +306,73 @@ def _aligned_level_windows(
     )
 
 
-def _rear_openings(profile: HouseShellProfile) -> tuple[_Opening, ...]:
+# A window clipped by an attached extension keeps this much wall between its
+# surround and the extension's face, and is dropped below the width it could
+# still be built at: a narrower one is a slot, not a window.
+_REAR_EXTENSION_REVEAL_M = 0.15
+_MINIMUM_CLIPPED_REAR_WINDOW_WIDTH_M = 0.60
+
+
+def _clip_rear_windows_to_extension(
+    openings: tuple[_Opening, ...],
+    footprint: RearExtensionFootprint | None,
+    centre_x_m: float,
+) -> tuple[_Opening, ...]:
+    """Keep each rear ground-floor window out of the attached extension's walls.
+
+    The extension is a room standing in front of the rear elevation, so its two
+    side walls occupy that elevation's plane. A window laid out across the whole
+    rear wall can therefore straddle one of them, and its frame, sill, and lintel
+    run into solid brick. A straddling window keeps whichever side of the
+    extension it mostly belongs to - the exposed wall outside it, or the cavity
+    inside it - and is clipped clear of the wall with a reveal.
+    """
+    if footprint is None:
+        return openings
+    cavity_left_m, cavity_right_m = footprint.cavity_x_m
+    outer_left_m, outer_right_m = footprint.outer_x_m
+    result: list[_Opening] = []
+    for opening in openings:
+        if opening.is_door:
+            result.append(opening)
+            continue
+        left_m = opening.centre_u_m - opening.width_m / 2.0 + centre_x_m
+        right_m = opening.centre_u_m + opening.width_m / 2.0 + centre_x_m
+        if right_m <= outer_left_m or left_m >= outer_right_m:
+            result.append(opening)
+            continue
+        outside_left_m = min(right_m, outer_left_m) - left_m
+        outside_right_m = right_m - max(left_m, outer_right_m)
+        inside_m = min(right_m, cavity_right_m) - max(left_m, cavity_left_m)
+        match max(
+            (outside_left_m, "west"), (outside_right_m, "east"), (inside_m, "inside")
+        )[1]:
+            case "west":
+                right_m = outer_left_m - _REAR_EXTENSION_REVEAL_M
+            case "east":
+                left_m = outer_right_m + _REAR_EXTENSION_REVEAL_M
+            case _:
+                left_m = max(left_m, cavity_left_m + _REAR_EXTENSION_REVEAL_M)
+                right_m = min(right_m, cavity_right_m - _REAR_EXTENSION_REVEAL_M)
+        width_m = right_m - left_m
+        if width_m < _MINIMUM_CLIPPED_REAR_WINDOW_WIDTH_M:
+            # The extension leaves no wall to build this aperture on; the rear
+            # elevation keeps its remaining windows rather than the scene
+            # refusing a draw.
+            continue
+        result.append(
+            replace(
+                opening,
+                centre_u_m=(left_m + right_m) / 2.0 - centre_x_m,
+                width_m=width_m,
+            )
+        )
+    return tuple(result)
+
+
+def _rear_openings(
+    profile: HouseShellProfile, centre_x_m: float
+) -> tuple[_Opening, ...]:
     """Define a back elevation that mirrors the selected storey capacity."""
     rear_level = profile.level(profile.rear_door_level)
     rear_v_m = profile.level_bottom_v_m(rear_level.name)
@@ -349,6 +416,17 @@ def _rear_openings(profile: HouseShellProfile) -> tuple[_Opening, ...]:
         ),
     ]
     source_windows = tuple(opening for opening in openings if not opening.is_door)
+    clipped = {
+        opening.semantic_stem: opening
+        for opening in _clip_rear_windows_to_extension(
+            source_windows, profile.rear_extension_footprint, centre_x_m
+        )
+    }
+    openings = [
+        opening if opening.is_door else clipped[opening.semantic_stem]
+        for opening in openings
+        if opening.is_door or opening.semantic_stem in clipped
+    ]
     for level in profile.levels:
         if level.name == rear_level.name:
             continue

@@ -85,6 +85,9 @@ from robot_cleaner.simulation.scene.infrastructure.assembly.composition import (
     _compile_generated_objects,
     _composition_contract,
 )
+from robot_cleaner.simulation.scene.infrastructure.assembly.job_specification import (
+    build_job_specification,
+)
 from robot_cleaner.simulation.scene.infrastructure.assembly.pane_surfaces import (
     first_pane_surface_per_window,
 )
@@ -110,6 +113,9 @@ from robot_cleaner.simulation.scene.infrastructure.construction.profiles import 
     FIXED_PROFILES,
     ResidentialProfile,
 )
+from robot_cleaner.simulation.scene.infrastructure.construction.shell_common import (
+    RearExtensionFootprint,
+)
 from robot_cleaner.simulation.scene.infrastructure.materials import (
     MountingSurfaceMaterial,
 )
@@ -126,19 +132,14 @@ from robot_cleaner.simulation.scene.infrastructure.validation.scene_validator im
     select_cleanable_panes,
 )
 from robot_cleaner.simulation.scene.models import (
-    DynamicJobSiteChange,
-    DynamicJobSiteResponse,
     InteractionRole,
-    ResidentialJobSpecification,
     ResidentialSceneSpec,
     SceneObject,
     SceneObjectType,
-    WaterSupplyMode,
 )
 
 GENERATOR_REVISION = "p0-residential-grammar-v13"
 ASSET_CATALOG_REVISION = "p0-primitive-residential-v2"
-JOB_SPECIFICATION_REVISION = "m8-residential-job-specification-v2"
 
 SceneSupportCompiler = Callable[
     [ResidentialTerrainProfile, tuple[SceneObject, ...]],
@@ -410,6 +411,13 @@ class ResidentialSceneGenerator:
                 seed,
                 house_form=shell_form,
                 rear_extension_rear_y_m=rear_extension_rear_y_m,
+                rear_extension_footprint=RearExtensionFootprint(
+                    minimum_x_m=rear_extension_centre_x_m
+                    - rear_extension_width_m / 2.0,
+                    maximum_x_m=rear_extension_centre_x_m
+                    + rear_extension_width_m / 2.0,
+                    wall_thickness_m=rear_extension_wall_thickness_m,
+                ),
             )
         )
         if recipe is not None:
@@ -1112,7 +1120,9 @@ class ResidentialSceneGenerator:
             no_go_regions=no_go,
             safe_job_completion_pose=safe_job_completion_pose,
             approach_poses=approach_poses,
-            job_specification=_job_specification(seed, compiled_objects, target_panes),
+            job_specification=build_job_specification(
+                seed, compiled_objects, target_panes
+            ),
             pane_surfaces=pane_surfaces,
             pane_soiling=pane_soiling,
             operable_window_states=operable_window_states,
@@ -1151,49 +1161,3 @@ class ResidentialSceneGenerator:
                 f"generated scene invalid: {report.reasons}; evidence={report.validation_results}"
             )
         return spec
-
-
-def _job_specification(
-    seed: int,
-    objects: tuple[SceneObject, ...],
-    target_panes: tuple[SceneObject, ...],
-) -> ResidentialJobSpecification:
-    dynamic_candidates = tuple(
-        item
-        for item in objects
-        if item.scene_object_type
-        in {SceneObjectType.VEHICLE, SceneObjectType.BIN, SceneObjectType.GATE}
-        and item.interaction_role is not InteractionRole.KINEMATIC_VISUAL
-    )
-    dynamic_changes = (
-        (
-            DynamicJobSiteChange(
-                event_id=f"occupied-site-change-{seed}",
-                trigger_time_s=5.0 + float(seed % 7),
-                affected_scene_object_ids=(
-                    dynamic_candidates[seed % len(dynamic_candidates)].semantic_id,
-                ),
-                invalidates=("route", "base-pose", "target-pane-view"),
-                expected_response=DynamicJobSiteResponse.REPLAN,
-            ),
-        )
-        if seed % 5 == 0 and dynamic_candidates
-        else ()
-    )
-    manual_panes = sum(
-        item.scene_object_type is SceneObjectType.PANE and item.reachable is False
-        for item in objects
-    )
-    return ResidentialJobSpecification(
-        task_revision=JOB_SPECIFICATION_REVISION,
-        target_pane_ids=tuple(item.semantic_id for item in target_panes),
-        eligible_pane_count=len(target_panes),
-        required_pane_count=len(target_panes),
-        expected_manual_pane_count=manual_panes,
-        water_supply_mode=(
-            WaterSupplyMode.HOSE_CONNECTED
-            if seed % 2 == 0
-            else WaterSupplyMode.TANK_RESERVE
-        ),
-        dynamic_job_site_changes=dynamic_changes,
-    )

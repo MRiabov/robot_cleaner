@@ -43,6 +43,7 @@ from robot_cleaner.simulation.scene.features.openings.openings import (
 from robot_cleaner.simulation.scene.infrastructure.construction.shell_common import (
     HouseLevel,
     HouseShellProfile,
+    RearExtensionFootprint,
     _eaves_world_frame_z_m,
     _ElevationPlane,
     _Opening,
@@ -76,6 +77,7 @@ def build_house_shell(
     *,
     house_form: str | None = None,
     rear_extension_rear_y_m: float | None = None,
+    rear_extension_footprint: RearExtensionFootprint | None = None,
 ) -> tuple[SceneObject, ...]:
     """Return the stable, metric property-owner house shell selected by a profile.
 
@@ -86,6 +88,7 @@ def build_house_shell(
     profile = replace(
         profile,
         rear_extension_rear_y_m=rear_extension_rear_y_m,
+        rear_extension_footprint=rear_extension_footprint,
         elevation_material=_sample_elevation_material(
             profile_id, seed, "property_owner"
         ),
@@ -514,7 +517,7 @@ def _build(profile: HouseShellProfile, seed: int) -> tuple[SceneObject, ...]:
             else opening
             for opening in openings
         )
-    rear_openings = _rear_openings(profile)
+    rear_openings = _rear_openings(profile, centre_x_m)
     east_openings = _east_openings(profile)
     opening_inventory = assign_opening_privacy_roles(
         (

@@ -10776,6 +10776,29 @@
       "type": "keep"
     },
     {
+      "source": "src/robot_cleaner/simulation/scene/infrastructure/assembly/job_specification.py",
+      "module": "robot_cleaner.simulation.scene.infrastructure.assembly.job_specification",
+      "line_count": 68,
+      "destination": null,
+      "candidates": null,
+      "symbols": null,
+      "leftovers": null,
+      "epic": "simulation",
+      "feature": null,
+      "target_tests": [
+        "tests/simulation/scene/infrastructure/test_procedural_environment.py"
+      ],
+      "target_docs": "docs/simulation/scene/architecture.md",
+      "renames": [],
+      "status": "decided",
+      "blocked_by": null,
+      "reason": "the job specification builder, split out of generation.py when it crossed the file-size limit",
+      "deleted_by": null,
+      "rationale": "the job specification builder, split out of generation.py when it crossed the file-size limit",
+      "executed_by": null,
+      "type": "keep"
+    },
+    {
       "source": "src/robot_cleaner/simulation/scene/infrastructure/assembly/pane_surfaces.py",
       "module": "robot_cleaner.simulation.scene.infrastructure.assembly.pane_surfaces",
       "line_count": 22,
