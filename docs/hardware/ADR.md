@@ -134,9 +134,10 @@ the best-effort strip.
 
 **Decided:** the permitted stroke depends on the elevation. The full `5 m` is
 available from about `46` degrees upward, and the stroke falls as the mast comes
-down, to about `4.2 m` at the bottom of the band. The limit is a required
-`0.15 m` centre-of-mass clearance inside the front support line, not a fixed
-maximum extension.
+down, to about `4.2 m` at the bottom of the band. The limit is the front support
+edge's tipping margin
+([13](#13-the-stability-gate-is-a-tipping-margin-per-support-edge)), not a fixed
+maximum extension; `0.15 m` inside the line is its `0.10 g` form at full stroke.
 
 **Why:** the mast's forward offset grows as `cos θ` while the support line does
 not, so a pose that is stable at the top of the band tips the machine at the
@@ -286,6 +287,45 @@ down the bed's axis ([tip fan](images/brush-head-tip-fan.jpg)).
 
 2026-11-01
 
+### 13. The stability gate is a tipping margin per support edge
+
+**Decided:** the stability gate reports, for each bounding support edge, the
+horizontal acceleration the pose can absorb before the projected centre of mass
+crosses that edge: `a = g·d/h`, where `d` is the perpendicular distance from the
+projection to the edge and `h` is the centre-of-mass height. A pose is permitted
+when each edge clears the disturbance that edge resists: the sides against the
+declared wind envelope
+([10](#10-the-wind-envelope-is-stated-and-reach-trades-against-it)), the rear
+against the brush reaction, and the front against the mast's weight and its
+motion inertia. The front requirement is `0.10 g`, which reproduces the shipped
+stroke curve; the side requirement is about `0.22 g` at full extension from the
+`9 m/s` gust. The single `0.15 m` clearance inside the front line is retired.
+
+**Why:** a length in metres is not comparable with a force, and one length
+cannot describe three directions. Measured on the shipped parameter set, the
+`0.15 m` rule is equivalent to `0.43 g` at the `2.8 m`, `38°` cleaning pose and
+`0.105 g` at the full-stroke pose — a `4×` change across the workspace for
+one fixed number — while the declared wind is lateral and the rule measures the
+front edge only. At full stroke the front edge gives `0.105 g`, the sides
+`0.34 g`, and the wind needs about `0.22 g`, so the gate was ordering the
+directions by a distance rather than by what each one has to resist.
+
+| Pose | `d` front | `d` side | CoM height | `a` front | `a` side |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `2.8 m`, `38°` | `0.210 m` | `0.350 m` | `0.485 m` | `0.43 g` | `0.72 g` |
+| `5.0 m`, `60°` | `0.107 m` | `0.350 m` | `1.022 m` | `0.105 g` | `0.34 g` |
+
+**Rejected:** keeping the `0.15 m` line and adding a separate lateral check,
+which leaves two incomparable criteria and no statement of what either resists.
+
+**Consequence:** the stroke curve is re-derived from the front-edge requirement,
+and each edge's requirement is quoted in `g`, so a wind change or a
+brush-force change moves exactly one number. The front edge is the weakest of
+the three at full stroke, which is expected: it resists only the mast's own
+weight, while the sides resist the wind.
+
+2026-11-01
+
 ## Open questions
 
 - What are the section masses and strokes of the `4.5 kg` mast? P0 and P1 assume
@@ -296,9 +336,6 @@ down the bed's axis ([tip fan](images/brush-head-tip-fan.jpg)).
   `4.5 kg` over those four sections, with no separate fixed boom, while the
   description carries a `2.25 kg` boom and `2.25 kg` of sections, so the
   calculation is the conservative split of the same total.
-- Is `0.15 m` the right centre-of-mass clearance? `0.10 m` opens full stroke
-  from `38` degrees and `0.20 m` pushes it to `53`
-  ([08](#08-full-stroke-is-available-only-at-the-top-of-the-band)).
 - What position error, orientation error, update rate, latency, measurement age,
   stopping distance, and fault-detection time does brush pose sensing have to
   hold before the marker experiment? The numbers become the pose channel's
@@ -340,3 +377,10 @@ down the bed's axis ([tip fan](images/brush-head-tip-fan.jpg)).
   load stays normal to the pane across the whole band; a measured run showed a
   flat face touching on one tuft row at the pane middle and bottom
   ([12](#12-the-brush-tips-lie-on-a-convex-bed-not-a-flat-face)).
+- Is `0.15 m` the right centre-of-mass clearance? `0.10 m` opens full stroke
+  from `38` degrees and `0.20 m` pushes it to `53`
+  ([08](#08-full-stroke-is-available-only-at-the-top-of-the-band)).
+  *Answered (measured, 2026-11-01):* the question no longer applies in metres.
+  The gate is a tipping margin per support edge, quoted in `g`; `0.15 m` is its
+  `0.10 g` form at full stroke and `0.43 g` at the cleaning pose
+  ([13](#13-the-stability-gate-is-a-tipping-margin-per-support-edge)).

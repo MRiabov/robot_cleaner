@@ -250,9 +250,10 @@ keep the margin positive: losing contact is a safe load case.
 
 The permitted stroke falls as the mast comes down, because the forward offset of
 the mast grows as `cos θ` while the support line does not. The criterion is a
-required `0.15 m` centre-of-mass clearance inside the front support line, not an
-absolute moment
-([ADR 08](ADR.md#08-full-stroke-is-available-only-at-the-top-of-the-band)). On
+tipping margin per support edge, quoted as the horizontal acceleration the pose
+can absorb, `g·d/h`, and the front edge's requirement is `0.10 g`
+([ADR 13](ADR.md#13-the-stability-gate-is-a-tipping-margin-per-support-edge)).
+`0.15 m` inside the front line is that requirement's form at full stroke. On
 the packaging-study machine the full `5 m` is available from about `46°`,
 falling to about `4.2 m` of the `5 m` at the bottom of the band. The shipped
 `p0-feasibility-v1` parameter set and the `p0-mast-stroke-v1` curve use a

@@ -84,10 +84,12 @@ declared ceiling is `100 N·m`
 ([the articulation parameters](../simulation/hardware-definition/data-models.md#articulationparameters)).
 The gravity moment alone reached `58 N·m` in the measured run at `0.82 rad` and
 saturates the servo before the mast is fully extended, so the press the brush
-may apply falls as the mast extends. Raising the ceiling is not the repair:
-actuator strength is cost, and the baseline is a low-cost machine. The
-press-versus-reach envelope is measured on the built mechanism
-and recorded beside the articulation parameters.
+may apply falls as the mast extends. Raising the ceiling is not the repair, and
+it is not mainly a cost question either: a lead screw buys force with lead, so
+more press means a finer screw and less travel per turn, trading the
+`0.20 rad/s` rate and the stroke time for force. The press-versus-reach envelope
+is measured on the built mechanism and recorded beside the articulation
+parameters.
 
 The elevation mechanism needs position feedback, limit switches or hard end-stop
 detection, current or load sensing, a linkage sized for the worst-case moment at
