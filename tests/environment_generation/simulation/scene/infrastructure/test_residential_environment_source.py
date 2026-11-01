@@ -161,5 +161,5 @@ def test_preparation_uses_exact_o1_runtime_specification() -> None:
         encoding="utf-8"
     )
 
-    assert "materialize_o1_runtime_specification(" in source
+    assert "build_o1_runtime_scene_specification(" in source
     assert "ResidentialSceneGenerator().generate(" not in source
