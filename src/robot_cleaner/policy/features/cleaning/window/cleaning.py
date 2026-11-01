@@ -52,6 +52,10 @@ from robot_cleaner.runtime.features.control_loop.models.runtime_snapshot import 
 )
 from robot_cleaner.shared.geometry.primitives.primitives import Vec3
 from robot_cleaner.simulation.hardware_definition.kinematics import MastKinematics
+from robot_cleaner.simulation.hardware_definition.reach_envelope import (
+    P0_MAST_STROKE_ENVELOPE,
+    MastStrokeEnvelope,
+)
 from robot_cleaner.simulation.models import (
     ActuatorId,
     SimulationRuntimeStateSnapshot,
@@ -269,6 +273,7 @@ class WindowCleaningExecutor:
     geometry: WindowGeometry
     kinematics: MastKinematics
     planner: TopFirstWindowPlanner
+    envelope: MastStrokeEnvelope = P0_MAST_STROKE_ENVELOPE
     region_depths: RegionContactDepths = RegionContactDepths()
     # Most ticks one waypoint may spend settling. The boom is four metres long
     # and heavily loaded, so a waypoint step that is not waited out is a lag,
@@ -385,6 +390,16 @@ class WindowCleaningExecutor:
         )
 
     def _require_mast(self, yaw: float, elevation: float, extension: float) -> None:
+        # A pose the runtime would refuse for support is not a tracking error:
+        # it is a plan outside the stroke a pose may use at that elevation.
+        # Refuse it here with the numbers, before the runtime sees an actuator command.
+        if not self.envelope.permits(elevation, extension):
+            raise RuntimeError(
+                "mast pose outside the stroke envelope: "
+                f"elevation={elevation:.3f} rad "
+                f"extension={extension:.3f} m "
+                f"allowed={self.envelope.allowed_stroke_m(elevation):.3f} m"
+            )
         self._sequence_id += 1
         self.runtime.update_safety_inputs(self._mast_safety_inputs())
         result = self.runtime.execute_mast(
@@ -512,10 +527,11 @@ def plan_window_parking(
     *,
     obstacles: Sequence[WindowApproachObstacle] = (),
     minimum_pane_coverage_ratio: float = 0.80,
+    envelope: MastStrokeEnvelope = P0_MAST_STROKE_ENVELOPE,
     step_m: float = 0.10,
     maximum_toward_m: float = 0.80,
     maximum_away_m: float = 4.00,
-    sample_step_m: float = 0.04,
+    sample_step_m: float = 0.02,
 ) -> WindowParking:
     """Choose the parking distance that puts the most window in reach.
 
@@ -545,6 +561,7 @@ def plan_window_parking(
             geometry,
             shifted,
             obstacles=obstacles,
+            envelope=envelope,
             sample_step_m=sample_step_m,
         )
         ratio = max(0.0, geometry.height_m - lower_y_m) / geometry.height_m
@@ -831,6 +848,7 @@ def reachable_lower_y_m(
     kinematics: MastKinematics,
     *,
     obstacles: Sequence[WindowApproachObstacle] = (),
+    envelope: MastStrokeEnvelope = P0_MAST_STROKE_ENVELOPE,
     clearance_m: float = BOOM_CLEARANCE_M,
     sample_step_m: float = 0.02,
     tolerance_m: float = 0.02,
@@ -840,9 +858,11 @@ def reachable_lower_y_m(
     A tall window under a low elevation limit has an unreachable strip at the
     sill, and a projecting sill blocks a straight boom for a further strip even
     when the brush point itself is reachable: the boom has to pass through the
-    sill's volume to arrive. The planner clips bands to this floor and reports
-    the shortfall as a pane coverage number, instead of sweeping a stroke that never
-    contacts glass.
+    sill's volume to arrive. The lowest reachable point is also bounded by the
+    stroke the pose may use at its elevation, so a parked pose that would tip
+    the machine is a floor higher up, not a stroke to sweep. The planner clips
+    bands to this floor and reports the shortfall as a pane coverage number,
+    instead of sweeping a stroke that never contacts glass.
     """
     u_m = frame.width_m / 2.0
     steps = max(1, int(geometry.height_m / sample_step_m))
@@ -850,6 +870,8 @@ def reachable_lower_y_m(
         v_m = geometry.height_m * index / steps
         target = frame.to_world_frame(u_m, v_m, frame.glass_depth_m)
         yaw, elevation, extension = kinematics.solve(target)
+        if not envelope.permits(elevation, extension):
+            continue
         if (
             float(
                 np.linalg.norm(
