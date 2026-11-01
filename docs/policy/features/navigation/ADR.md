@@ -41,6 +41,34 @@ toward the failure rather than away from it.
 
 2026-10-30
 
+### 03. The working position is derived, not a constant
+
+**Decided:** the position a window is worked from is searched from the window's
+qualified approach pose, and a candidate is accepted only when all three hold:
+every planned stroke is inside the mast's permitted stroke at the elevation it
+needs, the boom and the brush envelope clear the front elevation and the
+projecting members, and the pose keeps the tipping margin the stability gate
+requires. The
+smallest change from the approach pose that satisfies the three wins.
+
+**Why:** the stand-off is not free at every height. Standing close reaches more
+pane but leans the mast toward the wall, and the closer the base the more of the
+stroke the envelope withholds; standing back is more upright but the pane leaves
+the reachable set. The reachable span is the meeting point of the mechanism's
+stroke curve, the head's envelope, and the tipping margin, so a number chosen
+once cannot describe it. Measured on seed 801, a stand-off scored on pane
+coverage alone chose `+0.30 m` from the approach pose, where the boom bore on
+the wall and the front outrigger was pushed below its deployment interlock;
+a metre further back could not reach `80 %` of the pane. Both are working
+positions that fail a different condition, and neither is visible to a search
+that scores pane coverage only.
+
+**Rejected:** a constant stand-off per window shape, which cannot be right at
+two heights; scoring candidates by pane coverage alone, which is what the
+policy did before this entry.
+
+2026-11-01
+
 ## Open questions
 
 - [02](#02-a-refused-trajectory-pauses-in-place-and-never-produces-an-exit-path)

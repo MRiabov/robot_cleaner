@@ -20,10 +20,11 @@
   `TopFirstWindowPlanner`: the top-first, window-wide stroke plan.
 - `src/robot_cleaner/policy/features/cleaning/window/cleaning.py` —
   `WindowCleaningExecutor`, `WindowFrame`, `WindowTargetSet`,
-  `build_window_target`, `plan_window_parking`, `prepare_window_cleaning`,
-  `reachable_lower_y_m`, and `lateral_correction`: it derives the window frame
-  and panel geometry from the scene, executes the plan through
-  `RuntimeController`, and measures swept pane coverage from observed contact.
+  `build_window_target`, `prepare_window_cleaning`, and `lateral_correction`: it
+  derives the window frame and panel geometry from the scene, executes the plan
+  through `RuntimeController`, and measures swept pane coverage from observed
+  contact. Where the chassis stands to work the window is navigation's decision
+  ([navigation ADR 03](../navigation/ADR.md#03-the-working-position-is-derived-not-a-constant)).
 - `src/robot_cleaner/policy/features/cleaning/models.py` — `PanePoint`,
   `PaneGeometry`, `ExteriorMemberInterval`, `MastTargetPose`, `PaneTarget`,
   `VerticalPass`, `CleaningPathPlan`.

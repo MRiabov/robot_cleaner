@@ -96,3 +96,23 @@ bounded attitude are measured from the chassis, both poses are visited, and the
 job ends at the safe in-region terminal pose
 ([MOB-017](../../../prd.md#mobility)). A free-base write or an actuator command
 without measured motion fails the test.
+
+### The working position meets reach, clearance, and margin
+
+#### Setup
+
+A generated window, its qualified approach pose, and the measured mechanism on
+the built backend.
+
+#### Exercise
+
+Search the stand-off from the approach pose, then report what the chosen
+position can reach.
+
+#### Verify
+
+The chosen position keeps every planned stroke inside the permitted stroke at
+its elevation, the boom and brush envelope outside the front elevation and the
+projecting members, and the tipping margin at or above its requirement. A window
+with no such position is reported unreachable rather than swept
+([ADR 03](ADR.md#03-the-working-position-is-derived-not-a-constant)).

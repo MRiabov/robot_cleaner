@@ -297,7 +297,7 @@ class WindowCleaningExecutor:
     # compression; the approach is measured, not assumed
     # (cleaning ADR 03).
     press_step_m: float = 0.005
-    compression_corrections: int = 8
+    compression_corrections: int = 4
     correction_gain: float = 0.7
     minimum_contact_compression_m: float = 0.0015
     # The URDF outriggers are under-modelled for a measured 50 N preload per
@@ -386,20 +386,13 @@ class WindowCleaningExecutor:
         # than the tracking tolerance. Close the loop on the measured envelope
         # first, which absorbs the sag, and only then correct the contact
         # patch onto the planned point.
-        for _ in range(self.waypoint_corrections):
-            if not self._apply_pose(pose_target):
-                return
-            mean = np.asarray(self.machine.brush_center_world_frame())
-            error = target - mean
-            if float(np.linalg.norm(error)) <= self.position_tolerance_m:
-                break
-            if float(np.linalg.norm(error)) > self.maximum_correction_m:
-                break
-            pose_target = pose_target + self.correction_gain * error
+        if not self._servo_to(pose_target):
+            return
+        pose_target = np.asarray(self.machine.brush_center_world_frame(), dtype=float)
         for _ in range(self.compression_corrections):
             if self.machine.engaged_tip_count() == 0:
                 pose_target = pose_target - normal * self.press_step_m
-                if not self._apply_pose(pose_target):
+                if not self._servo_to(pose_target):
                     return
                 continue
             contact = np.asarray(self.machine.contact_center_world_frame())
@@ -409,7 +402,7 @@ class WindowCleaningExecutor:
             if float(np.linalg.norm(error)) > self.maximum_correction_m:
                 return
             pose_target = pose_target + self.correction_gain * error
-            if not self._apply_pose(pose_target):
+            if not self._servo_to(pose_target):
                 return
 
     def _apply_pose(self, pose_target: np.ndarray) -> bool:
@@ -420,14 +413,65 @@ class WindowCleaningExecutor:
             float(pose_target[2]),
         )
         yaw, elevation, extension = self.kinematics.solve(point, initial=None)
+        return self._execute_pose(yaw, elevation, extension, pose_target)
+
+    def _execute_pose(
+        self,
+        yaw: float,
+        elevation: float,
+        extension: float,
+        settle_target: np.ndarray,
+    ) -> bool:
         if not self.envelope.permits(elevation, extension):
             return False
-        reached = self.kinematics.brush_point(yaw, elevation, extension)
-        if float(np.linalg.norm(reached - np.asarray(point))) > self.reach_tolerance_m:
-            return False
         self._require_mast(yaw, elevation, extension)
-        self._settle(pose_target)
+        self._settle(settle_target)
         return True
+
+    def _servo_to(self, target: np.ndarray) -> bool:
+        """Drive the measured tip onto a point with a kinematics-Jacobian step.
+
+        The kinematics describes a rigid mast; the loaded one sags, and by more
+        than the tracking tolerance at pitch. That error is an offset, not a
+        gradient, so the derivative is still right: take the measured miss and
+        solve for a joint increment with it, instead of trusting the absolute
+        pose the description predicts.
+        """
+        yaw, elevation, extension = self.kinematics.solve(tuple(target), initial=None)
+        for _ in range(self.waypoint_corrections):
+            if not self._execute_pose(yaw, elevation, extension, target):
+                return False
+            measured = np.asarray(self.machine.brush_center_world_frame())
+            error = target - measured
+            if float(np.linalg.norm(error)) <= self.position_tolerance_m:
+                return True
+            step = self._joint_increment(yaw, elevation, extension, error)
+            if step is None:
+                return False
+            yaw, elevation, extension = (
+                yaw + step[0],
+                elevation + step[1],
+                extension + step[2],
+            )
+        return True
+
+    def _joint_increment(
+        self, yaw: float, elevation: float, extension: float, error: np.ndarray
+    ) -> tuple[float, float, float] | None:
+        """Least-squares joint step that moves the tip closest to `error`."""
+        delta = 1.0e-4
+        columns = []
+        base = self.kinematics.brush_point(yaw, elevation, extension)
+        for axis in range(3):
+            perturbed = [yaw, elevation, extension]
+            perturbed[axis] += delta
+            columns.append((self.kinematics.brush_point(*perturbed) - base) / delta)
+        jacobian = np.column_stack(columns)
+        step, *_ = np.linalg.lstsq(jacobian, error, rcond=None)
+        step = np.clip(step, -0.25, 0.25)
+        if float(np.linalg.norm(step)) <= 1.0e-9:
+            return None
+        return (float(step[0]), float(step[1]), float(step[2]))
 
     def _waypoints(
         self, start: PanePoint, end: PanePoint
@@ -551,100 +595,6 @@ class WindowCleaningExecutor:
             left_support_load_n=max(left, self.declared_support_load_n),
             right_support_load_n=max(right, self.declared_support_load_n),
         )
-
-
-class WindowParking(BaseModel):
-    """Where to park for one window, and what that parking can reach."""
-
-    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
-
-    standoff_m: float
-    reachable_lower_y_m: Annotated[float, Field(ge=0.0)]
-    reachable_pane_coverage_ratio: Annotated[float, Field(ge=0.0, le=1.0)]
-    meets_minimum_pane_coverage: bool = False
-
-
-def plan_window_parking(
-    frame: WindowFrame,
-    geometry: WindowGeometry,
-    kinematics: MastKinematics,
-    *,
-    obstacles: Sequence[WindowApproachObstacle] = (),
-    minimum_pane_coverage_ratio: float = 0.80,
-    envelope: MastStrokeEnvelope = P0_MAST_STROKE_ENVELOPE,
-    step_m: float = 0.10,
-    maximum_toward_m: float = 0.80,
-    maximum_away_m: float = 4.00,
-    sample_step_m: float = 0.02,
-) -> WindowParking:
-    """Choose the parking distance that puts the most window in reach.
-
-    The stand-off a mast needs depends on the window, not on a constant: a mast
-    that leans at most into its working band has to stand further back for a low
-    window whose sill projects, and closer for a high one. The qualified
-    approach pose is the search origin, so the smallest change that reaches the
-    required glass wins, and a window that cannot reach it reports the best
-    parking rather than a fictional one.
-
-    The parking ground is assumed level over the search, which the spawned
-    approach pose's own support field already is.
-    """
-    candidates: list[float] = [0.0]
-    distance = step_m
-    while distance <= max(maximum_toward_m, maximum_away_m) + 1.0e-9:
-        if distance <= maximum_away_m:
-            candidates.append(-distance)
-        if distance <= maximum_toward_m:
-            candidates.append(distance)
-        distance += step_m
-    best: WindowParking | None = None
-    for standoff_m in candidates:
-        shifted = _parked_kinematics(kinematics, frame.normal, standoff_m)
-        lower_y_m = reachable_lower_y_m(
-            frame,
-            geometry,
-            shifted,
-            obstacles=obstacles,
-            envelope=envelope,
-            sample_step_m=sample_step_m,
-        )
-        ratio = max(0.0, geometry.height_m - lower_y_m) / geometry.height_m
-        parking = WindowParking(
-            standoff_m=standoff_m,
-            reachable_lower_y_m=lower_y_m,
-            reachable_pane_coverage_ratio=min(1.0, ratio),
-            meets_minimum_pane_coverage=ratio + 1.0e-9 >= minimum_pane_coverage_ratio,
-        )
-        # Lowest floor wins, and the smaller parking change breaks a tie: the
-        # measured pose after settling differs from this estimate by a few
-        # centimetres, so a window that only just clears a threshold here is not
-        # a window that clears it in the run.
-        if (
-            best is None
-            or parking.reachable_lower_y_m < best.reachable_lower_y_m - 1.0e-9
-            or (
-                abs(parking.reachable_lower_y_m - best.reachable_lower_y_m) <= 1.0e-9
-                and abs(parking.standoff_m) < abs(best.standoff_m)
-            )
-        ):
-            best = parking
-    assert best is not None
-    return best
-
-
-def _parked_kinematics(
-    kinematics: MastKinematics, normal: Vec3Tuple, standoff_m: float
-) -> MastKinematics:
-    """Translate the measured mast to a parked position, without rebuilding."""
-    offset = -standoff_m * np.asarray(normal, dtype=float)
-    pivot = np.asarray(kinematics.pivot_world_frame, dtype=float) + offset
-    return MastKinematics(
-        pivot_world_frame=(float(pivot[0]), float(pivot[1]), float(pivot[2])),
-        chassis_rotation=kinematics.chassis_rotation,
-        along_offset_m=kinematics.along_offset_m,
-        side_offset_m=kinematics.side_offset_m,
-        reference_extension_m=kinematics.reference_extension_m,
-    )
 
 
 def build_window_target(scene: ResidentialSceneSpec, window_id: str) -> WindowTargetSet:
@@ -884,137 +834,6 @@ def _region_proud_of_glass(
     if mullions:
         proud[CleaningStrokeRegion.FRAME_MULLION] = max(0.0, max(mullions))
     return proud
-
-
-def reachable_lower_y_m(
-    frame: WindowFrame,
-    geometry: WindowGeometry,
-    kinematics: MastKinematics,
-    *,
-    obstacles: Sequence[WindowApproachObstacle] = (),
-    envelope: MastStrokeEnvelope = P0_MAST_STROKE_ENVELOPE,
-    clearance_m: float = BOOM_CLEARANCE_M,
-    sample_step_m: float = 0.02,
-    tolerance_m: float = 0.02,
-) -> float:
-    """Return the lowest glass the mast can actually seat against.
-
-    A tall window under a low elevation limit has an unreachable strip at the
-    sill, and a projecting sill blocks a straight boom for a further strip even
-    when the brush point itself is reachable: the boom has to pass through the
-    sill's volume to arrive. The lowest reachable point is also bounded by the
-    stroke the pose may use at its elevation, so a parked pose that would tip
-    the machine is a floor higher up, not a stroke to sweep. The planner clips
-    bands to this floor and reports the shortfall as a pane coverage number,
-    instead of sweeping a stroke that never contacts glass.
-    """
-    u_m = frame.width_m / 2.0
-    steps = max(1, int(geometry.height_m / sample_step_m))
-    for index in range(steps + 1):
-        v_m = geometry.height_m * index / steps
-        target = frame.to_world_frame(u_m, v_m, frame.glass_depth_m)
-        yaw, elevation, extension = kinematics.solve(target)
-        if not envelope.permits(elevation, extension):
-            continue
-        if (
-            float(
-                np.linalg.norm(
-                    kinematics.brush_point(yaw, elevation, extension)
-                    - np.asarray(target)
-                )
-            )
-            > tolerance_m
-        ):
-            continue
-        if not _boom_clears(frame, kinematics, target, obstacles, clearance_m):
-            continue
-        return v_m
-    return geometry.height_m
-
-
-def reachable_upper_y_m(
-    frame: WindowFrame,
-    geometry: WindowGeometry,
-    kinematics: MastKinematics,
-    *,
-    obstacles: Sequence[WindowApproachObstacle] = (),
-    envelope: MastStrokeEnvelope = P0_MAST_STROKE_ENVELOPE,
-    clearance_m: float = BOOM_CLEARANCE_M,
-    sample_step_m: float = 0.02,
-    tolerance_m: float = 0.02,
-    above_pane_m: float = 0.10,
-) -> float:
-    """Return the highest point the mast can actually seat against.
-
-    The mirror of `reachable_lower_y_m`: an opening under an eave or a lintel is
-    bounded from above, and so is a pane the stroke envelope cannot hold at the
-    elevation it needs. It samples a little above the glass because the
-    top-frame pass sits there, and it reports the pane height when the whole
-    window is reachable. A caller compares the result with the top-frame contact
-    height to decide whether that pass can run at all.
-    """
-    u_m = frame.width_m / 2.0
-    ceiling_m = geometry.height_m + above_pane_m
-    steps = max(1, int(ceiling_m / sample_step_m))
-    for index in range(steps, -1, -1):
-        v_m = ceiling_m * index / steps
-        target = frame.to_world_frame(u_m, v_m, frame.glass_depth_m)
-        yaw, elevation, extension = kinematics.solve(target)
-        if not envelope.permits(elevation, extension):
-            continue
-        if (
-            float(
-                np.linalg.norm(
-                    kinematics.brush_point(yaw, elevation, extension)
-                    - np.asarray(target)
-                )
-            )
-            > tolerance_m
-        ):
-            continue
-        if not _boom_clears(frame, kinematics, target, obstacles, clearance_m):
-            continue
-        return v_m
-    return 0.0
-
-
-def _boom_clears(
-    frame: WindowFrame,
-    kinematics: MastKinematics,
-    target: Vec3Tuple,
-    obstacles: Sequence[WindowApproachObstacle],
-    clearance_m: float,
-) -> bool:
-    """Return whether the straight boom from the pivot misses every member.
-
-    Sampled up to the brush reach, because the last part of the line is the
-    brush itself, which is meant to touch the pane surface it is aimed at.
-    """
-    if not obstacles:
-        return True
-    pivot = np.asarray(kinematics.pivot_world_frame, dtype=float)
-    aim = np.asarray(target, dtype=float)
-    span = aim - pivot
-    length = float(np.linalg.norm(span))
-    stop = max(0.0, length - BRUSH_REACH_M)
-    samples = max(1, int(stop / 0.02))
-    for index in range(samples + 1):
-        point = pivot + span * (stop * index / samples / length)
-        u_m, v_m, depth_m = frame.project(
-            (float(point[0]), float(point[1]), float(point[2]))
-        )
-        for obstacle in obstacles:
-            if (
-                obstacle.lower_x_m - clearance_m
-                <= u_m
-                <= obstacle.upper_x_m + clearance_m
-                and obstacle.lower_y_m - clearance_m
-                <= v_m
-                <= obstacle.upper_y_m + clearance_m
-                and depth_m <= obstacle.exterior_depth_m + clearance_m
-            ):
-                return False
-    return True
 
 
 def lateral_correction(

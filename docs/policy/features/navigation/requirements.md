@@ -17,6 +17,7 @@ cannot prove a route safe, it stops where it is and names the reason.
 | [MOB-016](../../../prd.md#mobility) | Movement outside the current work region requires local manual transit, a runtime event that records the manual transit, and a rebuilt and validated work region before autonomy resumes. |
 | [AUT-008](../../../prd.md#autonomy) | The robot navigates between windows and avoids obstacles under supervision. |
 | [MOB-017](../../../prd.md#mobility) | Accepted motion is measured from the chassis: forward and reverse displacement, left and right heading change, stopping, and bounded attitude and support. |
+| [ARM-005](../../../prd.md#mast-and-reach) | The window is worked from a searched position, not a constant stand-off: every planned stroke is inside the permitted stroke at its elevation, the boom and brush envelope clear the front elevation, and the pose keeps the tipping margin ([ADR 03](ADR.md#03-the-working-position-is-derived-not-a-constant)). |
 
 The feature must hold:
 
@@ -36,6 +37,19 @@ The feature must hold:
 6. A stable reason for every refusal, and an event for every decision.
 7. The same check for an autonomous request and a remote-assisted request. A
    remote request is not a second authority.
+
+### The working position clears the building
+
+- Given a chosen window, its qualified approach pose, and the measured
+  mechanism.
+- When the working position is searched.
+- Then the chosen stand-off keeps every planned stroke inside the permitted
+  stroke, the boom and the brush envelope outside the front elevation and the
+  projecting members, and the tipping margin at or above the required value;
+  candidates
+  that fail any of the three are refused with the condition named.
+- A window with no such position is reported as unreachable rather than swept
+  from a position that fails a condition.
 
 ## Acceptance
 

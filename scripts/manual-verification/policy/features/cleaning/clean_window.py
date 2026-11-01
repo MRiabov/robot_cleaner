@@ -21,16 +21,18 @@ import structlog
 
 from robot_cleaner.policy.features.cleaning.window.cleaning import (
     WindowCleaningExecutor,
-    WindowParking,
     WindowTargetSet,
     build_window_target,
-    plan_window_parking,
     prepare_window_cleaning,
-    reachable_lower_y_m,
-    reachable_upper_y_m,
 )
 from robot_cleaner.policy.features.cleaning.window.models import RegionContactDepths
 from robot_cleaner.policy.features.cleaning.window.planning import TopFirstWindowPlanner
+from robot_cleaner.policy.features.navigation.planning.working_position import (
+    WorkingPosition,
+    plan_working_position,
+    reachable_lower_y_m,
+    reachable_upper_y_m,
+)
 from robot_cleaner.runtime.features.command_authorization.controller import (
     RuntimeController,
 )
@@ -73,17 +75,19 @@ def main() -> int:
         pane_coverage_width_fraction=arguments.pane_coverage_width_fraction,
     )
     if arguments.standoff is None:
-        parking = _choose_parking(target, scene, arguments)
-        standoff_m = parking.standoff_m
+        position = _choose_position(target, scene, arguments)
+        standoff_m = position.standoff_m
         print(
-            f"Parking for {window_id}: standoff {parking.standoff_m:+.2f} m from the "
-            f"approach pose, reachable floor {parking.reachable_lower_y_m:.3f} m, "
-            f"reachable glass {parking.reachable_pane_coverage_ratio:.3f}."
+            f"Working position for {window_id}: stand-off {position.standoff_m:+.2f} m from the "
+            f"approach pose, reachable floor {position.reachable_lower_y_m:.3f} m, "
+            f"reachable glass {position.reachable_pane_coverage_ratio:.3f}."
         )
     else:
-        parking = None
+        position = None
         standoff_m = arguments.standoff
-        print(f"Parking for {window_id}: manual standoff {standoff_m:+.2f} m.")
+        print(
+            f"Working position for {window_id}: manual stand-off {standoff_m:+.2f} m."
+        )
     spawn = _spawn_for(target, scene, standoff_m)
     backend = build_mujoco_backend(scene=scene, spawn=spawn, seed=arguments.seed)
     runtime = _runtime(backend)
@@ -167,7 +171,9 @@ def main() -> int:
         "profile": arguments.profile,
         "window_id": window_id,
         "standoff_m": standoff_m,
-        "parking": None if parking is None else parking.model_dump(mode="json"),
+        "working_position": None
+        if position is None
+        else position.model_dump(mode="json"),
         "reachable_lower_y_m": lower_y_m,
         "reachable_upper_y_m": upper_y_m,
         "scene": backend.scene_stats.model_dump(mode="json"),
@@ -190,12 +196,12 @@ def main() -> int:
     return 0 if result.pane_coverage_ratio >= arguments.minimum_pane_coverage else 1
 
 
-def _choose_parking(
+def _choose_position(
     target: WindowTargetSet, scene: ResidentialSceneSpec, arguments: Namespace
-) -> WindowParking:
-    """Measure the mast at the qualified approach pose, then choose a parking.
+) -> WorkingPosition:
+    """Measure the mast at the approach pose, then choose a working position.
 
-    The measuring build is thrown away: the parking pose moves the base, so the
+    The measuring build is thrown away: the working position moves the base, so
     run builds and settles its own backend at the chosen stand-off.
     """
     probe = build_mujoco_backend(
@@ -207,7 +213,7 @@ def _choose_parking(
         kinematics = measure_mast_kinematics(probe)
     finally:
         probe.close()
-    return plan_window_parking(
+    return plan_working_position(
         target.frame,
         target.geometry,
         kinematics,
@@ -269,7 +275,7 @@ def _parser() -> ArgumentParser:
         "--standoff",
         type=float,
         default=None,
-        help="override the parking policy with a signed standoff toward the front elevation",
+        help="override the working position with a signed stand-off toward the elevation",
     )
     parser.add_argument("--brush-width", type=float, default=0.38)
     parser.add_argument("--brush-height", type=float, default=0.12)

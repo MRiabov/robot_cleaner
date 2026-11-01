@@ -56,6 +56,23 @@ The inspectable result of one check: `authorized`, and `reason` as a
 `NavigationRejectionReason`. An authorized result carries no reason, and a
 refusal carries exactly one.
 
+### `WorkingPosition`
+
+Where a window is worked from, and what that position can reach.
+
+| Field | Type and unit | Meaning |
+| --- | --- | --- |
+| `standoff_m` | metres, signed | Distance from the qualified approach pose along the approach heading; positive is closer to the wall |
+| `reachable_lower_y_m` | metres, `>= 0` | Lowest pane point a planned stroke can seat on |
+| `reachable_upper_y_m` | metres, `> lower` | Highest point the brush can seat on, sampled above the glass for the top-frame pass |
+| `reachable_pane_coverage_ratio` | ratio in `[0.0, 1.0]` | Pane the planned strokes can cover from here |
+| `meets_minimum_pane_coverage` | boolean | Whether the ratio clears the configured minimum |
+
+The stand-off is a distance from a pose that already carries the position and
+the heading, not a pose of its own. A candidate is refused, not clamped, when a
+stroke falls outside the permitted stroke, the boom or brush envelope meets the
+building, or the tipping margin is short.
+
 ## Enums
 
 ### `NavigationRejectionReason`

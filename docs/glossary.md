@@ -972,6 +972,26 @@ one input to job completion, never the whole of it.
 
 ---
 
+#### Working position
+
+Where a window is worked from: the chassis position and heading the robot stops
+at before it raises the mast, expressed as a stand-off from the window's
+qualified approach pose. It is searched, not fixed, because the stand-off that
+reaches a pane and the stand-off that leaves the mast upright are different at
+different heights.
+
+`In code:` `WorkingPosition`, `plan_working_position`.
+
+---
+
+#### Working stand-off
+
+The signed distance from a window's qualified approach pose to its
+[working position](#working-position), along the approach heading. Positive is
+closer to the wall.
+
+---
+
 #### Window order
 
 The order the windows in a job are cleaned in, and the reordering that follows a

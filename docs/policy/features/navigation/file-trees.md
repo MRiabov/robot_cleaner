@@ -16,7 +16,11 @@
 - `src/robot_cleaner/policy/features/navigation/site_navigation.py` — the
   fixed-seed two-window case; the simulator backend and clock are passed in by
   the entry point that runs it.
+- `src/robot_cleaner/policy/features/navigation/planning/working_position.py` —
+  `WorkingPosition`, `plan_working_position`, and the reachable span.
 - `tests/general/policy/features/navigation/test_site_navigation.py`.
+- `tests/mujoco/policy/features/navigation/test_working_position.py` — the
+  measured stand-off search on the built mechanism.
 
 ## Documents
 

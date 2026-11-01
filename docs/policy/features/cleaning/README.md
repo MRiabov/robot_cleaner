@@ -85,6 +85,11 @@ resume reauthorizes it before the next pass.
   `ActuatorId` from `src/robot_cleaner/simulation/models.py`, published by the
   hardware-definition feature of the simulation epic. The whole-window executor
   turns a planned stroke into a mast position the mechanism can reach.
+- `WorkingPosition` from
+  `src/robot_cleaner/policy/features/navigation/planning/working_position.py`,
+  published by the navigation feature. The entry point that runs a window stands
+  the chassis at that position before the pass starts; the executor itself does
+  not choose it.
 
 ## Owns
 
